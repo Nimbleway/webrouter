@@ -37,11 +37,6 @@ def pinned(text: str) -> str:
     return str(found[0])
 
 
-def repinned(text: str, version: str) -> str:
-    """``pyproject.toml``'s text with the pin moved to ``version``."""
-    return PIN.sub(f'"{DIST}=={version}"', text, count=1)
-
-
 def newer(latest: str, current: str) -> bool:
     """Whether ``latest`` is a final release above ``current``; a pre-release or odd version never is."""
     if not (RELEASE.fullmatch(latest) and RELEASE.fullmatch(current)):
@@ -60,7 +55,7 @@ def bump(version: str, root: Path = ROOT) -> str:
     pyproject = root / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")
     was = pinned(text)
-    pyproject.write_text(repinned(text, version), encoding="utf-8")
+    pyproject.write_text(PIN.sub(f'"{DIST}=={version}"', text, count=1), encoding="utf-8")
     fragment = root / "changelog.d" / f"data-driven-router-{version.replace('.', '-')}.changed.md"
     fragment.write_text(FRAGMENT.format(version=version, was=was) + "\n", encoding="utf-8")
     return was
