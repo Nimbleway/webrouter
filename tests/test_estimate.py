@@ -15,7 +15,6 @@ from web_router import (
     ConfigurationError,
     InvalidParameterError,
     Plan,
-    PreferredRouter,
     ResearchRequest,
     RouteDecision,
     SearchRequest,
@@ -173,7 +172,6 @@ def test_a_method_outside_the_routers_tools_plans_for_free() -> None:
 
 
 def test_the_built_in_preferred_router_decides_for_free() -> None:
-    assert PreferredRouter.decision_cost_usd == 0.0
     with WebRouter(provider_config=CHAIN, router="preferred", router_config={"prefer": "cheap"}) as wr:
         assert wr._router is not None and wr._router.decision_cost_usd == 0.0
 
