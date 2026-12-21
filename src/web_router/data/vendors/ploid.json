@@ -71,8 +71,7 @@
         "offset": {
           "in": "body",
           "type": "integer",
-          "description": "Skip this many ranked matches (0-149), for paging; instant and fast only.",
-          "example": 0
+          "description": "Skip this many ranked matches (0-149), for paging; instant and fast only."
         },
         "filters": {
           "in": "body",

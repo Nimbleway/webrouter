@@ -2,7 +2,7 @@
 
 `browse()` is the other half of the browser work. `open_browser()` gives you a
 browser to drive; `browse()` hands the driving to a hosted agent -- Browser Use,
-Skyvern or Browserbase -- which works through the task in one of its own
+Anchor, Skyvern or Browserbase -- which works through the task in one of its own
 browsers and answers minutes later. It is research's shape: a job, not a call,
 so this script shows both ways to hold one, blocking on it and submitting it.
 

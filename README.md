@@ -5,7 +5,8 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers.</p>
+One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers.<br>
+Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 450+ vendors, called with your own keys.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
@@ -52,6 +53,11 @@ print(results.provider, [doc.url for doc in pages.documents])
   Firecrawl, Nimble and more. The same call and the same typed
   result from every provider that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
+- **A catalog of vendor APIs.** `call_data_api` reaches 3,500+ endpoints from
+  450+ vendors (Google Ads, Datadog, contact-data providers…) with your
+  account's credentials. Each answers in its own shape; most entries are
+  transcribed from vendor docs and not yet verified live. See
+  [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
@@ -96,6 +102,8 @@ Keys are read from the environment. Copy [`.env.example`](https://github.com/Nim
 names every variable and where to get it, and fill in the ones you hold. To pass them in code instead, and never
 from the environment, see [keys from code only](https://docs.webrouter.net/configuration#keys-from-code-only).
 
+Looking for a managed solution? [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you: one Nimble key reaches many providers, with no vendor accounts or keys to manage.
+
 ## Methods
 
 | Method | What it does | Keyless |
@@ -125,13 +133,13 @@ Every method has an async twin on `AsyncWebRouter`.
 
 | Method | Providers |
 | --- | --- |
-| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, plus the keyless You.com, Exa and Parallel MCP endpoints |
+| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Oxylabs, plus the keyless You.com, Exa and Parallel MCP endpoints |
 | Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, plus Obscura run on your machine, and LiteParse and LlamaParse for documents |
 | Answer | Perplexity, You.com, Linkup, Parallel, Exa, Brave |
 | Research | Nimble, Parallel, Perplexity, Linkup, You.com |
 | Live data | Nimble, Apify, Bright Data, Oxylabs |
 | Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel |
-| Browser agents | Browserbase, Browser Use, Skyvern |
+| Browser agents | Browserbase, Browser Use, Anchor, Skyvern |
 
 [Providers](https://docs.webrouter.net/providers) has each provider's key, the
 options it maps and how it was verified. Adding one is two methods: see
@@ -187,7 +195,7 @@ prices.estimate("tavily", "search")  # 0.008: list price of one request
 
 Every response carries `cost_usd`: the backend's own figure where it states
 one (`cost_source="reported"`), `0` for a call on a backend's keyless tier
-(`cost_source="keyless"`), else an estimate. The `data-driven` router, when attached, orders measured search candidates in `plan()`,
+(`cost_source="keyless"`), else an estimate. The `data-driven` router, when attached, orders measured candidates in `plan()`,
 `run()` and MCP `web_run`. When no router orders the backends, a cost cap makes
 `auto` try the cheaper of the backends that score alike first.
 

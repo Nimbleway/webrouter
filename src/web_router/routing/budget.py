@@ -43,8 +43,9 @@ from typing import Generic, TypeVar
 from pydantic import BaseModel
 
 from web_router.constants import PROVIDER_AUTO
-from web_router.constants_budget import SKIP_NO_TIME, SKIP_ROUTE_REFUSED
+from web_router.constants_budget import MSG_BUDGET_SKIPPED_REST, SKIP_NO_TIME, SKIP_ROUTE_REFUSED, SKIPPED
 from web_router.exceptions import DeadlineExceededError, WebRouterError
+from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import Deadline, call_deadline, current_deadline, job_deadline
 from web_router.routing.attempts import Attempt, CallRoute, admitted, call_route, current_route
@@ -108,16 +109,14 @@ def budget_scope(
     if budget is None:
         yield BudgetedCall(backend)
         return
-    ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]))
+    ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
     token = LEDGERS.set((*held, ledger))
     try:
         with _held(ledger, held, tool, backend, request) as call:
             yield call
     finally:
         LEDGERS.reset(token)
-        reserved = ledger.close()
-        if ledger.pool is not None:
-            ledger.pool.settle(reserved)
+        ledger.close()
 
 
 def _with_enclosing(chain: PoolChain | None, held: tuple[Ledger, ...]) -> PoolChain | None:
@@ -154,7 +153,24 @@ def _held(
             # configured would. Nothing was sent, so that error is no cause: the budget is.
             if ledger.skipped and not ledger.tried and not ledger.sent:
                 raise ledger.refusal() from None
+            _name_skips(ledger, exc)
             raise
+
+
+def _name_skips(ledger: Ledger, exc: WebRouterError) -> None:
+    """Say on ``exc`` which members the budget skipped after the others failed, so a cap never reads as an outage.
+
+    Each goes into an aggregate's ``failures`` as the :class:`~web_router.BudgetExceededError` it would have raised
+    alone, under the name its failures use, and the error carries a note naming them all.
+    """
+    if not ledger.skipped or isinstance(exc, BudgetExceededError):
+        return
+    failures = getattr(exc, "failures", None)
+    if isinstance(failures, dict):
+        for call_id, reason in ledger.skipped.items():
+            failures.setdefault(call_id.partition(":")[2], BudgetExceededError({call_id: reason}))
+    shown = "; ".join(SKIPPED.format(id=call_id, reason=reason) for call_id, reason in ledger.skipped.items())
+    exc.add_note(MSG_BUDGET_SKIPPED_REST.format(skipped=shown))
 
 
 @contextmanager
@@ -163,7 +179,7 @@ def recorded(scope: BudgetedCall[_BackendT]) -> Iterator[BudgetedCall[_BackendT]
     if scope.ledger is not None:
         yield scope
         return
-    ledger = Ledger(Budget())
+    ledger = Ledger(Budget(), enclosing=LEDGERS.get())
     with call_route(_hooked(ledger)):
         yield replace(scope, ledger=ledger)
 
