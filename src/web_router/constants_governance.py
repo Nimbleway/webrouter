@@ -8,8 +8,8 @@ from __future__ import annotations
 WILDCARD = "*."
 """A leading ``*.`` on a domain entry: the same entry as without it, since every entry covers its subdomains."""
 
-HOST_PUNCTUATION = frozenset("/:?#@\\")
-"""Characters a hostname never holds: one of them marks a URL, a path or a port, not a domain."""
+HOST_PUNCTUATION = frozenset("/:?#@\\%")
+"""Characters a hostname never holds: one marks a URL, a path, a port or an escape (``%2e``), not a domain."""
 
 MSG_EMPTY_ALLOW = "an allow list cannot be empty: leave it out (None) to allow everything"
 MSG_EMPTY_ENTRY = "an entry cannot be empty"

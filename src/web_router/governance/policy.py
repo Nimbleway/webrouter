@@ -13,7 +13,7 @@ import json
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool
 
 from web_router.constants_governance import (
     HOST_PUNCTUATION,
@@ -31,7 +31,8 @@ from web_router.providers._url_match import _browser_idna
 from web_router.routing.url_policy import UrlPolicy
 from web_router.types_options import SafeSearch
 
-_STRICT = ConfigDict(frozen=True, extra="forbid")
+_STRICT = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+"""Errors leave out the input, which may be a URL carrying a credential."""
 _NUMERIC_LABEL = re.compile(r"0x[0-9a-f]*|[0-9]+")
 """A last label a browser reads as a number, so the whole name as an IPv4 address (``127.1``, ``0x7f.1``)."""
 
@@ -46,6 +47,8 @@ def _entry(value: str) -> str:
 def _host(entry: str) -> str:
     """``entry`` as one canonical hostname: IDNA-mapped as a browser maps it, lower-cased, no root dot or ``*.``."""
     entry = _entry(entry)
+    if "@" in entry:  # a URL with userinfo: name only what follows it, never a password
+        raise ValueError(MSG_HOST_PATH.format(entry=entry.rpartition("@")[2]))
     try:
         ipaddress.ip_address(entry.strip("[]"))
     except ValueError:
@@ -106,7 +109,7 @@ class DataApiRule(BaseModel):
     model_config = _STRICT
     vendor: Name
     endpoints: Annotated[tuple[Entry, ...] | None, AfterValidator(_allow)] = None
-    allow_writes: bool = False
+    allow_writes: StrictBool = False
 
 
 def _by_vendor(rules: tuple[DataApiRule, ...] | None) -> tuple[DataApiRule, ...] | None:
@@ -122,11 +125,12 @@ def _by_vendor(rules: tuple[DataApiRule, ...] | None) -> tuple[DataApiRule, ...]
 
 
 def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    keys = [key for key, _ in pairs]
-    for key in keys:
-        if keys.count(key) > 1:
+    seen: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in seen:
             raise ValueError(MSG_DUPLICATE_KEY.format(key=key))
-    return dict(pairs)
+        seen[key] = value
+    return seen
 
 
 class Policy(BaseModel):

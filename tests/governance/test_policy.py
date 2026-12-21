@@ -42,6 +42,7 @@ def test_domain_entries_take_one_canonical_form() -> None:
         ("example.com:443", "not a bare hostname"),
         ("user@example.com", "not a bare hostname"),
         ("exa mple.com", "not a bare hostname"),
+        ("sub%2etrusted.com", "not a bare hostname"),
         ("com", "bare suffix"),
         ("*.com", "bare suffix"),
         ("a..b", "not a valid hostname"),
@@ -52,6 +53,12 @@ def test_a_domain_entry_that_is_no_hostname_is_refused(entry: str, why: str) -> 
     for field in ("allow", "block"):
         with pytest.raises(ValidationError, match=why):
             DomainRule.model_validate({field: [entry]})
+
+
+def test_a_refused_entry_never_echoes_a_credential() -> None:
+    with pytest.raises(ValidationError) as refused:
+        DomainRule(block=("https://user:s3cr3t@example.com",))
+    assert "s3cr3t" not in str(refused.value)
 
 
 @pytest.mark.parametrize(
@@ -98,6 +105,7 @@ def test_data_api_rules_sort_by_vendor_and_refuse_a_vendor_twice() -> None:
         {"url_policy": "private_ok"},
         {"name": " "},
         {"providers": {"deny": "exa"}},
+        {"data_apis": [{"vendor": "github", "allow_writes": "yes"}]},
     ],
 )
 def test_an_unknown_field_or_value_is_refused(data: dict[str, object]) -> None:
