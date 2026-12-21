@@ -13,29 +13,37 @@ from __future__ import annotations
 
 import inspect
 import logging
-import math
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from pydantic import BaseModel
+
+from web_router.cache.caller import as_callers, held, marked
 from web_router.cache.key import cache_key
+from web_router.cache.rules import fits as _fits
+from web_router.cache.rules import seconds as _seconds
 from web_router.constants_cache import (
     CACHE_CEILING_S,
     CACHE_DEFAULT_MAX_AGE_S,
     CACHE_LOGGER,
+    CACHE_REASON_GOVERNANCE,
     CACHE_REASON_MAX_AGE_0,
     CACHE_REASON_RULE_ERROR,
     CACHE_REASON_STORE_ERROR,
     CACHE_REASON_TOO_LARGE,
     CACHE_REASON_UNKEYABLE,
-    MSG_CACHE_BAD_MAX_AGE,
+    MSG_CACHE_CHECK_FAILED,
     MSG_CACHE_RULE_FAILED,
     MSG_CACHE_STORE_FAILED,
 )
 from web_router.exceptions_cache import CacheEntryTooLargeError, UncacheableCallError
 from web_router.types_cache import ENTRY_TYPES, CacheEntry, CacheInfo, CachePointer
+
+if TYPE_CHECKING:
+    from web_router.cache.checks import CacheCheck
 
 logger = logging.getLogger(CACHE_LOGGER)
 
@@ -54,6 +62,7 @@ class CacheLookup:
     vendor: str | None = field(default=None, repr=False)
     requested: int | None = field(default=None, repr=False)
     allowed_s: float = field(default=0.0, repr=False)
+    params: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def hit(self) -> bool:
@@ -88,6 +97,8 @@ class Cache:
         per_vendor: Keep one entry per vendor, so a call pinned to a vendor is served only that vendor's
             responses. Off, a pinned call is served any vendor's.
         written_by: The product or service that writes the entries, recorded on each.
+        checks: What a stored response must pass before it is served, as a live one must
+            (:mod:`web_router.cache.checks`); a hit that fails one goes live. :data:`DEFAULT_CHECKS` unless given.
     """
 
     def __init__(
@@ -99,6 +110,7 @@ class Cache:
         ceiling_s: float = CACHE_CEILING_S,
         per_vendor: bool = False,
         written_by: str | None = None,
+        checks: Sequence[CacheCheck] | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
         self.cache_store = store
@@ -108,6 +120,7 @@ class Cache:
         self.per_vendor = per_vendor
         self.written_by = written_by
         self.is_async = is_async_store(store)
+        self.checks = tuple(_default_checks() if checks is None else checks)
         self._clock = clock
 
     def lookup(self, tool: str, params: Mapping[str, Any], **call: Any) -> CacheLookup:
@@ -135,6 +148,10 @@ class Cache:
             return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
         return self._judged(plans, reads, found, dict(zip((p.target for p in pointers), followed, strict=True)), now)
 
+    def keyed(self, tool: str, params: Mapping[str, Any], *, vendor: str | None = None) -> CacheLookup:
+        """Where a response to these params is stored, without reading the store: what :meth:`store` takes."""
+        return self._plan(tool, params, None, vendor, None)
+
     def store(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
         """Store ``payload``, which ``vendor`` returned for ``looked``'s call, and say what the response reports."""
         writes = self._writes(looked, payload, vendor)
@@ -153,12 +170,13 @@ class Cache:
         ``fetch`` returns the response; its vendor is read from its ``provider``, or pass ``vendor_of``.
         """
         vendor_of: Callable[[Any], str] = call.pop("vendor_of", _provider_of)
+        started = time.monotonic()
         looked = self.lookup(tool, params, **call)
         if looked.entry is not None:
-            return CacheResult(looked.entry, looked.info)
+            return self._hit_result(looked, started)
         payload = fetch()
-        info = self.store(looked, payload, vendor_of(payload))
-        return CacheResult(self._entry(tool, payload, vendor_of(payload), looked.requested), info)
+        info = self.store(looked, held(payload), vendor_of(payload))
+        return self._fetched_result(looked, payload, vendor_of(payload), info)
 
     async def alookup(self, tool: str, params: Mapping[str, Any], **call: Any) -> CacheLookup:
         """:meth:`lookup` on an async store."""
@@ -202,12 +220,32 @@ class Cache:
     ) -> CacheResult:
         """:meth:`get_or_fetch` on an async store, awaiting ``fetch()``."""
         vendor_of: Callable[[Any], str] = call.pop("vendor_of", _provider_of)
+        started = time.monotonic()
         looked = await self.alookup(tool, params, **call)
         if looked.entry is not None:
-            return CacheResult(looked.entry, looked.info)
+            return self._hit_result(looked, started)
         payload = await fetch()
-        info = await self.astore(looked, payload, vendor_of(payload))
-        return CacheResult(self._entry(tool, payload, vendor_of(payload), looked.requested), info)
+        info = await self.astore(looked, held(payload), vendor_of(payload))
+        return self._fetched_result(looked, payload, vendor_of(payload), info)
+
+    def _hit_result(self, looked: CacheLookup, started: float) -> CacheResult:
+        """A hit made the caller's: its query, no other caller's identity, a zero cost, its ``cache`` block."""
+        entry = looked.entry
+        assert entry is not None
+        query = looked.params.get("query")
+        elapsed = round(time.monotonic() - started, 6)
+        payload = as_callers(
+            entry.payload,
+            looked.info,
+            query=query if isinstance(query, str) else None,
+            wanted=looked.requested,
+            elapsed_s=elapsed,
+        )
+        return CacheResult(entry.model_copy(update={"payload": payload}), looked.info)
+
+    def _fetched_result(self, looked: CacheLookup, payload: Any, vendor: str, info: CacheInfo) -> CacheResult:
+        mine = marked(payload, info) if isinstance(payload, BaseModel) else payload
+        return CacheResult(self._entry(looked.tool, mine, vendor, looked.requested), info)
 
     def _plan(
         self, tool: str, params: Mapping[str, Any], max_age: float | None, vendor: str | None, requested: int | None
@@ -225,7 +263,7 @@ class Cache:
         reason = CACHE_REASON_MAX_AGE_0 if asked == 0 else None
         info = CacheInfo(status="miss", reason=reason)
         allowed = min(self.ceiling_s, configured, asked)
-        return CacheLookup(info, key, None, tool, vendor, requested, allowed)
+        return CacheLookup(info, key, None, tool, vendor, requested, allowed, params)
 
     def _configured(self, tool: str, params: Mapping[str, Any]) -> float | None:
         """The cache's own rule for this call, or None when a rule function failed: the call then goes live."""
@@ -273,6 +311,8 @@ class Cache:
             entry = targets.get(entry.target)
         if entry is None or isinstance(entry, CachePointer) or not self._serves(plan, entry, now):
             return plan
+        if not self._checked(entry, plan.params):
+            return replace(plan, info=CacheInfo(status="miss", reason=CACHE_REASON_GOVERNANCE))
         age = max(0.0, now - entry.fetched_at.timestamp())
         info = CacheInfo(
             status="hit",
@@ -283,6 +323,17 @@ class Cache:
             layer=entry.layer,
         )
         return replace(plan, info=info, entry=entry)
+
+    def _checked(self, entry: CacheEntry[Any], params: Mapping[str, Any]) -> bool:
+        """Whether ``entry`` passes every check; one that raises fails closed, as a live response would be withheld."""
+        for check in self.checks:
+            try:
+                if not check(entry, params):
+                    return False
+            except Exception as exc:
+                logger.warning(MSG_CACHE_CHECK_FAILED, type(exc).__name__)
+                return False
+        return True
 
     def _serves(self, plan: CacheLookup, entry: CacheEntry[Any], now: float) -> bool:
         return entry.tool == plan.tool and self._fresh(plan, entry, now) and _fits(entry, plan.requested)
@@ -319,26 +370,12 @@ class Cache:
         return CacheInfo(status="miss", reason=CACHE_REASON_STORE_ERROR)
 
 
-def _fits(entry: CacheEntry[Any], wanted: int | None) -> bool:
-    """Whether a stored list serves ``wanted`` results: it holds that many, or the vendor had no more to give.
+def _default_checks() -> tuple[CacheCheck, ...]:
+    # Imported here: the checks read the providers' safe_search tables, which import far more than a key does.
+    from web_router.cache.checks import DEFAULT_CHECKS
 
-    A list shorter than the count it was fetched for is every result the vendor had, so it serves any count.
-    A call that names no count is served a list fetched with none, since each takes the vendor's default.
-    """
-    held = getattr(entry.payload, "results", None)
-    if held is None:
-        return True
-    if entry.requested is not None and len(held) < entry.requested:
-        return True
-    return entry.requested is None if wanted is None else len(held) >= wanted
+    return DEFAULT_CHECKS
 
 
 def _provider_of(payload: Any) -> str:
     return str(payload.provider)
-
-
-def _seconds(value: float, *, allow_zero: bool = False) -> float:
-    ok = not isinstance(value, bool) and isinstance(value, int | float) and math.isfinite(value)
-    if not ok or value < 0 or (value == 0 and not allow_zero):
-        raise ValueError(MSG_CACHE_BAD_MAX_AGE.format(value=value))
-    return float(value)

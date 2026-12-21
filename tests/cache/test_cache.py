@@ -242,3 +242,32 @@ def test_a_pointer_that_ages_between_two_reads_never_fails_the_lookup() -> None:
     looked = cache.lookup("search", Q)
 
     assert looked.info.status in {"hit", "miss"}
+
+
+def test_a_get_or_fetch_hit_is_the_callers_and_its_store_keeps_no_identity() -> None:
+    cache, _ = _cache()
+    first = _response("brave").model_copy(update={"request_id": "theirs", "raw": {"theirs": True}})
+    cache.get_or_fetch("search", Q, lambda: first)
+    stored = cache.cache_store.get_many([cache.lookup("search", Q).key])[0]
+
+    hit = cache.get_or_fetch("search", {"query": "NVIDIA Q3 earnings"}, lambda: 1 / 0)
+
+    assert (stored.payload.request_id, stored.payload.raw) == (None, None)
+    assert hit.info.status == "hit"
+    assert (hit.payload.query, hit.payload.request_id, hit.payload.raw) == ("NVIDIA Q3 earnings", None, None)
+    assert (hit.payload.cost_usd, hit.payload.cost_source, hit.payload.cache.status) == (0.0, "cached", "hit")
+
+
+def test_a_get_or_fetch_miss_returns_the_fetched_response_marked() -> None:
+    cache, _ = _cache()
+
+    result = cache.get_or_fetch("search", Q, lambda: _response("brave").model_copy(update={"request_id": "mine"}))
+
+    assert result.payload.request_id == "mine" and result.payload.cache.status == "miss"
+
+
+def test_a_get_or_fetch_hit_runs_the_checks() -> None:
+    cache, _ = _cache(checks=(lambda entry, params: False,))
+    cache.get_or_fetch("search", Q, lambda: _response("brave"))
+
+    assert cache.get_or_fetch("search", Q, lambda: _response("exa")).info.reason == "governance"

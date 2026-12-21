@@ -168,9 +168,11 @@ src/web_router/
 │   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
 │   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
 │   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass;
-│   │                   cache.py (Cache: scope, freshness on read, per-vendor entries, fail-open)
-│   │                   and served.py (what a hit returns: the caller's query, zero cost, no other
-│   │                   caller's request id, raw payload or decision)
+│   │                   cache.py (Cache: scope, freshness on read, per-vendor entries, fail-open),
+│   │                   checks.py (governance every hit passes: safe_search, and the caller's own),
+│   │                   caller.py (what is stored, and a hit made the caller's: its query, zero cost,
+│   │                   no other caller's request id, raw payload or decision) and served.py (the
+│   │                   router's side: the params a call is keyed by, a hit as its response)
 ├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included

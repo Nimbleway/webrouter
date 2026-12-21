@@ -10,7 +10,6 @@ import pytest
 from web_router import AsyncWebRouter, ExtractedDocument, InvalidParameterError, ProviderError, WebRouter
 from web_router.cache import AsyncMemoryCacheStore, MemoryCacheStore
 from web_router.cache.served import page_storable
-from web_router.client_cache import _keeps
 
 A, B = "https://example.com/a", "https://example.com/b"
 Q = "nvidia q3 earnings"
@@ -161,12 +160,38 @@ def test_an_all_hit_extract_is_logged_once_at_zero_cost(fake_extract_provider: A
     assert (hit.cost_usd, hit.cost_source) == (0.0, "cached") and live.cost_source != "cached"
 
 
-def test_only_a_page_without_an_error_and_in_its_keyed_format_is_kept() -> None:
+def test_only_a_page_the_site_answered_without_an_error_is_kept() -> None:
     page = ExtractedDocument(url=A, content="x", format="markdown")
 
-    assert page_storable(page) and _keeps(page, "markdown")
+    assert page_storable(page)
     assert not page_storable(page.model_copy(update={"status_code": 404}))
-    assert not _keeps(page, "html")
+
+
+def test_a_page_in_another_format_is_stored_under_the_format_it_holds(fake_extract_provider: Any) -> None:
+    with WebRouter("fake", cache=MemoryCacheStore()) as router:
+        vendor = router.get_extract_provider("fake")
+        respond = vendor._respond
+        vendor._respond = lambda request, urls: respond(request, urls).model_copy(
+            update={
+                "documents": [page.model_copy(update={"format": "text"}) for page in respond(request, urls).documents]
+            }
+        )
+        router.extract(A)  # asked for markdown, given text
+        as_text = router.extract(A, format="text")
+        as_markdown = router.extract(A)
+
+    assert as_text.documents[0].cache.status == "hit"  # type: ignore[union-attr]
+    assert as_markdown.documents[0].cache.status == "miss"  # type: ignore[union-attr]
+
+
+def test_an_extract_with_a_saved_profile_reports_a_bypass(fake_extract_provider: Any) -> None:
+    with WebRouter("fake", cache=MemoryCacheStore()) as router:
+        first = router.extract(A, profile="work")
+        again = router.extract(A, profile="work")
+
+    page = again.documents[0]
+    assert (page.cache.status, page.cache.reason) == ("bypass", "profile")  # type: ignore[union-attr]
+    assert first.documents[0].cache.status == "bypass"  # type: ignore[union-attr]
 
 
 def _closes(monkeypatch: pytest.MonkeyPatch, kind: str) -> list[str]:

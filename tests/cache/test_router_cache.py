@@ -317,3 +317,55 @@ def test_a_hit_drops_another_callers_identity_even_when_the_store_kept_it(router
 
     assert hit.cache is not None and hit.cache.status == "hit"
     assert (hit.request_id, hit.raw, hit.query) == (None, None, Q)
+
+
+def test_a_data_apis_only_search_reports_a_bypass(router: WebRouter) -> None:
+    response = router.search(Q, data_apis_only=True)
+
+    assert response.cache is not None and (response.cache.status, response.cache.reason) == (
+        "bypass",
+        "data_apis_only",
+    )
+
+
+def test_an_expired_entry_is_never_served_when_the_live_call_fails(fake_provider: Any) -> None:
+    clock = Clock()
+    with WebRouter("fake", cache=Cache(MemoryCacheStore(clock=clock), clock=clock, max_age=60)) as router:
+        router.search(Q)
+        clock.now += 61
+        vendor = router.get_provider("fake")
+        vendor._respond = lambda request: (_ for _ in ()).throw(RuntimeError("down"))  # type: ignore[method-assign]
+
+        with pytest.raises(Exception, match="down"):
+            router.search(Q)
+
+
+def test_a_check_of_your_own_runs_on_every_hit(fake_provider: Any, fake_extract_provider: Any) -> None:
+    from web_router.cache.checks import DEFAULT_CHECKS
+
+    refused: list[str] = []
+
+    def no_example_pages(entry: Any, params: Any) -> bool:
+        refused.append(entry.tool)
+        return False
+
+    cache = Cache(MemoryCacheStore(), checks=(*DEFAULT_CHECKS, no_example_pages))
+    with WebRouter("fake", cache=cache) as router:
+        router.search(Q)
+        search = router.search(Q)
+        router.extract("https://example.com/a")
+        page = router.extract("https://example.com/a").documents[0]
+
+    assert (search.cache.status, search.cache.reason) == ("miss", "governance")  # type: ignore[union-attr]
+    assert (page.cache.status, page.cache.reason) == ("miss", "governance")  # type: ignore[union-attr]
+    assert refused == ["search", "extract"]
+
+
+def test_a_check_that_raises_fails_closed(router: WebRouter) -> None:
+    def broken(entry: Any, params: Any) -> bool:
+        raise KeyError("x")
+
+    router._cache = Cache(router._cache.cache_store, checks=(broken,))  # type: ignore[union-attr]
+    router.search(Q)
+
+    assert router.search(Q).cache.status == "miss"  # type: ignore[union-attr]
