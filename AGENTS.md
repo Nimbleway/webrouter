@@ -162,7 +162,7 @@ src/web_router/
 │   │                   AsyncCacheStore, CacheClaims), memory.py, sqlite.py and redis.py (the
 │   │                   built-in stores, each sync and async; Redis needs `redis` installed apart), and
 │   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss)
-├── constants_cache.py  the cache's defaults, extra and messages; exceptions_cache.py its one error
+├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
 ├── client_scope.py     the BudgetScope / AsyncBudgetScope budget() returns
