@@ -1242,7 +1242,8 @@ one-URL-per-call backend behave like a batching one.
 `make check`: at most 50 statements (`PLR0915`) and a cyclomatic complexity of
 at most 10 (`C901`). The few functions over either today carry a
 `# noqa: C901` or `# noqa: PLR0915`; such a `noqa` may be removed once its
-function is split, but never added to new code. Files are limited by the shape
+function is split, but never added to new code. Review limits nesting: a block sits
+at most 3 levels deep in its function, tests included; return early or split it out. Files are limited by the shape
 test, `tests/test_shape.py`: a Python file under `src/web_router/`,
 `packages/webrouter-gateway/src/`, `scripts/`, `benchmarks/` or `tests/` is at most
 400 lines. Files already longer are grandfathered in
@@ -1262,6 +1263,12 @@ request.
 
 **Reuse before you write.** Before adding a helper, grep for an existing one
 and use it.
+
+**Add no surface without a caller.** A new config key, option, hook, helper or API field needs a
+caller in the same pull request, or in a named pull request of its stack. Every released key is a promise.
+
+**Every claim matches the code.** A statement in the docs, the changelog, a docstring or an error
+message is backed by a test, or reworded until it is. An error that names a setting names one the code reads.
 
 **No hardcoded literals in logic.** Endpoints, environment variable names,
 timeouts, header names and message templates belong in a constants module,
@@ -1672,6 +1679,10 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 `Fixed in <sha>: <what>` or `Not fixing: <reason>`. Qodo does not review drafts on its own, so a
 `/agentic_review` comment on the draft is a good way to ask for one.
 
+Keep the diff to the change: no docstring rewraps, drive-by cleanups or reformatting of code it
+does not need. Before asking for review, merge the base branch so the PR has no conflicts and CI
+runs, and name in the description any open PRs that touch the same code and how they fit.
+
 ### Docs writing
 
 Before you write or edit a page under `docs/` or an example README, read
@@ -1712,7 +1723,9 @@ Don't commit drafts, decks, PDFs or images for feedback; open a
 
 ## Secrets
 
-Never commit API keys, write them into tests, or paste them into code. Keys come
+Never commit API keys, write them into tests, or paste them into code. No error or log, in the
+library or over MCP, prints a raw URL, DSN or config value: print fixed text, or only the parts
+known to be safe; `shaping.redact` is MCP's last guard, not a licence. Keys come
 from the environment (`NIMBLE_API_KEY`, `TAVILY_API_KEY`, `YOU_API_KEY`,
 `BRAVE_SEARCH_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY`,
 `PERPLEXITY_API_KEY`, `LINKUP_API_KEY`, `WEBIQ_API_KEY`, `KEENABLE_API_KEY`, `DEEPSEEK_API_KEY`, `FIRECRAWL_API_KEY`, `OXYLABS_USERNAME` +
