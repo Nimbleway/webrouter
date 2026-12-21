@@ -199,10 +199,9 @@ def test_a_profile_whose_owner_could_not_be_recorded_is_logged(
     def refuse(*args: Any, **kwargs: Any) -> int:
         raise OSError(28, "No space left on device")
 
-    monkeypatch.setattr(Path, "replace", refuse)
-    with caplog.at_level(logging.WARNING, logger=_local_profile.__name__):
+    with monkeypatch.context() as patched, caplog.at_level(logging.WARNING, logger=_local_profile.__name__):
+        patched.setattr(Path, "replace", refuse)
         browser = LocalBrowserProvider().open(BrowserRequest())
-    monkeypatch.undo()
     browser.release()
 
     assert "No space left on device" in caplog.text
@@ -270,11 +269,28 @@ def test_a_profile_removed_only_partway_can_still_be_swept(
     provider = LocalBrowserProvider()
     browser = provider.open(BrowserRequest())
     root = Path(browser.session.raw["user_data_dir"]).parent  # type: ignore[index]
-    monkeypatch.setattr(_local_profile.shutil, "rmtree", helper_still_writing)
-    with pytest.warns(RuntimeWarning):
+    with monkeypatch.context() as patched, pytest.warns(RuntimeWarning):
+        patched.setattr(_local_profile.shutil, "rmtree", helper_still_writing)
         browser.release()
-    monkeypatch.undo()
 
     assert (root / LOCAL_BROWSER_OWNER_FILE).exists()
     provider.release(browser.session_id)  # the provider kept the session to retry the removal
     assert not root.exists()
+
+
+def test_the_sweep_removes_the_owner_record_last(launch: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    abandoned = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
+    rmtree, writing = shutil.rmtree, [True]
+
+    def helper_still_writing(path: Path, *args: Any, **kwargs: Any) -> None:
+        if writing and Path(path) == abandoned / LOCAL_BROWSER_PROFILE_DIR:
+            raise OSError(39, "Directory not empty")
+        rmtree(path, *args, **kwargs)
+
+    monkeypatch.setattr(_local_profile.shutil, "rmtree", helper_still_writing)
+    LocalBrowserProvider().open(BrowserRequest()).release()
+    writing.clear()
+
+    assert (abandoned / LOCAL_BROWSER_OWNER_FILE).exists()
+    LocalBrowserProvider().open(BrowserRequest()).release()  # the next launch finishes the job
+    assert not abandoned.exists()
