@@ -9,6 +9,8 @@ import abc
 
 from web_router.constants_answer import ANSWER_MARKER, MSG_ANSWER_FAILED
 from web_router.exceptions import UnsupportedParameterError
+from web_router.providers._safe_search import REFUSALS, refused_safe_search
+from web_router.providers._safe_search_served import served
 from web_router.providers.base import _BaseProvider
 from web_router.types import SearchRequest
 from web_router.types_answer import AnswerRequest, AnswerResponse
@@ -41,16 +43,18 @@ class AnswerProvider(_BaseProvider):
     def answer(self, request: AnswerRequest) -> AnswerResponse:
         """Validate the request, ask the backend, and wrap any backend failure."""
         self.validate(request)
-        return self._bounded(lambda: self._answer(request), MSG_ANSWER_FAILED)
+        return served(self, request, self._bounded(lambda: self._answer(request), MSG_ANSWER_FAILED))
 
     async def aanswer(self, request: AnswerRequest) -> AnswerResponse:
         """Async counterpart of :meth:`answer`."""
         self.validate(request)
-        return await self._abounded(lambda: self._aanswer(request), MSG_ANSWER_FAILED)
+        return served(self, request, await self._abounded(lambda: self._aanswer(request), MSG_ANSWER_FAILED))
 
     def validate(self, request: AnswerRequest) -> None:
-        """Raise :class:`UnsupportedParameterError` for any option this backend does not map."""
+        """Raise :class:`UnsupportedParameterError` for any option this backend does not map, or a value it refuses."""
         self._reject_unmapped(request)
+        if refused := refused_safe_search(self, request):
+            raise UnsupportedParameterError(self.name, refused, values=refused, detail=REFUSALS["safe_search"])
 
 
 def refuse_domain_pair(provider: str, request: AnswerRequest | SearchRequest, detail: str) -> None:

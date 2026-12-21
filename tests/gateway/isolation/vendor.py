@@ -14,8 +14,7 @@ import time
 from collections import Counter
 from collections.abc import Mapping
 
-from tests.fixtures.fake_provider import Call, FakeVendor, Step
-from tests.fixtures.fake_provider.vendor import _Accept as Accept
+from tests.fixtures.fake_provider import Accept, Call, FakeVendor, Step
 
 HOLD_TIMEOUT_S = 10.0
 """The longest a held call waits for its release: a test that never releases one fails instead of hanging."""

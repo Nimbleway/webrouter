@@ -78,15 +78,16 @@ class Settling:
                 self.parts.append(self.tried[opened.attempt])
             self.trail.answered(call_id)
 
-    def refund_open(self, call_id: str) -> Attempt | None:
-        """Charge the open attempt, ``call_id``, nothing and list it at $0: it never started. Its attempt, if open."""
+    def refund_open(self, call_id: str, billed: float | None = None) -> Attempt | None:
+        """Charge the open attempt, ``call_id``, nothing and list it at $0, as it never started; or ``billed``, the
+        cost an answer withheld after the backend billed it stated. Its attempt, if open."""
         with self._lock:
             opened = self.trail.open
             if opened is None or opened.id != call_id or opened.attempt is None:
                 return None
             tried = self.tried[opened.attempt]
-            self._charge(tried, 0.0)
-            tried.est_cost_usd = 0.0
+            self._charge(tried, billed or 0.0)
+            tried.est_cost_usd = tried.est_cost_usd if billed is not None else 0.0
             return tried.attempt
 
     def race(self, raced: _Raced) -> None:
