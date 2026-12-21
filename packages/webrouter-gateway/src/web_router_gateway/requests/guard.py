@@ -48,8 +48,8 @@ async def paid_call(
     try:
         await asyncio.to_thread(store.dispatch, claim)
     except BaseException:
-        # Not dispatched: release the claim if this holder still has it, so a retry can run.
-        await _quietly(store.release, claim)
+        # The provider was not called, even if the mark landed: release the claim so a retry can run.
+        await _quietly(store.release, claim, marked=True)
         raise
     renewing = asyncio.create_task(_renew(store, claim))
     try:
@@ -58,10 +58,9 @@ async def paid_call(
         await _quietly(store.mark_uncertain, claim)
         raise
     finally:
-        renewing.cancel()
-        await asyncio.wait([renewing])  # a cancellation of this request still propagates
-    # The answer is in hand: a failure to record it must not lose it. The claim stays dispatched,
-    # so after its lease it reads as uncertain, which blocks a retry rather than paying twice.
+        renewing.cancel()  # a late renewal is harmless: it only extends a dispatched claim's lease
+    # The answer is in hand, and the shielded write lands even if this request is cancelled now. If
+    # it fails, the claim stays dispatched and later reads as uncertain: a retry is blocked, not paid twice.
     await _quietly(store.complete, claim, status)
     return result
 
@@ -105,8 +104,8 @@ async def _renew(store: ClaimStore, claim: Claim) -> None:
             log.warning("could not renew a request claim's lease", exc_info=True)
 
 
-async def _quietly(step: Callable[..., object], *args: object) -> None:
+async def _quietly(step: Callable[..., object], *args: object, **kwargs: object) -> None:
     try:
-        await asyncio.shield(asyncio.to_thread(step, *args))
+        await asyncio.shield(asyncio.to_thread(step, *args, **kwargs))
     except Exception:
         log.warning("could not record a request claim's %s step", getattr(step, "__name__", "next"), exc_info=True)

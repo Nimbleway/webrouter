@@ -97,11 +97,16 @@ class ClaimStore:
         """The call was sent and its outcome is unknown (an error, a disconnect): block every retry."""
         return self._move(claim, (ClaimState.DISPATCHED,), state=ClaimState.UNCERTAIN)
 
-    def release(self, claim: Claim) -> bool:
-        """Drop a claim whose call provably never reached a provider, so a retry may run it."""
+    def release(self, claim: Claim, *, marked: bool = False) -> bool:
+        """Drop a claim whose call provably never reached a provider, so a retry may run it.
+
+        ``marked`` also drops a ``dispatched`` claim: for a caller whose dispatch mark may have
+        landed (a cancellation or an error while writing it) but who never called the provider.
+        """
+        states = (ClaimState.CLAIMED, ClaimState.DISPATCHED) if marked else (ClaimState.CLAIMED,)
         where = (rc.c.request_id == claim.request_id, rc.c.lease_token == claim.token)
         with self.engine.begin() as connection:
-            statement = delete(rc).where(*where, rc.c.state == ClaimState.CLAIMED)
+            statement = delete(rc).where(*where, rc.c.state.in_(states))
             return bool(connection.execute(statement).rowcount)
 
     def purge(self) -> int:

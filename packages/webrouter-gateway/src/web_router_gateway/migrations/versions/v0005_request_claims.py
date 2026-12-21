@@ -48,3 +48,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index(op.f("ix_request_claim_retain_until"), table_name="request_claim")
     op.drop_table("request_claim")
+    stamp(op.get_bind(), SCHEMA_VERSION - 1, MIN_APP_VERSION)

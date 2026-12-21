@@ -60,9 +60,9 @@ def canonical(body: object) -> bytes:
     """One byte string per JSON value: sorted keys, no spaces, no NaN. Anything else is a bad request."""
     try:
         text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        return text.encode()  # a lone surrogate fails here, as a ValueError
     except (TypeError, ValueError):
         raise ClaimError(ClaimCode.INVALID_REQUEST) from None
-    return text.encode()
 
 
 def retry_key_hash(retry_key: str) -> str:
