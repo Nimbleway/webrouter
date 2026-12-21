@@ -46,7 +46,7 @@ def run(argv: Sequence[str] | None = None) -> int:
         args = build_parser().parse_args(argv)
     except UsageError as exc:
         return write_error(exc, sys.stderr)
-    router = WebRouter()
+    router = WebRouter(cache=None) if getattr(args, "no_cache", False) else WebRouter()
     try:
         response = HANDLERS[args.command](router, args)
     except (Exception, KeyboardInterrupt) as exc:  # every failure, Ctrl-C too, is the JSON envelope, never a traceback

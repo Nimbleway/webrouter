@@ -1147,6 +1147,7 @@ the cloud browsers are.
 | `WEB_ROUTER_MCP_MAX_COST_USD` | unset | The ceiling on what one connection may spend, in US dollars at estimated list prices. An empty value stops the server from starting. |
 | `WEB_ROUTER_MCP_TIME_LIMIT_S` | unset | The ceiling on how long one connection may run billed calls, in seconds from its start. An empty value stops the server from starting. |
 | `WEB_ROUTER_ALLOW_DATA_API_WRITES` | unset | `1` lets `call_data_api` send calls that change data on a vendor (a budget change, a deleted monitor), and only those the model marks `allow_writes: true`. Off by default: the model can read your vendor accounts but not change them. The old name `WEB_ROUTER_ALLOW_VENDOR_WRITES` still works, with a deprecation warning. |
+| `WEB_ROUTER_CACHE` | unset | A [response cache](/cache) for `search`, `extract` and `answer`: a SQLite file path, `memory`, or a Redis URL. With it set, those tools take `max_age` and each result carries its `cache` status. It keeps the text of every query and page it stores. Read from the real environment only. |
 | `WEB_ROUTER_VENDOR_CATALOG` | unset | A directory of extra vendor files, read after the shipped ones; one named for a shipped vendor replaces it. |
 
 Everything else it reads is a provider or vendor credential, and belongs to the provider or vendor. `load_env` takes every variable a vendor's catalog file lists, settings such as `DD_SITE` included.

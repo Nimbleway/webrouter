@@ -33,7 +33,7 @@ from web_router.constants import (
 from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
-from web_router.mcp.shaping_cost import cost_fields
+from web_router.mcp.shaping_cost import cache_fields, cost_fields
 from web_router.mcp.shaping_fit import _fit as _fit
 from web_router.mcp.shaping_fit import render as render
 from web_router.mcp.shaping_fit import truncate as truncate
@@ -185,6 +185,7 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dic
                 "status_code": document.status_code,
                 "content": document.content,
                 "data_apis": [match.brief() for match in document.data_apis],
+                **cache_fields(document),
             }
         )
         for document in response.documents

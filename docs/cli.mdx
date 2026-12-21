@@ -92,7 +92,14 @@ Every command but `providers` takes `-p/--provider`; omit it and the router pick
 - `--max-cost USD`: refuse a backend whose estimated cost would pass this, before
   it runs, as a `Budget(max_cost_usd=...)` does.
 - `--option KEY=VALUE`: a backend-specific option, repeatable. The value is read
-  as JSON when it parses, so `--option max_age=3600` sends a number.
+  as JSON when it parses, so `--option limit=10` sends a number.
+
+`search`, `extract` and `answer` also take, when `WEB_ROUTER_CACHE` names a
+[cache](/cache):
+
+- `--max-age SECONDS`: the oldest cached response to accept; `0` calls the
+  vendor and still stores the response.
+- `--no-cache`: leave the cache unused for this command.
 
 `live-data run` takes `--option` too, but no timeout or cost cap, since the
 library's `live_data()` takes neither. Its `--input KEY=VALUE` always sends

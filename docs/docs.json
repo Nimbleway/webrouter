@@ -82,6 +82,7 @@
               "cli",
               "agent-prompt",
               "budgets",
+              "cache",
               "monthly-cost",
               "smart-routing",
               "router-plugins",

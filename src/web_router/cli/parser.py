@@ -70,6 +70,23 @@ def _positive_finite_float(text: str) -> float:
     return value
 
 
+def _non_negative_finite_float(text: str) -> float:
+    """An age in seconds: finite and 0 or more; 0 asks for a live call."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(MSG_BAD_NUMBER.format(kind="float", value=text)) from None
+    if not (math.isfinite(value) and value >= 0):
+        raise argparse.ArgumentTypeError(MSG_NEGATIVE.format(value=text))
+    return value
+
+
+def _cache_flags(sub: argparse.ArgumentParser) -> None:
+    """``--max-age`` and ``--no-cache``, on the commands a cache serves: search, extract and answer."""
+    sub.add_argument("--max-age", type=_non_negative_finite_float, metavar="SECONDS", help=HELP["max_age"])
+    sub.add_argument("--no-cache", action="store_true", help=HELP["no_cache"])
+
+
 def _output_flags(parser: argparse.ArgumentParser, *, default: object) -> None:
     """``--pretty`` and ``--raw``, accepted before the command and after it, where agents tend to put them.
 
@@ -141,6 +158,7 @@ def _search(commands: _Commands[_Parser]) -> None:
     sub.add_argument("--data-apis-only", action="store_true", help=HELP["data_apis_only"])
     sub.add_argument("--no-data-apis", dest="data_apis", action="store_false", help=HELP["no_data_apis"])
     sub.add_argument("--configured-only", action="store_true", help=HELP["configured_only"])
+    _cache_flags(sub)
     _filters(sub)
 
 
@@ -148,12 +166,14 @@ def _extract(commands: _Commands[_Parser]) -> None:
     sub = _command(commands, "extract")
     sub.add_argument("urls", nargs="+", metavar="URL")
     sub.add_argument("--format", choices=get_args(ExtractFormat), help=HELP["format"])
+    _cache_flags(sub)
 
 
 def _answer(commands: _Commands[_Parser]) -> None:
     sub = _command(commands, "answer")
     sub.add_argument("query")
     _filters(sub)
+    _cache_flags(sub)
 
 
 def _research(commands: _Commands[_Parser]) -> None:

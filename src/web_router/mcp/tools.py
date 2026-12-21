@@ -509,7 +509,7 @@ class WebRouterTools:
         maps. A model that sends one anyway still reaches the library and its
         :class:`~web_router.exceptions.UnsupportedParameterError`, never a silent drop.
         """
-        properties = web_run_text.properties(tool, self.routing)
+        properties = web_run_text.properties(tool, self.routing, cached=self.router.cache is not None)
         method = METHODS.get(tool)
         providers = method.configured() if method is not None else []
         if method is not None:

@@ -81,6 +81,11 @@ class RouterCache:
     _cache_owned: bool
     _async_cache = False
 
+    @property
+    def cache(self) -> Cache | None:
+        """The cache this router looks up before it calls a vendor, or None when it has none."""
+        return self._cache
+
     def _init_cache(self, cache: CacheArg, *, asynchronous: bool) -> None:
         """Build or take the router's cache; ``WEB_ROUTER_CACHE`` must be read in the router's environment."""
         self._cache, self._cache_owned = None, False
