@@ -165,7 +165,7 @@ src/web_router/
 │   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
 │   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
 │   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass
-├── constants_cache.py  the cache's defaults, extra and messages; exceptions_cache.py its one error
+├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
 ├── client_scope.py     the BudgetScope / AsyncBudgetScope budget() returns
