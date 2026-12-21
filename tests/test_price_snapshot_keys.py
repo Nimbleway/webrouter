@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from web_router import SearchRequest, prices
+from web_router import InvalidParameterError, SearchRequest, prices
 from web_router.routing import Attempt, PriceSnapshot, price_snapshot
 from web_router.routing.price_snapshot import list_version
 from web_router.routing.pricing import attempt_cost
@@ -40,3 +40,18 @@ def test_overrides_with_no_version_are_named_apart_from_the_list() -> None:
     assert named != PriceSnapshot(overrides=other).version
     assert PriceSnapshot().version == list_version()
     assert PriceSnapshot(version="mine", overrides=one).version == "mine"
+
+
+@pytest.mark.parametrize("first", [None, "lite"])
+def test_two_overrides_for_one_price_must_agree(first: str | None) -> None:
+    second = "lite" if first is None else None
+    with pytest.raises(InvalidParameterError, match="name one price"):
+        PriceSnapshot(version="t", overrides={("search", "tavily", first): 0.004, ("search", "tavily", second): 0.009})
+    agreed = PriceSnapshot(
+        version="t", overrides={("search", "tavily", first): 0.004, ("search", "tavily", second): 0.004}
+    )
+    assert agreed.listed("search", "tavily", None) == 0.004
+    apart = PriceSnapshot(
+        version="t", overrides={("search", "tavily", None): 0.004, ("search", "tavily", "fast"): 0.009}
+    )
+    assert (apart.listed("search", "tavily", None), apart.listed("search", "tavily", "fast")) == (0.004, 0.009)
