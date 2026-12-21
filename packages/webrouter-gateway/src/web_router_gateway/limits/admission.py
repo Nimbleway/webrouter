@@ -6,6 +6,7 @@ If the team refuses, the key permit already taken goes back before the refusal r
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 
@@ -14,6 +15,8 @@ from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.config.schema_limits import Limit, Limits
 from web_router_gateway.limits.local import LocalPermitStore
 from web_router_gateway.limits.store import Permit, PermitStore, Scope
+
+log = logging.getLogger(__name__)
 
 
 class LimitPolicy:
@@ -71,8 +74,11 @@ async def _release(permits: Sequence[Permit], *, refund: bool = False) -> None:
     for permit in reversed(permits):
         try:
             await (permit.refund() if refund else permit.release())
-        except BaseException as exc:  # the rest still go back; the first failure is raised
-            failure = failure or exc
+        except BaseException as exc:  # the rest still go back; the first failure is raised, the others logged
+            if failure is None:
+                failure = exc
+            else:
+                log.warning("a %s permit did not go back: %r", permit.scope.kind, exc)
     if failure is not None:
         raise failure
 

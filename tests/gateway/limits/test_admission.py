@@ -106,3 +106,12 @@ async def test_every_permit_goes_back_even_when_one_fails() -> None:
     with pytest.raises(OSError):
         await _release([permit("a"), permit("b", fails=True), permit("c")])
     assert returned == ["c", "b", "a"]
+
+
+async def test_a_second_failed_return_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    async def give_back(refund: bool) -> None:
+        raise OSError("store unreachable")
+
+    with pytest.raises(OSError):
+        await _release([Permit(Scope("team", "t"), give_back), Permit(Scope("key", "k"), give_back)])
+    assert [r.getMessage() for r in caplog.records] == ["a team permit did not go back: OSError('store unreachable')"]
