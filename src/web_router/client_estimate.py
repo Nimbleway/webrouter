@@ -21,7 +21,7 @@ from web_router.routing.effort_call import Only, named
 from web_router.routing.estimate import CostEstimate, estimated
 from web_router.routing.plan_type import Plan
 from web_router.routing.pool import limited
-from web_router.routing.price_snapshot import PriceSnapshot, price_snapshot, snapshot_in_force
+from web_router.routing.price_snapshot import PriceSnapshot, pinned_snapshot, snapshot_in_force
 from web_router.routing.router_setup import TOOL_OF, RouterSetup
 from web_router.types import NormalizedRequest, Provider, provider_name
 
@@ -54,7 +54,7 @@ class Estimating(RouterSetup):
             InvalidParameterError: for a ``target`` that is neither.
         """
         snapshot = snapshot_in_force()
-        with price_snapshot(snapshot):  # one snapshot for every figure, as the call's ledger keeps one
+        with pinned_snapshot(snapshot):  # one snapshot for every figure, as the call's ledger keeps one
             budget = limited(budget, self)  # a shared budget in force caps the estimate as it caps the call
             if isinstance(target, Plan):
                 return self._estimate_plan(target, budget, snapshot)

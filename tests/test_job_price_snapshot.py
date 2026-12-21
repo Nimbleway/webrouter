@@ -11,6 +11,7 @@ from tests.test_router_measured_costs import MEASURED, PROMPT, TASK, Measuring
 from web_router import AsyncWebRouter, Budget, WebRouter
 from web_router.registry import get_browse_provider_class
 from web_router.routing import PriceSnapshot, price_snapshot
+from web_router.routing.price_snapshot import pinned_snapshot
 from web_router.types import BrowseResponse
 from web_router.types_browse import BrowseProgress
 
@@ -73,5 +74,6 @@ async def test_a_started_job_is_priced_by_the_snapshot_it_started_under(
         else:
             job = WebRouter().submit_browse(TASK, provider="browser-use")
     inside[0] = False
-    answer = (await job.aresult()) if asynchronous else job.result()
+    with pinned_snapshot(PriceSnapshot(version="v3", overrides={("browse", "browser-use", None): 0.9})):
+        answer = (await job.aresult()) if asynchronous else job.result()  # read inside another call
     assert answer.cost_usd == 0.6

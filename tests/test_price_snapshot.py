@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from tests.attempts_helpers import CHAIN, fake_backends
-from web_router import Budget, InvalidParameterError, SearchRequest, WebRouter, prices
+from web_router import Budget, InvalidParameterError, Plan, SearchRequest, WebRouter, prices
 from web_router.routing import Attempt, AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
 from web_router.routing.ledger import Ledger
 from web_router.routing.price_snapshot import list_version, snapshot_in_force
@@ -56,7 +56,8 @@ def test_a_dearer_override_skips_a_backend_the_list_would_fit(monkeypatch: pytes
     assert calls.exa == [] and len(calls.tavily) == 1
 
 
-def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("planned", [False, True], ids=["search", "run"])
+def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPatch, planned: bool) -> None:
     fake_backends(monkeypatch, 500)  # Exa fails, so Tavily is admitted after the edit
     approved = {EXA: 0.002, ("search", "tavily", None): 0.003}
     edited = ExitStack()
@@ -73,7 +74,7 @@ def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPat
         price_snapshot(PriceSnapshot(version="v1", overrides=approved)),
         attempt_hooks(admit=edit, on_result=results.append),
     ):
-        router.search("q")
+        response = router.run(Plan(prompt="q", tool="search", params={"query": "q"})) if planned else router.search("q")
         assert snapshot_in_force().version == "v2", "the edit is in force for what follows"
         later = router.estimate(SearchRequest(query="q"))
         edited.close()
@@ -81,6 +82,7 @@ def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPat
         ("exa", 0.002, "v1"),
         ("tavily", 0.003, "v1"),
     ]
+    assert response.cost_usd == 0.003, "the answer is priced by the call's own snapshot too"
     assert later.price_version == "v2" and later.candidates[1].est_cost_usd == 0.9
 
 
@@ -128,6 +130,7 @@ def test_provider_options_stay_unpriced_under_an_override(monkeypatch: pytest.Mo
         ({"overrides": {EXA: math.inf}}, "overrides"),
         ({"overrides": {EXA: True}}, "overrides"),
         ({"overrides": {EXA: "0.1"}}, "overrides"),
+        ({"overrides": {EXA: 10**400}}, "overrides"),
     ],
 )
 def test_a_bad_snapshot_is_refused(kwargs: dict[str, Any], field: str) -> None:

@@ -224,8 +224,10 @@ plan. Estimating asks the `admit` hooks in force about each candidate, as the ca
 
 `price_snapshot(PriceSnapshot(version=..., overrides=...))` from `web_router.routing` prices the
 calls in its block with your own prices over the shipped list, keyed by `(method, backend, mode)`.
-Each call keeps the snapshot that was in force when it started, so the estimate and the charge come
-from the same prices, and each `AttemptResult` names its `price_version`. A snapshot copies its
+Each call keeps the snapshot that was in force when it started, for its routing, its hold and every
+charge, even when a hook puts new prices in force while it runs, and each `AttemptResult` names its
+`price_version`. A snapshot with overrides and no `version` of its own is named after the list and its
+overrides. A mode matches an override as the list keys it, so `None` also covers the backend's default level. A snapshot copies its
 overrides, so editing your price table while a call runs only changes later calls.
 
 ```python
