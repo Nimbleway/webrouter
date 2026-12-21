@@ -1,0 +1,1 @@
+Vendor catalog: NetAPI, with 12 read-only endpoints for domain and IP data: a domain's nameservers, hosting, registrar and dates, the domains on an IPv4 address, newly registered domains, a compromised domain and IP check, the NetAPI Top 1M and zone, registrar and DNS provider statistics; nine of them answer without a key.

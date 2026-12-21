@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-476 vendors, 3625 endpoints.
+477 vendors, 3637 endpoints.
 
 ### advertising
 
@@ -620,6 +620,7 @@ Vulnerabilities, advisories and threat intelligence.
 | [FIRST EPSS](https://api.first.org/epss/) `first-epss` | Exploit Prediction Scoring System: the daily probability (and percentile) that a CVE will be exploited in the next 30 days, current or historical, from FIRST. | 1 read | none | none | docs 2026-11-16 |
 | [Have I Been Pwned](https://haveibeenpwned.com/API/v3) `haveibeenpwned` | Data breaches and pastes an email address appears in, breached addresses on your verified domains, and the breach catalogue. | 10 read | key in header | `HIBP_API_KEY` | docs 2026-11-16 |
 | [Hybrid Analysis](https://hybrid-analysis.com/docs/api/v2) `hybrid-analysis` | Malware sandbox reports from the free Falcon Sandbox service: search by hash or by file, network, family and ATT&CK terms, file overviews, report summaries and the latest detonations. | 10 read | key in header | `HYBRID_ANALYSIS_API_KEY` | docs 2026-11-16 |
+| [NetAPI](https://netapi.com/help/api/) `netapi` | Domain and IP data from an index of the registered domains of 1,500+ zones: a domain's nameservers, hosting, registrar and dates, the domains hosted on an IPv4 address, newly registered domains, a compromised domain and IP feed, the NetAPI Top 1M, and zone, registrar and DNS provider statistics. | 12 read | key in header | `NETAPI_API_TOKEN` | live 2026-12-17 |
 | [NIST National Vulnerability Database (NVD)](https://nvd.nist.gov/developers/start-here) `nvd` | CVE records enriched by NIST with CVSS scores, CWE weaknesses, CPE applicability and KEV dates, their change history, and the CPE product dictionary. | 3 read | key in header | `NVD_API_KEY` | docs 2026-11-16 |
 | [OSV.dev](https://google.github.io/osv.dev/api/) `osv` | Open source vulnerabilities by package and version, commit hash or ID (GHSA, PYSEC, RUSTSEC, Go, OSS-Fuzz and more) in the OSV format, from Google's free OSV.dev API. | 3 read | none | none | docs 2026-11-09 |
 | [Public Interest Registry RDAP (.org)](https://rdap.publicinterestregistry.org/rdap/help) `pir-rdap` | The .org registry's RDAP service run by Public Interest Registry: domain registration status, dates, registrar and name servers, and name server and entity lookups. | 5 read | none | none | docs 2026-11-16 |
