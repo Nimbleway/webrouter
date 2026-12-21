@@ -6,7 +6,7 @@
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
 One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.19.0).<br>
-Plus <code>call_data_api</code>: a catalog of 3,600+ API endpoints from 475+ vendors as of December 2026, called with your own keys.</p>
+Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ vendors as of December 2026, called with your own keys where needed.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
@@ -53,9 +53,9 @@ print(results.provider, [doc.url for doc in pages.documents])
   Firecrawl, Nimble and more. The same call and the same typed
   result from every provider that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
-- **A catalog of vendor APIs.** `call_data_api` reaches 3,600+ endpoints from
+- **A catalog of vendor APIs.** `call_data_api` reaches 3,500+ endpoints from
   475+ vendors (Google Ads, Datadog, contact-data providers…) with your
-  account's credentials. Each answers in its own shape; most entries are
+  account's credentials where needed. Each answers in its own shape; most entries are
   transcribed from vendor docs and not yet verified live. See
   [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
 - **Never silently weaker.** An option a provider cannot honour raises

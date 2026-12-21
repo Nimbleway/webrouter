@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "webrouter",
-  "description": "Search, read and browse the web from your agent: one interface over 35+ providers and 3,600+ data API endpoints, with free keyless search and page extraction. Bundles the WebRouter MCP server and a skill that picks the cheapest method that answers.",
+  "description": "Search, read and browse the web from your agent: one interface over 35+ providers and 3,500+ data API endpoints, with free keyless search and page extraction. Bundles the WebRouter MCP server and a skill that picks the cheapest method that answers.",
   "version": "0.19.0",
   "author": {
     "name": "Nimble",
