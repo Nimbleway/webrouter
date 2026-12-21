@@ -25,7 +25,8 @@ budget sets, :mod:`.effort_table` the research effort table they read,
 :mod:`.pricing` what an attempt costs and takes, :mod:`.decide` the merged
 decision a call runs with, :mod:`.url_policy` the URLs a call may send,
 :mod:`.url_targets` how a URL handed in directly is checked before a fetch,
-:mod:`.attempts` the seam in ``auto``'s fallback loops, :mod:`.registry`
+:mod:`.attempts` the seam in ``auto``'s fallback loops, :mod:`.attempt_hooks`
+the optional hooks on every attempt a call makes, :mod:`.registry`
 routers by name, :mod:`.wire` the JSON wire format, :mod:`.remote` the
 built-in router that speaks it over HTTP, :mod:`.decider_router` a router
 made of a decider, which the built-in ``llm``, ``systemone`` and
@@ -34,6 +35,8 @@ and :mod:`.fallback` the built-in router that asks others in turn, answering a
 :class:`CompositeDecision`.
 """
 
+from web_router.routing.attempt_hooks import AttemptResult, attempt_hooks
+from web_router.routing.attempts import Attempt
 from web_router.routing.composite import CompositeDecision
 from web_router.routing.contract import Budget, Candidate, Prefer, RouteDecision, RouteRequest, ToolName
 from web_router.routing.decider import AsyncDecider, Decider, DeciderQuestion, DeciderReply, SyncDecider
@@ -44,6 +47,8 @@ from web_router.routing.url_policy import UrlPolicy
 
 __all__ = [
     "AsyncDecider",
+    "Attempt",
+    "AttemptResult",
     "Budget",
     "Candidate",
     "CompositeDecision",
@@ -59,4 +64,5 @@ __all__ = [
     "SyncDecider",
     "ToolName",
     "UrlPolicy",
+    "attempt_hooks",
 ]

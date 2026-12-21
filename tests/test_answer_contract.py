@@ -35,7 +35,7 @@ ENV_VARS = sorted({env_var for env_vars in ANSWER_ENV_BY_PROVIDER.values() for e
 PUBLIC_METHODS = ("answer", "aanswer", "validate")
 """Everything a caller reaches, all of which enforce something on the backend's behalf."""
 
-PROBE_VALUES: dict[str, Any] = {**SAMPLES, "recency": "week"}
+PROBE_VALUES: dict[str, Any] = {**SAMPLES, "recency": "week", "safe_search": "strict"}
 """One value per option, to probe each backend's refusals with."""
 
 QUERY = "who won the 2022 world cup final"

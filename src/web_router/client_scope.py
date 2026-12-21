@@ -4,6 +4,9 @@ Each method is the router's own, with the same arguments,
 called with the scope's :class:`~web_router.routing.pool.BudgetPool` in force,
 so it works from any thread or task. Entering the scope also puts the pool in
 force for the calls made on the router itself inside the block.
+
+:class:`SharedBudget` is the same pool with no router of its own: every router's
+calls made inside it spend from it.
 """
 
 from __future__ import annotations
@@ -125,6 +128,38 @@ class AsyncBudgetScope(_Scope):
     run = _aspending(AsyncWebRouter.run)
 
     async def __aenter__(self) -> AsyncBudgetScope:
+        self._enter()
+        return self
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        self._exit()
+
+
+class SharedBudget(_Scope):
+    """One :class:`~web_router.Budget` that every router's calls made inside the block spend from.
+
+    Experimental. For code that shares routers between callers, each with its own limit: enter one per caller,
+    with ``with`` or ``async with``, around that caller's calls. It is held in a context variable, so concurrent
+    threads and asyncio tasks each spend from the one they entered, and a thread started inside the block does
+    not inherit it. Each attempt is reserved before it is sent and refused when it does not fit, as in a
+    :meth:`~web_router.WebRouter.budget` scope; scopes in force around it, shared or a router's own, still apply.
+    """
+
+    def __init__(self, budget: Budget) -> None:
+        super().__init__(None, budget)
+
+    def __enter__(self) -> SharedBudget:
+        self._enter()
+        return self
+
+    def __exit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        self._exit()
+
+    async def __aenter__(self) -> SharedBudget:
         self._enter()
         return self
 

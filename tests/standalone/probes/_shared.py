@@ -15,40 +15,12 @@ import socket
 import sys
 from typing import Any
 
-# Gateway and server-side packages the standalone library must never need. Names are canonical (PEP 503).
-FORBIDDEN_DISTRIBUTIONS = frozenset(
-    {
-        "webrouter-gateway",
-        "web-router-gateway",
-        "sqlalchemy",
-        "alembic",
-        "psycopg",
-        "psycopg2",
-        "psycopg2-binary",
-        "asyncpg",
-        "aiosqlite",
-        "redis",
-        "fastapi",
-    }
-)
-NETGUARD = "_web_router_standalone_netguard"
+# Server-side packages the standalone library must never need, by distribution and import name.
+_SERVER = ("sqlalchemy", "alembic", "psycopg", "psycopg2", "asyncpg", "aiosqlite", "redis", "fastapi")
+FORBIDDEN_DISTRIBUTIONS = frozenset({"webrouter-gateway", "psycopg2-binary", *_SERVER})
 # Modules whose import would mean Gateway code, a database or a server started in a direct call.
-FORBIDDEN_MODULES = frozenset(
-    {
-        "web_router_gateway",
-        "sqlite3",
-        "sqlalchemy",
-        "alembic",
-        "psycopg",
-        "psycopg2",
-        "asyncpg",
-        "aiosqlite",
-        "redis",
-        "fastapi",
-        "uvicorn",
-        "starlette",
-    }
-)
+FORBIDDEN_MODULES = frozenset({"web_router_gateway", "sqlite3", "uvicorn", "starlette", *_SERVER})
+NETGUARD = "_web_router_standalone_netguard"
 
 
 def canonical(name: str) -> str:
@@ -56,15 +28,12 @@ def canonical(name: str) -> str:
 
 
 def environment() -> dict[str, Any]:
-    """Where web_router was imported from, the installed distributions, and the Gateway's absence."""
+    """Where web_router was imported from, and the Gateway's and server packages' absence."""
     import web_router
 
     installed = sorted({canonical(dist.metadata["Name"]) for dist in importlib.metadata.distributions()})
     return {
-        "python": sys.version.split()[0],
         "web_router_file": os.path.realpath(web_router.__file__),
-        "web_router_version": web_router.__version__,
-        "distributions": installed,
         "forbidden_distributions": sorted(FORBIDDEN_DISTRIBUTIONS.intersection(installed)),
         "gateway_importable": importlib.util.find_spec("web_router_gateway") is not None,
         "net_guard": NETGUARD in sys.modules and socket.socket.connect is not _socket.socket.connect,

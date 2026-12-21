@@ -7,7 +7,8 @@ name: Python versions
 #
 # GitHub emails a scheduled run's failure only to whoever last edited the cron,
 # so a failed scheduled run opens one tracking issue, labelled bug, or comments
-# on it while it is open. Closing the issue starts a fresh one next time.
+# on it while it is open, found by its title whatever its labels. Closing the
+# issue starts a fresh one next time.
 
 on:
   schedule:
@@ -38,7 +39,7 @@ jobs:
         with:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
-      - run: uv sync --all-extras --dev
+      - run: uv sync --all-extras --all-packages --dev
 
       - name: Unit tests
         run: uv run pytest -m "not integration and not browser"
@@ -58,7 +59,7 @@ jobs:
     steps:
       - name: Open or update the tracking issue
         run: |
-          number=$(gh issue list --state open --label bug --search "\"$TITLE\" in:title" --json number,title \
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
             --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "Failed again: $RUN_URL"
