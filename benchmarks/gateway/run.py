@@ -22,13 +22,12 @@ from itertools import product
 from pathlib import Path
 from typing import Any
 
+from benchmarks.gateway import ten_dollar
 from benchmarks.gateway.holds import STRATEGIES
 from benchmarks.gateway.measure import Cell, measure
 from benchmarks.gateway.stores import Ledger, postgres_ledger, sqlite_ledger
 from benchmarks.gateway.trace import PROFILES, generate
 from tests.gateway import postgres
-
-from benchmarks.gateway import ten_dollar
 
 
 def _args(argv: list[str] | None) -> argparse.Namespace:
