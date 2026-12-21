@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from web_router._environment import reads_environment
+from web_router.constants_dotenv import MSG_DATA_API_CREDENTIAL_UNREAD
 from web_router.constants_vendors import MSG_VENDOR_MISSING_CREDENTIAL, MSG_VENDOR_SETTING_CHOICE
 from web_router.exceptions import ConfigurationError
 from web_router.vendors.credentials import CredentialSource
@@ -67,6 +69,8 @@ def missing_error(vendor: Vendor, name: str) -> ConfigurationError:
     setting = vendor.settings.get(name)
     env = spec.env if spec else (setting.env if setting else [])
     what = spec.description if spec and spec.description else name
+    if not reads_environment():
+        return ConfigurationError(MSG_DATA_API_CREDENTIAL_UNREAD.format(vendor=vendor.vendor, what=what, name=name))
     return ConfigurationError(
         MSG_VENDOR_MISSING_CREDENTIAL.format(
             vendor=vendor.vendor, what=what, variables=" or ".join(env) or name, name=name

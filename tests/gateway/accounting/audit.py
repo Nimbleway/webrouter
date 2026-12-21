@@ -23,8 +23,8 @@ def _sums(db: Db) -> tuple[dict[int, int], dict[int, int], dict[int, int]]:
     charged: dict[int, int] = defaultdict(int)
     over: dict[int, int] = defaultdict(int)
     links = db.rows(
-        "SELECT rw.window_id, r.id, r.state, r.amount, r.actual"
-        " FROM reservation_windows rw JOIN reservations r ON r.id = rw.reservation_id"
+        "SELECT rw.window_id, r.id, r.state, r.amount_micros, r.actual_micros"
+        " FROM budget_reservation_windows rw JOIN budget_reservations r ON r.id = rw.reservation_id"
     )
     events: dict[str, int] = defaultdict(int)
     for reservation_id, kind, amount in db.rows("SELECT reservation_id, kind, amount FROM spend_events"):
@@ -53,7 +53,7 @@ def audit(db: Db) -> list[str]:
     held, charged, over = _sums(db)
     problems = _outbox_problems(db)
     for wid, limit, hard, spent, reserved, overage in db.rows(
-        "SELECT id, limit_micros, hard, spent, reserved, overage FROM budget_windows ORDER BY id"
+        "SELECT id, limit_micros, hard, spent_micros, reserved_micros, overage_micros FROM budget_windows ORDER BY id"
     ):
         if hard and spent + reserved > limit + overage:
             problems.append(f"window {wid}: spent {spent} + reserved {reserved} > limit {limit} + overage {overage}")
@@ -67,5 +67,7 @@ def audit(db: Db) -> list[str]:
 
 
 def window(db: Db, window_id: int) -> dict[str, int]:
-    (row,) = db.rows("SELECT spent, reserved, overage FROM budget_windows WHERE id = ?", (window_id,))
+    (row,) = db.rows(
+        "SELECT spent_micros, reserved_micros, overage_micros FROM budget_windows WHERE id = ?", (window_id,)
+    )
     return {"spent": int(row[0]), "reserved": int(row[1]), "overage": int(row[2])}

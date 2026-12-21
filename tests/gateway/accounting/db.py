@@ -1,21 +1,23 @@
-"""One small connection wrapper over SQLite (WAL) and PostgreSQL (pg8000).
+"""Connections to a migrated Gateway database, for tests that also read the ledger with raw SQL.
 
-The ledger writes its SQL once with ``?`` placeholders; this wrapper turns them
-into pg8000's ``%s`` and hides the two transaction styles. SQLite takes the
-database write lock up front with ``BEGIN IMMEDIATE``; PostgreSQL opens a
-transaction on the first statement and the ledger locks the rows it needs with
-``SELECT ... FOR UPDATE`` in a stable order. ``Store`` tracks every connection
-opened to one ledger, so the tests and the benchmark close them all.
+Each ``Db`` wraps one SQLAlchemy connection: the Gateway's budget functions get the connection
+itself, and the audit reads rows with ``?`` placeholders, turned into pg8000's ``%s`` here.
+SQLite opens every transaction with ``BEGIN IMMEDIATE``, as the Gateway's own engine does.
+Engines use no pool, so each worker in a concurrency test gets its own database connection.
 """
 
 from __future__ import annotations
 
 import contextlib
-import sqlite3
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from typing import Any, Literal
-from urllib.parse import unquote, urlsplit
+
+from sqlalchemy import Connection, Engine, create_engine, event
+from sqlalchemy.exc import DBAPIError, InvalidRequestError
+from sqlalchemy.pool import NullPool
+
+from web_router_gateway.storage.engine import sqlite_connect
 
 Dialect = Literal["sqlite", "postgres"]
 
@@ -23,107 +25,69 @@ Dialect = Literal["sqlite", "postgres"]
 class Db:
     """A single connection, used by one thread at a time."""
 
-    def __init__(self, conn: Any, dialect: Dialect) -> None:
-        self.conn = conn
-        self.dialect: Dialect = dialect
+    def __init__(self, connection: Connection) -> None:
+        self.connection = connection
+        self.dialect: Dialect = "postgres" if connection.dialect.name == "postgresql" else "sqlite"
+        # The driver's own connection, so a crash test can cut it under SQLAlchemy.
+        self.conn: Any = connection.connection.dbapi_connection
         self._in_tx = False
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> Any:
         if self.dialect == "postgres":
             sql = sql.replace("?", "%s")
-        cursor = self.conn.cursor()
-        cursor.execute(sql, tuple(params))
-        return cursor
+        return self.connection.exec_driver_sql(sql, tuple(params))
 
     def rows(self, sql: str, params: Sequence[Any] = ()) -> list[tuple[Any, ...]]:
-        """Run a read; outside a transaction it ends the implicit one PostgreSQL opened."""
+        """Run a read; outside a transaction it ends the one the read opened."""
         found = [tuple(row) for row in self.execute(sql, params).fetchall()]
-        if self.dialect == "postgres" and not self._in_tx:
-            self.conn.commit()
+        if not self._in_tx:
+            self.commit()
         return found
 
     @contextmanager
     def transaction(self) -> Iterator[Db]:
         """Commit on success; roll back every change on any exception."""
-        if self.dialect == "sqlite":
-            self.execute("BEGIN IMMEDIATE")
-        self._in_tx = True
-        try:
-            yield self
-        except BaseException:
-            self._in_tx = False
-            self.rollback()
-            raise
-        self._in_tx = False
-        self.commit()
+        with self.connection.begin():
+            self._in_tx = True
+            try:
+                yield self
+            finally:
+                self._in_tx = False
 
     def commit(self) -> None:
-        if self.dialect == "sqlite":
-            if self.conn.in_transaction:
-                self.execute("COMMIT")
-        else:
-            self.conn.commit()
-
-    def rollback(self) -> None:
-        if self.dialect == "sqlite":
-            if self.conn.in_transaction:
-                self.execute("ROLLBACK")
-        else:
-            self.conn.rollback()
+        if self.connection.in_transaction():
+            self.connection.commit()
 
     def close(self) -> None:
-        self.conn.close()
-
-
-def _dead_connection_errors() -> tuple[type[Exception], ...]:
-    """What closing a connection a crash test already killed raises; anything else still fails."""
-    import pg8000.dbapi
-
-    return (pg8000.dbapi.InterfaceError,)
+        self.connection.close()
 
 
 class Store:
-    """One empty ledger and the connections opened to it."""
+    """One empty, migrated ledger and the connections opened to it."""
 
-    def __init__(self, dialect: str, opener: Callable[[], Db]) -> None:
+    def __init__(self, dialect: Dialect, engine: Engine) -> None:
         self.dialect = dialect
-        self._opener = opener
+        self.engine = engine
         self._opened: list[Db] = []
         self.db = self.connect()
 
     def connect(self) -> Db:
-        db = self._opener()
+        db = Db(self.engine.connect())
         self._opened.append(db)
         return db
 
     def close(self) -> None:
         for db in self._opened:
-            with contextlib.suppress(_dead_connection_errors()):
+            # A connection a crash test killed raises on close; anything else still fails.
+            with contextlib.suppress(DBAPIError, InvalidRequestError):
                 db.close()
+        self.engine.dispose()
 
 
-def connect_sqlite(path: str) -> Db:
-    """Open a WAL-mode SQLite connection; autocommit, so transactions are explicit."""
-    conn = sqlite3.connect(path, isolation_level=None, timeout=60, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA busy_timeout=60000")
-    conn.execute("PRAGMA foreign_keys=ON")
-    return Db(conn, "sqlite")
-
-
-def connect_postgres(url: str, schema: str) -> Db:
-    """Open a pg8000 connection whose ``search_path`` is the test's own schema."""
-    import pg8000.dbapi
-
-    parts = urlsplit(url)
-    conn = pg8000.dbapi.connect(
-        user=unquote(parts.username or "postgres"),
-        password=unquote(parts.password) if parts.password else None,
-        host=parts.hostname or "localhost",
-        port=parts.port or 5432,
-        database=parts.path.lstrip("/") or "postgres",
-    )
-    db = Db(conn, "postgres")
-    db.execute(f'SET search_path TO "{schema}"')
-    conn.commit()
-    return db
+def sqlite_engine(path: str) -> Engine:
+    """WAL, foreign keys and ``BEGIN IMMEDIATE``, as the Gateway configures SQLite."""
+    connect_args = {"timeout": 60, "check_same_thread": False}
+    engine = create_engine(f"sqlite:///{path}", poolclass=NullPool, connect_args=connect_args)
+    event.listen(engine, "connect", sqlite_connect)
+    event.listen(engine, "begin", lambda connection: connection.exec_driver_sql("BEGIN IMMEDIATE"))
+    return engine

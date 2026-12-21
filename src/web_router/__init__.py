@@ -163,6 +163,7 @@ from web_router.types_live_data import (
     LiveDataSource,
     LiveDataSourcePage,
 )
+from web_router.types_options import SafeSearch, SafeSearchRecord
 from web_router.types_page import PageFormat, PageLoadState, PageSnapshot, PageState, Screenshot
 from web_router.vendors import Vendor, VendorEndpoint, VendorResponse, VendorSummary
 
@@ -275,6 +276,8 @@ __all__ = [
     "RouteRequest",
     "RouterError",
     "RouterLike",
+    "SafeSearch",
+    "SafeSearchRecord",
     "Screenshot",
     "SearchCacheEntry",
     "SearchDepth",

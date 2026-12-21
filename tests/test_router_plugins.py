@@ -14,8 +14,8 @@ from web_router import AsyncWebRouter, Budget, WebRouter, available_routers, reg
 from web_router.constants_mcp import ENV_MCP_ROUTER
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.routing_config import McpRouting
-from web_router.routing.data_driven import DataDrivenRouter
 from web_router.routing.plugin_router import PluginRouter
+from web_router.routing.preferred import PreferredRouter
 
 TINY = "tests.routing_plugin_helpers:Tiny"
 
@@ -45,17 +45,17 @@ def test_the_plugin_is_shown_the_wire_request_the_remote_router_sends(installed:
 
 
 def test_a_built_in_name_is_never_shadowed_by_an_entry_point(installed: list[metadata.EntryPoint]) -> None:
-    installed.append(entry("data-driven", TINY))
-    with WebRouter(router="data-driven") as wr:
-        assert isinstance(wr._owned_router, DataDrivenRouter)
+    installed.append(entry("preferred", TINY))
+    with WebRouter(router="preferred", router_config={"prefer": "cheap"}) as wr:
+        assert isinstance(wr._owned_router, PreferredRouter)
 
 
 def test_a_registered_name_wins_over_an_entry_point(installed: list[metadata.EntryPoint]) -> None:
     installed.append(entry(NAME, "no_such_module:Nothing"))
-    register_router(NAME, lambda **config: DataDrivenRouter())
+    register_router(NAME, lambda **config: PreferredRouter("cheap"))
     try:
         with WebRouter(router=NAME) as wr:
-            assert isinstance(wr._owned_router, DataDrivenRouter)
+            assert isinstance(wr._owned_router, PreferredRouter)
     finally:
         unregister_router(NAME)
 
@@ -83,7 +83,7 @@ def test_a_plugin_that_does_not_import_is_a_configuration_error(installed: list[
 
 
 def test_a_config_key_the_plugin_does_not_take_is_refused_by_name(installed: list[metadata.EntryPoint]) -> None:
-    installed.append(entry("strict-plugin", "web_router.routing.data_driven:DataDrivenRouter"))
+    installed.append(entry("strict-plugin", "webrouter_data_driven:DataDrivenRouter"))
     with pytest.raises(ConfigurationError, match=r"does not take .*'colour'"):
         WebRouter(router="strict-plugin", router_config={"colour": "secret-value"})
 
