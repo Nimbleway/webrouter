@@ -1,9 +1,10 @@
-# Gateway budget accounting prototype
+# Gateway budget accounting invariants
 
-A test-only model of how the WebRouter Gateway will hold, settle and recover
-money, run against SQLite (WAL) and PostgreSQL. It proves the accounting
-invariants before the Gateway's own storage is written; nothing in
-`src/` imports it.
+Invariant tests for how the WebRouter Gateway holds, settles and recovers
+money, run against SQLite (WAL) and PostgreSQL. They call the Gateway's own
+budget store (`web_router_gateway.budgets`) on a database migrated to the
+Gateway's schema; the helpers here only adapt the calls and read the ledger
+back with raw SQL. Nothing in `src/` imports them.
 
 ## The model
 
@@ -13,19 +14,23 @@ invariants before the Gateway's own storage is written; nothing in
   `reserved` and `overage`. It is created on first use, so no reset job runs.
 - **Reservation**: one hold of a fixed amount over one or more windows (a day and
   a month, a key and its team), with a state (`held`, `settled`, `released`), a
-  lease, and `assumed` and `verified` flags for orphan recovery.
-- **Reserve** (`admission.py`): one transaction locks every window, in ascending
+  lease (`expires_at`), and `assumed` and `verified` flags for orphan recovery.
+  Tables: `budget_windows`, `budget_reservations` and
+  `budget_reservation_windows`; amounts are the `*_micros` columns.
+- **Reserve** (`budgets/reserve.py`): one transaction locks every window, in ascending
   id order on PostgreSQL (`SELECT ... FOR UPDATE`) or under SQLite's
   `BEGIN IMMEDIATE` write lock. It commits only if `spent + reserved + amount <=
   limit` holds in every hard window. Refusals are classified: when `spent +
   amount > limit` in any hard window, the result is `402 budget_exceeded`, which
   takes precedence. Otherwise held funds are in the way and the result is
   `429 budget_temporarily_reserved`. Soft windows never block.
-- **Settle** (`settlement.py`): one guarded `UPDATE ... WHERE state = 'held'`.
+- **Settle** (`budgets/settle.py`): one guarded `UPDATE ... WHERE state = 'held'`.
   Only the transaction that changes the state moves money, so a repeat does
   nothing. Actual cost goes into the windows the hold was taken in, even after a
   new period has started. Anything above the hold is added to `overage`, and the
-  same transaction writes a spend event and an outbox row.
+  same transaction hands the posting to a spend sink. Here the sink writes a
+  spend event and an outbox row to two test tables (`schema.py`), standing in
+  for the Gateway's event store.
 - **Orphan recovery**: a hold whose lease ended more than 60 seconds ago is
   charged at its estimate and marked `assumed`, never released, because expiry
   cannot prove the money unspent. A later vendor-confirmed charge is posted once,
@@ -58,7 +63,7 @@ PostgreSQL. That test is what catches a missing lock.
 Every test runs once per store. The PostgreSQL run uses, in order:
 
 1. `WEBROUTER_TEST_POSTGRES_URL=postgresql://user:password@host:port/db`, a server
-   you provide. Each test creates its own schema and drops it afterwards. The
+   you provide. Each test creates its own database and drops it afterwards. The
    200-contender test opens about 210 connections, so set `max_connections`
    above that.
 2. A throwaway `postgres:16-alpine` container, when `WEBROUTER_TEST_POSTGRES=docker`

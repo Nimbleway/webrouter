@@ -15,7 +15,7 @@ from typing import Any
 
 from benchmarks.gateway.holds import STRATEGIES, Agent, Tally
 from benchmarks.gateway.stores import Ledger
-from benchmarks.gateway.timing import Clock, TimedDb, percentiles
+from benchmarks.gateway.timing import Clock, percentiles, timed
 from benchmarks.gateway.trace import Trace
 from benchmarks.gateway.vendor import TraceVendor
 from tests.gateway.accounting.audit import audit, window
@@ -55,16 +55,15 @@ def _replay(ledger: Ledger, cell: Cell) -> _Run:
         window_id = ensure_window(store.db, f"run-{uuid.uuid4().hex[:8]}", "run", cell.limit_micros)
 
         def work(db: Db, index: int) -> None:
-            timed = TimedDb(db, clock)
             with router(cell.trace) as web:
-                agent = Agent(timed, web, vendor, cell.trace, window_id, tally)
+                agent = Agent(timed(db, clock), web, vendor, cell.trace, window_id, tally)
                 for call in calls[index :: cell.workers]:
                     tally.count(strategy(agent, call))
 
         started = time.perf_counter()
         contend(store.connect, cell.workers, work)
         seconds = time.perf_counter() - started
-        released = store.db.rows("SELECT COUNT(*) FROM reservations WHERE state = 'released'")[0][0]
+        released = store.db.rows("SELECT COUNT(*) FROM budget_reservations WHERE state = 'released'")[0][0]
         return _Run(tally, clock, vendor, seconds, window(store.db, window_id), audit(store.db), released)
 
 

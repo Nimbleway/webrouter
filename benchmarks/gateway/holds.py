@@ -15,9 +15,16 @@ from tests.gateway.accounting.settlement import release, settle
 from web_router import WebRouter
 from web_router.exceptions import WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router_gateway.budgets import Admission, refusal
 
 LEASE = 10**12
 """A lease no run outlives: orphan recovery is not what this measures."""
+
+
+def status(outcome: Outcome) -> int:
+    """The HTTP status the Gateway answers a refused hold with: 402, 429, or 409 for a replayed id."""
+    refused = refusal(Admission(outcome))
+    return refused.status if refused else 409
 
 
 class HoldRefused(BudgetExceededError):
@@ -25,7 +32,7 @@ class HoldRefused(BudgetExceededError):
 
     def __init__(self, outcome: Outcome) -> None:
         self.outcome = outcome
-        super().__init__({"hold": f"{outcome.value} {outcome.name.lower()}"})
+        super().__init__({"hold": f"{status(outcome)} {outcome.value}"})
 
 
 @dataclass
@@ -48,7 +55,7 @@ class Tally:
             if outcome is Outcome.ADMITTED:
                 self.holds += 1
             else:
-                self.refused.append((outcome.value, unrun))
+                self.refused.append((status(outcome), unrun))
         return outcome is Outcome.ADMITTED
 
 
@@ -69,7 +76,7 @@ def dispatch(router: WebRouter, call: Call) -> str:
     try:
         router.search(call.subject)
     except HoldRefused as refused:
-        return str(refused.outcome.value)
+        return str(status(refused.outcome))
     except WebRouterError:
         return "failed"
     return "answered"
@@ -124,7 +131,7 @@ def whole_chain(agent: Agent, call: Call, in_flight: Callable[[], object] | None
     if in_flight is not None:
         in_flight()
     if not admitted:
-        return str(held.value)
+        return str(status(held))
     owed_so_far = _Owed()
     agent.vendor.bind(owed_so_far)
     outcome = dispatch(agent.router, call)

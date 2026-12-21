@@ -3,7 +3,8 @@
 The lock wait is the statement that takes the lock: ``BEGIN IMMEDIATE`` on
 SQLite, which waits for the database write lock, and ``SELECT ... FOR UPDATE``
 on PostgreSQL, which waits for the window rows. A transaction's time runs from
-its start to its commit, so it includes the wait.
+its start to its commit, so it includes the wait. Both are read from SQLAlchemy's
+events on each worker's connection, since the Gateway's ledger runs its own SQL.
 """
 
 from __future__ import annotations
@@ -11,10 +12,10 @@ from __future__ import annotations
 import statistics
 import threading
 import time
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable
 from typing import Any
 
+from sqlalchemy import event
 from tests.gateway.accounting.db import Db
 
 
@@ -36,28 +37,29 @@ def _takes_lock(sql: str) -> bool:
     return sql.startswith("BEGIN IMMEDIATE") or sql.rstrip().endswith("FOR UPDATE")
 
 
-class TimedDb(Db):
-    """A ledger connection that reports its lock waits and transaction times to a :class:`Clock`."""
+def timed(db: Db, clock: Clock) -> Db:
+    """Report ``db``'s lock waits and committed transaction times to ``clock``; returns ``db``."""
+    started: dict[str, float] = {}
 
-    def __init__(self, db: Db, clock: Clock) -> None:
-        super().__init__(db.conn, db.dialect)
-        self.clock = clock
+    def before(conn: Any, cursor: Any, statement: str, *_: Any) -> None:
+        if _takes_lock(statement):
+            started["lock"] = time.perf_counter()
+            started.setdefault("tx", started["lock"])  # SQLite's BEGIN IMMEDIATE may run before our begin
 
-    def execute(self, sql: str, params: Sequence[Any] = ()) -> Any:
-        if not _takes_lock(sql):
-            return super().execute(sql, params)
-        started = time.perf_counter()
-        try:
-            return super().execute(sql, params)
-        finally:
-            self.clock.add(self.clock.lock_waits, started)
+    def after(conn: Any, cursor: Any, statement: str, *_: Any) -> None:
+        if _takes_lock(statement):
+            clock.add(clock.lock_waits, started.pop("lock"))
 
-    @contextmanager
-    def transaction(self) -> Iterator[Db]:
-        started = time.perf_counter()
-        with super().transaction() as db:
-            yield db
-        self.clock.add(self.clock.transactions, started)
+    listeners: dict[str, Callable[..., Any]] = {
+        "before_cursor_execute": before,
+        "after_cursor_execute": after,
+        "begin": lambda conn: started.setdefault("tx", time.perf_counter()),
+        "commit": lambda conn: clock.add(clock.transactions, started.pop("tx")),
+        "rollback": lambda conn: started.pop("tx", None),
+    }
+    for name, listener in listeners.items():
+        event.listen(db.connection, name, listener)
+    return db
 
 
 def percentiles(samples: list[float]) -> dict[str, float | None]:

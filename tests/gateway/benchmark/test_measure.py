@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 from pathlib import Path
+from typing import Any
 
 import pytest
 from benchmarks.gateway import run
 from benchmarks.gateway.measure import Cell, false_refusals, measure
 from benchmarks.gateway.stores import Ledger, sqlite_ledger
-from benchmarks.gateway.timing import Clock, TimedDb
+from benchmarks.gateway.timing import Clock, timed
 from benchmarks.gateway.trace import PROFILES, generate
+from sqlalchemy import event
+from sqlalchemy.exc import OperationalError
 
 from tests.gateway.accounting.admission import reserve
-from tests.gateway.accounting.db import Db, connect_sqlite
+from tests.gateway.accounting.db import sqlite_engine
 from tests.gateway.accounting.schema import create_schema, ensure_window, fresh_store
 from tests.gateway.accounting.settlement import settle
 
@@ -44,31 +46,32 @@ def test_an_empty_window_reports_no_use_instead_of_dividing_by_zero(ledger: Ledg
 
 
 @pytest.mark.parametrize("tables_exist", [False, True], ids=["body-fails", "schema-fails"])
-def test_a_fresh_store_closes_every_connection_it_opened_whatever_fails(tmp_path: Path, tables_exist: bool) -> None:
-    path, opened = str(tmp_path / "ledger.sqlite3"), list[Db]()
+def test_a_fresh_store_closes_its_connections_and_engine_whatever_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tables_exist: bool
+) -> None:
+    path = str(tmp_path / "ledger.sqlite3")
     if tables_exist:
-        setup = connect_sqlite(path)
+        setup = sqlite_engine(path)
         create_schema(setup)
-        setup.close()
+        setup.dispose()
+    engine, opened, closed, disposed = sqlite_engine(path), list[Any](), list[Any](), list[bool]()
+    event.listen(engine, "connect", lambda dbapi, _: opened.append(dbapi))
+    event.listen(engine, "close", lambda dbapi, _: closed.append(dbapi))
+    dispose = engine.dispose
+    monkeypatch.setattr(engine, "dispose", lambda: disposed.append(True) or dispose())
 
-    def opener() -> Db:
-        opened.append(connect_sqlite(path))
-        return opened[-1]
-
-    with pytest.raises((RuntimeError, sqlite3.OperationalError)), fresh_store("sqlite", opener) as store:
+    with pytest.raises((RuntimeError, OperationalError)), fresh_store("sqlite", engine) as store:
         store.connect()
         raise RuntimeError("the measurement failed")
 
-    assert len(opened) == 2 - tables_exist
-    for db in opened:
-        with pytest.raises(sqlite3.ProgrammingError):
-            db.execute("SELECT 1")
+    assert opened and closed == opened
+    assert disposed == [True]
 
 
 def test_every_hold_and_settle_waits_for_the_write_lock_on_sqlite() -> None:
     clock = Clock()
     with sqlite_ledger() as store:
-        db = TimedDb(store.db, clock)
+        db = timed(store.db, clock)
         window = ensure_window(db, "w", "run", 1000)
         reserve(db, "r", [window], 10, lease_until=10**12)
         settle(db, "r", 5)

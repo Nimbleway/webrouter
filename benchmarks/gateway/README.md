@@ -72,6 +72,9 @@ SQLite and a local PostgreSQL 16. Each cell shows whole-chain / per-attempt.
 Where two numbers are joined, they are the seed 0 run and the seed 1 run. The
 `accurate` profile gives 0 false refusals and 80% utilization on every row, for
 both strategies, so the table shows the pessimistic profile only.
+Every row in `results/`, the repeats included, was measured on the test ledger
+that came before the Gateway's own budget ledger, up to commit 73c50f22; the
+benchmark now runs on the Gateway's ledger and has not been rerun since.
 
 | Store | Latency | Workers | False refusals (of 200) | Utilization % | Lock wait p99 ms |
 |---|---|---:|---|---|---|
