@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
+from web_router.constants import PROVIDER_AUTO
 from web_router.constants_reattach import (
     MSG_REATTACH_BLANK_ID,
     MSG_REATTACH_HELD,
+    MSG_REATTACH_NO_LOOKUP,
     MSG_REATTACH_NOT_TRACKED,
     REATTACH_LOOKUP,
     JobReattach,
@@ -50,9 +52,14 @@ class _Reattachable:
         if not job_id.strip():
             raise InvalidParameterError("job_id", MSG_REATTACH_BLANK_ID)
         if REATTACH_LOOKUP not in self.reattachment():
-            reason = MSG_REATTACH_HELD if self.resumable else MSG_REATTACH_NOT_TRACKED
-            raise ReattachUnsupportedError(self.name, job_id, reason)
+            raise ReattachUnsupportedError(self.name, job_id, self._refusal_reason())
         self.validate(request)
+
+    def _refusal_reason(self) -> str:
+        """Why this backend cannot reattach: how an ``auto`` id is built is said for ``auto`` alone."""
+        if self.name == PROVIDER_AUTO:
+            return MSG_REATTACH_HELD
+        return MSG_REATTACH_NO_LOOKUP if self.resumable else MSG_REATTACH_NOT_TRACKED
 
     def _reattached(self, request: Any, job_id: str) -> Any:
         """Where the run ``job_id`` names stands, once the checks pass.

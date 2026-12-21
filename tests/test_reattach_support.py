@@ -54,6 +54,21 @@ async def test_auto_refuses_and_says_which_backend_to_name(provider_cls: Any, re
         await provider.areattach(request_, "fake:job-1")
 
 
+@pytest.mark.parametrize(
+    ("resumable", "reason"),
+    [(True, "does not look a run up by its job id"), (False, "answers inside the request that starts the run")],
+)
+def test_a_backend_that_opts_out_gets_its_own_reason_not_autos(
+    fake_research_provider: Any, monkeypatch: pytest.MonkeyPatch, resumable: bool, reason: str
+) -> None:
+    monkeypatch.setattr(fake_research_provider, "reattach_support", frozenset())
+    monkeypatch.setattr(fake_research_provider, "resumable", resumable)
+    with WebRouter("fake") as router, pytest.raises(ReattachUnsupportedError, match=reason) as refused:
+        router.reattach_research("job-1", "q", provider="fake")
+    assert "auto" not in str(refused.value)
+    assert router.get_research_provider("fake").polls == 0
+
+
 @pytest.mark.parametrize("job_id", ["", "   "])
 def test_a_blank_job_id_is_refused_before_any_request(fake_research_provider: Any, job_id: str) -> None:
     with WebRouter("fake") as router, pytest.raises(InvalidParameterError, match="job_id"):

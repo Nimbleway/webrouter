@@ -19,6 +19,8 @@ MSG_REATTACH_UNSUPPORTED = (
 
 MSG_REATTACH_NOT_TRACKED = "it answers inside the request that starts the run, so there is no run to come back to."
 
+MSG_REATTACH_NO_LOOKUP = "it does not look a run up by its job id, so the id alone cannot pick the run back up."
+
 MSG_REATTACH_HELD = (
     "its job ids are known only to the router that started them. An 'auto' job id is the chain entry that ran the "
     "job, a ':', then that backend's own id: reattach on that entry with that id."
