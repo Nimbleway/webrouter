@@ -81,6 +81,7 @@ from web_router.constants_local import (
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._executable import named_executable
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
+from web_router.providers._local_lifeline import Lifeline, launch
 from web_router.providers._local_profile import SavedProfile, remove_profile, saved_profile_name, warn_if_left
 from web_router.providers.base import BrowserProvider
 from web_router.types import BrowserRequest, BrowserSession, BrowserState, Viewport
@@ -97,6 +98,7 @@ class Launched:
     saved: SavedProfile | None = None
     endpoint: tuple[int, str] | None = field(default=None, repr=False)
     cleanup_failed: bool = False
+    lifeline: Lifeline | None = field(default=None, repr=False)
 
 
 class LocalBrowserProvider(BrowserProvider):
@@ -157,7 +159,7 @@ class LocalBrowserProvider(BrowserProvider):
         try:
             if saved is not None:
                 saved.track_browser(-1)
-            process = _launch(command, root, private=saved is not None)
+            process, lifeline = launch(command, root, private=saved is not None)
         except BaseException:
             if saved:
                 try:
@@ -167,7 +169,7 @@ class LocalBrowserProvider(BrowserProvider):
             else:
                 shutil.rmtree(root, ignore_errors=True)
             raise
-        launched = Launched(process, root, saved=saved)
+        launched = Launched(process, root, saved=saved, lifeline=lifeline)
         try:
             if saved is not None:
                 saved.track_browser(process.pid)
@@ -420,15 +422,6 @@ def _switches(options: dict[str, Any]) -> list[str]:
     return switches
 
 
-def _launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen[bytes]:
-    if private:
-        return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # Output goes to a file rather than a pipe: a pipe nobody drains fills up
-    # and stalls the browser, and the file is still there to quote on failure.
-    with open(root / LOCAL_BROWSER_LOG_FILE, "wb") as log:
-        return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
-
-
 def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, private: bool) -> None:
     """Resize the browser's window around a page of exactly ``viewport``, over its CDP endpoint."""
     try:
@@ -472,6 +465,9 @@ def _end(launched: Launched) -> OSError | None:
         launched.timer.cancel()
     if launched.saved:
         _stop_saved(launched)
+        # Closed only once the browser is stopped: before, it would exit on its own, unflushed.
+        if launched.lifeline is not None:
+            launched.lifeline.close()
         launched.cleanup_failed = True
         try:
             launched.saved.release()
@@ -481,6 +477,8 @@ def _end(launched: Launched) -> OSError | None:
         return None
     try:
         _stop(launched.process)
+        if launched.lifeline is not None:
+            launched.lifeline.close()
     finally:
         leftover = remove_profile(launched.root)
     return leftover

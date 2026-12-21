@@ -41,3 +41,22 @@ MSG_LOCAL_PROFILE_RECOVERY = (
 )
 LOCAL_PROFILE_DIRECTORY_SWITCH = "profile-directory"
 MSG_LOCAL_PROFILE_VIEWPORT = "Could not set the local browser viewport."
+
+LOCAL_BROWSER_PIPE_ARG = "--remote-debugging-pipe"
+"""Makes Chromium read DevTools commands from fd 3 and answer on fd 4, and exit when fd 3 reaches end of file.
+
+Nothing is ever sent on it: the pipe is held only so the kernel closes it when this process ends, however it ends,
+and the browser follows. A ``SIGKILL`` runs no Python cleanup, but it still closes every descriptor.
+"""
+
+LOCAL_BROWSER_PIPE_FDS = (3, 4)
+"""The descriptors Chromium reads and writes the pipe on. On POSIX it takes no others."""
+
+LOCAL_BROWSER_PIPE_MIN_FD = 10
+"""Where the child's pipe ends are moved before launch, clear of 3 and 4, so placing one cannot overwrite the other."""
+
+LOCAL_BROWSER_OWNER_FILE = "owner.json"
+"""In a temporary profile's root: the PIDs of the process that launched the browser and of the browser.
+
+Read by the sweep before each launch, which removes a root once both have exited.
+"""

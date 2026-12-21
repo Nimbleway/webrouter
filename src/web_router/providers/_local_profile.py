@@ -9,13 +9,20 @@ import os
 import re
 import shutil
 import stat
+import tempfile
 import time
 import uuid
 import warnings
 from pathlib import Path
 
-from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_DEVTOOLS_PORT_FILE, MSG_LOCAL_PROFILE_LEFT
+from web_router.constants import (
+    LOCAL_BROWSER_PROFILE_DIR,
+    LOCAL_BROWSER_TEMP_PREFIX,
+    LOCAL_DEVTOOLS_PORT_FILE,
+    MSG_LOCAL_PROFILE_LEFT,
+)
 from web_router.constants_local import (
+    LOCAL_BROWSER_OWNER_FILE,
     LOCAL_PROFILE_REMOVE_DELAY,
     LOCAL_PROFILE_REMOVE_RETRIES,
     LOCAL_SAVED_PROFILE_LOCK_DIR,
@@ -168,3 +175,40 @@ def warn_if_left(root: Path, error: OSError | None) -> None:
     """Warn that ``root`` holds a stopped session's cookies and storage still, when ``error`` says it does."""
     if error is not None:
         warnings.warn(MSG_LOCAL_PROFILE_LEFT.format(path=root, error=error), RuntimeWarning, stacklevel=2)
+
+
+def record_owner(root: Path, browser_pid: int) -> None:
+    """Note in a temporary profile's root who launched its browser, so a later sweep can tell it was abandoned.
+
+    Best effort: a root left without the note is never swept, which is the safe way to fail.
+    """
+    pending = root / f".{LOCAL_BROWSER_OWNER_FILE}-{uuid.uuid4().hex}"
+    with contextlib.suppress(OSError):
+        pending.write_text(json.dumps([os.getpid(), browser_pid]), encoding="utf-8")
+        pending.replace(root / LOCAL_BROWSER_OWNER_FILE)
+
+
+def sweep_abandoned() -> None:
+    """Remove the temporary profiles whose launching process and browser have both exited.
+
+    A process that is killed runs none of its cleanup, so its profiles stay in the temp directory -- on tmpfs,
+    in memory -- with the session's cookies in them. Each launch clears what earlier ones left.
+    """
+    with contextlib.suppress(OSError):
+        for root in Path(tempfile.gettempdir()).glob(f"{LOCAL_BROWSER_TEMP_PREFIX}*"):
+            if _abandoned(root):
+                shutil.rmtree(root, ignore_errors=True)
+
+
+def _abandoned(root: Path) -> bool:
+    try:
+        if root.is_symlink() or not root.is_dir():
+            return False
+        if os.name == "posix" and root.stat().st_uid != os.getuid():
+            return False
+        pids = json.loads((root / LOCAL_BROWSER_OWNER_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return False
+    if not (isinstance(pids, list) and len(pids) == 2 and all(type(pid) is int and pid > 0 for pid in pids)):
+        return False
+    return all(process_exited(pid) for pid in pids)
