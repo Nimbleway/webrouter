@@ -227,3 +227,10 @@ def test_an_entry_whose_tool_is_not_a_string_reads_as_a_miss(tmp_path: Path) -> 
     )
 
     assert store.get_many(["k"]) == [None]
+
+
+def test_the_scope_an_entry_was_keyed_under_round_trips(store: Any) -> None:
+    entry = search_entry().model_copy(update={"scope": "team-7"})
+    store.set("k", entry, 60)
+
+    assert store.get_many(["k"])[0].scope == "team-7"
