@@ -35,6 +35,13 @@ class CacheEntry(BaseModel, Generic[PayloadT]):
     requested: int | None = Field(
         default=None, description="How many results were asked for, so a stored list serves that many or fewer."
     )
+    scope: str | None = Field(
+        default=None,
+        description=(
+            "The scope the entry was keyed under: a team, an agent, an account or whatever the caller maps it to. "
+            "None when the cache has none. Entries of two scopes never share a key."
+        ),
+    )
     written_by: str | None = Field(default=None, description="The product or service that stored the entry.")
     layer: str | None = Field(
         default=None, description="Which part of a layered store holds it; set only by a store that has layers."
