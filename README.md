@@ -122,10 +122,10 @@ this package runs in your process with your own keys.
 | [`extract`](https://docs.webrouter.net/extract) | Page contents for URLs, in markdown, html or text | Yes |
 | [`answer`](https://docs.webrouter.net/answer) | A written answer with its sources, in one call | No |
 | [`research`](https://docs.webrouter.net/research) | A multi-step research run, as prose or a schema you give | No |
-| [`live_data`](https://docs.webrouter.net/live-data) | A vendor's ready-made scraper for one site, returning records | No |
+| [`live_data`](https://docs.webrouter.net/live-data) | A vendor's ready-made scraper for one site, returning records | Only `merchant` |
 | [`open_browser`](https://docs.webrouter.net/browser) | A browser session you drive, local or in the cloud | Yes (`local`) |
 | [`browse`](https://docs.webrouter.net/browser) | A task handed to a hosted browser agent | No |
-| [`call_data_api`](https://docs.webrouter.net/vendors) | A data API: a vendor's own API (Google Ads, Datadog, ...) with your credentials | No |
+| [`call_data_api`](https://docs.webrouter.net/vendors) | A data API: a vendor's own API (Google Ads, Datadog, ...) with your credentials | 630 endpoints |
 
 ```python
 with WebRouter() as router:
@@ -154,6 +154,31 @@ Every method has an async twin on `AsyncWebRouter`.
 [Providers](https://docs.webrouter.net/providers) has each provider's key, the
 options it maps and how it was verified. Adding one is two methods: see
 [Adding a provider](https://docs.webrouter.net/custom-providers).
+
+## Data sources
+
+Two methods reach structured data rather than web pages. Both run on a
+vendor's own account, so the vendor bills you and sets the access rules.
+
+- **Live data** runs a vendor's ready-made scraper for one site (a product
+  page, a job board) and returns records. Nimble, Apify, Bright Data and
+  Oxylabs need your key; `live_data_sources()` lists what each offers.
+  Merchant, a store's own agent interface, needs none.
+- **Data APIs** reach 3,600+ endpoints from 475+ vendors with your own
+  credentials (BYOK), through `call_data_api`. 630 endpoints need no key.
+  Every catalog entry is callable, and most are written from the vendor's
+  docs and not yet called live: the [Data Catalog](https://docs.webrouter.net/data-apis)
+  shows each vendor's endpoints and the key it needs.
+
+```python
+with WebRouter() as router:  # no key: PyPI's JSON API is open
+    router.find_data_api_endpoints("pypi package metadata", limit=3)  # local, calls nothing
+    response = router.call_data_api("pypi.project.get", {"project": "webrouter"})
+
+print(response.data["info"]["version"])
+```
+
+[`examples/data_api.py`](examples/data_api.py) runs these calls as a script.
 
 ## Routing and fallback
 
@@ -212,8 +237,9 @@ one (`cost_source="reported"`), `0` for a call on a backend's keyless tier
 Each attempt is checked against what is left before it starts, so parallel
 calls never overspend together, and a backend that does not fit is skipped
 with the reason recorded. Estimates come from the list prices shipped in
-`web_router.prices`, not your bill. Only search (its keyless backends) and
-`open_browser` (`local`) have a $0 backend; [Cost and budgets](https://docs.webrouter.net/budgets)
+`web_router.prices`, not your bill. Search (its keyless backends), extract (its
+keyless and local backends), live data (`merchant`) and `open_browser` (`local`)
+have a $0 backend; [Cost and budgets](https://docs.webrouter.net/budgets)
 has the table per method, a fall-back for a batch that runs out, and the spend log. An
 experimental router can also pick the method and provider for each prompt, and
 `url_policy="public_only"` keeps a planned call off private and cloud-metadata
