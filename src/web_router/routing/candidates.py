@@ -132,8 +132,8 @@ def build_candidates(
         provider: The backend the caller named. One other than ``auto``
             leaves nothing for a router to choose, so there are no candidates.
         modes: Follow each backend with a candidate per vendor mode it offers (:mod:`.candidate_modes`).
-        extra_modes: Per search backend, more vendor modes to follow it with, such as a tier at a depth
-            (``parallel-turbo+fast``): the ones the router's ``extra_modes`` asks for.
+        extra_modes: Per search or browse backend, more vendor modes to follow it with, such as a tier at a depth
+            (``parallel-turbo+fast``) or a browse agent's model: the ones the router's ``extra_modes`` asks for.
     """
     if provider is not None and provider_name(provider) != PROVIDER_AUTO:
         return CandidateSet()

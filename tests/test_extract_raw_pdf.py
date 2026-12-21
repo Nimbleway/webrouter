@@ -20,6 +20,7 @@ FILING = "https://filings.example/download?id=42"
 """A PDF behind a URL with no ``.pdf`` suffix, so it goes down the web chain whether or not a parser is installed."""
 NEWS = "https://news.example/story"
 RAW = "%PDF-1.4 %���� 1 0 obj << /Producer /Creator /Title >> stream " + "x" * 200
+COLLAPSED = "%PDF-1.4 %äüöß 2 0 obj <> stream x�=��"  # Nimble markdown for W3C dummy.pdf, shortened
 PARSED = "# Quarterly report\n\nNet sales rose. The filing was saved as %PDF-1.7 by the exporter. " + TEXT
 
 
@@ -45,6 +46,9 @@ PARSED = "# Quarterly report\n\nNet sales rose. The filing was saved as %PDF-1.7
             True,
         ),
         ("%PDF-1.5 %\u00b1\u00b2\u00b3\u00b4 %Created by a PDF tool v3.0 1 0 obj << /Pages 2 0 R", "markdown", True),
+        ("%PDF-1.4 2 0 obj <> endobj", "markdown", False),
+        ("%PDF-1.4 2 0 obj <>stream example", "markdown", False),
+        ("%PDF-1.4 2 0 obj <> stream-length example", "markdown", False),
         (PARSED, "markdown", False),
         ("%PDF-1.7 Here is an example: 1 0 obj << /Type /Catalog >>", "markdown", False),
         ("%PDF-1.7\nHere is an example:\n1 0 obj\n<< /Type /Catalog >>\nendobj\n", "markdown", False),
@@ -75,6 +79,9 @@ PARSED = "# Quarterly report\n\nNet sales rose. The filing was saved as %PDF-1.7
         "long-comment-block",
         "collapsed-live-payload",
         "collapsed-with-a-text-comment",
+        "empty-hex-string",
+        "missing-space-before-stream",
+        "hyphenated-stream-in-prose",
         "parsed-text",
         "prose-before-an-example-object",
         "prose-line-before-an-example-object",
@@ -125,12 +132,13 @@ def test_a_named_backend_keeps_the_raw_pdf_with_a_warning() -> None:
     assert [(document.content, document.warnings) for document in kept] == [(RAW, [MSG_EXTRACT_RAW_PDF])]
 
 
+@pytest.mark.parametrize("body", [RAW, COLLAPSED], ids=["dictionary", "collapsed-stream"])
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
 def test_auto_reads_the_pdf_on_the_next_backend_and_keeps_the_sibling(
-    registered: list[str], asynchronous: bool
+    registered: list[str], asynchronous: bool, body: str
 ) -> None:
     second = _serving("second", {FILING: PARSED})
-    auto = _chain(registered, _serving("first", {FILING: RAW, NEWS: TEXT}), second)
+    auto = _chain(registered, _serving("first", {FILING: body, NEWS: TEXT}), second)
     request = ExtractRequest(urls=[FILING, NEWS])
     try:
         response = asyncio.run(auto.aextract(request)) if asynchronous else auto.extract(request)

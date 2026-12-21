@@ -41,6 +41,8 @@ def _router(params: dict[str, Any]) -> WebRouter:
     def route(req: RouteRequest) -> RouteDecision:
         return RouteDecision(providers={"research": ["third"]}, params={"research": params})
 
+    # These assertions exercise parameter merging even when CI delays the router worker.
+    route.timeout_s = 1.0  # type: ignore[attr-defined]
     return WebRouter(provider_config={"auto": {"chain": list(MEMBERS)}}, router=route)
 
 
