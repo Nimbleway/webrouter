@@ -13,8 +13,8 @@ from web_router.exceptions import WebRouterError
 class CacheEntryTooLargeError(WebRouterError):
     """A store refused an entry over its ``max_entry_bytes``; nothing was written.
 
-    ``set()`` returns nothing, so this is how the caller learns why: the call still answers, and its ``cache``
-    block reports ``bypass`` with reason ``too_large``.
+    ``set()`` returns nothing, so this is how the caller learns why: the call still returns its response, and
+    its ``cache`` block reports ``bypass`` with reason ``too_large``.
     """
 
     def __init__(self, size: int, limit: int) -> None:

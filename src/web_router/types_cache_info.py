@@ -24,14 +24,14 @@ class CacheInfo(BaseModel):
 
     status: CacheStatus
     reason: str | None = Field(
-        default=None, description="Why the cache was bypassed, or why a live answer was not stored, e.g. 'too_large'."
+        default=None, description="Why the cache was bypassed, or why a live response was not stored, e.g. 'too_large'."
     )
     match: CacheMatch | None = Field(default=None, description="How a hit matched the call; None unless a hit.")
-    age_s: float | None = Field(default=None, description="Seconds since the stored answer was fetched; a hit only.")
+    age_s: float | None = Field(default=None, description="Seconds since the stored response was fetched; a hit only.")
     fetched_at: AwareDatetime | None = Field(
-        default=None, description="When the stored answer was fetched; a hit only."
+        default=None, description="When the stored response was fetched; a hit only."
     )
-    provider: str | None = Field(default=None, description="The backend that fetched the stored answer; a hit only.")
+    vendor: str | None = Field(default=None, description="The vendor that sent the stored response; a hit only.")
     layer: str | None = Field(
         default=None, description="Which part of a layered store served the hit; set only by a store that has layers."
     )

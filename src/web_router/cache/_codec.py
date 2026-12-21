@@ -47,7 +47,7 @@ def decode(blob: bytes) -> CacheEntry[Any] | None:
         return _unreadable(CACHE_UNREADABLE_VERSION)
     try:
         return entry_from(data)
-    except (ValidationError, TypeError) as exc:  # TypeError: a method that is not a string, say
+    except (ValidationError, TypeError) as exc:  # TypeError: a tool that is not a string, say
         return _unreadable(type(exc).__name__)
 
 
