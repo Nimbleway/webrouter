@@ -2042,7 +2042,8 @@
         "CustomerAccountId": {
           "in": "header",
           "type": "string",
-          "description": "The ad account the call acts on; Microsoft asks for it on most calls. Must equal the AccountId body field when both are sent.",
+          "required": true,
+          "description": "The ad account the call acts on. Use the same value as AccountId in the request body.",
           "example": "123456789"
         }
       },
@@ -2092,7 +2093,8 @@
         "CustomerAccountId": {
           "in": "header",
           "type": "string",
-          "description": "The ad account the call acts on; Microsoft asks for it on most calls. Must equal the AccountId body field when both are sent.",
+          "required": true,
+          "description": "The ad account the call acts on. Use the same value as AccountId in the request body.",
           "example": "123456789"
         }
       },

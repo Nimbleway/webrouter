@@ -27,6 +27,7 @@ FROZEN_SIBLINGS = (
     "_frozen_price",
     "_frozen_rows",
     "_frozen_sets",
+    "_jsonl",
     "_tools_effort_plan",
 )
 """What ``frozen.py`` imports from its folder by plain name."""
