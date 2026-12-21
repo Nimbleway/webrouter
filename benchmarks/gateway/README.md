@@ -135,7 +135,7 @@ before anything is spent, and the retry wave refuses at $0.20, 2% of the window.
 
 ## Recommendation
 
-Keep per-attempt holds. When holds overestimate and calls run in parallel,
+Use per-attempt holds. When holds overestimate and calls run in parallel,
 whole-chain holds refuse up to 146 of 200 calls that would have fit. Where they
 refuse, the window ends 18–77% used out of a possible 80%. In the same cells,
 per-attempt holds refuse 0–39 and end 68–80% used, across every run above. Whole-chain holds also block a chain whose first backend alone would
