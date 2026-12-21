@@ -105,7 +105,8 @@ EXTRACT_SHORTENER_HOSTS: Final = frozenset(
 """Link shorteners: landing on another site is what a link from one is for, so it is never read as off-site."""
 
 EXTRACT_WALL_MAX_CHARS: Final = 3000
-"""Text markers count only on a page shorter than this; an article that mentions a challenge page is not one."""
+"""Text markers count only on a page whose text, an HTML body's without its tags, scripts and styles, is shorter
+than this; an article that mentions a challenge page is not one."""
 
 EXTRACT_CHALLENGE_TITLE: Final = re.compile(
     r"^\s*(?:just a moment|attention required|access denied|security check|are you a robot|"

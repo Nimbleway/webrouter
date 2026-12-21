@@ -138,7 +138,8 @@ def not_the_page(document: ExtractedDocument) -> str | None:
         return MSG_EXTRACT_BAD_STATUS.format(status=status)
     if _is_login_path(urlsplit(document.url).path):
         return MSG_EXTRACT_LOGIN_WALL
-    if len(document.content) >= EXTRACT_WALL_MAX_CHARS:
+    # Measured on the text a reader sees: a challenge page's inline scripts alone can run its HTML past the limit.
+    if len(_text(document)) >= EXTRACT_WALL_MAX_CHARS:
         return None
     title = document.title or html_title(document)
     if EXTRACT_CHALLENGE_TITLE.search(title):
