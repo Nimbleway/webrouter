@@ -66,12 +66,16 @@ def test_a_domain_entry_that_is_no_hostname_is_refused(entry: str, why: str) -> 
         (lambda: Policy(mode="placeholder-mode"), "placeholder-mode"),  # type: ignore[arg-type]
         (lambda: Policy(data_apis=(DataApiRule(vendor="placeholder-v"),) * 2), "placeholder-v"),
         (lambda: Policy.from_json('{"placeholder_key": 1, "placeholder_key": 2}'), "placeholder_key"),
+        (lambda: Policy.model_validate({"domains": {"allow": ["u:placeholder-pw@a.com"]}}), "placeholder-pw"),
+        (lambda: Policy.model_validate_json('{"name": "placeholder-json"'), "placeholder-json"),
     ],
 )
 def test_a_refusal_names_the_field_and_reason_but_never_the_rejected_value(build: object, value: str) -> None:
     with pytest.raises(ValueError) as refused:
         build()  # type: ignore[operator]
-    assert value not in str(refused.value)
+    error = refused.value
+    shown = [str(error), repr(error.errors()), error.json()] if isinstance(error, ValidationError) else [str(error)]
+    assert not [text for text in shown if value in text]
 
 
 @pytest.mark.parametrize(

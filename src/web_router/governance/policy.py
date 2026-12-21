@@ -11,9 +11,10 @@ import hashlib
 import ipaddress
 import json
 import re
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool
+from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool, ValidationError, model_validator
+from pydantic_core import PydanticCustomError
 
 from web_router.constants_governance import (
     HOST_PUNCTUATION,
@@ -31,8 +32,6 @@ from web_router.providers._url_match import _browser_idna
 from web_router.routing.url_policy import UrlPolicy
 from web_router.types_options import SafeSearch
 
-_STRICT = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
-"""Errors carry the field path and the reason, never the rejected input, which may be a URL with a credential."""
 _NUMERIC_LABEL = re.compile(r"0x[0-9a-f]*|[0-9]+")
 """A last label a browser reads as a number, so the whole name as an IPv4 address (``127.1``, ``0x7f.1``)."""
 
@@ -79,32 +78,58 @@ def _allow(values: tuple[str, ...] | None) -> tuple[str, ...] | None:
     return _unique(values)
 
 
+def _redacted(error: ValidationError) -> ValidationError:
+    """``error`` with each rejected input dropped, which may be a URL with a credential: only paths and reasons."""
+    details = error.errors()
+    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": e["loc"], "input": None} for e in details]
+    return ValidationError.from_exception_data(error.title, lines, hide_input=True)  # type: ignore[arg-type]
+
+
+class _Strict(BaseModel):
+    """Frozen and refusing unknown fields; no error shows a rejected input, in its text, ``errors()`` or ``json()``."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _redact(cls, data: Any, handler: Any) -> Any:
+        try:
+            return handler(data)
+        except ValidationError as error:
+            raise _redacted(error) from None
+
+    @classmethod
+    def model_validate_json(cls, json_data: str | bytes | bytearray, **kwargs: Any) -> Self:
+        """As pydantic's, but a file that is not JSON at all is refused without echoing the file either."""
+        try:
+            return super().model_validate_json(json_data, **kwargs)
+        except ValidationError as error:
+            raise _redacted(error) from None
+
+
 Host = Annotated[str, AfterValidator(_host)]
 Name = Annotated[str, AfterValidator(lambda value: _entry(value).lower())]
 """A provider or vendor id, which the router reads in any case."""
 Entry = Annotated[str, AfterValidator(_entry)]
 
 
-class DomainRule(BaseModel):
+class DomainRule(_Strict):
     """Which hostnames a call may reach; each entry covers its subdomains."""
 
-    model_config = _STRICT
     allow: Annotated[tuple[Host, ...] | None, AfterValidator(_allow)] = None
     block: Annotated[tuple[Host, ...], AfterValidator(_unique)] = ()
 
 
-class ProviderRule(BaseModel):
+class ProviderRule(_Strict):
     """Which backends, by registry id, a call may use."""
 
-    model_config = _STRICT
     allow: Annotated[tuple[Name, ...] | None, AfterValidator(_allow)] = None
     deny: Annotated[tuple[Name, ...], AfterValidator(_unique)] = ()
 
 
-class DataApiRule(BaseModel):
+class DataApiRule(_Strict):
     """What a call may send to one Data API vendor: its catalog endpoints (``None`` for all), and whether writes."""
 
-    model_config = _STRICT
     vendor: Name
     endpoints: Annotated[tuple[Entry, ...] | None, AfterValidator(_allow)] = None
     allow_writes: StrictBool = False
@@ -131,10 +156,9 @@ def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return seen
 
 
-class Policy(BaseModel):
+class Policy(_Strict):
     """One governance policy. A field left ``None`` is not governed; ``mode="shadow"`` records without refusing."""
 
-    model_config = _STRICT
     name: Entry = "policy"
     mode: Literal["enforce", "shadow"] = "enforce"
     domains: DomainRule | None = None
