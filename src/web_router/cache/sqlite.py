@@ -143,8 +143,9 @@ class SqliteCacheStore:
             self._db.close()
 
     def _vacuum(self) -> None:
-        # The pragma frees one page per step, and a cursor only steps as it is read: read it to the end.
-        self._db.execute(_VACUUM).fetchall()
+        # The pragma frees one page per step. Python 3.11's cursor steps a pragma once when its rows have no
+        # columns, whatever is read from it; executescript runs a statement to the end on every version.
+        self._db.executescript(_VACUUM)
 
     def _used_bytes(self) -> int:
         pages: int = self._db.execute(_USED_PAGES).fetchone()[0]
