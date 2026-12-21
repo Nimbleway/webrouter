@@ -32,6 +32,8 @@ def test_keyless_is_explicit_and_keeps_auto_capabilities_unchanged(monkeypatch: 
     [
         {"headers": {"X-API-Key": KEY}, "follow_redirects": True},
         {"headers": {"Authorization": KEY + "\u2603"}},
+        {"headers": {"X-API-Key": KEY + "\r\nX-Injected: 1"}},
+        {"headers": {"X-API-Key": KEY + " "}},
     ],
 )
 def test_unsafe_http_configuration_is_refused_without_credentials(
