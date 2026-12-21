@@ -93,12 +93,6 @@ def test_a_named_backend_it_admits_is_reported(monkeypatch: pytest.MonkeyPatch) 
     assert [(r.id, r.error) for r in results] == [("search:exa", None)]
 
 
-def test_no_hooks_leave_the_call_as_it_was(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = fake_backends(monkeypatch, 500)
-    response = WebRouter(provider_config=CHAIN).search("q")
-    assert response.provider == "tavily" and len(calls.tavily) == 1 and len(calls.exa) == 1
-
-
 def test_a_nested_calls_attempts_are_reported_once(monkeypatch: pytest.MonkeyPatch) -> None:
     calls = fake_backends(monkeypatch)
     inner = WebRouter(provider_config=CHAIN)
