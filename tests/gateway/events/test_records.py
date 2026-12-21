@@ -39,6 +39,8 @@ def test_a_hash_or_token_is_not_an_identifier(digest: str) -> None:
         ({"domains": ("example.com:8080",)}, "domain"),
         ({"domains": (None,)}, "domain"),
         ({"domains": ("192.168.0.1",)}, "domain"),
+        ({"domains": ("0f" * 20 + ".example.com",)}, "domain"),
+        ({"domains": ("n4bqgyhmfwwal-qgxvrqfao-txsrc4is0v1sfbdwcgg.example.com",)}, "domain"),
         ({"total_ms": 2**63}, "total_ms"),
         ({"attempts": ("tavily",)}, "attempts"),
     ],

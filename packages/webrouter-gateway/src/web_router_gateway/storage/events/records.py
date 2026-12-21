@@ -62,7 +62,11 @@ class CallRecord:
     total_ms: int | None = None
     attempts: tuple[AttemptRecord, ...] = ()
     domains: tuple[str, ...] = ()
-    """Registrable domains the call reached; one access event each."""
+    """Registrable domains the call reached, one access event each.
+
+    The caller reduces each host to its registrable domain with a public-suffix list before building
+    the record; the record checks the shape and refuses a label that holds a digest or token.
+    """
 
     def __post_init__(self) -> None:
         _check_fields(self)

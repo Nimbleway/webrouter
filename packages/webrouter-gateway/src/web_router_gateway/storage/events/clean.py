@@ -14,7 +14,7 @@ MSG_REFUSED = "{field} must be {shape}; the value was refused and is not shown"
 
 IDENTIFIER = "an identifier of at most 64 letters, digits and . _ : - characters, with no digest-length run"
 CODE = "a code of at most 64 lowercase letters, digits and _ . : - characters, with no digest-length run"
-DOMAIN = "a lowercase domain name ending in a letter label, with no scheme, port, path or user"
+DOMAIN = "a lowercase domain name ending in a letter label, with no scheme, port, path, user or digest-length run"
 
 _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}")
 _CODE = re.compile(r"[a-z0-9][a-z0-9_.:-]{0,63}")
@@ -48,7 +48,8 @@ def code(value: str | None, field: str) -> str | None:
 
 
 def domain(value: str, field: str = "domain") -> str:
-    if not _DOMAIN.fullmatch(value):
+    """Check the shape only: the caller reduces a host to its registrable domain with a public-suffix list."""
+    if not _DOMAIN.fullmatch(value) or _DIGEST.search(value):
         raise refused(field, DOMAIN)
     return value
 
