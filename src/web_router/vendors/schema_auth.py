@@ -96,6 +96,9 @@ class VendorInjection(_Strict):
         default=False,
         description="Skip when a value is unset. A matching conditional injection otherwise requires its credentials.",
     )
+    hosts: list[str | None] | None = Field(
+        default=None, min_length=1, description="Allowed named hosts, with null for the vendor's default API base."
+    )
     when: dict[str, str] | None = Field(
         default=None,
         description="Carried only when each named setting has this value, e.g. a key header that belongs to one host.",

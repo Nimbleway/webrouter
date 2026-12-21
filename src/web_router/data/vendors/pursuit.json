@@ -1,0 +1,400 @@
+{
+  "vendor": "pursuit",
+  "name": "Pursuit",
+  "category": "company-data",
+  "summary": "US government entities (cities, counties, school districts, agencies) and their contacts, with account research worksheets.",
+  "docs_url": "https://api.pursuit.us/v1/docs",
+  "base_url": "https://api.pursuit.us",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "PURSUIT_API_KEY"
+        ],
+        "description": "A Pursuit user API key, sent in the x-api-key header. The key is scoped to the whole account."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Accounts are global reference data; pursuit_id from pursuit.accounts.enrich is the stable id the contact calls take.",
+    "Lists page with next_cursor until has_more is false.",
+    "Signal sourcing runs and account research starts deliver to a callback URL and are not in this entry."
+  ],
+  "sources": [
+    "https://api.pursuit.us/v1/docs",
+    "https://api.pursuit.us/v1/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "pursuit.accounts.search",
+      "name": "Search government accounts",
+      "summary": "US government entities matching a filter, with a total count and cursor paging.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/accounts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum number of accounts to return per page. Default 50.",
+          "example": 50
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination cursor from the previous response’s `next_cursor`. Re-send the identical `filter` alongside it — the cursor marks a position in that filter’s result set, not a snapshot of it."
+        },
+        "filter": {
+          "in": "query",
+          "type": "object",
+          "description": "JSON account filter, sent URL-encoded; omit to match every account. Keys: display_name {search, notsearch}, state_abbr {eq, in, notIn}, country, url, sum_lev {in, notIn}, pop_estimate_2022 {gt, gte, lt, lte, between}, location {geoWithin}, combined with and/or arrays.",
+          "style": "json",
+          "example": {
+            "state_abbr": {
+              "eq": "CA"
+            }
+          }
+        }
+      },
+      "notes": [
+        "filter is a JSON object sent URL-encoded; re-send the same filter with each cursor. Account types and Census summary-level codes come from pursuit.accounts.types."
+      ],
+      "job": "company.search",
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.accounts.types",
+      "name": "List account types",
+      "summary": "Account type groups and the Census summary-level codes that filter them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/accounts/types",
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.accounts.enrich",
+      "name": "Enrich a government account",
+      "summary": "A Pursuit account and its data, matched by name and state.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/accounts/enrich",
+      "params": {
+        "display_name": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Account name to look up (e.g., the CRM \"Account Name\" or \"Display Name\"). Required.",
+          "example": "Yreka Union High School District"
+        },
+        "state": {
+          "in": "body",
+          "type": "string",
+          "description": "US state or territory. Accepts a 2-letter abbreviation (`CA`) or the full name (`California`). One of `state` or `state_abbr` is required.",
+          "example": "California"
+        },
+        "url": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional account website URL. When provided, improves match precision.",
+          "example": "https://yreka.k12.ca.us"
+        }
+      },
+      "notes": [
+        "Read over POST. state or a 2-letter code is needed with display_name."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.contacts.enrich",
+      "name": "Get contacts at an account",
+      "summary": "Up to 10 contacts at a government account, highest confidence first, filterable by title and department.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/enrich",
+      "params": {
+        "pursuit_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Pursuit account identifier (24-char Mongo ObjectId, from `POST /v1/accounts/enrich`). When provided, the account lookup is skipped. If absent, `display_name` + `state` (or `state_abbr`) are required.",
+          "example": "507f1f77bcf86cd799439011"
+        },
+        "display_name": {
+          "in": "body",
+          "type": "string",
+          "description": "Account name to look up (e.g., the CRM \"Account Name\"). Required when `pursuit_id` is not provided.",
+          "example": "City of Ann Arbor"
+        },
+        "state": {
+          "in": "body",
+          "type": "string",
+          "description": "US state or territory. Accepts a 2-letter abbreviation (`CA`) or the full name (`California`). Required when `pursuit_id` is not provided.",
+          "example": "Michigan"
+        },
+        "url": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional account website URL. Only used when running an account match (ignored if `pursuit_id` is provided)."
+        },
+        "titles": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter results to contacts whose best title matches any of these terms (fuzzy match). Up to 10 entries.",
+          "example": [
+            "Superintendent",
+            "Director of IT"
+          ]
+        },
+        "departments": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter results to contacts whose best department matches any of these terms (fuzzy match). Up to 10 entries.",
+          "example": [
+            "Information Technology",
+            "Finance"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "number",
+          "description": "Maximum number of contacts to return. Default 5, max 10.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Read over POST. Send pursuit_id, or display_name and state."
+      ],
+      "job": "person.search",
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.contacts.validate",
+      "name": "Validate a contact",
+      "summary": "Check and enrich one contact at an account; reason match when Pursuit holds them, score when not.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/validate",
+      "params": {
+        "account": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The account: {pursuit_id} or {display_name, state}, optional url.",
+          "example": {
+            "display_name": "City of Ann Arbor",
+            "state": "MI"
+          }
+        },
+        "contact": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The contact: first_name and last_name required; title, email and phone optional."
+        }
+      },
+      "notes": [
+        "Read over POST. account takes pursuit_id, or display_name and state; contact needs first_name and last_name."
+      ],
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.research.workbooks",
+      "name": "List research workbooks",
+      "summary": "Every research workbook in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/research/workbooks",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum number of items to return per page. Default 50.",
+          "example": 50
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination cursor from the previous response’s `next_cursor`; pass it to fetch the next page. Omit for the first page.",
+          "example": "167"
+        }
+      },
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.research.worksheets",
+      "name": "List worksheets in a workbook",
+      "summary": "A workbook's worksheets with their column schema and row count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/research/workbooks/{workbookId}/worksheets",
+      "params": {
+        "workbookId": {
+          "in": "path",
+          "type": "number",
+          "required": true
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum number of items to return per page. Default 50.",
+          "example": 50
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination cursor from the previous response’s `next_cursor`; pass it to fetch the next page. Omit for the first page.",
+          "example": "167"
+        }
+      },
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.research.worksheet",
+      "name": "Get a worksheet",
+      "summary": "A worksheet's metadata and column schema.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/research/worksheets/{worksheetId}",
+      "params": {
+        "worksheetId": {
+          "in": "path",
+          "type": "number",
+          "required": true
+        }
+      },
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.research.cells",
+      "name": "List worksheet cells",
+      "summary": "A worksheet's completed research cells, one per record and column.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/research/worksheets/{worksheetId}/cells",
+      "params": {
+        "worksheetId": {
+          "in": "path",
+          "type": "number",
+          "required": true
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum number of cells to return per page. Default 100.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination cursor from the previous response’s `next_cursor`; pass it to fetch the next page.",
+          "example": "Y2VsbDo2OWEyMGJmYzhjYzkwNTc1ZWYwMWIwZWZ8MHwxNzcx"
+        },
+        "updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO-8601 timestamp. When set, returns only cells changed at or after this time (incremental sync).",
+          "example": "2026-06-01T00:00:00.000Z"
+        }
+      },
+      "notes": [
+        "Group cells by record_type and record_id to rebuild rows. updated_after with next_updated_after gives incremental sync."
+      ],
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.research.run",
+      "name": "Get an account research run",
+      "summary": "Status and result of an account research run.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account/research/{researchId}",
+      "params": {
+        "researchId": {
+          "in": "path",
+          "type": "string",
+          "required": true
+        }
+      },
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.documents.get",
+      "name": "Get a shared document",
+      "summary": "Document metadata and a short-lived download URL for a document token.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/documents/{token}",
+      "params": {
+        "token": {
+          "in": "path",
+          "type": "string",
+          "required": true
+        }
+      },
+      "notes": [
+        "The token in the path is itself the credential for the document."
+      ],
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    },
+    {
+      "id": "pursuit.short_urls.resolve",
+      "name": "Resolve a short URL",
+      "summary": "The relative app path a Pursuit short URL code points to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/short-urls/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "type": "string",
+          "required": true
+        }
+      },
+      "docs_url": "https://api.pursuit.us/v1/docs",
+      "verified": {
+        "docs": "https://api.pursuit.us/v1/docs"
+      }
+    }
+  ]
+}
