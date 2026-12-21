@@ -81,7 +81,7 @@ from web_router.constants_local import (
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._executable import named_executable
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
-from web_router.providers._local_lifeline import Lifeline, launch
+from web_router.providers._local_lifeline import Lifeline, launch, let_go
 from web_router.providers._local_profile import SavedProfile, remove_profile, saved_profile_name, warn_if_left
 from web_router.providers.base import BrowserProvider
 from web_router.types import BrowserRequest, BrowserSession, BrowserState, Viewport
@@ -130,7 +130,7 @@ class LocalBrowserProvider(BrowserProvider):
     switches are reserved, as are sizing switches beside ``viewport``.
 
     Async opens use a worker thread. Cancellation cannot stop that thread;
-    recorded browsers are stopped by close() or at process exit.
+    recorded browsers are stopped by close(), at exit, or on POSIX by dying with this process.
     """
 
     name: ClassVar[str] = PROVIDER_LOCAL
@@ -144,8 +144,8 @@ class LocalBrowserProvider(BrowserProvider):
         self._sessions: dict[str, Launched] = {}
         self._ended: OrderedDict[str, BrowserState] = OrderedDict()
         self._lock = threading.Lock()
-        # A browser outlives the Python process that started it, so one left
-        # open is stopped at exit rather than lingering headless and unseen.
+        # On Windows a browser outlives the process that started it, and on POSIX it is ended
+        # gracefully this way rather than by its lifeline closing, so one left open is stopped at exit.
         self._finalizer = weakref.finalize(self, _stop_all, self._sessions, self._lock)
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
@@ -464,10 +464,10 @@ def _end(launched: Launched) -> OSError | None:
     if launched.timer is not None:
         launched.timer.cancel()
     if launched.saved:
-        _stop_saved(launched)
-        # Closed only once the browser is stopped: before, it would exit on its own, unflushed.
-        if launched.lifeline is not None:
-            launched.lifeline.close()
+        try:
+            _stop_saved(launched)
+        finally:
+            let_go(launched.lifeline)  # after the graceful close, which flushes the saved profile
         launched.cleanup_failed = True
         try:
             launched.saved.release()
@@ -477,9 +477,8 @@ def _end(launched: Launched) -> OSError | None:
         return None
     try:
         _stop(launched.process)
-        if launched.lifeline is not None:
-            launched.lifeline.close()
     finally:
+        let_go(launched.lifeline)
         leftover = remove_profile(launched.root)
     return leftover
 

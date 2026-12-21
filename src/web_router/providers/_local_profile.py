@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import json
+import logging
 import os
 import re
 import shutil
@@ -23,10 +24,12 @@ from web_router.constants import (
 )
 from web_router.constants_local import (
     LOCAL_BROWSER_OWNER_FILE,
+    LOCAL_PID_NAMESPACE_LINK,
     LOCAL_PROFILE_REMOVE_DELAY,
     LOCAL_PROFILE_REMOVE_RETRIES,
     LOCAL_SAVED_PROFILE_LOCK_DIR,
     LOCAL_SAVED_PROFILES_DIR,
+    MSG_LOCAL_OWNER_NOT_RECORDED,
     MSG_LOCAL_PROFILE_DIRECTORY,
     MSG_LOCAL_PROFILE_IN_USE,
     MSG_LOCAL_PROFILE_NAME,
@@ -40,6 +43,7 @@ from web_router.constants_local import (
 from web_router.exceptions import ConfigurationError
 from web_router.providers._local_claim import claim_guard, process_exited
 
+_LOG = logging.getLogger(__name__)
 _PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _OWNER_FILE = "owner.json"
 _WINDOWS_RESERVED = {"con", "prn", "aux", "nul", *(f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(10))}
@@ -183,9 +187,11 @@ def record_owner(root: Path, browser_pid: int) -> None:
     Best effort: a root left without the note is never swept, which is the safe way to fail.
     """
     pending = root / f".{LOCAL_BROWSER_OWNER_FILE}-{uuid.uuid4().hex}"
-    with contextlib.suppress(OSError):
-        pending.write_text(json.dumps([os.getpid(), browser_pid]), encoding="utf-8")
+    try:
+        pending.write_text(json.dumps([os.getpid(), browser_pid, _pid_namespace()]), encoding="utf-8")
         pending.replace(root / LOCAL_BROWSER_OWNER_FILE)
+    except OSError as exc:
+        _LOG.warning(MSG_LOCAL_OWNER_NOT_RECORDED, root, exc)
 
 
 def sweep_abandoned() -> None:
@@ -209,6 +215,16 @@ def _abandoned(root: Path) -> bool:
         pids = json.loads((root / LOCAL_BROWSER_OWNER_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         return False
-    if not (isinstance(pids, list) and len(pids) == 2 and all(type(pid) is int and pid > 0 for pid in pids)):
+    if not (isinstance(pids, list) and len(pids) == 3 and pids[2] == _pid_namespace()):
         return False
-    return all(process_exited(pid) for pid in pids)
+    owner, browser = pids[:2]
+    if not all(type(pid) is int and pid > 0 for pid in (owner, browser)):
+        return False
+    return process_exited(owner) and process_exited(browser)
+
+
+def _pid_namespace() -> str:
+    try:
+        return os.readlink(LOCAL_PID_NAMESPACE_LINK)
+    except OSError:
+        return ""

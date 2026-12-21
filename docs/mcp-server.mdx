@@ -917,10 +917,10 @@ running: **SIGKILL**, a crash of the interpreter, or a client that kills the
 server sooner than the 30 seconds the release may take leaves sessions behind.
 A cloud session bills until the vendor ends it at the end of its lifetime,
 which is why every session is opened with one; a session a vendor started while
-`browser_open` timed out is covered the same way. A **`local` Chrome is
-orphaned**: its lifetime is a timer inside the server process, so it dies with
-the process, and the browser keeps running until you quit it (`pgrep -fl
-remote-debugging-port` finds it).
+`browser_open` timed out is covered the same way. A **`local` Chrome** exits
+with the server on Linux and macOS, because it holds a pipe that closes when
+the server dies, and the next `local` launch deletes its temporary profile. On
+Windows it is orphaned and keeps running until you quit it.
 
 ## The tools describe *your* install, not the package
 

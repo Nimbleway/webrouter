@@ -3,6 +3,9 @@
 ``atexit`` and ``weakref.finalize`` cover a normal exit, but not ``SIGTERM`` without a handler, nor ``SIGKILL``.
 The kernel closes a dead process's descriptors in every case, and Chromium launched with
 :data:`~web_router.constants_local.LOCAL_BROWSER_PIPE_ARG` exits once its end of the pipe closes.
+
+A child forked without exec (``multiprocessing``'s ``fork`` start method, a daemonizing owner) inherits this
+process's ends, so the browser then lives until the last of them exits too.
 """
 
 from __future__ import annotations
@@ -24,16 +27,21 @@ class Lifeline:
     def __init__(self) -> None:
         import fcntl
 
-        browser_reads, self._writer = os.pipe()
-        self._reader, browser_writes = os.pipe()
+        self._child: tuple[int, ...] = ()
+        self._writer = self._reader = -1
+        originals: list[int] = []  # the browser's ends, read then write, before they are moved clear of 3 and 4
         try:
-            self._child = tuple(
-                fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, LOCAL_BROWSER_PIPE_MIN_FD)
-                for fd in (browser_reads, browser_writes)
-            )
+            browser_reads, self._writer = os.pipe()
+            originals.append(browser_reads)
+            self._reader, browser_writes = os.pipe()
+            originals.append(browser_writes)
+            for fd in originals:
+                self._child = (*self._child, fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, LOCAL_BROWSER_PIPE_MIN_FD))
+        except BaseException:
+            self.close()
+            raise
         finally:
-            os.close(browser_reads)
-            os.close(browser_writes)
+            _close(tuple(originals))
 
     def popen_options(self) -> dict[str, Any]:
         return {"pass_fds": LOCAL_BROWSER_PIPE_FDS, "preexec_fn": self._place}
@@ -41,6 +49,8 @@ class Lifeline:
     def _place(self) -> None:
         # Runs in the forked child before exec. Another thread may have held a lock at the fork, so this
         # takes none: two dup2 calls, nothing else. The originals are close-on-exec; the browser keeps 3 and 4.
+        # A preexec_fn costs subprocess its vfork fast path and is refused in subinterpreters; Chromium reads
+        # the pipe only on 3 and 4, and subprocess has no other way to place a descriptor at a given number.
         os.dup2(self._child[0], LOCAL_BROWSER_PIPE_FDS[0])
         os.dup2(self._child[1], LOCAL_BROWSER_PIPE_FDS[1])
 
@@ -91,6 +101,12 @@ def launch(command: list[str], root: Path, *, private: bool) -> tuple[subprocess
     if not private:
         record_owner(root, process.pid)
     return process, lifeline
+
+
+def let_go(lifeline: Lifeline | None) -> None:
+    """Close ``lifeline``, if there is one: only once its browser is stopped, or the browser exits on its own."""
+    if lifeline is not None:
+        lifeline.close()
 
 
 def _close(fds: tuple[int, ...]) -> None:

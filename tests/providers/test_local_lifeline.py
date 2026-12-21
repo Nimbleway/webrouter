@@ -9,6 +9,7 @@ plumbing is tested for real, with no Chromium installed. The sweep tests use the
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import signal
@@ -25,10 +26,12 @@ from tests.providers.local_browser_helpers import eventually, needs_browser
 from web_router import WebRouter
 from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_BROWSER_TEMP_PREFIX
 from web_router.constants_local import LOCAL_BROWSER_OWNER_FILE
+from web_router.providers import _local_lifeline, _local_profile, local
 from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
 
 launch = local_browser_helpers.launch
+saved_profiles = local_browser_helpers.saved_profiles
 
 _POPEN = subprocess.Popen  # the real one: the launch fixture replaces subprocess.Popen for the browser
 
@@ -98,11 +101,16 @@ def test_a_browser_stops_when_its_owner_is_killed_outright(tmp_path: Path) -> No
         shutil.rmtree(Path(raw["user_data_dir"]).parent, ignore_errors=True)
 
 
-def _left_behind(profiles: Path, owner: int, browser: int) -> Path:
+def _left_behind(profiles: Path, owner: int, browser: int, namespace: str | None = None) -> Path:
     root = profiles / f"{LOCAL_BROWSER_TEMP_PREFIX}left"
     (root / LOCAL_BROWSER_PROFILE_DIR).mkdir(parents=True)
-    (root / LOCAL_BROWSER_OWNER_FILE).write_text(json.dumps([owner, browser]))
+    namespace = _local_profile._pid_namespace() if namespace is None else namespace
+    (root / LOCAL_BROWSER_OWNER_FILE).write_text(json.dumps([owner, browser, namespace]))
     return root
+
+
+def _open_descriptors() -> int:
+    return len(os.listdir("/dev/fd"))
 
 
 def test_a_launch_removes_profiles_whose_owner_and_browser_both_exited(launch: Any, tmp_path: Path) -> None:
@@ -139,7 +147,7 @@ def test_a_launch_records_its_owner_and_browser(launch: Any) -> None:
     raw: dict[str, Any] = browser.session.raw  # type: ignore[assignment]
     try:
         recorded = json.loads((Path(raw["user_data_dir"]).parent / LOCAL_BROWSER_OWNER_FILE).read_text())
-        assert recorded == [os.getpid(), raw["pid"]]
+        assert recorded == [os.getpid(), raw["pid"], _local_profile._pid_namespace()]
     finally:
         browser.release()
 
@@ -166,3 +174,66 @@ def test_a_browser_whose_owner_is_killed_stops_and_the_next_launch_removes_its_p
     assert eventually(lambda: _gone(raw["pid"]), within=15)
     with WebRouter("local").open_browser():
         assert not Path(raw["user_data_dir"]).parent.exists()
+
+
+def test_a_profile_from_another_pid_namespace_is_kept(launch: Any, tmp_path: Path) -> None:
+    # Its PIDs are numbered in another container's namespace, so "exited" here says nothing about them there.
+    kept = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid(), namespace="pid:[1]")
+
+    LocalBrowserProvider().open(BrowserRequest()).release()
+
+    assert kept.exists()
+    shutil.rmtree(kept)
+
+
+@posix_only
+def test_another_users_profile_is_kept(launch: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    kept = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
+    monkeypatch.setattr(_local_profile.os, "getuid", lambda: os.stat(kept).st_uid + 1)
+
+    LocalBrowserProvider().open(BrowserRequest()).release()
+
+    assert kept.exists()
+    shutil.rmtree(kept)
+
+
+def test_a_profile_whose_owner_could_not_be_recorded_is_logged(
+    launch: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def refuse(*args: Any, **kwargs: Any) -> int:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "replace", refuse)
+    with caplog.at_level(logging.WARNING, logger=_local_profile.__name__):
+        browser = LocalBrowserProvider().open(BrowserRequest())
+    monkeypatch.undo()
+    browser.release()
+
+    assert "No space left on device" in caplog.text
+
+
+@posix_only
+def test_a_session_leaves_no_descriptor_open_once_released(launch: Any) -> None:
+    provider = LocalBrowserProvider()
+    provider.open(BrowserRequest()).release()  # anything opened once per process, opened now
+    before = _open_descriptors()
+
+    for _ in range(3):
+        provider.open(BrowserRequest()).release()
+
+    assert _open_descriptors() == before
+
+
+@posix_only
+def test_a_saved_profile_is_closed_gracefully_before_its_lifeline(
+    launch: Any, saved_profiles: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Closing the lifeline first would make the browser exit on its own, before the close that flushes the profile.
+    order: list[str] = []
+    monkeypatch.setattr(local, "close_browser", lambda *args: order.append("graceful close"))
+    close = _local_lifeline.Lifeline.close
+    monkeypatch.setattr(_local_lifeline.Lifeline, "close", lambda self: (order.append("lifeline"), close(self)))
+
+    WebRouter().open_browser("local", profile="work", persist_profile=True).release()
+
+    assert order[:2] == ["graceful close", "lifeline"]
