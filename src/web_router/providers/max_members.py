@@ -6,6 +6,7 @@ import asyncio
 import contextvars
 from collections.abc import Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 
 from web_router.providers._delegated import delegating
 from web_router.providers.base import ExtractProvider
@@ -18,6 +19,25 @@ from web_router.types import ExtractRequest, ExtractResponse
 def unrefused(eligible: Iterable[tuple[int, str]], delegated: ExtractRequest) -> Iterator[tuple[int, str]]:
     """The ``(position, name)`` members of ``eligible`` the attempt hooks admit: one refused is never raced."""
     return (pair for pair in eligible if screened(Attempt(tool="extract", provider=pair[1], request=delegated)))
+
+
+@dataclass(frozen=True)
+class Hedged:
+    """The members a hedge holds back, each asked of the attempt hooks again as it starts.
+
+    One an ``admit`` refuses while the first runs is never sent, so it costs nothing. Its length counts every one held.
+    """
+
+    runners: list[tuple[str, ExtractProvider]]
+    delegated: ExtractRequest
+
+    def __len__(self) -> int:
+        return len(self.runners)
+
+    def __iter__(self) -> Iterator[tuple[str, ExtractProvider]]:
+        return (
+            one for one in self.runners if screened(Attempt(tool="extract", provider=one[0], request=self.delegated))
+        )
 
 
 def submitted(

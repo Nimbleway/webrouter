@@ -79,6 +79,40 @@ def test_a_refused_member_is_not_reported(members: _Recorder) -> None:
     assert _charges(results) == {"extract:win": 0.01}
 
 
+class _RevokedAfterFirstAsk:
+    """A policy that admits ``spare`` when the race is built, then revokes it while the first member runs."""
+
+    def __init__(self) -> None:
+        self.asked = 0
+
+    def __call__(self, attempt: Any) -> bool:
+        if attempt.provider != "spare":
+            return True
+        self.asked += 1
+        return self.asked == 1
+
+
+def test_a_member_revoked_behind_a_hedge_is_never_sent(members: _Recorder) -> None:
+    _member(members, "win", delay=0.2)
+    _member(members, "spare")
+    results: list[AttemptResult] = []
+    revoked = attempt_hooks(admit=_RevokedAfterFirstAsk(), on_result=results.append)
+    with WebRouter(provider_config=_config("win", "spare", hedge=0.01)) as wr, revoked:
+        response = wr.extract(URL, provider="max")
+    assert response.provider == "win" and members.started == ["win"] and _charges(results) == {"extract:win": 0.01}
+
+
+async def test_the_async_race_never_sends_a_member_revoked_behind_a_hedge(members: _Recorder) -> None:
+    _member(members, "win", delay=0.2)
+    _member(members, "spare")
+    results: list[AttemptResult] = []
+    revoked = attempt_hooks(admit=_RevokedAfterFirstAsk(), on_result=results.append)
+    async with AsyncWebRouter(provider_config=_config("win", "spare", hedge=0.01)) as wr:
+        with revoked:
+            response = await wr.extract(URL, provider="max")
+    assert response.provider == "win" and members.started == ["win"] and _charges(results) == {"extract:win": 0.01}
+
+
 @pytest.mark.parametrize("held", [False, True], ids=["no call", "a budgeted call"])
 def test_with_no_hooks_a_member_runs_unwrapped(held: bool) -> None:
     def call(request: ExtractRequest) -> ExtractResponse:
