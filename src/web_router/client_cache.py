@@ -13,6 +13,7 @@ closed with the router; a store or a cache passed in stays the caller's.
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import replace
 from time import monotonic
@@ -20,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Final, TypeVar, cast
 
 from web_router._environment import env_value
 from web_router.cache.cache import Cache, CacheLookup
+from web_router.cache.key_specs import normalized_url
 from web_router.cache.served import (
     held,
     marked,
@@ -36,12 +38,17 @@ from web_router.constants_cache import (
     CACHE_PROVIDER,
     CACHE_REASON_GOVERNANCE,
     CACHE_REDIS_SCHEMES,
+    CACHE_REDIS_URL_SHOWN,
     MSG_CACHE_BAD_ARG,
-    MSG_CACHE_SYNC_ASYNC,
+    MSG_CACHE_BAD_MAX_AGE,
+    MSG_CACHE_WANTS_ASYNC,
+    MSG_CACHE_WANTS_SYNC,
 )
 from web_router.constants_cost import COST_CACHED
-from web_router.exceptions import ConfigurationError
-from web_router.types import ExtractedDocument, ExtractResponse
+from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError, describe
+from web_router.exceptions_budget import BudgetExceededError
+from web_router.exceptions_typed import InvalidParameterError
+from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_cache_info import CacheInfo
 from web_router.types_cost import CostSource
 
@@ -58,6 +65,9 @@ class _FromEnvironment:
     def __repr__(self) -> str:
         return f"<{CACHE_ENV}>"
 
+
+_LIVE_FAILED = (ProviderError, DeadlineExceededError, BudgetExceededError)
+"""What fetching an extract's misses may raise and still leave the pages the cache held to return."""
 
 FROM_ENVIRONMENT: Final = _FromEnvironment()
 """``cache=``'s default: the cache ``WEB_ROUTER_CACHE`` names, when the router reads the environment; else none."""
@@ -103,6 +113,7 @@ class SyncCaching(RouterCache):
         self, tool: str, chain: Any, request: Any, max_age: float | None, run: Callable[[], _ResponseT]
     ) -> _ResponseT:
         """``run()``'s response, unless the cache holds one fresh enough for this call; stored when it may be."""
+        checked_max_age(max_age)
         if self._cache is None:
             return run()
         started = monotonic()
@@ -126,17 +137,27 @@ class SyncCaching(RouterCache):
         self, chain: Any, request: Any, max_age: float | None, run: Callable[[Any], ExtractResponse]
     ) -> ExtractResponse:
         """An extract: each page the cache holds is served from it, and only the rest are fetched live."""
+        checked_max_age(max_age)
         if self._cache is None:
             return run(request)
         started, (params, resolved) = monotonic(), _page_params(chain, request)
         looked = self._cache.lookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
-        misses = [url for url, one in zip(request.urls, looked, strict=True) if not one.hit]
-        live = run(request.model_copy(update={"urls": misses})) if misses else None
+        misses = [index for index, one in enumerate(looked) if not one.hit]
+        try:
+            live = run(request.model_copy(update={"urls": [request.urls[i] for i in misses]})) if misses else None
+        except _LIVE_FAILED as exc:
+            if len(misses) == len(looked):
+                raise
+            return cast(
+                "ExtractResponse", self._spent(_hits_only(request.urls, looked, misses, exc, started), "extract")
+            )
+        pairs = _paired(request.urls, misses, live)
         stored = {
-            url: self._cache.store(one, held(page), vendor)
-            for url, one, page, vendor in _to_store(request.urls, looked, live, resolved)
+            index: self._cache.store(looked[index], held(page), live.provider)
+            for index, page in pairs.items()
+            if live is not None and _keeps(page, resolved)
         }
-        merged = _merged(request.urls, looked, live, stored, started)
+        merged = _merged(request.urls, looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
 
 
@@ -151,6 +172,7 @@ class AsyncCaching(RouterCache):
         self, tool: str, chain: Any, request: Any, max_age: float | None, run: Callable[[], Awaitable[_ResponseT]]
     ) -> _ResponseT:
         """:meth:`SyncCaching._cached` on the async router."""
+        checked_max_age(max_age)
         if self._cache is None:
             return await run()
         started = monotonic()
@@ -171,17 +193,27 @@ class AsyncCaching(RouterCache):
         self, chain: Any, request: Any, max_age: float | None, run: Callable[[Any], Awaitable[ExtractResponse]]
     ) -> ExtractResponse:
         """:meth:`SyncCaching._cached_pages` on the async router."""
+        checked_max_age(max_age)
         if self._cache is None:
             return await run(request)
         started, (params, resolved) = monotonic(), _page_params(chain, request)
         looked = await self._cache.alookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
-        misses = [url for url, one in zip(request.urls, looked, strict=True) if not one.hit]
-        live = await run(request.model_copy(update={"urls": misses})) if misses else None
+        misses = [index for index, one in enumerate(looked) if not one.hit]
+        try:
+            live = await run(request.model_copy(update={"urls": [request.urls[i] for i in misses]})) if misses else None
+        except _LIVE_FAILED as exc:
+            if len(misses) == len(looked):
+                raise
+            return cast(
+                "ExtractResponse", self._spent(_hits_only(request.urls, looked, misses, exc, started), "extract")
+            )
+        pairs = _paired(request.urls, misses, live)
         stored = {
-            url: await self._cache.astore(one, held(page), vendor)
-            for url, one, page, vendor in _to_store(request.urls, looked, live, resolved)
+            index: await self._cache.astore(looked[index], held(page), live.provider)
+            for index, page in pairs.items()
+            if live is not None and _keeps(page, resolved)
         }
-        merged = _merged(request.urls, looked, live, stored, started)
+        merged = _merged(request.urls, looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
 
 
@@ -204,47 +236,96 @@ def _page_params(chain: Any, request: Any) -> tuple[list[dict[str, Any]], str]:
     return [{**params, "url": url} for url in request.urls], resolved
 
 
-def _to_store(
-    urls: list[str], looked: list[CacheLookup], live: ExtractResponse | None, resolved: str
-) -> list[tuple[str, CacheLookup, ExtractedDocument, str]]:
-    """The live pages that may be stored, each with the lookup of the URL it was asked for, and its vendor.
+def _keeps(page: ExtractedDocument, resolved: str) -> bool:
+    """Whether a live page may be stored: one the site answered without an error, in the format it was keyed by."""
+    return page_storable(page) and page.format == resolved
 
-    A page is stored under the format it holds, which is the one it was keyed by; one in another format is not.
+
+def _paired(urls: list[str], misses: list[int], live: ExtractResponse | None) -> dict[int, ExtractedDocument]:
+    """Each live page with the position of the URL it was fetched for.
+
+    A vendor may give a page back under its own spelling of the URL (``https://example.com/`` for
+    ``https://example.com``), so a page is matched as sent, then as the key spells it, then, when one URL was
+    left and one page came back, to that URL. A page matched to none is returned and never stored.
     """
     if live is None:
-        return []
-    pages = {page.url: page for page in live.documents if page_storable(page) and page.format == resolved}
-    return [
-        (url, one, pages[url], live.provider)
-        for url, one in zip(urls, looked, strict=True)
-        if not one.hit and url in pages
-    ]
+        return {}
+    pages = list(live.documents)
+    pairs: dict[int, ExtractedDocument] = {}
+    for spelled in (_as_sent, _as_keyed):
+        for index in misses:
+            if index in pairs:
+                continue
+            want = spelled(urls[index])
+            match = next((page for page in pages if want is not None and spelled(page.url) == want), None)
+            if match is not None:
+                pairs[index] = match
+                pages.remove(match)
+    left = [index for index in misses if index not in pairs]
+    if len(left) == 1 and len(pages) == 1:
+        pairs[left[0]] = pages[0]
+    return pairs
+
+
+def _as_sent(url: str) -> str | None:
+    return url
+
+
+def _as_keyed(url: str) -> str | None:
+    try:
+        return normalized_url(url)
+    except ValueError:
+        return None
 
 
 def _merged(
     urls: list[str],
     looked: list[CacheLookup],
     live: ExtractResponse | None,
-    stored: dict[str, CacheInfo],
+    pairs: dict[int, ExtractedDocument],
+    stored: dict[int, CacheInfo],
     started: float,
 ) -> ExtractResponse:
-    """The pages in the order asked: each hit as the cache served it, each live page with its ``cache`` block."""
-    hits = {url: served_page(one) for url, one in zip(urls, looked, strict=True) if one.hit}
+    """The pages in the order asked, a repeated URL as often as asked: each hit as the cache served it, each live
+    page with its ``cache`` block, and any live page matched to no URL after them."""
     if live is None:
-        return ExtractResponse(
-            provider=CACHE_PROVIDER,
-            documents=[hits[url] for url in urls],
-            elapsed_s=round(monotonic() - started, 6),
-            cost_usd=0.0,
-            cost_source=cast("CostSource", COST_CACHED),
-        )
-    infos = {url: one.info for url, one in zip(urls, looked, strict=True)}
-    pages: dict[str, ExtractedDocument] = {}
-    for page in live.documents:
-        pages.setdefault(page.url, marked(page, stored.get(page.url) or infos.get(page.url, CacheInfo(status="miss"))))
-    ordered = [hits.get(url) or pages.pop(url, None) for url in urls]
-    documents = [page for page in ordered if page is not None] + list(pages.values())
+        return _all_hits([served_page(one) for one in looked], [], started)
+    documents = [
+        served_page(one) if one.hit else marked(pairs[index], stored.get(index) or one.info)
+        for index, one in enumerate(looked)
+        if one.hit or index in pairs
+    ]
+    claimed = {id(page) for page in pairs.values()}
+    documents += [marked(page, CacheInfo(status="miss")) for page in live.documents if id(page) not in claimed]
     return live.model_copy(update={"documents": documents})
+
+
+def _hits_only(
+    urls: list[str], looked: list[CacheLookup], misses: list[int], exc: Exception, started: float
+) -> ExtractResponse:
+    """The pages the cache held, when fetching the rest failed: each of those a failure, as a live call reports it."""
+    failures = [ExtractFailure(url=urls[index], error=describe(exc)) for index in misses]
+    return _all_hits([served_page(one) for one in looked if one.hit], failures, started)
+
+
+def _all_hits(documents: list[ExtractedDocument], failures: list[ExtractFailure], started: float) -> ExtractResponse:
+    return ExtractResponse(
+        provider=CACHE_PROVIDER,
+        documents=documents,
+        failures=failures,
+        elapsed_s=round(monotonic() - started, 6),
+        cost_usd=0.0,
+        cost_source=cast("CostSource", COST_CACHED),
+    )
+
+
+def checked_max_age(max_age: float | None) -> None:
+    """Refuse a ``max_age`` that is not a number of seconds, cache or none, as ``timeout`` is refused."""
+    ok = max_age is None or (
+        not isinstance(max_age, bool) and isinstance(max_age, int | float) and 0 <= max_age < math.inf
+    )
+    if not ok:
+        raise InvalidParameterError("max_age", MSG_CACHE_BAD_MAX_AGE.format(value=max_age))
 
 
 def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
@@ -265,7 +346,7 @@ def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
         return AsyncMemoryCacheStore() if asynchronous else MemoryCacheStore()
     if text.startswith(CACHE_REDIS_SCHEMES):
         if not allow_redis:
-            raise ConfigurationError(MSG_CACHE_BAD_ARG.format(value="<a Redis URL>"))
+            raise ConfigurationError(MSG_CACHE_BAD_ARG.format(value=CACHE_REDIS_URL_SHOWN))
         return AsyncRedisCacheStore(text) if asynchronous else RedisCacheStore(text)
     return AsyncSqliteCacheStore(text) if asynchronous else SqliteCacheStore(text)
 
@@ -277,5 +358,5 @@ def _checked_store(store: Any) -> Any:
 
 
 def _mismatch(router: str, store: Any, asynchronous: bool) -> str:
-    kind, other = ("an async", "an AsyncCacheStore") if asynchronous else ("a sync", "a CacheStore")
-    return MSG_CACHE_SYNC_ASYNC.format(router=router, kind=kind, store=type(store).__name__, other=other)
+    message = MSG_CACHE_WANTS_ASYNC if asynchronous else MSG_CACHE_WANTS_SYNC
+    return message.format(router=router, store=type(store).__name__)

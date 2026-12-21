@@ -180,10 +180,16 @@ MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is r
 MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."
 MSG_CACHE_UNCACHEABLE_PARAM: Final = "This call is not cached: {reason} {param!r}."
 MSG_CACHE_STORE_FAILED: Final = "The cache store failed, and the call went live: %s"
+MSG_CACHE_RULE_FAILED: Final = "The cache's max_age rule failed, and the call went live: %s"
 MSG_CACHE_BAD_MAX_AGE: Final = "max_age must be None or a number of seconds that is not negative, got {value!r}."
-MSG_CACHE_SYNC_ASYNC: Final = (
-    "{router} needs {kind} cache store, and {store} is not one: pass {other}, or build the other router."
+MSG_CACHE_WANTS_ASYNC: Final = (
+    "{router} needs an async cache store, and {store} is not one: pass an AsyncCacheStore, or use WebRouter."
 )
+MSG_CACHE_WANTS_SYNC: Final = (
+    "{router} needs a sync cache store, and {store} is not one: pass a CacheStore, or use AsyncWebRouter."
+)
+CACHE_REDIS_URL_SHOWN: Final = "<a Redis URL, which only WEB_ROUTER_CACHE takes>"
+CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
 MSG_CACHE_BAD_ARG: Final = (
     "cache= takes a CacheStore, an AsyncCacheStore, a Cache, a file path or 'memory', got {value!r}."
 )

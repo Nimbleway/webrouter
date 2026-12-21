@@ -26,10 +26,12 @@ from web_router.constants_cache import (
     CACHE_DEFAULT_MAX_AGE_S,
     CACHE_LOGGER,
     CACHE_REASON_MAX_AGE_0,
+    CACHE_REASON_RULE_ERROR,
     CACHE_REASON_STORE_ERROR,
     CACHE_REASON_TOO_LARGE,
     CACHE_REASON_UNKEYABLE,
     MSG_CACHE_BAD_MAX_AGE,
+    MSG_CACHE_RULE_FAILED,
     MSG_CACHE_STORE_FAILED,
 )
 from web_router.exceptions_cache import CacheEntryTooLargeError, UncacheableCallError
@@ -101,7 +103,7 @@ class Cache:
     ) -> None:
         self.cache_store = store
         self.scope = scope
-        self.max_age = max_age
+        self.max_age = max_age if callable(max_age) else _seconds(max_age, allow_zero=True)
         self.ceiling_s = _seconds(ceiling_s)
         self.per_vendor = per_vendor
         self.written_by = written_by
@@ -126,7 +128,7 @@ class Cache:
         reads = [plan for plan in plans if plan.key is not None and plan.info.reason is None]
         try:
             found = self._read([self._address(plan) for plan in reads])
-            followed = self._read([pointer.target for pointer in self._pointers(found)])
+            followed = self._read([pointer.target for pointer in self._pointers(reads, found)])
         except Exception as exc:  # a store that fails is a miss: caching never fails a call
             return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
         return self._judged(plans, reads, found, followed)
@@ -174,7 +176,7 @@ class Cache:
         reads = [plan for plan in plans if plan.key is not None and plan.info.reason is None]
         try:
             found = await self._aread([self._address(plan) for plan in reads])
-            followed = await self._aread([pointer.target for pointer in self._pointers(found)])
+            followed = await self._aread([pointer.target for pointer in self._pointers(reads, found)])
         except Exception as exc:
             return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
         return self._judged(plans, reads, found, followed)
@@ -213,12 +215,24 @@ class Cache:
             return CacheLookup(CacheInfo(status="bypass", reason=exc.reason), tool=tool)
         except ValueError:
             return CacheLookup(CacheInfo(status="bypass", reason=CACHE_REASON_UNKEYABLE), tool=tool)
-        rule = self.max_age
-        configured = _seconds(rule(tool, params) if callable(rule) else rule, allow_zero=True)
+        configured = self._configured(tool, params)
+        if configured is None:
+            return CacheLookup(CacheInfo(status="bypass", reason=CACHE_REASON_RULE_ERROR), tool=tool)
         reason = CACHE_REASON_MAX_AGE_0 if asked == 0 else None
         info = CacheInfo(status="miss", reason=reason)
         allowed = min(self.ceiling_s, configured, asked)
         return CacheLookup(info, key, None, tool, vendor, requested, allowed)
+
+    def _configured(self, tool: str, params: Mapping[str, Any]) -> float | None:
+        """The cache's own rule for this call, or None when a rule function failed: the call then goes live."""
+        rule = self.max_age
+        if not callable(rule):
+            return rule
+        try:
+            return _seconds(rule(tool, params), allow_zero=True)
+        except Exception as exc:  # a caller's rule that fails is a bypass: caching never fails a call
+            logger.warning(MSG_CACHE_RULE_FAILED, type(exc).__name__)
+            return None
 
     def _address(self, plan: CacheLookup) -> str:
         pinned = self.per_vendor and plan.vendor is not None
@@ -230,8 +244,11 @@ class Cache:
     async def _aread(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
         return list(await self.cache_store.get_many(keys)) if keys else []
 
-    def _pointers(self, found: list[CacheEntry[Any] | None]) -> list[CachePointer]:
-        return [entry for entry in found if isinstance(entry, CachePointer)]
+    def _pointers(self, reads: list[CacheLookup], found: list[CacheEntry[Any] | None]) -> list[CachePointer]:
+        """The pointers worth following: one already too old for its call is not read through."""
+        now = self._clock()
+        pairs = zip(reads, found, strict=True)
+        return [entry for plan, entry in pairs if isinstance(entry, CachePointer) and self._fresh(plan, entry, now)]
 
     def _judged(
         self,
@@ -240,7 +257,7 @@ class Cache:
         found: list[CacheEntry[Any] | None],
         followed: list[CacheEntry[Any] | None],
     ) -> list[CacheLookup]:
-        targets = dict(zip((pointer.target for pointer in self._pointers(found)), followed, strict=True))
+        targets = dict(zip((pointer.target for pointer in self._pointers(reads, found)), followed, strict=True))
         now = self._clock()
         judged = {id(plan): self._judge(plan, entry, targets, now) for plan, entry in zip(reads, found, strict=True)}
         return [judged.get(id(plan), plan) for plan in plans]
@@ -299,13 +316,17 @@ class Cache:
 
 
 def _fits(entry: CacheEntry[Any], wanted: int | None) -> bool:
-    """Whether a stored list serves ``wanted`` results: it holds that many, or the vendor had no more to give."""
+    """Whether a stored list serves ``wanted`` results: it holds that many, or the vendor had no more to give.
+
+    A list shorter than the count it was fetched for is every result the vendor had, so it serves any count.
+    A call that names no count is served a list fetched with none, since each takes the vendor's default.
+    """
     held = getattr(entry.payload, "results", None)
-    if wanted is None or held is None:
-        return wanted == entry.requested or held is None
-    have = len(held)
-    exhausted = entry.requested is not None and have < entry.requested and wanted <= entry.requested
-    return have >= wanted or exhausted
+    if held is None:
+        return True
+    if entry.requested is not None and len(held) < entry.requested:
+        return True
+    return entry.requested is None if wanted is None else len(held) >= wanted
 
 
 def _provider_of(payload: Any) -> str:

@@ -72,13 +72,16 @@ def test_entries_are_written_with_the_ceiling_as_their_ttl() -> None:
     assert cache.cache_store.get_many([cache.lookup("search", Q).key]) == [None]
 
 
-def test_a_stored_list_serves_a_shorter_one_and_a_longer_only_when_the_vendor_had_no_more() -> None:
+def test_a_stored_list_serves_a_shorter_one_and_an_exhausted_one_serves_any_count() -> None:
     cache, _ = _cache()
-    cache.store(cache.lookup("search", Q, requested=10), _response("brave", results=4), "brave")
+    cache.store(cache.lookup("search", Q, requested=10), _response("brave", results=10), "brave")
+    cache.store(cache.lookup("search", {**Q, "country": "US"}, requested=10), _response("brave", results=4), "brave")
 
     assert cache.lookup("search", Q, requested=3).hit
-    assert cache.lookup("search", Q, requested=10).hit  # the vendor had only 4
     assert not cache.lookup("search", Q, requested=20).hit
+    assert not cache.lookup("search", Q).hit  # the vendor's own default count may differ
+    exhausted = {**Q, "country": "US"}  # the vendor had only 4: that is every result there is
+    assert all(cache.lookup("search", exhausted, requested=wanted).hit for wanted in (3, 10, 50, None))
 
 
 def test_a_pinned_call_never_gets_another_vendors_response() -> None:
@@ -141,3 +144,82 @@ def test_a_max_age_that_is_not_a_number_of_seconds_is_refused(max_age: Any) -> N
 
     with pytest.raises(ValueError, match="max_age"):
         cache.lookup("search", Q, max_age=max_age)
+
+
+def test_a_cache_rule_that_fails_is_a_bypass_not_an_error() -> None:
+    def rule(tool: str, params: Any) -> float:
+        raise KeyError("index")
+
+    cache, _ = _cache(max_age=rule)
+
+    looked = cache.lookup("search", Q)
+
+    assert (looked.info.status, looked.info.reason) == ("bypass", "max_age_rule")
+
+
+@pytest.mark.parametrize("max_age", [-5, float("inf"), "1h"])
+def test_a_cache_refuses_a_default_max_age_that_is_not_seconds(max_age: Any) -> None:
+    with pytest.raises(ValueError, match="max_age"):
+        Cache(MemoryCacheStore(), max_age=max_age)
+
+
+def test_a_pointer_older_than_the_call_allows_is_not_followed() -> None:
+    cache, clock = _cache(per_vendor=True)
+    cache.store(cache.lookup("search", Q), _response("brave"), "brave")
+    clock.now += 100
+
+    assert not cache.lookup("search", Q, max_age=50).hit
+    assert cache.lookup("search", Q, max_age=150).hit
+
+
+def test_an_entry_of_another_tool_under_the_same_key_is_not_served() -> None:
+    cache, _ = _cache()
+    looked = cache.lookup("search", Q)
+    cache.cache_store.set(looked.key, cache._entry("answer", _answer(), "exa", None), 60)
+
+    assert not cache.lookup("search", Q).hit
+
+
+def _answer() -> Any:
+    from web_router import AnswerResponse
+
+    return AnswerResponse(provider="exa", query=Q["query"], answer="x")
+
+
+async def test_an_async_store_that_fails_is_a_miss_on_read_and_on_write() -> None:
+    class Broken:
+        async def get_many(self, keys: list[str]) -> list[Any]:
+            raise OSError("down")
+
+        async def set(self, key: str, entry: Any, ttl_s: float) -> None:
+            raise OSError("down")
+
+        async def delete(self, keys: list[str]) -> None:
+            raise OSError("down")
+
+    cache = Cache(Broken())
+    looked = await cache.alookup("search", Q)
+
+    assert (looked.info.status, looked.info.reason) == ("miss", "store_error")
+    assert (await cache.astore(looked, _response("brave"), "brave")).reason == "store_error"
+
+
+def test_a_stale_pointer_costs_one_read_not_two() -> None:
+    cache, clock = _cache(per_vendor=True)
+    cache.store(cache.lookup("search", Q), _response("brave"), "brave")
+    clock.now += 100
+    reads: list[list[str]] = []
+    get_many = cache.cache_store.get_many
+    cache.cache_store.get_many = lambda keys: reads.append(keys) or get_many(keys)  # type: ignore[method-assign]
+
+    cache.lookup("search", Q, max_age=50)
+
+    assert len(reads) == 1
+
+
+def test_a_stored_response_keeps_no_data_api_matches() -> None:
+    from web_router.cache.served import held
+
+    response = _response("brave").model_copy(update={"data_apis": ["a match"]})
+
+    assert held(response).data_apis == []

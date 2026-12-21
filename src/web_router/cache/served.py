@@ -48,7 +48,7 @@ def held(response: _ModelT) -> _ModelT:
     blank: dict[str, Any] = {name: None for name in (*_PER_CALLER, *_PER_CALL) if name in type(response).model_fields}
     if "data_apis" in type(response).model_fields:
         blank["data_apis"] = []  # matched again, locally, on every call
-    return response.model_copy(update=blank)
+    return response.model_copy(update=blank, deep=True)  # a store that keeps objects shares nothing with callers
 
 
 def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:
@@ -67,13 +67,13 @@ def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:
     if wanted is not None and "results" in type(payload).model_fields:
         update["results"] = payload.results[:wanted]
     fields = type(payload).model_fields
-    return payload.model_copy(update={name: value for name, value in update.items() if name in fields})
+    return payload.model_copy(update={name: value for name, value in update.items() if name in fields}, deep=True)
 
 
 def served_page(looked: CacheLookup) -> ExtractedDocument:
     """One page the cache served, with its ``cache`` block."""
     page: ExtractedDocument = looked.entry.payload  # type: ignore[union-attr]
-    return page.model_copy(update={"cache": looked.info, "data_apis": []})
+    return page.model_copy(update={"cache": looked.info, "data_apis": []}, deep=True)
 
 
 def governance_holds(payload: Any, request: Any) -> bool:
