@@ -18,6 +18,7 @@ from web_router.constants_cache import (
     MSG_CACHE_NO_REDIS,
     MSG_CACHE_REDIS_ARGS,
     REDIS_CACHE_PREFIX,
+    REDIS_CLAIM_PREFIX,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.types_cache import CacheEntry
@@ -37,7 +38,10 @@ class _RedisBase:
         return [self.prefix + key for key in keys]
 
     def _write(self, entry: CacheEntry[Any], ttl_s: float) -> tuple[bytes, int]:
-        return encode(entry, self.max_entry_bytes), max(1, math.ceil(checked_ttl(ttl_s) * 1000))
+        return encode(entry, self.max_entry_bytes), _milliseconds(ttl_s)
+
+    def _claim_key(self, key: str) -> str:
+        return self.prefix + REDIS_CLAIM_PREFIX + key
 
 
 class RedisCacheStore(_RedisBase):
@@ -70,8 +74,7 @@ class RedisCacheStore(_RedisBase):
             self.client.delete(*self._keys(keys))
 
     def claim(self, key: str, ttl_s: float) -> bool:
-        ttl_ms = max(1, math.ceil(checked_ttl(ttl_s) * 1000))
-        return bool(self.client.set(self.prefix + key, b"", px=ttl_ms, nx=True))
+        return bool(self.client.set(self._claim_key(key), b"", px=_milliseconds(ttl_s), nx=True))
 
     def close(self) -> None:
         """Close the connection pool when this store built it from a URL."""
@@ -106,13 +109,16 @@ class AsyncRedisCacheStore(_RedisBase):
             await self.client.delete(*self._keys(keys))
 
     async def claim(self, key: str, ttl_s: float) -> bool:
-        ttl_ms = max(1, math.ceil(checked_ttl(ttl_s) * 1000))
-        return bool(await self.client.set(self.prefix + key, b"", px=ttl_ms, nx=True))
+        return bool(await self.client.set(self._claim_key(key), b"", px=_milliseconds(ttl_s), nx=True))
 
     async def aclose(self) -> None:
         """Close the connection pool when this store built it from a URL."""
         if self._owned:
             await self.client.aclose()
+
+
+def _milliseconds(ttl_s: float) -> int:
+    return max(1, math.ceil(checked_ttl(ttl_s) * 1000))
 
 
 def _redis_module(*, asyncio: bool) -> Any:

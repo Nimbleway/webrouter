@@ -6,10 +6,9 @@ modules that import nothing of ours; this is one. The entries a store holds are 
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 CacheStatus = Literal["hit", "miss", "bypass"]
 """``hit``: served from the cache. ``miss``: fetched live and offered to it. ``bypass``: the cache was not used."""
@@ -29,7 +28,9 @@ class CacheInfo(BaseModel):
     )
     match: CacheMatch | None = Field(default=None, description="How a hit matched the call; None unless a hit.")
     age_s: float | None = Field(default=None, description="Seconds since the stored answer was fetched; a hit only.")
-    fetched_at: datetime | None = Field(default=None, description="When the stored answer was fetched; a hit only.")
+    fetched_at: AwareDatetime | None = Field(
+        default=None, description="When the stored answer was fetched; a hit only."
+    )
     provider: str | None = Field(default=None, description="The backend that fetched the stored answer; a hit only.")
     layer: str | None = Field(
         default=None, description="Which part of a layered store served the hit; set only by a store that has layers."

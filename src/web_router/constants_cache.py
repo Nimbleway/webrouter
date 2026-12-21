@@ -37,11 +37,24 @@ CACHE_SWEEP_BATCH: Final = 500
 CACHE_SQLITE_BUSY_TIMEOUT_S: Final = 5.0
 """How long a write waits for another process holding the same SQLite file before it fails, and the call goes live."""
 
+CACHE_SQLITE_OPEN_RETRY_S: Final = 0.05
+"""How long opening a new SQLite file waits before it tries again while another process is setting it up."""
+
+CACHE_SQLITE_FOLDER_MODE: Final = 0o700
+CACHE_SQLITE_FILE_MODE: Final = 0o600
+"""The modes a SQLite cache's folder, when made here, and file are created with: the owner's alone."""
+
+SQLITE_CACHE_MIN_BYTES: Final = 100_000
+"""The smallest ``max_bytes`` a SQLite store takes: below it the empty schema alone would fill the cap."""
+
 CACHE_SQLITE_MEMORY: Final = ":memory:"
 """The path that opens a SQLite cache in memory, for tests: SQLite's own name for one."""
 
 REDIS_CACHE_PREFIX: Final = "webrouter:cache:"
 """What :class:`~web_router.cache.RedisCacheStore` puts before every key, so the cache can share a database."""
+
+REDIS_CLAIM_PREFIX: Final = "claim:"
+"""Put after the store's prefix on a claim's key, so a claim and the entry under the same key never collide."""
 
 CACHE_LOGGER: Final = "web_router.cache"
 
@@ -51,6 +64,7 @@ MSG_CACHE_NO_REDIS: Final = (
 MSG_CACHE_REDIS_ARGS: Final = "RedisCacheStore takes a url or a client, not both and not neither."
 MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes compressed, over this store's max_entry_bytes of {limit}."
 MSG_CACHE_BAD_LIMIT: Final = "{name} must be a positive number of bytes, got {value!r}."
+MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at least {floor}, got {value!r}."
 MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
 CACHE_UNREADABLE_VERSION: Final = "another envelope version"
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"

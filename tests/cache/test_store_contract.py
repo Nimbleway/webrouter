@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import zlib
 from collections.abc import Callable
 from pathlib import Path
@@ -59,8 +60,12 @@ def async_store(request: pytest.FixtureRequest, tmp_path: Path) -> Any:
 
 
 def test_built_in_stores_implement_their_protocol(store: Any, async_store: Any) -> None:
+    # isinstance on a runtime-checkable protocol checks names only: whether a method is awaited is checked here.
     assert isinstance(store, CacheStore)
     assert isinstance(async_store, AsyncCacheStore)
+    for method in ("get_many", "set", "delete"):
+        assert not inspect.iscoroutinefunction(getattr(store, method))
+        assert inspect.iscoroutinefunction(getattr(async_store, method))
 
 
 def test_a_search_entry_round_trips_as_a_search_entry(store: Any) -> None:
@@ -193,3 +198,32 @@ def test_fetched_at_must_carry_a_time_zone() -> None:
 def test_a_ttl_that_is_not_a_positive_number_is_refused(store: Any, ttl: float) -> None:
     with pytest.raises(ValueError, match="ttl_s"):
         store.set("k", search_entry(), ttl)
+
+
+def test_a_rewritten_key_is_counted_once(tmp_path: Path) -> None:
+    store = MemoryCacheStore()
+    store.set("k", page_entry(2_000), 60)
+    once = store.size_bytes
+    store.set("k", page_entry(2_000), 60)
+
+    assert abs(store.size_bytes - once) < 100
+
+
+def test_a_text_reply_from_a_client_reads_as_a_miss() -> None:
+    # A Redis client built with decode_responses=True hands back str, which is no entry.
+    redis = FakeRedis(Clock())
+    store = RedisCacheStore(client=redis)
+    store.set("k", search_entry(), 60)
+    redis.data["webrouter:cache:k"] = ("text", redis.data["webrouter:cache:k"][1])  # type: ignore[assignment]
+
+    assert store.get_many(["k"]) == [None]
+
+
+def test_an_entry_whose_method_is_not_a_string_reads_as_a_miss(tmp_path: Path) -> None:
+    store = SqliteCacheStore(tmp_path / "c.db")
+    store.set("k", search_entry(), 60)
+    store._db.execute(
+        "UPDATE entries SET entry = ? WHERE key = 'k'", (zlib.compress(b'{"version":1,"method":["search"]}'),)
+    )
+
+    assert store.get_many(["k"]) == [None]

@@ -144,7 +144,7 @@ remote = [
 # result cache that several processes or machines share (`RedisCacheStore`).
 # The memory and SQLite stores need nothing beyond the standard library.
 cache = [
-    "redis>=5.0",
+    "redis>=5.0.1",  # 5.0.0's asyncio client has no aclose()
 ]
 # Every method, the MCP server and the Redis cache store. Not `evals` or `langchain`: each pulls in a
 # large SDK that only some callers need, so they are named on their own.
