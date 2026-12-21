@@ -130,9 +130,8 @@ def test_agentcore_refusing_its_signature_warns(caplog: pytest.LogCaptureFixture
 
 
 def test_nimble_with_a_callers_client_holds_a_credential(monkeypatch: pytest.MonkeyPatch) -> None:
-    async_nimble = pytest.importorskip("nimble_python").AsyncNimble
-    from web_router.providers.nimble import NimbleProvider
+    from web_router.providers.nimble import AsyncNimbleClient, NimbleProvider
 
     monkeypatch.delenv("NIMBLE_API_KEY", raising=False)
-    assert NimbleProvider(async_client=async_nimble(api_key="caller"), allow_keyless=True).holds_credential
+    assert NimbleProvider(async_client=AsyncNimbleClient(api_key="caller"), allow_keyless=True).holds_credential
     assert not NimbleProvider(allow_keyless=True).holds_credential

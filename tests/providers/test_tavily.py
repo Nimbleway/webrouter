@@ -4,12 +4,10 @@ import os
 
 import pytest
 
+from web_router import WebRouter
 from web_router.exceptions import UnsupportedFormatError
-from web_router.types import ExtractFailure, ExtractRequest, SearchRequest
-
-pytest.importorskip("tavily", reason="tavily extra not installed")
-
 from web_router.providers.tavily import TavilyExtractProvider, TavilyProvider
+from web_router.types import ExtractFailure, ExtractRequest, SearchRequest
 
 URL = "https://example.com"
 
@@ -41,7 +39,7 @@ def test_depth_maps_onto_tavilys_two_knobs(provider: TavilyProvider, depth: str,
     assert params == {"query": "hi", **expected}
 
 
-def test_provider_options_reach_the_sdk_untranslated(provider: TavilyProvider) -> None:
+def test_provider_options_reach_the_body_untranslated(provider: TavilyProvider) -> None:
     """The escape hatch for anything Tavily supports that we do not map."""
     params = provider._build_payload(SearchRequest(query="hi", provider_options={"chunks_per_source": 1}))
     assert params["chunks_per_source"] == 1
@@ -88,8 +86,6 @@ def test_snippet_is_the_body_when_no_raw_content_was_requested(provider: TavilyP
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("TAVILY_API_KEY"), reason="TAVILY_API_KEY not set")
 def test_live_search_returns_results() -> None:
-    from web_router import WebRouter
-
     with WebRouter("tavily") as router:
         response = router.search("nimbleway", max_results=3)
 
@@ -163,8 +159,6 @@ def test_tavily_extract_payload_is_normalized(extractor: TavilyExtractProvider) 
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("TAVILY_API_KEY"), reason="TAVILY_API_KEY not set")
 def test_live_extract_returns_page_content() -> None:
-    from web_router import WebRouter
-
     with WebRouter("tavily") as router:
         response = router.extract(URL)
 

@@ -7,8 +7,8 @@ reads a page. Install with the ``search`` or ``extract`` extra. Both read
 ``FIRECRAWL_API_KEY`` unless a key is passed explicitly, and can run keyless
 against Firecrawl's anonymous tier -- see ``allow_keyless``.
 
-Slim by design: search maps ``max_results`` and ``search_depth``, extract only
-``format``. Firecrawl's time and location filters, structured extraction,
+Slim by design: search maps ``max_results``, ``search_depth`` and the two domain
+lists, extract only ``format``. Firecrawl's time and location filters, structured extraction,
 browser actions, caching and proxy tiers are all reachable through
 ``provider_options``; mapping one properly is a welcome PR -- see CONTRIBUTING.md.
 """
@@ -32,16 +32,24 @@ from web_router.constants_firecrawl import (
     FIRECRAWL_EXTRACT_PATH,
     FIRECRAWL_MAX_LIMIT,
     FIRECRAWL_SEARCH_BODY_FIELD,
+    FIRECRAWL_SEARCH_NAMES,
     FIRECRAWL_SEARCH_PARAMETERS,
     FIRECRAWL_SEARCH_PATH,
     FIRECRAWL_WEB_RESULTS,
     MSG_FIRECRAWL_NO_RESULTS,
+    MSG_FIRECRAWL_SEARCH_DOMAINS,
     MSG_FIRECRAWL_SEARCH_UNSUCCESSFUL,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._cost import keyless_cost
+from web_router.providers._firecrawl_search_checks import check_query_length, domains_with_path
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider, _HttpProvider
-from web_router.providers._search_text import named_result
+from web_router.providers._search_text import (
+    DOMAIN_LISTS,
+    named_result,
+    refused_domains,
+    unsited_domains,
+)
 from web_router.providers._utils import build_payload, field_names, mapped
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
@@ -101,12 +109,23 @@ class FirecrawlProvider(_FirecrawlAccount, HttpSearchProvider):
     supported_parameters: ClassVar[frozenset[str]] = FIRECRAWL_SEARCH_PARAMETERS
     depth_levels: ClassVar[frozenset[SearchDepth]] = frozenset(FIRECRAWL_DEPTH)
     search_path: ClassVar[str] = FIRECRAWL_SEARCH_PATH
+    refusal_reasons: ClassVar[dict[str, str]] = dict.fromkeys(DOMAIN_LISTS, MSG_FIRECRAWL_SEARCH_DOMAINS)
+
+    @classmethod
+    def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
+        """Both domain lists at once, or a list holding an entry that is not a bare host name.
+
+        Firecrawl answers 400 to either (checked keyless on 2026-12-04).
+        """
+        return {**refused_domains(request), **unsited_domains(request), **domains_with_path(request)}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
+        check_query_length(request)
         # A copy, so a body merged into later can never change the table every search reads.
         depth = deepcopy(mapped(FIRECRAWL_DEPTH, request.search_depth) or {})
         return build_payload(
             request,
+            FIRECRAWL_SEARCH_NAMES,
             query=request.query,
             limit=min(request.max_results, FIRECRAWL_MAX_LIMIT) if request.max_results else None,
             **depth,

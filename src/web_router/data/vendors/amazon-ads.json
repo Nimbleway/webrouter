@@ -75,6 +75,7 @@
     "https://advertising.amazon.com/API/docs/en-us/guides/get-started/retrieve-profiles",
     "https://advertising.amazon.com/API/docs/en-us/guides/get-started/first-call",
     "https://advertising.amazon.com/API/docs/en-us/guides/reporting/v3/get-started",
+    "https://advertising.amazon.com/API/docs/en-us/guides/reporting/dsp/creating-reports",
     "https://advertising.amazon.com/API/docs/en-us/reference/2/profiles",
     "https://advertising.amazon.com/API/docs/en-us/account-management",
     "https://advertising.amazon.com/API/docs/en-us/reference/1-0/managerAccount",
@@ -7706,13 +7707,13 @@
         "profile_id": {
           "in": "header",
           "type": "string",
-          "description": "Profile id of the advertiser in one country, from amazon-ads.profiles.list.",
+          "description": "Profile ID from amazon-ads.profiles.list. Use it for sponsored ads and profile-scoped DSP reports.",
           "wire_name": "Amazon-Advertising-API-Scope"
         },
         "ads_account_id": {
           "in": "header",
           "type": "string",
-          "description": "Global advertising account id (amzn1.ads-account.g.…), from amazon-ads.accounts.list.",
+          "description": "DSP advertiser account ID for advertiser-scoped DSP reports. Use the linked account's dspAdvertiserId from the Manager Accounts API.",
           "wire_name": "Amazon-Ads-AccountId"
         },
         "configuration": {
@@ -7780,6 +7781,7 @@
       },
       "notes": [
         "Starts a report job: poll amazon-ads.reports.get until status is COMPLETED (minutes to hours); the job changes no campaign data. A read over POST.",
+        "Provide the advertiser scope for your report: profile_id for sponsored ads or profile-scoped DSP, or ads_account_id for advertiser-scoped DSP.",
         "configuration picks adProduct (SPONSORED_PRODUCTS, SPONSORED_BRANDS, SPONSORED_DISPLAY...), reportTypeId (spCampaigns, spSearchTerm, sbPurchasedProduct...), groupBy, columns, timeUnit (SUMMARY or DAILY) and format GZIP_JSON.",
         "A duplicate of a pending request answers 425 with the existing reportId in the error detail."
       ],
@@ -7807,13 +7809,13 @@
         "profile_id": {
           "in": "header",
           "type": "string",
-          "description": "Profile id of the advertiser in one country, from amazon-ads.profiles.list.",
+          "description": "Profile ID used to request the report when it was scoped to a profile.",
           "wire_name": "Amazon-Advertising-API-Scope"
         },
         "ads_account_id": {
           "in": "header",
           "type": "string",
-          "description": "Global advertising account id (amzn1.ads-account.g.…), from amazon-ads.accounts.list.",
+          "description": "DSP advertiser account ID used to request the report when it was scoped to a DSP advertiser.",
           "wire_name": "Amazon-Ads-AccountId"
         },
         "accept": {
@@ -7829,6 +7831,7 @@
         }
       },
       "notes": [
+        "Use the same advertiser scope (profile_id or ads_account_id) as in the report request.",
         "When status is COMPLETED, url is a pre-signed link to a GZIP-compressed JSON file on another host; fetch it without the Amazon Ads headers. The link expires (urlExpiresAt)."
       ],
       "job": "ads.report.status",
