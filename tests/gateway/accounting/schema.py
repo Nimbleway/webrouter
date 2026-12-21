@@ -7,20 +7,38 @@ each posting is recorded exactly once and rolls back with the money.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from sqlalchemy import Engine
 
-from tests.gateway.accounting.db import Db
+from tests.gateway.accounting.db import Db, Dialect, Store
 from web_router_gateway.budgets import ensure_window as _ensure_window
 from web_router_gateway.budgets import estimate_micros, settled_micros
 from web_router_gateway.storage import migrate
 from web_router_gateway.storage.events import record
 
-__all__ = ["create_schema", "ensure_window", "estimate_micros", "record", "settled_micros"]
+__all__ = ["create_schema", "ensure_window", "estimate_micros", "fresh_store", "record", "settled_micros"]
 
 
 def create_schema(engine: Engine) -> None:
     """Run the Gateway's migrations."""
     migrate.upgrade(engine)
+
+
+@contextmanager
+def fresh_store(dialect: Dialect, engine: Engine) -> Iterator[Store]:
+    """A :class:`Store` on ``engine``, migrated; its connections closed and the engine disposed on the way out."""
+    try:
+        create_schema(engine)
+        store = Store(dialect, engine)
+    except BaseException:
+        engine.dispose()
+        raise
+    try:
+        yield store
+    finally:
+        store.close()
 
 
 def ensure_window(db: Db, budget_id: str, period_start: str, limit_micros: int, *, hard: bool = True) -> int:
