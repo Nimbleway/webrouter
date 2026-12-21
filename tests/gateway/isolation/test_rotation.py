@@ -112,3 +112,16 @@ def test_a_lease_kept_past_revocation_is_refused_on_its_own_account(
     assert drained.is_set()
     v1 = alias(ROTATED, 1)
     assert by_subject(vendor.ledger) == {"wide-stale": [("vendor-a", v1, "fail"), ("vendor-b", v1, "fail")]}
+
+
+def test_a_held_call_takes_its_step_before_it_says_it_has_entered(
+    vendor: RotatingVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Otherwise a call the test starts once the hold has entered could take the step scripted for the held one."""
+    hold = vendor.hold("wide-held")
+    hold.release.set()
+    entered_first: list[bool] = []
+    take = vendor._next
+    monkeypatch.setattr(vendor, "_next", lambda *a: entered_first.append(hold.entered.is_set()) or take(*a))
+    vendor.serve("vendor-a", "search", None, "wide-held")
+    assert entered_first == [False]

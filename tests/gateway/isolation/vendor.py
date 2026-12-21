@@ -84,15 +84,17 @@ class RotatingVendor(FakeVendor):
         """The step this call plays, a 401 when its key is revoked, and its hold, if one waits for it.
 
         A call carrying a revoked key never reaches the script, so the steps queued for the others stay in order.
+        The step is taken before the hold says the call has entered, so no call the test starts after that takes it.
         """
         with self._lock:
             hold = self._holds.pop(subject, None)
             revoked = api_key in self._revoked
             self._in_flight[_caller(subject)] += 1
             self.overlapped = self.overlapped or len(+self._in_flight) > 1
+        step = Step.fail(401) if revoked else self._next(provider, method)
         if hold is not None:
             hold.entered.set()
-        return (Step.fail(401) if revoked else self._next(provider, method)), hold
+        return step, hold
 
     def _leave(self, subject: str) -> None:
         with self._lock:
