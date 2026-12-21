@@ -1,4 +1,4 @@
-"""``Cache`` on its own, as a service without a router uses it: freshness, per-vendor entries and get_or_fetch."""
+"""``Cache`` on its own, as a service without a router uses it: freshness, per-vendor entries, lookup and store."""
 
 from __future__ import annotations
 
@@ -23,33 +23,21 @@ def _cache(**kwargs: Any) -> tuple[Cache, Clock]:
     return Cache(MemoryCacheStore(clock=clock), clock=clock, **kwargs), clock
 
 
-def test_get_or_fetch_fetches_once_and_returns_the_typed_entry() -> None:
+def test_a_stored_response_comes_back_typed_on_the_next_lookup() -> None:
     cache, _ = _cache()
-    calls: list[int] = []
+    cache.store(cache.lookup("search", Q), _response("brave"), "brave")
 
-    def fetch() -> SearchResponse:
-        calls.append(1)
-        return _response("brave")
+    looked = cache.lookup("search", Q)
 
-    first = cache.get_or_fetch("search", Q, fetch)
-    second = cache.get_or_fetch("search", Q, fetch)
-
-    assert len(calls) == 1
-    assert (first.info.status, second.info.status) == ("miss", "hit")
-    assert type(second.entry) is SearchCacheEntry and second.entry.vendor == "brave"
-    assert second.payload.results == first.payload.results
+    assert looked.info.status == "hit"
+    assert type(looked.entry) is SearchCacheEntry and looked.entry.vendor == "brave"
 
 
-async def test_aget_or_fetch_on_an_async_store() -> None:
+async def test_alookup_and_astore_on_an_async_store() -> None:
     cache = Cache(AsyncMemoryCacheStore())
+    await cache.astore(await cache.alookup("search", Q), _response("brave"), "brave")
 
-    async def fetch() -> SearchResponse:
-        return _response("brave")
-
-    await cache.aget_or_fetch("search", Q, fetch)
-    second = await cache.aget_or_fetch("search", Q, fetch)
-
-    assert second.info.status == "hit"
+    assert (await cache.alookup("search", Q)).info.status == "hit"
 
 
 def test_freshness_is_the_smallest_of_the_calls_the_rule_and_the_ceiling() -> None:
@@ -244,30 +232,20 @@ def test_a_pointer_that_ages_between_two_reads_never_fails_the_lookup() -> None:
     assert looked.info.status in {"hit", "miss"}
 
 
-def test_a_get_or_fetch_hit_is_the_callers_and_its_store_keeps_no_identity() -> None:
+def test_a_stored_response_keeps_no_callers_identity() -> None:
     cache, _ = _cache()
     first = _response("brave").model_copy(update={"request_id": "theirs", "raw": {"theirs": True}})
-    cache.get_or_fetch("search", Q, lambda: first)
-    stored = cache.cache_store.get_many([cache.lookup("search", Q).key])[0]
+    cache.store(cache.lookup("search", Q), first, "brave")
 
-    hit = cache.get_or_fetch("search", {"query": "NVIDIA Q3 earnings"}, lambda: 1 / 0)
+    stored = cache.lookup("search", Q).entry
 
-    assert (stored.payload.request_id, stored.payload.raw) == (None, None)
-    assert hit.info.status == "hit"
-    assert (hit.payload.query, hit.payload.request_id, hit.payload.raw) == ("NVIDIA Q3 earnings", None, None)
-    assert (hit.payload.cost_usd, hit.payload.cost_source, hit.payload.cache.status) == (0.0, "cached", "hit")
+    assert stored is not None and (stored.payload.request_id, stored.payload.raw) == (None, None)
 
 
-def test_a_get_or_fetch_miss_returns_the_fetched_response_marked() -> None:
-    cache, _ = _cache()
-
-    result = cache.get_or_fetch("search", Q, lambda: _response("brave").model_copy(update={"request_id": "mine"}))
-
-    assert result.payload.request_id == "mine" and result.payload.cache.status == "miss"
-
-
-def test_a_get_or_fetch_hit_runs_the_checks() -> None:
+def test_a_hit_runs_the_checks() -> None:
     cache, _ = _cache(checks=(lambda entry, params: False,))
-    cache.get_or_fetch("search", Q, lambda: _response("brave"))
+    cache.store(cache.lookup("search", Q), _response("brave"), "brave")
 
-    assert cache.get_or_fetch("search", Q, lambda: _response("exa")).info.reason == "governance"
+    looked = cache.lookup("search", Q)
+
+    assert (looked.info.status, looked.info.reason) == ("miss", "governance")

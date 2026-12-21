@@ -1,8 +1,8 @@
 """A response as it is stored, and a stored response made the caller's: what every hit goes through.
 
 A stored response never carries what belonged to the call that fetched it -- its request id, raw payload or
-routing decision -- and a hit is handed back with the caller's own query, a zero cost from the ``cached``
-source and its ``cache`` block, whether it came through a router or :meth:`~web_router.cache.Cache.get_or_fetch`.
+routing decision -- and a router hands a hit back with the caller's own query, a zero cost from the ``cached``
+source and its ``cache`` block.
 Fields a payload does not have are left alone, so a registered tool's own model passes through untouched.
 """
 
