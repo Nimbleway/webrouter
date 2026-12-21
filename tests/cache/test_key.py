@@ -28,6 +28,10 @@ PAGE = {"url": "https://example.com/a", "format": "markdown"}
 
 @pytest.mark.parametrize("vector", VECTORS["vectors"], ids=lambda vector: vector["name"])
 def test_every_vector_gives_its_document_and_key(vector: dict[str, Any]) -> None:
+    if vector.get("invalid"):
+        with pytest.raises(ValueError):
+            cache_key(vector["method"], vector["params"])
+        return
     if "uncacheable" in vector:
         with pytest.raises(UncacheableCallError) as caught:
             cache_key(vector["method"], vector["params"])
@@ -146,3 +150,18 @@ def test_the_built_in_specs_cannot_be_replaced(method: str) -> None:
 def test_a_method_name_is_lowercase_words_dotted_by_service(name: str) -> None:
     with pytest.raises(ConfigurationError, match="lowercase"):
         register_cache_method(name, lambda params: {})
+
+
+def test_a_lone_surrogate_is_refused_rather_than_keyed() -> None:
+    with pytest.raises(ValueError):
+        cache_key("search", {"query": "nvidia \ud800"})
+
+
+@pytest.mark.parametrize("fields", [{"n": 1.5}, {"n": {"nested": 1}}, {"n": [1, 2]}, ["not", "a", "dict"]])
+def test_a_registered_spec_may_return_only_values_every_language_writes_alike(fields: Any) -> None:
+    register_cache_method("test.values", lambda params: fields)
+    try:
+        with pytest.raises(ValueError, match="key spec returned"):
+            cache_key("test.values", {})
+    finally:
+        unregister_cache_method("test.values")

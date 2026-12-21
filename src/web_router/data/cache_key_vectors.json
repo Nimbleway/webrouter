@@ -265,6 +265,239 @@
         "query": "nvidia"
       },
       "uncacheable": "method"
+    },
+    {
+      "name": "search: no-break and ideographic spaces separate words",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3　earnings"
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "same_as": "search: a plain query"
+    },
+    {
+      "name": "search: U+001F is not white space and stays in the query",
+      "method": "search",
+      "params": {
+        "query": "nvidia\u001fq3 earnings"
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia\\u001fq3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "5b31491ff4e095abb3cc4e79a7329b21b877ab7bf6d3eedf485b3435492bd408"
+    },
+    {
+      "name": "search: a byte order mark is not white space and stays in the query",
+      "method": "search",
+      "params": {
+        "query": "﻿nvidia q3 earnings"
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"﻿nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "7e0a39a558e9546bcbd9359fb0c467d0e72a5775f789c83158845ba9f9a684cd"
+    },
+    {
+      "name": "search: full case mapping, final sigma included",
+      "method": "search",
+      "params": {
+        "query": "ΌΣΟΣ"
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"όσος\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "0900aae24256ed17125d536128ba7eda5e00fc996f4fdb42d4aa463421761afa"
+    },
+    {
+      "name": "search: a dotted capital I lowercases to i and a combining dot",
+      "method": "search",
+      "params": {
+        "query": "İstanbul"
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"i̇stanbul\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "c314aa9be3c1a19b81b69dfda31e34826b2a4b65e2e326fd8d7d9103a0364b9b"
+    },
+    {
+      "name": "search: country and locale are trimmed",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "country": " us ",
+        "locale": " EN "
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "37bc24cbb45b9c42eff8d9a43ee73550197d3bc459106a7690225e117d621455",
+      "same_as": "search: country uppercased, locale lowercased"
+    },
+    {
+      "name": "search: blank domains are dropped, an all-blank list is none",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "include_domains": [
+          "  ",
+          ""
+        ]
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "same_as": "search: a plain query"
+    },
+    {
+      "name": "search: domains sort by code point, not UTF-16 unit",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "include_domains": [
+          "😀.com",
+          "￮.com",
+          "é.com"
+        ]
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"é.com\",\"￮.com\",\"😀.com\"],\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "849b3fcc4481646ba7bc9e24ad868e1b87621b19139b0fcb78e7d2067b59b3bc"
+    },
+    {
+      "name": "search: safe_search must be true, false or null",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "safe_search": 1
+      },
+      "invalid": true
+    },
+    {
+      "name": "search: an option must be text",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "recency": 7.0
+      },
+      "invalid": true
+    },
+    {
+      "name": "search: a blank query is refused",
+      "method": "search",
+      "params": {
+        "query": " \t "
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: provider_options are not cached",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com/docs/page?id=7",
+        "format": "markdown",
+        "provider_options": {
+          "render": true
+        }
+      },
+      "uncacheable": "provider_options"
+    },
+    {
+      "name": "extract: user info stays in the URL",
+      "method": "extract",
+      "params": {
+        "url": "https://user:pw@example.com/",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://user:pw@example.com/\"},\"version\":1}",
+      "key": "ea033d2dea952063563d21e4ce541bad72ee2b79bd5b3928448748928677e816"
+    },
+    {
+      "name": "extract: port 443 on http is not a default and stays",
+      "method": "extract",
+      "params": {
+        "url": "http://example.com:443/",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"http://example.com:443/\"},\"version\":1}",
+      "key": "3a1da7070a04d32911eedc8d36ab664905be0b496dde61f77d5af26212cf5e41"
+    },
+    {
+      "name": "extract: port 80 on https is not a default and stays",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com:80/",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com:80/\"},\"version\":1}",
+      "key": "1aa1f58a7f12b7522246574a8cdaed298314cc89c849aa3a877bcac8d8b76be6"
+    },
+    {
+      "name": "extract: a trailing dot on the host is dropped",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com./",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
+      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "same_as": "extract: no path is the root"
+    },
+    {
+      "name": "extract: edge space and inner tab or newline are removed",
+      "method": "extract",
+      "params": {
+        "url": " \thttps://exa\nmple.com ",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
+      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "same_as": "extract: no path is the root"
+    },
+    {
+      "name": "extract: an empty query is dropped",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com/?",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
+      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "same_as": "extract: no path is the root"
+    },
+    {
+      "name": "extract: dot segments and percent-encoding are kept as sent",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com/a/../b%7Ec",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/a/../b%7Ec\"},\"version\":1}",
+      "key": "c62140e98ff633a450b2cbcb6e0d0b3a4060646b028bfc921276f6089c1f02f6"
+    },
+    {
+      "name": "extract: an international host is lowercased, not converted to punycode",
+      "method": "extract",
+      "params": {
+        "url": "https://BÜCHER.example/",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://bücher.example/\"},\"version\":1}",
+      "key": "137f979d4ac95582fbe452d4d83d8cbcc592b21a194210f0b549512727a4654b"
+    },
+    {
+      "name": "extract: only http and https are keyed",
+      "method": "extract",
+      "params": {
+        "url": "ftp://example.com/a",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a URL without a scheme is refused",
+      "method": "extract",
+      "params": {
+        "url": "example.com/a",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a format is required",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com/docs/page?id=7"
+      },
+      "invalid": true
     }
   ]
 }

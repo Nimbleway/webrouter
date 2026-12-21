@@ -106,8 +106,18 @@ EXTRACT_UNKEYED: Final = frozenset(
 )
 """One page's parameters its key leaves out."""
 
-CACHE_DEFAULT_PORTS: Final = {"http": 80, "https": 443}
-"""The port a URL's scheme implies, dropped from a keyed URL so ``:443`` and none key the same."""
+CACHE_URL_SCHEMES: Final = {"http": 80, "https": 443}
+"""The schemes a page is keyed for, each with the port it implies: dropped from a key, so ``:443`` and none match."""
+
+CACHE_WHITESPACE: Final = re.compile("[\t\n\v\f\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+")
+"""Unicode's White_Space characters, which separate a query's words: spelled out, since each language's ``\\s``
+and ``split()`` differ (Python's adds U+001C to U+001F; none of them is white space here, nor is U+FEFF)."""
+
+CACHE_URL_REMOVED: Final = re.compile("[\t\n\r]")
+"""Removed anywhere in a URL before it is read, as a browser's address bar removes them."""
+
+CACHE_URL_EDGE: Final = "".join(chr(code) for code in range(0x21))
+"""Trimmed from both ends of a URL, a domain, a country or a locale: the C0 controls and the space."""
 
 CACHE_BYPASS_METHOD: Final = "method"
 CACHE_BYPASS_PROFILE: Final = "profile"
@@ -130,8 +140,13 @@ MSG_CACHE_METHOD_NAME: Final = (
     "A cache method is lowercase words dotted by service, e.g. 'serp.google'; got {method!r}."
 )
 MSG_CACHE_METHOD_TAKEN: Final = "The cache method {method!r} is already registered."
-MSG_CACHE_QUERY: Final = "A search key needs a query that is not blank."
-MSG_CACHE_URL: Final = "An extract key needs one URL that is not blank."
+MSG_CACHE_QUERY: Final = "A search key needs a query, as text with more than white space in it."
+MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a host."
+MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}, got {value!r}."
+MSG_CACHE_KEY_DOCUMENT: Final = (
+    "A key spec returned {value!r} for {name!r}: a key holds only text, whole numbers, true, false, None and "
+    "lists of text."
+)
 MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is returned in, resolved before keying."
 MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."
 MSG_CACHE_UNCACHEABLE_PARAMETER: Final = "This call is not cached: {reason} {parameter!r}."

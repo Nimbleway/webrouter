@@ -9,7 +9,8 @@ call's normalized parameters. Two calls that should share an answer produce the 
 same key. No raw query text or URL appears in a key.
 
 `web_router.cache_key()` is the reference implementation. A service in another language that follows this
-page and passes the [test vectors](#test-vectors) reads and writes the same entries.
+page and passes the [test vectors](#test-vectors) reads and writes the same entries. The cache is
+experimental: a change to the spec moves the [key version](#versions).
 
 ```python
 from web_router import cache_key
@@ -35,9 +36,11 @@ It is written in one canonical form:
 - Object members are sorted by name, at every level.
 - No whitespace: members are separated by `,` and names from values by `:`.
 - Characters outside ASCII are written as they are, not as `\u` escapes.
-- Strings are escaped as JSON requires and no further: Python's `json.dumps` and JavaScript's
-  `JSON.stringify` agree.
-- Values are strings, whole numbers, `true`, `false`, `null` and lists of strings.
+- In a string, `"` and `\` are escaped, and so are the control characters below U+0020: `\b`, `\f`, `\n`,
+  `\r` and `\t` in their short form, the rest as `\u00XX` in lowercase hex. Nothing else is escaped.
+- Values are strings, whole numbers, `true`, `false`, `null` and lists of strings. A spec that returns any
+  other value is refused.
+- Text with a lone surrogate has no UTF-8 form, and is refused.
 
 Every field a spec keys is always present, as `null` when the call left it unset.
 
@@ -47,17 +50,37 @@ A search key holds these fields:
 
 | Field | Normalized as |
 | --- | --- |
-| `query` | NFKC, lowercased, each run of whitespace one space, none at either end |
+| `query` | See [the query](#the-query) |
 | `search_depth` | As given, or `null` |
-| `index` | As given, or `"general"` when unset |
-| `include_domains` | Each trimmed, lowercased and stripped of a trailing `.`, deduplicated and sorted; `null` when empty |
+| `index` | As given, or `"general"` when unset or empty |
+| `include_domains` | Each trimmed, lowercased and stripped of a trailing `.`; blanks and duplicates dropped; sorted by code point; `null` when none is left |
 | `exclude_domains` | The same as `include_domains` |
 | `recency` | As given, or `null` |
-| `country` | Uppercased, or `null` |
-| `locale` | Lowercased, or `null` |
+| `country` | Trimmed and uppercased, or `null` |
+| `locale` | Trimmed and lowercased, or `null` |
 | `safe_search` | `true`, `false` or `null`; WebRouter's own `search()` always leaves it `null` |
 | `effort` | As given, or `null` |
 | `mode` | The vendor mode a pinned id set, or `null` |
+
+Every value but `safe_search` and the domain lists is text; a value of another type is refused with
+`ValueError`. Trimming removes the space and the C0 controls (U+0000 to U+001F) from both ends. Sorting
+compares code points, as Python sorts text; JavaScript's default sort compares UTF-16 units, which orders
+characters past U+FFFF differently.
+
+### The query
+
+The query is normalized in three steps:
+
+1. Apply Unicode NFKC normalization.
+2. Lowercase by Unicode's full case mapping, final sigma included: `ΌΣΟΣ` becomes `όσος`, and `İ` becomes
+   `i` and U+0307. Python's `str.lower()` and JavaScript's `toLowerCase()` do this; Go's `strings.ToLower`
+   does not.
+3. Split on Unicode's White_Space characters and join the words with one space. These are U+0009 to
+   U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000.
+   U+001C to U+001F and U+FEFF are not among them and stay in the query.
+
+A query with no word left is refused with `ValueError`. Case and compatibility forms fold together, so
+`cats OR dogs` and `cats or dogs` share a key, and so do `10⁶` and `106`.
 
 These parameters stay out of the key: `max_results`, `provider`, `timeout`, `max_age`, `budget`,
 `data_apis` and `configured_only`. The backend is stored with the answer, not keyed, so one backend's
@@ -69,13 +92,30 @@ An extract call is keyed one URL at a time, so a call for several pages can mix 
 
 | Field | Normalized as |
 | --- | --- |
-| `url` | Scheme and host lowercased, a trailing `.` on the host and a default port (`80`, `443`) dropped, the fragment dropped, `/` for an empty path |
-| `format` | The format the page is returned in: the one asked for, else the one the backend resolves to |
+| `url` | See [the URL](#the-url) |
+| `format` | The format the page is returned in, resolved by the caller before keying; required |
 | `mode` | The vendor mode a pinned id set, or `null` |
 
-The path and the query string are kept exactly as sent, since a site may tell their case or order apart.
 These parameters stay out of the key: `provider`, `timeout`, `max_age`, `budget`, `data_apis` and
 `configured_only`.
+
+### The URL
+
+The URL is normalized in these steps:
+
+1. Remove every tab, line feed and carriage return, then trim the space and the C0 controls from both ends.
+2. Split it into scheme, user info, host, port, path, query and fragment. Only `http` and `https` URLs with
+   a host are keyed; any other is refused with `ValueError`.
+3. Lowercase the scheme and the host, and drop a trailing `.` from the host. Keep an IPv6 host in brackets.
+4. Drop the port when it is the scheme's default: `80` for `http`, `443` for `https`.
+5. Keep the user info as sent.
+6. Use `/` for an empty path. Drop the `?` of an empty query string. Drop the fragment.
+
+Nothing else changes. Percent-encoding, `.` and `..` segments and international host names are kept as
+sent, so the path and the query keep their case and order. A WHATWG URL parser, such as JavaScript's `URL`,
+rewrites all three: split the URL without one.
+
+Dropping the fragment means two hash routes of one page, such as `/#/pricing` and `/#/docs`, share a key.
 
 ## Calls that are not cached
 
@@ -91,6 +131,9 @@ A call the spec will not key raises `UncacheableCallError`, whose `reason` is on
 
 A parameter the spec does not know makes the call uncacheable rather than ignored. A new option that
 changes the answer is then never served from another call's entry.
+
+A call the spec cannot key raises `ValueError` instead. That is a blank query, a URL that is not `http` or
+`https`, an extract with no format, a value of the wrong type, or text with a lone surrogate.
 
 ## Test vectors
 
@@ -108,8 +151,8 @@ each one must produce:
 ```
 
 A vector with `same_as` must produce the same key as the vector it names. A vector with `uncacheable`
-must be refused with that reason, and has no key. When a key differs, compare your document with
-`document` first.
+must be refused with that reason, and one with `"invalid": true` must be refused as a call that cannot be
+keyed; neither has a key. When a key differs, compare your document with `document` first.
 
 ## Register a method
 
@@ -132,3 +175,6 @@ every service shares their keys.
 
 The key version is hashed into every key. A change to what a key holds moves the version, so no entry
 written under the old spec matches a call under the new one.
+
+NFKC and case mapping follow the Unicode version of the runtime. A character assigned in a later Unicode
+version can normalize differently on an older runtime, and so key differently.

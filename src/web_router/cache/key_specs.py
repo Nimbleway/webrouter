@@ -10,18 +10,22 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Collection, Mapping
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit
 
 from web_router.constants_cache import (
     CACHE_BYPASS_DATA_APIS_ONLY,
     CACHE_BYPASS_PROFILE,
     CACHE_BYPASS_PROVIDER_OPTIONS,
     CACHE_BYPASS_UNKEYED,
-    CACHE_DEFAULT_PORTS,
     CACHE_DEFAULT_SEARCH_INDEX,
+    CACHE_URL_EDGE,
+    CACHE_URL_REMOVED,
+    CACHE_URL_SCHEMES,
+    CACHE_WHITESPACE,
     EXTRACT_KEYED,
     EXTRACT_UNKEYED,
     MSG_CACHE_EXTRACT_FORMAT,
+    MSG_CACHE_KEY_VALUE,
     MSG_CACHE_QUERY,
     MSG_CACHE_URL,
     SEARCH_KEYED,
@@ -37,53 +41,62 @@ def search_key_params(params: Mapping[str, Any]) -> dict[str, Any]:
     _refuse_unkeyed(params, SEARCH_KEYED, SEARCH_UNKEYED)
     return {
         "query": normalized_query(params.get("query")),
-        "search_depth": params.get("search_depth"),
-        "index": params.get("index") or CACHE_DEFAULT_SEARCH_INDEX,
-        "include_domains": _domains(params.get("include_domains")),
-        "exclude_domains": _domains(params.get("exclude_domains")),
-        "recency": params.get("recency"),
-        "country": _cased(params.get("country"), upper=True),
-        "locale": _cased(params.get("locale"), upper=False),
-        "safe_search": params.get("safe_search"),
-        "effort": params.get("effort"),
-        "mode": params.get("mode"),
+        "search_depth": _text(params, "search_depth"),
+        "index": _text(params, "index") or CACHE_DEFAULT_SEARCH_INDEX,
+        "include_domains": _domains(params, "include_domains"),
+        "exclude_domains": _domains(params, "exclude_domains"),
+        "recency": _text(params, "recency"),
+        "country": _cased(params, "country", upper=True),
+        "locale": _cased(params, "locale", upper=False),
+        "safe_search": _flag(params, "safe_search"),
+        "effort": _text(params, "effort"),
+        "mode": _text(params, "mode"),
     }
 
 
 def extract_key_params(params: Mapping[str, Any]) -> dict[str, Any]:
-    """One page's key fields: its URL normalized and the format it was, or would be, returned in."""
+    """One page's key fields: its URL normalized and the format it is returned in."""
     if params.get("profile"):
         raise UncacheableCallError(CACHE_BYPASS_PROFILE)
     _refuse_unkeyed(params, EXTRACT_KEYED, EXTRACT_UNKEYED)
-    if not params.get("format"):
+    if not _text(params, "format"):
         raise ValueError(MSG_CACHE_EXTRACT_FORMAT)
-    return {"url": normalized_url(params.get("url")), "format": params["format"], "mode": params.get("mode")}
+    return {"url": normalized_url(params.get("url")), "format": params["format"], "mode": _text(params, "mode")}
 
 
 def normalized_query(query: object) -> str:
-    """``query`` in NFKC, lowercased, with each run of whitespace one space and none at either end."""
-    if not isinstance(query, str) or not query.strip():
+    """``query`` in NFKC, lowercased by Unicode's full case mapping, split on Unicode white space and joined by one
+    space."""
+    if not isinstance(query, str):
         raise ValueError(MSG_CACHE_QUERY)
-    return " ".join(unicodedata.normalize("NFKC", query).lower().split())
+    words = CACHE_WHITESPACE.split(unicodedata.normalize("NFKC", query).lower())
+    normalized = " ".join(word for word in words if word)
+    if not normalized:
+        raise ValueError(MSG_CACHE_QUERY)
+    return normalized
 
 
 def normalized_url(url: object) -> str:
-    """``url`` with its scheme and host lowercased, a default port and the fragment dropped, and ``/`` for no path.
+    """``url`` cleaned as a browser's address bar would, its scheme and host lowercased, a default port, an empty
+    query and the fragment dropped, and ``/`` for no path.
 
-    The path and query are kept as sent: a site may tell their case or order apart.
+    Nothing else changes: no percent-encoding, dot segments or international host names are rewritten, so the
+    path and query are sent as they were. Only http and https URLs are keyed.
     """
-    if not isinstance(url, str) or not url.strip():
+    if not isinstance(url, str):
         raise ValueError(MSG_CACHE_URL)
-    parts = urlsplit(url.strip())
+    parts = urlsplit(CACHE_URL_REMOVED.sub("", url).strip(CACHE_URL_EDGE))
     scheme = parts.scheme.lower()
     host = (parts.hostname or "").rstrip(".")
+    if scheme not in CACHE_URL_SCHEMES or not host:
+        raise ValueError(MSG_CACHE_URL)
     if ":" in host:
         host = f"[{host}]"
-    if parts.port is not None and CACHE_DEFAULT_PORTS.get(scheme) != parts.port:
+    if parts.port is not None and CACHE_URL_SCHEMES[scheme] != parts.port:
         host = f"{host}:{parts.port}"
     userinfo = parts.netloc.rpartition("@")[0]
-    netloc = f"{userinfo}@{host}" if userinfo else host
-    return urlunsplit((scheme, netloc, parts.path or "/", parts.query, ""))
+    query = f"?{parts.query}" if parts.query else ""
+    return f"{scheme}://{userinfo + '@' if userinfo else ''}{host}{parts.path or '/'}{query}"
 
 
 def _refuse_unkeyed(params: Mapping[str, Any], keyed: Collection[str], unkeyed: Collection[str]) -> None:
@@ -94,16 +107,35 @@ def _refuse_unkeyed(params: Mapping[str, Any], keyed: Collection[str], unkeyed: 
             raise UncacheableCallError(CACHE_BYPASS_UNKEYED, parameter=name)
 
 
-def _domains(domains: Any) -> list[str] | None:
-    if not domains:
+def _text(params: Mapping[str, Any], name: str) -> str | None:
+    value = params.get(name)
+    if value is None or isinstance(value, str):
+        return value
+    raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="text", value=value))
+
+
+def _flag(params: Mapping[str, Any], name: str) -> bool | None:
+    value = params.get(name)
+    if value is None or isinstance(value, bool):
+        return value
+    raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="true, false or None", value=value))
+
+
+def _domains(params: Mapping[str, Any], name: str) -> list[str] | None:
+    value = params.get(name)
+    listed = [value] if isinstance(value, str) else value
+    if listed is None:
         return None
-    listed = [domains] if isinstance(domains, str) else list(domains)
-    cleaned = {str(domain).strip().lower().rstrip(".") for domain in listed}
+    if not isinstance(listed, list | tuple) or not all(isinstance(domain, str) for domain in listed):
+        raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="a list of text", value=value))
+    # Sorted by code point, as Python sorts text; JavaScript's default sort compares UTF-16 units instead.
+    cleaned = {domain.strip(CACHE_URL_EDGE).lower().rstrip(".") for domain in listed}
     return sorted(domain for domain in cleaned if domain) or None
 
 
-def _cased(value: object, *, upper: bool) -> str | None:
+def _cased(params: Mapping[str, Any], name: str, *, upper: bool) -> str | None:
+    value = _text(params, name)
     if value is None:
         return None
-    text = str(value).strip()
+    text = value.strip(CACHE_URL_EDGE)
     return text.upper() if upper else text.lower()
