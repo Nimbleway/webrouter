@@ -106,8 +106,8 @@ from the environment, see [keys from code only](https://docs.webrouter.net/confi
 
 | | What happens | What you do |
 | --- | --- | --- |
-| **Out of the box** | `search`, `extract`, a local `open_browser` and keyless Data API endpoints | Nothing: no key, no account |
-| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `live_data` and `browse` open up | Set each provider's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
+| **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account |
+| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each provider's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
 | **Opt-in, experimental** | A router picks the method, provider and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
 | **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
@@ -158,7 +158,8 @@ Two methods return structured data rather than web pages, each on the
 vendor's own account and bill.
 
 - **Live data** runs a vendor's scraper for one site and returns records.
-  Nimble, Apify, Bright Data and Oxylabs need your key; Merchant needs none.
+  Nimble, Apify, Bright Data and Oxylabs need your key. Merchant needs none,
+  though some stores ask for an agent profile URL.
 - **Data APIs** call a vendor's own API with your credentials. Some endpoints
   need no key: the [Data Catalog](https://docs.webrouter.net/data-apis) shows
   each vendor's endpoints and the key it needs.

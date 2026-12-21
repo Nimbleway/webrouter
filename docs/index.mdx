@@ -31,8 +31,8 @@ WebRouter().extract("https://example.com")  # page contents, also keyless
 
 | | What happens | What you do |
 | --- | --- | --- |
-| **Out of the box** | `search`, `extract`, a local `open_browser` and keyless Data API endpoints | Nothing: no key, no account |
-| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `live_data` and `browse` open up | Set each provider's variable ([Configuration](/configuration)) |
+| **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account |
+| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each provider's variable ([Configuration](/configuration)) |
 | **Opt-in, experimental** | A router picks the method, provider and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](/smart-routing)) |
 | **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
