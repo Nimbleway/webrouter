@@ -24,7 +24,7 @@
     ]
   },
   "notes": [
-    "Billed in USD from the organization's prepaid balance: searches cost $0.001 per row returned, and limit x $0.001 is held before the search runs. An email check costs $0.01 a verdict. Counts, filters, autocomplete, resolve, prices, usage and the balance are free.",
+    "Billed in USD from the organization's prepaid balance: people search, company search and listing a company's people cost $0.002 per result. Before each call, limit x $0.002 is held and the unused amount is released. An email check costs $0.01 a verdict. Counts, filters, autocomplete, resolve, prices, usage and the balance are free.",
     "Searches, counts and email checks are POSTs with a JSON body but change nothing. Saved searches, lists, enrichment (it saves each person as a contact), campaigns and agent sign-up are left out of this entry.",
     "Rate limits are per organization and per endpoint group (searches 20/min and 1,000/day); a 429 has an empty {} body and a Retry-After header."
   ],
@@ -88,7 +88,7 @@
         }
       },
       "notes": [
-        "A read over POST, billed: $0.001 per person returned; limit x $0.001 is held first and the unused part released.",
+        "A read over POST, billed: $0.002 per person returned; limit x $0.002 is held first and the unused amount is released.",
         "Page by sending the returned `filters` (not the query) with pagination.nextCursor as cursor. A page can hold fewer than limit; only a missing nextCursor ends the results."
       ],
       "job": "people.search",
@@ -224,7 +224,7 @@
         }
       },
       "notes": [
-        "A read over POST, billed: $0.001 per company returned; limit x $0.001 is held first.",
+        "A read over POST, billed: $0.002 per company returned; limit x $0.002 is held first and the unused amount is released.",
         "Page by sending the returned `filters` with pagination.nextCursor as cursor."
       ],
       "job": "company.search",
@@ -418,7 +418,7 @@
         }
       },
       "notes": [
-        "A read over POST, billed: $0.001 per person returned; a company not found costs nothing."
+        "A read over POST, billed: $0.002 per person returned; limit x $0.002 is held first and the unused amount is released. An empty page or a company not found costs nothing."
       ],
       "job": "company.employees",
       "docs_url": "https://docs.outbound.dev/api-reference/companies/list-a-companys-people",
