@@ -22,13 +22,13 @@ from web_router.constants_live_data_vendors import ENV_OXYLABS_WEB_API_KEY
 from web_router.constants_oxylabs_classic import (
     LOG_OXYLABS_WEB_API_LEFT_OUT,
     MSG_OXYLABS_NO_CREDENTIALS,
-    MSG_OXYLABS_ONE_BASE_URL,
     OXYLABS_WEB_API_FAILURE,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._http_live_data import HttpLiveDataProvider
 from web_router.providers._utils import credential_given
 from web_router.providers.base import LiveDataProvider
+from web_router.providers.oxylabs_auth import refuse_one_base_url
 from web_router.providers.oxylabs_classic import OxylabsClassicLiveDataProvider
 from web_router.providers.oxylabs_live_data import OxylabsWebApiLiveDataProvider
 from web_router.types_live_data import (
@@ -82,8 +82,7 @@ class OxylabsLiveDataProvider(LiveDataProvider):
         self.web_api: OxylabsWebApiLiveDataProvider | None = None
         classic = credential_given(username, ENV_OXYLABS_USERNAME) and credential_given(api_key, ENV_OXYLABS_PASSWORD)
         web_api = credential_given(web_api_key, ENV_OXYLABS_WEB_API_KEY)
-        if classic and web_api and kwargs.get("base_url"):
-            raise ConfigurationError(MSG_OXYLABS_ONE_BASE_URL)
+        refuse_one_base_url(realtime=classic, web_api=web_api, base_url=kwargs.get("base_url"))
         if classic:
             self.classic = OxylabsClassicLiveDataProvider(username=username, api_key=api_key, **kwargs)
         if web_api:

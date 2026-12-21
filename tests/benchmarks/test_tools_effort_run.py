@@ -97,19 +97,19 @@ def test_a_rerun_skips_the_rows_already_written_and_counts_what_was_spent(
     first_router, second_router = FakeRouter(), FakeRouter()
 
     first = asyncio.run(tools_effort.run(_args(tmp_path, budget=1.0), FakeJudge(), first_router))
-    spent = sum(e["usd"] for e in run_module.read_jsonl(tmp_path / run_module.SPEND_FILE))
+    spent = sum(e["usd"] for e in run_module.written(tmp_path / run_module.SPEND_FILE))
     second = asyncio.run(tools_effort.run(_args(tmp_path, budget=100.0), FakeJudge(), second_router))
     third_router, third_judge = FakeRouter(), FakeJudge()
     third = asyncio.run(tools_effort.run(_args(tmp_path, budget=100.0), third_judge, third_router))
 
-    rows = run_module.read_jsonl(tmp_path / run_module.ROWS_FILE)
+    rows = run_module.written(tmp_path / run_module.ROWS_FILE)
     assert 0 < first < total, "the first run stopped at its budget"
     assert 0 < spent <= 1.0
     assert first + second == total == len(rows)
     assert len(run_module.done_keys(rows)) == total, "no row asked twice"
     assert third == 0 and not third_router.calls, "a finished run calls nothing"
     assert third_judge.calls == 0, "not even the judge's check"
-    checks = [e for e in run_module.read_jsonl(tmp_path / run_module.SPEND_FILE) if e["path"] == "judge-check"]
+    checks = [e for e in run_module.written(tmp_path / run_module.SPEND_FILE) if e["path"] == "judge-check"]
     assert [e["usd"] for e in checks] == [0.001, 0.001], "each run that asked something paid for its check"
     run = json.loads((tmp_path / run_module.RUN_FILE).read_text(encoding="utf-8"))
     assert len(run["resumed"]) == 2

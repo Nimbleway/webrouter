@@ -11,17 +11,13 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.providers._nimble_research_stub import AGENT_ID, RUN_ID, research_run
 from web_router.exceptions import ProviderError
 from web_router.providers import _chain
+from web_router.providers._nimble_http import AsyncNimbleClient, NimbleClient
+from web_router.providers.nimble import NimbleResearchProvider
 from web_router.providers.parallel import ParallelResearchProvider
 from web_router.types import ResearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from nimble_python import AsyncNimble, Nimble
-
-from tests.providers._nimble_research_stub import AGENT_ID, RUN_ID, research_run
-from web_router.providers.nimble import NimbleResearchProvider
 
 QUERY = ResearchRequest(query="who founded it")
 NIMBLE_RESULT = {"run": research_run("completed"), "output": {"type": "text", "content": "In 2019."}}
@@ -33,7 +29,7 @@ Handler = Callable[[httpx.Request], httpx.Response]
 
 def _nimble(handle: Handler, *, max_retries: int = 0) -> NimbleResearchProvider:
     provider = NimbleResearchProvider(api_key="test-key")
-    provider._client = Nimble(
+    provider._client = NimbleClient(
         api_key="test-key", max_retries=max_retries, http_client=httpx.Client(transport=httpx.MockTransport(handle))
     )
     return provider
@@ -42,7 +38,7 @@ def _nimble(handle: Handler, *, max_retries: int = 0) -> NimbleResearchProvider:
 def _async_nimble(handle: Handler, *, max_retries: int = 0) -> NimbleResearchProvider:
     provider = NimbleResearchProvider(api_key="test-key")
     transport = httpx.MockTransport(handle)
-    provider._async_client = AsyncNimble(
+    provider._async_client = AsyncNimbleClient(
         api_key="test-key", max_retries=max_retries, http_client=httpx.AsyncClient(transport=transport)
     )
     return provider

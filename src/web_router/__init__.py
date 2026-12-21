@@ -26,7 +26,7 @@ over several turns and answers in minutes rather than milliseconds:
     >>> answer = router.research("how did nvidia's datacenter revenue mix shift in 2025")
 
 :meth:`~web_router.WebRouter.browse` is the same shape with a hosted browser
-agent doing the work -- Browser Use, Skyvern or Browserbase:
+agent doing the work -- Browser Use, Anchor, Skyvern or Browserbase:
 
     >>> response = router.browse("find the top story", start_url="https://news.ycombinator.com")
 
@@ -74,7 +74,12 @@ from web_router.exceptions import (
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
-from web_router.exceptions_typed import AllProvidersFailedError, ExtractFailedError, InvalidParameterError
+from web_router.exceptions_typed import (
+    AllProvidersFailedError,
+    ExtractFailedError,
+    InvalidParameterError,
+    UnsupportedIndexError,
+)
 from web_router.exceptions_vendors import VendorNotFoundError, VendorWriteRefusedError
 from web_router.github_read import GitHubReadResponse
 from web_router.live_data_search import NativeSourceSearch
@@ -135,6 +140,7 @@ from web_router.types import (
     ResearchResponse,
     ResearchState,
     SearchDepth,
+    SearchIndex,
     SearchRequest,
     SearchResponse,
     SearchResult,
@@ -265,6 +271,7 @@ __all__ = [
     "RouterLike",
     "Screenshot",
     "SearchDepth",
+    "SearchIndex",
     "SearchProvider",
     "SearchRequest",
     "SearchResponse",
@@ -277,6 +284,7 @@ __all__ = [
     "StealthLevel",
     "ToolName",
     "UnsupportedFormatError",
+    "UnsupportedIndexError",
     "UnsupportedParameterError",
     "Vendor",
     "VendorEndpoint",
