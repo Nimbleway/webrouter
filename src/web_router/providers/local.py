@@ -81,7 +81,7 @@ from web_router.constants_local import (
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._executable import named_executable
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
-from web_router.providers._local_lifeline import Lifeline, launch, let_go
+from web_router.providers._local_lifeline import Lifeline, launch
 from web_router.providers._local_profile import SavedProfile, remove_profile, saved_profile_name, warn_if_left
 from web_router.providers.base import BrowserProvider
 from web_router.types import BrowserRequest, BrowserSession, BrowserState, Viewport
@@ -467,7 +467,9 @@ def _end(launched: Launched) -> OSError | None:
         try:
             _stop_saved(launched)
         finally:
-            let_go(launched.lifeline)  # after the graceful close, which flushes the saved profile
+            # Only after the graceful close, which flushes the profile: closed first, the browser exits on its own.
+            if launched.lifeline is not None:
+                launched.lifeline.close()
         launched.cleanup_failed = True
         try:
             launched.saved.release()
@@ -478,7 +480,8 @@ def _end(launched: Launched) -> OSError | None:
     try:
         _stop(launched.process)
     finally:
-        let_go(launched.lifeline)
+        if launched.lifeline is not None:
+            launched.lifeline.close()
         leftover = remove_profile(launched.root)
     return leftover
 

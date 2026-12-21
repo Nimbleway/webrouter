@@ -56,7 +56,8 @@ LOCAL_BROWSER_PIPE_MIN_FD = 10
 """Where the child's pipe ends are moved before launch, clear of 3 and 4, so placing one cannot overwrite the other."""
 
 LOCAL_BROWSER_OWNER_FILE = "owner.json"
-"""In a temporary profile's root: the PIDs of the process that launched the browser and of the browser, and the
+"""Who launched a local browser. A saved profile keeps it in its ``.in-use`` claim; a temporary profile in its root:
+the PIDs of the process that launched the browser and of the browser, and the
 PID namespace they are numbered in.
 
 Read by the sweep before each launch, which removes a root once both have exited. A root from another namespace
@@ -65,6 +66,9 @@ Read by the sweep before each launch, which removes a root once both have exited
 
 LOCAL_PID_NAMESPACE_LINK = "/proc/self/ns/pid"
 """Linux's name for this process's PID namespace. Elsewhere the namespace is recorded as empty."""
+
+LOCAL_BOOT_ID_FILE = "/proc/sys/kernel/random/boot_id"
+"""Linux's id for this boot, recorded with the namespace: every kernel's first PID namespace has the same name."""
 
 MSG_LOCAL_OWNER_NOT_RECORDED = (
     "Could not record the owner of local browser profile %s (%s). "

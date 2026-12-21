@@ -109,10 +109,6 @@ def _left_behind(profiles: Path, owner: int, browser: int, namespace: str | None
     return root
 
 
-def _open_descriptors() -> int:
-    return len(os.listdir("/dev/fd"))
-
-
 def test_a_launch_removes_profiles_whose_owner_and_browser_both_exited(launch: Any, tmp_path: Path) -> None:
     abandoned = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
 
@@ -216,12 +212,15 @@ def test_a_profile_whose_owner_could_not_be_recorded_is_logged(
 def test_a_session_leaves_no_descriptor_open_once_released(launch: Any) -> None:
     provider = LocalBrowserProvider()
     provider.open(BrowserRequest()).release()  # anything opened once per process, opened now
-    before = _open_descriptors()
+    before = len(os.listdir("/dev/fd"))
 
     for _ in range(3):
-        provider.open(BrowserRequest()).release()
+        browser = provider.open(BrowserRequest())
+        # Only this process's two ends stay open while the browser runs: the browser's own were handed over.
+        assert len(os.listdir("/dev/fd")) == before + 2
+        browser.release()
 
-    assert _open_descriptors() == before
+    assert len(os.listdir("/dev/fd")) == before
 
 
 @posix_only
@@ -237,3 +236,45 @@ def test_a_saved_profile_is_closed_gracefully_before_its_lifeline(
     WebRouter().open_browser("local", profile="work", persist_profile=True).release()
 
     assert order[:2] == ["graceful close", "lifeline"]
+
+
+@posix_only
+def test_a_lifeline_that_cannot_be_set_up_closes_what_it_opened(monkeypatch: pytest.MonkeyPatch) -> None:
+    pipe, calls = os.pipe, []
+
+    def second_pipe_fails() -> tuple[int, int]:
+        calls.append(1)
+        if len(calls) == 2:
+            raise OSError(24, "Too many open files")
+        return pipe()
+
+    monkeypatch.setattr(_local_lifeline.os, "pipe", second_pipe_fails)
+    before = len(os.listdir("/dev/fd"))
+
+    with pytest.raises(OSError, match="Too many open files"):
+        _local_lifeline.Lifeline()
+
+    assert len(os.listdir("/dev/fd")) == before
+
+
+def test_a_profile_removed_only_partway_can_still_be_swept(
+    launch: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    rmtree = shutil.rmtree
+
+    def helper_still_writing(path: Path, *args: Any, **kwargs: Any) -> None:
+        if Path(path).name == LOCAL_BROWSER_PROFILE_DIR:
+            raise OSError(39, "Directory not empty")
+        rmtree(path, *args, **kwargs)
+
+    provider = LocalBrowserProvider()
+    browser = provider.open(BrowserRequest())
+    root = Path(browser.session.raw["user_data_dir"]).parent  # type: ignore[index]
+    monkeypatch.setattr(_local_profile.shutil, "rmtree", helper_still_writing)
+    with pytest.warns(RuntimeWarning):
+        browser.release()
+    monkeypatch.undo()
+
+    assert (root / LOCAL_BROWSER_OWNER_FILE).exists()
+    provider.release(browser.session_id)  # the provider kept the session to retry the removal
+    assert not root.exists()

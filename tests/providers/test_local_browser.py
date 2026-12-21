@@ -441,7 +441,7 @@ def test_a_profile_that_could_not_be_removed_is_warned_about_and_retried_on_rele
     assert browser.released and browser.status() == "released"
     provider.release(browser.session_id)
     assert not root.exists()
-    assert attempts == [root, root]
+    assert attempts == [root / "profile", root / "profile", root]  # the owner record goes last
     assert browser.session_id not in provider._sessions
 
 

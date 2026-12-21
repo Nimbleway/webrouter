@@ -103,12 +103,6 @@ def launch(command: list[str], root: Path, *, private: bool) -> tuple[subprocess
     return process, lifeline
 
 
-def let_go(lifeline: Lifeline | None) -> None:
-    """Close ``lifeline``, if there is one: only once its browser is stopped, or the browser exits on its own."""
-    if lifeline is not None:
-        lifeline.close()
-
-
 def _close(fds: tuple[int, ...]) -> None:
     for fd in fds:
         if fd >= 0:

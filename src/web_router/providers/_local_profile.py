@@ -23,6 +23,7 @@ from web_router.constants import (
     MSG_LOCAL_PROFILE_LEFT,
 )
 from web_router.constants_local import (
+    LOCAL_BOOT_ID_FILE,
     LOCAL_BROWSER_OWNER_FILE,
     LOCAL_PID_NAMESPACE_LINK,
     LOCAL_PROFILE_REMOVE_DELAY,
@@ -45,7 +46,6 @@ from web_router.providers._local_claim import claim_guard, process_exited
 
 _LOG = logging.getLogger(__name__)
 _PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
-_OWNER_FILE = "owner.json"
 _WINDOWS_RESERVED = {"con", "prn", "aux", "nul", *(f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(10))}
 
 
@@ -74,7 +74,7 @@ class SavedProfile:
         root = store / name
         self.path = root / LOCAL_BROWSER_PROFILE_DIR
         self.lock = root / LOCAL_SAVED_PROFILE_LOCK_DIR
-        self._owner = self.lock / _OWNER_FILE
+        self._owner = self.lock / LOCAL_BROWSER_OWNER_FILE
         self._removed: Path | None = None
         try:
             for directory in (store, root, self.path):
@@ -165,13 +165,16 @@ def remove_profile(root: Path) -> OSError | None:
 
 
 def _remove_once(root: Path) -> OSError | None:
-    try:
-        shutil.rmtree(root)
-    except FileNotFoundError:
-        # Already gone -- by an earlier attempt that got partway, or by hand.
-        return None
-    except OSError as exc:
-        return exc
+    # The browser's own folder first, and the owner record with the root last: a removal stopped partway by a
+    # helper still writing then leaves a root the next launch's sweep can still recognize and remove.
+    for path in (root / LOCAL_BROWSER_PROFILE_DIR, root):
+        try:
+            shutil.rmtree(path)
+        except FileNotFoundError:
+            # Already gone -- by an earlier attempt that got partway, or by hand.
+            continue
+        except OSError as exc:
+            return exc
     return None
 
 
@@ -203,7 +206,7 @@ def sweep_abandoned() -> None:
     with contextlib.suppress(OSError):
         for root in Path(tempfile.gettempdir()).glob(f"{LOCAL_BROWSER_TEMP_PREFIX}*"):
             if _abandoned(root):
-                shutil.rmtree(root, ignore_errors=True)
+                _remove_once(root)
 
 
 def _abandoned(root: Path) -> bool:
@@ -224,7 +227,9 @@ def _abandoned(root: Path) -> bool:
 
 
 def _pid_namespace() -> str:
+    # Each kernel numbers its initial namespace the same, so the boot id tells two machines sharing a folder apart.
     try:
-        return os.readlink(LOCAL_PID_NAMESPACE_LINK)
+        boot = Path(LOCAL_BOOT_ID_FILE).read_text(encoding="utf-8").strip()
+        return f"{boot}/{os.readlink(LOCAL_PID_NAMESPACE_LINK)}"
     except OSError:
         return ""
