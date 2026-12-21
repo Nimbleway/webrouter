@@ -17,6 +17,7 @@ from web_router.constants_cache import (
     EXTRA_CACHE,
     MSG_CACHE_NO_REDIS,
     MSG_CACHE_REDIS_ARGS,
+    MSG_CACHE_REDIS_DECODES,
     REDIS_CACHE_PREFIX,
     REDIS_CLAIM_PREFIX,
 )
@@ -33,6 +34,9 @@ class _RedisBase:
         # A client built here from the URL is this store's to close; one passed in stays the caller's.
         self._owned = client is None
         self.client: Any = client if client is not None else _redis_module(asyncio=asyncio).from_url(url)
+        # Entries are compressed bytes: a client that decodes replies to text fails inside every read.
+        if _pool_setting(self.client, "decode_responses"):
+            raise ConfigurationError(MSG_CACHE_REDIS_DECODES)
 
     def _keys(self, keys: list[str]) -> list[str]:
         return [self.prefix + key for key in keys]
@@ -115,6 +119,12 @@ class AsyncRedisCacheStore(_RedisBase):
         """Close the connection pool when this store built it from a URL."""
         if self._owned:
             await self.client.aclose()
+
+
+def _pool_setting(client: Any, name: str) -> Any:
+    pool = getattr(client, "connection_pool", None)
+    settings = getattr(pool, "connection_kwargs", None)
+    return settings.get(name) if isinstance(settings, dict) else None
 
 
 def _milliseconds(ttl_s: float) -> int:
