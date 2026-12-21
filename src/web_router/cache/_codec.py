@@ -41,13 +41,13 @@ def decode(blob: bytes) -> CacheEntry[Any] | None:
     """The entry ``blob`` holds, or ``None`` when it cannot be read as one of this envelope's version."""
     try:
         data = json.loads(zlib.decompress(blob))
-    except (zlib.error, ValueError) as exc:
+    except (zlib.error, ValueError, TypeError) as exc:  # TypeError: a client that hands back text, not bytes
         return _unreadable(type(exc).__name__)
     if not isinstance(data, dict) or data.get("version") != CACHE_ENTRY_VERSION:
         return _unreadable(CACHE_UNREADABLE_VERSION)
     try:
         return entry_from(data)
-    except ValidationError as exc:
+    except (ValidationError, TypeError) as exc:  # TypeError: a method that is not a string, say
         return _unreadable(type(exc).__name__)
 
 

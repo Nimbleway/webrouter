@@ -3688,8 +3688,8 @@ requires-dist = [
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'extract'", specifier = ">=311" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'langchain'", specifier = ">=311" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'mcp'", specifier = ">=311" },
-    { name = "redis", marker = "extra == 'all'", specifier = ">=5.0" },
-    { name = "redis", marker = "extra == 'cache'", specifier = ">=5.0" },
+    { name = "redis", marker = "extra == 'all'", specifier = ">=5.0.1" },
+    { name = "redis", marker = "extra == 'cache'", specifier = ">=5.0.1" },
     { name = "typing-extensions", specifier = ">=4.10" },
 ]
 provides-extras = ["all", "answer", "aws", "browser", "cache", "evals", "evals-litellm", "extract", "langchain", "mcp", "remote", "research", "search", "vendors"]
