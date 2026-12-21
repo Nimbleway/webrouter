@@ -1,5 +1,5 @@
 """:class:`RedisCacheStore` and :class:`AsyncRedisCacheStore`: one cache that several processes or machines
-share, on Redis or Valkey. The ``cache`` extra installs the client.
+share, on Redis or Valkey. The caller installs the client beside web-router: ``pip install redis``.
 
 Redis expires keys itself and evicts under its own ``maxmemory`` policy, so these stores bound nothing but the
 size of one entry. Each read is one ``MGET`` and each write one ``SET`` with the entry's time to live; every key
@@ -14,12 +14,12 @@ from typing import Any
 from web_router.cache._codec import checked_ttl, decode, encode, positive_bytes
 from web_router.constants_cache import (
     CACHE_MAX_ENTRY_BYTES,
-    EXTRA_CACHE,
     MSG_CACHE_NO_REDIS,
     MSG_CACHE_REDIS_ARGS,
     MSG_CACHE_REDIS_DECODES,
     REDIS_CACHE_PREFIX,
     REDIS_CLAIM_PREFIX,
+    REDIS_REQUIREMENT,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.types_cache import CacheEntry
@@ -136,5 +136,5 @@ def _redis_module(*, asyncio: bool) -> Any:
         import redis
         import redis.asyncio
     except ImportError as exc:
-        raise ConfigurationError(MSG_CACHE_NO_REDIS.format(extra=EXTRA_CACHE)) from exc
+        raise ConfigurationError(MSG_CACHE_NO_REDIS.format(requirement=REDIS_REQUIREMENT)) from exc
     return redis.asyncio if asyncio else redis

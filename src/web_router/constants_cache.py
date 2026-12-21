@@ -7,11 +7,9 @@ from __future__ import annotations
 
 from typing import Final
 
-EXTRA_CACHE: Final = "cache"
-"""The extra that installs the Redis client, for :class:`~web_router.cache.RedisCacheStore`.
-
-The fourth exception to extras named after tools: a place to keep responses, not a tool.
-"""
+REDIS_REQUIREMENT: Final = "redis>=5.0.1"
+"""What a caller installs beside the wheel for :class:`~web_router.cache.RedisCacheStore`. No extra declares it:
+the wheel depends on no server package. 5.0.0's asyncio client has no ``aclose()``."""
 
 CACHE_ENTRY_VERSION: Final = 1
 """The envelope version a store writes; an entry of another version reads as a miss, never as a guess."""
@@ -59,7 +57,7 @@ REDIS_CLAIM_PREFIX: Final = "claim:"
 CACHE_LOGGER: Final = "web_router.cache"
 
 MSG_CACHE_NO_REDIS: Final = (
-    "RedisCacheStore needs the redis client, which the '{extra}' extra installs: pip install 'webrouter[{extra}]'"
+    "RedisCacheStore needs the redis client, which is installed apart from web-router: pip install '{requirement}'"
 )
 MSG_CACHE_REDIS_ARGS: Final = "RedisCacheStore takes a url or a client, not both and not neither."
 MSG_CACHE_REDIS_DECODES: Final = (

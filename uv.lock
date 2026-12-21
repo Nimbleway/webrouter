@@ -3697,7 +3697,6 @@ all = [
     { name = "playwright" },
     { name = "python-dotenv" },
     { name = "pywin32", marker = "sys_platform == 'win32'" },
-    { name = "redis" },
 ]
 aws = [
     { name = "botocore" },
@@ -3705,9 +3704,6 @@ aws = [
 browser = [
     { name = "pillow" },
     { name = "playwright" },
-]
-cache = [
-    { name = "redis" },
 ]
 evals = [
     { name = "anthropic" },
@@ -3758,6 +3754,7 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "python-dotenv" },
+    { name = "redis" },
     { name = "ruff" },
 ]
 
@@ -3797,12 +3794,10 @@ requires-dist = [
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'extract'", specifier = ">=311" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'langchain'", specifier = ">=311" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'mcp'", specifier = ">=311" },
-    { name = "redis", marker = "extra == 'all'", specifier = ">=5.0.1" },
-    { name = "redis", marker = "extra == 'cache'", specifier = ">=5.0.1" },
     { name = "typing-extensions", specifier = ">=4.10" },
     { name = "webrouter-data-driven", specifier = "==0.2.0" },
 ]
-provides-extras = ["all", "answer", "aws", "browser", "cache", "evals", "evals-litellm", "extract", "langchain", "mcp", "remote", "research", "search", "vendors"]
+provides-extras = ["all", "answer", "aws", "browser", "evals", "evals-litellm", "extract", "langchain", "mcp", "remote", "research", "search", "vendors"]
 
 [package.metadata.requires-dev]
 agent-bench = [
@@ -3817,6 +3812,7 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=0.24" },
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "python-dotenv", specifier = ">=1.0" },
+    { name = "redis", specifier = ">=5.0.1" },
     { name = "ruff", specifier = ">=0.6" },
 ]
 
