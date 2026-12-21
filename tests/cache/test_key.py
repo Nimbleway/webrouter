@@ -65,7 +65,7 @@ CHANGED_SEARCH = {
     "recency": "week",
     "country": "US",
     "locale": "en",
-    "safe_search": True,
+    "safe_search": "strict",
     "effort": "high",
     "mode": "exa-instant",
 }

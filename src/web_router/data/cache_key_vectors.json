@@ -111,22 +111,22 @@
         "recency": "week",
         "country": "US",
         "locale": "en",
-        "safe_search": true,
+        "safe_search": "strict",
         "effort": "high",
         "mode": "exa-instant+lite"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":\"high\",\"exclude_domains\":[\"reddit.com\"],\"include_domains\":[\"sec.gov\"],\"index\":\"finance\",\"locale\":\"en\",\"mode\":\"exa-instant+lite\",\"query\":\"nvidia q3 earnings\",\"recency\":\"week\",\"safe_search\":true,\"search_depth\":\"deep\"},\"version\":1}",
-      "key": "642bb609ec7155bdd995e73385da6e54cb87a2e9a6e054caf1ae7d2c3447aa03"
+      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":\"high\",\"exclude_domains\":[\"reddit.com\"],\"include_domains\":[\"sec.gov\"],\"index\":\"finance\",\"locale\":\"en\",\"mode\":\"exa-instant+lite\",\"query\":\"nvidia q3 earnings\",\"recency\":\"week\",\"safe_search\":\"strict\",\"search_depth\":\"deep\"},\"version\":1}",
+      "key": "abf208ebfdbf831fd9174d234f346006631eb3be2f8e1428474bdabbc756ca46"
     },
     {
-      "name": "search: safe_search set by a service",
+      "name": "search: safe_search off keys apart from unset",
       "method": "search",
       "params": {
         "query": "nvidia q3 earnings",
-        "safe_search": false
+        "safe_search": "off"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":false,\"search_depth\":null},\"version\":1}",
-      "key": "bf1bc176fa8ae90d35ef3546d07c01e004901597172e40a8e9840209cd50638a"
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":\"off\",\"search_depth\":null},\"version\":1}",
+      "key": "df3e0d21a74e1edbcdb434a550336b3ad6c032a67ed924f3755c0992faf44d6a"
     },
     {
       "name": "search: a query outside ASCII is hashed as UTF-8",
@@ -353,7 +353,7 @@
       "key": "849b3fcc4481646ba7bc9e24ad868e1b87621b19139b0fcb78e7d2067b59b3bc"
     },
     {
-      "name": "search: safe_search must be true, false or null",
+      "name": "search: safe_search must be text",
       "method": "search",
       "params": {
         "query": "nvidia q3 earnings",

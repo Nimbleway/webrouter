@@ -48,7 +48,7 @@ def search_key_params(params: Mapping[str, Any]) -> dict[str, Any]:
         "recency": _text(params, "recency"),
         "country": _cased(params, "country", upper=True),
         "locale": _cased(params, "locale", upper=False),
-        "safe_search": _flag(params, "safe_search"),
+        "safe_search": _text(params, "safe_search"),
         "effort": _text(params, "effort"),
         "mode": _text(params, "mode"),
     }
@@ -112,13 +112,6 @@ def _text(params: Mapping[str, Any], name: str) -> str | None:
     if value is None or isinstance(value, str):
         return value
     raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="text", value=value))
-
-
-def _flag(params: Mapping[str, Any], name: str) -> bool | None:
-    value = params.get(name)
-    if value is None or isinstance(value, bool):
-        return value
-    raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="true, false or None", value=value))
 
 
 def _domains(params: Mapping[str, Any], name: str) -> list[str] | None:

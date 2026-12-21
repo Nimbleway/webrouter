@@ -58,12 +58,11 @@ A search key holds these fields:
 | `recency` | As given, or `null` |
 | `country` | Trimmed and uppercased, or `null` |
 | `locale` | Trimmed and lowercased, or `null` |
-| `safe_search` | `true`, `false` or `null`; WebRouter's own `search()` always leaves it `null` |
+| `safe_search` | As given (`off`, `moderate` or `strict`), or `null`; `off` keys apart from unset, which leaves the backend's default |
 | `effort` | As given, or `null` |
 | `mode` | The vendor mode a pinned id set, or `null` |
 
-Every value but `safe_search` and the domain lists is text; a value of another type is refused with
-`ValueError`. Trimming removes the space and the C0 controls (U+0000 to U+001F) from both ends. Sorting
+Every value but the domain lists is text; a value of another type is refused with `ValueError`. Trimming removes the space and the C0 controls (U+0000 to U+001F) from both ends. Sorting
 compares code points, as Python sorts text; JavaScript's default sort compares UTF-16 units, which orders
 characters past U+FFFF differently.
 
