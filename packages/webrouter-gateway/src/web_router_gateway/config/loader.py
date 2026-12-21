@@ -24,7 +24,7 @@ from web_router_gateway.constants import (
     MSG_INVALID,
     MSG_NO_FILE,
     MSG_NOT_A_MAPPING,
-    MSG_SELF_ALIAS,
+    MSG_TOO_DEEP,
 )
 from web_router_gateway.errors import GatewayConfigError, read_error_reason
 
@@ -53,10 +53,11 @@ def load_config(path: str | Path | None = None, environ: Mapping[str, str] | Non
     env = os.environ if environ is None else environ
     chosen = Path(path) if path is not None else (Path(env[ENV_CONFIG]) if env.get(ENV_CONFIG) else None)
     document = read_document(chosen) if chosen else {}
+    data = apply_environment(document, env)
     try:
-        config = GatewayConfig.model_validate(apply_environment(document, env))
+        config = GatewayConfig.model_validate(data)
     except ValidationError as exc:
-        raise GatewayConfigError(_describe(exc, str(chosen or "environment"))) from None
+        raise GatewayConfigError(_describe(exc, str(chosen or "environment"), data)) from None
     return LoadedConfig(config=config, path=chosen, locked=_locks(document))
 
 
@@ -71,7 +72,7 @@ def read_document(path: Path) -> dict[str, Any]:
     try:
         document = yaml.load(text, Loader=_StrictLoader)  # a SafeLoader subclass
     except _DuplicateKeyError as exc:
-        key = repr(exc.key) if isinstance(exc.key, str) and _plain(exc.key) else HIDDEN  # a number may be a secret
+        key = repr(exc.key) if _plain(exc.key) else HIDDEN  # a number may be a secret
         raise GatewayConfigError(MSG_DUPLICATE_KEY.format(path=path, key=key, line=exc.line)) from None
     except yaml.MarkedYAMLError as exc:
         mark = exc.problem_mark
@@ -80,6 +81,8 @@ def read_document(path: Path) -> dict[str, Any]:
         raise GatewayConfigError(MSG_BAD_YAML.format(path=path, line=line, column=column, problem=problem)) from None
     except (yaml.YAMLError, ValueError) as exc:  # a character YAML does not allow, or a value its tag refuses
         raise GatewayConfigError(MSG_CONFIG_UNREADABLE.format(path=path, reason=type(exc).__name__)) from None
+    except RecursionError:  # blocks nested thousands deep
+        raise GatewayConfigError(MSG_TOO_DEEP.format(path=path)) from None
     if document is None:
         return {}
     if not isinstance(document, dict):
@@ -87,7 +90,7 @@ def read_document(path: Path) -> dict[str, Any]:
     try:
         cleaned: dict[str, Any] = _without_nulls(document)
     except RecursionError:  # an anchor whose own block refers back to it, as `a: &x [*x]`
-        raise GatewayConfigError(MSG_SELF_ALIAS.format(path=path)) from None
+        raise GatewayConfigError(MSG_TOO_DEEP.format(path=path)) from None
     return cleaned
 
 
@@ -144,14 +147,23 @@ _QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # the text PyYAML quotes from the f
 
 
 def _plain(part: object) -> bool:
-    return isinstance(part, int) or (isinstance(part, str) and _PLAIN_KEY.fullmatch(part) is not None)
+    return isinstance(part, str) and _PLAIN_KEY.fullmatch(part) is not None
 
 
-def _describe(exc: ValidationError, source: str) -> str:
+def _where(loc: tuple[int | str, ...], document: Any) -> str:
+    """The location, printing a number only where it indexes a list: as a mapping key it may be a secret."""
+    parts, node = [], document
+    for part in loc:
+        is_index = isinstance(node, list) and isinstance(part, int)
+        parts.append(str(part) if is_index or _plain(part) else HIDDEN)
+        node = node[part] if is_index else node.get(part) if isinstance(node, dict) else None
+    return ".".join(parts) or "(top level)"
+
+
+def _describe(exc: ValidationError, source: str, document: Mapping[str, Any]) -> str:
     """Where and why, never the offending value: it may be a secret pasted where a reference belongs."""
     problems = [
-        f"- {'.'.join(str(part) if _plain(part) else HIDDEN for part in error['loc']) or '(top level)'}: "
-        + error["msg"].removeprefix("Value error, ")
+        f"- {_where(error['loc'], document)}: " + error["msg"].removeprefix("Value error, ")
         for error in exc.errors(include_input=False, include_url=False)
     ]
     return MSG_INVALID.format(source=source, count=len(problems), problems="\n".join(problems))
