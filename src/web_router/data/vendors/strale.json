@@ -8892,7 +8892,7 @@
           "in": "body",
           "type": "object",
           "required": true,
-          "description": "The capability's inputs, as an object: protocol (a name or DeFi Llama slug).",
+          "description": "The capability's inputs, as an object: protocol (a supported DefiLlama URL slug, such as uniswap or aave-v3).",
           "example": {
             "protocol": "uniswap"
           }
