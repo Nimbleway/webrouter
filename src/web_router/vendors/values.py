@@ -45,7 +45,7 @@ def resolve(plan: _Plan, credentials: CredentialSource) -> dict[str, str]:
                 )
             )
         resolved[name] = value
-    required = required_credentials(vendor, plan.credentials, resolved)
+    required = required_credentials(vendor, plan.credentials, resolved, host=plan.host)
     for name, cred in vendor.auth.credentials.items():
         value = credentials.get(vendor.vendor, name, cred.env)
         if value:
@@ -108,11 +108,13 @@ def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
     when this call mints none.
     """
     vendor = plan.vendor
-    required = required_credentials(vendor, plan.credentials, values)
+    required = required_credentials(vendor, plan.credentials, values, host=plan.host)
     excluded = excluded_credentials(plan)
     skippable = set(vendor.auth.credentials) | (set() if wants_token(plan) else {ACCESS_TOKEN})
     carried = []
     for injection in vendor.auth.inject:
+        if injection.hosts is not None and plan.host not in injection.hosts:
+            continue
         names = placeholders(injection.value)
         if names & excluded or any(values.get(name) != value for name, value in (injection.when or {}).items()):
             continue

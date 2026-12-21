@@ -76,20 +76,26 @@ def credential_source(
     return vendor_credentials
 
 
-def required_credentials(vendor: Vendor, selected: Sequence[str] | None, settings: Mapping[str, str]) -> set[str]:
+def required_credentials(
+    vendor: Vendor, selected: Sequence[str] | None, settings: Mapping[str, str], *, host: str | None = None
+) -> set[str]:
     """The explicit endpoint list, or the vendor's unconditional and active conditional credentials."""
     if selected is not None:
         return set(selected)
     required = {name for name, spec in vendor.auth.credentials.items() if spec.required}
     for injection in vendor.auth.inject:
-        if injection.optional or not injection.when:
+        if injection.optional or (injection.hosts is None and not injection.when):
             continue
-        if all(settings.get(name) == value for name, value in injection.when.items()):
+        if injection.hosts is not None and host not in injection.hosts:
+            continue
+        if all(settings.get(name) == value for name, value in (injection.when or {}).items()):
             required.update(placeholders(injection.value) & vendor.auth.credentials.keys())
     return required
 
 
-def missing_credentials(vendor: Vendor, source: CredentialSource, endpoint: VendorEndpoint | None = None) -> list[str]:
+def missing_credentials(
+    vendor: Vendor, source: CredentialSource, endpoint: VendorEndpoint | None = None, *, host: str | None = None
+) -> list[str]:
     """The first-choice variable of each required credential that the source does not hold."""
     selected = endpoint.credentials if endpoint is not None else None
     condition_names = {
@@ -102,7 +108,7 @@ def missing_credentials(vendor: Vendor, source: CredentialSource, endpoint: Vend
             value = source.get(vendor.vendor, name, setting.env) or setting.default
             if value is not None:
                 settings[name] = value
-    needed = required_credentials(vendor, selected, settings)
+    needed = required_credentials(vendor, selected, settings, host=endpoint.host if endpoint is not None else host)
     return [
         spec.env[0]
         for name, spec in vendor.auth.credentials.items()
@@ -111,8 +117,12 @@ def missing_credentials(vendor: Vendor, source: CredentialSource, endpoint: Vend
 
 
 def summarize(vendor: Vendor, source: CredentialSource) -> VendorSummary:
-    """One vendor's listing row, configured or not according to ``source``."""
+    """One vendor's listing row, including the credentials required by its named hosts."""
     missing = missing_credentials(vendor, source)
+    if any(injection.hosts is not None for injection in vendor.auth.inject):
+        for host in vendor.hosts:
+            missing.extend(missing_credentials(vendor, source, host=host))
+        missing = list(dict.fromkeys(missing))
     return VendorSummary(
         vendor=vendor.vendor,
         name=vendor.name,
