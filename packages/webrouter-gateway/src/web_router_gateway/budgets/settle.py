@@ -2,8 +2,10 @@
 
 Every path starts with one guarded ``UPDATE ... WHERE state = 'held'``: only the transaction
 that changes the state goes on to move money and post the spend event. A repeat finds no row
-to change and does nothing. The windows are then updated in ascending id order, the order
-admission locks them in, so settlements over overlapping windows cannot deadlock.
+to change and does nothing, unless recovery charged the hold first: then the late settle or
+release corrects that assumed charge once, as :func:`post_verified` does. The windows are then
+updated in ascending id order, the order admission locks them in, so settlements over
+overlapping windows cannot deadlock.
 """
 
 from __future__ import annotations
@@ -24,13 +26,14 @@ def settle(
 ) -> bool:
     """Charge ``actual`` into the windows the hold was taken in; anything above the hold is overage.
 
-    Returns whether this call settled it. The windows are the ones reserved in, even after a new
-    period has started. ``connection`` must have no transaction open.
+    Returns whether this call settled it, or corrected recovery's assumed charge to ``actual``. The
+    windows are the ones reserved in, even after a new period has started. ``connection`` must have
+    no transaction open.
     """
     actual = charge(actual)
     with connection.begin():
         if not claimed(connection, held(reservation_id).values(state=SETTLED, actual_micros=actual)):
-            return False
+            return _correct(connection, reservation_id, actual, sink)
         checkpoint(hook, "after_state_change")
         amount, window_ids = hold_of(connection, reservation_id)
         move(connection, window_ids, spent=actual, released=amount, overage=max(0, actual - amount))
@@ -43,10 +46,33 @@ def release(connection: Connection, reservation_id: str, *, sink: SpendSink = di
     """Give the hold back unspent: only for work known never to have reached a vendor."""
     with connection.begin():
         if not claimed(connection, held(reservation_id).values(state=RELEASED, actual_micros=0)):
-            return False
+            return _correct(connection, reservation_id, 0, sink)
         amount, window_ids = hold_of(connection, reservation_id)
         move(connection, window_ids, spent=0, released=amount, overage=0)
         sink(connection, SpendEvent(reservation_id, SpendKind.RELEASE, 0, window_ids))
+    return True
+
+
+def post_verified(connection: Connection, reservation_id: str, actual: int, *, sink: SpendSink = discard) -> bool:
+    """Replace an assumed charge with the vendor's confirmed one, once, in the hold's original windows.
+
+    The difference may be negative: a confirmed cost below the estimate gives the rest back.
+    """
+    actual = charge(actual)
+    with connection.begin():
+        return _correct(connection, reservation_id, actual, sink)
+
+
+def _correct(connection: Connection, reservation_id: str, actual: int, sink: SpendSink) -> bool:
+    """Post ``actual`` over an assumed, unverified charge, inside the caller's transaction."""
+    assumed = update(holds).where(
+        holds.c.id == reservation_id, holds.c.state == SETTLED, holds.c.assumed.is_(True), holds.c.verified.is_(False)
+    )
+    if not claimed(connection, assumed.values(verified=True, actual_micros=actual)):
+        return False
+    amount, window_ids = hold_of(connection, reservation_id)
+    move(connection, window_ids, spent=actual - amount, released=0, overage=max(0, actual - amount))
+    sink(connection, SpendEvent(reservation_id, SpendKind.VERIFY, actual - amount, window_ids))
     return True
 
 

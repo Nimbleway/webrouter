@@ -116,7 +116,9 @@ Production traffic needs a key. The default `auto` chain still requires a Contex
 
 A backend maps an option only where its API has a documented field or query
 operator for it; [Search](/search) says how each one does, and
-`contracts/search/<name>.json` holds the exact fields sent. Mapping another is a
+`contracts/search/<name>.json` holds the exact fields sent. "All" leaves out
+`safe_search` except on the backends [Safe search](/search#safe-search) lists;
+every other one serves its `off` alone. Mapping another is a
 small PR and the most useful thing to contribute — see
 [CONTRIBUTING.md](https://github.com/Nimbleway/webrouter/blob/main/CONTRIBUTING.md#promoting-a-provider-option).
 
@@ -180,7 +182,7 @@ explains what an unnamed call does.
 | `Provider.PARALLEL` | `parallel` | [Parallel Chat API (beta), `lite`](https://docs.parallel.ai/api-reference/chat-api-beta/chat-completions) | `PARALLEL_API_KEY` | none: the Chat API takes no source filter | no: its `basis` backs the answer as a whole |
 | `Provider.EXA` | `exa` | [Exa Answer API](https://docs.exa.ai/reference/answer) | `EXA_API_KEY` | none: no source filter, and `userLocation` showed no clear effect | yes: `[N]` markers, in `citation.field` |
 | `Provider.LINKUP` | `linkup` | [Linkup Search, `sourcedAnswer`](https://docs.linkup.so/pages/documentation/api-reference/endpoint/post-search) | `LINKUP_API_KEY` | `include_domains`, `exclude_domains`, `recency` | yes: `[N]` markers, in `citation.field` |
-| `Provider.BRAVE` | `brave` | [Brave Answers API](https://brave.com/search/api/) | `BRAVE_ANSWER_API_KEY` (the Answers plan; not the search key) | none: no source filter, and `language` showed no effect | yes: each citation's span in the answer, in `citation.extra` |
+| `Provider.BRAVE` | `brave` | [Brave Answers API](https://brave.com/search/api/) | `BRAVE_ANSWER_API_KEY` (the Answers plan; not the search key) | `safe_search` (as `safesearch`); no source filter, and `language` showed no effect | yes: each citation's span in the answer, in `citation.extra` |
 
 All verified live on 2026-11-01, every mapped option seen to apply. The
 medians and stated costs below are from the answer scan of 300 SimpleQA

@@ -88,7 +88,7 @@ class PluginRouter:
         """
         assert callable(self._route)  # checked when built
         try:
-            answer = self._route(request_to_wire(req))
+            answer = self._route(request_to_wire(req, limit=None))  # in process: no transport to cap
         except Exception as exc:  # the plugin's own failure, named by its type: its message may quote the prompt
             raise RouterPluginError(self.name, PLUGIN_WHY_ROUTE_RAISED.format(kind=type(exc).__name__)) from exc
         return self._decision(answer)
@@ -99,7 +99,7 @@ class PluginRouter:
         except (TypeError, ValueError, RecursionError):
             raise RouterPluginInvalid(self.name, PLUGIN_WHY_UNSERIALIZABLE) from None
         try:
-            return decision_from_wire(plain)
+            return decision_from_wire(plain, limit=None)  # in process, as the request it answers
         except WireError as exc:
             raise RouterPluginInvalid(self.name, str(exc)) from None
         except WireVersionError as exc:  # well formed, of another version: a mismatch, so a router error

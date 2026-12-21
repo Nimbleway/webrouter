@@ -1,4 +1,4 @@
-"""Charge abandoned holds at their estimate, once, and post a vendor-confirmed difference later, once.
+"""Charge abandoned holds at their estimate, once; :func:`.settle.post_verified` corrects that charge.
 
 Expiry alone cannot prove money unspent, so an expired hold is charged and marked ``assumed``,
 never released. The guard is checked again inside each transaction, so a hold renewed in
@@ -9,10 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from sqlalchemy import Connection, select, update
+from sqlalchemy import Connection, select
 
 from web_router_gateway.budgets.events import SpendEvent, SpendKind, SpendSink, discard
-from web_router_gateway.budgets.money import charge
 from web_router_gateway.budgets.settle import claimed, held, hold_of, move
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models.budgets import HELD, SETTLED
@@ -53,21 +52,3 @@ def recover_orphans(
             sink(connection, SpendEvent(reservation_id, SpendKind.SETTLE, amount, window_ids, assumed=True))
         recovered.append(reservation_id)
     return recovered
-
-
-def post_verified(connection: Connection, reservation_id: str, actual: int, *, sink: SpendSink = discard) -> bool:
-    """Replace an assumed charge with the vendor's confirmed one, once, in the hold's original windows.
-
-    The difference may be negative: a confirmed cost below the estimate gives the rest back.
-    """
-    actual = charge(actual)
-    assumed = update(holds).where(
-        holds.c.id == reservation_id, holds.c.state == SETTLED, holds.c.assumed.is_(True), holds.c.verified.is_(False)
-    )
-    with connection.begin():
-        if not claimed(connection, assumed.values(verified=True, actual_micros=actual)):
-            return False
-        amount, window_ids = hold_of(connection, reservation_id)
-        move(connection, window_ids, spent=actual - amount, released=0, overage=max(0, actual - amount))
-        sink(connection, SpendEvent(reservation_id, SpendKind.VERIFY, actual - amount, window_ids))
-    return True

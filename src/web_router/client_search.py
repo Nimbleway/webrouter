@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from web_router.client_requests import build_search_request, with_timeout
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from web_router.providers.base import SearchProvider
     from web_router.routing import Budget
     from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchIndex, SearchRequest
+    from web_router.types_options import SafeSearch
     from web_router.vendors.catalog import VendorCatalog
 
 
@@ -35,13 +36,11 @@ class _SearchPlan:
         max_results: int | None,
         budget: Budget | None,
         options: dict[str, Any],
-        *,
-        data_apis: bool,
-        data_apis_only: bool,
-        configured_only: bool,
+        matching: _Matching,
     ) -> SearchResponse | _WebSearch:
         router = cast("WebRouter", self)
-        if data_apis_only:
+        data_apis, configured_only = matching.data_apis, matching.configured_only
+        if matching.data_apis_only:
             return matches_only(
                 query,
                 router.vendor_credential_source(),
@@ -58,6 +57,14 @@ class _SearchPlan:
     def _with_matches(self, response: SearchResponse, plan: _WebSearch) -> SearchResponse:
         source = cast("WebRouter", self).vendor_credential_source()
         return with_matches(response, source, catalog=plan.catalog, configured_only=plan.configured_only)
+
+
+class _Matching(NamedTuple):
+    """Which data APIs a search lists beside, or instead of, the web results."""
+
+    data_apis: bool
+    data_apis_only: bool
+    configured_only: bool
 
 
 @dataclass(frozen=True)
@@ -83,6 +90,7 @@ class SyncSearch(_SearchPlan):
         recency: Recency | None = None,
         effort: ResearchEffort | None = None,
         index: SearchIndex | None = None,
+        safe_search: SafeSearch | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -108,15 +116,9 @@ class SyncSearch(_SearchPlan):
         """
         budget = with_timeout(budget, timeout)
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
+        options |= {"safe_search": safe_search, "provider_options": provider_options}
         plan = self._search_plan(
-            query,
-            provider,
-            max_results,
-            budget,
-            {**options, "provider_options": provider_options},
-            data_apis=data_apis,
-            data_apis_only=data_apis_only,
-            configured_only=configured_only,
+            query, provider, max_results, budget, options, _Matching(data_apis, data_apis_only, configured_only)
         )
         if isinstance(plan, SearchResponse):
             return plan
@@ -139,6 +141,7 @@ class AsyncSearch(_SearchPlan):
         recency: Recency | None = None,
         effort: ResearchEffort | None = None,
         index: SearchIndex | None = None,
+        safe_search: SafeSearch | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -154,15 +157,9 @@ class AsyncSearch(_SearchPlan):
         budget = with_timeout(budget, timeout)
         await asyncio.to_thread(warm_catalog, data_apis or data_apis_only)  # the first read is file IO
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
+        options |= {"safe_search": safe_search, "provider_options": provider_options}
         plan = self._search_plan(
-            query,
-            provider,
-            max_results,
-            budget,
-            {**options, "provider_options": provider_options},
-            data_apis=data_apis,
-            data_apis_only=data_apis_only,
-            configured_only=configured_only,
+            query, provider, max_results, budget, options, _Matching(data_apis, data_apis_only, configured_only)
         )
         if isinstance(plan, SearchResponse):
             return plan
