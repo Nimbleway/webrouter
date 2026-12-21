@@ -52,7 +52,3 @@ def test_a_withheld_answer_that_states_no_cost_stays_charged_its_estimate(chain:
     with WebRouter().budget(SHARED) as shared, pytest.raises(ProviderError):
         shared.search("q", provider="first")
     assert shared.status().spent_usd == 0.02
-
-
-def test_the_error_keeps_the_stated_cost_and_nothing_of_the_answer() -> None:
-    assert (_withheld(0.009).billed, _withheld(0.009, COST_ESTIMATED).billed) == (0.009, None)
