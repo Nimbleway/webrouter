@@ -272,12 +272,10 @@
       "params": {
         "id": {
           "in": "query",
-          "type": "array",
-          "description": "Location ids; repeated in the URL.",
+          "type": "string",
+          "description": "Comma-separated Location IDs.",
           "required": true,
-          "example": [
-            188151
-          ]
+          "example": "188151,190420"
         },
         "locale": {
           "in": "query",
@@ -638,12 +636,10 @@
       "params": {
         "id": {
           "in": "query",
-          "type": "array",
-          "description": "Geo ids; repeated in the URL.",
+          "type": "string",
+          "description": "Comma-separated Geo IDs.",
           "required": true,
-          "example": [
-            187147
-          ]
+          "example": "187147,188151"
         },
         "locale": {
           "in": "query",
@@ -714,7 +710,7 @@
         }
       },
       "notes": [
-        "A read over POST. Returns places with their review citations, not prose."
+        "Billed once per call, regardless of the result limit. Returns places with their review citations."
       ],
       "docs_url": "https://docs.terra.tripadvisor.com/reference/recommendationssearch-1",
       "verified": {

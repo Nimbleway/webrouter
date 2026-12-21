@@ -92,3 +92,19 @@ def test_kroger_location_and_product_calls_use_separate_tokens() -> None:
     }
     assert location.headers["Authorization"] == departments.headers["Authorization"] == "Bearer locations"
     assert product.headers["Authorization"] == "Bearer products"
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "ids"),
+    [
+        ("tripadvisor.locations.get_many", "188151,190420"),
+        ("tripadvisor.geos.get_many", "187147,188151"),
+    ],
+)
+def test_tripadvisor_batch_ids_use_one_comma_separated_parameter(endpoint: str, ids: str) -> None:
+    catalog = get_catalog()
+    found = catalog.endpoint(endpoint)
+    assert found.params["id"].type == "string"
+    request = _send({"tripadvisor": {"api_key": "test-key"}}, endpoint, {"id": ids, "locale": ["en-US", "fr-FR"]})
+    assert request.url.params.get_list("id") == [ids]
+    assert request.url.params.get_list("locale") == ["en-US", "fr-FR"]
