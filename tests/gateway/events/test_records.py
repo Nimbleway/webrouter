@@ -15,6 +15,24 @@ def test_a_uuid_is_an_identifier(uuid: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "name",
+    [
+        "req_8f14e45f-ceea-467a-9a36-dedd4bea2543",
+        "team-search-quality-evaluation-emea-prod-1",
+        "Team-Search-Quality-Evaluation-EMEA-Prod-1",
+        "searchqualityevaluation-emea-production-1",
+    ],
+)
+def test_a_long_name_with_short_words_is_an_identifier(name: str) -> None:
+    assert CallRecord(team_id=name).team_id == name
+
+
+def test_a_refusal_states_the_digest_limit_the_check_applies() -> None:
+    with pytest.raises(ValueError, match="no run of 40 letters and digits and no mixed-case token of 40 or more"):
+        CallRecord(team_id="a" * 40)
+
+
+@pytest.mark.parametrize(
     "digest",
     ["a" * 40, "h:" + "0f" * 20, "n4bQgYhMfWWaL-qgxVrQFaO_TxsrC4Is0V1sFbDwCgg", "sk-" + "Ab1" * 14],
 )

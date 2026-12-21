@@ -80,7 +80,7 @@ class CallRecord:
     """Registrable domains the call reached, one access event each.
 
     The caller reduces each host to its registrable domain with a public-suffix list before building
-    the record; the record checks the shape and refuses a label that holds a digest or token.
+    the record; the record checks the shape and refuses a label of 40 or more characters.
     """
 
     def __post_init__(self) -> None:
