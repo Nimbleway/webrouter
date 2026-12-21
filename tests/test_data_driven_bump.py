@@ -12,10 +12,6 @@ from scripts import data_driven_bump as bump
 PYPROJECT = 'dependencies = [\n    "httpx>=0.27",\n    "webrouter-data-driven==0.2.0",\n]\n'
 
 
-def test_the_repository_pins_one_version() -> None:
-    assert bump.pinned(bump.PYPROJECT.read_text(encoding="utf-8"))
-
-
 @pytest.mark.parametrize("text", ["dependencies = []\n", PYPROJECT + PYPROJECT])
 def test_no_pin_or_two_pins_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="expected one"):

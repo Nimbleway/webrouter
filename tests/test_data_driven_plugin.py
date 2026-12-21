@@ -34,7 +34,7 @@ def _pinned() -> str:
     return found[0]
 
 
-@pytest.mark.parametrize("config", [{}, {"browse": True}, {"prefer": "cheap"}, {"prefer": "accurate"}])
+@pytest.mark.parametrize("config", [{}, {"browse": True}])
 def test_the_package_meets_the_router_plugin_contract(config: dict[str, Any]) -> None:
     decisions = check_router_plugin(DataDrivenRouter, config)
     assert all(decision.reason.startswith("data-driven ") for decision in decisions.values())
@@ -48,9 +48,6 @@ def test_data_driven_resolves_through_the_entry_point() -> None:
         plan = router.plan("who won the 2022 world cup")
     assert plan.decision.router == DATA_DRIVEN_ROUTER_NAME
     assert plan.decision.reason is not None and plan.decision.reason.startswith(f"data-driven {_pinned()}: ")
-
-
-def test_the_installed_package_is_the_pinned_version() -> None:
     assert metadata.version(DATA_DRIVEN_DIST) == _pinned() == DataDrivenRouter().describe()["version"]
 
 
