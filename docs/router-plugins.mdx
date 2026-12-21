@@ -77,7 +77,8 @@ them as the `remote` router's 64 do), the
 URLs, the budget, the pinned tool and the preference. The answer is a decision in the same wire format, read by
 the code that reads a service's: `"schema": 1`, fields it does not know
 ignored, its text cut and overlong names dropped as a service's are; its lists may name every candidate it was
-shown, since no transport caps them at 64. Ignore request
+shown, since no transport caps them at 64, while a method's options, such as extract's `urls`, still hold at most
+64 entries. Ignore request
 fields you do not know: later versions add some. Some fields are left out at
 their default, so read them with one: a candidate's `mode` is there only for a
 vendor mode (`candidate.get("mode")` is `None` for a backend's default),

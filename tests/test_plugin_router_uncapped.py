@@ -43,13 +43,20 @@ def test_a_plugin_in_this_process_ranks_every_candidate_past_the_wire_limit() ->
     assert decision.attempts == EVERY_ID[::-1]
 
 
-def test_a_plugin_decision_still_meets_the_rest_of_the_contract() -> None:
-    class Unsure(RankAll):
+@pytest.mark.parametrize(
+    "extra",
+    [{"confidence": 2}, {"params": {"extract": {"urls": [f"https://example.com/{i}" for i in range(MANY)]}}}],
+    ids=["confidence", "urls"],
+)
+def test_a_plugin_decision_still_meets_the_rest_of_the_contract(extra: dict[str, Any]) -> None:
+    """Only the lists naming candidates go uncounted: extract's URLs stay capped, since each can be a paid call."""
+
+    class Overreach(RankAll):
         def route(self, request: dict[str, Any]) -> dict[str, Any]:
-            return {**super().route(request), "confidence": 2}
+            return {**super().route(request), **extra}
 
     with pytest.raises(RouterPluginInvalid):
-        PluginRouter("unsure", Unsure()).route(REQUEST)
+        PluginRouter("overreach", Overreach()).route(REQUEST)
 
 
 def test_the_remote_wire_keeps_its_limit_both_ways() -> None:
