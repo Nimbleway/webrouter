@@ -179,7 +179,8 @@ tools are experimental, and with neither in force a call runs exactly as it does
   reports its last attempt with the error `CancelledError`. If `on_result` raises while the call
   is already failing, the call's own error is still raised, with a note naming the hook's error.
 - Both hooks are plain functions, never `async def`. An `admit` that returns an awaitable
-  raises `TypeError`, and nothing is sent.
+  raises `TypeError`, and nothing is sent. An error `admit` raises reaches the caller as itself on
+  every path, never as a backend's failure.
 
 ```python
 from web_router import Budget, SharedBudget

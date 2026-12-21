@@ -48,7 +48,7 @@ from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import Deadline, call_deadline, current_deadline, job_deadline
-from web_router.routing.attempt_hooks import hooked
+from web_router.routing.attempt_hooks import hooked, surfacing
 from web_router.routing.attempts import Attempt, CallRoute, admitted, call_route, current_route
 from web_router.routing.budget_hooks import LEDGERS, answered, check_own, refunds
 from web_router.routing.contract import Budget, ToolName, candidate_id
@@ -118,7 +118,7 @@ def budget_scope(
     ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
     token, raised = LEDGERS.set((*held, ledger)), None
     try:
-        with _held(ledger, held, tool, backend, request) as call:
+        with surfacing(), _held(ledger, held, tool, backend, request) as call:
             yield replace(call, bare=bare)
     except BaseException as exc:
         raised = exc

@@ -32,7 +32,8 @@ awaitable raises :class:`TypeError`, and nothing is sent.
 
 Hooks set in an enclosing block still apply: an attempt runs only if every
 ``admit`` in force admits it, and every ``on_result`` in force hears it. An
-exception a hook raises propagates from a call that answered; on a call already
+exception ``admit`` raises leaves the call as itself on every path, with nothing
+sent for that candidate. One ``on_result`` raises propagates from a call that answered; on a call already
 raising, it is added to that error as a note, so a cancellation stays one. A
 call cancelled or stopped by an error no backend raised reports its last attempt
 ended by that error's class. With no hooks in force,
@@ -89,6 +90,15 @@ class _Hooks:
 
 
 _HOOKS: ContextVar[tuple[_Hooks, ...]] = ContextVar("web_router_attempt_hooks", default=())
+_SURFACING: ContextVar[bool] = ContextVar("web_router_attempt_hooks_surfacing", default=False)
+
+
+class _AdmitFailed(BaseException):
+    """An ``admit``'s own exception, carried past the ``except Exception`` a backend's failure handling holds."""
+
+    def __init__(self, error: Exception) -> None:
+        super().__init__(error)
+        self.error = error
 
 
 @contextmanager
@@ -112,12 +122,40 @@ def screened(attempt: Attempt) -> bool:
 
 
 def _admits(admit: AdmitHook, attempt: Attempt) -> bool:
-    """``admit``'s answer about ``attempt``, read as a bool; an awaitable one is refused, since it is never awaited."""
-    answer = admit(attempt)
-    if inspect.isawaitable(answer):
-        getattr(answer, "close", lambda: None)()
-        raise TypeError("admit must be a plain function: it is called synchronously, so an async one can never refuse")
+    """``admit``'s answer about ``attempt``, read as a bool; an awaitable one is refused, since it is never awaited.
+
+    Inside :func:`surfacing`, an exception it raises is carried to the block's edge, never read as a backend's failure.
+    """
+    try:
+        answer = admit(attempt)
+        if inspect.isawaitable(answer):
+            getattr(answer, "close", lambda: None)()
+            raise TypeError(
+                "admit must be a plain function: it is called synchronously, so an async one can never refuse"
+            )
+    except Exception as exc:
+        if _SURFACING.get():
+            raise _AdmitFailed(exc) from None
+        raise
     return bool(answer)
+
+
+@contextmanager
+def surfacing() -> Iterator[None]:
+    """Raise an ``admit``'s exception from the block as itself, however many backend loops it passed through.
+
+    The outermost block surfaces it; one nested inside another lets it pass to that one.
+    """
+    if _SURFACING.get():
+        yield
+        return
+    token = _SURFACING.set(True)
+    try:
+        yield
+    except _AdmitFailed as failed:
+        raise failed.error from failed.error.__cause__
+    finally:
+        _SURFACING.reset(token)
 
 
 def report(ledger: Ledger) -> None:
