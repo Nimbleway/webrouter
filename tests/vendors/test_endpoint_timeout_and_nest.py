@@ -66,9 +66,10 @@ def test_a_router_built_with_a_longer_timeout_keeps_its_own() -> None:
     assert recorder.last.extensions["timeout"]["read"] == 200
 
 
-def test_an_endpoint_timeout_past_the_cap_is_refused() -> None:
+@pytest.mark.parametrize("timeout", [VENDOR_ENDPOINT_TIMEOUT_MAX + 1, float("nan"), float("inf")])
+def test_an_endpoint_timeout_past_the_cap_or_not_a_number_is_refused(timeout: float) -> None:
     with pytest.raises(ValidationError):
-        _vendor({**_SLOW, "timeout": VENDOR_ENDPOINT_TIMEOUT_MAX + 1})
+        _vendor({**_SLOW, "timeout": timeout})
 
 
 def test_nested_inputs_go_inside_their_object() -> None:
@@ -102,4 +103,10 @@ def test_nest_belongs_to_body_inputs_only() -> None:
 def test_a_body_input_named_like_a_nest_is_refused() -> None:
     bad = {**_MESH, "params": {**_MESH["params"], "input": {"in": "body", "type": "object"}}}
     with pytest.raises(ValidationError, match="clashes"):
+        _vendor(bad)
+
+
+def test_nest_belongs_to_json_bodies_only() -> None:
+    bad = {**_MESH, "body_type": "form"}
+    with pytest.raises(ValidationError, match="not JSON"):
         _vendor(bad)

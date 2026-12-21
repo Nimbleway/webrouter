@@ -22,7 +22,8 @@ from tests.deadline_helpers import (
     _hangs,
     _hangs_until_timeout,
 )
-from web_router.constants import MIN_CALL_BUDGET, MIN_JOB_BUDGET, TAVILY_SDK_SEARCH_TIMEOUT
+from web_router.constants import MIN_CALL_BUDGET, MIN_JOB_BUDGET
+from web_router.constants_tavily import TAVILY_SEARCH_TIMEOUT
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._clamp import clamp_timeout
 from web_router.providers._deadline import call_budget, call_deadline, job_budget
@@ -186,14 +187,13 @@ async def test_an_async_nimble_template_run_is_cancelled_at_the_deadline(monkeyp
 
 
 def test_tavily_takes_the_time_left_as_its_per_call_timeout(clock: _Clock) -> None:
-    provider = TavilyProvider(api_key="test-key")
-    hanging = _Hanging(clock)
-    provider._clients._sync = SimpleNamespace(search=hanging)  # type: ignore[assignment]
+    seen: list[float] = []
+    provider = TavilyProvider(api_key="test-key", transport=_hangs_until_timeout(clock, seen))
 
     with call_deadline(DEADLINE), pytest.raises(DeadlineExceededError, match="3s deadline"):
         provider.search(SearchRequest(query="q"))
 
-    assert hanging.kwargs[0]["timeout"] == DEADLINE < TAVILY_SDK_SEARCH_TIMEOUT
+    assert seen == [DEADLINE] and DEADLINE < TAVILY_SEARCH_TIMEOUT
     assert "timeout" not in provider._build_payload(SearchRequest(query="q")), "unset without a deadline"
 
 

@@ -7,6 +7,7 @@ import pytest
 
 from tests.vendors.conftest import Recorder
 from web_router import AsyncWebRouter, WebRouter
+from web_router.exceptions import ConfigurationError, MissingParameterError
 from web_router.exceptions_vendors import VendorNotFoundError, VendorWriteRefusedError
 from web_router.vendors.caller import VendorCaller
 
@@ -64,6 +65,56 @@ def test_call_vendor_sends_to_the_vendor() -> None:
     assert str(recorder.last.url) == "https://api.datadoghq.eu/api/v1/monitor/search?query=status%3Aalert&per_page=5"
     assert recorder.last.headers["DD-API-KEY"] == "dd-api"
     assert recorder.last.headers["DD-APPLICATION-KEY"] == "dd-app"
+
+
+@pytest.mark.parametrize(
+    "capability",
+    [
+        "ens_reverse_lookup",
+        "wallet_age_check",
+        "wallet_balance_lookup",
+        "wallet_transactions_lookup",
+        "gas_price_check",
+        "fear_greed_index",
+        "protocol_tvl_lookup",
+        "protocol_fees_lookup",
+        "stablecoin_flow_check",
+        "vasp_verify",
+        "vasp_non_compliant_check",
+    ],
+)
+def test_paid_strale_lookup_without_a_price_cap_is_refused_before_sending(capability: str) -> None:
+    endpoint = f"strale.{capability}"
+    recorder = Recorder()
+    with WebRouter(data_api_credentials={"strale": {"api_key": "test-key"}}) as router:
+        _wire(router, recorder)
+        params = router.data_api_endpoint(endpoint).params
+        inputs = {name: params[name].example for name in ("capability_slug", "inputs")}
+        with pytest.raises(MissingParameterError) as raised:
+            router.call_data_api(endpoint, inputs)
+
+    assert raised.value.parameters == ["max_price_cents"]
+    assert recorder.requests == []
+
+
+def test_fund_momentum_matching_requires_a_key() -> None:
+    recorder = Recorder()
+    params = {"description": "Climate hardware, pre-seed, Europe"}
+    with WebRouter() as router:
+        _wire(router, recorder)
+        with pytest.raises(ConfigurationError, match="FUND_MOMENTUM_API_KEY"):
+            router.call_data_api("fund-momentum.match", params)
+        assert recorder.requests == []
+
+        router.call_data_api("fund-momentum.funds.search", {"stage": "pre_seed", "country": "Germany"})
+        assert "X-API-Key" not in recorder.last.headers
+
+    with WebRouter(data_api_credentials={"fund-momentum": {"api_key": "test-key"}}) as router:
+        _wire(router, recorder)
+        router.call_data_api("fund-momentum.match", params)
+        assert recorder.last.method == "POST"
+        assert recorder.last.url.path == "/_api/v1/match"
+        assert recorder.last.headers["X-API-Key"] == "test-key"
 
 
 def test_vendor_request_reaches_paths_the_catalog_does_not_name() -> None:

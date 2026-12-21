@@ -11,7 +11,8 @@ class Provider(str, Enum):
 
     Not every name serves every method: ``oxylabs``, ``brightdata``, ``firecrawl``, ``jina``, ``obscura`` and
     ``youtube-captions`` only extract; most search backends do not. ``steel``, ``browserbase``, ``hyperbrowser``,
-    ``anchor``, ``kernel`` and ``local`` only open browsers; ``browser-use`` and ``skyvern`` only run browse tasks.
+    ``kernel`` and ``local`` only open browsers; ``anchor`` opens browsers and runs browse tasks; ``browser-use`` and
+    ``skyvern`` only run browse tasks.
     :func:`web_router.available_providers` and its per-method counterparts list each method's own set. ``auto`` tries
     its backends in turn for every method; ``max`` races them all, for extract alone.
     """

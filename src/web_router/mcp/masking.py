@@ -29,8 +29,7 @@ credential, and an error about a malformed one must show it."""
 def configured_secrets() -> list[str]:
     """The value of every credential variable set here, less a vendor's settings -- a region like ``us5`` is no secret.
 
-    An optional key, such as Jina's, bills nothing but is still a key, so it is masked;
-    a setting in :data:`_NOT_SECRET` is not, so an error can still show it.
+    A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it.
     """
     names = credential_variables(secrets_only=True) - _NOT_SECRET
     return [value for name in sorted(names) if (value := os.environ.get(name))]

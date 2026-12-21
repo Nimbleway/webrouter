@@ -18,12 +18,9 @@ from tests.providers._nimble_live_data_payloads import (
     _item,
     _version,
 )
-from web_router.types_live_data import LiveDataSample
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
 from web_router.providers.nimble_live_data import NimbleLiveDataProvider
 from web_router.providers.nimble_live_data_map import to_page, to_source
+from web_router.types_live_data import LiveDataSample
 
 
 @pytest.fixture

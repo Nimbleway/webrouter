@@ -7,15 +7,11 @@ import asyncio
 import httpx
 import pytest
 
-from web_router.constants_user_agent import WEB_ROUTER_USER_AGENT
-from web_router.types import ExtractRequest, SearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from nimble_python import AsyncNimble
-
 from tests.providers.test_nimble_keyless import URL, _transport, _wired
+from web_router.constants_user_agent import WEB_ROUTER_USER_AGENT
+from web_router.providers._nimble_http import AsyncNimbleClient
 from web_router.providers.nimble import NimbleExtractProvider, NimbleProvider
+from web_router.types import ExtractRequest, SearchRequest
 
 
 def test_a_keyless_async_extract_names_webrouter_as_its_client_source(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -31,7 +27,9 @@ def test_a_keyless_async_extract_names_webrouter_as_its_client_source(monkeypatc
 
 def test_a_callers_own_client_keeps_its_client_source() -> None:
     seen: list[httpx.Request] = []
-    client = AsyncNimble(api_key="k", client_source="my_app", http_client=httpx.AsyncClient(transport=_transport(seen)))
+    client = AsyncNimbleClient(
+        api_key="k", client_source="my_app", http_client=httpx.AsyncClient(transport=_transport(seen))
+    )
     provider = NimbleProvider(async_client=client)
 
     asyncio.run(provider.asearch(SearchRequest(query="q")))
@@ -73,7 +71,7 @@ def test_a_user_agent_in_the_callers_default_headers_wins() -> None:
 
 def test_a_callers_own_client_keeps_its_user_agent() -> None:
     seen: list[httpx.Request] = []
-    client = AsyncNimble(api_key="k", http_client=httpx.AsyncClient(transport=_transport(seen)))
+    client = AsyncNimbleClient(api_key="k", http_client=httpx.AsyncClient(transport=_transport(seen)))
     provider = NimbleProvider(async_client=client)
 
     asyncio.run(provider.asearch(SearchRequest(query="q")))
