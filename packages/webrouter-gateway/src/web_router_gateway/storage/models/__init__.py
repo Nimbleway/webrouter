@@ -8,6 +8,18 @@ from __future__ import annotations
 
 from web_router_gateway.storage.models.base import metadata
 from web_router_gateway.storage.models.budgets import budget_reservation_windows, budget_reservations, budget_windows
+from web_router_gateway.storage.models.events import access_events, attempt_events, event_outbox, spend_events
 from web_router_gateway.storage.models.meta import META_ROW, meta
 
-__all__ = ["META_ROW", "budget_reservation_windows", "budget_reservations", "budget_windows", "meta", "metadata"]
+__all__ = [
+    "META_ROW",
+    "access_events",
+    "attempt_events",
+    "budget_reservation_windows",
+    "budget_reservations",
+    "budget_windows",
+    "event_outbox",
+    "meta",
+    "metadata",
+    "spend_events",
+]

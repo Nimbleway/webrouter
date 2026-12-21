@@ -7,6 +7,7 @@ Runnable scripts, roughly in the order worth reading them.
 | [`basic_search.py`](basic_search.py) | The whole API: search, read normalized results | Nimble |
 | [`extract.py`](extract.py) | `extract()`: page contents, formats, partial failure | no |
 | [`extract_max.py`](extract_max.py) | `max`: every extract backend at once, the first document wins, and a `hedge` that keeps most calls to one fetch | no |
+| [`data_api.py`](data_api.py) | `find_data_api_endpoints()`, `call_data_api()`: find an endpoint in the local catalog, then call PyPI's open JSON API | no |
 | [`live_data.py`](live_data.py) | `live_data_sources()`, `live_data_source()`, `live_data()`: the catalogue, a source's inputs, and the records it fetches | Nimble |
 | [`answer.py`](answer.py) | `answer()`: a backend's written answer and its sources in one call, the markers that tie them, a refused option, and what an unnamed call does | any answer key |
 | [`research.py`](research.py) | `research()`: prose, a schema, enrichment, and a job you can put down | any research key |
