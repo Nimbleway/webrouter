@@ -451,7 +451,8 @@
       },
       "notes": [
         "Credits per call: free plan 1, pro plan 1.",
-        "A read sent as POST with a JSON body."
+        "A read sent as POST with a JSON body.",
+        "Provide exactly one of address or entity_name."
       ],
       "docs_url": "https://docs.nansen.ai/api/profiler/address-transactions",
       "verified": {
@@ -1038,7 +1039,8 @@
       },
       "notes": [
         "Credits per call: free plan 1, pro plan 1.",
-        "A read sent as POST with a JSON body."
+        "A read sent as POST with a JSON body.",
+        "Provide wallet_address or its deprecated alias address. If both are present, send the same address in both."
       ],
       "docs_url": "https://docs.nansen.ai/api/profiler/address-related-wallets",
       "verified": {

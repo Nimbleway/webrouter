@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from _common import MIN_GROUP, _p, _s
+from _jsonl import read_jsonl
 from _questions import QUESTION_SETS, breakdowns
 from _report_tables import breakdown, breakdown_tables, grade_stats, search_score
 
@@ -107,11 +108,7 @@ def _baseline(setup: dict[str, Any], asked: set[str]) -> dict[str, Any] | None:
     if not folder:
         return None
     theirs = check_baseline(setup, BASELINE_KEYS)
-    rows = [
-        json.loads(line)
-        for line in (Path(folder) / "rows.jsonl").read_text(encoding="utf-8").splitlines()
-        if line and json.loads(line)["question"] in asked
-    ]
+    rows = [row for row in read_jsonl(Path(folder) / "rows.jsonl") if row["question"] in asked]
     providers = [p for p in theirs["providers"] if any(r["provider"] == p for r in rows)]
     return {
         "folder": str(folder),

@@ -1587,7 +1587,7 @@
         }
       },
       "notes": [
-        "Starts an export job over your Demandbase data (accounts, people, opportunities, activities, campaigns and more); counts against the daily request and 24-hour export-volume quotas. Poll export.job_status for the download.",
+        "Starts a billed job: exports your Demandbase data (accounts, people, opportunities, activities, campaigns and more); counts against the daily request and 24-hour export-volume quotas. Poll export.job_status for the download.",
         "A read over POST."
       ],
       "docs_url": "https://developer.demandbase.com/reference/createexportjob",
@@ -1622,7 +1622,7 @@
         }
       },
       "notes": [
-        "Starts an export job of account lists or their members; poll export.job_status.",
+        "Starts a billed job: exports account lists or their members. Poll export.job_status.",
         "A read over POST."
       ],
       "docs_url": "https://developer.demandbase.com/reference/fetchaccountlistjob",
@@ -1652,7 +1652,7 @@
         }
       },
       "notes": [
-        "Starts an export job of person lists or their members; poll export.job_status.",
+        "Starts a billed job: exports person lists or their members. Poll export.job_status.",
         "A read over POST."
       ],
       "docs_url": "https://developer.demandbase.com/reference/fetchpersonlistjob",

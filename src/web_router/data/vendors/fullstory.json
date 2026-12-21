@@ -577,7 +577,7 @@
         }
       },
       "notes": [
-        "Starts an export job (a read over POST); poll fullstory.operations.get with the returned operation id, then fetch the file with fullstory.search_exports.results. Segment Export is an Enterprise or Advanced add-on."
+        "Starts a billed job: Segment Export is an Enterprise or Advanced add-on. This read over POST returns an operation ID. Poll fullstory.operations.get, then fetch the file with fullstory.search_exports.results."
       ],
       "job": "analytics.export",
       "docs_url": "https://developer.fullstory.com/server/v1/segments/create-segment-export/",
