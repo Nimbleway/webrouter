@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "WebRouter",
-  "description": "Search, read and browse the web from your agent through one interface, across 35+ providers. Free to start, no key.",
+  "description": "Search, read and browse the web from your agent through one interface, across 35+ providers, plus a catalog of 3,600+ API endpoints from 475+ vendors. Free to start, no key.",
   "colors": {
     "primary": "#202c26",
     "light": "#d1ddbf",

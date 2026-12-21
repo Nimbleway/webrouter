@@ -1,7 +1,7 @@
 [project]
 name = "webrouter"
 dynamic = ["version"]
-description = "Search, read and browse the web from your agent through one interface, across 35+ providers. Free to start, no key."
+description = "Search, read and browse the web from your agent through one interface, across 35+ providers, plus a catalog of 3,600+ API endpoints from 475+ vendors. Free to start, no key."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "src/web_router/evals/prompts/LICENSE-simple-evals"]
