@@ -117,13 +117,9 @@ class BrowserUseBrowseProvider(HttpBrowseProvider):
         # status at all, so the task is reported as accepted and not yet
         # running -- what `created` means -- until the first poll says more.
         job_id = str(created["id"])
-        self._adopt(request, job_id)
-        return BrowseProgress(job_id=job_id, state="queued")
-
-    def _adopt(self, request: BrowseRequest, job_id: str) -> None:
-        # Started or reattached, a task run in no session of the caller's owns the one Browser Use made for it.
         if request.provider_options.get(BROWSER_USE_SESSION_ID_OPTION) is None:
             self._own_sessions.add(job_id)
+        return BrowseProgress(job_id=job_id, state="queued")
 
     def _state(self, status: dict[str, Any]) -> JobState:
         return self.state_of(str(status.get("status")), BROWSER_USE_TASK_STATES)

@@ -44,12 +44,6 @@ class _Reattachable:
             return cls.reattach_support
         return frozenset({REATTACH_LOOKUP}) if cls.resumable else frozenset()
 
-    def _adopt(self, request: Any, job_id: str) -> None:
-        """Take back what this instance would have kept had it started the run, such as a session a cancel ends too.
-
-        Called once the first poll found the run, with the request it was started with. Nothing by default.
-        """
-
     def _check_reattach(self, request: Any, job_id: str) -> None:
         """Raise before any request when ``job_id`` is blank, this backend cannot look a run up by id, or ``request``
         asks for what it does not map."""
@@ -61,18 +55,18 @@ class _Reattachable:
         self.validate(request)
 
     def _reattached(self, request: Any, job_id: str) -> Any:
-        """Where the run ``job_id`` names stands, once the checks pass; the run is adopted only once it is found."""
+        """Where the run ``job_id`` names stands, once the checks pass.
+
+        Nothing the run's start would have recorded is inferred: a later cancel takes the most conservative form,
+        since what the caller owns (a browser session, for one) is not known from the id alone.
+        """
         self._check_reattach(request, job_id)
-        progress = self.poll(request, job_id)
-        self._adopt(request, job_id)
-        return progress
+        return self.poll(request, job_id)
 
     async def _areattached(self, request: Any, job_id: str) -> Any:
         """Async counterpart of :meth:`_reattached`."""
         self._check_reattach(request, job_id)
-        progress = await self.apoll(request, job_id)
-        self._adopt(request, job_id)
-        return progress
+        return await self.apoll(request, job_id)
 
 
 class _ResearchReattach(_Reattachable):

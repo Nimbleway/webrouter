@@ -12,19 +12,25 @@ from web_router.providers.auto import AutoBrowseProvider, AutoResearchProvider
 from web_router.registry import _BUILTIN_BROWSE_PROVIDERS, _BUILTIN_RESEARCH_PROVIDERS
 from web_router.types import BrowseRequest, ResearchRequest
 
+# Written out by hand from each vendor's API, not read from the classes: every one of these polls and cancels a run
+# by its id, and `auto` cannot, because its ids live in the router that started them.
+LOOKUP = frozenset({"lookup"})
+EXPECTED = {
+    "research": {name: LOOKUP for name in ("nimble", "parallel", "perplexity", "linkup", "you")}
+    | {"auto": frozenset()},
+    "browse": {name: LOOKUP for name in ("anchor", "browser-use", "browserbase", "skyvern")} | {"auto": frozenset()},
+}
+_TABLES = {"research": _BUILTIN_RESEARCH_PROVIDERS, "browse": _BUILTIN_BROWSE_PROVIDERS}
 
-def _classes() -> list[Any]:
-    table = [*_BUILTIN_RESEARCH_PROVIDERS.values(), *_BUILTIN_BROWSE_PROVIDERS.values()]
-    return [getattr(import_module(module), name) for module, name, _extra in table]
+
+def test_every_registered_job_backend_has_a_stated_expectation() -> None:
+    assert {kind: set(table) for kind, table in _TABLES.items()} == {kind: set(e) for kind, e in EXPECTED.items()}
 
 
-@pytest.mark.parametrize("cls", _classes(), ids=lambda cls: f"{cls.__module__}.{cls.__name__}")
-def test_every_registered_job_backend_declares_a_known_way_back(cls: Any) -> None:
-    assert cls.reattachment() <= {"lookup"}
-    if cls in (AutoResearchProvider, AutoBrowseProvider):
-        assert cls.reattachment() == frozenset()  # its handles live in the router that started them
-    else:
-        assert ("lookup" in cls.reattachment()) == cls.resumable
+@pytest.mark.parametrize(("kind", "name"), [(kind, name) for kind, expected in EXPECTED.items() for name in expected])
+def test_each_job_backend_declares_what_its_api_offers(kind: str, name: str) -> None:
+    module, cls_name, _extra = _TABLES[kind][name]
+    assert getattr(import_module(module), cls_name).reattachment() == EXPECTED[kind][name]
 
 
 def test_the_default_follows_resumable(fake_research_provider: Any) -> None:

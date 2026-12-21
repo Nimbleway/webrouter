@@ -399,7 +399,9 @@ Waiting defaults to `BROWSE_TIMEOUT`, fifteen minutes. Running out raises
 cancelling it; `job.cancel()` stops one where the backend can. A later process
 that kept only the job id picks the task back up with `reattach_browse(job_id,
 task, provider=...)`, as research does with
-[`reattach_research()`](/research#coming-back-to-a-run-later). `raw` stays out
+[`reattach_research()`](/research#coming-back-to-a-run-later). Its `cancel()`
+stops the task alone: the id does not say whose browser session it ran in, so
+that session is left for its owner to end. `raw` stays out
 of `repr` and serialization because a task payload can carry the URL of the
 session the agent ran in, and live-view, session and recording-control URLs
 are never promoted to plain fields.
