@@ -55,6 +55,8 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from web_router.routing.price_snapshot import unpinned
+
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
     from web_router.routing.ledger import Ledger
@@ -136,7 +138,8 @@ def _admits(admit: AdmitHook, attempt: Attempt) -> bool:
     Inside :func:`surfacing`, an exception it raises is carried to the block's edge, never read as a backend's failure.
     """
     try:
-        answer = admit(attempt)
+        with unpinned():  # a call the hook makes is priced as its own
+            answer = admit(attempt)
         if inspect.isawaitable(answer):
             getattr(answer, "close", lambda: None)()
             raise TypeError(
@@ -172,6 +175,7 @@ def report(ledger: Ledger) -> None:
     listeners = [hooks.on_result for hooks in _HOOKS.get() if hooks.on_result is not None]
     if not listeners:
         return
-    for result in ledger.results():
-        for listener in listeners:
-            listener(result)
+    with unpinned():  # a call a listener makes is priced as its own
+        for result in ledger.results():
+            for listener in listeners:
+                listener(result)

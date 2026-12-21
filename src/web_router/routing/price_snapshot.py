@@ -148,6 +148,17 @@ def pinned_snapshot(snapshot: PriceSnapshot) -> Iterator[PriceSnapshot]:
         _PINNED.reset(token)
 
 
+@contextmanager
+def unpinned() -> Iterator[None]:
+    """Release the running call's snapshot for the block, as for a hook: a call the hook makes starts from the
+    snapshot in force there, its own block's if it set one. The running call holds its snapshot again after."""
+    token = _PINNED.set(None)
+    try:
+        yield
+    finally:
+        _PINNED.reset(token)
+
+
 def snapshot_in_force() -> PriceSnapshot:
     """The snapshot in force here: the running call's, else what :func:`price_snapshot` set, else the list alone."""
     held = _PINNED.get() or _SNAPSHOT.get()
