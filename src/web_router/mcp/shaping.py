@@ -102,10 +102,10 @@ class Record:
     tool: str
     raw: Any = None
     job: ResearchJob | BrowseJob | None = None
-    text: str | None = None
-    """A read page's full text, which ``fetch_raw`` pages in place of the raw payload; ``None`` for other calls."""
     pages: Any = field(default=None, repr=False, compare=False)
     """``fetch_raw``'s masked JSON of ``raw``, kept while it is read in pages (:mod:`web_router.mcp.raw_tool`)."""
+    text: str | None = None
+    """A read page's full text, which ``fetch_raw`` pages in place of the raw payload; ``None`` for other calls."""
 
 
 class HandleStore:
