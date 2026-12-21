@@ -55,10 +55,23 @@ def test_a_domain_entry_that_is_no_hostname_is_refused(entry: str, why: str) -> 
             DomainRule.model_validate({field: [entry]})
 
 
-def test_a_refused_entry_never_echoes_a_credential() -> None:
-    with pytest.raises(ValidationError) as refused:
-        DomainRule(block=("https://user:s3cr3t@example.com",))
-    assert "s3cr3t" not in str(refused.value)
+@pytest.mark.parametrize(
+    ("build", "value"),
+    [
+        (lambda: DomainRule(block=("https://user:placeholder-pass@example.com",)), "placeholder-pass"),
+        (lambda: DomainRule(block=("placeholder-host.example.com/path",)), "placeholder-host"),
+        (lambda: DomainRule(allow=("placeholdersuffix",)), "placeholdersuffix"),
+        (lambda: DomainRule(allow=("placeholder..example",)), "placeholder"),
+        (lambda: DomainRule(block=("192.0.2.77",)), "192.0.2.77"),
+        (lambda: Policy(mode="placeholder-mode"), "placeholder-mode"),  # type: ignore[arg-type]
+        (lambda: Policy(data_apis=(DataApiRule(vendor="placeholder-v"),) * 2), "placeholder-v"),
+        (lambda: Policy.from_json('{"placeholder_key": 1, "placeholder_key": 2}'), "placeholder_key"),
+    ],
+)
+def test_a_refusal_names_the_field_and_reason_but_never_the_rejected_value(build: object, value: str) -> None:
+    with pytest.raises(ValueError) as refused:
+        build()  # type: ignore[operator]
+    assert value not in str(refused.value)
 
 
 @pytest.mark.parametrize(
@@ -123,9 +136,9 @@ def test_a_built_policy_cannot_be_changed() -> None:
 
 
 def test_a_policy_file_with_a_repeated_key_is_refused() -> None:
-    with pytest.raises(ValueError, match="repeats the key 'safe_search'"):
+    with pytest.raises(ValueError, match="repeats a key"):
         Policy.from_json('{"safe_search": "strict", "safe_search": "off"}')
-    with pytest.raises(ValueError, match="repeats the key 'block'"):
+    with pytest.raises(ValueError, match="repeats a key"):
         Policy.from_json('{"domains": {"block": ["a.com"], "block": []}}')
 
 

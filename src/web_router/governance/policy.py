@@ -32,7 +32,7 @@ from web_router.routing.url_policy import UrlPolicy
 from web_router.types_options import SafeSearch
 
 _STRICT = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
-"""Errors leave out the input, which may be a URL carrying a credential."""
+"""Errors carry the field path and the reason, never the rejected input, which may be a URL with a credential."""
 _NUMERIC_LABEL = re.compile(r"0x[0-9a-f]*|[0-9]+")
 """A last label a browser reads as a number, so the whole name as an IPv4 address (``127.1``, ``0x7f.1``)."""
 
@@ -47,24 +47,22 @@ def _entry(value: str) -> str:
 def _host(entry: str) -> str:
     """``entry`` as one canonical hostname: IDNA-mapped as a browser maps it, lower-cased, no root dot or ``*.``."""
     entry = _entry(entry)
-    if "@" in entry:  # a URL with userinfo: name only what follows it, never a password
-        raise ValueError(MSG_HOST_PATH.format(entry=entry.rpartition("@")[2]))
     try:
         ipaddress.ip_address(entry.strip("[]"))
     except ValueError:
         pass
     else:
-        raise ValueError(MSG_HOST_IP.format(entry=entry))
+        raise ValueError(MSG_HOST_IP)
     if HOST_PUNCTUATION & set(entry) or any(char.isspace() for char in entry):
-        raise ValueError(MSG_HOST_PATH.format(entry=entry))
+        raise ValueError(MSG_HOST_PATH)
     mapped = _browser_idna(entry.removeprefix(WILDCARD))
     if not mapped:
-        raise ValueError(MSG_HOST_INVALID.format(entry=entry))
+        raise ValueError(MSG_HOST_INVALID)
     host = mapped.lower().removesuffix(".")
     if _NUMERIC_LABEL.fullmatch(host.rpartition(".")[2]):
-        raise ValueError(MSG_HOST_IP.format(entry=entry))
+        raise ValueError(MSG_HOST_IP)
     if "." not in host:
-        raise ValueError(MSG_HOST_SUFFIX.format(entry=entry))
+        raise ValueError(MSG_HOST_SUFFIX)
     return host
 
 
@@ -119,7 +117,7 @@ def _by_vendor(rules: tuple[DataApiRule, ...] | None) -> tuple[DataApiRule, ...]
     seen: set[str] = set()
     for rule in rules:
         if rule.vendor in seen:
-            raise ValueError(MSG_DUPLICATE_VENDOR.format(vendor=rule.vendor))
+            raise ValueError(MSG_DUPLICATE_VENDOR)
         seen.add(rule.vendor)
     return tuple(sorted(rules, key=lambda rule: rule.vendor))
 
@@ -128,7 +126,7 @@ def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     seen: dict[str, Any] = {}
     for key, value in pairs:
         if key in seen:
-            raise ValueError(MSG_DUPLICATE_KEY.format(key=key))
+            raise ValueError(MSG_DUPLICATE_KEY)
         seen[key] = value
     return seen
 
