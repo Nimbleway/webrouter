@@ -30,7 +30,10 @@ not included.
 
 Hooks set in an enclosing block still apply: an attempt runs only if every
 ``admit`` in force admits it, and every ``on_result`` in force hears it. An
-exception a hook raises propagates from the call. With no hooks in force,
+exception a hook raises propagates from a call that answered; on a call already
+raising, it is added to that error as a note, so a cancellation stays one. A
+call cancelled or stopped by an error no backend raised reports its last attempt
+ended by that error's class. With no hooks in force,
 nothing here runs, and every call behaves exactly as it does without them.
 """
 
@@ -67,8 +70,9 @@ class AttemptResult:
     """Wall-clock seconds from its start to the next attempt's start, or to the call's end."""
     error: str | None
     """How it failed: the HTTP status or the error's class name. ``None`` when it answered, empty or not."""
-    price_version: str
-    """The prices it was estimated and charged by: the version of the call's :class:`~.price_snapshot.PriceSnapshot`."""
+    price_version: str | None = None
+    """The prices it was estimated and charged by: the version of the call's :class:`~.price_snapshot.PriceSnapshot`.
+    Every result a call reports names it; ``None`` only on a result built by hand without one."""
 
 
 AdmitHook = Callable[["Attempt"], bool]

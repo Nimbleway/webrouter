@@ -265,8 +265,8 @@ from it; research, extract and browse are hand-ordered and unmeasured. See
 [`benchmarks/providers/`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md#route-eval-replaying-a-router).
 
 No router is attached unless you pass `router=`: `router="data-driven"` attaches the
-built-in keyless router, and `router=None`, the default, attaches none. It ranks
-web methods and search providers from bundled data without a routing model call: see
+keyless data-driven router, and `router=None`, the default, attaches none. It ranks
+web methods and search providers from measured data without a routing model call: see
 [The data-driven router](/smart-routing#the-data-driven-router). It orders measured search
 candidates by its provider table. Other methods keep `auto`'s order; a cost cap
 orders answer backends by cost within their accuracy tiers. The library also ships
@@ -287,8 +287,10 @@ sets: see [the MCP guide](/mcp-server#routing-and-budgets-web_run-budget_start-b
 
 ## The data-driven router
 
-Attached with `router="data-driven"`, the `data-driven` router ranks web methods and providers from bundled data
-without a routing model call. The method data is a table built from 1,600
+Attached with `router="data-driven"`, the `data-driven` router ranks web methods and providers from measured data
+without a routing model call. It ships as its own package,
+[`webrouter-data-driven`](https://pypi.org/project/webrouter-data-driven/), which every web-router install
+pulls in: see [The release](/smart-routing#the-release). The method data is a table built from 1,600
 requests from public benchmarks and 1,078 synthetic requests, all labelled by
 the trainers; a search-or-research model trained on the same data and more questions settles between
 those two. It needs no key, calls nothing and answers in about a millisecond. Once attached, only `plan()`
@@ -468,21 +470,25 @@ runs after, in `auto`'s order, if it takes the router's options.
 
 ### The release
 
-The tables ship as a versioned release, apart from the
-library's own version: `src/web_router/data/data_driven/manifest.json` names the
-version, and every decision's `reason` starts with it. The version changes only
-when newly trained or newly measured tables ship. Release `0.2.0` holds tool
+The router and its tables ship as the
+[`webrouter-data-driven`](https://pypi.org/project/webrouter-data-driven/) package, released on its own from
+the `webench` repository, apart from web-router's own version. web-router depends on it, pinned to one exact
+version, and finds it by its `webrouter.routers` entry point, as it finds any
+[router plugin](/router-plugins): `router="data-driven"` works as before, with no extra to install.
+The package's version is the release's: its `data/manifest.json` names it, and every decision's `reason` starts
+with it. The version changes only when newly trained or newly measured tables ship. Each new version reaches
+web-router as a pull request that a scheduled workflow opens: it moves the pin, `uv.lock` and the requirements
+files together, and CI checks the router against the plugin contract before it is merged. Release `0.2.0` holds tool
 table `0.1.1`, whose own version the manifest keeps beside it, the provider
 table measured on 2026-11-25, and two new files: the method table and the search-or-research model. Each
 file is named in the manifest by its checksum. Against release `0.1.3` it adds the two rules, and backends and
 tiers for research, extract and browse. A golden file of about two thousand requests, with
 what the training code gave each one (the table's features and method, the
 search-or-research model's features and score, and the method after the model
-and the browse rule), is replayed in the tests, so the shipped expressions and
-model cannot drift from the ones they were trained with. `make data-driven-router`
-imports the tool table and the model from a training run's delivery and the method
-table from its own file, checks each as the router does, a browse row's
-90th-percentile cost among them, and names each in the manifest by its checksum.
+and the browse rule), is replayed in the package's tests, so the shipped expressions and
+model cannot drift from the ones they were trained with. Before web-router moved to the package, the same
+golden requests were planned through both the package and the router web-router used to build in, under five
+configurations and four budgets, and every decision matched.
 
 ### Trained on
 
@@ -660,13 +666,14 @@ field may be left out or `null`):
 
 [`examples/router_remote_server.py`](https://github.com/Nimbleway/webrouter/blob/main/examples/router_remote_server.py) is a
 reference service in the standard library: the wire format around the
-built-in data-driven router, to run beside your code or port. It binds 127.0.0.1
+data-driven router, to run beside your code or port. It binds 127.0.0.1
 (any other host needs the key), answers only a `Host` naming it, checks the bearer key in constant time and
 caps a request at 1 MB.
 
 `remote` is a registered name. `register_router(name, factory)` adds your own
 (`unregister_router(name)` removes it, bringing back a built-in of that name;
-`available_routers()` lists every name),
+`available_routers()` lists every name), an installed package can ship one by
+entry point ([Router plugins](/router-plugins)),
 and `WebRouter(router=name, router_config={...})` builds one by calling
 `factory(**router_config)`; a key the factory does not take, or one it needs
 and is not given, raises `ConfigurationError` naming the key, never its

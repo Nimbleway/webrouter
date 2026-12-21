@@ -116,13 +116,16 @@ def budget_scope(
         yield BudgetedCall(backend)
         return
     ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
-    token = LEDGERS.set((*held, ledger))
+    token, raised = LEDGERS.set((*held, ledger)), None
     try:
         with _held(ledger, held, tool, backend, request) as call:
             yield replace(call, bare=bare)
+    except BaseException as exc:
+        raised = exc
+        raise
     finally:
         LEDGERS.reset(token)
-        ledger.close()
+        ledger.close(raised)
 
 
 def _with_enclosing(chain: PoolChain | None, held: tuple[Ledger, ...]) -> PoolChain | None:

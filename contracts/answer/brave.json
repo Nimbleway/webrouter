@@ -26,7 +26,19 @@
     "body.model": "brave",
     "body.stream": true
   },
-  "options": {},
+  "options": {
+    "safe_search": {
+      "off": {
+        "body.safesearch": "off"
+      },
+      "moderate": {
+        "body.safesearch": "moderate"
+      },
+      "strict": {
+        "body.safesearch": "strict"
+      }
+    }
+  },
   "not_mapped": [
     "country",
     "exclude_domains",
@@ -34,6 +46,25 @@
     "locale",
     "recency"
   ],
+  "safe_search": {
+    "field": "safesearch",
+    "levels": {
+      "off": {
+        "vendor": "off",
+        "sent": "off"
+      },
+      "moderate": {
+        "vendor": "moderate",
+        "sent": "moderate"
+      },
+      "strict": {
+        "vendor": "strict",
+        "sent": "strict"
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://github.com/brave/brave-search-skills/blob/main/skills/answers/SKILL.md",
     "https://brave.com/search/api/"
@@ -47,10 +78,6 @@
     "language": {
       "status": "passthrough",
       "note": "'es' answered in English and an unknown value was accepted live, so locale is not mapped to it."
-    },
-    "safesearch": {
-      "status": "passthrough",
-      "note": "off, moderate or strict; no normalized field."
     },
     "max_completion_tokens": {
       "status": "passthrough",
