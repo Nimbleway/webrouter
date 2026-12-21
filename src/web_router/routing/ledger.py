@@ -76,14 +76,14 @@ class Ledger(Settling):
     unmeasured: list[str] = field(default_factory=list)
     stamp: dict[str, Any] = field(default_factory=dict)
     """The ``decision_id`` and ``prompt_sha256`` of a record this ledger starts, with no router's to write into."""
-    snapshot: PriceSnapshot = field(default_factory=snapshot_in_force)
-    """The prices in force when the call started (:mod:`.price_snapshot`): every attempt is charged by them."""
     closed: bool = False
     """Set when the call ends: an attempt made later by work it left running is not this call's to check."""
     enclosing: tuple[Ledger, ...] = field(default=(), repr=False, compare=False)
     """The calls that counted this call's attempts, even if a job reports its cost from another context."""
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
     raced: dict[int, list[_Raced]] = field(default_factory=dict)  # by attempt: the requests a race started
+    snapshot: PriceSnapshot = field(default_factory=snapshot_in_force)
+    """The prices in force when the call started (:mod:`.price_snapshot`): every attempt is charged by them."""
 
     def admit(self, attempt: Attempt, *, reserve: bool = True) -> bool:
         """Whether ``attempt`` fits what is left; if it does, charge it, and if not, record why.
