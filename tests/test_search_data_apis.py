@@ -64,6 +64,15 @@ def test_data_apis_only_calls_no_web_backend(fake_provider: Any) -> None:
     assert [match.data_api for match in response.data_apis] == ["datadog"]
 
 
+def test_g2_product_images_rank_screenshots_first() -> None:
+    query = "G2 product images"
+    with WebRouter(use_environment=False) as router:
+        search_matches = router.search(query, data_apis_only=True, max_results=1).data_apis
+        catalog_matches = router.find_data_api_endpoints(query, vendor="g2", limit=1)
+    assert [match.endpoint for match in search_matches] == ["g2.products.screenshots"]
+    assert [match.id for match in catalog_matches] == ["g2.products.screenshots"]
+
+
 @pytest.mark.parametrize(
     "options",
     [{"provider": "fake"}, {"country": "US"}, {"include_domains": ["example.com"]}, {"data_apis": False}],

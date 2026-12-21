@@ -311,7 +311,7 @@
     {
       "id": "surf.project.defi_metrics",
       "name": "Get a DeFi project's metric history",
-      "summary": "Returns historical time-series for a single project metric (e.g.",
+      "summary": "Returns a time series for one DeFi project metric, such as daily total value locked or fully diluted valuation in USD.",
       "kind": "read",
       "method": "GET",
       "path": "/v1/project/defi/metrics",
@@ -587,7 +587,7 @@
       "method": "GET",
       "path": "/v1/prediction-market/polymarket/markets",
       "params": {
-        "market_slug": {"in": "query", "type": "string", "required": true, "description": "Polymarket market slug (identifies a single Yes/No outcome). Discover slugs via /v1/search/prediction-market?platform=polymarket&q={keyword}. For a multi-outcome question (e.g."},
+        "market_slug": {"in": "query", "type": "string", "required": true, "description": "Slug for one Polymarket market. Find it with surf.search.prediction_markets using platform=polymarket and a keyword in q. To look up a multi-market event, pass its event_slug to Surf's /v1/prediction-market/polymarket/events endpoint."},
         "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
         "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
       },

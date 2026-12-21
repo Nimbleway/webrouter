@@ -58,3 +58,5 @@ CHEAPEST_ROUTER_NAME = "cheapest_first"
 MSG_CHEAPEST_DEPRECATED = (
     'cheapest_first is deprecated and will be removed in the following release; use PreferredRouter("cheap") instead.'
 )
+
+MSG_PLAN_PIN_NOT_ALLOWED = "plan() was pinned to {tool}, which allowed_tools leaves out ({allowed})."
