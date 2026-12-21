@@ -33,8 +33,9 @@ WebRouter is one open source interface for the web tools agents use: search,
 extract, answer, research, live data and browsers, across 35+ providers. Every
 web API has its own SDK, parameters and response shape; your agent makes one
 call instead, whichever provider answers. `auto` picks among the providers you
-can use and falls back when one fails. Each response says who answered, how
-long it took and, where the price is known, what it cost. Search and page
+can use and falls back when one fails. Every response says who answered.
+Search, extract, answer, research and browse responses also report how long
+it took and, where the price is known, what it cost. Search and page
 reading work free, with no key.
 
 ```python
@@ -61,9 +62,9 @@ print(results.provider, [doc.url for doc in pages.documents])
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
-- **Automatic fallback.** `auto` tries the providers you hold keys for,
-  best-benchmarked first, then the free tiers, and passes the call on when one
-  fails or returns nothing. The order comes from
+- **Automatic fallback.** `auto` tries its preferred providers you hold keys
+  for, best-benchmarked first, then the free tiers, then any other provider you
+  hold a key for. It passes the call on when one fails or returns nothing. The order comes from
   committed benchmark results, and `response.provider` always says who answered.
   Compare the providers yourself on [WeBench](https://webench.net).
 - **Cost and time you can see and cap.** Search, extract, answer, research and

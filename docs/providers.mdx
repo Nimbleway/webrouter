@@ -65,7 +65,7 @@ The table has one row per provider: 37 as of December 2026.
 
 ## Working with no credentials
 
-You can start with no API keys. `auto`, the default for every method but live data, uses the providers you have a key for first, and falls back to free tiers when you have none.
+You can start with no API keys. `auto`, the default for every method but live data, tries its preferred keyed providers first, then the free tiers, then the other providers you hold a key for ([The auto order](#the-auto-order)).
 
 | Method | Free tiers, tried in this order |
 | --- | --- |
@@ -296,7 +296,7 @@ backends by accuracy on committed benchmark results; only backends too close in
 accuracy to tell apart are ordered by cost, then speed.
 [`benchmarks/providers/`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md#the-default-auto-orders-make-chains)
 explains the method, and how close the top backends are. Every
-key you hold comes before the free tier — so a key you hold only for research,
+key for a provider in the first column comes before the free tier. A key for a member added since comes after it. So a key you hold only for research,
 Perplexity's say, serves your plain searches too. Keenable, DeepSeek, AgentCore, the three LiteLLM routes, Valyu, Seltz, Octen, Keirolabs, SpecStream,
 Firecrawl, Apify, Context.dev, Jina and Oxylabs have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
 `WebRouter().search()` is still served by a keyless member first, so name `Provider.AGENTCORE` to reach it. For extract, the backends that
