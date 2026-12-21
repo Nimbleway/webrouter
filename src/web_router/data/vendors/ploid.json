@@ -595,7 +595,8 @@
         "max_recruiters": {
           "in": "body",
           "type": "integer",
-          "description": "Most recruiters per company, 1-150 (default 150).",
+          "required": true,
+          "description": "Choose a cap of 1-150 recruiters per company. Each returned match is billed.",
           "example": 25
         },
         "idempotency_key": {

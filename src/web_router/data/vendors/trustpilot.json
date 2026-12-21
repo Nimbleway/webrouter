@@ -41,7 +41,8 @@
     "https://developers.trustpilot.com/business-units-api/",
     "https://developers.trustpilot.com/categories-api/",
     "https://developers.trustpilot.com/service-reviews-api/",
-    "https://developers.trustpilot.com/product-reviews-api/"
+    "https://developers.trustpilot.com/product-reviews-api/",
+    "https://developers.trustpilot.com/resources-api/"
   ],
   "curated": "2026-12-09",
   "endpoints": [
