@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.standalone.check import judge, last_json, write_baseline
+from tests.standalone.check import REFRESH_HINT, judge, last_json, write_baseline
+from tests.standalone.compare import project
 from tests.standalone.test_compare import _observed
 
 
@@ -30,8 +31,7 @@ def test_the_written_baseline_reads_back_and_passes_the_same_run(tmp_path: Path)
     observed = _observed()
 
     assert judge(observed, True, path) == ([], ["baseline.json rewritten"])
-    assert '\n    "WebRouter": ["method:search", "method:search.query"]\n' in path.read_text()
-    assert json.loads(path.read_text())["api"] == observed["api"]
+    assert json.loads(path.read_text()) == project(observed)
     assert judge(observed, False, path) == ([], [])
 
 
@@ -39,9 +39,21 @@ def test_a_run_that_breaks_a_rule_never_rewrites_the_baseline(tmp_path: Path) ->
     path = tmp_path / "baseline.json"
     write_baseline(_observed(), path)
     observed = _observed()
+    written = path.read_text()
     observed["network"] = ["1 lookup 'example.com'"]
-    observed["api"].clear()
+    observed["wheel"]["entry_points"].clear()
 
     failures, _ = judge(observed, True, path)
-    assert "public API: WebRouter removed" in failures
-    assert json.loads(path.read_text())["api"] == {"WebRouter": ["method:search", "method:search.query"]}
+    assert "entry point: webrouter removed" in failures
+    assert path.read_text() == written
+
+
+def test_a_baseline_failure_says_how_to_refresh_it(tmp_path: Path) -> None:
+    path = tmp_path / "baseline.json"
+    write_baseline(_observed(), path)
+    observed = _observed()
+    observed["mcp"]["mcp"]["tools"].clear()
+
+    failures, notes = judge(observed, False, path)
+    assert failures == ["MCP tool: search removed"]
+    assert notes == [REFRESH_HINT]

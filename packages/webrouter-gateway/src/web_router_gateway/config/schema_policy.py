@@ -1,0 +1,68 @@
+"""How calls are routed and governed: routing profiles, policy, budget behaviour and telemetry."""
+
+from __future__ import annotations
+
+import math
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import Field, field_validator
+
+from web_router_gateway.config.base import Id, Section, Usd
+from web_router_gateway.constants import MSG_BAD_TIMEZONE, MSG_BAD_UNPRICED
+
+
+class RoutingProfile(Section):
+    id: Id
+    router: str = Field(min_length=1)
+
+
+class Routing(Section):
+    profiles: tuple[RoutingProfile, ...] = ()
+
+
+class Domains(Section):
+    deny: tuple[str, ...] = ()
+    allow: tuple[str, ...] = ()
+
+
+class PolicyRule(Section):
+    methods: tuple[str, ...] | None = None
+    unpriced: str = "deny"
+    max_cost_per_call_usd: Usd | None = None
+    domains: Domains = Domains()
+    allow_private_networks: bool = False
+
+    @field_validator("unpriced")
+    @classmethod
+    def _unpriced_is_known(cls, value: str) -> str:
+        if value in ("deny", "unmetered"):
+            return value
+        price = value.removeprefix("flat:")
+        try:
+            valid = price != value and math.isfinite(float(price)) and float(price) >= 0
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ValueError(MSG_BAD_UNPRICED)
+        return value
+
+
+class Policy(Section):
+    default: PolicyRule = PolicyRule()
+
+
+class BudgetSettings(Section):
+    timezone: str = "UTC"
+
+    @field_validator("timezone")
+    @classmethod
+    def _timezone_exists(cls, zone: str) -> str:
+        try:
+            ZoneInfo(zone)
+        except (ZoneInfoNotFoundError, ValueError, OSError):  # a tz directory such as `Europe` is an OSError
+            raise ValueError(MSG_BAD_TIMEZONE.format(zone=zone)) from None
+        return zone
+
+
+class Telemetry(Section):
+    prometheus: bool = True

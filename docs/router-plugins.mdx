@@ -1,0 +1,136 @@
+---
+title: "Router plugins"
+description: "Experimental: ship a router as its own Python package, found by entry point and spoken to in the router wire format, without importing web-router."
+icon: "plug"
+---
+
+Experimental, like every router in [Smart routing](/smart-routing). A router
+plugin is a router that lives in another package. Install the package and
+`router="its-name"` builds it, as it builds a built-in router:
+
+```python
+from web_router import WebRouter
+
+with WebRouter(router="my-router", router_config={"prefer": "cheap"}) as wr:
+    plan = wr.plan("compare the battery chemistries EV makers use")
+```
+
+The plugin does not import web-router. It speaks the same JSON wire format a
+[router service](/smart-routing#a-router-service) speaks over HTTP, in process:
+a request comes in as a JSON object, and a decision goes back as one. So a
+package that web-router depends on, or one that depends on web-router itself,
+can ship a router without a circular dependency, and the same router can be
+served over HTTP unchanged.
+
+## Register it
+
+Declare the factory in the plugin package's `pyproject.toml`, under the
+`webrouter.routers` entry-point group. The entry's name is the router's name:
+
+```toml
+[project.entry-points."webrouter.routers"]
+my-router = "my_package.router:MyRouter"
+```
+
+A name resolves in this order: a name passed to `register_router()`, then
+web-router's built-in routers, then entry points. An entry point never
+shadows a built-in router of the same name; once that built-in is removed, the
+entry point serves the name. `available_routers()` lists installed plugins'
+names beside the rest.
+
+Nothing is loaded early: `import web_router` reads no entry point, and listing
+names reads only package metadata. The plugin is imported when a router of its
+name is built. Two installed packages registering the same name, a plugin that
+does not import, and a factory that raises are each a `ConfigurationError`
+naming the router and the package. A failing factory is named by its exception
+type alone, since its message could echo a `router_config` value such as a key.
+
+## The contract
+
+web-router calls the factory as `factory(**router_config)`. A `router_config`
+key the factory does not take, or one it needs and is not given, is refused by
+name before the call, as for any router built by name. The object it returns
+has two methods:
+
+```python
+class MyRouter:
+    def __init__(self, *, prefer: str | None = None) -> None:
+        self.prefer = prefer
+
+    def describe(self) -> dict:
+        return {"schema": 1, "version": "0.3.1"}
+
+    def route(self, request: dict) -> dict:
+        searches = [c["id"] for c in request["candidates"] if c["tool"] == "search"]
+        return {"schema": 1, "tools": ["search"], "attempts": searches[:3], "reason": "search first"}
+
+    def close(self) -> None:  # optional: called when the WebRouter that built it closes
+        ...
+```
+
+**`route(request) -> dict`.** `request` is the JSON object the `remote` router
+posts to a router service: the [request schema](/smart-routing#a-router-service),
+`"schema": 1` first, with the prompt, the candidates (`tool`, `provider`, `mode`,
+`measured`, `id`, estimated cost and p90; at most 64, as on the wire), the
+URLs, the budget, the pinned tool and the preference. The answer is a decision in the same wire format, read by
+the code that reads a service's: `"schema": 1`, fields it does not know
+ignored, its text cut and its lists capped as a service's are. Ignore request
+fields you do not know: later versions add some. Some fields are left out at
+their default, so read them with one: a candidate's `mode` is there only for a
+vendor mode (`candidate.get("mode")` is `None` for a backend's default),
+`measured` only when it is `false`, and `prefer` only when the request sets one.
+A `route()` that reads `candidate["mode"]` raises on a plain search: a
+`router_error` on every such call.
+
+A `route()` that raises, or answers a decision of another schema, is
+`router_error`; one that answers something that is not plain JSON data or not
+a decision is `router_invalid`. Either way the call runs on the static order and
+the decision record says which, as for any router; `fail_on_router_error=True`
+raises `RouterError` instead, with web-router's own error on `__cause__` (and the
+plugin's exception under that). The record never quotes the plugin's exception
+message, which could carry the prompt. `route()` is synchronous and runs on a
+worker thread within the router's time limit.
+
+**`describe() -> dict`.** Called once, when the router is built:
+
+| Key | Required | What it declares |
+| --- | --- | --- |
+| `schema` | yes | The wire schema the plugin speaks: `1`. Any other is refused with a message to upgrade one side. |
+| `version` | yes | The plugin's own version, a non-empty string. The router carries it as `version`. |
+| `timeout_s` | no | Seconds `route()` may take; 50 ms unless set, as for any router. |
+| `route_tools` | no | The methods the router is asked about when the caller passes no `route_tools`. |
+| `route_modes` | no | Whether it is shown a candidate per vendor mode. |
+| `extra_modes` | no | Vendor modes it asks to be shown beyond a backend's offers, per backend: `{"parallel": ["parallel-turbo+fast"]}`. |
+| `measured_costs` | no | What it measured for what the price list cannot price, as a list: `[{"method": "browse", "provider": "browser-use", "mode": null, "usd": 0.2}]`. `mode` is `null` for a backend's default, and research's effort for a research row. |
+
+The optional keys are the attributes an in-process router declares, checked by
+the same code, so a plugin's `measured_costs` price its calls exactly as an
+in-process router's do, and only where the list has no price. A `describe()`
+that raises or declares something web-router refuses is a `ConfigurationError`
+when the router is built. The decision record names the router by its entry
+point's name.
+
+## Test it
+
+`web_router.routing.plugin_testing` is a conformance kit for the plugin's own
+tests. Add web-router as a test dependency only; the plugin's runtime still
+does not import it:
+
+```python
+from web_router.routing.plugin_testing import check_router_plugin, sample_requests
+
+from my_package.router import MyRouter
+
+
+def test_my_router_meets_the_web_router_contract():
+    check_router_plugin(MyRouter, {"prefer": "cheap"})
+```
+
+`check_router_plugin(factory, config)` builds the router as `router="name"`
+would, `describe()` checked, then asks it a set of representative calls:
+search, extract, research, browse and answer candidates, a vendor mode, a
+keyless tier, a cost cap, a strict time cap, each `prefer`, and a pinned tool.
+Every answer must be a decision web-router reads, trying only candidates the
+request offered. A failure raises `AssertionError` naming the case. It returns
+the decisions by case, for assertions of your own, and `sample_requests()`
+gives the same calls as the wire JSON your `route()` receives.
