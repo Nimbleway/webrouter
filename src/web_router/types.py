@@ -27,6 +27,9 @@ from web_router.types_decision import DecisionAttempt as DecisionAttempt
 from web_router.types_decision import DecisionHop as DecisionHop
 from web_router.types_decision import DecisionRecord as DecisionRecord
 from web_router.types_errors import ExtractFailure as ExtractFailure
+from web_router.types_job import JobState as JobState
+from web_router.types_job import ResearchOutcome as ResearchOutcome
+from web_router.types_job import ResearchState as ResearchState
 from web_router.types_options import (
     EXTRACT_PROFILE_DESCRIPTION,
     MAX_RESULTS_DESCRIPTION,
@@ -34,8 +37,11 @@ from web_router.types_options import (
     SEARCH_DEPTH_DESCRIPTION,
     SEARCH_EFFORT_DESCRIPTION,
     SEARCH_INDEX_DESCRIPTION,
+    SERVED_ANYWHERE,
     SERVED_INDEX_DESCRIPTION,
     NonBlankText,
+    SafeSearchOption,
+    SafeSearchServed,
 )
 from web_router.types_options import ExtractFormat as ExtractFormat
 from web_router.types_options import Recency as Recency
@@ -84,8 +90,9 @@ class NormalizedRequest(BaseModel):
         return frozenset(cls.model_fields) - cls.always_sent
 
     def specified_parameters(self) -> set[str]:
-        """Names of the optional parameters this request actually sets."""
-        return {name for name in self.normalized_parameters() if getattr(self, name) is not None}
+        """Names of the optional parameters this request actually sets: to a value some backend may not serve."""
+        names = self.normalized_parameters()
+        return {name for name in names if getattr(self, name) not in (None, SERVED_ANYWHERE.get(name))}
 
 
 class SearchRequest(NormalizedRequest):
@@ -106,6 +113,7 @@ class SearchRequest(NormalizedRequest):
     recency: Recency | None = Field(default=None, description=RECENCY_DESCRIPTION)
     effort: ResearchEffort | None = Field(default=None, description=SEARCH_EFFORT_DESCRIPTION)
     index: SearchIndex | None = Field(default=None, description=SEARCH_INDEX_DESCRIPTION)
+    safe_search: SafeSearchOption = None
     mode: str | None = Field(default=None, description="The vendor mode a pinned id set, e.g. 'exa-instant+lite'.")
 
 
@@ -192,6 +200,7 @@ class SearchResponse(BaseModel):
     elapsed_s: ElapsedSeconds = None
     cost_usd: CostUsd = None
     cost_source: CostSourceField = None
+    safe_search: SafeSearchServed = None
     data_apis: list[DataApiMatch] = Field(default_factory=list, description=DATA_APIS_DESCRIPTION)
 
     def __len__(self) -> int:
@@ -286,24 +295,6 @@ def __getattr__(name: str) -> Any:
     if name in _MOVED:
         return getattr(import_module(f"web_router.types_{_MOVED[name]}"), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-JobState = Literal["queued", "running", "completed", "failed", "cancelled"]
-"""Where a job -- work the backend carries on with after the call that started it -- currently is.
-
-``queued`` and ``running`` are the two non-terminal states; a job in any of the other three will not change again. Every
-method that is a job shares it, so what "finished" means cannot drift from one method to the next.
-"""
-
-ResearchState = JobState
-"""Where a research run currently is: research is a job, so this is :data:`JobState`."""
-
-ResearchOutcome = Literal["complete", "partial"]
-"""Whether a finished run answered the whole question or stopped early.
-
-``partial`` only when the backend itself said so -- an exhausted budget, a truncated generation. A run that simply
-found little is ``complete``: it finished the work it was asked to do.
-"""
 
 
 class ResearchRequest(NormalizedRequest):

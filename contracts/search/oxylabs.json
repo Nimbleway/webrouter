@@ -25,6 +25,32 @@
       "sample": {
         "body.limit": 3
       }
+    },
+    "safe_search": {
+      "off": {
+        "body.context": [
+          {
+            "key": "safe_search",
+            "value": false
+          }
+        ]
+      },
+      "moderate": {
+        "body.context": [
+          {
+            "key": "safe_search",
+            "value": true
+          }
+        ]
+      },
+      "strict": {
+        "body.context": [
+          {
+            "key": "safe_search",
+            "value": true
+          }
+        ]
+      }
     }
   },
   "not_mapped": [
@@ -37,6 +63,40 @@
     "recency",
     "search_depth"
   ],
+  "safe_search": {
+    "field": "context",
+    "levels": {
+      "off": {
+        "vendor": null,
+        "sent": [
+          {
+            "key": "safe_search",
+            "value": false
+          }
+        ]
+      },
+      "moderate": {
+        "vendor": null,
+        "sent": [
+          {
+            "key": "safe_search",
+            "value": true
+          }
+        ]
+      },
+      "strict": {
+        "vendor": null,
+        "sent": [
+          {
+            "key": "safe_search",
+            "value": true
+          }
+        ]
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://developers.oxylabs.io/products/web-scraper-api/targets/search-engines/google/search/web-search",
     "https://oxylabs.io/products/scraper-api/serps"
@@ -76,10 +136,6 @@
     "user_agent_type": {
       "status": "passthrough",
       "note": "desktop by default."
-    },
-    "context": {
-      "status": "passthrough",
-      "note": "filter, nfpr, safe_search, tbm, tbs, udm, fpstate and expand_aio, each as {key, value}."
     },
     "callback_url": {
       "status": "not_supported",

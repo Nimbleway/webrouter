@@ -82,7 +82,8 @@
   },
   "not_mapped": [
     "effort",
-    "index"
+    "index",
+    "safe_search"
   ],
   "source": [
     "https://docs.litellm.ai/docs/search",

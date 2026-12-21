@@ -51,7 +51,7 @@ MCP_MSG_URL_REFUSED = (
 """A URL an agent passed that fails :data:`MCP_URL_POLICY`, each named by its scheme and host only."""
 
 MCP_ROUTER_IN_PROCESS = "in_process"
-"""Where ``web_run``'s router runs with the built-in ``data-driven`` router or none: in this process."""
+"""Where ``web_run``'s router runs with the shipped ``data-driven`` router or none: in this process."""
 
 MCP_ROUTER_OPERATOR = "operator"
 MCP_ROUTER_OPERATOR_NOTE = (
