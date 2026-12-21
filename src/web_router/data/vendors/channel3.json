@@ -26,7 +26,7 @@
   "notes": [
     "search, browse, image-search, similar and lookup cost 1 credit each; product, review, brand, category and website reads are free. 1,000 free credits a month, then $0.007 per credit.",
     "Ids chain: brands.search, websites.search and categories.search return the ids and slugs that product filters take; product ids from search or lookup feed products.get, products.similar, products.reviews and prices.history.",
-    "Locale (country, language, currency) decides which offers and prices come back; set it in config on POST reads and as query inputs on products.get."
+    "Set country, language and currency in config on products.search, products.browse and products.similar, or pass them as query inputs to products.get. products.lookup has no locale inputs."
   ],
   "sources": [
     "https://channel3.ai/docs/llms.txt",

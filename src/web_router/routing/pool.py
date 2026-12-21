@@ -144,11 +144,14 @@ class PoolChain:
             for pool in self.pools:
                 pool._reserved -= cost
 
-    def reserve_unchecked(self, cost: float) -> None:
-        """Reserve ``cost`` in every pool of the chain without a check: what a backend billed past its estimate."""
+    def adjust_charge(self, delta: float, *, settled: bool) -> None:
+        """Apply a bill's difference to its reservation, or to spend if the call has already ended."""
         with self._held():
             for pool in self.pools:
-                pool._reserved += cost
+                if settled:
+                    pool._spent += delta
+                else:
+                    pool._reserved += delta
 
     @contextmanager
     def _held(self) -> Iterator[None]:

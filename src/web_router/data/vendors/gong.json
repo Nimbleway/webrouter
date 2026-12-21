@@ -1065,7 +1065,7 @@
         }
       },
       "notes": [
-        "Starts an async enrichment job of 1 to 10 contacts against Gong's data; read the results with enrich.contacts_results.",
+        "Starts a billed job: looks up enrichment data for 1 to 10 contacts. Poll enrich.contacts_results.",
         "A read over POST."
       ],
       "job": "people.enrich",
@@ -1127,7 +1127,7 @@
         }
       },
       "notes": [
-        "Starts an async enrichment job of up to 10 accounts (name, domain or LinkedIn URL each); read the results with enrich.accounts_results.",
+        "Starts a billed job: looks up enrichment data for up to 10 accounts identified by name, domain or LinkedIn URL. Poll enrich.accounts_results.",
         "A read over POST."
       ],
       "job": "companies.enrich",

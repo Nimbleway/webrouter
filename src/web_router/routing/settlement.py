@@ -32,7 +32,7 @@ from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._chain import nothing_started
 from web_router.providers._cooldown import CoolingDownError
 from web_router.routing.attempts import Attempt
-from web_router.routing.budget_hooks import LEDGERS, check_own
+from web_router.routing.budget_hooks import check_own
 from web_router.routing.ledger import Ledger
 from web_router.types_errors import TARGET_GONE_STATUSES
 
@@ -69,9 +69,8 @@ def settle_reported(ledger: Ledger, response: object, empty: bool) -> None:
 def _match_enclosing(ledger: Ledger, attempt: Attempt, cost: float, *, refunded: bool = False) -> None:
     """Charge ``cost`` for ``attempt`` in every enclosing call's ledger that counted it too; ``refunded`` lists it at
     $0 in their records as well, as nothing ran."""
-    for enclosing in LEDGERS.get():
-        if enclosing is not ledger:
-            enclosing.settle_counted(attempt, cost, refunded=refunded)
+    for enclosing in ledger.enclosing:
+        enclosing.settle_counted(attempt, cost, refunded=refunded)
 
 
 def _never_started(exc: WebRouterError) -> bool:

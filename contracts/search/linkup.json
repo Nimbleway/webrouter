@@ -82,6 +82,7 @@
   },
   "not_mapped": [
     "country",
+    "index",
     "locale",
     "search_depth"
   ],

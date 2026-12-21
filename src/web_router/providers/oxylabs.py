@@ -1,44 +1,58 @@
-"""Oxylabs provider, over either of its two APIs: the Web Scraper API's realtime endpoint, or the Web API.
+"""Oxylabs providers: search over the Web Scraper API's realtime endpoint, extract over either of its two APIs.
 
-Extract only: both fetch a URL you name, they do not rank the web. Oxylabs
-publishes no Python SDK for them, so the wire details are ours to maintain.
-Install with the ``extract`` extra.
+:class:`OxylabsProvider` searches by fetching one page of Google through the
+``google_search`` source, parsed. :class:`OxylabsExtractProvider` fetches a URL
+you name, through the Web Scraper API's realtime endpoint or the Web API.
+Oxylabs publishes no Python SDK for them, so the wire details are ours to
+maintain. Install with the ``extract`` or ``search`` extra.
 
 Oxylabs sells the two with separate credentials. The Web Scraper API takes a
 username and password -- ``OXYLABS_USERNAME`` and ``OXYLABS_PASSWORD``, the
 API-specific ones created under Web Scraper API in the dashboard, not the ones
 you sign in with. The Web API takes a key, ``OXYLABS_WEB_API_KEY``, the one
 its live data reads too. Either makes ``oxylabs`` an extract backend; with
-both, the Web Scraper API serves.
+both, the Web Scraper API serves. Search takes the Web Scraper API's username
+and password only. The two APIs are on different hosts, so search and live
+data refuse a ``base_url`` set beside both credentials; extract, which picks
+one API, keeps its override.
 
-Slim by design: only ``format`` is mapped. Rendering, geo-targeting, sessions
-and Oxylabs' parsing instructions are all reachable through
-``provider_options``; mapping one properly is a welcome PR -- see CONTRIBUTING.md.
+Slim by design: extract maps only ``format``, search only ``max_results``.
+Rendering, geo-targeting, sessions and Oxylabs' parsing instructions are all
+reachable through ``provider_options``; mapping one properly is a welcome PR --
+see CONTRIBUTING.md.
 """
 
 from __future__ import annotations
 
-from base64 import b64encode
 from typing import Any, ClassVar
 
 from web_router.constants import (
     ENV_OXYLABS_PASSWORD,
     ENV_OXYLABS_USERNAME,
+    PROVIDER_OXYLABS,
+)
+from web_router.constants_live_data_vendors import ENV_OXYLABS_WEB_API_KEY
+from web_router.constants_mode_parts_extract import OXYLABS_EXTRACT_TIERS
+from web_router.constants_oxylabs import (
     OXYLABS_BASE_URL,
     OXYLABS_EXTRACT_DEFAULT_FORMAT,
     OXYLABS_EXTRACT_FORMATS,
     OXYLABS_EXTRACT_PATH,
     OXYLABS_MARKDOWN_PARAM,
+    OXYLABS_ORGANIC,
+    OXYLABS_SEARCH_NAMES,
+    OXYLABS_SEARCH_PARAMETERS,
+    OXYLABS_SEARCH_SOURCE,
     OXYLABS_UNIVERSAL_SOURCE,
-    PROVIDER_OXYLABS,
 )
-from web_router.constants_live_data_vendors import ENV_OXYLABS_WEB_API_KEY
-from web_router.constants_mode_parts_extract import OXYLABS_EXTRACT_TIERS
 from web_router.constants_oxylabs_classic import MSG_OXYLABS_EXTRACT_NO_CREDENTIALS
 from web_router.exceptions import ConfigurationError
-from web_router.providers._http import HttpExtractProvider
+from web_router.providers._http import HttpExtractProvider, HttpSearchProvider, _HttpProvider
+from web_router.providers._search_text import named_result
 from web_router.providers._utils import build_payload, credential_given, resolve_setting
 from web_router.providers.base import ExtractProvider
+from web_router.providers.oxylabs_auth import basic_auth, refuse_one_base_url
+from web_router.providers.oxylabs_response import google_page
 from web_router.providers.oxylabs_web_api_extract import OxylabsWebApiExtractProvider
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
@@ -46,17 +60,87 @@ from web_router.types import (
     ExtractFormat,
     ExtractRequest,
     ExtractResponse,
+    SearchRequest,
+    SearchResponse,
 )
 
 _MAPPED_RESULT_FIELDS = frozenset({"url", "content", "status_code", "type"})
 
 
-def basic_auth(username: str, password: str) -> str:
-    """The Web Scraper API's HTTP Basic credentials, not a bearer token: extract's and live data's alike."""
-    return "Basic " + b64encode(f"{username}:{password}".encode()).decode()
+class _OxylabsRealtime(_HttpProvider):
+    """The realtime host and the username-and-password credential search and the Web Scraper API's extract share."""
+
+    base_url: ClassVar[str] = OXYLABS_BASE_URL
+    env_api_key: ClassVar[str] = ENV_OXYLABS_PASSWORD
+
+    def __init__(self, *, username: str | None = None, web_api_key: str | None = None, **kwargs: Any) -> None:
+        """
+        Args:
+            username: Oxylabs API username. Falls back to ``OXYLABS_USERNAME``.
+            web_api_key: Accepted and unused here: it is the Web API key Oxylabs'
+                live data and extract read, from the same
+                ``provider_config["oxylabs"]`` entry.
+            **kwargs: Forwarded to the HTTP provider base; ``api_key`` is the
+                password and falls back to ``OXYLABS_PASSWORD``.
+        """
+        del web_api_key
+        # Resolved before super(), which needs it to build the auth header.
+        self._username = resolve_setting(username, env_var=ENV_OXYLABS_USERNAME, provider=self.name, setting="username")
+        super().__init__(**kwargs)
+
+    def _auth_headers(self, key: str) -> dict[str, str]:
+        return {self.api_key_header: basic_auth(self._username, key)}
 
 
-class OxylabsRealtimeExtractProvider(HttpExtractProvider):
+class OxylabsProvider(_OxylabsRealtime, HttpSearchProvider):
+    """Routes searches to Google through the Oxylabs Web Scraper API.
+
+    A result is one of the page's organic results: its title, link and
+    Google's snippet (``desc``), which is both its description and its
+    content. Paid results and the rest of the page stay in ``raw``. No score
+    or date is invented.
+    """
+
+    name: ClassVar[str] = PROVIDER_OXYLABS
+    supported_parameters: ClassVar[frozenset[str]] = OXYLABS_SEARCH_PARAMETERS
+    search_path: ClassVar[str] = OXYLABS_EXTRACT_PATH
+
+    def __init__(self, *, web_api_key: str | None = None, **kwargs: Any) -> None:
+        """
+        Args:
+            web_api_key: The Web API key from the shared ``provider_config["oxylabs"]``
+                entry. Falls back to ``OXYLABS_WEB_API_KEY``. Never sent: only read to
+                refuse a ``base_url`` that could be the Web API's host.
+            **kwargs: Forwarded to the Web Scraper API base: ``username``, ``api_key``,
+                ``base_url`` and the ``httpx`` options.
+
+        Raises:
+            ConfigurationError: when ``base_url`` is set beside the Web API key, as live data refuses it.
+        """
+        web_api = credential_given(web_api_key, ENV_OXYLABS_WEB_API_KEY)
+        refuse_one_base_url(realtime=True, web_api=web_api, base_url=kwargs.get("base_url"))
+        super().__init__(**kwargs)
+
+    def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
+        return build_payload(
+            request, OXYLABS_SEARCH_NAMES, source=OXYLABS_SEARCH_SOURCE, query=request.query, parse=True
+        )
+
+    def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
+        organic = google_page(self.name, payload).get(OXYLABS_ORGANIC)
+        hits = [hit for hit in organic if isinstance(hit, dict) and hit.get("url")] if isinstance(organic, list) else []
+        job = payload.get("job")
+        job_id = job.get("id") if isinstance(job, dict) else None
+        return SearchResponse(
+            provider=self.name,
+            query=request.query,
+            results=[named_result(hit, snippet="desc") for hit in hits][: request.max_results],
+            request_id=str(job_id) if job_id is not None else None,
+            raw=payload,
+        )
+
+
+class OxylabsRealtimeExtractProvider(_OxylabsRealtime, HttpExtractProvider):
     """Fetches page contents through the Oxylabs Web Scraper API."""
 
     name: ClassVar[str] = PROVIDER_OXYLABS
@@ -65,24 +149,7 @@ class OxylabsRealtimeExtractProvider(HttpExtractProvider):
     supported_formats: ClassVar[frozenset[ExtractFormat]] = frozenset(OXYLABS_EXTRACT_FORMATS)
     default_format: ClassVar[ExtractFormat] = OXYLABS_EXTRACT_DEFAULT_FORMAT
 
-    base_url: ClassVar[str] = OXYLABS_BASE_URL
     extract_path: ClassVar[str] = OXYLABS_EXTRACT_PATH
-    env_api_key: ClassVar[str] = ENV_OXYLABS_PASSWORD
-
-    def __init__(self, *, username: str | None = None, **kwargs: Any) -> None:
-        """
-        Args:
-            username: Oxylabs API username. Falls back to ``OXYLABS_USERNAME``.
-            **kwargs: As :class:`~web_router.providers.HttpExtractProvider`;
-                ``api_key`` is the password and falls back to
-                ``OXYLABS_PASSWORD``.
-        """
-        # Resolved before super(), which needs it to build the auth header.
-        self._username = resolve_setting(username, env_var=ENV_OXYLABS_USERNAME, provider=self.name, setting="username")
-        super().__init__(**kwargs)
-
-    def _auth_headers(self, key: str) -> dict[str, str]:
-        return {self.api_key_header: basic_auth(self._username, key)}
 
     def _build_payload(self, request: ExtractRequest, urls: list[str]) -> dict[str, Any]:
         body_format = self.format_of(request)
