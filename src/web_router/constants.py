@@ -317,14 +317,14 @@ BROWSER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_ANCHOR: (ENV_ANCHOR_API_KEY,),
     PROVIDER_KERNEL: (ENV_KERNEL_API_KEY,),
     PROVIDER_LOCAL: (),
+    Provider.LIGHTPANDA.value: (),
     PROVIDER_AUTO: (),
 }
 """Which variables each browser provider needs, all of them; ``()`` means none.
 
-Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. A cloud browser bills by the minute it is open; ``local`` is the keyless
-tier, a Chromium launched on this machine, and plays the part Jina Reader plays for extract. ``auto`` needs whatever its
-chain does.
-"""
+Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. A cloud browser bills by the minute it is open; ``local``, a Chromium
+on this machine, is the keyless tier, as Jina Reader is for extract; ``lightpanda`` is keyless and opt-in. ``auto``
+needs whatever its chain does."""
 
 BROWSE_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_ANCHOR: (ENV_ANCHOR_API_KEY,),
