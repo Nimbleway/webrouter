@@ -8,11 +8,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from web_router.constants import (
-    OXYLABS_EXTRACT_DEFAULT_FORMAT,
-    OXYLABS_EXTRACT_FORMATS,
-    PROVIDER_OXYLABS,
-)
+from web_router.constants import PROVIDER_OXYLABS
 from web_router.constants_live_data_vendors import (
     ENV_OXYLABS_WEB_API_KEY,
     OXYLABS_API_KEY_PREFIX,
@@ -21,6 +17,7 @@ from web_router.constants_live_data_vendors import (
     OXYLABS_WEB_API_OUTPUT_PARAM,
 )
 from web_router.constants_mode_parts_extract import OXYLABS_WEB_API_EXTRACT_TIERS
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_DEFAULT_FORMAT, OXYLABS_EXTRACT_FORMATS
 from web_router.providers._http import HttpExtractProvider
 from web_router.providers._utils import build_payload
 from web_router.types import (

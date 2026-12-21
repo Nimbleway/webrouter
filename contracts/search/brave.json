@@ -76,7 +76,8 @@
     }
   },
   "not_mapped": [
-    "effort"
+    "effort",
+    "index"
   ],
   "offers": [
     "lite",

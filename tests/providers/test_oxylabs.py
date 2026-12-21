@@ -15,7 +15,11 @@ import pytest
 
 from web_router import WebRouter
 from web_router.exceptions import ConfigurationError, UnsupportedFormatError
-from web_router.providers.oxylabs import OxylabsRealtimeExtractProvider, OxylabsWebApiExtractProvider
+from web_router.providers.oxylabs import (
+    OxylabsExtractProvider,
+    OxylabsRealtimeExtractProvider,
+    OxylabsWebApiExtractProvider,
+)
 from web_router.types import ExtractRequest
 
 URL = "https://example.com"
@@ -133,3 +137,17 @@ def test_live_extract_on_the_web_api_key(monkeypatch: pytest.MonkeyPatch) -> Non
     assert response.provider == "oxylabs"
     assert response.documents[0].content
     assert response.documents[0].status_code == 200
+
+
+def test_a_web_api_key_in_the_environment_leaves_the_web_scraper_extract_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Extract serves one API, so a Web API key held for live data must not refuse its Web Scraper host override."""
+    monkeypatch.setenv("OXYLABS_USERNAME", "user")
+    monkeypatch.setenv("OXYLABS_PASSWORD", "pass")
+    monkeypatch.setenv("OXYLABS_WEB_API_KEY", "web-key")
+
+    provider = OxylabsExtractProvider(base_url="https://realtime.proxy.test")
+
+    assert isinstance(provider.api, OxylabsRealtimeExtractProvider)
+    assert provider.api._client_kwargs["base_url"] == "https://realtime.proxy.test"
