@@ -20,6 +20,11 @@ and is named nowhere in the call's record; a refused backend the caller named fa
 the call with :class:`~web_router.BudgetExceededError`. ``admit`` should only decide: it
 may be asked more than once about one candidate. ``tool`` is ``live_data`` for a live data run.
 
+``admit`` answers ``True`` to admit, ``False`` to pass the candidate over, or :class:`Deny` to stop the call:
+it raises :class:`~web_router.GovernanceViolation`, and no other backend is tried. Anything else it returns
+(``None``, a truthy value) or raises fails closed, as :class:`~web_router.GovernanceUnavailable`. Nothing is
+sent or charged for the attempt either stops.
+
 ``on_result`` receives one :class:`AttemptResult` per attempt admitted, when
 the call returns or raises (one that failed before it reached its backend at no
 charge; ``max`` as each member it started, :mod:`.raced`): its id, its charge and how it ended, never the request,
@@ -43,6 +48,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from web_router.constants_errors import MSG_GOVERNANCE_DENIED, MSG_GOVERNANCE_UNAVAILABLE
+from web_router.exceptions_governance import GovernanceError, GovernanceUnavailable, GovernanceViolation
 
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
@@ -71,8 +79,16 @@ class AttemptResult:
     """How it failed: the HTTP status or the error's class name. ``None`` when it answered, empty or not."""
 
 
-AdmitHook = Callable[["Attempt"], bool]
-"""Asked whether a candidate may be offered or an attempt sent; ``False`` refuses it."""
+@dataclass(frozen=True)
+class Deny:
+    """What ``admit`` returns to stop the call, with why: the call raises :class:`~web_router.GovernanceViolation`."""
+
+    reason: str
+
+
+AdmitHook = Callable[["Attempt"], "bool | Deny"]
+"""Asked whether a candidate may be offered or an attempt sent; ``False`` passes it over, a :class:`Deny` stops the
+call."""
 
 ResultHook = Callable[[AttemptResult], None]
 """Told about each attempt a call sent, when the call ends."""
@@ -104,7 +120,24 @@ def hooked() -> bool:
 
 def screened(attempt: Attempt) -> bool:
     """Whether every ``admit`` in force admits ``attempt``; with none, always."""
-    return all(hooks.admit is None or hooks.admit(attempt) for hooks in _HOOKS.get())
+    return all(hooks.admit is None or _decided(hooks.admit, attempt) for hooks in _HOOKS.get())
+
+
+def _decided(admit: AdmitHook, attempt: Attempt) -> bool:
+    """``admit``'s answer on ``attempt``; raises for a :class:`Deny`, and for anything but a ``bool``."""
+    try:
+        decision = admit(attempt)
+    except GovernanceError:
+        raise
+    except Exception as exc:
+        detail = type(exc).__name__
+        raise GovernanceUnavailable(MSG_GOVERNANCE_UNAVAILABLE.format(attempt=attempt.id, detail=detail)) from exc
+    if isinstance(decision, Deny):
+        raise GovernanceViolation(MSG_GOVERNANCE_DENIED.format(attempt=attempt.id, reason=decision.reason))
+    if type(decision) is not bool:
+        detail = type(decision).__name__
+        raise GovernanceUnavailable(MSG_GOVERNANCE_UNAVAILABLE.format(attempt=attempt.id, detail=detail))
+    return decision
 
 
 def report(ledger: Ledger) -> None:

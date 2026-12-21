@@ -46,6 +46,7 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_budget import MSG_BUDGET_SKIPPED_REST, SKIP_NO_TIME, SKIP_ROUTE_REFUSED, SKIPPED
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.exceptions_governance import GovernanceError
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import Deadline, call_deadline, current_deadline, job_deadline
 from web_router.routing.attempt_hooks import hooked
@@ -160,6 +161,8 @@ def _held(
             refund_unstarted(ledger, candidate_id(tool, name), exc)  # a named backend's refusal; auto's are noted
             if name != PROVIDER_AUTO:
                 ledger.failed(tool, name, exc)
+            if isinstance(exc, GovernanceError):
+                raise  # an admit hook stopped the call: that is its cause, whatever the budget skipped
             # An `auto` chain whose every member the budget skipped ends as one with no backend
             # configured would. Nothing was sent, so that error is no cause: the budget is.
             if ledger.skipped and not ledger.tried and not ledger.sent:

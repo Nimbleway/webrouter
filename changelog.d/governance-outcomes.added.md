@@ -1,0 +1,1 @@
+An `attempt_hooks` `admit` hook can return `Deny("reason")` to stop the call with `GovernanceViolation`, and no other backend is tried. A hook that raises, or returns anything but `True`, `False` or a `Deny`, fails closed with `GovernanceUnavailable`. Both carry a stable `code`.

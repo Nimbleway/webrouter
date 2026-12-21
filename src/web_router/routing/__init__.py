@@ -34,7 +34,7 @@ and :mod:`.fallback` the built-in router that asks others in turn, answering a
 :class:`CompositeDecision`.
 """
 
-from web_router.routing.attempt_hooks import AttemptResult, attempt_hooks
+from web_router.routing.attempt_hooks import AttemptResult, Deny, attempt_hooks
 from web_router.routing.attempts import Attempt
 from web_router.routing.composite import CompositeDecision
 from web_router.routing.contract import Budget, Candidate, Prefer, RouteDecision, RouteRequest, ToolName
@@ -55,6 +55,7 @@ __all__ = [
     "DeciderQuestion",
     "DeciderReply",
     "DeciderRouter",
+    "Deny",
     "Plan",
     "Prefer",
     "RouteDecision",
