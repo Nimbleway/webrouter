@@ -67,6 +67,7 @@ class Settling:
     tried: list[_Tried]
     parts: list[_Tried]
     raced: dict[int, list[_Raced]]
+    aborted: str | None
     trail: HopTrail
     _lock: threading.Lock
 
@@ -109,10 +110,22 @@ class Settling:
             now, own = time.monotonic(), [(at, one) for at, one in enumerate(self.tried) if one.own]
             errors = {hop.attempt: hop.why for hop in self.trail.passed if hop.attempt is not None and hop.why}
             raced = {at: [one.result(now) for one in ones] for at, ones in self.raced.items()}
+            if own and self.aborted is not None:
+                errors.setdefault(own[-1][0], self.aborted)  # in flight when the call ended
         ends = [later.started for _, later in own[1:]] + [now] * bool(own)  # nested ones run inside
         results: list[AttemptResult] = []
         for (at, one), end in zip(own, ends, strict=True):
-            results.extend(raced.get(at) or [_result(one, end - one.started, errors.get(at))])
+            mine = AttemptResult(
+                id=one.id,
+                tool=one.attempt.tool,
+                provider=one.provider,
+                mode=one.attempt.mode,
+                charged_usd=one.charged,
+                est_cost_usd=one.est_cost_usd,
+                seconds=end - one.started,
+                error=errors.get(at),
+            )
+            results.extend(raced.get(at) or [mine])
         return results
 
     def settle_answer(self, provider: str | None, empty: bool, cost: float) -> list[tuple[Attempt, float]]:
@@ -162,18 +175,3 @@ class Settling:
         if held:
             return held[0]
         return named[-1] if named else (len(self.tried) - 1 if self.tried else None)
-
-
-def _result(one: _Tried, seconds: float, error: str | None) -> AttemptResult:
-    """``one`` as ``on_result`` hears it."""
-    attempt = one.attempt
-    return AttemptResult(
-        id=one.id,
-        tool=attempt.tool,
-        provider=one.provider,
-        mode=attempt.mode,
-        charged_usd=one.charged,
-        est_cost_usd=one.est_cost_usd,
-        seconds=seconds,
-        error=error,
-    )
