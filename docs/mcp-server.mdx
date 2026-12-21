@@ -500,8 +500,9 @@ unchanged: `search`, `extract` and the rest never ask the router.
 The router is set by the operator -- whoever starts the server and sets its
 environment -- once, when the server starts:
 
-- `WEB_ROUTER_MCP_ROUTER=data-driven`, the built-in
-  [data-driven router](https://docs.webrouter.net/smart-routing#the-data-driven-router): it ranks web methods and search providers from bundled
+- `WEB_ROUTER_MCP_ROUTER=data-driven`, the
+  [data-driven router](https://docs.webrouter.net/smart-routing#the-data-driven-router), which web-router installs
+  as the `webrouter-data-driven` package: it ranks web methods and search providers from measured
   data without a routing model call, picking `search`, `extract` or `research`
   from the prompt's wording. `research` is billed per run and is picked for many how, why,
   compare, list and summarize requests. With no research backend configured,
@@ -1012,7 +1013,7 @@ are about 27 KB (some 6.6k tokens with a router that can pick research). So the 
 
 | Profile | Serves | With every key |
 | --- | --- | --- |
-| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 10.9 KB without a router, 11.2 KB with the data-driven router |
+| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.1 KB without a router, 11.5 KB with the data-driven router |
 | `full` | every tool: also the `browser_*` tools, `browse`, the live data tools and the data API tools, `call_data_api` among them | about 27 KB |
 
 With no key at all, the slim profile lists six tools: the ones that need a key

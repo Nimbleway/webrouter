@@ -41,7 +41,8 @@ the vendors' sources, taking each in turn so no one catalogue crowds out the
 others; `limit` and `offset` page the merged list. The page's `provider` is
 `"auto"`, and each source names the vendor that holds it in `source.provider`.
 The call raises only when every vendor failed, or with a `ConfigurationError`
-when no live data vendor has a key. There is no keyless tier.
+when no live data vendor has a key. The vendor scrapers have no keyless tier;
+[Merchant](#a-stores-own-agent-interface-merchant) needs no key.
 
 `live_data_source` and `live_data` take the `LiveDataSource` itself and run on
 its vendor. A bare name needs `provider`, unless you have one live data vendor,

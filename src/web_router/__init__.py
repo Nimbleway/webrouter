@@ -46,7 +46,7 @@ from web_router import live_data_compat as _live_data_compat
 from web_router._exports_registry import *  # noqa: F403  (the registry's names, in its __all__)
 from web_router._version import __version__
 from web_router.client import AsyncWebRouter, WebRouter
-from web_router.client_scope import AsyncBudgetScope, BudgetScope
+from web_router.client_scope import AsyncBudgetScope, BudgetScope, SharedBudget
 from web_router.constants import DEFAULT_PROVIDER
 from web_router.exceptions import (
     BenchmarkTimeoutError,
@@ -161,6 +161,7 @@ from web_router.types_live_data import (
     LiveDataSource,
     LiveDataSourcePage,
 )
+from web_router.types_options import SafeSearch, SafeSearchRecord
 from web_router.types_page import PageFormat, PageLoadState, PageSnapshot, PageState, Screenshot
 from web_router.vendors import Vendor, VendorEndpoint, VendorResponse, VendorSummary
 
@@ -269,6 +270,8 @@ __all__ = [
     "RouteRequest",
     "RouterError",
     "RouterLike",
+    "SafeSearch",
+    "SafeSearchRecord",
     "Screenshot",
     "SearchDepth",
     "SearchIndex",
@@ -276,6 +279,7 @@ __all__ = [
     "SearchRequest",
     "SearchResponse",
     "SearchResult",
+    "SharedBudget",
     "SpendEntry",
     "SpendLog",
     "SpendRow",

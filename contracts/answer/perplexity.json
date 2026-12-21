@@ -115,7 +115,8 @@
     }
   },
   "not_mapped": [
-    "locale"
+    "locale",
+    "safe_search"
   ],
   "offers": [
     "perplexity-low",

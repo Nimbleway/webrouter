@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast, get_args
 
 from web_router._urls import shown
-from web_router.constants_merge import ROUTER_TIMEOUT
+from web_router.constants_merge import MSG_UNKNOWN_ID, ROUTER_TIMEOUT
 from web_router.constants_params import PARAMS_SOURCE_ROUTER
 from web_router.routing.candidates import CandidateSet
 from web_router.routing.composite import decides_nothing, members_of, none_answered
@@ -102,6 +102,9 @@ def decided(
     )
     params = dict(merged.params)
     fields = merged.record()
+    fields["ignored"] = {
+        cid: why for cid, why in (fields["ignored"] or {}).items() if not _refused(found, cid, why)
+    } or None
     _with_effort(found, merged, params, fields)
     if outcome is None:
         fields["reason"] = None  # no router: the static order is no router's empty answer
@@ -138,3 +141,9 @@ def _with_effort(found: CandidateSet, merged: Merged, params: dict[str, Any], fi
 def router_set(record: DecisionRecord) -> frozenset[str]:
     """The options a router set, by the record a plan carries: an attempt's vendor mode replaces some of them."""
     return frozenset(record.params or ()) if record.params_source == PARAMS_SOURCE_ROUTER else frozenset()
+
+
+def _refused(found: CandidateSet, cid: str, why: str) -> bool:
+    """Whether the router named ``cid``, a candidate the call's attempt hooks refused: the record names it nowhere.
+    Any other id outside the candidates is still noted."""
+    return cid in found.refused and why == MSG_UNKNOWN_ID.format(id=cid)

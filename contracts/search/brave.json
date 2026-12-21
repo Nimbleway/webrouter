@@ -69,6 +69,17 @@
         "query.freshness": "py"
       }
     },
+    "safe_search": {
+      "off": {
+        "query.safesearch": "off"
+      },
+      "moderate": {
+        "query.safesearch": "moderate"
+      },
+      "strict": {
+        "query.safesearch": "strict"
+      }
+    },
     "mode": {
       "brave-extra-snippets": {
         "query.extra_snippets": true
@@ -83,6 +94,25 @@
     "lite",
     "brave-extra-snippets"
   ],
+  "safe_search": {
+    "field": "safesearch",
+    "levels": {
+      "off": {
+        "vendor": "off",
+        "sent": "off"
+      },
+      "moderate": {
+        "vendor": "moderate",
+        "sent": "moderate"
+      },
+      "strict": {
+        "vendor": "strict",
+        "sent": "strict"
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://api-dashboard.search.brave.com/api-reference/web/search/get",
     "https://api-dashboard.search.brave.com/documentation/resources/search-operators"
@@ -105,10 +135,6 @@
     "offset": {
       "status": "passthrough",
       "note": "0-9."
-    },
-    "safesearch": {
-      "status": "passthrough",
-      "note": "off | moderate | strict."
     },
     "spellcheck": {
       "status": "passthrough",

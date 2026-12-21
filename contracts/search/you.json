@@ -82,7 +82,8 @@
   },
   "not_mapped": [
     "effort",
-    "index"
+    "index",
+    "safe_search"
   ],
   "offers": [
     "lite",
@@ -114,7 +115,7 @@
     },
     "safesearch": {
       "status": "passthrough",
-      "note": "off | moderate (default) | strict."
+      "note": "off | moderate (default) | strict. Not mapped to safe_search: 'off' and 'strict' returned the same results for an adult query (live 2026-12-20)."
     },
     "knowledge": {
       "status": "passthrough",
