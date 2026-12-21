@@ -92,6 +92,9 @@ def _refuse_bad_inputs(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping
     }
     if missing:
         raise MissingParameterError(vendor.vendor, missing, detail=f"{endpoint.id} requires them.")
+    alternatives = endpoint.required_any
+    if alternatives and all(params.get(name) in (None, "", [], (), {}) for name in alternatives):
+        raise MissingParameterError(vendor.vendor, alternatives, detail=f"{endpoint.id} requires at least one of them.")
     callbacks = [where for name, value in params.items() for where in _callback_keys(value, name)]
     if callbacks:
         raise UnsupportedParameterError(vendor.vendor, callbacks, detail=MSG_VENDOR_CALLBACK_REFUSED)

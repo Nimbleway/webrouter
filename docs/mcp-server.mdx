@@ -376,7 +376,7 @@ in `WEB_ROUTER_MCP_TOOLS` to keep those tools visible in that setup.
 | `fetch_raw` | The backend's full, unshaped payload for a handle from any of the above. | instant — nothing is called again |
 | `load_env` | Load provider keys from a `.env` file the user names, by path; see [above](#loading-keys-mid-conversation-load_env). | instant |
 | `web_run` | Hand a request in words to web-router, which plans and runs it. With no router it plans a search. With a router it lists eligible methods and asks for one fact, page or compiled list per call. `dry_run` returns the plan only. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). | as the method it picks |
-| `budget_start` | Open a task budget, in dollars and seconds, that every billed tool then spends from. | instant |
+| `budget_start` | Open a task budget in dollars and seconds. `call_data_api` charges go directly to the vendor account and are outside this budget. | instant |
 | `budget_status` | What the budget has spent, reserved and left. | instant, and free |
 | `data_apis` | Find a data API to call with the user's own account: with `query` ("google ads spend by campaign"), matching endpoints best first; without, the vendors in the catalog. Each row says whether its credentials are set here, and which variables to set when not. | instant, and free |
 | `data_api_endpoint` | Describe one data API endpoint: every input and where it goes, the notes a caller gets wrong without (units, paging), and the credentials it needs. | instant, and free |
@@ -603,7 +603,8 @@ wait no longer than it has left.
 - **The operator's ceiling**: `WEB_ROUTER_MCP_MAX_COST_USD` and
   `WEB_ROUTER_MCP_TIME_LIMIT_S`. It counts what the backends charge; a router
   that bills for itself, such as `llm`, `systemone` or `gemini`, is billed by its vendor
-  and is not counted. With no `budget_start`, the whole connection
+  and is not counted. Neither is `call_data_api`: the vendor bills your own
+  account for it, at prices the router does not track. With no `budget_start`, the whole connection
   is one task under it, its clock running from the connection's start. The
   agent cannot reset or raise it.
 - **`budget_start(max_cost_usd, time_limit_s)`** opens a new task inside the
@@ -611,7 +612,8 @@ wait no longer than it has left.
   the call is refused -- and a clock from now. Each
   reservation must fit the task and the ceiling, so the limits are cut to what
   the ceiling has left. A call still running when a new task starts stays
-  charged to the connection.
+  charged to the connection. Vendor charges for `call_data_api` are outside
+  the task budget.
 - **`budget_status()`** returns the task in force, the connection's totals
   and the ceiling:
 

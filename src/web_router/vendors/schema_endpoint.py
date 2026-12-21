@@ -68,6 +68,9 @@ class VendorEndpoint(_Strict):
     method: HttpMethod
     path: str = Field(description="Relative to base_url, with {placeholders} for path parameters.")
     params: dict[str, VendorParam] = Field(default_factory=dict)
+    required_any: list[str] | None = Field(
+        default=None, min_length=2, description="Declared input names, at least one of which must be supplied."
+    )
     default_accept: str | None = Field(
         default=None, description="Accept header for this endpoint when the caller does not supply one."
     )
@@ -100,6 +103,9 @@ class VendorEndpoint(_Strict):
 
     @model_validator(mode="after")
     def _consistent(self) -> VendorEndpoint:
+        alternatives = self.required_any
+        if alternatives and (len(set(alternatives)) != len(alternatives) or set(alternatives) - self.params.keys()):
+            raise ValueError(f"endpoint {self.id!r}: required_any must name distinct declared inputs")
         in_path = placeholders(self.path)
         declared = {self._wire(name, param) for name, param in self.params.items() if param.location == "path"}
         for name in in_path - declared:

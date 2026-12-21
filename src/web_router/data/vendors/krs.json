@@ -1,0 +1,156 @@
+{
+  "vendor": "krs",
+  "name": "KRS (Polish National Court Register)",
+  "category": "company-data",
+  "summary": "Poland's National Court Register (KRS) open API: current and full register extracts for companies and associations by KRS number, and daily or hourly lists of changed entries, keyless.",
+  "docs_url": "https://prs.ms.gov.pl/krs/openApi",
+  "base_url": "https://api-krs.ms.gov.pl/api",
+  "notes": [
+    "Free and keyless.",
+    "Look-ups are by KRS number (10 digits, with leading zeros); there is no search by name or NIP.",
+    "Extracts are JSON whose structure follows the entity's legal form, with Polish field names; 404 means no entity with that number in that register.",
+    "The change bulletins return a plain array of the changed KRS numbers, without leading zeros, for days after 2021-12-08."
+  ],
+  "sources": [
+    "https://prs.ms.gov.pl/krs/openApi"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "krs.extracts.current",
+      "name": "Get a current register extract",
+      "summary": "The entity's current KRS extract (odpis aktualny): name, legal form, ids, address, capital, management board, business activity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/krs/OdpisAktualny/{krs}",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS number, 10 digits with leading zeros.",
+          "example": "0000010681"
+        },
+        "rejestr": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Register: P for businesses, S for associations.",
+          "example": "P",
+          "enum": [
+            "P",
+            "S"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format; always JSON.",
+          "enum": [
+            "json"
+          ]
+        }
+      },
+      "job": "company.registry.get",
+      "docs_url": "https://prs.ms.gov.pl/krs/openApi",
+      "verified": {
+        "docs": "https://prs.ms.gov.pl/krs/openApi"
+      }
+    },
+    {
+      "id": "krs.extracts.full",
+      "name": "Get a full register extract",
+      "summary": "The entity's full KRS extract (odpis pełny), with every past entry as well as the current state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/krs/OdpisPelny/{krs}",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS number, 10 digits with leading zeros.",
+          "example": "0000010681"
+        },
+        "rejestr": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Register: P for businesses, S for associations.",
+          "example": "P",
+          "enum": [
+            "P",
+            "S"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format; always JSON.",
+          "enum": [
+            "json"
+          ]
+        }
+      },
+      "docs_url": "https://prs.ms.gov.pl/krs/openApi",
+      "verified": {
+        "docs": "https://prs.ms.gov.pl/krs/openApi"
+      }
+    },
+    {
+      "id": "krs.bulletin.daily",
+      "name": "List entries changed on a day",
+      "summary": "KRS numbers of the entities whose register entry changed on a day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Krs/Biuletyn/{dzien}",
+      "params": {
+        "dzien": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Day, YYYY-MM-DD, later than 2021-12-08.",
+          "example": "2026-12-01"
+        }
+      },
+      "job": "company.registry.changes",
+      "docs_url": "https://prs.ms.gov.pl/krs/openApi",
+      "verified": {
+        "docs": "https://prs.ms.gov.pl/krs/openApi"
+      }
+    },
+    {
+      "id": "krs.bulletin.hourly",
+      "name": "List entries changed in an hour range",
+      "summary": "KRS numbers of the entities whose entry changed on a day between two hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Krs/BiuletynGodzinowy/{dzien}",
+      "params": {
+        "dzien": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Day, YYYY-MM-DD, later than 2021-12-08.",
+          "example": "2026-12-01"
+        },
+        "godzinaOd": {
+          "in": "query",
+          "type": "string",
+          "description": "First hour, 00 to 23.",
+          "example": "08"
+        },
+        "godzinaDo": {
+          "in": "query",
+          "type": "string",
+          "description": "Last hour, 00 to 23.",
+          "example": "12"
+        }
+      },
+      "docs_url": "https://prs.ms.gov.pl/krs/openApi",
+      "verified": {
+        "docs": "https://prs.ms.gov.pl/krs/openApi"
+      }
+    }
+  ]
+}
