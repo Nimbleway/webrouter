@@ -22,15 +22,10 @@ _OXYLABS = {"off": [{"key": "safe_search", "value": False}], "strict": [{"key": 
 SENT = {
     "brave": {"off": "off", "strict": "strict"},
     "nimble": {"off": "off", "strict": "strict"},
-    "specstream": {"off": "off", "strict": "strict"},
-    "webiq": {"off": "off", "strict": "strict"},
-    "octen": {"off": "off", "strict": "strict"},
     "tavily": _SWITCH,
-    "tavily-litellm": _SWITCH,
     "firecrawl": _SWITCH,
     "exa": _SWITCH,
     "exa-mcp": _SWITCH,
-    "exa-litellm": _SWITCH,
     "oxylabs": _OXYLABS,
 }
 """What each backend is sent per level, written from its API reference rather than read from the code's table."""

@@ -34,7 +34,20 @@ def test_every_backend_that_claims_the_option_has_a_row_and_every_row_a_backend(
     ]
     claiming = {cls.name for cls in classes if "safe_search" in cls.supported_parameters and cls.name != "auto"}
     assert claiming == set(SAFE_SEARCH)
-    assert len(claiming) >= 12
+    assert len(claiming) >= 7
+
+
+@pytest.mark.parametrize("name", ["octen", "specstream", "webiq", "tavily-litellm", "exa-litellm"])
+def test_a_backend_not_checked_live_refuses_a_filter_and_sends_no_off(name: str) -> None:
+    """Fails closed until a live run shows the backend applies the field."""
+    with pytest.raises(UnsupportedParameterError, match="safe_search"):
+        registry.get_provider_class(name)(api_key="k").validate(SearchRequest(query="q", safe_search="strict"))
+    assert safe_search_fields(name, SearchRequest(query="q", safe_search="off")) == {}
+
+
+def test_tavily_through_a_proxy_sends_no_filter_field() -> None:
+    off = SearchRequest(query="q", safe_search="off")
+    assert "safe_search" not in registry.get_provider_class("tavily-litellm")(api_key="k")._vendor_payload(off)
 
 
 def test_off_is_served_by_every_backend_and_counts_as_unset() -> None:
@@ -55,8 +68,7 @@ def test_a_filtering_level_is_refused_unsent_by_a_backend_with_no_setting(level:
     ("name", "level", "sent"),
     [
         ("brave", "moderate", {"safesearch": "moderate"}),
-        ("webiq", "moderate", {"safeSearch": "strict"}),  # two levels map up, never down
-        ("webiq", "off", {"safeSearch": "off"}),  # an explicit off is sent
+        ("nimble", "off", {"safe_search": "off"}),  # an explicit off is sent
         ("exa", "strict", {"moderation": True}),
         ("exa", "off", {"moderation": False}),
         ("tavily", "off", {"safe_search": False}),

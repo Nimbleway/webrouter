@@ -37,7 +37,7 @@ WEBIQ_SITES_LIMIT = 250
 # rather than site: operators in the query: its own reference says the operators
 # reduce relevance, and they would count toward the query's 1,000 characters.
 WEBIQ_SEARCH_PARAMETERS = frozenset(
-    {"max_results", "search_depth", "include_domains", "exclude_domains", "country", "locale", "safe_search"}
+    {"max_results", "search_depth", "include_domains", "exclude_domains", "country", "locale"}
 )
 """What WebIQ search maps. ``recency`` and ``effort`` have no WebIQ field."""
 

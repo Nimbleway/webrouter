@@ -78,45 +78,13 @@
         "body.filter_by_published_date": true,
         "body.time_range": "year"
       }
-    },
-    "safe_search": {
-      "off": {
-        "body.safe_search": false
-      },
-      "moderate": {
-        "body.safe_search": true
-      },
-      "strict": {
-        "body.safe_search": true
-      }
     }
   },
   "not_mapped": [
     "effort",
-    "index"
+    "index",
+    "safe_search"
   ],
-  "safe_search": {
-    "field": "safe_search",
-    "levels": {
-      "off": {
-        "vendor": null,
-        "sent": false
-      },
-      "moderate": {
-        "vendor": null,
-        "sent": true
-      },
-      "strict": {
-        "vendor": null,
-        "sent": true
-      }
-    },
-    "not_with_modes": [
-      "tavily-fast",
-      "tavily-ultra-fast"
-    ],
-    "echoes_level": null
-  },
   "source": [
     "https://docs.litellm.ai/docs/search",
     "https://docs.tavily.com/documentation/api-reference/endpoint/search"
@@ -182,6 +150,10 @@
     "include_usage": {
       "status": "passthrough",
       "note": "Boolean; usage stays in raw."
+    },
+    "safe_search": {
+      "status": "passthrough",
+      "note": "Boolean. Not supported with the fast or ultra-fast search depths."
     },
     "max_age_hours": {
       "status": "passthrough",

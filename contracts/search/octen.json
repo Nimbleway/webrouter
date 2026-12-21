@@ -70,43 +70,14 @@
       "year": {
         "body.time_range": "year"
       }
-    },
-    "safe_search": {
-      "off": {
-        "body.safesearch": "off"
-      },
-      "moderate": {
-        "body.safesearch": "strict"
-      },
-      "strict": {
-        "body.safesearch": "strict"
-      }
     }
   },
   "not_mapped": [
     "country",
     "effort",
-    "index"
+    "index",
+    "safe_search"
   ],
-  "safe_search": {
-    "field": "safesearch",
-    "levels": {
-      "off": {
-        "vendor": "off",
-        "sent": "off"
-      },
-      "moderate": {
-        "vendor": "strict",
-        "sent": "strict"
-      },
-      "strict": {
-        "vendor": "strict",
-        "sent": "strict"
-      }
-    },
-    "not_with_modes": [],
-    "echoes_level": null
-  },
   "source": [
     "https://docs.octen.ai/api-reference/search"
   ],
@@ -146,6 +117,10 @@
     "format": {
       "status": "passthrough",
       "note": "markdown or text, for highlights."
+    },
+    "safesearch": {
+      "status": "passthrough",
+      "note": "off or strict."
     },
     "include_images": {
       "status": "passthrough",

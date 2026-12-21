@@ -6,10 +6,9 @@ beyond the shared HTTP client. Install with the ``search`` extra or ``extract``.
 
 Search maps ``max_results``, ``search_depth`` (as ``maxLength``, and whole-page
 text for ``deep``), the domain filters (as ``includeSites`` and ``excludeSites``),
-``country`` (as ``region``), ``locale`` (as ``language``) and ``safe_search``
-(as ``safeSearch``, ``off`` or ``strict``); extract maps only ``format``.
-Everything else -- ``location``, Browse's ``liveCrawl`` and link lists -- is
-reachable through ``provider_options``.
+``country`` (as ``region``) and ``locale`` (as ``language``); extract maps only
+``format``. Everything else -- ``safeSearch``, ``location``, Browse's
+``liveCrawl`` and link lists -- is reachable through ``provider_options``.
 """
 
 from __future__ import annotations
@@ -43,7 +42,6 @@ from web_router.constants_webiq import (
 from web_router.exceptions import ProviderError
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider
 from web_router.providers._language import language_code
-from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import refused_domains, unsited_domains
 from web_router.providers._utils import build_payload
 from web_router.snippet import as_snippet
@@ -99,7 +97,6 @@ class WebIQProvider(HttpSearchProvider):
             region=request.country.upper() if request.country else None,
             language=language_code(request.locale) if request.locale else None,
             **{**WEBIQ_CONTENT_FORMAT, **depth},
-            **safe_search_fields(self.name, request),
         )
 
     @classmethod

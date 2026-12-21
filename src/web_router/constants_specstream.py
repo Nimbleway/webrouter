@@ -16,9 +16,8 @@ SPECSTREAM_SEARCH_PATH = "/v1/web-search"
 SPECSTREAM_EXTRACT_PATH = "/v1/extract"
 SPECSTREAM_API_KEY_PREFIX = "Bearer "
 
-SPECSTREAM_SEARCH_PARAMETERS = frozenset({"max_results", "safe_search"})
-"""What SpecStream search maps: ``max_results`` goes to ``num``, at most :data:`SPECSTREAM_MAX_RESULTS`, and
-``safe_search`` to ``safe``, whose three settings are its levels' names.
+SPECSTREAM_SEARCH_PARAMETERS = frozenset({"max_results"})
+"""What SpecStream search maps: ``max_results`` goes to ``num``, at most :data:`SPECSTREAM_MAX_RESULTS`.
 
 ``search_depth`` and the rest stay unmapped and raise. ``passages``,
 ``speed`` and the other query fields are reachable through ``provider_options``.

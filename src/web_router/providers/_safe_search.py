@@ -22,13 +22,9 @@ from web_router.constants import (
     PROVIDER_EXA_MCP,
     PROVIDER_FIRECRAWL,
     PROVIDER_NIMBLE,
-    PROVIDER_OCTEN,
     PROVIDER_OXYLABS,
-    PROVIDER_SPECSTREAM,
     PROVIDER_TAVILY,
-    PROVIDER_WEBIQ,
 )
-from web_router.constants_litellm import PROVIDER_EXA_LITELLM, PROVIDER_TAVILY_LITELLM
 from web_router.constants_mode_parts import TAVILY_TIERS
 from web_router.constants_modes import PART_SEP
 from web_router.modes import Tier
@@ -68,11 +64,6 @@ def three_levels(field: str, *, echo: str | None = None) -> SafeSearchMap:
     return SafeSearchMap(field, {level: (level, level) for level in LEVELS}, echo=echo)
 
 
-def two_levels(field: str) -> SafeSearchMap:
-    """A backend with ``off`` and ``strict`` only: ``strict`` serves ``moderate`` too, never ``off``."""
-    return SafeSearchMap(field, {OFF: (OFF, OFF), "moderate": ("strict", "strict"), "strict": ("strict", "strict")})
-
-
 def switch(
     field: str, *, on: Any = True, off: Any = False, not_with_modes: Mapping[str, Tier] | None = None
 ) -> SafeSearchMap:
@@ -84,18 +75,13 @@ def switch(
 SAFE_SEARCH: Final[Mapping[str, SafeSearchMap]] = {
     PROVIDER_BRAVE: three_levels("safesearch"),  # search and answer alike
     PROVIDER_NIMBLE: three_levels("safe_search", echo="safe_search"),
-    PROVIDER_SPECSTREAM: three_levels("safe"),
-    PROVIDER_WEBIQ: two_levels("safeSearch"),
-    PROVIDER_OCTEN: two_levels("safesearch"),
     PROVIDER_TAVILY: switch("safe_search", not_with_modes=TAVILY_TIERS),
-    PROVIDER_TAVILY_LITELLM: switch("safe_search", not_with_modes=TAVILY_TIERS),  # the same payload
     PROVIDER_FIRECRAWL: switch("safe"),
     PROVIDER_OXYLABS: switch(
         "context", on=[{"key": "safe_search", "value": True}], off=[{"key": "safe_search", "value": False}]
     ),
     PROVIDER_EXA: switch("moderation"),
     PROVIDER_EXA_MCP: switch("moderation"),
-    PROVIDER_EXA_LITELLM: switch("moderation"),
 }
 """Backend -> how it takes ``safe_search``. A backend listed here lists ``safe_search`` in its
 ``supported_parameters`` and sends :func:`safe_search_fields` with its payload (Nimble through its names table,

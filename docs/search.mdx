@@ -152,8 +152,7 @@ WebIQ, Parallel MCP, Keirolabs and SpecStream do not map it.
 ## Safe search
 
 `safe_search` filters adult content: `"off"`, `"moderate"` or `"strict"`. Each
-level goes out in the backend's own words. A backend with two settings serves
-`moderate` with its strict one, never with off; a true/false switch serves both
+level goes out in the backend's own words; a true/false switch serves both
 filtering levels with true. `off` runs on every backend and is sent where the
 backend has a setting; `moderate` and `strict` run only on a backend that
 filters, so `auto` routes them there and a named backend without a setting
@@ -161,11 +160,10 @@ raises `UnsupportedParameterError` before anything is sent.
 
 | Backend | Sent as |
 | --- | --- |
-| Brave, Nimble, SpecStream | `safesearch`, `safe_search`, `safe`: `off`, `moderate`, `strict` |
-| WebIQ, Octen | `safeSearch`, `safesearch`: `off` or `strict` |
-| Tavily, Tavily LiteLLM | `safe_search`: true or false; not on the `tavily-fast` and `tavily-ultra-fast` modes, which take none |
+| Brave, Nimble | `safesearch`, `safe_search`: `off`, `moderate`, `strict` |
+| Tavily | `safe_search`: true or false; not on the `tavily-fast` and `tavily-ultra-fast` modes, which take none |
 | Firecrawl | `safe`: true or false |
-| Exa, Exa MCP, Exa LiteLLM | `moderation`: true or false |
+| Exa, Exa MCP | `moderation`: true or false |
 | Oxylabs | `context`'s `safe_search`: true or false |
 
 `response.safe_search` records the level asked for, the backend's own word
@@ -174,7 +172,10 @@ backend reports it, the level it confirmed. Nimble reports one: an answer it
 says it filtered less than asked is withheld with a `ProviderError`, and the
 call is still billed. Setting the backend's own field in `provider_options`
 beside `safe_search` is refused. You.com accepts `safesearch` but returned
-the same results either way when checked, so it is not mapped.
+the same results either way when checked, so it is not mapped. Octen, SpecStream,
+WebIQ and the LiteLLM routes document a setting that has not been checked live,
+so they refuse a filtering level too; their own field stays reachable through
+`provider_options`.
 
 ## Vertical indexes
 
