@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import math
 import threading
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, ClassVar
 
@@ -39,7 +39,7 @@ from web_router.providers._chain import RECOVERABLE, _ChainSpec
 from web_router.providers._race import _AsyncRace, _Losses, _Race, _Runner
 from web_router.providers.auto import AutoExtractProvider
 from web_router.providers.base import ExtractProvider
-from web_router.providers.max_members import submitted, unrefused
+from web_router.providers.max_members import Hedged, submitted, unrefused
 from web_router.types import ExtractRequest, ExtractResponse
 
 
@@ -163,7 +163,7 @@ class MaxExtractProvider(AutoExtractProvider):
 
     def _runners(
         self, delegated: ExtractRequest, failures: dict[str, WebRouterError]
-    ) -> tuple[list[_Runner], list[_Runner]]:
+    ) -> tuple[list[_Runner], Hedged | list[_Runner]]:
         """The members to race, built and validated before anything is fetched.
 
         Built here, on the caller's thread, never on a worker's: two races on
@@ -172,7 +172,8 @@ class MaxExtractProvider(AutoExtractProvider):
         no extra -- is its own loss, recorded in ``failures``. Every member
         then validates the request, so a caller's mistake raises here, before
         any fetch, rather than being hidden by whichever member answered
-        first. Under a hedge the first member is returned apart from the rest.
+        first. Under a hedge the first member is returned apart from the rest,
+        which are asked of the attempt hooks again as each starts.
 
         Raises:
             UnsupportedParameterError: from a member that does not map an
@@ -191,13 +192,13 @@ class MaxExtractProvider(AutoExtractProvider):
             runners.append((provider_name, member))
         if self.hedge is None:
             return runners, []
-        return runners[:1], runners[1:]
+        return runners[:1], Hedged(runners[1:], delegated)
 
     def _start(
         self,
         pool: ThreadPoolExecutor,
         race: _Race,
-        runners: list[_Runner],
+        runners: Iterable[_Runner],
         delegated: ExtractRequest,
     ) -> list[_Runner]:
         """Submit every runner's call; returns the empty list of runners left to start."""

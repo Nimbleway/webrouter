@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 
 from web_router.constants_errors import MSG_GOVERNANCE_REFUSED_ALL
 from web_router.exceptions_governance import GovernanceViolation
@@ -32,6 +33,23 @@ def unrefused(eligible: Iterable[tuple[int, str]], delegated: ExtractRequest) ->
 
 def _admitted(name: str, delegated: ExtractRequest) -> bool:
     return screened(Attempt(tool="extract", provider=name, request=delegated))
+
+
+@dataclass(frozen=True)
+class Hedged:
+    """The members a hedge holds back, each asked of the attempt hooks again as it starts.
+
+    One an ``admit`` refuses while the first runs is never sent, so it costs nothing. Its length counts every one held.
+    """
+
+    runners: list[tuple[str, ExtractProvider]]
+    delegated: ExtractRequest
+
+    def __len__(self) -> int:
+        return len(self.runners)
+
+    def __iter__(self) -> Iterator[tuple[str, ExtractProvider]]:
+        return (one for one in self.runners if _admitted(one[0], self.delegated))
 
 
 def submitted(

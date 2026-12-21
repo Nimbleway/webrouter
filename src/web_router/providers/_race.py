@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import queue
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import Future
 
 from web_router.constants import MAX_AGGREGATE_FAILURE
@@ -70,7 +70,7 @@ class _AsyncRace:
         self._tasks: dict[asyncio.Task[ExtractResponse], str] = {}
         self.running = 0
 
-    def start(self, runners: list[_Runner], delegated: ExtractRequest) -> list[_Runner]:
+    def start(self, runners: Iterable[_Runner], delegated: ExtractRequest) -> list[_Runner]:
         """Start every runner's call; returns the empty list of runners left to start."""
         for provider_name, member in runners:
             task = started(provider_name, member, delegated)
