@@ -56,3 +56,7 @@ LIST_VERSION_PREFIX = "list-"
 MSG_SNAPSHOT_VERSION = "A price snapshot's version must be a non-empty string; got {value!r}."
 MSG_OVERRIDE_KEY = "A price override's key must be a (method, backend, mode) tuple of strings; got {key!r}."
 MSG_OVERRIDE_PRICE = "The price override for {key!r} must be a finite number of US dollars, 0 or more; got {value!r}."
+MSG_OVERRIDE_DELEGATING = (
+    "{key!r} cannot take a price override: {backend!r} routes to other backends, and each one it starts is priced"
+    " on its own. Override those backends' prices instead."
+)

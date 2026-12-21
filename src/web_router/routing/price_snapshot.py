@@ -18,8 +18,10 @@ from functools import cache
 from importlib import resources
 from types import MappingProxyType
 
+from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_prices import (
     LIST_VERSION_PREFIX,
+    MSG_OVERRIDE_DELEGATING,
     MSG_OVERRIDE_KEY,
     MSG_OVERRIDE_PRICE,
     MSG_SNAPSHOT_VERSION,
@@ -73,13 +75,16 @@ class PriceSnapshot:
 
     def __post_init__(self) -> None:
         """Copy ``overrides`` read-only; raise :class:`InvalidParameterError` for an empty version, a key that is not
-        a ``(method, backend, mode)`` tuple, or a price that is not a finite number of 0 or more."""
+        a ``(method, backend, mode)`` tuple, a backend that routes to others (``auto``, ``max``: each backend it starts
+        is priced on its own), or a price that is not a finite number of 0 or more."""
         if not isinstance(self.version, str) or not self.version:
             raise InvalidParameterError("version", MSG_SNAPSHOT_VERSION.format(value=self.version))
         frozen = dict(self.overrides)
         for key, value in frozen.items():
             if not _key(key):
                 raise InvalidParameterError("overrides", MSG_OVERRIDE_KEY.format(key=key))
+            if key[1] in DELEGATING_PROVIDERS:
+                raise InvalidParameterError("overrides", MSG_OVERRIDE_DELEGATING.format(key=key, backend=key[1]))
             if not _price(value):
                 raise InvalidParameterError("overrides", MSG_OVERRIDE_PRICE.format(key=key, value=value))
         object.__setattr__(self, "overrides", MappingProxyType({key: float(v) for key, v in frozen.items()}))
