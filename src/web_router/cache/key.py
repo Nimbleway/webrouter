@@ -1,12 +1,13 @@
 """:func:`cache_key`: the address a call's response is stored under, and the registry of tools that have one.
 
-A key is the SHA-256 of a canonical JSON document holding the tool, :data:`CACHE_KEY_VERSION` and the call's
-params as the tool's spec normalizes them, so no raw query text or URL appears in it. The spec, with test
-vectors any language can check itself against, is https://docs.webrouter.net/cache-key-spec; this module and
-:mod:`web_router.cache.key_specs` are its reference implementation.
+A key is the SHA-256 of a canonical JSON document holding the tool, the call's params as the tool's spec
+normalizes them, the caller's scope and :data:`CACHE_KEY_VERSION`, so no raw query text or URL appears in it.
+The spec, with test vectors any language can check itself against, is https://docs.webrouter.net/cache-key-spec;
+this module and :mod:`web_router.cache.key_specs` are its reference implementation.
 
-``search`` and ``extract`` are registered here. Another service registers its own tool -- ``serp.google``,
-say -- with :func:`register_cache_tool`, and keys it through the same function.
+``search``, ``extract`` and ``answer`` are registered here; research and browse are never cached. Another
+service registers its own tool -- ``serp.google``, say -- with :func:`register_cache_tool`, and keys it through
+the same function.
 """
 
 from __future__ import annotations
@@ -17,12 +18,13 @@ import threading
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from web_router.cache.key_specs import extract_key_params, search_key_params
+from web_router.cache.key_specs import answer_key_params, extract_key_params, search_key_params
 from web_router.constants_cache import (
     CACHE_BYPASS_TOOL,
     CACHE_KEY_VERSION,
     CACHE_TOOL_NAME,
     MSG_CACHE_KEY_DOCUMENT,
+    MSG_CACHE_SCOPE,
     MSG_CACHE_TOOL_NAME,
     MSG_CACHE_TOOL_TAKEN,
 )
@@ -37,7 +39,11 @@ It raises :class:`~web_router.exceptions_cache.UncacheableCallError` for a call 
 text; anything else is refused, since languages write other values differently.
 """
 
-_BUILT_IN: dict[str, KeyParams] = {"search": search_key_params, "extract": extract_key_params}
+_BUILT_IN: dict[str, KeyParams] = {
+    "search": search_key_params,
+    "extract": extract_key_params,
+    "answer": answer_key_params,
+}
 _registered: dict[str, KeyParams] = dict(_BUILT_IN)
 _lock = threading.Lock()
 
@@ -69,15 +75,17 @@ def cache_tools() -> frozenset[str]:
         return frozenset(_registered)
 
 
-def key_document(tool: str, params: Mapping[str, Any]) -> str:
+def key_document(tool: str, params: Mapping[str, Any], *, scope: str | None = None) -> str:
     """The canonical JSON :func:`cache_key` hashes: what to compare when another language's key differs."""
+    if scope is not None and (not isinstance(scope, str) or not scope):
+        raise ValueError(MSG_CACHE_SCOPE.format(scope=scope))
     with _lock:
         key_params = _registered.get(tool)
     if key_params is None:
         raise UncacheableCallError(CACHE_BYPASS_TOOL)
     fields = key_params(params)
     _check_fields(fields)
-    document = {"tool": tool, "params": fields, "version": CACHE_KEY_VERSION}
+    document = {"tool": tool, "params": fields, "scope": scope, "version": CACHE_KEY_VERSION}
     text = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     text.encode()  # a lone surrogate has no UTF-8 form: UnicodeEncodeError, a ValueError, rather than a key
     return text
@@ -96,12 +104,13 @@ def _check_fields(fields: object) -> None:
             raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name=name, value=value))
 
 
-def cache_key(tool: str, params: Mapping[str, Any]) -> str:
+def cache_key(tool: str, params: Mapping[str, Any], *, scope: str | None = None) -> str:
     """The key a ``tool`` call with ``params`` is stored under: 64 lowercase hex digits.
 
-    ``params`` are the call's params by name, as the tool's spec reads them. Raises
+    ``params`` are the call's params by name, as the tool's spec reads them. ``scope`` is the caller's: a team,
+    an agent, an account, or None for none. It is hashed as given, so two scopes never share a key. Raises
     :class:`~web_router.exceptions_cache.UncacheableCallError`, with its ``reason``, for a tool with no spec
     or a call its spec will not cache, and ``ValueError`` for one it cannot key: a blank query, a URL that is
-    not http or https, an extract with no format, or a value of the wrong type.
+    not http or https, an extract with no format, an empty scope, or a value of the wrong type.
     """
-    return hashlib.sha256(key_document(tool, params).encode()).hexdigest()
+    return hashlib.sha256(key_document(tool, params, scope=scope).encode()).hexdigest()

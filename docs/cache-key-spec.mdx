@@ -4,9 +4,10 @@ description: "How WebRouter computes the key a cached response is stored under, 
 icon: "key"
 ---
 
-A cache key is the SHA-256 of a canonical JSON document that holds the tool, the key version and the
-call's normalized params. Two calls that should share a response produce the same document, and so the
-same key. No raw query text or URL appears in a key.
+A cache key is the SHA-256 of a canonical JSON document that holds the tool, the call's normalized params,
+its scope and the key version. Two calls that should share a response produce the same document, and so the
+same key. No raw query text or URL appears in a key. Search, extract and answer are keyed; research and
+browse are never cached.
 
 `web_router.cache_key()` is the reference implementation. A service in another language that follows this
 page and passes the [test vectors](#test-vectors) reads and writes the same entries. The cache is
@@ -16,18 +17,19 @@ experimental: a change to the spec moves the [key version](#versions).
 from web_router import cache_key
 
 cache_key("search", {"query": "nvidia q3 earnings", "max_results": 5})
-# '42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038'
+# '91e6a6bd18a015e5bb613f9a90772dd37f8b00cc81076e5d7321e89fbbcf13e9'
 ```
 
 ## The key
 
 The key is 64 lowercase hex digits: the SHA-256 of the document, encoded as UTF-8.
 
-The document is a JSON object with three members:
+The document is a JSON object with four members:
 
 | Member | Value |
 | --- | --- |
 | `params` | The object the tool's spec builds from the call |
+| `scope` | The caller's scope, as given, or `null` for none |
 | `tool` | The tool's name, such as `search`, `extract` or a registered `serp.google` |
 | `version` | The key version, `1` |
 
@@ -85,6 +87,22 @@ These params stay out of the key: `max_results`, `provider`, `timeout`, `max_age
 and `configured_only`. The vendor is stored with the response, not keyed, so one vendor's response serves a
 call another vendor would have served.
 
+## Answer
+
+An answer key holds the search key's `query`, `include_domains`, `exclude_domains`, `recency`, `country`,
+`locale`, `safe_search` and `mode`, normalized the same way. An answer takes no depth, index or effort, so a
+call that sets one is not cached. These params stay out of the key: `provider`, `timeout`, `max_age` and
+`budget`.
+
+An answer and a search for the same query never share a key, because the tool is part of the document.
+
+## Scope
+
+The scope keeps the entries of one caller apart from another's. The caller maps it to whatever it needs: a
+team, an agent or an account. It is hashed as given, without normalization, so `Team-7` and `team-7` are two
+scopes. Calls with different scopes never share a key, and a call with no scope shares a key only with
+other calls with no scope. An empty scope is refused with `ValueError`.
+
 ## Extract
 
 An extract call is keyed one URL at a time, so a call for several pages can mix stored and live ones.
@@ -137,7 +155,8 @@ A param the spec does not know makes the call uncacheable rather than ignored. A
 the response is then never served from another call's entry.
 
 A call the spec cannot key raises `ValueError` instead. That is a blank query, a URL that is not `http` or
-`https`, an extract with no format, a value of the wrong type, or text with a lone surrogate.
+`https`, an extract with no format, an empty scope, a value of the wrong type, or text with a lone
+surrogate.
 
 ## Test vectors
 
@@ -149,12 +168,12 @@ each one must produce:
   "name": "search: a plain query",
   "tool": "search",
   "params": {"query": "nvidia q3 earnings"},
-  "document": "{\"params\":{...},\"tool\":\"search\",\"version\":1}",
-  "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038"
+  "document": "{\"params\":{...},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+  "key": "91e6a6bd18a015e5bb613f9a90772dd37f8b00cc81076e5d7321e89fbbcf13e9"
 }
 ```
 
-A vector with `same_as` must produce the same key as the vector it names. A vector with `uncacheable`
+A vector with `scope` is keyed under that scope; one without has none. A vector with `same_as` must produce the same key as the vector it names. A vector with `uncacheable`
 must be refused with that reason, and one with `"invalid": true` must be refused as a call that cannot be
 keyed; neither has a key. When a key differs, compare your document with `document` first.
 
@@ -172,7 +191,7 @@ def serp_key(params):
 register_cache_tool("serp.google", serp_key)
 ```
 
-A tool name is lowercase words dotted by service. `search` and `extract` cannot be replaced, because
+A tool name is lowercase words dotted by service. `search`, `extract` and `answer` cannot be replaced, because
 every service shares their keys.
 
 ## Versions

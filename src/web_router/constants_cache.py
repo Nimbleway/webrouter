@@ -98,6 +98,14 @@ SEARCH_UNKEYED: Final = frozenset(
 )
 """A search's params its key leaves out: how many results, which vendor responds, how long to wait or pay."""
 
+ANSWER_KEYED: Final = frozenset(
+    {"query", "include_domains", "exclude_domains", "recency", "country", "locale", "safe_search", "mode"}
+)
+"""An answer's params that change its response, so its key holds them."""
+
+ANSWER_UNKEYED: Final = frozenset({"provider", "provider_options", "timeout", "max_age", "budget"})
+"""An answer's params its key leaves out: which vendor responds, and how long to wait or pay."""
+
 EXTRACT_KEYED: Final = frozenset({"url", "format", "mode"})
 """One page's params that change its response."""
 
@@ -141,6 +149,7 @@ MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {val
 CACHE_UNREADABLE_VERSION: Final = "another envelope version"
 MSG_CACHE_TOOL_NAME: Final = "A cache tool is lowercase words dotted by service, e.g. 'serp.google'; got {tool!r}."
 MSG_CACHE_TOOL_TAKEN: Final = "The cache tool {tool!r} is already registered."
+MSG_CACHE_SCOPE: Final = "A cache scope is text that is not empty, or None for none; got {scope!r}."
 MSG_CACHE_QUERY: Final = "A search key needs a query, as text with more than white space in it."
 MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a host."
 MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}, got {value!r}."

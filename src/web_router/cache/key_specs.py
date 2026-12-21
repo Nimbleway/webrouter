@@ -1,4 +1,4 @@
-"""The key specs of the two built-in tools: which of a call's params its key holds, and in what form.
+"""The key specs of the three built-in tools: which of a call's params its key holds, and in what form.
 
 Every field a spec keys is always in the document, ``None`` when the call left it unset, so adding a param to
 the call cannot shift another's meaning. A param the spec neither keys nor knows to leave out makes the call
@@ -13,6 +13,8 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from web_router.constants_cache import (
+    ANSWER_KEYED,
+    ANSWER_UNKEYED,
     CACHE_BYPASS_DATA_APIS_ONLY,
     CACHE_BYPASS_PROFILE,
     CACHE_BYPASS_PROVIDER_OPTIONS,
@@ -40,16 +42,29 @@ def search_key_params(params: Mapping[str, Any]) -> dict[str, Any]:
         raise UncacheableCallError(CACHE_BYPASS_DATA_APIS_ONLY)
     _refuse_unkeyed(params, SEARCH_KEYED, SEARCH_UNKEYED)
     return {
-        "query": normalized_query(params.get("query")),
+        **_question(params),
         "search_depth": _text(params, "search_depth"),
         "index": _text(params, "index") or CACHE_DEFAULT_SEARCH_INDEX,
+        "effort": _text(params, "effort"),
+    }
+
+
+def answer_key_params(params: Mapping[str, Any]) -> dict[str, Any]:
+    """An answer's key fields: a search's, less the depth, index and effort an answer does not take."""
+    _refuse_unkeyed(params, ANSWER_KEYED, ANSWER_UNKEYED)
+    return _question(params)
+
+
+def _question(params: Mapping[str, Any]) -> dict[str, Any]:
+    """The fields a search and an answer share: the query and the filters on its sources."""
+    return {
+        "query": normalized_query(params.get("query")),
         "include_domains": _domains(params, "include_domains"),
         "exclude_domains": _domains(params, "exclude_domains"),
         "recency": _text(params, "recency"),
         "country": _cased(params, "country", upper=True),
         "locale": _cased(params, "locale", upper=False),
         "safe_search": _text(params, "safe_search"),
-        "effort": _text(params, "effort"),
         "mode": _text(params, "mode"),
     }
 

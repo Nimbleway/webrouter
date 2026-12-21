@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from web_router import ConfigurationError, ExtractRequest, SearchRequest, WebRouter, cache_key
+from web_router import AnswerRequest, ConfigurationError, ExtractRequest, SearchRequest, WebRouter, cache_key
 from web_router.cache import (
     UncacheableCallError,
     cache_tools,
@@ -19,7 +19,14 @@ from web_router.cache import (
     unregister_cache_tool,
 )
 from web_router.cache.key import key_document
-from web_router.constants_cache import EXTRACT_KEYED, EXTRACT_UNKEYED, SEARCH_KEYED, SEARCH_UNKEYED
+from web_router.constants_cache import (
+    ANSWER_KEYED,
+    ANSWER_UNKEYED,
+    EXTRACT_KEYED,
+    EXTRACT_UNKEYED,
+    SEARCH_KEYED,
+    SEARCH_UNKEYED,
+)
 
 VECTORS = json.loads(resources.files("web_router").joinpath("data/cache_key_vectors.json").read_text("utf-8"))
 QUERY = {"query": "nvidia q3 earnings"}
@@ -28,17 +35,18 @@ PAGE = {"url": "https://example.com/a", "format": "markdown"}
 
 @pytest.mark.parametrize("vector", VECTORS["vectors"], ids=lambda vector: vector["name"])
 def test_every_vector_gives_its_document_and_key(vector: dict[str, Any]) -> None:
+    scope = vector.get("scope")
     if vector.get("invalid"):
         with pytest.raises(ValueError):
-            cache_key(vector["tool"], vector["params"])
+            cache_key(vector["tool"], vector["params"], scope=scope)
         return
     if "uncacheable" in vector:
         with pytest.raises(UncacheableCallError) as caught:
-            cache_key(vector["tool"], vector["params"])
+            cache_key(vector["tool"], vector["params"], scope=scope)
         assert caught.value.reason == vector["uncacheable"]
         return
-    assert key_document(vector["tool"], vector["params"]) == vector["document"]
-    assert cache_key(vector["tool"], vector["params"]) == vector["key"]
+    assert key_document(vector["tool"], vector["params"], scope=scope) == vector["document"]
+    assert cache_key(vector["tool"], vector["params"], scope=scope) == vector["key"]
 
 
 def test_vectors_marked_alike_share_a_key_and_no_others_do() -> None:
@@ -138,7 +146,7 @@ def test_a_registered_tool_is_keyed_through_its_own_spec() -> None:
     assert caught.value.reason == "tool"
 
 
-@pytest.mark.parametrize("tool", ["search", "extract"])
+@pytest.mark.parametrize("tool", ["search", "extract", "answer"])
 def test_the_built_in_specs_cannot_be_replaced(tool: str) -> None:
     with pytest.raises(ConfigurationError):
         register_cache_tool(tool, lambda params: {}, replace=True)
@@ -167,3 +175,31 @@ def test_a_registered_spec_may_return_only_values_every_language_writes_alike(fi
             cache_key("test.values", {})
     finally:
         unregister_cache_tool("test.values")
+
+
+def test_the_answer_spec_decides_every_answer_param() -> None:
+    every = set(AnswerRequest.model_fields) | set(_router_params("answer"))
+    assert every <= ANSWER_KEYED | ANSWER_UNKEYED, every - ANSWER_KEYED - ANSWER_UNKEYED
+
+
+@pytest.mark.parametrize("field", sorted(set(CHANGED_SEARCH) & ANSWER_KEYED))
+def test_every_keyed_answer_field_changes_the_key(field: str) -> None:
+    assert cache_key("answer", {**QUERY, field: CHANGED_SEARCH[field]}) != cache_key("answer", QUERY)
+
+
+def test_an_answer_and_a_search_for_the_same_query_never_share_a_key() -> None:
+    assert cache_key("answer", QUERY) != cache_key("search", QUERY)
+
+
+@pytest.mark.parametrize("tool, params", [("search", QUERY), ("extract", PAGE), ("answer", QUERY)])
+def test_two_scopes_never_share_a_key(tool: str, params: dict[str, Any]) -> None:
+    keys = {cache_key(tool, params), cache_key(tool, params, scope="team-7"), cache_key(tool, params, scope="team-8")}
+
+    assert len(keys) == 3
+    assert cache_key(tool, params, scope="team-7") == cache_key(tool, params, scope="team-7")
+
+
+@pytest.mark.parametrize("scope", ["", 7])
+def test_a_scope_is_text_that_is_not_empty(scope: Any) -> None:
+    with pytest.raises(ValueError, match="scope"):
+        cache_key("search", QUERY, scope=scope)
