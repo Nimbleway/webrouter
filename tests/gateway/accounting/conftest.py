@@ -14,7 +14,7 @@ import pytest
 
 from tests.gateway.accounting import postgres
 from tests.gateway.accounting.db import Store, connect_postgres, connect_sqlite
-from tests.gateway.accounting.schema import create_schema
+from tests.gateway.accounting.schema import fresh_store
 
 
 @pytest.fixture(scope="session")
@@ -28,22 +28,16 @@ def postgres_url() -> Iterator[str]:
 
 def _sqlite_store(tmp_path: Path) -> Iterator[Store]:
     path = str(tmp_path / "ledger.sqlite3")
-    store = Store("sqlite", lambda: connect_sqlite(path))
-    try:
-        create_schema(store.db)
+    with fresh_store("sqlite", lambda: connect_sqlite(path)) as store:
         yield store
-    finally:
-        store.close()
 
 
 def _postgres_store(url: str) -> Iterator[Store]:
-    with postgres.scratch_schema(url, "accounting") as schema:
-        store = Store("postgres", lambda: connect_postgres(url, schema))
-        try:
-            create_schema(store.db)
-            yield store
-        finally:
-            store.close()
+    with (
+        postgres.scratch_schema(url, "accounting") as schema,
+        fresh_store("postgres", lambda: connect_postgres(url, schema)) as store,
+    ):
+        yield store
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

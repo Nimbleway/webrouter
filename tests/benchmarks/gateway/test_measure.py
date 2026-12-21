@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,8 @@ from benchmarks.gateway.trace import PROFILES, generate
 
 from benchmarks.gateway import run
 from tests.gateway.accounting.admission import reserve
-from tests.gateway.accounting.schema import ensure_window
+from tests.gateway.accounting.db import Db, connect_sqlite
+from tests.gateway.accounting.schema import create_schema, ensure_window, fresh_store
 from tests.gateway.accounting.settlement import settle
 
 
@@ -39,6 +41,28 @@ def test_an_empty_window_reports_no_use_instead_of_dividing_by_zero(ledger: Ledg
     row = measure(ledger, Cell("store", "whole_chain", 1, generate(PROFILES["accurate"], 0, 0.0), 0))
 
     assert (row["calls"], row["limit_usd"], row["utilization"]) == (0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize("tables_exist", [False, True], ids=["body-fails", "schema-fails"])
+def test_a_fresh_store_closes_every_connection_it_opened_whatever_fails(tmp_path: Path, tables_exist: bool) -> None:
+    path, opened = str(tmp_path / "ledger.sqlite3"), list[Db]()
+    if tables_exist:
+        setup = connect_sqlite(path)
+        create_schema(setup)
+        setup.close()
+
+    def opener() -> Db:
+        opened.append(connect_sqlite(path))
+        return opened[-1]
+
+    with pytest.raises((RuntimeError, sqlite3.OperationalError)), fresh_store("sqlite", opener) as store:
+        store.connect()
+        raise RuntimeError("the measurement failed")
+
+    assert len(opened) == 2 - tables_exist
+    for db in opened:
+        with pytest.raises(sqlite3.ProgrammingError):
+            db.execute("SELECT 1")
 
 
 def test_every_hold_and_settle_waits_for_the_write_lock_on_sqlite() -> None:

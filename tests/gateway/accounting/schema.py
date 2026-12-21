@@ -7,9 +7,11 @@ never go negative, and a reservation can post each kind of spend event once.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
-from tests.gateway.accounting.db import Db
+from tests.gateway.accounting.db import Db, Store
 
 MICROS = Decimal(1_000_000)
 
@@ -59,6 +61,17 @@ def create_schema(db: Db) -> None:
     with db.transaction():
         for table in _TABLES:
             db.execute(table.format(serial=serial))
+
+
+@contextmanager
+def fresh_store(dialect: str, opener: Callable[[], Db]) -> Iterator[Store]:
+    """A :class:`Store` on an empty ledger with the tables made; every connection it opened closed on the way out."""
+    store = Store(dialect, opener)
+    try:
+        create_schema(store.db)
+        yield store
+    finally:
+        store.close()
 
 
 def ensure_window(db: Db, budget_id: str, period_start: str, limit_micros: int, *, hard: bool = True) -> int:
