@@ -70,6 +70,7 @@ class Settling:
     tried: list[_Tried]
     parts: list[_Tried]
     raced: dict[int, list[_Raced]]
+    aborted: str | None
     trail: HopTrail
     snapshot: PriceSnapshot
     _lock: threading.Lock
@@ -114,6 +115,8 @@ class Settling:
             errors = {hop.attempt: hop.why for hop in self.trail.passed if hop.attempt is not None and hop.why}
             version = self.snapshot.version
             raced = {at: [one.result(now, version) for one in ones] for at, ones in self.raced.items()}
+            if own and self.aborted is not None:
+                errors.setdefault(own[-1][0], self.aborted)  # in flight when the call ended
         ends = [later.started for _, later in own[1:]] + [now] * bool(own)  # nested ones run inside
         results: list[AttemptResult] = []
         for (at, one), end in zip(own, ends, strict=True):

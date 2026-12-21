@@ -35,6 +35,7 @@ from web_router.constants_budget import (
     UNKNOWN_P90,
     UNKNOWN_PRICE,
 )
+from web_router.exceptions import WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import current_deadline
 from web_router.routing.attempt_hooks import report
@@ -82,6 +83,7 @@ class Ledger(Settling):
     """The calls that counted this call's attempts, even if a job reports its cost from another context."""
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
     raced: dict[int, list[_Raced]] = field(default_factory=dict)  # by attempt: the requests a race started
+    aborted: str | None = None  # how the call ended when no backend's failure recorded it: its last attempt's end
     snapshot: PriceSnapshot = field(default_factory=snapshot_in_force)
     """The prices in force when the call started (:mod:`.price_snapshot`): every attempt is charged by them."""
 
@@ -126,13 +128,25 @@ class Ledger(Settling):
                 self.pool.release(cost)
                 self.reserved -= cost
 
-    def close(self) -> None:
-        """Move the reservation to spend before a late job bill can adjust that spend; report the call's attempts."""
+    def close(self, raised: BaseException | None = None) -> None:
+        """Move the reservation to spend before a late job bill can adjust that spend; report the call's attempts.
+
+        ``raised`` is what the call is raising. One a backend's failure did not record (a cancellation, say) ends the
+        call's last attempt, and a hook's exception is noted on it rather than raised in its place.
+        """
         with self._lock:
             self.closed = True
             if self.pool is not None:
                 self.pool.settle(self.reserved)
-        report(self)
+            if raised is not None and not isinstance(raised, WebRouterError):
+                self.aborted = error_code(raised)
+        if raised is None:
+            report(self)
+            return
+        try:
+            report(self)
+        except Exception as hook:  # the call's own error is what its caller must see
+            raised.add_note(f"an on_result hook raised {error_code(hook)}: {hook}")
 
     def _unreserved(self, cost: float | None) -> str | None:
         """Why the shared budget refused to reserve ``cost``, or ``None`` once reserved (or with no pool)."""
