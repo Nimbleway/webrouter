@@ -81,6 +81,7 @@
   "not_mapped": [
     "country",
     "exclude_domains",
+    "index",
     "locale"
   ],
   "offers": [

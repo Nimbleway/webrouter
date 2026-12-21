@@ -147,7 +147,10 @@
         "signal_types": {
           "in": "body",
           "type": "array",
-          "description": "Required, except in a workspace with \"Search without a signal\" (staged rollout): there you can leave it out (or send []) to search every company, with or without a signal. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+          "description": "Required, except in a workspace with \"Search without a signal\" (staged rollout): there you can leave it out (or send []) to search every company, with or without a signal. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact.",
+          "example": [
+            "news"
+          ]
         },
         "signal_subtype": {
           "in": "body",
@@ -349,7 +352,10 @@
         "signal_types": {
           "in": "body",
           "type": "array",
-          "description": "Required, except in a workspace with \"Search without a signal\" (staged rollout): there you can leave it out (or send []) to search every company, with or without a signal. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+          "description": "Required, except in a workspace with \"Search without a signal\" (staged rollout): there you can leave it out (or send []) to search every company, with or without a signal. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact.",
+          "example": [
+            "news"
+          ]
         },
         "signal_subtype": {
           "in": "body",

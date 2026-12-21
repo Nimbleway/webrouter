@@ -25,7 +25,7 @@
   "notes": [
     "No fixed rate limit, but a fair-use throttle: watch the x-ratelimit-limit, -remaining and -reset headers (60-second window).",
     "Starting a bulk validation takes a CSV or XLSX file upload and is not in this entry; its status and results are.",
-    "The docs say the API base URL can vary by account type; check the one shown on the app's API page."
+    "This entry uses https://api.clearoutphone.io/v1. Check the base URL on your account's API page before using it. Accounts assigned a different base URL require a separate vendor catalog entry."
   ],
   "sources": [
     "https://docs.clearoutphone.io/developers/overview",

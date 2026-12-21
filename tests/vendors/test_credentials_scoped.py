@@ -12,8 +12,10 @@ from pydantic import ValidationError
 
 from tests.vendors.conftest import Recorder
 from tests.vendors.data import ACME, CREDENTIALS, _endpoint
+from web_router.exceptions import ConfigurationError
 from web_router.vendors.caller import VendorCaller
 from web_router.vendors.catalog import VendorCatalog, builtin_catalog
+from web_router.vendors.credentials import MappingCredentials, missing_credentials, summarize
 from web_router.vendors.plan import plan_endpoint
 from web_router.vendors.schema import Vendor
 
@@ -70,6 +72,41 @@ def test_each_coingecko_key_goes_only_to_its_own_host() -> None:
     pro = _coingecko("pro-api.coingecko.com")
     assert pro.url.host == "pro-api.coingecko.com"
     assert pro.headers["x-cg-pro-api-key"] == "pro-key-456" and "x-cg-demo-api-key" not in pro.headers
+
+
+@pytest.mark.parametrize(
+    ("host", "matching", "other", "variable"),
+    [
+        ("api.gojinko.com", "api_key", "sandbox_api_key", "JINKO_API_KEY"),
+        ("api.sandbox.gojinko.com", "sandbox_api_key", "api_key", "JINKO_SANDBOX_API_KEY"),
+    ],
+)
+def test_jinko_requires_only_the_key_for_the_selected_host(host: str, matching: str, other: str, variable: str) -> None:
+    catalog = builtin_catalog()
+    vendor = catalog.vendor("jinko")
+    endpoint = catalog.endpoint("jinko.demand.destinations")
+    plan = plan_endpoint(vendor, endpoint, {"origin": "Country:US"})
+    setting = {} if host == "api.gojinko.com" else {"host": host}
+    recorder = Recorder()
+
+    for values in (setting, {**setting, other: "alternate-key"}):
+        credentials = MappingCredentials({"jinko": values})
+        assert not summarize(vendor, credentials).configured
+        assert missing_credentials(vendor, credentials, endpoint) == [variable]
+        with (
+            closing(VendorCaller(credentials, transport=httpx.MockTransport(recorder))) as caller,
+            pytest.raises(ConfigurationError, match=variable),
+        ):
+            caller.send(plan)
+    assert not recorder.requests
+
+    credentials = MappingCredentials({"jinko": {**setting, matching: "matching-key"}})
+    assert summarize(vendor, credentials).configured
+    assert not missing_credentials(vendor, credentials, endpoint)
+    with closing(VendorCaller(credentials, transport=httpx.MockTransport(recorder))) as caller:
+        caller.send(plan)
+    assert recorder.last.url.host == host
+    assert recorder.last.headers["X-API-Key"] == "matching-key"
 
 
 def test_a_when_must_name_a_setting_choice() -> None:
