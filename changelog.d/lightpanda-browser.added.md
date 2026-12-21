@@ -1,0 +1,1 @@
+`lightpanda` browser backend: `open_browser(provider="lightpanda")` launches a Lightpanda binary installed on your machine, keyless and opt-in, for sessions that start in under a second and use a fraction of Chromium's memory. It runs headless only, takes no profile or viewport, and its screenshots carry no images or layout. Set `LIGHTPANDA_PATH` when the binary is not on `PATH`.

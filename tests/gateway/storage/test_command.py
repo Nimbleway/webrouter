@@ -21,9 +21,20 @@ def test_migrate_creates_then_reports_the_schema(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert _migrate(tmp_path, monkeypatch) == 0
-    assert "migrated sqlite:///" in capsys.readouterr().out
+    assert f"migrated the sqlite database {tmp_path.resolve() / 'gateway.sqlite3'} to" in capsys.readouterr().out
     assert _migrate(tmp_path, monkeypatch) == 0
     assert f"is already at schema version {SCHEMA_VERSION}" in capsys.readouterr().out
+
+
+def test_migrate_prints_no_query_string(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    database = tmp_path / "gw.sqlite3"
+    monkeypatch.setenv("WEB_ROUTER_GATEWAY_DATABASE_URL", f"sqlite:///{database}?timeout=5")
+    assert main(["migrate"]) == 0
+    out = capsys.readouterr().out
+    assert str(database.resolve()) in out
+    assert "timeout" not in out
 
 
 def test_migrate_refuses_while_another_process_owns_sqlite(

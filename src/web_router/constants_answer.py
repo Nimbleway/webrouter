@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any, get_args
 
 from web_router._chains import chain as _chain
+from web_router.constants_search import MCP_SAFE_SEARCH_PROPERTY
 from web_router.types_answer import Recency
 
 __all__ = [
@@ -88,6 +89,7 @@ MCP_ANSWER_PROPERTIES: dict[str, dict[str, Any]] = {
         "enum": list(get_args(Recency)),
         "description": "Only sources dated within this.",
     },
+    "safe_search": MCP_SAFE_SEARCH_PROPERTY,
     # This layer's own, never sent to the library: how much of the sources to show.
     **MCP_ANSWER_SHAPING_PROPERTIES,
 }

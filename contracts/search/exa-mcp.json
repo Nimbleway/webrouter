@@ -82,12 +82,42 @@
       "max": {
         "unchanged": "no wire change"
       }
+    },
+    "safe_search": {
+      "off": {
+        "body.params.arguments.moderation": false
+      },
+      "moderate": {
+        "body.params.arguments.moderation": true
+      },
+      "strict": {
+        "body.params.arguments.moderation": true
+      }
     }
   },
   "not_mapped": [
     "index",
     "locale"
   ],
+  "safe_search": {
+    "field": "moderation",
+    "levels": {
+      "off": {
+        "vendor": null,
+        "sent": false
+      },
+      "moderate": {
+        "vendor": null,
+        "sent": true
+      },
+      "strict": {
+        "vendor": null,
+        "sent": true
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://exa.ai/docs/reference/exa-mcp",
     "web_search_advanced_exa tool, from tools/list on https://mcp.exa.ai/mcp?tools=web_search_advanced_exa (2026-11-09)"
@@ -125,10 +155,6 @@
     "excludeText": {
       "status": "passthrough",
       "note": "Strings no result may contain."
-    },
-    "moderation": {
-      "status": "passthrough",
-      "note": "Boolean."
     },
     "additionalQueries": {
       "status": "passthrough",

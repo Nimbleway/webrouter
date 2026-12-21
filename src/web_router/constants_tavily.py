@@ -22,7 +22,9 @@ TAVILY_PARAM_NAMES = {
 ``locale`` and ``recency`` are translated, below. Tavily takes up to 300 included and 150 excluded domains and
 answers a longer list itself."""
 
-TAVILY_SEARCH_PARAMETERS = frozenset({*TAVILY_PARAM_NAMES, "search_depth", "country", "locale", "recency"})
+TAVILY_SEARCH_PARAMETERS = frozenset(
+    {*TAVILY_PARAM_NAMES, "search_depth", "country", "locale", "recency", "safe_search"}
+)
 """``effort`` is left out: Tavily's latency tiers live in the same ``search_depth`` field our depth uses."""
 
 TAVILY_COUNTRIES: dict[str, str] = {

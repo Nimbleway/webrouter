@@ -18,6 +18,7 @@ from web_router.routing import Budget
 from web_router.routing.routed import AsyncRouted, SyncRouted
 from web_router.types import Provider, provider_name
 from web_router.types_answer import AnswerRequest, AnswerResponse, Recency
+from web_router.types_options import SafeSearch
 
 
 class _AnswerLookup:
@@ -71,6 +72,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted):
         country: str | None = None,
         locale: str | None = None,
         recency: Recency | None = None,
+        safe_search: SafeSearch | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -101,6 +103,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted):
             country=country,
             locale=locale,
             recency=recency,
+            safe_search=safe_search,
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)
@@ -118,6 +121,7 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted):
         country: str | None = None,
         locale: str | None = None,
         recency: Recency | None = None,
+        safe_search: SafeSearch | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -131,6 +135,7 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted):
             country=country,
             locale=locale,
             recency=recency,
+            safe_search=safe_search,
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)

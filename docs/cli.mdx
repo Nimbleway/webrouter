@@ -40,8 +40,8 @@ returns, serialized. It goes on one line, so it pipes straight into `jq`.
 `--pretty` indents it.
 
 The backend's untouched payload (`raw`) is left out because it is often the bulk
-of the response and rarely what a reader wants, on the response and on each
-item in it, such as every source `live-data sources` lists. `--raw` puts it
+of the response and rarely what a reader wants. This applies to the response and
+each item in it, such as every source `live-data sources` lists. `--raw` puts it
 back. A `browse` response never carries it, so `--raw` adds nothing there.
 
 ```bash
@@ -97,8 +97,10 @@ Every command but `providers` takes `-p/--provider`; omit it and the router pick
 `live-data run` takes `--option` too, but no timeout or cost cap, since the
 library's `live_data()` takes neither. Its `--input KEY=VALUE` always sends
 text, so an id such as `12345` stays a string; give typed values with
-`--inputs`. `webrouter COMMAND --help` lists every flag, with the values each
-one accepts.
+`--inputs`.
+
+Put `--help` after the subcommand to see its flags and accepted values. For
+example, run `webrouter search --help` or `webrouter live-data run --help`.
 
 A JSON argument (`--schema`, `--records`, `live-data run --inputs`) is given
 inline or read from a file with `@path`:
