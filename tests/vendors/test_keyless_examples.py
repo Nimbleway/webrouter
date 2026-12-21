@@ -13,6 +13,7 @@ import httpx
 import pytest
 
 from tests.vendors.conftest import Recorder
+from web_router.exceptions import UnsupportedParameterError
 from web_router.vendors.caller import VendorCaller
 from web_router.vendors.catalog import builtin_catalog
 from web_router.vendors.plan import plan_endpoint
@@ -67,6 +68,17 @@ def test_no_example_fills_both_of_two_alternative_inputs(endpoint_id: str, eithe
     """The API refuses a call that sets both, so the examples set at most one."""
     examples = _examples(SHIPPED.endpoint(endpoint_id))
     assert not (either in examples and other in examples)
+
+
+def test_htx_all_pairs_tickers_accept_no_filters(caller: VendorCaller, recorder: Recorder) -> None:
+    endpoint_id = "htx.spot.tickers"
+    assert not SHIPPED.endpoint(endpoint_id).params
+    with pytest.raises(UnsupportedParameterError, match="symbol"):
+        _send(caller, endpoint_id, symbol="btcusdt")
+    assert not recorder.requests
+    _send(caller, endpoint_id)
+    assert recorder.last.url.path == "/market/tickers"
+    assert not recorder.last.url.query
 
 
 def test_ibm_global_catalog_calls_the_versioned_paths(caller: VendorCaller, recorder: Recorder) -> None:
