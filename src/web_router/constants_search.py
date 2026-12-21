@@ -30,7 +30,7 @@ MCP_ARG_MAX_AGE = "max_age"
 MCP_MAX_AGE_PROPERTY: dict[str, Any] = {
     "type": "number",
     "minimum": 0,
-    "description": "Oldest cached result to accept, in seconds; 0 fetches fresh.",
+    "description": "Oldest cached response to accept, in seconds; 0 fetches fresh.",
 }
 """``max_age`` on the search, extract and answer tools: listed only when the server's router has a cache."""
 

@@ -91,7 +91,8 @@ A router with a cache puts a `cache` block on each `SearchResponse` and `AnswerR
 | `unkeyed_param` | The call set a param the [key spec](/cache-key-spec) does not know |
 | `too_large` | The response was larger than the store keeps |
 | `store_error` | The store failed; the call went live, as with no cache |
-| `governance` | A stored response failed a check a live one must pass, so the call went live |
+| `data_apis_only` | A search listed data APIs alone and called no vendor |
+| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), so the call went live |
 | `unmatched` | An extract page came back under a URL no URL asked for matches |
 | `max_age_rule` | Your freshness rule raised; the call went live |
 
@@ -116,10 +117,29 @@ in the query fold together, and the order of domain filters does not matter; the
   and each page's `cache.vendor` names its vendor.
 - **Never stored:** errors, an answer the vendor says it stopped early, pages that failed, and calls with vendor
   options or a saved profile.
-- **Checked again on a hit.** A stored `safe_search` response is served only if it passes the same check a live
-  one does.
+- **Checked on every hit.** A stored response is served only if it passes the cache's checks; see
+  [Checks on every hit](#checks-on-every-hit).
 
 A store that fails is logged, and the call goes live. Caching never fails a call.
+
+## Checks on every hit
+
+A stored response passes the same checks a live one must before it is served. By default that is the
+`safe_search` check: a response the vendor filtered less than the call asks for is never served. A check is a
+function of the stored entry and the call's params that returns whether the entry may be served. Add your own
+beside the default:
+
+```python
+from web_router.cache.checks import DEFAULT_CHECKS
+
+def no_internal_hosts(entry, params):
+    return "intranet" not in str(entry.payload)
+
+cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS, no_internal_hosts))
+```
+
+A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The live response
+is then stored over the entry.
 
 ## Stores
 
@@ -159,7 +179,9 @@ Two scopes never share an entry, even in one store.
 ## Without a router
 
 `Cache` works on its own, around any call you make. `get_or_fetch` returns the stored response when one is
-fresh enough, and otherwise calls `fetch`, stores what it returns and returns it:
+fresh enough, and otherwise calls `fetch`, stores what it returns and returns it. A hit is made yours as a
+router's is: your query, no other caller's `request_id`, `raw` or `decision`, a zero cost and its `cache` block.
+The checks run on every hit here too.
 
 ```python
 from web_router.cache import Cache, MemoryCacheStore
