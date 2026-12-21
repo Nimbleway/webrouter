@@ -4,26 +4,26 @@
   "vectors": [
     {
       "name": "search: a plain query",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038"
     },
     {
       "name": "search: case, spacing and full-width letters fold to the same query",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "  ＮＶＩＤＩＡ   Q3\tEarnings "
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: result count, backend and timeout stay out of the key",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "max_results": 20,
@@ -31,34 +31,34 @@
         "timeout": 5,
         "max_age": 60
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: index news",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "index": "news"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"news\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "8a93d4f7e6c9a8da48e4b341ee0332bea6fee0fe36f44a281410fc8e9a5365b2"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"news\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "c6d940979955576b0416ba934f127c8c563f884dc84f5d171bacb7a97dd5fd3f"
     },
     {
       "name": "search: index general is the same as none",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "index": "general"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: domain filters are lowercased, deduplicated and sorted",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "include_domains": [
@@ -70,34 +70,34 @@
           "reddit.com."
         ]
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":[\"reddit.com\"],\"include_domains\":[\"bloomberg.com\",\"reuters.com\"],\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "efe07876d4340ba1f322ab1b95a70eb82a5f891a47f771927174426ed2f92a54"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":[\"reddit.com\"],\"include_domains\":[\"bloomberg.com\",\"reuters.com\"],\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "ceed32de6ad9c5c8f3c20b6c120c1aac39859d7cda3f14f141c71a615452fc71"
     },
     {
       "name": "search: an empty domain list is the same as none",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "include_domains": []
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: country uppercased, locale lowercased",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "country": "us",
         "locale": "EN"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "37bc24cbb45b9c42eff8d9a43ee73550197d3bc459106a7690225e117d621455"
+      "document": "{\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "a7f155933f9187bc15b4f64dfd27786b3d5dcf7d4c05991cabe9d3936a5f6931"
     },
     {
       "name": "search: every keyed field set",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "search_depth": "deep",
@@ -115,31 +115,31 @@
         "effort": "high",
         "mode": "exa-instant+lite"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":\"high\",\"exclude_domains\":[\"reddit.com\"],\"include_domains\":[\"sec.gov\"],\"index\":\"finance\",\"locale\":\"en\",\"mode\":\"exa-instant+lite\",\"query\":\"nvidia q3 earnings\",\"recency\":\"week\",\"safe_search\":\"strict\",\"search_depth\":\"deep\"},\"version\":1}",
-      "key": "abf208ebfdbf831fd9174d234f346006631eb3be2f8e1428474bdabbc756ca46"
+      "document": "{\"params\":{\"country\":\"US\",\"effort\":\"high\",\"exclude_domains\":[\"reddit.com\"],\"include_domains\":[\"sec.gov\"],\"index\":\"finance\",\"locale\":\"en\",\"mode\":\"exa-instant+lite\",\"query\":\"nvidia q3 earnings\",\"recency\":\"week\",\"safe_search\":\"strict\",\"search_depth\":\"deep\"},\"tool\":\"search\",\"version\":1}",
+      "key": "51f9bde1caa1b4d5e7e285d8c0293a5bff44bf87176459ab39f14c399f4d015c"
     },
     {
       "name": "search: safe_search off keys apart from unset",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "safe_search": "off"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":\"off\",\"search_depth\":null},\"version\":1}",
-      "key": "df3e0d21a74e1edbcdb434a550336b3ad6c032a67ed924f3755c0992faf44d6a"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":\"off\",\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "3488306ea8135dc02bd51591822cd0e502bb868618faaac6fec56ffcc765b55b"
     },
     {
       "name": "search: a query outside ASCII is hashed as UTF-8",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "מזג אוויר בתל אביב"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"מזג אוויר בתל אביב\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "c23d0c399d0ecef3ab326bfccb30bdfd8caad95dfafef7e399be303240eefd45"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"מזג אוויר בתל אביב\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "3db623b7836a9b2e0a93b451f0922e07a315d655dddd0414feb6824679982b84"
     },
     {
-      "name": "search: provider_options are not cached",
-      "method": "search",
+      "name": "search: vendor options are not cached",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "provider_options": {
@@ -150,7 +150,7 @@
     },
     {
       "name": "search: a data-APIs-only call is not cached",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "data_apis_only": true
@@ -158,99 +158,99 @@
       "uncacheable": "data_apis_only"
     },
     {
-      "name": "search: a parameter the spec does not know is not cached",
-      "method": "search",
+      "name": "search: a param the spec does not know is not cached",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "freshness": "pd"
       },
-      "uncacheable": "unkeyed_parameter"
+      "uncacheable": "unkeyed_param"
     },
     {
       "name": "extract: a page as markdown",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/docs/page?id=7",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/docs/page?id=7\"},\"version\":1}",
-      "key": "ebef0a59fa8f3ca3ca7b1e15ce14d9dfcdb3358e632ed677dbe0859f920a5479"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/docs/page?id=7\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "4a569f763a1421d5e38e5cfece37426efaea90501bf7a13c25fd800036d04bda"
     },
     {
       "name": "extract: scheme and host case, a default port and a fragment fold away",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "HTTPS://Example.COM:443/docs/page?id=7#intro",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/docs/page?id=7\"},\"version\":1}",
-      "key": "ebef0a59fa8f3ca3ca7b1e15ce14d9dfcdb3358e632ed677dbe0859f920a5479",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/docs/page?id=7\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "4a569f763a1421d5e38e5cfece37426efaea90501bf7a13c25fd800036d04bda",
       "same_as": "extract: a page as markdown"
     },
     {
       "name": "extract: path and query keep their case and order",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/Docs/page?b=2&a=1",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/Docs/page?b=2&a=1\"},\"version\":1}",
-      "key": "4f651223fd4a89f7f54c6debf57ead5bd9744c153f2187cef1dd93293ffd315e"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/Docs/page?b=2&a=1\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "cbe0e0e9549bdedd6b1d4bc705ed1c5466b70059fa0fd3abfdf9fe14e10475be"
     },
     {
       "name": "extract: no path is the root",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61"
     },
     {
       "name": "extract: the same page as html",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/docs/page?id=7",
         "format": "html"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"html\",\"mode\":null,\"url\":\"https://example.com/docs/page?id=7\"},\"version\":1}",
-      "key": "08f3342b2cf4b0cb4c6ef5c38c88fbf9617b67a38b136533777da2915f83d676"
+      "document": "{\"params\":{\"format\":\"html\",\"mode\":null,\"url\":\"https://example.com/docs/page?id=7\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "bf0fa2d7d4769611f95e253e14785f44c88568b3654ac6115166efe4ac358de5"
     },
     {
       "name": "extract: a port that is not the default stays",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "http://example.com:8080/",
         "format": "text"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://example.com:8080/\"},\"version\":1}",
-      "key": "26dde9fa3a56c10b529b97b477ca10e89d94a8d1cd5d28ec764c050f7de7bd39"
+      "document": "{\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://example.com:8080/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "77fd8c0a67408b8a71501cba2a03c94a06f5e9ae309145862f3bbdc0391ce4d9"
     },
     {
       "name": "extract: an IPv6 host",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "http://[2001:DB8::1]:80/a",
         "format": "text"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://[2001:db8::1]/a\"},\"version\":1}",
-      "key": "d50ebffae15fec62296d4b43df34e46c10a4fe3ac40d31f69d7eb166465083e0"
+      "document": "{\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://[2001:db8::1]/a\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "8245e164dc7f0261c1735e00071dcd61906a91afbcc889433c9e641a34451630"
     },
     {
       "name": "extract: a vendor mode",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/docs/page?id=7",
         "format": "markdown",
         "mode": "tavily-advanced"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":\"tavily-advanced\",\"url\":\"https://example.com/docs/page?id=7\"},\"version\":1}",
-      "key": "4537d4a0109128a892f2daaff4deedb31b84e32f91d7bf016da4e048d0028752"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":\"tavily-advanced\",\"url\":\"https://example.com/docs/page?id=7\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "8702326b23feaa56129d21fead7a3e307cf6442bc68ff71b61f74e77cf55dfb6"
     },
     {
       "name": "extract: a page fetched with a saved profile is not cached",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/",
         "format": "markdown",
@@ -259,74 +259,74 @@
       "uncacheable": "profile"
     },
     {
-      "name": "method: a method nobody registered is not cached",
-      "method": "serp.google",
+      "name": "tool: a tool nobody registered is not cached",
+      "tool": "serp.google",
       "params": {
         "query": "nvidia"
       },
-      "uncacheable": "method"
+      "uncacheable": "tool"
     },
     {
       "name": "search: no-break and ideographic spaces separate words",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3　earnings"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: U+001F is not white space and stays in the query",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia\u001fq3 earnings"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia\\u001fq3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "5b31491ff4e095abb3cc4e79a7329b21b877ab7bf6d3eedf485b3435492bd408"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia\\u001fq3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "850b5270265719662c2b8a792dd62fff1d312dd54c9c17f5484c5784714031dd"
     },
     {
       "name": "search: a byte order mark is not white space and stays in the query",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "﻿nvidia q3 earnings"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"﻿nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "7e0a39a558e9546bcbd9359fb0c467d0e72a5775f789c83158845ba9f9a684cd"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"﻿nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "d6262fb5c42b47d461f3b2da471f3b1d879b97d2834c1d10be75a02ee10e055a"
     },
     {
       "name": "search: full case mapping, final sigma included",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "ΌΣΟΣ"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"όσος\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "0900aae24256ed17125d536128ba7eda5e00fc996f4fdb42d4aa463421761afa"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"όσος\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "5729f8313cf5fcb0b847f43c402940736aae8d7715c04a7039ba664aef56569b"
     },
     {
       "name": "search: a dotted capital I lowercases to i and a combining dot",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "İstanbul"
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"i̇stanbul\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "c314aa9be3c1a19b81b69dfda31e34826b2a4b65e2e326fd8d7d9103a0364b9b"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"i̇stanbul\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "76d2823975b802837a63b5d2d5de2c0e45dae787fc8f1bdc6072715adb84b739"
     },
     {
       "name": "search: country and locale are trimmed",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "country": " us ",
         "locale": " EN "
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "37bc24cbb45b9c42eff8d9a43ee73550197d3bc459106a7690225e117d621455",
+      "document": "{\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "a7f155933f9187bc15b4f64dfd27786b3d5dcf7d4c05991cabe9d3936a5f6931",
       "same_as": "search: country uppercased, locale lowercased"
     },
     {
       "name": "search: blank domains are dropped, an all-blank list is none",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "include_domains": [
@@ -334,13 +334,13 @@
           ""
         ]
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: domains sort by code point, not UTF-16 unit",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "include_domains": [
@@ -349,12 +349,12 @@
           "é.com"
         ]
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"é.com\",\"￮.com\",\"😀.com\"],\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "849b3fcc4481646ba7bc9e24ad868e1b87621b19139b0fcb78e7d2067b59b3bc"
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"é.com\",\"￮.com\",\"😀.com\"],\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "914fbf4707f9481277bff9a9e50280c5f33804be5f31541bbc4ef65a761581e9"
     },
     {
       "name": "search: safe_search must be text",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "safe_search": 1
@@ -363,7 +363,7 @@
     },
     {
       "name": "search: an option must be text",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "recency": 7.0
@@ -372,15 +372,15 @@
     },
     {
       "name": "search: a blank query is refused",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": " \t "
       },
       "invalid": true
     },
     {
-      "name": "extract: provider_options are not cached",
-      "method": "extract",
+      "name": "extract: vendor options are not cached",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/docs/page?id=7",
         "format": "markdown",
@@ -392,90 +392,90 @@
     },
     {
       "name": "extract: user info stays in the URL",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://user:pw@example.com/",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://user:pw@example.com/\"},\"version\":1}",
-      "key": "ea033d2dea952063563d21e4ce541bad72ee2b79bd5b3928448748928677e816"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://user:pw@example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "6a296886fbd94920402ca27a5e057af47e90fa7e0acd4ade95cf1c6637bc1a71"
     },
     {
       "name": "extract: port 443 on http is not a default and stays",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "http://example.com:443/",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"http://example.com:443/\"},\"version\":1}",
-      "key": "3a1da7070a04d32911eedc8d36ab664905be0b496dde61f77d5af26212cf5e41"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"http://example.com:443/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "c4dfb4d6fa496ab401fbdd8b71233b320fc201413822c202ca7a1b55cea1635a"
     },
     {
       "name": "extract: port 80 on https is not a default and stays",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com:80/",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com:80/\"},\"version\":1}",
-      "key": "1aa1f58a7f12b7522246574a8cdaed298314cc89c849aa3a877bcac8d8b76be6"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com:80/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "78ba550e9b140d38b6eed4476ff19fa9b76b803d3a577fed2abfd49260a6d11d"
     },
     {
       "name": "extract: a trailing dot on the host is dropped",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com./",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61",
       "same_as": "extract: no path is the root"
     },
     {
       "name": "extract: edge space and inner tab or newline are removed",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": " \thttps://exa\nmple.com ",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61",
       "same_as": "extract: no path is the root"
     },
     {
       "name": "extract: an empty query is dropped",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/?",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61",
       "same_as": "extract: no path is the root"
     },
     {
       "name": "extract: dot segments and percent-encoding are kept as sent",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/a/../b%7Ec",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/a/../b%7Ec\"},\"version\":1}",
-      "key": "c62140e98ff633a450b2cbcb6e0d0b3a4060646b028bfc921276f6089c1f02f6"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/a/../b%7Ec\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "e67d0a93e2726fa777ce5044acbf036f21925a2dd50be153800cddc5361cfec8"
     },
     {
       "name": "extract: an international host is lowercased, not converted to punycode",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://BÜCHER.example/",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://bücher.example/\"},\"version\":1}",
-      "key": "137f979d4ac95582fbe452d4d83d8cbcc592b21a194210f0b549512727a4654b"
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://bücher.example/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "13f5e2c264b6549fcef44858da12f2dcf03314ea9393218ac4641bf7d17f493c"
     },
     {
       "name": "extract: only http and https are keyed",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "ftp://example.com/a",
         "format": "markdown"
@@ -484,7 +484,7 @@
     },
     {
       "name": "extract: a URL without a scheme is refused",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "example.com/a",
         "format": "markdown"
@@ -493,7 +493,7 @@
     },
     {
       "name": "extract: a format is required",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/docs/page?id=7"
       },
@@ -501,17 +501,17 @@
     },
     {
       "name": "search: next line, line and paragraph separators and ogham space separate words",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidiaq3 earnings  "
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: C0 controls are trimmed from a country and a domain",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "country": "\u0001us\u001f",
@@ -520,23 +520,23 @@
           "\u001fsec.gov\u0000"
         ]
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"sec.gov\"],\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "f128a90ad493a1e28d5d993bb2d3e22335ceff0a09a170f4a60f37da1506d41e"
+      "document": "{\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"sec.gov\"],\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "08c6bb38f37edf7dbd6102ff7ba8d51ae14e6d664422b685d1686a11df0a2b27"
     },
     {
       "name": "search: an empty index is general",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "index": ""
       },
-      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
-      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"tool\":\"search\",\"version\":1}",
+      "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038",
       "same_as": "search: a plain query"
     },
     {
       "name": "search: a depth must be text, not a number",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "search_depth": 7
@@ -545,7 +545,7 @@
     },
     {
       "name": "search: a depth must be text, not a boolean",
-      "method": "search",
+      "tool": "search",
       "params": {
         "query": "nvidia q3 earnings",
         "search_depth": true
@@ -554,61 +554,61 @@
     },
     {
       "name": "extract: a port is a decimal number, so 0443 is the default",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com:0443/",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61",
       "same_as": "extract: no path is the root"
     },
     {
       "name": "extract: an empty port is none",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com:/",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61",
       "same_as": "extract: no path is the root"
     },
     {
       "name": "extract: every trailing dot on the host is dropped",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com../",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61",
       "same_as": "extract: no path is the root"
     },
     {
       "name": "extract: empty user info is dropped",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://@example.com/",
         "format": "markdown"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
-      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "214076f9cfeb085f247ae35b75a00196951f1f2021fa8a54829703b935ecdc61",
       "same_as": "extract: no path is the root"
     },
     {
       "name": "extract: an IPv6 zone keeps its case",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "http://[FE80::1%25Eth0]/",
         "format": "text"
       },
-      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://[fe80::1%25Eth0]/\"},\"version\":1}",
-      "key": "9ff8d595b987c0ff09527055f45886569a089174d708f242cd011a2366ed26bc"
+      "document": "{\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://[fe80::1%25Eth0]/\"},\"tool\":\"extract\",\"version\":1}",
+      "key": "3d6f0dd0aa76310e2538f62e02bff41dcbcc7c6eeb39ab76adb5adea5fcba1cb"
     },
     {
       "name": "extract: a URL with no host is refused",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https:///path",
         "format": "markdown"
@@ -617,7 +617,7 @@
     },
     {
       "name": "extract: a bracketed host that is not IPv6 is refused",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://[example.com]/",
         "format": "markdown"
@@ -626,7 +626,7 @@
     },
     {
       "name": "extract: a port that is not a number is refused",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com:+80/",
         "format": "markdown"
@@ -635,7 +635,7 @@
     },
     {
       "name": "extract: a format must be text",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/",
         "format": 1
@@ -644,7 +644,7 @@
     },
     {
       "name": "extract: a mode must be text",
-      "method": "extract",
+      "tool": "extract",
       "params": {
         "url": "https://example.com/",
         "format": "markdown",

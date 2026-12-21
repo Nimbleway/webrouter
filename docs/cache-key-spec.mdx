@@ -1,11 +1,11 @@
 ---
 title: "Cache key spec"
-description: "How WebRouter computes the key a cached answer is stored under, so a service in any language computes the same one."
+description: "How WebRouter computes the key a cached response is stored under, so a service in any language computes the same one."
 icon: "key"
 ---
 
-A cache key is the SHA-256 of a canonical JSON document that holds the method, the key version and the
-call's normalized parameters. Two calls that should share an answer produce the same document, and so the
+A cache key is the SHA-256 of a canonical JSON document that holds the tool, the key version and the
+call's normalized params. Two calls that should share a response produce the same document, and so the
 same key. No raw query text or URL appears in a key.
 
 `web_router.cache_key()` is the reference implementation. A service in another language that follows this
@@ -16,7 +16,7 @@ experimental: a change to the spec moves the [key version](#versions).
 from web_router import cache_key
 
 cache_key("search", {"query": "nvidia q3 earnings", "max_results": 5})
-# '57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63'
+# '42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038'
 ```
 
 ## The key
@@ -27,8 +27,8 @@ The document is a JSON object with three members:
 
 | Member | Value |
 | --- | --- |
-| `method` | The method's name, such as `search`, `extract` or a registered `serp.google` |
-| `params` | The object the method's spec builds from the call |
+| `params` | The object the tool's spec builds from the call |
+| `tool` | The tool's name, such as `search`, `extract` or a registered `serp.google` |
 | `version` | The key version, `1` |
 
 It is written in one canonical form:
@@ -58,7 +58,7 @@ A search key holds these fields:
 | `recency` | As given, or `null` |
 | `country` | Trimmed and uppercased, or `null` |
 | `locale` | Trimmed and lowercased, or `null` |
-| `safe_search` | As given (`off`, `moderate` or `strict`), or `null`; `off` keys apart from unset, which leaves the backend's default |
+| `safe_search` | As given (`off`, `moderate` or `strict`), or `null`; `off` keys apart from unset, which leaves the vendor's default |
 | `effort` | As given, or `null` |
 | `mode` | The vendor mode a pinned id set, or `null` |
 
@@ -81,9 +81,9 @@ The query is normalized in three steps:
 A query with no word left is refused with `ValueError`. Case and compatibility forms fold together, so
 `cats OR dogs` and `cats or dogs` share a key, and so do `10⁶` and `106`.
 
-These parameters stay out of the key: `max_results`, `provider`, `timeout`, `max_age`, `budget`,
-`data_apis` and `configured_only`. The backend is stored with the answer, not keyed, so one backend's
-answer serves a call another backend would have served.
+These params stay out of the key: `max_results`, `provider`, `timeout`, `max_age`, `budget`, `data_apis`
+and `configured_only`. The vendor is stored with the response, not keyed, so one vendor's response serves a
+call another vendor would have served.
 
 ## Extract
 
@@ -95,7 +95,7 @@ An extract call is keyed one URL at a time, so a call for several pages can mix 
 | `format` | The format the page is returned in, resolved by the caller before keying; required |
 | `mode` | The vendor mode a pinned id set, or `null` |
 
-These parameters stay out of the key: `provider`, `timeout`, `max_age`, `budget`, `data_apis` and
+These params stay out of the key: `provider`, `timeout`, `max_age`, `budget`, `data_apis` and
 `configured_only`.
 
 ### The URL
@@ -127,14 +127,14 @@ A call the spec will not key raises `UncacheableCallError`, whose `reason` is on
 
 | `reason` | When |
 | --- | --- |
-| `provider_options` | The call sets `provider_options`, which are one backend's own fields |
-| `data_apis_only` | A search lists data APIs and calls no web backend |
+| `provider_options` | The call sets vendor options (`provider_options`), which are one vendor's own fields |
+| `data_apis_only` | A search lists data APIs and calls no vendor |
 | `profile` | An extract fetches with a saved profile's cookies |
-| `unkeyed_parameter` | The call sets a parameter the spec neither keys nor leaves out; `parameter` names it |
-| `method` | No spec is registered for the method |
+| `unkeyed_param` | The call sets a param the spec neither keys nor leaves out; `param` names it |
+| `tool` | No spec is registered for the tool |
 
-A parameter the spec does not know makes the call uncacheable rather than ignored. A new option that
-changes the answer is then never served from another call's entry.
+A param the spec does not know makes the call uncacheable rather than ignored. A new param that changes
+the response is then never served from another call's entry.
 
 A call the spec cannot key raises `ValueError` instead. That is a blank query, a URL that is not `http` or
 `https`, an extract with no format, a value of the wrong type, or text with a lone surrogate.
@@ -147,10 +147,10 @@ each one must produce:
 ```json
 {
   "name": "search: a plain query",
-  "method": "search",
+  "tool": "search",
   "params": {"query": "nvidia q3 earnings"},
-  "document": "{\"method\":\"search\",\"params\":{...},\"version\":1}",
-  "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63"
+  "document": "{\"params\":{...},\"tool\":\"search\",\"version\":1}",
+  "key": "42784eac669f1fc982769351816d011de349d3a89adb44890718652bb0694038"
 }
 ```
 
@@ -158,21 +158,21 @@ A vector with `same_as` must produce the same key as the vector it names. A vect
 must be refused with that reason, and one with `"invalid": true` must be refused as a call that cannot be
 keyed; neither has a key. When a key differs, compare your document with `document` first.
 
-## Register a method
+## Register a tool
 
-A service caches its own method by registering a spec for it. The spec takes the call's parameters and
-returns the fields its key holds.
+A service caches its own tool by registering a spec for it. The spec takes the call's params and returns the
+fields its key holds.
 
 ```python
-from web_router.cache import register_cache_method
+from web_router.cache import register_cache_tool
 
 def serp_key(params):
     return {"query": params["query"].lower(), "country": params.get("country")}
 
-register_cache_method("serp.google", serp_key)
+register_cache_tool("serp.google", serp_key)
 ```
 
-A method name is lowercase words dotted by service. `search` and `extract` cannot be replaced, because
+A tool name is lowercase words dotted by service. `search` and `extract` cannot be replaced, because
 every service shares their keys.
 
 ## Versions

@@ -15,10 +15,10 @@ from __future__ import annotations
 from web_router.cache.key import (
     KeyParams,
     cache_key,
-    cache_methods,
+    cache_tools,
     key_document,
-    register_cache_method,
-    unregister_cache_method,
+    register_cache_tool,
+    unregister_cache_tool,
 )
 from web_router.cache.memory import AsyncMemoryCacheStore, MemoryCacheStore
 from web_router.cache.protocols import AsyncCacheClaims, AsyncCacheStore, CacheClaims, CacheStore
@@ -55,8 +55,8 @@ __all__ = [
     "SqliteCacheStore",
     "UncacheableCallError",
     "cache_key",
-    "cache_methods",
+    "cache_tools",
     "key_document",
-    "register_cache_method",
-    "unregister_cache_method",
+    "register_cache_tool",
+    "unregister_cache_tool",
 ]

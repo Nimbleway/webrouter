@@ -1,8 +1,8 @@
-"""The key specs of the two built-in methods: which of a call's parameters its key holds, and in what form.
+"""The key specs of the two built-in tools: which of a call's params its key holds, and in what form.
 
-Every field a spec keys is always in the document, ``None`` when the call left it unset, so adding a parameter
-to the call cannot shift another's meaning. A parameter the spec neither keys nor knows to leave out makes the
-call uncacheable rather than ignored: a new option that changes the answer must never be served another call's.
+Every field a spec keys is always in the document, ``None`` when the call left it unset, so adding a param to
+the call cannot shift another's meaning. A param the spec neither keys nor knows to leave out makes the call
+uncacheable rather than ignored: a new param that changes the response must never be served another call's.
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ def _refuse_unkeyed(params: Mapping[str, Any], keyed: Collection[str], unkeyed: 
         raise UncacheableCallError(CACHE_BYPASS_PROVIDER_OPTIONS)
     for name, value in params.items():
         if value is not None and name not in keyed and name not in unkeyed:
-            raise UncacheableCallError(CACHE_BYPASS_UNKEYED, parameter=name)
+            raise UncacheableCallError(CACHE_BYPASS_UNKEYED, param=name)
 
 
 def _text(params: Mapping[str, Any], name: str) -> str | None:
