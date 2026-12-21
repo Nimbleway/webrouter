@@ -498,6 +498,159 @@
         "url": "https://example.com/docs/page?id=7"
       },
       "invalid": true
+    },
+    {
+      "name": "search: next line, line and paragraph separators and ogham space separate words",
+      "method": "search",
+      "params": {
+        "query": "nvidiaq3 earnings  "
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "same_as": "search: a plain query"
+    },
+    {
+      "name": "search: C0 controls are trimmed from a country and a domain",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "country": "\u0001us\u001f",
+        "locale": "en",
+        "include_domains": [
+          "\u001fsec.gov\u0000"
+        ]
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":\"US\",\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"sec.gov\"],\"index\":\"general\",\"locale\":\"en\",\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "f128a90ad493a1e28d5d993bb2d3e22335ceff0a09a170f4a60f37da1506d41e"
+    },
+    {
+      "name": "search: an empty index is general",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "index": ""
+      },
+      "document": "{\"method\":\"search\",\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"version\":1}",
+      "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63",
+      "same_as": "search: a plain query"
+    },
+    {
+      "name": "search: a depth must be text, not a number",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "search_depth": 7
+      },
+      "invalid": true
+    },
+    {
+      "name": "search: a depth must be text, not a boolean",
+      "method": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "search_depth": true
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a port is a decimal number, so 0443 is the default",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com:0443/",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
+      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "same_as": "extract: no path is the root"
+    },
+    {
+      "name": "extract: an empty port is none",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com:/",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
+      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "same_as": "extract: no path is the root"
+    },
+    {
+      "name": "extract: every trailing dot on the host is dropped",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com../",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
+      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "same_as": "extract: no path is the root"
+    },
+    {
+      "name": "extract: empty user info is dropped",
+      "method": "extract",
+      "params": {
+        "url": "https://@example.com/",
+        "format": "markdown"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"version\":1}",
+      "key": "d15d779be5b0cf4c67279f9a380bb8a8af2e0d7385889f90d0a5c35617701fe9",
+      "same_as": "extract: no path is the root"
+    },
+    {
+      "name": "extract: an IPv6 zone keeps its case",
+      "method": "extract",
+      "params": {
+        "url": "http://[FE80::1%25Eth0]/",
+        "format": "text"
+      },
+      "document": "{\"method\":\"extract\",\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://[fe80::1%25Eth0]/\"},\"version\":1}",
+      "key": "9ff8d595b987c0ff09527055f45886569a089174d708f242cd011a2366ed26bc"
+    },
+    {
+      "name": "extract: a URL with no host is refused",
+      "method": "extract",
+      "params": {
+        "url": "https:///path",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a bracketed host that is not IPv6 is refused",
+      "method": "extract",
+      "params": {
+        "url": "https://[example.com]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a port that is not a number is refused",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com:+80/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a format must be text",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com/",
+        "format": 1
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a mode must be text",
+      "method": "extract",
+      "params": {
+        "url": "https://example.com/",
+        "format": "markdown",
+        "mode": 1
+      },
+      "invalid": true
     }
   ]
 }

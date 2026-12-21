@@ -154,10 +154,12 @@ def test_a_method_name_is_lowercase_words_dotted_by_service(name: str) -> None:
 
 def test_a_lone_surrogate_is_refused_rather_than_keyed() -> None:
     with pytest.raises(ValueError):
-        cache_key("search", {"query": "nvidia \ud800"})
+        key_document("search", {"query": "nvidia \ud800"})
 
 
-@pytest.mark.parametrize("fields", [{"n": 1.5}, {"n": {"nested": 1}}, {"n": [1, 2]}, ["not", "a", "dict"]])
+@pytest.mark.parametrize(
+    "fields", [{"n": 1.5}, {"n": {"nested": 1}}, {"n": [1, 2]}, ["not", "a", "dict"], {1: "a name that is not text"}]
+)
 def test_a_registered_spec_may_return_only_values_every_language_writes_alike(fields: Any) -> None:
     register_cache_method("test.values", lambda params: fields)
     try:

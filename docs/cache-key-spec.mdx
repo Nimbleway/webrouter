@@ -33,7 +33,7 @@ The document is a JSON object with three members:
 
 It is written in one canonical form:
 
-- Object members are sorted by name, at every level.
+- Object members are sorted by name, comparing code points, at every level.
 - No whitespace: members are separated by `,` and names from values by `:`.
 - Characters outside ASCII are written as they are, not as `\u` escapes.
 - In a string, `"` and `\` are escaped, and so are the control characters below U+0020: `\b`, `\f`, `\n`,
@@ -53,7 +53,7 @@ A search key holds these fields:
 | `query` | See [the query](#the-query) |
 | `search_depth` | As given, or `null` |
 | `index` | As given, or `"general"` when unset or empty |
-| `include_domains` | Each trimmed, lowercased and stripped of a trailing `.`; blanks and duplicates dropped; sorted by code point; `null` when none is left |
+| `include_domains` | Each trimmed, lowercased and stripped of every trailing `.`; blanks and duplicates dropped; sorted by code point; `null` when none is left |
 | `exclude_domains` | The same as `include_domains` |
 | `recency` | As given, or `null` |
 | `country` | Trimmed and uppercased, or `null` |
@@ -105,10 +105,15 @@ The URL is normalized in these steps:
 1. Remove every tab, line feed and carriage return, then trim the space and the C0 controls from both ends.
 2. Split it into scheme, user info, host, port, path, query and fragment. Only `http` and `https` URLs with
    a host are keyed; any other is refused with `ValueError`.
-3. Lowercase the scheme and the host, and drop a trailing `.` from the host. Keep an IPv6 host in brackets.
-4. Drop the port when it is the scheme's default: `80` for `http`, `443` for `https`.
-5. Keep the user info as sent.
+3. Lowercase the scheme, and the host by the query's full case mapping, then drop every trailing `.` from the
+   host. Keep an IPv6 host in brackets; its zone, after `%25`, keeps its case.
+4. Read the port as a decimal number of ASCII digits, so `0443` is `443` and an empty port is none. Drop it
+   when it is the scheme's default: `80` for `http`, `443` for `https`.
+5. Keep the user info as sent; drop an empty one, as in `https://@example.com/`.
 6. Use `/` for an empty path. Drop the `?` of an empty query string. Drop the fragment.
+
+A URL with no host, a host in brackets that is not an IPv6 address, or a port that is not a decimal number
+is refused with `ValueError`.
 
 Nothing else changes. Percent-encoding, `.` and `..` segments and international host names are kept as
 sent, so the path and the query keep their case and order. A WHATWG URL parser, such as JavaScript's `URL`,
@@ -175,5 +180,6 @@ every service shares their keys.
 The key version is hashed into every key. A change to what a key holds moves the version, so no entry
 written under the old spec matches a call under the new one.
 
-NFKC and case mapping follow the Unicode version of the runtime. A character assigned in a later Unicode
-version can normalize differently on an older runtime, and so key differently.
+NFKC and case mapping follow the Unicode version of the runtime. Keys are portable for characters assigned
+by Unicode 14.0, the data of the oldest supported Python (3.11). A character assigned later can normalize
+or lowercase differently on another runtime, and so key differently.
