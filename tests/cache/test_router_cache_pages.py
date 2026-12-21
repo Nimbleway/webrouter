@@ -223,10 +223,12 @@ async def test_an_async_router_that_fails_to_build_raises_its_own_error(
 ) -> None:
     from web_router import ConfigurationError
 
+    closed = _closes(monkeypatch, "SqliteCacheStore")  # the async store closes through the sync one it wraps
     with pytest.raises(ConfigurationError) as caught:
         AsyncWebRouter(cache=str(tmp_path / "c.db"), router="no-such-router")
 
     assert "no-such-router" in str(caught.value)
+    assert closed == ["SqliteCacheStore"]
 
 
 def _respelled(vendor: Any, spell: Any) -> None:
