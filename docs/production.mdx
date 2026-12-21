@@ -198,6 +198,15 @@ A thread started inside the block does not inherit them. Hooks set in an enclosi
 every `admit` in force must admit an attempt. With a hook in force, a `live_data` run also spends from
 the shared budgets in force, at its list price.
 
+Three things to watch for:
+
+- A call handed to `run_in_executor` or a thread pool runs with no hooks and no shared budget,
+  unless it is submitted through `contextvars.copy_context().run`. `asyncio.to_thread` already
+  does that.
+- Both hooks are called synchronously, on the calling thread or event loop, so they must not block.
+- A failed attempt may report its list-price estimate as its charge. A meter that bills should read
+  `error` beside `charged_usd`.
+
 ## Closing a router
 
 Close a router when you are done with it, so its connections, and any browser
