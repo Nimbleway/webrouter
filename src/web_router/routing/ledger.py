@@ -68,7 +68,6 @@ class Ledger(Settling):
     """What the call reserved in :attr:`pool` for its own attempts, settled when it ends."""
     tried: list[_Tried] = field(default_factory=list)
     parts: list[_Tried] = field(default_factory=list)  # read part of an answer another attempt's response carries
-    raced: dict[int, list[_Raced]] = field(default_factory=dict)  # by attempt: the requests a race started
     skipped: dict[str, str] = field(default_factory=dict)
     sent: bool = False
     """Set once a backend was sent a request, kept when a refused mode is taken back from :attr:`tried`."""
@@ -81,6 +80,7 @@ class Ledger(Settling):
     enclosing: tuple[Ledger, ...] = field(default=(), repr=False, compare=False)
     """The calls that counted this call's attempts, even if a job reports its cost from another context."""
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
+    raced: dict[int, list[_Raced]] = field(default_factory=dict)  # by attempt: the requests a race started
 
     def admit(self, attempt: Attempt, *, reserve: bool = True) -> bool:
         """Whether ``attempt`` fits what is left; if it does, charge it, and if not, record why.
