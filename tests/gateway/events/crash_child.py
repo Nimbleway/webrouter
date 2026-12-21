@@ -13,8 +13,9 @@ import sys
 
 from sqlalchemy import Connection
 
-from tests.gateway.accounting.db import postgres_engine, sqlite_engine
+from tests.gateway.accounting.db import sqlite_engine
 from tests.gateway.events.helpers import CALL
+from tests.gateway.postgres import engine as postgres_engine
 from web_router_gateway import budgets
 from web_router_gateway.budgets import SpendEvent
 from web_router_gateway.storage.events import sink_for
