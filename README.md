@@ -106,7 +106,7 @@ from the environment, see [keys from code only](https://docs.webrouter.net/confi
 
 | | What happens | What you do |
 | --- | --- | --- |
-| **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account |
+| **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account. Some Merchant stores ask for an agent profile URL |
 | **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each provider's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
 | **Opt-in, experimental** | A router picks the method, provider and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
 | **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
