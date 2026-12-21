@@ -1690,8 +1690,8 @@
         },
         "search_fields": {
           "in": "query",
-          "type": "array",
-          "description": "Address fields the search text may match, as a comma-separated list: postal_code, city, or both. One or more of: postal_code, city."
+          "type": "string",
+          "description": "Address fields the search text may match, as one comma-separated query value such as postal_code,city. Defaults to both when omitted."
         },
         "country_codes": {
           "in": "query",
