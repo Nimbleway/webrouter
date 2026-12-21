@@ -1,4 +1,4 @@
-"""The response cache's defaults, extra and messages: what :mod:`web_router.cache` reads by name.
+"""The response cache's defaults and messages: what :mod:`web_router.cache` reads by name.
 
 Kept apart so :mod:`web_router.constants` stops growing. It imports nothing of ours.
 """
