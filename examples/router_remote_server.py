@@ -3,11 +3,10 @@
 `WebRouter(router="remote", router_config={"url": ...})` posts each routed
 call's `RouteRequest` as JSON and reads a `RouteDecision` back -- the wire
 format, schema 1, whose JSON Schema files ship in the package under
-`web_router/data/schemas/router/v1/`. This server implements it in a few
-lines: it checks the bearer key, reads the request, asks the data-driven router
-(`webrouter_data_driven.DataDrivenRouter`, which speaks the wire format itself) and answers. Swap `decide` for your own
-logic, or port it to any language: a service reads `"schema": 1` JSON, ignores request fields it does not know, and
-answers `{"schema": 1, ...}` with any of the decision's optional fields.
+`web_router/data/schemas/router/v1/`. This server implements it in a few lines: it checks the bearer key, reads
+the request, asks the data-driven router (`webrouter_data_driven.DataDrivenRouter`, which speaks the wire format
+itself) and answers. Swap `decide` for your own logic, or port it to any language: a service reads `"schema": 1`
+JSON, ignores request fields it does not know, and answers `{"schema": 1, ...}` with any optional decision field.
 
 A service is shown the prompt, its URLs, the budget and the candidates, named `tool:provider` -- which
 say what backends the caller has configured -- and never a key but its own bearer key.
