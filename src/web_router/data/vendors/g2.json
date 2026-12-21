@@ -784,7 +784,7 @@
         "updated_after": {
           "in": "query",
           "type": "string",
-          "description": "Only records updated after this date.",
+          "description": "Only records updated after this RFC3339 timestamp.",
           "wire_name": "filter[updated_at_gt]"
         },
         "fields": {

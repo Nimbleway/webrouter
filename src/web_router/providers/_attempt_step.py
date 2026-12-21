@@ -27,7 +27,7 @@ from web_router.providers._pinning import costed, pinned_request
 from web_router.routing.attempts import Attempt, admits, current_route, failed, noted, refunded
 from web_router.routing.entry_names import entry_name
 from web_router.routing.failure_kind import BACKEND_FAILED, mode_refused
-from web_router.types import SearchRequest
+from web_router.types import BrowseRequest, SearchRequest
 
 if TYPE_CHECKING:
     from web_router.providers._attempt_loop import Walk
@@ -53,7 +53,9 @@ class Tried:
 
 def in_mode(member: Any, request: Any, mode: str | None) -> Any:
     """``request`` in ``mode`` for ``member``, the router's ``search_depth`` and ``effort`` replaced; with no mode,
-    ``request`` itself."""
+    or a method with no vendor modes, ``request`` itself. A browse mode (an agent's model) is pinned as it is."""
+    if mode is not None and isinstance(request, BrowseRequest):
+        return pinned_request(member, request, mode)
     if mode is None or not isinstance(request, SearchRequest):
         return request
     route = current_route()

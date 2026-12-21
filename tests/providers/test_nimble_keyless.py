@@ -9,14 +9,10 @@ import httpx
 import pytest
 
 from web_router.exceptions import ConfigurationError
-from web_router.types import ExtractRequest, SearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from nimble_python import AsyncNimble
-
 from web_router.providers._nimble_clients import _NimbleKeyless
+from web_router.providers._nimble_http import AsyncNimbleClient
 from web_router.providers.nimble import NimbleExtractProvider, NimbleProvider
+from web_router.types import ExtractRequest, SearchRequest
 
 _P = TypeVar("_P", bound=_NimbleKeyless)
 
@@ -112,7 +108,7 @@ def test_a_missing_key_still_raises_unless_keyless_is_allowed(
 def test_a_key_beside_a_client_still_raises_with_keyless_allowed(provider_class: type[_NimbleKeyless]) -> None:
     """The conflict is the caller's to fix; going keyless would drop both credentials."""
     with pytest.raises(ConfigurationError):
-        provider_class(allow_keyless=True, api_key="k", async_client=AsyncNimble(api_key="end-user-key"))
+        provider_class(allow_keyless=True, api_key="k", async_client=AsyncNimbleClient(api_key="end-user-key"))
 
 
 @pytest.mark.integration

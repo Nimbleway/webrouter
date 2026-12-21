@@ -92,7 +92,8 @@ class VendorInjection(_Strict):
     name: str = Field(min_length=1)
     value: str = Field(description="A template, e.g. 'Bearer {access_token}' or '{api_key}'.")
     optional: bool = Field(
-        default=False, description="Skip this one, rather than fail, when a value it names is not set."
+        default=False,
+        description="Skip when a value is unset. A matching conditional injection otherwise requires its credentials.",
     )
     when: dict[str, str] | None = Field(
         default=None,
