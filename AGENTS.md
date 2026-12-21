@@ -1242,8 +1242,9 @@ one-URL-per-call backend behave like a batching one.
 `make check`: at most 50 statements (`PLR0915`) and a cyclomatic complexity of
 at most 10 (`C901`). The few functions over either today carry a
 `# noqa: C901` or `# noqa: PLR0915`; such a `noqa` may be removed once its
-function is split, but never added to new code. Review limits nesting: a block sits
-at most 3 levels deep in its function, tests included; return early or split it out. Files are limited by the shape
+function is split, but never added to new code. Review, not a check, limits
+nesting in new code: a block sits at most 3 levels deep in its function, tests
+included; return early or split it out. Files are limited by the shape
 test, `tests/test_shape.py`: a Python file under `src/web_router/`,
 `packages/webrouter-gateway/src/`, `scripts/`, `benchmarks/` or `tests/` is at most
 400 lines. Files already longer are grandfathered in
@@ -1681,7 +1682,8 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 
 Keep the diff to the change: no docstring rewraps, drive-by cleanups or reformatting of code it
 does not need. Before asking for review, merge the base branch so the PR has no conflicts and CI
-runs, and name in the description any open PRs that touch the same code and how they fit.
+runs (Qodo skips that merge commit, so the code owner reads it), and name in the description any
+open PRs that touch the same code and how they fit.
 
 ### Docs writing
 
