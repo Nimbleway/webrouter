@@ -99,7 +99,8 @@
             "group": "Reference",
             "pages": [
               "configuration",
-              "errors"
+              "errors",
+              "cache-key-spec"
             ]
           }
         ]

@@ -1,0 +1,134 @@
+---
+title: "Cache key spec"
+description: "How WebRouter computes the key a cached answer is stored under, so a service in any language computes the same one."
+icon: "key"
+---
+
+A cache key is the SHA-256 of a canonical JSON document that holds the method, the key version and the
+call's normalized parameters. Two calls that should share an answer produce the same document, and so the
+same key. No raw query text or URL appears in a key.
+
+`web_router.cache_key()` is the reference implementation. A service in another language that follows this
+page and passes the [test vectors](#test-vectors) reads and writes the same entries.
+
+```python
+from web_router import cache_key
+
+cache_key("search", {"query": "nvidia q3 earnings", "max_results": 5})
+# '57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63'
+```
+
+## The key
+
+The key is 64 lowercase hex digits: the SHA-256 of the document, encoded as UTF-8.
+
+The document is a JSON object with three members:
+
+| Member | Value |
+| --- | --- |
+| `method` | The method's name, such as `search`, `extract` or a registered `serp.google` |
+| `params` | The object the method's spec builds from the call |
+| `version` | The key version, `1` |
+
+It is written in one canonical form:
+
+- Object members are sorted by name, at every level.
+- No whitespace: members are separated by `,` and names from values by `:`.
+- Characters outside ASCII are written as they are, not as `\u` escapes.
+- Strings are escaped as JSON requires and no further: Python's `json.dumps` and JavaScript's
+  `JSON.stringify` agree.
+- Values are strings, whole numbers, `true`, `false`, `null` and lists of strings.
+
+Every field a spec keys is always present, as `null` when the call left it unset.
+
+## Search
+
+A search key holds these fields:
+
+| Field | Normalized as |
+| --- | --- |
+| `query` | NFKC, lowercased, each run of whitespace one space, none at either end |
+| `search_depth` | As given, or `null` |
+| `index` | As given, or `"general"` when unset |
+| `include_domains` | Each trimmed, lowercased and stripped of a trailing `.`, deduplicated and sorted; `null` when empty |
+| `exclude_domains` | The same as `include_domains` |
+| `recency` | As given, or `null` |
+| `country` | Uppercased, or `null` |
+| `locale` | Lowercased, or `null` |
+| `safe_search` | `true`, `false` or `null`; WebRouter's own `search()` always leaves it `null` |
+| `effort` | As given, or `null` |
+| `mode` | The vendor mode a pinned id set, or `null` |
+
+These parameters stay out of the key: `max_results`, `provider`, `timeout`, `max_age`, `budget`,
+`data_apis` and `configured_only`. The backend is stored with the answer, not keyed, so one backend's
+answer serves a call another backend would have served.
+
+## Extract
+
+An extract call is keyed one URL at a time, so a call for several pages can mix stored and live ones.
+
+| Field | Normalized as |
+| --- | --- |
+| `url` | Scheme and host lowercased, a trailing `.` on the host and a default port (`80`, `443`) dropped, the fragment dropped, `/` for an empty path |
+| `format` | The format the page is returned in: the one asked for, else the one the backend resolves to |
+| `mode` | The vendor mode a pinned id set, or `null` |
+
+The path and the query string are kept exactly as sent, since a site may tell their case or order apart.
+These parameters stay out of the key: `provider`, `timeout`, `max_age`, `budget`, `data_apis` and
+`configured_only`.
+
+## Calls that are not cached
+
+A call the spec will not key raises `UncacheableCallError`, whose `reason` is one of these:
+
+| `reason` | When |
+| --- | --- |
+| `provider_options` | The call sets `provider_options`, which are one backend's own fields |
+| `data_apis_only` | A search lists data APIs and calls no web backend |
+| `profile` | An extract fetches with a saved profile's cookies |
+| `unkeyed_parameter` | The call sets a parameter the spec neither keys nor leaves out; `parameter` names it |
+| `method` | No spec is registered for the method |
+
+A parameter the spec does not know makes the call uncacheable rather than ignored. A new option that
+changes the answer is then never served from another call's entry.
+
+## Test vectors
+
+`web_router/data/cache_key_vectors.json`, shipped in the package, lists calls with the document and key
+each one must produce:
+
+```json
+{
+  "name": "search: a plain query",
+  "method": "search",
+  "params": {"query": "nvidia q3 earnings"},
+  "document": "{\"method\":\"search\",\"params\":{...},\"version\":1}",
+  "key": "57e314d6828734d42d5290878b39fe9d2c2d0b81598c6411a054ff81f2011e63"
+}
+```
+
+A vector with `same_as` must produce the same key as the vector it names. A vector with `uncacheable`
+must be refused with that reason, and has no key. When a key differs, compare your document with
+`document` first.
+
+## Register a method
+
+A service caches its own method by registering a spec for it. The spec takes the call's parameters and
+returns the fields its key holds.
+
+```python
+from web_router.cache import register_cache_method
+
+def serp_key(params):
+    return {"query": params["query"].lower(), "country": params.get("country")}
+
+register_cache_method("serp.google", serp_key)
+```
+
+A method name is lowercase words dotted by service. `search` and `extract` cannot be replaced, because
+every service shares their keys.
+
+## Versions
+
+The key version is hashed into every key. A change to what a key holds moves the version, so no entry
+written under the old spec matches a call under the new one.

@@ -12,11 +12,12 @@ An opt-in cache keeps the text of every query and page it stores, which a router
 
 from __future__ import annotations
 
+from web_router.cache.key import cache_key, cache_methods, register_cache_method, unregister_cache_method
 from web_router.cache.memory import AsyncMemoryCacheStore, MemoryCacheStore
 from web_router.cache.protocols import AsyncCacheClaims, AsyncCacheStore, CacheClaims, CacheStore
 from web_router.cache.redis import AsyncRedisCacheStore, RedisCacheStore
 from web_router.cache.sqlite import AsyncSqliteCacheStore, SqliteCacheStore
-from web_router.exceptions_cache import CacheEntryTooLargeError
+from web_router.exceptions_cache import CacheEntryTooLargeError, UncacheableCallError
 from web_router.types_cache import (
     AnyCacheEntry,
     CacheEntry,
@@ -44,4 +45,9 @@ __all__ = [
     "RedisCacheStore",
     "SearchCacheEntry",
     "SqliteCacheStore",
+    "UncacheableCallError",
+    "cache_key",
+    "cache_methods",
+    "register_cache_method",
+    "unregister_cache_method",
 ]

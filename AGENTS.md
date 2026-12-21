@@ -160,8 +160,11 @@ src/web_router/
 ├── spend_record.py     the entry a router writes after each call, and a failing sink only warned about
 ├── cache/              the opt-in result cache (experimental): protocols.py (CacheStore,
 │   │                   AsyncCacheStore, CacheClaims), memory.py, sqlite.py and redis.py (the
-│   │                   built-in stores, each sync and async; Redis is the `cache` extra), and
-│   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss)
+│   │                   built-in stores, each sync and async; Redis is the `cache` extra),
+│   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss),
+│   │                   key.py (cache_key() and the method registry) and key_specs.py (search's
+│   │                   and extract's specs); docs/cache-key-spec.mdx is the written spec, and
+│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass
 ├── constants_cache.py  the cache's defaults, extra and messages; exceptions_cache.py its one error
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included

@@ -5,6 +5,7 @@ Kept apart so :mod:`web_router.constants` stops growing. It imports nothing of o
 
 from __future__ import annotations
 
+import re
 from typing import Final
 
 EXTRA_CACHE: Final = "cache"
@@ -43,6 +44,64 @@ CACHE_SQLITE_MEMORY: Final = ":memory:"
 REDIS_CACHE_PREFIX: Final = "webrouter:cache:"
 """What :class:`~web_router.cache.RedisCacheStore` puts before every key, so the cache can share a database."""
 
+CACHE_KEY_VERSION: Final = 1
+"""The key spec's version, hashed into every key: a change to what a key holds moves it, so no old entry matches."""
+
+CACHE_METHOD_NAME: Final = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
+"""What a registered method may be called: lowercase words, dotted by service, e.g. ``serp.google``."""
+
+CACHE_DEFAULT_SEARCH_INDEX: Final = "general"
+"""The index a search with none is keyed under: the general web."""
+
+SEARCH_KEYED: Final = frozenset(
+    {
+        "query",
+        "search_depth",
+        "index",
+        "include_domains",
+        "exclude_domains",
+        "recency",
+        "country",
+        "locale",
+        "safe_search",
+        "effort",
+        "mode",
+    }
+)
+"""A search's parameters that change its answer, so its key holds them."""
+
+SEARCH_UNKEYED: Final = frozenset(
+    {
+        "max_results",
+        "provider",
+        "provider_options",
+        "timeout",
+        "max_age",
+        "budget",
+        "data_apis",
+        "data_apis_only",
+        "configured_only",
+    }
+)
+"""A search's parameters its key leaves out: how many results, who answers, and how long to wait or pay."""
+
+EXTRACT_KEYED: Final = frozenset({"url", "format", "mode"})
+"""One page's parameters that change its answer."""
+
+EXTRACT_UNKEYED: Final = frozenset(
+    {"provider", "provider_options", "profile", "timeout", "max_age", "budget", "data_apis", "configured_only"}
+)
+"""One page's parameters its key leaves out."""
+
+CACHE_DEFAULT_PORTS: Final = {"http": 80, "https": 443}
+"""The port a URL's scheme implies, dropped from a keyed URL so ``:443`` and none key the same."""
+
+CACHE_BYPASS_METHOD: Final = "method"
+CACHE_BYPASS_PROFILE: Final = "profile"
+CACHE_BYPASS_PROVIDER_OPTIONS: Final = "provider_options"
+CACHE_BYPASS_DATA_APIS_ONLY: Final = "data_apis_only"
+CACHE_BYPASS_UNKEYED: Final = "unkeyed_parameter"
+
 CACHE_LOGGER: Final = "web_router.cache"
 
 MSG_CACHE_NO_REDIS: Final = (
@@ -53,4 +112,13 @@ MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes compressed, over this st
 MSG_CACHE_BAD_LIMIT: Final = "{name} must be a positive number of bytes, got {value!r}."
 MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
 CACHE_UNREADABLE_VERSION: Final = "another envelope version"
+MSG_CACHE_METHOD_NAME: Final = (
+    "A cache method is lowercase words dotted by service, e.g. 'serp.google'; got {method!r}."
+)
+MSG_CACHE_METHOD_TAKEN: Final = "The cache method {method!r} is already registered."
+MSG_CACHE_QUERY: Final = "A search key needs a query that is not blank."
+MSG_CACHE_URL: Final = "An extract key needs one URL that is not blank."
+MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is returned in, resolved before keying."
+MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."
+MSG_CACHE_UNCACHEABLE_PARAMETER: Final = "This call is not cached: {reason} {parameter!r}."
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"
