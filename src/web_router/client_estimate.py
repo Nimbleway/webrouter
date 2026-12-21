@@ -86,7 +86,7 @@ class Estimating(RouterSetup):
         request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
         order = plan.providers.get(plan.tool)
         if order is None:
-            return self._estimate_auto(plan.tool, request, budget, snapshot, routed=False)
+            return self._estimate_auto(plan.tool, request, budget, snapshot, routed=False, pick_effort=False)
         chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
         with self._priced():  # the router's costs, as run() has them
             found = build_candidates(
@@ -95,6 +95,7 @@ class Estimating(RouterSetup):
                 budget=budget,
                 modes=self._route_modes,
                 extra_modes=self._extra_modes,
+                pick_effort=False,  # run() sends a plan's request as it is
             )
         by_id = {one.id: one for one in found.candidates}
         ids = dict.fromkeys(candidate_id(plan.tool, entry) for entry in order)
@@ -108,6 +109,7 @@ class Estimating(RouterSetup):
         snapshot: PriceSnapshot,
         *,
         routed: bool,
+        pick_effort: bool = True,
     ) -> CostEstimate:
         """``auto``'s candidates for ``request``: those the router is shown, when it is asked, priced apart with
         its decision; else in the order the call tries them unrouted (cheapest first under a cost cap)."""
@@ -118,7 +120,7 @@ class Estimating(RouterSetup):
                 may_set = tuple(sorted(ROUTER_PARAMS[tool]))
                 cost = self._router.decision_cost_usd
                 return estimated(tool, shown[1].candidates, cost, snapshot.version, routed=True, router_may_set=may_set)
-            found = build_candidates(Only(tool, chain), {tool: request}, budget=budget)
+            found = build_candidates(Only(tool, chain), {tool: request}, budget=budget, pick_effort=pick_effort)
         backends = {one.id: one for one in found.candidates if one.is_backend}
         order = found.cost_order.get(tool)
         ordered = (

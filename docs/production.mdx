@@ -178,6 +178,9 @@ tools are experimental, and with neither in force a call runs exactly as it does
   A `max` call is reported as each member it started, winner and losers alike. A cancelled call
   reports its last attempt with the error `CancelledError`. If `on_result` raises while the call
   is already failing, the call's own error is still raised, with a note naming the hook's error.
+- Both hooks are plain functions, never `async def`. An `admit` that returns an awaitable
+  raises `TypeError`, and nothing is sent. An error `admit` raises reaches the caller as itself on
+  every path, never as a backend's failure.
 
 ```python
 from web_router import Budget, SharedBudget
@@ -194,6 +197,15 @@ Both are held in context variables, so concurrent threads and asyncio tasks each
 A thread started inside the block does not inherit them. Hooks set in an enclosing block still apply:
 every `admit` in force must admit an attempt. With a hook in force, a `live_data` run also spends from
 the shared budgets in force, at its list price.
+
+Three things to watch for:
+
+- A call handed to `run_in_executor` or a thread pool runs with no hooks and no shared budget,
+  unless it is submitted through `contextvars.copy_context().run`. `asyncio.to_thread` already
+  does that.
+- Both hooks are called synchronously, on the calling thread or event loop, so they must not block.
+- A failed attempt may report its list-price estimate as its charge. A meter that bills should read
+  `error` beside `charged_usd`.
 
 ### Pricing a call before it runs
 

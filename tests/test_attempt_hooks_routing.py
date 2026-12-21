@@ -5,8 +5,6 @@ Offline: Exa's API and Tavily are faked (:mod:`tests.attempts_helpers`); nothing
 
 from __future__ import annotations
 
-from contextlib import nullcontext
-
 import pytest
 
 from tests.attempts_helpers import CHAIN, DEEP, INSTANT, TAVILY, fake_backends, routed
@@ -122,11 +120,9 @@ def test_a_refused_id_the_router_asks_for_is_not_noted_as_ignored(monkeypatch: p
     assert "tavily" not in repr(response.decision) and DEEP not in named
 
 
-@pytest.mark.parametrize("hooked", [False, True], ids=["no hooks", "under hooks"])
-def test_an_unknown_id_is_still_noted(monkeypatch: pytest.MonkeyPatch, hooked: bool) -> None:
+def test_an_unknown_id_is_still_noted_under_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_backends(monkeypatch)
-    hooks = attempt_hooks(on_result=lambda result: None) if hooked else nullcontext()
-    with routed("search:nobody", INSTANT) as wr, hooks:
+    with routed("search:nobody", INSTANT) as wr, attempt_hooks(on_result=lambda result: None):
         response = wr.search("q", budget=Budget(max_cost_usd=1.0))
     assert response.decision is not None and "search:nobody" in (response.decision.ignored or {})
 

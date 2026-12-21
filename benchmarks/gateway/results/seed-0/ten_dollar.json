@@ -1,0 +1,90 @@
+[
+  {
+    "store": "sqlite",
+    "actual_usd": 0.01,
+    "limit_usd": 10.0,
+    "hold_usd": 0.5,
+    "first_wave": {
+      "answered": 20,
+      "refused_429": 20,
+      "refused_402": 0,
+      "false_refusals": 20,
+      "spent_usd": 0.2
+    },
+    "retry_wave": {
+      "answered": 19,
+      "refused_429": 1,
+      "refused_402": 0,
+      "false_refusals": 1,
+      "spent_usd": 0.39
+    },
+    "left_reserved": 0,
+    "audit_problems": []
+  },
+  {
+    "store": "sqlite",
+    "actual_usd": 0.5,
+    "limit_usd": 10.0,
+    "hold_usd": 0.5,
+    "first_wave": {
+      "answered": 20,
+      "refused_429": 20,
+      "refused_402": 0,
+      "false_refusals": 0,
+      "spent_usd": 10.0
+    },
+    "retry_wave": {
+      "answered": 0,
+      "refused_429": 0,
+      "refused_402": 20,
+      "false_refusals": 0,
+      "spent_usd": 10.0
+    },
+    "left_reserved": 0,
+    "audit_problems": []
+  },
+  {
+    "store": "postgres",
+    "actual_usd": 0.01,
+    "limit_usd": 10.0,
+    "hold_usd": 0.5,
+    "first_wave": {
+      "answered": 20,
+      "refused_429": 20,
+      "refused_402": 0,
+      "false_refusals": 20,
+      "spent_usd": 0.2
+    },
+    "retry_wave": {
+      "answered": 19,
+      "refused_429": 1,
+      "refused_402": 0,
+      "false_refusals": 1,
+      "spent_usd": 0.39
+    },
+    "left_reserved": 0,
+    "audit_problems": []
+  },
+  {
+    "store": "postgres",
+    "actual_usd": 0.5,
+    "limit_usd": 10.0,
+    "hold_usd": 0.5,
+    "first_wave": {
+      "answered": 20,
+      "refused_429": 20,
+      "refused_402": 0,
+      "false_refusals": 0,
+      "spent_usd": 10.0
+    },
+    "retry_wave": {
+      "answered": 0,
+      "refused_429": 0,
+      "refused_402": 20,
+      "false_refusals": 0,
+      "spent_usd": 10.0
+    },
+    "left_reserved": 0,
+    "audit_problems": []
+  }
+]
