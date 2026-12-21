@@ -24,7 +24,8 @@ _SHIPPED_PLUGINS = {DATA_DRIVEN_ROUTER_NAME: DATA_DRIVEN_DIST}
 
 def is_shipped(name: str) -> bool:
     """Whether ``name`` builds a router web-router ships: a built-in one, or one from a package it depends on."""
-    return is_builtin(name) or (is_plugin(name) and plugin_dist(name) == _SHIPPED_PLUGINS.get(name))
+    dist = _SHIPPED_PLUGINS.get(name)
+    return is_builtin(name) or (dist is not None and is_plugin(name) and plugin_dist(name) == dist)
 
 
 def _data_driven_methods(config: Mapping[str, Any]) -> frozenset[ToolName]:
