@@ -77,14 +77,29 @@ def _base_price(provider: str, method: str, slots: Slots) -> float | None:
     return _row_price(tier, provider, method, slots.tier, flagged=bool(slots.flags)) if assumed == depth else None
 
 
-def mode_price(provider: str | Provider, method: str, mode: str | None) -> float | None:
-    """The list price of one ``method`` call on ``provider`` at ``mode``, by the order above; ``None`` when unknown."""
-    name = provider_name(provider)
+def _slots(name: str, method: str, mode: str | None) -> Slots | None:
+    """``mode`` split into the parts the price list names; ``None`` when it names one the list does not."""
     parts = declared(name, method)
     try:
         text = parse_mode(name, mode, parts)
-        slots = split_mode(name, text.split(PART_SEP) if text else [], parts)
+        return split_mode(name, text.split(PART_SEP) if text else [], parts)
     except InvalidParameterError:
+        return None
+
+
+def priced_mode(provider: str, method: str, mode: str | None) -> str | None:
+    """``mode`` as one price is keyed by: its parts in canonical order, and ``None`` for the backend's default
+    level, which the list prices as its default; unchanged when the list does not name one of its parts."""
+    slots = _slots(provider, method, mode)
+    if slots is None:
+        return mode
+    return None if slots.mode == _default_level(provider, method) else slots.mode
+
+
+def mode_price(provider: str | Provider, method: str, mode: str | None) -> float | None:
+    """The list price of one ``method`` call on ``provider`` at ``mode``, by the order above; ``None`` when unknown."""
+    name = provider_name(provider)
+    if (slots := _slots(name, method, mode)) is None:
         return None
     row = prices.price(name, method, slots.mode)
     if row is not None:

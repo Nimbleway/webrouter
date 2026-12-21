@@ -27,7 +27,7 @@ from web_router.constants_prices import (
     PRICES_DATA_FILE,
 )
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.prices_modes import mode_price
+from web_router.prices_modes import mode_price, priced_mode
 
 PriceKey = tuple[str, str, str | None]
 """``(method, backend, mode)``: the mode ``None`` for the backend's default."""
@@ -41,8 +41,13 @@ def list_version() -> str:
 
 
 def _price(value: object) -> bool:
-    """A real number, finite, and not negative."""
-    return not isinstance(value, bool) and isinstance(value, int | float) and math.isfinite(value) and value >= 0
+    """A real number, finite (an integer too large for a float is not), and not negative."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    try:
+        return math.isfinite(float(value)) and value >= 0
+    except OverflowError:
+        return False
 
 
 def _key(key: object) -> bool:
@@ -58,10 +63,13 @@ class PriceSnapshot:
     """The prices one call is estimated, admitted and charged by: the shipped list, with any approved overrides."""
 
     version: str = field(default_factory=list_version)
-    """What the caller calls these prices, recorded with each attempt's charge; the list's version by default."""
+    """What the caller calls these prices, recorded with each attempt's charge. By default the list's version, and
+    with overrides, that version, ``+`` and the first 12 hex digits of the overrides' SHA-256, so it differs."""
 
     overrides: Mapping[PriceKey, float] = field(default_factory=dict)
     """US dollars by ``(method, backend, mode)``, in the list's unit, used in place of the list's price."""
+
+    _keyed: Mapping[PriceKey, float] = field(init=False, repr=False, compare=False, default_factory=dict)
 
     def __post_init__(self) -> None:
         """Copy ``overrides`` read-only; raise :class:`InvalidParameterError` for an empty version, a key that is not
@@ -75,19 +83,33 @@ class PriceSnapshot:
             if not _price(value):
                 raise InvalidParameterError("overrides", MSG_OVERRIDE_PRICE.format(key=key, value=value))
         object.__setattr__(self, "overrides", MappingProxyType({key: float(v) for key, v in frozen.items()}))
+        object.__setattr__(self, "_keyed", {_priced_key(key): price for key, price in self.overrides.items()})
+        if self.overrides and self.version == list_version():
+            digest = hashlib.sha256(repr(sorted(self.overrides.items(), key=repr)).encode()).hexdigest()[:12]
+            object.__setattr__(self, "version", f"{self.version}+{digest}")
 
     def listed(self, method: str, backend: str, mode: str | None) -> float | None:
-        """The price of one ``method`` call on ``backend`` at ``mode``: its override, else the list's, else ``None``."""
-        override = self.overrides.get((method, backend, mode))
+        """The price of one ``method`` call on ``backend`` at ``mode``: its override, else the list's, else ``None``.
+        A mode is matched as the list keys it, so ``None`` and the backend's default level are one price."""
+        override = self._keyed.get(_priced_key((method, backend, mode))) if self.overrides else None
         return override if override is not None else mode_price(backend, method, mode)
 
 
+def _priced_key(key: PriceKey) -> PriceKey:
+    method, backend, mode = key
+    return method, backend, priced_mode(backend, method, mode)
+
+
 _SNAPSHOT: ContextVar[PriceSnapshot | None] = ContextVar("web_router_price_snapshot", default=None)
+_PINNED: ContextVar[PriceSnapshot | None] = ContextVar("web_router_pinned_price_snapshot", default=None)
 
 
 @contextmanager
 def price_snapshot(snapshot: PriceSnapshot) -> Iterator[PriceSnapshot]:
-    """Price the calls made inside the block by ``snapshot``, in place of any snapshot already in force."""
+    """Price the calls made inside the block by ``snapshot``, in place of any snapshot already in force.
+
+    A call already running keeps the snapshot it started with: one set by its hooks prices only later calls.
+    """
     token = _SNAPSHOT.set(snapshot)
     try:
         yield snapshot
@@ -95,9 +117,19 @@ def price_snapshot(snapshot: PriceSnapshot) -> Iterator[PriceSnapshot]:
         _SNAPSHOT.reset(token)
 
 
+@contextmanager
+def pinned_snapshot(snapshot: PriceSnapshot) -> Iterator[PriceSnapshot]:
+    """Hold ``snapshot`` for one call's block: its routing, its hold and every cost, whatever is set meanwhile."""
+    token = _PINNED.set(snapshot)
+    try:
+        yield snapshot
+    finally:
+        _PINNED.reset(token)
+
+
 def snapshot_in_force() -> PriceSnapshot:
-    """The snapshot in force here: what :func:`price_snapshot` set for the enclosing block, else the list alone."""
-    held = _SNAPSHOT.get()
+    """The snapshot in force here: the running call's, else what :func:`price_snapshot` set, else the list alone."""
+    held = _PINNED.get() or _SNAPSHOT.get()
     return held if held is not None else _list_snapshot()
 
 

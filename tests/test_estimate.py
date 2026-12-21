@@ -176,7 +176,7 @@ def test_the_built_in_preferred_router_decides_for_free() -> None:
         assert wr._router is not None and wr._router.decision_cost_usd == 0.0
 
 
-@pytest.mark.parametrize("bad", [-0.1, float("nan"), float("inf"), True, "0.1"])
+@pytest.mark.parametrize("bad", [-0.1, float("nan"), float("inf"), True, "0.1", 10**400])
 def test_a_bad_decision_cost_is_refused(bad: object) -> None:
     with pytest.raises(ConfigurationError, match="decision_cost_usd"):
         WebRouter(router=Shown(decision_cost_usd=bad))
