@@ -1,0 +1,1 @@
+A router built with `use_environment=False` now takes data API credentials and settings from `data_api_credentials` only: `call_data_api`, `data_api_request` and `data_apis()` no longer fall back on the environment. A required credential not passed in code raises `ConfigurationError`, pointing to `data_api_credentials`, before anything is sent. Default routers are unchanged.

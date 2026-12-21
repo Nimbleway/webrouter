@@ -1,11 +1,11 @@
-"""Which methods each built-in router can pick for its config, so MCP's ``web_run`` describes only those."""
+"""Which methods each router web-router ships can pick for its config, so MCP's ``web_run`` describes only those."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from typing import Any, get_args
 
-from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
+from web_router.constants_data_driven import DATA_DRIVEN_DIST, DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_NAME_KEY, FALLBACK_ROUTER_NAME
@@ -13,9 +13,19 @@ from web_router.constants_prefer import PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.routing.contract import ToolName
-from web_router.routing.registry import is_builtin
+from web_router.routing.plugins import plugin_dist
+from web_router.routing.registry import is_builtin, is_plugin
 
 _EVERY_METHOD: frozenset[ToolName] = frozenset(get_args(ToolName))
+
+_SHIPPED_PLUGINS = {DATA_DRIVEN_ROUTER_NAME: DATA_DRIVEN_DIST}
+"""Router name -> the package web-router depends on for it: its own router, though served by entry point."""
+
+
+def is_shipped(name: str) -> bool:
+    """Whether ``name`` builds a router web-router ships: a built-in one, or one from a package it depends on."""
+    dist = _SHIPPED_PLUGINS.get(name)
+    return is_builtin(name) or (dist is not None and is_plugin(name) and plugin_dist(name) == dist)
 
 
 def _data_driven_methods(config: Mapping[str, Any]) -> frozenset[ToolName]:
@@ -47,11 +57,11 @@ _BUILTIN_METHODS: dict[str, Callable[[Mapping[str, Any]], frozenset[ToolName]]] 
     CHEAPEST_ROUTER_NAME: lambda config: frozenset({"search"}),
     PREFERRED_ROUTER_NAME: lambda config: frozenset({"search"}),
 }
-"""Built-in name -> the methods that router can pick for its config; every built-in router has one."""
+"""Shipped name -> the methods that router can pick for its config; every router :func:`is_shipped` names has one."""
 
 
 def router_methods(router: object, config: Mapping[str, Any] | None) -> frozenset[ToolName]:
-    """The methods ``router`` can pick: known for a built-in router's name, every method for any other router."""
-    if not isinstance(router, str) or not is_builtin(router):
+    """The methods ``router`` can pick: known for a shipped router's name, every method for any other router."""
+    if not isinstance(router, str) or not is_shipped(router):
         return _EVERY_METHOD
     return _BUILTIN_METHODS[router](config or {})

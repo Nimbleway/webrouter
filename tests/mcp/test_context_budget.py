@@ -29,7 +29,7 @@ from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 27_400
+TOOL_LIST_BUDGET = 27_690
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
@@ -49,15 +49,16 @@ its sources, and to set ``max_cost_usd`` because research and browse are billed;
 starter. That list is 27,378 bytes, and the budget is set a little above it. Without a router the list keeps
 ``web_run``'s search wording and measures 26,865.
 Anchor's name in ``browse``'s ``provider`` list brings the router list to 27,387, and ``lightpanda`` in
-``browser_open``'s, listed where its binary is installed, to 27,400.
+``browser_open``'s, listed where its binary is installed, to 27,400. ``safe_search`` on ``search`` and
+``answer``, its three levels and a short description, bring it to 27,670.
 """
 
-TOOL_BUDGET = 2_850
+TOOL_BUDGET = 2_990
 """Bytes any one tool may take: ``search``, the largest, is 2,606 with its data API options, and 2,824 with ``index``.
 
 Each search backend adds its name to ``search``'s ``provider`` list; Valyu, Seltz and
 Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661, and Apify to 2,669.
-With ``index``, Jina and Oxylabs bring it to 2,841.
+With ``index``, Jina and Oxylabs bring it to 2,841, and ``safe_search`` to 2,976.
 """
 
 

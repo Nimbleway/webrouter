@@ -82,6 +82,7 @@
               "cli",
               "agent-prompt",
               "budgets",
+              "monthly-cost",
               "smart-routing",
               "router-plugins",
               "vendor-modes"
@@ -177,6 +178,23 @@
           }
         ]
       }
+    ]
+  },
+  "markdown": {
+    "instructions": [
+      "Keyless quickstart: WebRouter's search and page reading work with no API key and cost $0. With uv installed, copy and run:",
+      "```bash",
+      "uvx --python \">=3.11\" --from \"webrouter[search,extract]\" webrouter search \"latest stable Python release\" -n 3",
+      "uvx --python \">=3.11\" --from \"webrouter[search,extract]\" webrouter extract https://www.python.org/downloads/ --timeout 30",
+      "```",
+      "Each prints JSON. `provider` names the backend that served the call; with no key, `cost_usd` is 0.0 and `cost_source` is `keyless`.",
+      "Without uv, run `python3 -m pip install \"webrouter[search,extract]\"` in an activated virtualenv on Python 3.11 or later: the same `webrouter` commands then run there (`command -v webrouter` must print a path).",
+      "To give Claude Code or Codex the same tools over MCP, keyless (with pip instead of uv, register `\"$(command -v web-router-mcp)\"` after `pip install \"webrouter[mcp]\"`):",
+      "```bash",
+      "claude mcp add --scope user web-router -- uvx --python \">=3.11\" --from \"webrouter[mcp]\" web-router-mcp",
+      "codex mcp add web-router -- uvx --python \">=3.11\" --from \"webrouter[mcp]\" web-router-mcp",
+      "```",
+      "Other clients and every option: https://docs.webrouter.net/mcp-server.md. What 10,000 searches a month cost, keyless or with your own keys: https://docs.webrouter.net/monthly-cost.md"
     ]
   },
   "contextual": {

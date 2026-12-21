@@ -8,8 +8,8 @@ and is re-exported here.
 
 Search maps every shared option: the domain filters, ``country`` as
 ``userLocation``, ``recency`` as ``startPublishedDate``, ``search_depth`` onto
-``contents`` and ``effort`` onto ``type``. Everything else is reachable through
-``provider_options``.
+``contents``, ``effort`` onto ``type`` and ``safe_search`` onto the ``moderation``
+switch. Everything else is reachable through ``provider_options``.
 
 Exa's Research API was retired upstream -- every path answers 410
 ``RESEARCH_RETIRED`` -- so there is no Exa research provider.
@@ -45,6 +45,7 @@ from web_router.providers._clock import recency_start
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider
 from web_router.providers._index import IndexedSearchProvider
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
 from web_router.providers.exa_answer import ExaAnswerProvider as ExaAnswerProvider
@@ -72,7 +73,7 @@ class ExaProvider(IndexedSearchProvider, HttpSearchProvider):
     tiers = EXA_TIERS
     contents = EXA_CONTENT_PARTS
     supported_parameters: ClassVar[frozenset[str]] = frozenset(
-        {*EXA_PARAM_NAMES, "recency", "search_depth", "effort", "index"}
+        {*EXA_PARAM_NAMES, "recency", "search_depth", "effort", "index", "safe_search"}
     )
 
     base_url: ClassVar[str] = EXA_BASE_URL
@@ -93,6 +94,7 @@ class ExaProvider(IndexedSearchProvider, HttpSearchProvider):
                 EXA_TYPE_FIELD: mapped(EXA_TYPE_BY_EFFORT, request.effort),
                 **self._index(request),
             },
+            **safe_search_fields(self.name, request),
         )
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
