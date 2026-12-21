@@ -20,8 +20,8 @@ LEASE = 10**12
 def _events(store: Store, reservation_id: str) -> tuple[int, int]:
     """How many spend events and outbox rows the reservation posted."""
     counts = [
-        store.db.rows(f"SELECT COUNT(*) FROM {table} WHERE reservation_id = ?", (reservation_id,))[0][0]
-        for table in ("spend_events", "outbox")
+        store.db.rows(f"SELECT COUNT(*) FROM {tables} WHERE e.reservation_id = ?", (reservation_id,))[0][0]
+        for tables in ("spend_events e", "event_outbox o JOIN spend_events e ON e.id = o.event_id")
     ]
     return int(counts[0]), int(counts[1])
 
@@ -113,20 +113,16 @@ def test_a_negative_charge_is_refused_before_touching_the_ledger(store: Store) -
     assert window(store.db, team) == {"spent": 0, "reserved": 30 * CENT, "overage": 0}
 
 
-def test_the_audit_reports_an_event_without_its_outbox_row_and_an_outbox_row_without_its_event(store: Store) -> None:
+def test_the_audit_reports_an_event_without_its_outbox_row(store: Store) -> None:
     team = ensure_window(store.db, "team", "day", 100 * CENT)
     reserve(store.db, "r", [team], 30 * CENT, lease_until=LEASE)
     settle(store.db, "r", 20 * CENT)
     assert audit(store.db) == []
 
     with store.db.transaction():
-        store.db.execute("DELETE FROM outbox WHERE reservation_id = 'r'")
-        store.db.execute("INSERT INTO outbox (reservation_id, kind) VALUES ('r', 'release')")
+        store.db.execute("DELETE FROM event_outbox")
 
-    assert audit(store.db) == [
-        "release of r: 0 spend events but 1 outbox rows",
-        "settle of r: 1 spend events but 0 outbox rows",
-    ]
+    assert audit(store.db) == ["settle of r: 1 spend events but 0 outbox rows"]
 
 
 def test_ensure_window_is_idempotent(store: Store) -> None:

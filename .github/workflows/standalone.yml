@@ -1,0 +1,56 @@
+name: Standalone
+
+# The library on its own: build the wheel, install it outside the checkout in
+# clean venvs (the base install, then the `mcp` extra), and use it with no
+# credentials, no network and no server state -- direct sync and async calls,
+# the CLI, keyless routing, framework imports and a stdio MCP session. It fails
+# on any Gateway or server dependency, network attempt or saved state, on an
+# error type, tool, entry point or extra a change removed, and (griffe check)
+# on a breaking change to the public API; see
+# tests/standalone/README.md. CI calls it on every push and pull request, so a
+# failure here fails the required `CI` check; it runs on the oldest and the
+# newest supported Python. No secrets are used.
+
+# Only called (by ci.yml) or started by hand: its own push and pull_request
+# triggers would run it twice. The caller's concurrency group covers it.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  standalone:
+    name: Standalone wheel (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # griffe diffs the public API against the base commit
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Build, install and use the wheel in clean venvs; diff the public API
+        env:
+          # tests/standalone/api_base.py picks the base, or none for a change marked breaking (`feat!:`).
+          EVENT: ${{ github.event_name }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          API_BASE="$(uv run --no-project python -m tests.standalone.api_base)"
+          make standalone ARGS="--python ${{ matrix.python-version }}" API_BASE="$API_BASE"
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: standalone-report-py${{ matrix.python-version }}
+          path: build/standalone/report.json
+          if-no-files-found: ignore

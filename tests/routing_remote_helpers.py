@@ -10,12 +10,13 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
 from typing import Any
+
+from webrouter_data_driven.constants import DATA_DRIVEN_ORDERS
 
 from tests.examples.helpers import load_example
 from web_router import RouteDecision, RouteRequest
-from web_router.constants_data_driven import DATA_DRIVEN_MANIFEST_FILE, DATA_DRIVEN_ORDERS
-from web_router.routing.data_driven.table import read_release
 from web_router.routing.remote import RemoteRouter
 from web_router.routing.wire import request_from_wire
 
@@ -122,7 +123,7 @@ URL_PROMPT = "read https://en.wikipedia.org/wiki/Web_scraping"
 def url_reason() -> str:
     """What the shipped release says of ``URL_PROMPT``, with the version its manifest names, and how it ranks
     extract's measured backends."""
-    manifest = read_release(DATA_DRIVEN_MANIFEST_FILE)
+    manifest = json.loads(resources.files("webrouter_data_driven").joinpath("data", "manifest.json").read_text())
     row = "extract for verb=other, url_target=page, plural=no, kw_research=no, ui_action=no"
     order, measured = DATA_DRIVEN_ORDERS[None], manifest["method_table"]["measured"]
     return f"data-driven {manifest['version']}: {row}; extract backends {order}, by the {measured} measures"

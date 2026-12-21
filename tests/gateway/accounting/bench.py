@@ -21,10 +21,10 @@ from typing import Literal
 
 from sqlalchemy import Engine
 
-from tests.gateway.accounting import postgres
+from tests.gateway import postgres as server
 from tests.gateway.accounting.admission import Outcome, reserve
 from tests.gateway.accounting.concurrency import contend
-from tests.gateway.accounting.db import Db, Store, postgres_engine, sqlite_engine
+from tests.gateway.accounting.db import Db, Store, sqlite_engine
 from tests.gateway.accounting.schema import create_schema, ensure_window
 from tests.gateway.accounting.settlement import settle
 
@@ -70,8 +70,8 @@ def _sqlite() -> None:
 
 
 def _postgres(url: str) -> None:
-    with postgres.scratch_database(url, "bench") as database:
-        engine = postgres_engine(database)
+    with server.scratch_database(url, "bench") as database:
+        engine = server.engine(database)
         create_schema(engine)
         for workers in (1, 4, 16):
             print("postgres  ", _run("postgres", engine, workers))
@@ -80,10 +80,12 @@ def _postgres(url: str) -> None:
 def main() -> None:
     _sqlite()
     try:
-        with postgres.server() as url:
+        with server.server() as url:
             _postgres(url)
-    except postgres.Unavailable as reason:
+    except server.Unavailable as reason:
         print(f"postgres   skipped: {reason}")
+    except server.Required as reason:
+        raise SystemExit(f"postgres   cannot run: {reason}") from None
 
 
 if __name__ == "__main__":

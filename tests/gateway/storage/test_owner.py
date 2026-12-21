@@ -126,6 +126,15 @@ def test_a_planted_lock_symlink_is_refused_and_its_target_untouched(tmp_path: Pa
     assert target.read_text(encoding="utf-8") == "keep me\n"
 
 
-def test_the_lock_file_names_the_owner(tmp_path: Path) -> None:
-    with open_store(sqlite_target(tmp_path).config, migrate_schema=True):
-        assert (tmp_path / "gateway.sqlite3.lock").read_text(encoding="utf-8").strip() == str(os.getpid())
+@pytest.mark.skipif(sys.platform == "win32", reason="symlinks need privileges on Windows")
+def test_a_repointed_database_symlink_cannot_swap_the_owned_file(tmp_path: Path) -> None:
+    link = tmp_path / "gateway.sqlite3"
+    link.symlink_to(tmp_path / "a.sqlite3")
+    with open_store(sqlite_target(tmp_path).config, migrate_schema=True) as store:
+        link.unlink()
+        link.symlink_to(tmp_path / "b.sqlite3")
+        store.engine.dispose()  # the next connection is a new one, opened after the repoint
+        with store.engine.connect() as connection:
+            opened = connection.execute(text("PRAGMA database_list")).one()[2]
+    assert Path(opened) == (tmp_path / "a.sqlite3").resolve()
+    assert not (tmp_path / "b.sqlite3").exists()

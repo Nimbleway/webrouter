@@ -1,25 +1,21 @@
 """Storage tests run once on SQLite and once on PostgreSQL, each on an empty store of its own.
 
-PostgreSQL runs when ``WEBROUTER_TEST_POSTGRES_URL`` names a server the tests may create databases
-on; each test gets a fresh database, dropped afterwards. Without it, the PostgreSQL half skips.
+``tests.gateway.postgres`` finds the PostgreSQL server: the one ``WEBROUTER_TEST_POSTGRES_URL`` names,
+or a throwaway container in CI, shared with the other suites through ``postgres_url``. Each test gets a
+fresh database on it, dropped afterwards.
 """
 
 from __future__ import annotations
 
-import os
-import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import URL
 
+from tests.gateway.postgres import scratch_database
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.storage.url import normalize
 
-URL_VARIABLE = "WEBROUTER_TEST_POSTGRES_URL"
 DATABASE_VARIABLE = "GW_TEST_DATABASE_URL"
 
 
@@ -32,28 +28,11 @@ class Target:
     environ: dict[str, str]
 
 
-@pytest.fixture(scope="session")
-def postgres_url() -> str:
-    url = os.environ.get(URL_VARIABLE)
-    if not url:
-        pytest.skip(f"PostgreSQL storage tests skipped: set {URL_VARIABLE} to a server they may create databases on")
-    return url
-
-
 @pytest.fixture
 def postgres_database(postgres_url: str) -> Iterator[str]:
     """A fresh, empty database on the test server; yields its URL and drops it afterwards."""
-    server: URL = normalize(postgres_url)
-    name = f"gw_test_{uuid.uuid4().hex[:12]}"
-    admin = create_engine(server, isolation_level="AUTOCOMMIT")
-    try:
-        with admin.connect() as connection:
-            connection.execute(text(f'CREATE DATABASE "{name}"'))
-        yield server.set(database=name).render_as_string(hide_password=False)
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-    finally:
-        admin.dispose()
+    with scratch_database(postgres_url, "gw_test") as url:
+        yield url
 
 
 def sqlite_target(data_dir: Path) -> Target:

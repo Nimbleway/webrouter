@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import delete, text, update
 
 from tests.gateway.storage.conftest import Target
-from web_router_gateway.storage import MIN_SCHEMA_VERSION, SCHEMA_VERSION, GatewayStoreError, open_store
-from web_router_gateway.storage.compat import SchemaState, check
+from web_router_gateway.storage import SCHEMA_VERSION, GatewayStoreError, open_store
+from web_router_gateway.storage.compat import MIN_SCHEMA_VERSION, SchemaState, check
 from web_router_gateway.storage.models import meta
 
 
@@ -60,11 +60,11 @@ def test_a_meta_table_without_its_row_is_refused(target: Target) -> None:
 @pytest.mark.parametrize(
     ("state", "app", "message"),
     [
-        (SchemaState(MIN_SCHEMA_VERSION, "0.1.0", 0), "0.1.0", None),
-        (SchemaState(MIN_SCHEMA_VERSION, "0.1.0", 0), "0.2.0", None),
-        (SchemaState(MIN_SCHEMA_VERSION, "0.2.0", 0), "0.1.5", "upgrade webrouter-gateway"),
-        (SchemaState(MIN_SCHEMA_VERSION, "0.1.0", 0), "0.1.0.dev0", "upgrade webrouter-gateway"),
-        (SchemaState(MIN_SCHEMA_VERSION, "not a version", 0), "0.1.0", "restore it from a backup"),
+        (SchemaState(MIN_SCHEMA_VERSION, "0.1.0"), "0.1.0", None),
+        (SchemaState(MIN_SCHEMA_VERSION, "0.1.0"), "0.2.0", None),
+        (SchemaState(MIN_SCHEMA_VERSION, "0.2.0"), "0.1.5", "upgrade webrouter-gateway"),
+        (SchemaState(MIN_SCHEMA_VERSION, "0.1.0"), "0.1.0.dev0", "upgrade webrouter-gateway"),
+        (SchemaState(MIN_SCHEMA_VERSION, "not a version"), "0.1.0", "restore it from a backup"),
     ],
 )
 def test_version_rules(state: SchemaState, app: str, message: str | None) -> None:

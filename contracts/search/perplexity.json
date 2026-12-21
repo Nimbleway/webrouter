@@ -124,7 +124,9 @@
       }
     }
   },
-  "not_mapped": [],
+  "not_mapped": [
+    "safe_search"
+  ],
   "offers": [
     "perplexity-fast",
     "lite",

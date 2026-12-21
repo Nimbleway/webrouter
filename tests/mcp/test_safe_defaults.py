@@ -33,12 +33,13 @@ from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.urls import screen
 
-SLIM_TOOL_LIST_BUDGET = 11_220
+SLIM_TOOL_LIST_BUDGET = 11_490
 """Bytes of compact JSON for the slim list with every key, including the routed method and polling advice: about
-10.9 KB with no router (10,851) and 11.2 KB with the data-driven router (11,209), as ``docs/mcp-server.mdx`` says.
+11.1 KB with no router and 11.5 KB with the data-driven router, as ``docs/mcp-server.mdx`` says.
 ``search``'s ``index`` brought them from 10,630 and 11,019 to 10,803 and 11,192, and a subject for the
 no-router ``web_run`` description to 10,834; Jina and Oxylabs in ``search``'s ``provider`` list, and the rebase onto
-the Firecrawl domain filters, to the sizes above."""
+the Firecrawl domain filters, to 10,851 and 11,209; ``safe_search`` on ``search`` and ``answer`` to about 11.1 KB
+and 11.5 KB (11,479)."""
 
 METADATA = "http://169.254.169.254/latest/meta-data/"
 CDP = "ws://127.0.0.1:9222/devtools"
