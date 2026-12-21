@@ -1,7 +1,7 @@
 """Virtual keys and admin keys: one table per plane, holding only each secret's hash.
 
-Revision ID: 0002
-Revises: 0001
+Revision ID: 0004
+Revises: 0003
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from alembic import op
 
 from web_router_gateway.storage.compat import stamp
 
-revision = "0002"
-down_revision: str | None = "0001"
+revision = "0004"
+down_revision: str | None = "0003"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 4
 MIN_APP_VERSION = "0.1.0.dev0"
 
 

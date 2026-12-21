@@ -20,9 +20,9 @@ from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.models import META_ROW, meta
 
 # The schema the newest migration in this binary writes; tests check it matches the Alembic head.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 4
 # The oldest schema this binary can serve. Raise it with a migration this binary needs.
-MIN_SCHEMA_VERSION = 2
+MIN_SCHEMA_VERSION = 4
 
 MSG_EMPTY = f"the database holds no Gateway schema yet: run `{PROG} migrate` to create it"
 MSG_OLD_SCHEMA = (
