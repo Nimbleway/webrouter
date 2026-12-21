@@ -67,11 +67,11 @@ same paths on small hand-made traces.
 ## Results
 
 Raw rows are in [`results/seed-0`](results/seed-0) and
-[`results/seed-1`](results/seed-1). They come from a laptop with SQLite and a
-local PostgreSQL 16. Each cell shows whole-chain / per-attempt. Where two
-numbers are joined, they are seed 0 and seed 1. The `accurate` profile gives
-0 false refusals and 80% utilization on every row, for both strategies, so the
-table shows the pessimistic profile only.
+[`results/seed-1`](results/seed-1), one run of each seed, from a laptop with
+SQLite and a local PostgreSQL 16. Each cell shows whole-chain / per-attempt.
+Where two numbers are joined, they are the seed 0 run and the seed 1 run. The
+`accurate` profile gives 0 false refusals and 80% utilization on every row, for
+both strategies, so the table shows the pessimistic profile only.
 
 | Store | Latency | Workers | False refusals (of 200) | Utilization % | Lock wait p99 ms |
 |---|---|---:|---|---|---|
@@ -86,10 +86,37 @@ table shows the pessimistic profile only.
 
 With one worker, neither strategy refuses anything. Every false refusal in the
 table is a 429, not a 402. Per-attempt holds write about 1.2 holds per call
-instead of 1 (243 holds vs 200 for the 0 ms trace). Lock waits, SQL time and
-throughput differ by up to 14× between the two seeds of the same cell. That is
-more than the gap between the strategies, so on this hardware they show no
-winner.
+instead of 1 (243 holds vs 200 for the 0 ms trace).
+
+### How much one seed varies
+
+The seed fixes a run's inputs: each call's fallback chain, every attempt's
+fate, list price, actual cost and latency. It does not fix execution timing.
+With more than one worker, which holds are open at the same moment depends on
+how threads are scheduled, so refusals, utilization and timings change from run
+to run of the same seed. To show that spread, seed 0 was run three more times
+on the same machine; those rows are in
+[`results/repeats/seed-0`](results/repeats/seed-0). False refusals (of 200)
+across the four seed-0 runs, the committed run first:
+
+| Store | Latency | Workers | Whole-chain | Per-attempt |
+|---|---|---:|---|---|
+| SQLite | 0 ms | 8 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| SQLite | 0 ms | 32 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| SQLite | 20 ms | 8 | 16, 22, 16, 17 | 0, 0, 0, 0 |
+| SQLite | 20 ms | 32 | 105, 117, 108, 95 | 10, 0, 0, 16 |
+| PostgreSQL | 0 ms | 8 | 21, 15, 24, 20 | 0, 0, 0, 0 |
+| PostgreSQL | 0 ms | 32 | 57, 88, 86, 78 | 0, 21, 0, 0 |
+| PostgreSQL | 20 ms | 8 | 27, 19, 14, 35 | 0, 0, 0, 0 |
+| PostgreSQL | 20 ms | 32 | 127, 145, 143, 146 | 8, 39, 33, 22 |
+
+Some things do not move. With one worker every count is the same in every run,
+and so is the $10 window below. In every cell of all five runs (four of seed 0,
+one of seed 1), whole-chain holds refused at least as many calls as per-attempt
+holds, and the `accurate` profile gave 0 false refusals and 80% use. Lock waits,
+SQL time and throughput move most: lock-wait p99 differs by up to 25× between
+runs of the same cell. That is more than the gap between the strategies, so on
+this hardware they show no winner on latency.
 
 ### The $10 window
 
@@ -109,9 +136,9 @@ before anything is spent, and the retry wave refuses at $0.20, 2% of the window.
 ## Recommendation
 
 Keep per-attempt holds. When holds overestimate and calls run in parallel,
-whole-chain holds refuse up to 145 of 200 calls that would have fit. Where they
-refuse, the window ends 20–74% used out of a possible 80%. In the same cells,
-per-attempt holds refuse 0–25 and end 73–80% used. Whole-chain holds also block a chain whose first backend alone would
+whole-chain holds refuse up to 146 of 200 calls that would have fit. Where they
+refuse, the window ends 18–77% used out of a possible 80%. In the same cells,
+per-attempt holds refuse 0–39 and end 68–80% used, across every run above. Whole-chain holds also block a chain whose first backend alone would
 fit. When estimates are accurate, the two strategies behave the same. The cost
 of per-attempt holds is about 20% more hold rows and lock acquisitions, and this
 run cannot tell that cost apart from noise.
