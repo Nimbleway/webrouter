@@ -106,13 +106,10 @@ from the environment, see [keys from code only](https://docs.webrouter.net/confi
 
 | | What happens | What you do |
 | --- | --- | --- |
-| **Out of the box** | `search` and `extract` run on free tiers through `auto`, `open_browser` launches a local Chromium, and keyless Data API endpoints answer | Nothing: no key, no account |
-| **With your keys** | `auto` adds every provider you hold a key for, best-benchmarked first, and falls back between them. `answer`, `research`, `live_data` and `browse` need a key, since every call bills | Set each provider's variable, as [`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example) names it |
-| **Opt-in, experimental** | A router picks the method, provider and settings for each prompt, weighing quality, cost and latency, through `plan()`, `run()` or the MCP tool `web_run` | Pass `router="data-driven"`, or set `WEB_ROUTER_MCP_ROUTER`: see [Smart routing](https://docs.webrouter.net/smart-routing) |
-| **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you: one Nimble key reaches many providers | A separate hosted product, not part of this package |
-
-With no router attached, `plan()`, `run()` and `web_run` search. Everything in
-this package runs in your process with your own keys.
+| **Out of the box** | `search`, `extract`, a local `open_browser` and keyless Data API endpoints | Nothing: no key, no account |
+| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `live_data` and `browse` open up | Set each provider's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
+| **Opt-in, experimental** | A router picks the method, provider and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
+| **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
 ## Methods
 
@@ -125,7 +122,7 @@ this package runs in your process with your own keys.
 | [`live_data`](https://docs.webrouter.net/live-data) | A vendor's ready-made scraper for one site, returning records | Only `merchant` |
 | [`open_browser`](https://docs.webrouter.net/browser) | A browser session you drive, local or in the cloud | Yes (`local`) |
 | [`browse`](https://docs.webrouter.net/browser) | A task handed to a hosted browser agent | No |
-| [`call_data_api`](https://docs.webrouter.net/vendors) | A data API: a vendor's own API (Google Ads, Datadog, ...) with your credentials | 630 endpoints |
+| [`call_data_api`](https://docs.webrouter.net/vendors) | A data API: a vendor's own API (Google Ads, Datadog, ...) with your credentials | Some endpoints |
 
 ```python
 with WebRouter() as router:
@@ -157,22 +154,19 @@ options it maps and how it was verified. Adding one is two methods: see
 
 ## Data sources
 
-Two methods reach structured data rather than web pages. Both run on a
-vendor's own account, so the vendor bills you and sets the access rules.
+Two methods return structured data rather than web pages, each on the
+vendor's own account and bill.
 
-- **Live data** runs a vendor's ready-made scraper for one site (a product
-  page, a job board) and returns records. Nimble, Apify, Bright Data and
-  Oxylabs need your key; `live_data_sources()` lists what each offers.
-  Merchant, a store's own agent interface, needs none.
-- **Data APIs** reach 3,600+ endpoints from 475+ vendors with your own
-  credentials (BYOK), through `call_data_api`. 630 endpoints need no key.
-  Every catalog entry is callable, and most are written from the vendor's
-  docs and not yet called live: the [Data Catalog](https://docs.webrouter.net/data-apis)
-  shows each vendor's endpoints and the key it needs.
+- **Live data** runs a vendor's scraper for one site and returns records.
+  Nimble, Apify, Bright Data and Oxylabs need your key; Merchant needs none.
+- **Data APIs** call a vendor's own API with your credentials. Some endpoints
+  need no key: the [Data Catalog](https://docs.webrouter.net/data-apis) shows
+  each vendor's endpoints and the key it needs.
 
 ```python
 with WebRouter() as router:  # no key: PyPI's JSON API is open
-    router.find_data_api_endpoints("pypi package metadata", limit=3)  # local, calls nothing
+    for endpoint in router.find_data_api_endpoints("pypi package metadata", limit=3):
+        print(endpoint.id)  # the local catalog: nothing is called yet
     response = router.call_data_api("pypi.project.get", {"project": "webrouter"})
 
 print(response.data["info"]["version"])
@@ -237,10 +231,8 @@ one (`cost_source="reported"`), `0` for a call on a backend's keyless tier
 Each attempt is checked against what is left before it starts, so parallel
 calls never overspend together, and a backend that does not fit is skipped
 with the reason recorded. Estimates come from the list prices shipped in
-`web_router.prices`, not your bill. Search (its keyless backends), extract (its
-keyless and local backends), live data (`merchant`) and `open_browser` (`local`)
-have a $0 backend; [Cost and budgets](https://docs.webrouter.net/budgets)
-has the table per method, a fall-back for a batch that runs out, and the spend log. An
+`web_router.prices`, not your bill. [Cost and budgets](https://docs.webrouter.net/budgets)
+has the $0 backends and the cheapest listed price per method, a fall-back for a batch that runs out, and the spend log. An
 experimental router can also pick the method and provider for each prompt, and
 `url_policy="public_only"` keeps a planned call off private and cloud-metadata
 hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
