@@ -112,6 +112,8 @@ class VendorEndpoint(_Strict):
         for name, param in self.params.items():
             if param.nest and param.location != "body":
                 raise ValueError(f"endpoint {self.id!r}: {name!r} has nest but is not a body input")
+            if param.nest and self.body_type != "json":
+                raise ValueError(f"endpoint {self.id!r}: {name!r} has nest but the body is not JSON")
             if param.location == "body" and not param.nest and self._wire(name, param) in nests:
                 raise ValueError(f"endpoint {self.id!r}: body input {name!r} clashes with a nest of the same name")
         return self

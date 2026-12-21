@@ -98,6 +98,7 @@ from web_router.providers._attempt_loop import MODE_CLASHES, Walk, answered_unle
 from web_router.providers._auto_documents import DocumentsFirst
 from web_router.providers._auto_extract import extract_eligible
 from web_router.providers._auto_extract_chain import aextract_down_chain, extract_down_chain
+from web_router.providers._auto_index import IndexFirst
 from web_router.providers._chain import (
     _ChainSpec,
     _empty_extract,
@@ -110,6 +111,7 @@ from web_router.providers._chain import (
     _valued,
 )
 from web_router.providers._members import BuiltMembers, _Members
+from web_router.providers._pinning import priced_in_its_mode
 from web_router.providers.auto_browser import AutoBrowserProvider as AutoBrowserProvider
 from web_router.providers.base import (
     BrowseJob,
@@ -128,17 +130,17 @@ from web_router.types import (
     ResearchProgress,
     ResearchRequest,
     SearchRequest,
-    SearchResponse,
 )
 from web_router.types_browse import BrowseProgress
 
 
-class AutoProvider(BuiltMembers, SearchProvider):
+class AutoProvider(BuiltMembers, IndexFirst, SearchProvider):
     """Searches through the first backend that answers, credentialed ones first.
 
     Declares every option some member maps, and sends each request only to the members that map every option it
     sets -- read from their classes, so one passed over is never built or called. With none left it raises before
     searching anything, naming what each member lacked. A pinned member its mode refuses is passed over when tried.
+    An ``index`` is the exception (:class:`IndexFirst`, where ``_search`` lives): unserved, the general web is.
     """
 
     name: ClassVar[str] = PROVIDER_AUTO
@@ -210,12 +212,6 @@ class AutoProvider(BuiltMembers, SearchProvider):
             refusals=MODE_CLASHES,
             built=self._members,
         )
-
-    def _search(self, request: SearchRequest) -> SearchResponse:
-        return run(self._walk(request), request).response  # type: ignore[no-any-return]
-
-    async def _asearch(self, request: SearchRequest) -> SearchResponse:
-        return (await arun(self._walk(request), request)).response  # type: ignore[no-any-return]
 
     def _eligible(self, request: SearchRequest) -> list[tuple[int, str]]:
         """The chain members that map every option this request sets, at the value it is set to, in order.
@@ -681,12 +677,10 @@ class AutoBrowseProvider(BrowseProvider):
         raise UnsupportedParameterError(self.name, (wanted - widest) or unmapped, detail=detail)
 
     def _took(self, provider_name: str, job: BrowseJob) -> BrowseProgress:
-        """Remember which member owns this task, under a handle that names it.
-
-        The member's name is part of the handle because task ids are issued per
-        backend, and two that collided would otherwise be one entry.
-        """
+        """Remember which member owns this task, under a handle naming it (task ids are issued per backend, and
+        two that collided would be one entry); its answer is priced at the mode it was submitted in."""
         handle = f"{provider_name}{AUTO_BROWSE_JOB_SEPARATOR}{job.job_id}"
+        job.meter(priced_in_its_mode(job))
         self._jobs[handle] = job
         return job.progress.model_copy(update={"job_id": handle})
 
