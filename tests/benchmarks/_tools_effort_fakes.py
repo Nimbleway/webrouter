@@ -32,6 +32,7 @@ TOOLS_EFFORT_SCRIPT = Path(__file__).resolve().parents[2] / "benchmarks" / "prov
 TOOLS_EFFORT_SIBLINGS = (
     "_common",
     "_frozen_checks",
+    "_jsonl",
     "_tools_effort_plan",
     "_tools_effort_budget",
     "_tools_effort_runner",

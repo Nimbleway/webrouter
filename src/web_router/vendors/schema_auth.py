@@ -39,10 +39,11 @@ class VendorSetting(_Strict):
 
 
 class VendorCredential(_Strict):
-    """A secret a vendor's calls need. Never logged, and masked out of every error the vendor returns."""
+    """A credential or account selector a vendor's calls need."""
 
     env: list[str] = Field(min_length=1, description="Variables read in order; the first that is set wins.")
     required: bool = Field(default=True, description="False when only some calls need it.")
+    secret: bool = Field(default=True, description="False for a non-secret account selector used in request headers.")
     description: str = ""
 
     _check_env = field_validator("env")(_env_names)
@@ -92,7 +93,8 @@ class VendorInjection(_Strict):
     name: str = Field(min_length=1)
     value: str = Field(description="A template, e.g. 'Bearer {access_token}' or '{api_key}'.")
     optional: bool = Field(
-        default=False, description="Skip this one, rather than fail, when a value it names is not set."
+        default=False,
+        description="Skip when a value is unset. A matching conditional injection otherwise requires its credentials.",
     )
     when: dict[str, str] | None = Field(
         default=None,

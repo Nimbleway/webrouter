@@ -20,6 +20,7 @@ from web_router.routing.contract import Budget
 from web_router.routing.decide import router_set
 from web_router.routing.eligible import budget_dropped
 from web_router.routing.plan_type import Plan
+from web_router.routing.pricing import measured_costs_in_force
 from web_router.routing.record import stamp
 from web_router.routing.routed import AsyncRouted
 from web_router.routing.router_setup import RouterSetup
@@ -67,11 +68,24 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         logged once when first seen.
         """
         started = monotonic()
-        with self._spending(plan.tool), ExitStack() as stack:
+        # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
+        with self._priced(), self._spending(plan.tool), ExitStack() as stack:
             chain, request, scope = self._run_scope(stack, plan, budget)
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
             job.decision = charged(scope, self._record(plan), job.provider)
-            job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=self))
+            costs = measured_costs_in_force()  # its start's pricing, not that of whichever call first polls it
+            job.meter(
+                partial(
+                    answered_job,
+                    job=job,
+                    tool=plan.tool,
+                    request=request,
+                    started=started,
+                    router=self,
+                    costs=costs,
+                    ledger=scope.ledger,
+                )
+            )
             deadline = current_deadline()
             waited = wait if deadline is None else min(wait, max(0.0, deadline.left()))
             try:

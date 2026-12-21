@@ -1,6 +1,6 @@
 """Pinning a vendor mode: each declared part sends its wire, and a caller's options survive or are refused.
 
-The vendor call is mocked at the HTTP client (the SDK's ``search`` for Tavily), so these read what would be sent.
+The vendor call is mocked at the HTTP client, so these read what would be sent.
 """
 
 from __future__ import annotations
@@ -30,15 +30,7 @@ def sent(provider: Any, request: SearchRequest, monkeypatch: pytest.MonkeyPatch)
         bodies.append(kwargs.get("json") or kwargs.get("params") or {})
         return httpx.Response(200, json={}, request=httpx.Request(method, "https://vendor.example" + path))
 
-    def sdk_search(**kwargs: Any) -> dict[str, Any]:
-        bodies.append(kwargs)
-        return {"results": []}
-
-    monkeypatch.setattr(
-        provider._client,
-        "search" if provider.name == "tavily" else "request",
-        sdk_search if provider.name == "tavily" else answer,
-    )
+    monkeypatch.setattr(provider._client, "request", answer)
     provider.search(request)
     assert len(bodies) == 1, "one call to the vendor"
     return bodies[0]

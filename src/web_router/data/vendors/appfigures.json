@@ -688,7 +688,8 @@
         }
       },
       "notes": [
-        "Needs the Public Data API add-on for apps your account does not own (on a free account, for every app); add-on requests cost prepaid credits."
+        "Needs the Public Data API add-on for apps your account does not own (on a free account, for every app); add-on requests cost prepaid credits.",
+        "Appfigures charges those credits to your account outside the scope of router.budget()."
       ],
       "job": "apps.reviews",
       "docs_url": "https://docs.appfigures.com/reference/reviews",

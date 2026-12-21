@@ -24,6 +24,7 @@
           "APPLE_ADS_ORG_ID"
         ],
         "required": false,
+        "secret": false,
         "description": "The orgId (campaign group) calls act on, sent as X-AP-Context; acls.list lists yours. Every call but acls.list and me.get needs it."
       }
     },
@@ -52,7 +53,7 @@
     "Apple deprecated this Campaign Management API (v5) and sunsets it on 2027-01-26 in favour of the Apple Ads Platform API.",
     "Own-account API: an account admin invites the API user with an API role; the user uploads a public key to get clientId, teamId and keyId.",
     "The client secret is a JWT you sign; the catalog does not sign it. Access tokens last an hour and are re-minted from it.",
-    "GET lists page with limit and offset (default 20, max 1000); find and report calls page with selector.pagination. The answer's pagination gives totalResults.",
+    "GET endpoints that document limit and offset use them for pagination (default limit 20, max 1000 for most objects). Find and report calls page with selector.pagination. The answer's pagination gives totalResults.",
     "Deleted records are left out of lists and finds unless a selector condition asks for them.",
     "On 429, back off exponentially (2, 4, 8, 16 seconds).",
     "Reads only; creating, updating or deleting campaigns, ad groups, keywords, ads and creatives is not included."
