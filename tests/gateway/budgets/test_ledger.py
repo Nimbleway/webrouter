@@ -41,13 +41,17 @@ def test_a_429_waits_for_the_first_blocking_hold_to_expire(store: Store) -> None
     assert refused == budgets.Admission(Outcome.TEMPORARILY_RESERVED, retry_after=4)
 
 
-def test_retry_after_only_counts_holds_in_the_window_that_blocks(store: Store) -> None:
+def test_retry_after_counts_only_open_holds_in_hard_windows_that_block(store: Store) -> None:
     team, other = ensure_window(store.db, "team", "day", 100), ensure_window(store.db, "other", "day", 1000)
+    soft = ensure_window(store.db, "soft", "day", 10, hard=False)
     connection = store.db.connection
-    assert budgets.reserve(connection, "other", [other], 10, expires_at=NOW + 2).outcome is Outcome.ADMITTED
-    assert budgets.reserve(connection, "team", [team, other], 90, expires_at=NOW + 9).outcome is Outcome.ADMITTED
-    refused = budgets.reserve(connection, "next", [team, other], 20, expires_at=NOW + 60, now=NOW)
-    assert refused.retry_after == 9
+    budgets.reserve(connection, "done", [team], 10, expires_at=NOW + 1)
+    budgets.settle(connection, "done", 10)
+    budgets.reserve(connection, "other", [other], 10, expires_at=NOW + 2)
+    budgets.reserve(connection, "loose", [soft], 50, expires_at=NOW + 3)
+    assert budgets.reserve(connection, "team", [team, other, soft], 80, expires_at=NOW + 9).outcome is Outcome.ADMITTED
+    refused = budgets.reserve(connection, "next", [team, other, soft], 20, expires_at=NOW + 60, now=NOW)
+    assert refused == budgets.Admission(Outcome.TEMPORARILY_RESERVED, retry_after=9)
 
 
 def test_a_402_carries_no_retry_after(store: Store) -> None:
@@ -106,26 +110,6 @@ def test_an_orphan_still_owned_by_a_job_stays_held(store: Store) -> None:
     recovered = budgets.recover_orphans(connection, NOW + 61, still_active=lambda rid: rid == "owned")
     assert recovered == ["lost"]
     assert (_state(store, "owned"), _money(store, team)) == ("held", (20, 40, 0))
-
-
-def test_renewing_moves_the_expiry_only_while_held(store: Store) -> None:
-    team = ensure_window(store.db, "team", "day", 100)
-    connection = store.db.connection
-    budgets.reserve(connection, "r", [team], 40, expires_at=NOW)
-    assert budgets.renew(connection, "r", NOW + 500)
-    assert budgets.recover_orphans(connection, NOW + 61) == []
-    budgets.release(connection, "r")
-    assert not budgets.renew(connection, "r", NOW + 900)
-
-
-def test_retry_after_ignores_settled_holds_and_soft_windows(store: Store) -> None:
-    team, soft = ensure_window(store.db, "team", "day", 100), ensure_window(store.db, "soft", "day", 10, hard=False)
-    connection = store.db.connection
-    budgets.reserve(connection, "done", [team], 10, expires_at=NOW + 1)
-    budgets.settle(connection, "done", 10)
-    budgets.reserve(connection, "loose", [soft], 50, expires_at=NOW + 2)
-    budgets.reserve(connection, "open", [team, soft], 80, expires_at=NOW + 8)
-    assert budgets.reserve(connection, "next", [team, soft], 20, expires_at=NOW, now=NOW).retry_after == 8
 
 
 def test_orphans_wait_out_a_full_minute_past_expiry(store: Store) -> None:

@@ -46,8 +46,9 @@ result on python.org and its subdomains (docs.python.org, www.python.org), and
 ``excludeDomains: ["python.org"]`` on the same query returned none of them.
 """
 
-FIRECRAWL_SEARCH_PARAMETERS = frozenset({"max_results", "search_depth", *FIRECRAWL_SEARCH_NAMES})
-"""What Firecrawl search maps: ``max_results`` as ``limit``, ``search_depth``, and the two domain lists.
+FIRECRAWL_SEARCH_PARAMETERS = frozenset({"max_results", "search_depth", "safe_search", *FIRECRAWL_SEARCH_NAMES})
+"""What Firecrawl search maps: ``max_results`` as ``limit``, ``search_depth``, ``safe_search`` as the ``safe``
+switch, and the two domain lists.
 
 ``lite`` cuts each result's description to a snippet; ``deep`` adds
 ``scrapeOptions``, so Firecrawl reads every result's page and returns its

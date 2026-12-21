@@ -65,10 +65,11 @@ Every test runs once per store. The PostgreSQL run uses, in order:
    you provide. Each test creates its own database and drops it afterwards. The
    200-contender test opens about 210 connections, so set `max_connections`
    above that.
-2. A throwaway `postgres:17-alpine` container, when `WEBROUTER_TEST_POSTGRES=docker`
-   is set or when `CI` is set (GitHub's Linux runners have Docker). Once a
-   container is asked for, missing Docker or a container that fails to start
-   fails the run instead of skipping.
+2. A throwaway `postgres:16-alpine` container, when `WEBROUTER_TEST_POSTGRES=docker`
+   is set or when `CI` is set (GitHub's Linux runners). Once a container is asked
+   for, missing Docker or a container that fails to start fails the run instead
+   of skipping. The storage tests share the same server
+   (`tests/gateway/postgres.py`).
 3. Otherwise the PostgreSQL tests skip and name the variable to set.
 
 ```bash

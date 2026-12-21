@@ -18,7 +18,6 @@ from sqlalchemy.exc import DBAPIError, InvalidRequestError
 from sqlalchemy.pool import NullPool
 
 from web_router_gateway.storage.engine import sqlite_connect
-from web_router_gateway.storage.url import normalize
 
 Dialect = Literal["sqlite", "postgres"]
 
@@ -92,7 +91,3 @@ def sqlite_engine(path: str) -> Engine:
     event.listen(engine, "connect", sqlite_connect)
     event.listen(engine, "begin", lambda connection: connection.exec_driver_sql("BEGIN IMMEDIATE"))
     return engine
-
-
-def postgres_engine(url: str) -> Engine:
-    return create_engine(normalize(url), poolclass=NullPool)
