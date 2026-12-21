@@ -1,0 +1,154 @@
+"""A governance policy as typed data: which domains, providers and Data API endpoints a call may reach.
+
+A policy is checked once, when it is built: every model is frozen and refuses unknown fields, and every
+list is normalised to a sorted, deduplicated tuple, so two policies that mean the same thing compare equal
+and share one :meth:`Policy.digest`. Nothing here enforces a policy.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import ipaddress
+import json
+import re
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, BaseModel, ConfigDict
+
+from web_router.constants_governance import (
+    HOST_PUNCTUATION,
+    MSG_DUPLICATE_KEY,
+    MSG_DUPLICATE_VENDOR,
+    MSG_EMPTY_ALLOW,
+    MSG_EMPTY_ENTRY,
+    MSG_HOST_INVALID,
+    MSG_HOST_IP,
+    MSG_HOST_PATH,
+    MSG_HOST_SUFFIX,
+    WILDCARD,
+)
+from web_router.providers._url_match import _browser_idna
+from web_router.routing.url_policy import UrlPolicy
+from web_router.types_options import SafeSearch
+
+_STRICT = ConfigDict(frozen=True, extra="forbid")
+_NUMERIC_LABEL = re.compile(r"0x[0-9a-f]*|[0-9]+")
+"""A last label a browser reads as a number, so the whole name as an IPv4 address (``127.1``, ``0x7f.1``)."""
+
+
+def _entry(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError(MSG_EMPTY_ENTRY)
+    return value
+
+
+def _host(entry: str) -> str:
+    """``entry`` as one canonical hostname: IDNA-mapped as a browser maps it, lower-cased, no root dot or ``*.``."""
+    entry = _entry(entry)
+    try:
+        ipaddress.ip_address(entry.strip("[]"))
+    except ValueError:
+        pass
+    else:
+        raise ValueError(MSG_HOST_IP.format(entry=entry))
+    if HOST_PUNCTUATION & set(entry) or any(char.isspace() for char in entry):
+        raise ValueError(MSG_HOST_PATH.format(entry=entry))
+    mapped = _browser_idna(entry.removeprefix(WILDCARD))
+    if not mapped:
+        raise ValueError(MSG_HOST_INVALID.format(entry=entry))
+    host = mapped.lower().removesuffix(".")
+    if _NUMERIC_LABEL.fullmatch(host.rpartition(".")[2]):
+        raise ValueError(MSG_HOST_IP.format(entry=entry))
+    if "." not in host:
+        raise ValueError(MSG_HOST_SUFFIX.format(entry=entry))
+    return host
+
+
+def _unique(values: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(sorted(set(values)))
+
+
+def _allow(values: tuple[str, ...] | None) -> tuple[str, ...] | None:
+    """An allow list, where ``None`` means no list and an empty one would allow nothing at all."""
+    if values is None:
+        return None
+    if not values:
+        raise ValueError(MSG_EMPTY_ALLOW)
+    return _unique(values)
+
+
+Host = Annotated[str, AfterValidator(_host)]
+Name = Annotated[str, AfterValidator(lambda value: _entry(value).lower())]
+"""A provider or vendor id, which the router reads in any case."""
+Entry = Annotated[str, AfterValidator(_entry)]
+
+
+class DomainRule(BaseModel):
+    """Which hostnames a call may reach; each entry covers its subdomains."""
+
+    model_config = _STRICT
+    allow: Annotated[tuple[Host, ...] | None, AfterValidator(_allow)] = None
+    block: Annotated[tuple[Host, ...], AfterValidator(_unique)] = ()
+
+
+class ProviderRule(BaseModel):
+    """Which backends, by registry id, a call may use."""
+
+    model_config = _STRICT
+    allow: Annotated[tuple[Name, ...] | None, AfterValidator(_allow)] = None
+    deny: Annotated[tuple[Name, ...], AfterValidator(_unique)] = ()
+
+
+class DataApiRule(BaseModel):
+    """What a call may send to one Data API vendor: its catalog endpoints (``None`` for all), and whether writes."""
+
+    model_config = _STRICT
+    vendor: Name
+    endpoints: Annotated[tuple[Entry, ...] | None, AfterValidator(_allow)] = None
+    allow_writes: bool = False
+
+
+def _by_vendor(rules: tuple[DataApiRule, ...] | None) -> tuple[DataApiRule, ...] | None:
+    """``rules`` sorted by vendor; a vendor named twice is refused rather than one rule silently winning."""
+    if rules is None:
+        return None
+    seen: set[str] = set()
+    for rule in rules:
+        if rule.vendor in seen:
+            raise ValueError(MSG_DUPLICATE_VENDOR.format(vendor=rule.vendor))
+        seen.add(rule.vendor)
+    return tuple(sorted(rules, key=lambda rule: rule.vendor))
+
+
+def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    keys = [key for key, _ in pairs]
+    for key in keys:
+        if keys.count(key) > 1:
+            raise ValueError(MSG_DUPLICATE_KEY.format(key=key))
+    return dict(pairs)
+
+
+class Policy(BaseModel):
+    """One governance policy. A field left ``None`` is not governed; ``mode="shadow"`` records without refusing."""
+
+    model_config = _STRICT
+    name: Entry = "policy"
+    mode: Literal["enforce", "shadow"] = "enforce"
+    domains: DomainRule | None = None
+    safe_search: SafeSearch | None = None
+    providers: ProviderRule | None = None
+    data_apis: Annotated[tuple[DataApiRule, ...] | None, AfterValidator(_by_vendor)] = None
+    url_policy: UrlPolicy | None = None
+
+    @classmethod
+    def from_json(cls, text: str | bytes) -> Policy:
+        """The policy in a JSON file's ``text``, refusing a key the file repeats where plain JSON keeps the last."""
+        return cls.model_validate(json.loads(text, object_pairs_hook=_no_duplicates))
+
+    def digest(self) -> str:
+        """SHA-256 of the canonical JSON form, the same in every process; fields at their default are left out,
+        so a field added later keeps the digests of policies that do not set it."""
+        data = self.model_dump(mode="json", exclude_defaults=True)
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        return hashlib.sha256(canonical.encode("ascii")).hexdigest()
