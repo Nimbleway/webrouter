@@ -23,7 +23,8 @@ may be asked more than once about one candidate. ``tool`` is ``live_data`` for a
 ``admit`` answers ``True`` to admit, ``False`` to pass the candidate over, or :class:`Deny` to stop the call:
 it raises :class:`~web_router.GovernanceViolation`, and no other backend is tried. Anything else it returns
 (``None``, a truthy value) or raises fails closed, as :class:`~web_router.GovernanceUnavailable`. Nothing is
-sent or charged for the attempt either stops.
+sent or charged for the attempt either stops. A :class:`Deny` stops the call even for a candidate asked about
+before ranking, one the call might never have tried: keep it for the request, and ``False`` for a backend.
 
 ``on_result`` receives one :class:`AttemptResult` per attempt admitted, when
 the call returns or raises (one that failed before it reached its backend at no

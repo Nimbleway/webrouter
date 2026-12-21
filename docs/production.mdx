@@ -174,7 +174,9 @@ tools are experimental, and with neither in force a call runs exactly as it does
   it. A refused backend the caller named fails the call with `BudgetExceededError`. `open_browser`
   and `call_data_api` are not covered yet.
 - `admit` returns `True` to admit, `False` to pass the backend over, or `Deny("reason")` to stop the
-  call: it raises `GovernanceViolation`, and no other backend is tried. A hook that raises, or returns
+  call: it raises `GovernanceViolation`, and no other backend is tried. A `Deny` stops the call
+  wherever it is asked, before ranking too, so keep it for a request the caller may not make, and
+  return `False` for a backend the caller may not use. A hook that raises, or returns
   anything else (`None`, a truthy value), fails closed with `GovernanceUnavailable`. Each error has a
   stable `code`, and neither sends or charges the attempt it stopped.
 - `on_result` receives an `AttemptResult` per attempt admitted, when the call ends: its id, its
@@ -188,8 +190,8 @@ from web_router import Budget, SharedBudget
 from web_router.routing import Deny, attempt_hooks
 
 def admit(attempt):
-    if attempt.provider in caller.blocked:
-        return Deny("blocked for this caller")
+    if attempt.tool not in caller.tools:
+        return Deny(f"{attempt.tool} is not allowed for this caller")
     return attempt.provider in caller.allowed
 
 with SharedBudget(Budget(max_cost_usd=caller.limit)), attempt_hooks(admit=admit, on_result=meter.add):
