@@ -9,24 +9,39 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 
-from web_router_gateway.storage.events.clean import Check, code, domain, identifier, micros, refused
+from web_router_gateway.storage.events.clean import Check, code, domain, identifier, micros, position, refused, required
 
-_IDENTIFIERS = frozenset({"request_id", "decision_id", "key_id", "team_id", "error_class"})
+_ATTEMPT_CHECKS: dict[str, Check] = {
+    "provider": required(code),
+    "outcome": required(code),
+    "mode": code,
+    "error_class": identifier,
+    "latency_ms": micros,
+    "estimated_micros": micros,
+}
+_CALL_CHECKS: dict[str, Check] = {
+    "request_id": identifier,
+    "decision_id": identifier,
+    "key_id": identifier,
+    "team_id": identifier,
+    "method": code,
+    "selected_backend": code,
+    "answered_position": position,
+    "outcome": code,
+    "estimated_micros": micros,
+    "total_ms": micros,
+}
 _COLLECTIONS = frozenset({"attempts", "domains"})
-_NUMBERS = frozenset({"answered_position", "estimated_micros", "latency_ms", "total_ms"})
 
 
-def _check_fields(record: object) -> None:
-    """Refuse any field that is not the shape its name says; the error names the field, not the value."""
-    for field in fields(record):  # type: ignore[arg-type]
-        value = getattr(record, field.name)
-        if field.name in _NUMBERS:
-            micros(value, field.name)
-        elif field.name not in _COLLECTIONS:
-            if value is not None and not isinstance(value, str):
-                raise refused(field.name, "text or None")
-            check: Check = identifier if field.name in _IDENTIFIERS else code
-            check(value, field.name)
+def _check_fields(record: AttemptRecord | CallRecord, checks: dict[str, Check]) -> None:
+    """Refuse any field its column would refuse; the error names the field, never the value.
+
+    Each field has its own check, so a field added without one fails here, not in the database.
+    """
+    for field in fields(record):
+        if field.name not in _COLLECTIONS:
+            checks[field.name](getattr(record, field.name), field.name)
 
 
 @dataclass(frozen=True)
@@ -43,7 +58,7 @@ class AttemptRecord:
     estimated_micros: int | None = None
 
     def __post_init__(self) -> None:
-        _check_fields(self)
+        _check_fields(self, _ATTEMPT_CHECKS)
 
 
 @dataclass(frozen=True)
@@ -69,7 +84,7 @@ class CallRecord:
     """
 
     def __post_init__(self) -> None:
-        _check_fields(self)
+        _check_fields(self, _CALL_CHECKS)
         if not all(isinstance(attempt, AttemptRecord) for attempt in self.attempts):
             raise refused("attempts", "a tuple of AttemptRecord")
         for reached in self.domains:
