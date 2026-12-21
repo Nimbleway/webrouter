@@ -20,6 +20,8 @@ raises when no other member could do better. What the walks differ in,
 - ``refusals``: failures that pass over a member without counting against it
   (answer's options a member refused before sending).
 - ``exhausted``: what the walk returns or raises when no member answered.
+- ``followed``: another walk runs when this one ends unanswered (search's index walk), so no member of this one
+  is the chain's last: each keeps its hop cap and its cooldown.
 
 A walk that ends on an answer also hands back the member that gave it and the
 members after it, where extract retries the URLs that answer failed.
@@ -80,6 +82,7 @@ class Walk:
     refusals: tuple[type[WebRouterError], ...] = ()
     built: Mapping[int, object] = field(default_factory=dict)
     """The members built so far, by chain position: a failure's says whether it held a credential to refuse."""
+    followed: bool = False
 
     @classmethod
     def over(cls, eligible: list[tuple[int, str]], **fields: Any) -> Walk:
@@ -171,6 +174,8 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
 
 def _last(walk: Walk, tried: Tried, index: int) -> bool:
     """Whether the attempt at ``index`` is the last that could run: every later one's backend stopped or cools down."""
+    if walk.followed:
+        return False
     runtime = current_runtime()
     return all(
         position in tried.stopped or (runtime is not None and runtime.cooldowns.refusal(name) is not None)

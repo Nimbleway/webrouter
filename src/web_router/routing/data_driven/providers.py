@@ -59,7 +59,7 @@ class ProviderTable:
         return asked
 
 
-def _measure(value: object) -> bool:
+def is_measure(value: object) -> bool:
     """Whether ``value`` is a measure: a finite number of 0 or more, never a bool."""
     if type(value) not in (int, float):
         return False
@@ -73,7 +73,7 @@ def checked_point(row: Mapping[str, Any]) -> Point:
     """One row as a :class:`Point`: a search candidate's id with its four measures, each a finite number."""
     cid: object = row.get("id")
     numbers: list[Any] = [row.get(name) for name in MEASURES]
-    if not isinstance(cid, str) or not cid.startswith(DATA_DRIVEN_SEARCH_ID) or not all(map(_measure, numbers)):
+    if not isinstance(cid, str) or not cid.startswith(DATA_DRIVEN_SEARCH_ID) or not all(map(is_measure, numbers)):
         raise ConfigurationError(MSG_DATA_DRIVEN_PROVIDERS.format(why=MSG_DATA_DRIVEN_POINT.format(row=dict(row))))
     return Point(cid, *(float(number) for number in numbers))
 

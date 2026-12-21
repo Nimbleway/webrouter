@@ -56,14 +56,15 @@ class SyncRouted(RouterSetup):
         """
         started, tool = monotonic(), TOOL_OF[type(request)]
         warn_if_in_loop(tool)
-        request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
-        with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
-            routed = self._route_request(chain, request, scope.budget)
-            outcome = None if routed is None else self._attached().call(routed[0])
-            route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
-            with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
-                answered = logged.settle(with_record(noted(call(request)), record or chosen))
-        return self._spent(metered(answered, tool, request, started), tool)
+        with self._priced(tool, chain):
+            request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
+            with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
+                routed = self._route_request(chain, request, scope.budget)
+                outcome = None if routed is None else self._attached().call(routed[0])
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
+                    answered = logged.settle(with_record(noted(call(request)), record or chosen))
+            return self._spent(metered(answered, tool, request, started), tool)
 
 
 class AsyncRouted(RouterSetup):
@@ -76,11 +77,12 @@ class AsyncRouted(RouterSetup):
     ) -> _ResponseT:
         """Await ``call``, which calls ``chain``, as :meth:`SyncRouted._routed` runs it."""
         started, tool = monotonic(), TOOL_OF[type(request)]
-        request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
-        with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
-            routed = self._route_request(chain, request, scope.budget)
-            outcome = None if routed is None else await self._attached().acall(routed[0])
-            route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
-            with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
-                answered = logged.settle(with_record(noted(await call(request)), record or chosen))
-        return self._spent(metered(answered, tool, request, started), tool)
+        with self._priced(tool, chain):
+            request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
+            with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
+                routed = self._route_request(chain, request, scope.budget)
+                outcome = None if routed is None else await self._attached().acall(routed[0])
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
+                    answered = logged.settle(with_record(noted(await call(request)), record or chosen))
+            return self._spent(metered(answered, tool, request, started), tool)

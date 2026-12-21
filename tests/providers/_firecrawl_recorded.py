@@ -1,4 +1,4 @@
-"""Firecrawl search replies recorded from the live API, for tests/providers/test_firecrawl_search.py.
+"""Firecrawl search replies recorded from the live API, for tests/providers/test_firecrawl_search*.py.
 
 Both were recorded on 2026-11-24 (``python asyncio tutorial``): ``RECORDED``
 with ``limit: 3``, ``RECORDED_DEEP`` with ``limit: 2`` and ``scrapeOptions``,

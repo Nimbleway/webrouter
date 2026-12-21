@@ -12,6 +12,7 @@ from web_router.constants_data_driven import DATA_DRIVEN_MANIFEST_FILE
 from web_router.exceptions import ConfigurationError
 from web_router.routing.contract import Candidate
 from web_router.routing.data_driven import DataDrivenRouter
+from web_router.routing.data_driven.methods import MethodTable, shipped_methods
 from web_router.routing.data_driven.providers import shipped_providers
 from web_router.routing.data_driven.table import read_release
 from web_router.types import SearchRequest
@@ -29,6 +30,14 @@ MANIFEST = read_release(DATA_DRIVEN_MANIFEST_FILE)
 RELEASE = MANIFEST["version"]
 MEASURED_ON = MANIFEST["provider_table"]["measured"]
 ROW = f"data-driven {RELEASE}: search for verb=question, url_target=none, plural=no, kw_research=no, ui_action=no"
+
+
+@pytest.fixture(autouse=True)
+def provider_table_ranks_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests cover a release whose method table has no search rows: the provider table ranks search."""
+    shipped = shipped_methods()
+    rest = MethodTable(shipped.measured, tuple(row for row in shipped.rows if row.method != "search"))
+    monkeypatch.setattr("web_router.routing.data_driven.router.shipped_methods", lambda: rest)
 
 
 @pytest.fixture
