@@ -1,0 +1,85 @@
+{
+  "entry_points": [
+    "web-router-mcp",
+    "webrouter"
+  ],
+  "errors": {
+    "cli": "ProviderNotFoundError",
+    "direct": "AllProvidersFailedError"
+  },
+  "extras": {
+    "all": [
+      "botocore",
+      "httpx",
+      "liteparse",
+      "mcp",
+      "pillow",
+      "playwright",
+      "python-dotenv",
+      "pywin32"
+    ],
+    "answer": [],
+    "aws": [
+      "botocore"
+    ],
+    "browser": [
+      "pillow",
+      "playwright"
+    ],
+    "evals": [
+      "anthropic",
+      "openai",
+      "pyarrow"
+    ],
+    "evals-litellm": [
+      "anthropic",
+      "litellm",
+      "openai",
+      "pyarrow"
+    ],
+    "extract": [
+      "liteparse",
+      "pywin32"
+    ],
+    "langchain": [
+      "langchain-core",
+      "liteparse",
+      "pywin32"
+    ],
+    "mcp": [
+      "httpx",
+      "liteparse",
+      "mcp",
+      "pillow",
+      "playwright",
+      "python-dotenv",
+      "pywin32"
+    ],
+    "remote": [
+      "httpx"
+    ],
+    "research": [],
+    "search": [],
+    "vendors": [
+      "httpx"
+    ]
+  },
+  "framework_imports": {
+    "web_router.integrations.anthropic": "ok",
+    "web_router.integrations.langchain": "needs extra",
+    "web_router.integrations.openai": "ok"
+  },
+  "mcp_tools": [
+    "budget_start",
+    "budget_status",
+    "extract",
+    "fetch_raw",
+    "search",
+    "web_run"
+  ],
+  "requires": [
+    "httpx",
+    "pydantic",
+    "typing-extensions"
+  ]
+}

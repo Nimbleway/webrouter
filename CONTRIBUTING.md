@@ -315,6 +315,11 @@ time.
   PRs never conflict on it. A check fails the PR without a fragment; a PR with nothing to note
   (CI, docs, tests, refactors) takes the `skip-changelog` label instead (release bumps too, and a
   typo fix in an entry already in `CHANGELOG.md`).
+- The pre-push hook installed by `make install` uses `gh` to check an open PR against
+  its base branch's current tip. The PR's `skip-changelog` label controls the exception.
+  Pre-commit passes one ref to the hook, so push one branch at a time. With no open PR
+  the hook skips the check. If it cannot read the PR or its diff it warns and lets CI
+  enforce the rule.
 - Direct commits to `main` are blocked; work on a branch and open a PR.
 - A page under `docs/` or an example README follows the
   [docs writing skill](.claude/skills/writing-webrouter-docs/SKILL.md), and passes

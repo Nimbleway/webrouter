@@ -17,15 +17,6 @@ from tests.gateway.accounting.db import Store, connect_postgres, connect_sqlite
 from tests.gateway.accounting.schema import fresh_store
 
 
-@pytest.fixture(scope="session")
-def postgres_url() -> Iterator[str]:
-    try:
-        with postgres.server() as url:
-            yield url
-    except postgres.Unavailable as reason:
-        pytest.skip(f"PostgreSQL accounting tests skipped: {reason}")
-
-
 def _sqlite_store(tmp_path: Path) -> Iterator[Store]:
     path = str(tmp_path / "ledger.sqlite3")
     with fresh_store("sqlite", lambda: connect_sqlite(path)) as store:

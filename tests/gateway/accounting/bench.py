@@ -18,6 +18,7 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
+from tests.gateway import postgres as server
 from tests.gateway.accounting import postgres
 from tests.gateway.accounting.admission import Outcome, reserve
 from tests.gateway.accounting.concurrency import contend
@@ -83,10 +84,12 @@ def _postgres(url: str) -> None:
 def main() -> None:
     _sqlite()
     try:
-        with postgres.server() as url:
+        with server.server() as url:
             _postgres(url)
-    except postgres.Unavailable as reason:
+    except server.Unavailable as reason:
         print(f"postgres   skipped: {reason}")
+    except server.Required as reason:
+        raise SystemExit(f"postgres   cannot run: {reason}") from None
 
 
 if __name__ == "__main__":

@@ -458,6 +458,8 @@ src/web_router/
     ├── _in_flight.py   what an async auto call had tried when its deadline cut it off
     ├── _page.py        the page actions both browser handles delegate to,
     │                   once over CDP through Playwright; snapshot refs
+    ├── _own_page.py    which page a handle drives: the browser's first, or a new one
+    ├── _executable.py  the named-path lookup local, obscura and lightpanda share
     ├── _png.py         a screenshot as PNG: converts what a backend returns as
     │                   another format (Anchor: JPEG), and reads the size
     ├── nimble.py       search + extract + research, over direct HTTP (_nimble_http.py);
@@ -547,6 +549,7 @@ src/web_router/
     ├── anchor.py       browser, via httpx — timeouts in whole minutes
     ├── kernel.py       browser, via httpx — an idle limit and no lifetime
     ├── local.py        browser, keyless — a Chromium subprocess on this machine
+    ├── lightpanda.py   browser, keyless, opt-in — a `lightpanda serve` subprocess
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks
     ├── anchor_browse.py browse, via httpx: Perform Web Task, polled; the task's
     │                   session is ended when it finishes or is cancelled
@@ -1712,13 +1715,13 @@ takes them from `provider_config` only, through the context switch in `_environm
 key and setting read consults (`env_value`). `agentcore` reads
 `AGENTCORE_GATEWAY_URL`, which is not a secret; its credential is the AWS one
 botocore resolves, never a key of ours. `.env.example` lists
-every one, beside `CHROME_PATH` and `OBSCURA_PATH`, paths for `local` and `obscura` rather than
-secrets; `WEB_ROUTER_ENV_FILE`, the path of the `.env` the MCP server loads, is
+every one, beside `CHROME_PATH`, `OBSCURA_PATH` and `LIGHTPANDA_PATH`, paths for `local`, `obscura` and
+`lightpanda` rather than secrets; `WEB_ROUTER_ENV_FILE`, the path of the `.env` the MCP server loads, is
 not a secret either and comes from the real environment only, since no file can
 set it. `ENV_BY_PROVIDER`, `EXTRACT_ENV_BY_PROVIDER`,
 `RESEARCH_ENV_BY_PROVIDER`, `ANSWER_ENV_BY_PROVIDER`, `BROWSER_ENV_BY_PROVIDER` and
 `BROWSE_ENV_BY_PROVIDER` in `constants.py` are the machine-readable versions.
-`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`'s Reader, `liteparse`, `obscura` and `local` need none (Jina search does), and
+`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`'s Reader, `liteparse`, `obscura`, `local` and `lightpanda` need none (Jina search does), and
 Nimble, Tavily, Firecrawl and Keenable run keyless with `allow_keyless`, as `auto` uses them. `OPENAI_API_KEY` and
 `ANTHROPIC_API_KEY` are the two library keys that are not a provider's: each is
 read only by its judge behind `evaluate()` (the `evals` extra) —
@@ -1761,7 +1764,7 @@ naming no file, never skipping it silently. Every file, from
 wherever, is read on the same terms: only `credential_variables()` — every
 variable `ALL_ENV_TABLES` in `mcp/env_credentials.py` names — a user-scoped server can be started from any
 workspace, and a foreign `.env` must not flip `WEB_ROUTER_MCP_ALLOW_FILE_URLS`
-or aim `CHROME_PATH` or `OBSCURA_PATH` at its own binary; a variable already set wins; nothing is
+or aim `CHROME_PATH`, `OBSCURA_PATH` or `LIGHTPANDA_PATH` at its own binary; a variable already set wins; nothing is
 interpolated, so `${OTHER}` cannot copy another secret into a provider's key;
 and finding no file is a no-op, so a fresh install starts on the keyless tier.
 `load_env` takes a path from the model, never a value, and refuses anything
@@ -1787,7 +1790,7 @@ a library that reads dotfiles behind its caller's back surprises whoever
 embeds it.
 
 If `web-router://capabilities` reports only the keyless backends (`auto`,
-`max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`, `local`, and `obscura` where installed) on a machine that should have keys, the keys are
+`max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`, `local`, and `obscura` and `lightpanda` where installed) on a machine that should have keys, the keys are
 not reaching the server, not missing from the account: read its `env` object —
 every place the server looked, what it found there, the file it used and the
 variables it loaded, by name — and check that the file holds them and that the
