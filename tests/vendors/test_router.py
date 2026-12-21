@@ -7,6 +7,7 @@ import pytest
 
 from tests.vendors.conftest import Recorder
 from web_router import AsyncWebRouter, WebRouter
+from web_router.exceptions import ConfigurationError
 from web_router.exceptions_vendors import VendorNotFoundError, VendorWriteRefusedError
 from web_router.vendors.caller import VendorCaller
 
@@ -64,6 +65,26 @@ def test_call_vendor_sends_to_the_vendor() -> None:
     assert str(recorder.last.url) == "https://api.datadoghq.eu/api/v1/monitor/search?query=status%3Aalert&per_page=5"
     assert recorder.last.headers["DD-API-KEY"] == "dd-api"
     assert recorder.last.headers["DD-APPLICATION-KEY"] == "dd-app"
+
+
+def test_fund_momentum_matching_requires_a_key() -> None:
+    recorder = Recorder()
+    params = {"description": "Climate hardware, pre-seed, Europe"}
+    with WebRouter() as router:
+        _wire(router, recorder)
+        with pytest.raises(ConfigurationError, match="FUND_MOMENTUM_API_KEY"):
+            router.call_data_api("fund-momentum.match", params)
+        assert recorder.requests == []
+
+        router.call_data_api("fund-momentum.funds.search", {"stage": "pre_seed", "country": "Germany"})
+        assert "X-API-Key" not in recorder.last.headers
+
+    with WebRouter(data_api_credentials={"fund-momentum": {"api_key": "test-key"}}) as router:
+        _wire(router, recorder)
+        router.call_data_api("fund-momentum.match", params)
+        assert recorder.last.method == "POST"
+        assert recorder.last.url.path == "/_api/v1/match"
+        assert recorder.last.headers["X-API-Key"] == "test-key"
 
 
 def test_vendor_request_reaches_paths_the_catalog_does_not_name() -> None:

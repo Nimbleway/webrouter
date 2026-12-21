@@ -323,7 +323,7 @@
     {
       "id": "surf.project.defi_metrics",
       "name": "Get a DeFi project's metric history",
-      "summary": "Returns historical time-series for a single project metric (e.g.",
+      "summary": "Returns a time series for one DeFi project metric, such as daily total value locked or fully diluted valuation in USD.",
       "kind": "read",
       "method": "GET",
       "path": "/v1/project/defi/metrics",
@@ -599,7 +599,7 @@
       "method": "GET",
       "path": "/v1/prediction-market/polymarket/markets",
       "params": {
-        "market_slug": {"in": "query", "type": "string", "required": true, "description": "Polymarket market slug (identifies a single Yes/No outcome). Discover slugs via /v1/search/prediction-market?platform=polymarket&q={keyword}. For a multi-outcome question (e.g."},
+        "market_slug": {"in": "query", "type": "string", "required": true, "description": "Slug for one Polymarket market. Find it with surf.search.prediction_markets using platform=polymarket and a keyword in q. To look up a multi-market event, pass its event_slug to Surf's /v1/prediction-market/polymarket/events endpoint."},
         "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
         "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
       },
@@ -723,11 +723,11 @@
       "params": {
         "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
         "from": {"in": "query", "type": "string", "description": "Window start (Unix seconds or a date). With the default order=desc, results cover the window forward from this point and are capped at ~2000 of the earliest fills in range (narrow the range to see the most-recent fills)."},
-        "to": {"in": "query", "type": "string", "description": "Window end (Unix seconds or a date), inclusive. Defaults to now. With order=desc, page back within the most-recent results by setting this to the oldest time you received (prefer to_ms for millisecond precision);."},
-        "to_ms": {"in": "query", "type": "integer", "description": "Window end in Unix milliseconds, for millisecond-precise desc paging: pass the time_ms of the oldest fill you received to fetch the next page."},
-        "to_fill_id": {"in": "query", "type": "string", "description": "Cursor tiebreak for to_ms: pass the fill_id of the oldest fill you received alongside its time_ms as to_ms."},
+        "to": {"in": "query", "type": "string", "description": "Inclusive window end as Unix seconds or a date. Defaults to now."},
+        "to_ms": {"in": "query", "type": "integer", "description": "Descending only. Surf rejects this parameter with order=asc. For ascending pagination, follow meta.next_cursor. This Unix millisecond bound overrides to and excludes fills at that millisecond when used alone. To page through a descending window without skipping fills, send the last fill's time_ms and its fill_id as to_fill_id, or follow meta.next_cursor."},
+        "to_fill_id": {"in": "query", "type": "string", "description": "Descending only. Requires to_ms. Send the last fill's fill_id with its time_ms as to_ms to continue within the same millisecond."},
         "order": {"in": "query", "type": "string", "description": "desc (default): newest first — the recent feed, or the earliest-anchored ~2000-fill slice when from is set.", "enum": ["desc", "asc"]},
-        "cursor": {"in": "query", "type": "string", "description": "Opaque continuation token from a previous response's meta.next_cursor."},
+        "cursor": {"in": "query", "type": "string", "description": "Opaque continuation token from a previous response's meta.next_cursor. Omit from, to, to_ms and to_fill_id when passing a cursor."},
         "symbol": {"in": "query", "type": "string", "description": "Filter to one market (exact match, e.g. xyz:GOLD). Applied client-side: with order=desc it filters after the recent cap (pair it with from/to so older fills are not missed);."},
         "limit": {"in": "query", "type": "integer", "description": "Page size (1-100). Default 20. Max 100."}
       },

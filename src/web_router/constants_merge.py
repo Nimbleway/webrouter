@@ -69,3 +69,8 @@ HOST_CHARS = r"[A-Za-z0-9.-]+"
 """What a shown host keeps: a host parsed out of free text stops at the first character a hostname cannot hold."""
 MSG_PARAM_PRICED = "{id} with {key}={value}"
 """How a refused router option names what was priced; :data:`~web_router.constants_budget.FIT_REASONS` words why."""
+MSG_PARAMS_PRICED = "{id} with {options}"
+"""How a fallback left out with the router's kept options names what was priced: each as ``key=value``."""
+MSG_FALLBACK_REFUSED = "left out as a fallback: with the router's options, {why}"
+"""Why a fallback the router did not rank is left out of the order: it would not take one of the router's
+options, or with them applied it would not fit the budget."""
