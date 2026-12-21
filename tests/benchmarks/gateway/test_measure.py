@@ -68,6 +68,22 @@ def test_a_row_accounts_for_every_call_under_contention(ledger: Ledger, strategy
     assert row["lock_wait_ms"]["p99"] is not None and row["sql_ms"]["p99"] is not None
 
 
+def test_the_matrix_keeps_its_row_order_and_replays_one_trace_per_profile_and_latency() -> None:
+    args = run._args(["--out", "x", "--calls", "3", "--workers", "1,8", "--profiles", "accurate,pessimistic"])
+
+    cells = list(run._cells(args, ["sqlite", "postgres"]))
+
+    assert [(c.trace.name, c.store, c.workers, c.strategy) for c in cells] == [
+        (f"{profile}-{ms}ms", store, workers, strategy)
+        for profile in ("accurate", "pessimistic")
+        for ms in (0, 20)
+        for store in ("sqlite", "postgres")
+        for workers in (1, 8)
+        for strategy in ("whole_chain", "per_attempt")
+    ]
+    assert len({id(c.trace) for c in cells}) == 4, "every store, worker count and strategy replays the same trace"
+
+
 def test_the_command_writes_a_row_per_cell_and_both_ten_dollar_windows(tmp_path: Path) -> None:
     args = ["--out", str(tmp_path), "--calls", "12", "--workers", "1,2", "--latency-ms", "0", "--profiles", "accurate"]
     run.main(args)

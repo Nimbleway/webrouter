@@ -18,6 +18,7 @@ import json
 import math
 from collections.abc import Iterator
 from contextlib import contextmanager
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -65,14 +66,12 @@ def _ledgers() -> Iterator[dict[str, Ledger]]:
 
 
 def _cells(args: argparse.Namespace, stores: list[str]) -> Iterator[Cell]:
-    for name in args.profiles.split(","):
-        for latency in _ints(args.latency_ms):
-            trace = generate(PROFILES[name], args.calls, latency / 1000, args.seed)
-            limit = math.ceil(trace.owed_micros() * args.fill)
-            for store in stores:
-                for workers in _ints(args.workers):
-                    for strategy in STRATEGIES:
-                        yield Cell(store, strategy, workers, trace, limit)
+    """One trace per profile and latency, replayed on every store, worker count and strategy, in that order."""
+    for name, latency in product(args.profiles.split(","), _ints(args.latency_ms)):
+        trace = generate(PROFILES[name], args.calls, latency / 1000, args.seed)
+        limit = math.ceil(trace.owed_micros() * args.fill)
+        for store, workers, strategy in product(stores, _ints(args.workers), STRATEGIES):
+            yield Cell(store, strategy, workers, trace, limit)
 
 
 def _line(row: dict[str, Any]) -> str:
