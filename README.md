@@ -29,11 +29,11 @@ Plus <code>call_data_api</code>: a catalog of 3,600+ API endpoints from 475+ ven
 
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
-Every web API for agents has its own SDK, parameters and response shape.
-WebRouter puts one interface in front of 35+ of them, which between them
-cover search, extract, answer, research, live data and browsers. Your agent makes the same call
-whichever provider answers, a failing provider falls back to the next, and
-each search, extract, answer, research and browse call says who answered, how
+WebRouter is one open source interface for the web tools agents use: search,
+extract, answer, research, live data and browsers, across 35+ providers. Every
+web API has its own SDK, parameters and response shape; your agent makes one
+call instead, whichever provider answers. `auto` picks among the providers you
+can use and falls back when one fails. Each response says who answered, how
 long it took and, where the price is known, what it cost. Search and page
 reading work free, with no key.
 
@@ -102,7 +102,17 @@ Keys are read from the environment. Copy [`.env.example`](https://github.com/Nim
 names every variable and where to get it, and fill in the ones you hold. To pass them in code instead, and never
 from the environment, see [keys from code only](https://docs.webrouter.net/configuration#keys-from-code-only).
 
-Looking for a managed solution? [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you: one Nimble key reaches many providers, with no vendor accounts or keys to manage.
+## What runs by default, and what you turn on
+
+| | What happens | What you do |
+| --- | --- | --- |
+| **Out of the box** | `search` and `extract` run on free tiers through `auto`, `open_browser` launches a local Chromium, and keyless Data API endpoints answer | Nothing: no key, no account |
+| **With your keys** | `auto` adds every provider you hold a key for, best-benchmarked first, and falls back between them. `answer`, `research`, `live_data` and `browse` need a key, since every call bills | Set each provider's variable, as [`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example) names it |
+| **Opt-in, experimental** | A router picks the method, provider and settings for each prompt, weighing quality, cost and latency, through `plan()`, `run()` or the MCP tool `web_run` | Pass `router="data-driven"`, or set `WEB_ROUTER_MCP_ROUTER`: see [Smart routing](https://docs.webrouter.net/smart-routing) |
+| **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you: one Nimble key reaches many providers | A separate hosted product, not part of this package |
+
+With no router attached, `plan()`, `run()` and `web_run` search. Everything in
+this package runs in your process with your own keys.
 
 ## Methods
 
