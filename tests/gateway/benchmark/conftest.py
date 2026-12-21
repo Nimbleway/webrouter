@@ -8,8 +8,6 @@ from typing import Any
 import pytest
 from benchmarks.gateway.stores import Ledger, postgres_ledger, sqlite_ledger
 
-from tests.gateway.conftest import postgres_url  # noqa: F401 -- the PostgreSQL server fixture
-
 LOCAL = {"127.0.0.1", "::1", "localhost"}
 
 

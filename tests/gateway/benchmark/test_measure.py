@@ -7,12 +7,12 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from benchmarks.gateway import run
 from benchmarks.gateway.measure import Cell, false_refusals, measure
 from benchmarks.gateway.stores import Ledger, sqlite_ledger
 from benchmarks.gateway.timing import Clock, TimedDb
 from benchmarks.gateway.trace import PROFILES, generate
 
-from benchmarks.gateway import run
 from tests.gateway.accounting.admission import reserve
 from tests.gateway.accounting.db import Db, connect_sqlite
 from tests.gateway.accounting.schema import create_schema, ensure_window, fresh_store

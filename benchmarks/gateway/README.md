@@ -61,7 +61,7 @@ WEBROUTER_TEST_POSTGRES_URL=postgresql://... uv run python -m benchmarks.gateway
 ```
 
 Without a PostgreSQL URL, only SQLite runs. `WEBROUTER_TEST_POSTGRES=docker`
-starts a container instead. The tests in `tests/benchmarks/gateway/` cover the
+starts a container instead. The tests in `tests/gateway/benchmark/` cover the
 same paths on small hand-made traces.
 
 ## Results

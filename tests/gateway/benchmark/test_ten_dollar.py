@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+from benchmarks.gateway import ten_dollar
 from benchmarks.gateway.holds import Tally
 from benchmarks.gateway.measure import refusals
 from benchmarks.gateway.stores import Ledger
-
-from benchmarks.gateway import ten_dollar
 
 
 def test_cent_actuals_fill_the_window_with_holds_and_every_429_is_false(ledger: Ledger) -> None:
