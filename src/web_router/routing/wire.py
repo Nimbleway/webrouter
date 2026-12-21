@@ -88,15 +88,16 @@ def _payload(data: object) -> dict[str, Any]:
     return out
 
 
-def request_to_wire(req: RouteRequest) -> dict[str, Any]:
+def request_to_wire(req: RouteRequest, *, limit: int | None = WIRE_MAX_NAMES) -> dict[str, Any]:
     """``req`` as the JSON object a router service receives, ``"schema": 1`` first.
 
-    It carries at most :data:`WIRE_MAX_NAMES` candidates in all, as a decision may name at most that many: past
-    it, the vendor mode candidates lowest in their method's static order are left out (:func:`.request_modes.within`).
+    It carries at most ``limit`` candidates in all, :data:`WIRE_MAX_NAMES` by default, as a decision may name at most
+    that many: past it, the vendor mode candidates lowest in their method's static order are left out
+    (:func:`.request_modes.within`). ``limit=None`` carries every candidate, for a router plugin in this process.
     A candidate's ``mode`` is sent only when it has one, so a router shown backends only reads what it always has;
     its ``measured`` only when ``False``, and ``prefer`` only when set.
     """
-    body = _request_adapter().dump_python(within(req, WIRE_MAX_NAMES), mode="json")
+    body = _request_adapter().dump_python(req if limit is None else within(req, limit), mode="json")
     for candidate in body["candidates"]:
         if candidate.get(CANDIDATE_MODE_KEY, "") is None:
             del candidate[CANDIDATE_MODE_KEY]
@@ -135,8 +136,10 @@ def decision_to_wire(decision: RouteDecision) -> dict[str, Any]:
     return _versioned(_unset_prefer(_decision_adapter().dump_python(_bounded(decision), mode="json")))
 
 
-def decision_from_wire(data: object) -> RouteDecision:
+def decision_from_wire(data: object, *, limit: int | None = WIRE_MAX_NAMES) -> RouteDecision:
     """The :class:`RouteDecision` a service's JSON answer carries; fields this version does not know are ignored.
+
+    A list naming candidates holds at most ``limit`` entries (``None``, for a router in this process: no count).
 
     Raises:
         WireError: for anything but a decision whose ``schema`` is a number and whose fields have the
@@ -149,10 +152,10 @@ def decision_from_wire(data: object) -> RouteDecision:
         decision = _decision_adapter().validate_json(json.dumps(payload), strict=True)
     except ValidationError:
         raise WireError(REMOTE_WHY_DECISION) from None
-    return _bounded(decision)
+    return _bounded(decision, limit)
 
 
-def _bounded(decision: RouteDecision) -> RouteDecision:
+def _bounded(decision: RouteDecision, limit: int | None = WIRE_MAX_NAMES) -> RouteDecision:
     """``decision`` within the wire's limits: its text cut short, overlong names dropped, and refused when a field
     holds too much.
 
@@ -161,20 +164,17 @@ def _bounded(decision: RouteDecision) -> RouteDecision:
     spell a real candidate or option; a real one is never that long, so it is ignored, as any unknown one is.
 
     Raises:
-        WireError: for a list or mapping of more than :data:`WIRE_MAX_NAMES` entries, a method's options and the
-            lists and mappings they hold (one level down, such as extract's ``urls``) included.
+        WireError: for a list or mapping naming candidates with more than ``limit`` entries (``None``: no count),
+            or a method's options, or a list or mapping they hold (such as extract's ``urls``), with more
+            than :data:`WIRE_MAX_NAMES` entries, whatever ``limit`` is: each URL can be a paid call.
     """
     options = list((decision.params or {}).values())
     held = [value for option in options for value in option.values() if isinstance(value, list | Mapping)]
-    sized = [
-        decision.tools or (),
-        decision.attempts or (),
-        decision.exclude or {},
-        *(decision.providers or {}).values(),
-    ]
-    sized += [*options, *held]
-    if any(len(entry) > WIRE_MAX_NAMES for entry in sized):
-        raise WireError(REMOTE_WHY_TOO_MANY.format(limit=WIRE_MAX_NAMES))
+    names = [decision.tools or (), decision.attempts or (), decision.exclude or {}]
+    names += (decision.providers or {}).values()
+    too_many = limit is not None and any(len(entry) > limit for entry in names)
+    if too_many or any(len(entry) > WIRE_MAX_NAMES for entry in (*options, *held)):
+        raise WireError(REMOTE_WHY_TOO_MANY.format(limit=WIRE_MAX_NAMES if limit is None else limit))
     if decision.confidence is not None and not 0 <= decision.confidence <= 1:
         raise WireError(REMOTE_WHY_DECISION)  # the response schema's range, held here too
     return replace(

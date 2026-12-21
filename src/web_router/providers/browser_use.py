@@ -35,7 +35,7 @@ from web_router.constants import (
 from web_router.constants_mode_parts_browse import BROWSER_USE_TIERS
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpBrowseProvider
-from web_router.providers._utils import build_payload
+from web_router.providers._utils import build_payload, nonempty_text, structured_answer
 from web_router.types import BrowseRequest, BrowseResponse, BrowseStep, JobState
 from web_router.types_browse import BrowseProgress
 
@@ -143,8 +143,8 @@ class BrowserUseBrowseProvider(HttpBrowseProvider):
         # URL is not in either payload, and nothing but `raw` would carry it if
         # it were.
         output = status.get("output")
-        answer = output if isinstance(output, str) and output else None
-        structured = _structured(answer) if request.output_schema is not None else None
+        answer = nonempty_text(output)
+        structured = structured_answer(answer) if request.output_schema is not None else None
         return BrowseResponse(
             provider=self.name,
             task=request.task,
@@ -183,18 +183,3 @@ def _reported_cost(*payloads: dict[str, Any]) -> dict[str, Any]:
         if found := stated_cost({"cost": number}, "cost"):
             return found
     return {}
-
-
-def _structured(output: str | None) -> dict[str, Any] | list[Any] | None:
-    # An answer that is not JSON is left as prose rather than dropped: the agent
-    # was asked for the schema, but only its output says whether it managed.
-    # A bare JSON value (a `{"type": "string"}` schema's `"Paris"`) does not fit
-    # `structured` either and stays in `answer` as the JSON text Browser Use
-    # returned, quotes included.
-    if output is None:
-        return None
-    try:
-        parsed = json.loads(output)
-    except json.JSONDecodeError:
-        return None
-    return parsed if isinstance(parsed, (dict, list)) else None

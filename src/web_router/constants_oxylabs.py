@@ -43,8 +43,10 @@ OXYLABS_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "html"
 OXYLABS_SEARCH_SOURCE: Final = "google_search"
 """Sent on every search, with ``parse: true``: one page of Google, parsed by Oxylabs."""
 
-OXYLABS_SEARCH_PARAMETERS = frozenset({"max_results"})
-"""What Oxylabs search maps: ``max_results``, as ``limit`` and applied to the results.
+OXYLABS_SEARCH_PARAMETERS = frozenset({"max_results", "safe_search"})
+"""What Oxylabs search maps: ``max_results``, as ``limit`` and applied to the results, and ``safe_search``, as
+``context``'s ``safe_search`` switch. ``context`` takes Google's other switches (``filter``, ``nfpr``, ``tbs``
+...) through ``provider_options``, but not beside ``safe_search``, which would set it twice.
 
 ``limit`` is the source's results per page, 10 when unset; Google answers
 about ten organic results a page whatever is asked, so a smaller

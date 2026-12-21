@@ -36,6 +36,7 @@ from web_router.constants_exa import (
 from web_router.exceptions import ProviderError
 from web_router.providers._clock import recency_start
 from web_router.providers._mcp import McpSearchMixin
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._utils import build_payload, mapped
 from web_router.providers.exa import ExaProvider
 from web_router.types import SearchRequest
@@ -46,7 +47,7 @@ class ExaMcpProvider(McpSearchMixin, ExaProvider):
 
     name: ClassVar[str] = PROVIDER_EXA_MCP
     supported_parameters: ClassVar[frozenset[str]] = frozenset(
-        {*EXA_MCP_PARAM_NAMES, "recency", "search_depth", "effort"}
+        {*EXA_MCP_PARAM_NAMES, "recency", "search_depth", "effort", "safe_search"}
     )
     mcp_tool: ClassVar[str] = EXA_MCP_SEARCH_TOOL
 
@@ -69,6 +70,7 @@ class ExaMcpProvider(McpSearchMixin, ExaProvider):
                 EXA_RECENCY_FIELD: since.strftime(EXA_MCP_DATE_FORMAT) if since else None,
                 EXA_TYPE_FIELD: mapped(EXA_MCP_TYPE_BY_EFFORT, request.effort),
             },
+            **safe_search_fields(self.name, request),
         )
 
     def _unwrap(self, text: str, result: dict[str, Any]) -> dict[str, Any]:
