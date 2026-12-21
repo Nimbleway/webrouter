@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from web_router.registry_answer import every_provider_name
-from web_router.vendors.catalog import builtin_catalog
+from web_router.vendors.catalog import get_catalog
 from web_router_gateway.config.refs import resolve
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.config.schema_access import Credential
@@ -61,7 +61,7 @@ class CredentialResolver:
         self._environ = environ
         self._salt = os.urandom(32)
         self._backends = frozenset(every_provider_name()) - {PROFILE_AUTO}  # a router, not a vendor
-        self._catalog = builtin_catalog()
+        self._catalog = get_catalog()  # the catalog the routers call data APIs from
 
     def resolve(self, set_id: str) -> ResolvedSet:
         """Read every secret of ``set_id`` now.

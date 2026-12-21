@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
 from tests.gateway.providers.conftest import SECRETS, gateway_config
+from web_router.constants_vendors import VENDOR_ENV_CATALOG_DIR
+from web_router.vendors.catalog import builtin_catalog
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import CredentialError, CredentialResolver
 
@@ -122,3 +125,23 @@ def test_a_router_is_not_a_vendor(tmp_path: Path, environ: dict[str, str]) -> No
 
     with pytest.raises(CredentialError, match="neither a backend"):
         CredentialResolver(config, environ).resolve("a")
+
+
+def test_a_vendor_from_the_operators_own_catalog_resolves(
+    tmp_path: Path, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    acme = builtin_catalog().vendor("datadog").model_dump(by_alias=True, exclude_none=True)
+    acme["vendor"] = "acme-metrics"
+    for endpoint in acme["endpoints"]:
+        endpoint["id"] = endpoint["id"].replace("datadog.", "acme-metrics.", 1)
+    catalog = tmp_path / "catalog"
+    catalog.mkdir()
+    (catalog / "acme-metrics.json").write_text(json.dumps(acme))
+    monkeypatch.setenv(VENDOR_ENV_CATALOG_DIR, str(catalog))
+    config = gateway_config(
+        tmp_path,
+        credentials=[{"id": "acme", "vendor": "acme-metrics", "values": {"api_key": "env:GW_DATADOG_API"}}],
+        credential_sets=[{"id": "main", "members": ["acme"]}],
+    )
+
+    assert CredentialResolver(config, environ).resolve("main").data_apis == {"acme-metrics": {"api_key": "test-dd-api"}}

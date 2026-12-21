@@ -176,7 +176,7 @@ class RouterPool(Generic[R, S]):
 
     def _make_room(self) -> list[R]:
         """Retire the least recently used idle router when the pool is full. Under the lock."""
-        if self._room():
+        if len(self._entries) + self._building < self._cap:  # a router being built holds its slot
             return []
         idle = [key for key, entry in self._entries.items() if not entry.leases]
         if not idle:
@@ -184,9 +184,6 @@ class RouterPool(Generic[R, S]):
         oldest = min(idle, key=lambda key: self._entries[key].used)
         router = self._retire_locked(oldest)
         return [] if router is None else [router]
-
-    def _room(self) -> bool:
-        return len(self._entries) + self._building < self._cap
 
     def _tick(self) -> int:
         self._clock += 1

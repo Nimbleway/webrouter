@@ -55,6 +55,7 @@ class LoopCloser:
 
     async def wait(self) -> None:
         """Wait for every close already scheduled, as the Gateway shuts down."""
+        await asyncio.sleep(0)  # a close another thread queued for this loop joins the set in a callback: let it run
         while self._pending:
             await asyncio.gather(*self._pending, return_exceptions=True)
             await asyncio.sleep(0)  # a finished close reports and leaves the set in a callback: let it run
