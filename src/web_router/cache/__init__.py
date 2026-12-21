@@ -13,7 +13,7 @@ An opt-in cache keeps the text of every query and page it stores, which a router
 
 from __future__ import annotations
 
-from web_router.cache.cache import Cache, CacheLookup, CacheResult, MaxAgeRule
+from web_router.cache.cache import Cache, CacheLookup, MaxAgeRule
 from web_router.cache.key import (
     KeyParams,
     cache_key,
@@ -52,7 +52,6 @@ __all__ = [
     "CacheInfo",
     "CacheLookup",
     "CachePointer",
-    "CacheResult",
     "CacheStore",
     "ExtractCacheEntry",
     "KeyParams",

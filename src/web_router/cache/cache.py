@@ -1,5 +1,6 @@
-""":class:`Cache`: a store, a scope and a freshness rule, with :meth:`~Cache.lookup`, :meth:`~Cache.store` and
-:meth:`~Cache.get_or_fetch`, sync and async. It works with or without a router.
+""":class:`Cache`: a store, a scope, a freshness rule and the checks every hit passes, with :meth:`~Cache.lookup`
+and :meth:`~Cache.store`, sync and async. A router built with ``cache=`` runs it around each search, extract and
+answer; a service that calls its own vendor code calls the two around that call.
 
 Freshness is checked on read: an entry is served only when it is younger than the smallest of the call's
 ``max_age``, the cache's own rule and the ceiling, and every entry is written with the ceiling as its time to
@@ -14,14 +15,12 @@ from __future__ import annotations
 import inspect
 import logging
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel
-
-from web_router.cache.caller import as_callers, held, marked
+from web_router.cache.caller import held
 from web_router.cache.key import cache_key
 from web_router.cache.rules import fits as _fits
 from web_router.cache.rules import seconds as _seconds
@@ -67,18 +66,6 @@ class CacheLookup:
     @property
     def hit(self) -> bool:
         return self.entry is not None
-
-
-@dataclass(frozen=True)
-class CacheResult:
-    """What :meth:`Cache.get_or_fetch` returns: the typed entry, stored or just fetched, and its ``cache`` block."""
-
-    entry: CacheEntry[Any]
-    info: CacheInfo
-
-    @property
-    def payload(self) -> Any:
-        return self.entry.payload
 
 
 def is_async_store(store: object) -> bool:
@@ -153,8 +140,12 @@ class Cache:
         return self._plan(tool, params, None, vendor, None)
 
     def store(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
-        """Store ``payload``, which ``vendor`` returned for ``looked``'s call, and say what the response reports."""
-        writes = self._writes(looked, payload, vendor)
+        """Store ``payload``, which ``vendor`` returned for ``looked``'s call, and say what the response reports.
+
+        It is stored without what belonged to the call that fetched it -- its request id, raw payload and routing
+        decision -- so no hit ever carries one caller's identity to another.
+        """
+        writes = self._writes(looked, held(payload), vendor)
         if writes is None:
             return looked.info
         try:
@@ -163,20 +154,6 @@ class Cache:
         except Exception as exc:
             return self._unstored(exc)
         return CacheInfo(status="miss", reason=looked.info.reason)
-
-    def get_or_fetch(self, tool: str, params: Mapping[str, Any], fetch: Callable[[], Any], **call: Any) -> CacheResult:
-        """The stored response for this call when one is fresh enough, else ``fetch()``'s, stored.
-
-        ``fetch`` returns the response; its vendor is read from its ``provider``, or pass ``vendor_of``.
-        """
-        vendor_of: Callable[[Any], str] = call.pop("vendor_of", _provider_of)
-        started = time.monotonic()
-        looked = self.lookup(tool, params, **call)
-        if looked.entry is not None:
-            return self._hit_result(looked, started)
-        payload = fetch()
-        info = self.store(looked, held(payload), vendor_of(payload))
-        return self._fetched_result(looked, payload, vendor_of(payload), info)
 
     async def alookup(self, tool: str, params: Mapping[str, Any], **call: Any) -> CacheLookup:
         """:meth:`lookup` on an async store."""
@@ -205,7 +182,7 @@ class Cache:
 
     async def astore(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
         """:meth:`store` on an async store."""
-        writes = self._writes(looked, payload, vendor)
+        writes = self._writes(looked, held(payload), vendor)
         if writes is None:
             return looked.info
         try:
@@ -214,38 +191,6 @@ class Cache:
         except Exception as exc:
             return self._unstored(exc)
         return CacheInfo(status="miss", reason=looked.info.reason)
-
-    async def aget_or_fetch(
-        self, tool: str, params: Mapping[str, Any], fetch: Callable[[], Awaitable[Any]], **call: Any
-    ) -> CacheResult:
-        """:meth:`get_or_fetch` on an async store, awaiting ``fetch()``."""
-        vendor_of: Callable[[Any], str] = call.pop("vendor_of", _provider_of)
-        started = time.monotonic()
-        looked = await self.alookup(tool, params, **call)
-        if looked.entry is not None:
-            return self._hit_result(looked, started)
-        payload = await fetch()
-        info = await self.astore(looked, held(payload), vendor_of(payload))
-        return self._fetched_result(looked, payload, vendor_of(payload), info)
-
-    def _hit_result(self, looked: CacheLookup, started: float) -> CacheResult:
-        """A hit made the caller's: its query, no other caller's identity, a zero cost, its ``cache`` block."""
-        entry = looked.entry
-        assert entry is not None
-        query = looked.params.get("query")
-        elapsed = round(time.monotonic() - started, 6)
-        payload = as_callers(
-            entry.payload,
-            looked.info,
-            query=query if isinstance(query, str) else None,
-            wanted=looked.requested,
-            elapsed_s=elapsed,
-        )
-        return CacheResult(entry.model_copy(update={"payload": payload}), looked.info)
-
-    def _fetched_result(self, looked: CacheLookup, payload: Any, vendor: str, info: CacheInfo) -> CacheResult:
-        mine = marked(payload, info) if isinstance(payload, BaseModel) else payload
-        return CacheResult(self._entry(looked.tool, mine, vendor, looked.requested), info)
 
     def _plan(
         self, tool: str, params: Mapping[str, Any], max_age: float | None, vendor: str | None, requested: int | None
@@ -375,7 +320,3 @@ def _default_checks() -> tuple[CacheCheck, ...]:
     from web_router.cache.checks import DEFAULT_CHECKS
 
     return DEFAULT_CHECKS
-
-
-def _provider_of(payload: Any) -> str:
-    return str(payload.provider)
