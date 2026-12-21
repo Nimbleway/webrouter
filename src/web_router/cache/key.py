@@ -52,7 +52,7 @@ def register_cache_tool(tool: str, key_params: KeyParams, *, replace: bool = Fal
     """Make ``tool`` cacheable, keyed by ``key_params``.
 
     ``tool`` is lowercase, dotted by service (``serp.google``). A name already registered raises unless
-    ``replace`` is set; ``search`` and ``extract`` can never be replaced, since every service shares their keys.
+    ``replace`` is set; ``search``, ``extract`` and ``answer`` can never be replaced: every service shares their keys.
     """
     if not CACHE_TOOL_NAME.fullmatch(tool):
         raise ConfigurationError(MSG_CACHE_TOOL_NAME.format(tool=tool))

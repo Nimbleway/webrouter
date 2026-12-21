@@ -1,4 +1,4 @@
-"""The response cache's defaults, extra and messages: what :mod:`web_router.cache` reads by name.
+"""The response cache's defaults and messages: what :mod:`web_router.cache` reads by name.
 
 Kept apart so :mod:`web_router.constants` stops growing. It imports nothing of ours.
 """
@@ -171,7 +171,7 @@ CACHE_UNREADABLE_VERSION: Final = "another envelope version"
 MSG_CACHE_TOOL_NAME: Final = "A cache tool is lowercase words dotted by service, e.g. 'serp.google'; got {tool!r}."
 MSG_CACHE_TOOL_TAKEN: Final = "The cache tool {tool!r} is already registered."
 MSG_CACHE_SCOPE: Final = "A cache scope is text that is not empty, or None for none; got {scope!r}."
-MSG_CACHE_QUERY: Final = "A search key needs a query, as text with more than white space in it."
+MSG_CACHE_QUERY: Final = "A cache key needs a query, as text with more than white space in it."
 MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a host."
 MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}, got {value!r}."
 MSG_CACHE_KEY_DOCUMENT: Final = (
