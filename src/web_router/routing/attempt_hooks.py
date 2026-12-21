@@ -70,8 +70,9 @@ class AttemptResult:
     """Wall-clock seconds from its start to the next attempt's start, or to the call's end."""
     error: str | None
     """How it failed: the HTTP status or the error's class name. ``None`` when it answered, empty or not."""
-    price_version: str
-    """The prices it was estimated and charged by: the version of the call's :class:`~.price_snapshot.PriceSnapshot`."""
+    price_version: str | None = None
+    """The prices it was estimated and charged by: the version of the call's :class:`~.price_snapshot.PriceSnapshot`.
+    Every result a call reports names it; ``None`` only on a result built by hand without one."""
 
 
 AdmitHook = Callable[["Attempt"], bool]

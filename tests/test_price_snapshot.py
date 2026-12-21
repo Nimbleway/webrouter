@@ -143,3 +143,17 @@ def test_a_budgets_effort_pick_ranks_by_the_overrides_in_force() -> None:
     with price_snapshot(dearer):
         assert _cheapest_key("parallel", "low")[1] == 0.9
     assert _cheapest_key("parallel", "low")[1] == prices.estimate("parallel", "research", "low")
+
+
+def test_a_result_built_by_hand_needs_no_price_version() -> None:
+    result = AttemptResult(
+        id="search:exa",
+        tool="search",
+        provider="exa",
+        mode=None,
+        charged_usd=0,
+        est_cost_usd=None,
+        seconds=0,
+        error=None,
+    )
+    assert result.price_version is None
