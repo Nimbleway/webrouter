@@ -95,3 +95,12 @@ def test_claims_live_apart_from_entries() -> None:
     RedisCacheStore(client=redis, prefix="p:").claim("k", 1)
 
     assert list(redis.data) == ["p:claim:k"]
+
+
+@pytest.mark.parametrize("module", ["redis", "redis.asyncio"])
+def test_a_client_that_decodes_replies_to_text_is_refused(module: str) -> None:
+    redis = pytest.importorskip(module)
+    store = RedisCacheStore if module == "redis" else AsyncRedisCacheStore
+
+    with pytest.raises(ConfigurationError, match="decode_responses"):
+        store(client=redis.Redis(decode_responses=True))

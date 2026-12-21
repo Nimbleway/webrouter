@@ -62,6 +62,9 @@ MSG_CACHE_NO_REDIS: Final = (
     "RedisCacheStore needs the redis client, which the '{extra}' extra installs: pip install 'webrouter[{extra}]'"
 )
 MSG_CACHE_REDIS_ARGS: Final = "RedisCacheStore takes a url or a client, not both and not neither."
+MSG_CACHE_REDIS_DECODES: Final = (
+    "RedisCacheStore needs a client that returns bytes: build it without decode_responses=True."
+)
 MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes compressed, over this store's max_entry_bytes of {limit}."
 MSG_CACHE_BAD_LIMIT: Final = "{name} must be a positive number of bytes, got {value!r}."
 MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at least {floor}, got {value!r}."

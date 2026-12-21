@@ -165,7 +165,7 @@ def test_a_new_cache_file_and_its_folder_are_the_owners_alone(tmp_path: Path) ->
         assert stat.S_IMODE(os.stat(tmp_path / "made" / name).st_mode) == 0o600
 
 
-def test_processes_opening_a_new_file_together_all_succeed(tmp_path: Path) -> None:
+def test_connections_opening_a_new_file_together_all_succeed(tmp_path: Path) -> None:
     for trial in range(10):
         path = tmp_path / f"c{trial}.db"
         with ThreadPoolExecutor(8) as pool:
