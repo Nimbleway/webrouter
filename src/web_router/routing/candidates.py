@@ -78,6 +78,9 @@ class CandidateSet:
     """Per method, ``auto``'s cheapest-first order under the budget's cost cap (:mod:`.cost_order`), where it is
     not the static one: the order a method runs in when the router ranks none of its backends."""
 
+    refused: frozenset[str] = frozenset()
+    """The ids the attempt hooks in force refused (:mod:`.attempt_hooks`): this call's record names none of them."""
+
 
 REQUEST_OF: dict[ToolName, type[NormalizedRequest]] = {
     "search": SearchRequest,
@@ -154,6 +157,7 @@ def build_candidates(
         candidates=tuple(found.kept),
         dropped=found.dropped,
         unmeasured=tuple(found.unmeasured),
+        refused=frozenset(found.refused),
         effort=effort,
         requests=found.priced,
         cost_order=found.cost_order,

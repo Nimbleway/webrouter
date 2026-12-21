@@ -44,6 +44,7 @@ from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._cost import keyless_cost
 from web_router.providers._firecrawl_search_checks import check_query_length, domains_with_path
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider, _HttpProvider
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import (
     DOMAIN_LISTS,
     named_result,
@@ -122,13 +123,13 @@ class FirecrawlProvider(_FirecrawlAccount, HttpSearchProvider):
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         check_query_length(request)
         # A copy, so a body merged into later can never change the table every search reads.
-        depth = deepcopy(mapped(FIRECRAWL_DEPTH, request.search_depth) or {})
+        fields = deepcopy(mapped(FIRECRAWL_DEPTH, request.search_depth) or {}) | safe_search_fields(self.name, request)
         return build_payload(
             request,
             FIRECRAWL_SEARCH_NAMES,
             query=request.query,
             limit=min(request.max_results, FIRECRAWL_MAX_LIMIT) if request.max_results else None,
-            **depth,
+            **fields,
         )
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:

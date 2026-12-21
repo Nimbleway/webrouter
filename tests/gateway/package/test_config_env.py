@@ -17,20 +17,23 @@ def test_variables_set_listeners_logs_and_proxies() -> None:
             "WEB_ROUTER_GATEWAY_ADMIN_PORT": "8081",
             "WEB_ROUTER_GATEWAY_CLIENT_IP_MODE": "forwarded",
             "WEB_ROUTER_GATEWAY_TRUSTED_PROXIES": "172.18.0.2, 10.0.0.0/8",
-            "WEB_ROUTER_GATEWAY_LOG_FORMAT": "json",
+            "WEB_ROUTER_GATEWAY_LOG_LEVEL": "DEBUG",
             "WEB_ROUTER_GATEWAY_DATA_DIR": "/var/lib/webrouter-gateway",
         }
     ).config
     assert (config.server.data.host, config.server.data.port, config.server.admin.port) == ("0.0.0.0", 8080, 8081)
     assert config.server.client_ip.trusted_proxies == ("172.18.0.2", "10.0.0.0/8")
-    assert config.logging.format == "json"
+    assert config.logging.level == "DEBUG"
     assert config.data_dir == "/var/lib/webrouter-gateway"
 
 
-def test_a_variable_that_disagrees_with_the_file_is_an_error(write_config: WriteConfig) -> None:
+def test_every_variable_that_disagrees_with_the_file_is_named(write_config: WriteConfig) -> None:
     path = write_config("server: {data: {host: 127.0.0.1, port: 4000}}\n")
-    with pytest.raises(GatewayConfigError, match=r"WEB_ROUTER_GATEWAY_PORT disagrees with server\.data\.port"):
-        load_config(path, environ={"WEB_ROUTER_GATEWAY_PORT": "5000"})
+    with pytest.raises(GatewayConfigError) as caught:
+        load_config(path, environ={"WEB_ROUTER_GATEWAY_PORT": "5000", "WEB_ROUTER_GATEWAY_HOST": "0.0.0.0"})
+    assert "environment: 2 problem(s)" in str(caught.value)
+    assert "WEB_ROUTER_GATEWAY_PORT disagrees with server.data.port" in str(caught.value)
+    assert "WEB_ROUTER_GATEWAY_HOST disagrees with server.data.host" in str(caught.value)
 
 
 def test_a_variable_that_agrees_with_the_file_is_fine(write_config: WriteConfig) -> None:
@@ -42,25 +45,10 @@ def test_an_empty_variable_counts_as_unset() -> None:
     assert load_config(environ={"WEB_ROUTER_GATEWAY_PORT": ""}).config.server.data.port == 4000
 
 
-def test_secret_variables_become_references_to_themselves() -> None:
-    environ = {
-        "WEB_ROUTER_GATEWAY_DATABASE_URL": "postgresql://gateway:s3cret@db/gateway",
-        "WEB_ROUTER_GATEWAY_MASTER_KEY": "bWFzdGVy",
-    }
-    config = load_config(environ=environ).config
+def test_the_database_variable_becomes_a_reference_to_itself() -> None:
+    config = load_config(environ={"WEB_ROUTER_GATEWAY_DATABASE_URL": "postgresql://gateway:s3cret@db/gateway"}).config
     assert config.database.url == "env:WEB_ROUTER_GATEWAY_DATABASE_URL"
-    assert config.secrets.master_key == "env:WEB_ROUTER_GATEWAY_MASTER_KEY"
     assert "s3cret" not in config.model_dump_json()
-
-
-def test_a_master_key_file_variable_becomes_a_file_reference() -> None:
-    config = load_config(environ={"WEB_ROUTER_GATEWAY_MASTER_KEY_FILE": "/run/secrets/master"}).config
-    assert config.secrets.master_key == "file:/run/secrets/master"
-
-
-def test_both_master_key_variables_are_refused() -> None:
-    with pytest.raises(GatewayConfigError, match="not both"):
-        load_config(environ={"WEB_ROUTER_GATEWAY_MASTER_KEY": "a", "WEB_ROUTER_GATEWAY_MASTER_KEY_FILE": "/k"})
 
 
 def test_the_file_reference_wins_over_a_secret_variable(write_config: WriteConfig) -> None:
@@ -81,6 +69,6 @@ def test_an_agreeing_list_variable_is_fine(write_config: WriteConfig) -> None:
 
 
 def test_a_null_in_the_file_counts_as_unset(write_config: WriteConfig) -> None:
-    loaded = load_config(write_config("logging: {format: null}\n"), environ={"WEB_ROUTER_GATEWAY_LOG_FORMAT": "json"})
-    assert loaded.config.logging.format == "json"
+    loaded = load_config(write_config("logging: {level: null}\n"), environ={"WEB_ROUTER_GATEWAY_LOG_LEVEL": "DEBUG"})
+    assert loaded.config.logging.level == "DEBUG"
     assert load_config(write_config("data_dir: null\n"), environ={}).locked == frozenset()

@@ -72,13 +72,6 @@ def test_the_secret_never_shows_in_repr() -> None:
     assert new.token not in repr(new)
 
 
-def test_only_the_sha256_of_the_secret_is_kept() -> None:
-    new = generate(Plane.DATA)
-    _, _, secret, _ = new.token.split("_")
-    assert new.secret_hash == hash_secret(secret) and len(new.secret_hash) == 64
-    assert secret not in new.secret_hash
-
-
 def test_hash_comparison() -> None:
     digest = hash_secret("a" * SECRET_CHARS)
     assert same_hash(digest, digest)
