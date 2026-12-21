@@ -37,7 +37,7 @@ def test_a_profile_still_being_written_is_removed_on_a_later_try(
 
     assert _local_profile.remove_profile(root) is None
     assert not root.exists()
-    assert len(attempts) == 3
+    assert len(attempts) == 4  # two refusals, then the browser's own folder and the root with its owner record
 
 
 def test_a_profile_that_never_empties_is_reported_after_the_last_try(
@@ -63,4 +63,4 @@ def test_any_other_failure_is_reported_at_once(tmp_path: Path, monkeypatch: pyte
     monkeypatch.setattr(_local_profile.shutil, "rmtree", rmtree)
 
     assert isinstance(_local_profile.remove_profile(tmp_path), PermissionError)
-    assert attempts == [tmp_path]
+    assert attempts == [tmp_path / "profile"]  # the browser's own folder comes first, and its failure ends the try
