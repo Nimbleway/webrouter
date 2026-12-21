@@ -20,6 +20,7 @@ from web_router.constants_dotenv import (
     MSG_DOTENV_NOT_READ,
     MSG_DOTENV_PREFIX,
     MSG_ENVIRONMENT_UNREAD,
+    MSG_ENVIRONMENT_UNREAD_PREFIX,
 )
 
 _ASSIGNMENT = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
@@ -86,4 +87,4 @@ def with_dotenv_hint(args: tuple[object, ...]) -> tuple[object, ...]:
 
 def _unread_hint(message: str) -> str:
     """:data:`MSG_ENVIRONMENT_UNREAD` for a message naming a variable and not saying so already, or ""."""
-    return MSG_ENVIRONMENT_UNREAD if _VARIABLE.search(message) and MSG_ENVIRONMENT_UNREAD not in message else ""
+    return MSG_ENVIRONMENT_UNREAD if _VARIABLE.search(message) and MSG_ENVIRONMENT_UNREAD_PREFIX not in message else ""

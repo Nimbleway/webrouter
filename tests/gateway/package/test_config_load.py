@@ -10,6 +10,7 @@ import pytest
 
 from tests.gateway.package.conftest import EXAMPLE, WriteConfig, config_error
 from web_router_gateway.config import load_config
+from web_router_gateway.config.loader import read_document
 from web_router_gateway.errors import GatewayConfigError
 
 
@@ -18,9 +19,9 @@ def test_the_design_example_loads_with_every_section(write_config: WriteConfig) 
     config = loaded.config
     assert config.server.data.host == "0.0.0.0"
     assert [lane.id for lane in config.lanes] == ["live", "bulk"]
-    assert config.credentials[1].budget is not None and config.credentials[1].budget.limit_usd == 500
+    assert config.teams[0].budgets[0].limit_usd == 200
     assert config.credentials[2].values["api_key"] == "file:/run/secrets/nimble_bulk"
-    assert config.routing.default_profile == "local"
+    assert config.routing.profiles[0].router == "data-driven"
 
 
 def test_no_file_means_loopback_defaults_and_nothing_locked() -> None:
@@ -63,6 +64,9 @@ def test_an_empty_file_is_all_defaults(write_config: WriteConfig) -> None:
         ),
         ("- just\n- a list\n", "the top level must be a mapping"),
         ("server: [unclosed\n", "invalid YAML at line 2"),
+        ("server: &x [*x]\n", "an alias refers to the block that defines it"),
+        ("server: " + "[" * 5000 + "]" * 5000 + "\n", "blocks nest too deeply"),
+        ("server:\n  ? [1]\n  : x\n", "found unhashable key"),
         ("server: {data: {host: h, port: 70000}}\n", "server.data.port"),
         ("logging: {level: LOUD}\n", "logging.level"),
     ],
@@ -71,9 +75,27 @@ def test_malformed_files_are_refused_with_where(write_config: WriteConfig, text:
     assert expected in config_error(write_config, text)
 
 
-def test_a_directory_is_not_a_config_file(tmp_path: Path) -> None:
-    with pytest.raises(GatewayConfigError, match="not found"):
-        load_config(tmp_path, environ={})
+_PASTED = "Pasted0Key9Value"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f"server:\n  {_PASTED}: 1\n  {_PASTED}: 2\n", "duplicate key (hidden) at line 3"),
+        ("server:\n  73519: 1\n  73519: 2\n", "duplicate key (hidden) at line 3"),
+        (f"server: {{data: {{port: !!int {_PASTED}}}}}\n", "cannot read the configuration file"),
+        (f"server: *{_PASTED}\n", "found undefined alias (hidden)"),
+        (f"server: {{{_PASTED}: 1}}\n", "server.(hidden): Extra inputs are not permitted"),
+        (f"credentials: [{{id: c, vendor: v, values: {{{_PASTED}: 1}}}}]\n", "credentials.0.values.(hidden)"),
+        ("server: {73519: 1}\n", "server.(hidden): Keys should be strings"),
+        ("credentials: [{id: c, vendor: v, values: {73519: 'env:K'}}]\n", "credentials.0.values.(hidden)"),
+    ],
+)
+def test_a_secret_pasted_as_a_key_or_alias_is_never_printed(
+    write_config: WriteConfig, text: str, expected: str
+) -> None:
+    message = config_error(write_config, text)
+    assert expected in message and _PASTED not in message and "73519" not in message
 
 
 @pytest.mark.parametrize("content", [b"keyless: \xe9\n", b"keyless: true\x07\n"])
@@ -85,15 +107,22 @@ def test_an_unreadable_file_is_an_error_not_a_traceback(tmp_path: Path, content:
 
 
 def test_merge_keys_reuse_a_block_and_may_override_it(write_config: WriteConfig) -> None:
-    base = "  - &base {id: live, sets: [{set: s}], max_concurrency: 4}\n"
-    text = _SETS + "lanes:\n" + base + "  - {<<: *base, id: bulk, max_concurrency: 2}\n"
+    base = "  - &base {id: live, sets: [{set: s}]}\n"
+    text = _SETS + "lanes:\n" + base + "  - {<<: *base, id: bulk}\n"
     lanes = load_config(write_config(text), environ={}).config.lanes
-    assert [(lane.id, lane.max_concurrency) for lane in lanes] == [("live", 4), ("bulk", 2)]
+    assert [(lane.id, lane.sets[0].set) for lane in lanes] == [("live", "s"), ("bulk", "s")]
 
 
-def test_a_missing_file_is_an_error_not_defaults(tmp_path: Path) -> None:
+def test_a_merged_block_may_itself_merge_and_override(write_config: WriteConfig) -> None:
+    # The shallower mapping merges the deeper anchor first, and PyYAML flattens that anchor in place.
+    text = "a: {b: {c: &d {<<: {port: 1}, port: 2}}}\nserver: {data: {<<: *d}}\n"
+    assert read_document(write_config(text))["server"] == {"data": {"port": 2}}
+
+
+@pytest.mark.parametrize("name", ["absent.yaml", ""])  # "" names the directory itself
+def test_a_missing_file_or_a_directory_is_an_error_not_defaults(tmp_path: Path, name: str) -> None:
     with pytest.raises(GatewayConfigError, match="not found"):
-        load_config(tmp_path / "absent.yaml", environ={})
+        load_config(tmp_path / name, environ={})
 
 
 def test_a_pasted_secret_is_refused_without_being_repeated(write_config: WriteConfig) -> None:
@@ -116,7 +145,6 @@ _SETS = _CREDENTIALS + "credential_sets: [{id: s, members: [c]}, {id: s2, member
         ("credential_sets: [{id: s, members: []}]\n", "credential_sets.0.members"),
         ("lanes: [{id: l, sets: [{set: nothing}]}]\n", "lanes.l.sets names 'nothing'"),
         ("teams: [{id: t, lane: nowhere}]\n", "teams.t.lane names 'nowhere'"),
-        ("routing: {default_profile: p}\n", "routing.default_profile names 'p'"),
         ("teams: [{id: t}, {id: t}]\n", "teams: duplicate id 't'"),
         (
             "credentials: [{id: c, vendor: v, values: {k: 'env:K'}}, {id: c, vendor: w, values: {k: 'env:K'}}]\n",
@@ -139,12 +167,19 @@ def test_ids_must_be_unique_and_resolve(write_config: WriteConfig, text: str, ex
 
 def test_a_null_counts_as_left_out_at_any_depth(write_config: WriteConfig) -> None:
     loaded = load_config(
-        write_config("server: null\ncredentials:\nteams: [{id: t, budgets: null}]\nprivacy: {store_queries: null}\n"),
+        write_config(
+            "server: {data: {port: null}}\nlogging: {}\ndatabase: {url: null}\n"
+            "credentials:\nteams: [{id: t, budgets: null}]\n"
+        ),
         environ={},
     )
     assert loaded.config.server.data.port == 4000 and loaded.config.credentials == ()
     assert loaded.config.teams[0].budgets == ()
-    assert loaded.locked == frozenset({"privacy", "teams.t"})
+    assert loaded.locked == frozenset({"teams.t"})
+
+
+def test_one_key_locks_its_whole_section(write_config: WriteConfig) -> None:
+    assert load_config(write_config("server: {data: {port: 4100}}\n"), environ={}).locked == frozenset({"server"})
 
 
 def test_a_locked_credential_reference_cannot_be_replaced(write_config: WriteConfig) -> None:

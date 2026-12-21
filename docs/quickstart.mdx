@@ -98,18 +98,19 @@ Serving requests? [Running in production](/production) covers timeouts, one shar
 
 ## Install options
 
-The base install carries every search, extract, research and answer provider except AWS AgentCore, which needs `aws`, so choosing between them stays a runtime decision. Extras add the rest, named after what they enable; name several, or `all`.
+The base install carries every search, extract, research and answer provider except AWS AgentCore, which needs `aws`, so choosing between them stays a runtime decision. Document parsing with LiteParse needs `extract`, and Obscura, YouTube captions and Lightpanda need their own program on your machine. Extras add the rest, named after what they enable; name several, or `all`.
 
 | Extra | Installs |
 | --- | --- |
-| `search`, `extract`, `research`, `answer`, `remote`, `vendors` | Nothing more: what they need is in the base install. Kept so older install lines still work |
+| `extract` | LiteParse, so `extract` parses PDF and Office documents locally, with no key |
+| `search`, `research`, `answer`, `remote`, `vendors` | Nothing more: what they need is in the base install. Kept so older install lines still work |
 | `browser` | Playwright, so a browser handle can drive the page |
 | `mcp` | The MCP server, which exposes the methods as tools, the `browser_*` ones included |
 | `evals` | The OpenAI and Anthropic SDKs behind the built-in judges of `evaluate()` |
 | `evals-litellm` | `evals` and LiteLLM, for a judge on any model LiteLLM reaches (`LiteLLMJudge`) |
 | `langchain` | `langchain-core` for the LangChain tools |
 | `aws` | `botocore`, for AWS AgentCore Web Search |
-| `all` | The MCP server, `browser` and `aws`. Not `evals` or `langchain`: add those by name, as in `webrouter[all,evals]` |
+| `all` | The MCP server, `browser`, `extract` and `aws`. Not `evals` or `langchain`: add those by name, as in `webrouter[all,evals]` |
 
 `open_browser` needs no Playwright: a vendor session opens over httpx, which the base install carries, and `local` needs only the standard library and a Chrome or Chromium.
 

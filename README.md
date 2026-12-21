@@ -5,13 +5,13 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers.<br>
-Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 450+ vendors, called with your own keys.</p>
+One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.19.0).<br>
+Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ vendors as of December 2026, called with your own keys where needed.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
   <a href="https://github.com/Nimbleway/webrouter/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-202c26" alt="License: Apache 2.0"></a>
-  <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-202c26" alt="Python 3.11 to 3.13"></a>
+  <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/badge/python-3.11%20to%203.15-202c26" alt="Python 3.11 to 3.15"></a>
   <a href="https://github.com/Nimbleway/webrouter/actions/workflows/ci.yml"><img src="https://github.com/Nimbleway/webrouter/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://glama.ai/mcp/servers/Nimbleway/webrouter"><img src="https://glama.ai/mcp/servers/Nimbleway/webrouter/badges/score.svg" alt="WebRouter MCP server on Glama"></a>
   <a href="https://discord.gg/MGztFWSjZh"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Join WebRouter on Discord"></a>
@@ -29,12 +29,13 @@ Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 450+ ven
 
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
-Every web API for agents has its own SDK, parameters and response shape.
-WebRouter puts one interface in front of about 30 of them, which between them
-cover search, extract, answer, research, live data and browsers. Your agent makes the same call
-whichever provider answers, a failing provider falls back to the next, and
-each search, extract, answer, research and browse call says who answered, how
-long it took and, where the price is known, what it cost. Search and page
+WebRouter is one open source interface for the web tools agents use: search,
+extract, answer, research, live data and browsers, across 35+ providers. Every
+web API has its own SDK, parameters and response shape; your agent makes one
+call instead, whichever provider answers. `auto` picks among the providers you
+can use and falls back when one fails. Every response says who answered.
+Search, extract, answer, research and browse responses also report how long
+it took and, where the price is known, what it cost. Search and page
 reading work free, with no key.
 
 ```python
@@ -49,21 +50,21 @@ print(results.provider, [doc.url for doc in pages.documents])
 
 ## Why WebRouter
 
-- **One interface, about 30 providers.** Tavily, Exa, Brave, Perplexity,
+- **One interface, 35+ providers.** Tavily, Exa, Brave, Perplexity,
   Firecrawl, Nimble and more. The same call and the same typed
   result from every provider that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
 - **A catalog of vendor APIs.** `call_data_api` reaches 3,500+ endpoints from
-  450+ vendors (Google Ads, Datadog, contact-data providers…) with your
-  account's credentials. Each answers in its own shape; most entries are
+  475+ vendors (Google Ads, Datadog, contact-data providers…) with your
+  account's credentials where needed. Each answers in its own shape; most entries are
   transcribed from vendor docs and not yet verified live. See
-  [VENDORS.md](VENDORS.md) and the [Web Catalog](https://docs.webrouter.net/data-apis).
+  [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
-- **Automatic fallback.** `auto` tries the providers you hold keys for,
-  best-benchmarked first, then the free tiers, and passes the call on when one
-  fails or returns nothing. The order comes from
+- **Automatic fallback.** `auto` tries its preferred providers you hold keys
+  for, best-benchmarked first, then the free tiers, then any other provider you
+  hold a key for. It passes the call on when one fails or returns nothing. The order comes from
   committed benchmark results, and `response.provider` always says who answered.
   Compare the providers yourself on [WeBench](https://webench.net).
 - **Cost and time you can see and cap.** Search, extract, answer, research and
@@ -102,7 +103,14 @@ Keys are read from the environment. Copy [`.env.example`](https://github.com/Nim
 names every variable and where to get it, and fill in the ones you hold. To pass them in code instead, and never
 from the environment, see [keys from code only](https://docs.webrouter.net/configuration#keys-from-code-only).
 
-Looking for a managed solution? [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you: one Nimble key reaches many providers, with no vendor accounts or keys to manage.
+## What runs by default, and what you turn on
+
+| | What happens | What you do |
+| --- | --- | --- |
+| **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account. Some Merchant stores ask for an agent profile URL |
+| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each provider's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
+| **Opt-in, experimental** | A router picks the method, provider and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
+| **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
 ## Methods
 
@@ -112,10 +120,10 @@ Looking for a managed solution? [Web Router Managed Solution](https://docs.nimbl
 | [`extract`](https://docs.webrouter.net/extract) | Page contents for URLs, in markdown, html or text | Yes |
 | [`answer`](https://docs.webrouter.net/answer) | A written answer with its sources, in one call | No |
 | [`research`](https://docs.webrouter.net/research) | A multi-step research run, as prose or a schema you give | No |
-| [`live_data`](https://docs.webrouter.net/live-data) | A vendor's ready-made scraper for one site, returning records | No |
+| [`live_data`](https://docs.webrouter.net/live-data) | A vendor's ready-made scraper for one site, returning records | Only `merchant` |
 | [`open_browser`](https://docs.webrouter.net/browser) | A browser session you drive, local or in the cloud | Yes (`local`) |
 | [`browse`](https://docs.webrouter.net/browser) | A task handed to a hosted browser agent | No |
-| [`call_data_api`](https://docs.webrouter.net/vendors) | A data API: a vendor's own API (Google Ads, Datadog, ...) with your credentials | No |
+| [`call_data_api`](https://docs.webrouter.net/vendors) | A data API: a vendor's own API (Google Ads, Datadog, ...) with your credentials | Some endpoints |
 
 ```python
 with WebRouter() as router:
@@ -133,17 +141,40 @@ Every method has an async twin on `AsyncWebRouter`.
 
 | Method | Providers |
 | --- | --- |
-| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Oxylabs, plus the keyless You.com, Exa and Parallel MCP endpoints |
-| Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, plus Obscura run on your machine, and LiteParse and LlamaParse for documents |
+| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Oxylabs, Exa, Tavily and Parallel through your LiteLLM proxy, plus the keyless You.com, Exa and Parallel MCP endpoints |
+| Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, plus Obscura and YouTube captions run on your machine, and LiteParse and LlamaParse for documents |
 | Answer | Perplexity, You.com, Linkup, Parallel, Exa, Brave |
 | Research | Nimble, Parallel, Perplexity, Linkup, You.com |
-| Live data | Nimble, Apify, Bright Data, Oxylabs |
-| Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel |
-| Browser agents | Browserbase, Browser Use, Skyvern |
+| Live data | Nimble, Apify, Bright Data, Oxylabs, plus Merchant, a store's own agent interface, with no key |
+| Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel, plus Lightpanda run on your machine |
+| Browser agents | Browserbase, Browser Use, Anchor, Skyvern |
 
 [Providers](https://docs.webrouter.net/providers) has each provider's key, the
 options it maps and how it was verified. Adding one is two methods: see
 [Adding a provider](https://docs.webrouter.net/custom-providers).
+
+## Data sources
+
+Two methods return structured data rather than web pages, each on the
+vendor's own account and bill.
+
+- **Live data** runs a vendor's scraper for one site and returns records.
+  Nimble, Apify, Bright Data and Oxylabs need your key. Merchant needs none,
+  though some stores ask for an agent profile URL.
+- **Data APIs** call a vendor's own API with your credentials. Some endpoints
+  need no key: the [Data Catalog](https://docs.webrouter.net/data-apis) shows
+  each vendor's endpoints and the key it needs.
+
+```python
+with WebRouter() as router:  # no key: PyPI's JSON API is open
+    for endpoint in router.find_data_api_endpoints("pypi package metadata", limit=3):
+        print(endpoint.id)  # the local catalog: nothing is called yet
+    response = router.call_data_api("pypi.project.get", {"project": "webrouter"})
+
+print(response.data["info"]["version"])
+```
+
+[`examples/data_api.py`](examples/data_api.py) runs these calls as a script.
 
 ## Routing and fallback
 
@@ -202,9 +233,8 @@ one (`cost_source="reported"`), `0` for a call on a backend's keyless tier
 Each attempt is checked against what is left before it starts, so parallel
 calls never overspend together, and a backend that does not fit is skipped
 with the reason recorded. Estimates come from the list prices shipped in
-`web_router.prices`, not your bill. Only search (its keyless backends) and
-`open_browser` (`local`) have a $0 backend; [Cost and budgets](https://docs.webrouter.net/budgets)
-has the table per method, a fall-back for a batch that runs out, and the spend log. An
+`web_router.prices`, not your bill. [Cost and budgets](https://docs.webrouter.net/budgets)
+has the $0 backends and the cheapest listed price per method, a fall-back for a batch that runs out, and the spend log. An
 experimental router can also pick the method and provider for each prompt, and
 `url_policy="public_only"` keeps a planned call off private and cloud-metadata
 hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).

@@ -75,18 +75,20 @@ a router, `response.decision` lists each with its estimate and seconds, and
 | Method | $0 backends | Cheapest listed | Notes |
 | --- | --- | --- | --- |
 | `search` | `you-mcp`, `exa-mcp`, `parallel-mcp` (keyless) | `deepseek`, $0.00075 | Keyless Nimble, Tavily and Keenable report $0, but a cost cap checks them at their keyed price, $0.005, $0.008 and $0.004 |
-| `extract` | none | `deepseek`, $0.00075 a page | Keyless Nimble, Tavily, Firecrawl and Keenable report $0, but a cost cap checks them at their keyed price, $0.001, $0.008, $0.005 and $0.004 a page; keyless Jina is free at 20 requests a minute but billed by tokens with a key, so a cost cap skips it |
+| `extract` | `liteparse`, `obscura`, `youtube-captions` (local) | `deepseek`, $0.00075 a page | Keyless Nimble, Tavily, Firecrawl and Keenable report $0, but a cost cap checks them at their keyed price, $0.001, $0.008, $0.005 and $0.004 a page; keyless Jina is free at 20 requests a minute but billed by tokens with a key, so a cost cap skips it |
 | `answer` | none | `perplexity`, about $0.0012 (measured) | Then Brave ($0.004 plus tokens, a floor a cap skips), Exa and You.com ($0.005) |
 | `research` | none | `parallel`, $0.005 a run at `effort="low"` | Nimble at its default and at `max`, and You.com, have no known price; Perplexity is billed by tokens |
 | `browse` | none | `browser-use`, $0.01 a task plus steps | A direct call with the data-driven router sees only the list-price floor, unless its `route_tools` includes `browse`. A data-driven plan can use the [measured cost per run](#cheapest-first-under-a-cost-cap) |
-| `open_browser` | `local` (your own Chromium) | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`; Anchor's $0.05 is a floor ($0.01 a browser on top), so a cost cap skips it |
-| `live_data` | none | `nimble`, $0.003 a run | Never routed or capped by a budget |
+| `open_browser` | `local` (your own Chromium), `lightpanda` | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`; Anchor's $0.05 is a floor ($0.01 a browser on top), so a cost cap skips it |
+| `live_data` | `merchant` (a store's own agent interface) | `nimble`, $0.003 a run | Never routed or capped by a budget |
 
 `answer`, `research` and `browse` have no free tier: every backend bills each
 call. For 20 short questions under a few cents, search the keyless backends
 and read their pages, or answer on Perplexity at its measured mean.
 [`PRICING.md`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/PRICING.md)
-lists every row with its source.
+lists every row with its source. For a month of calls worked through, keyless
+and with your own keys, see [What 10,000 searches a month cost](/monthly-cost).
+
 ## Budgets
 
 `budget=Budget(max_cost_usd=, time_limit_s=, strict=)` caps one call to

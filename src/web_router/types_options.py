@@ -8,9 +8,9 @@ imports nothing of the package's, so any other module may import it.
 
 from __future__ import annotations
 
-from typing import Annotated, Final, Literal, TypedDict
+from typing import Annotated, Any, Final, Literal, TypedDict
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from pydantic_core import PydanticCustomError
 
 SearchDepth = Literal["lite", "fast", "deep"]
@@ -108,6 +108,51 @@ SEARCH_EFFORT_DESCRIPTION = (
 """What search's ``effort`` means, anchored so a level means the same on every backend that maps it."""
 
 
+SafeSearch = Literal["off", "moderate", "strict"]
+"""How much adult content a search's results, or an answer's sources, may hold: none filtered, some, or all.
+
+Each backend sends its own setting for a level, and one with two settings serves ``moderate`` with its stricter
+one, never the weaker. ``off`` is sent as well, where the backend has an off setting.
+"""
+
+SAFE_SEARCH_DESCRIPTION = (
+    "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a "
+    "setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves "
+    "'moderate' with its strict one. The response's `safe_search` says what was sent."
+)
+"""What ``safe_search`` means, in the request models and the MCP schemas alike."""
+
+SERVED_ANYWHERE: Final[dict[str, object]] = {"safe_search": "off"}
+"""An option's value every backend serves, so a request set to it reads as unset: no backend is passed over for
+asking for no filter, and a backend with an off setting still sends it."""
+
+
+class SafeSearchRecord(BaseModel):
+    """What a backend was sent for ``safe_search``, in its own words, and what it said back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    requested: SafeSearch = Field(description="The level asked for.")
+    vendor_level: str | None = Field(
+        description="The backend's own name for the setting sent; None when it names none (a true/false switch) "
+        "or has no setting."
+    )
+    sent: Any = Field(description="The value sent; None when nothing was sent.")
+    confirmed: str | None = Field(
+        description="The level the backend says it applied, in its words; None when it says nothing."
+    )
+
+
+SafeSearchOption = Annotated[SafeSearch | None, Field(description=SAFE_SEARCH_DESCRIPTION)]
+"""A request's ``safe_search``."""
+
+SafeSearchServed = Annotated[
+    SafeSearchRecord | None,
+    Field(description="What the backend was sent for `safe_search` and what it confirmed; None when it was unset."),
+]
+"""A response's ``safe_search``."""
+
+
 class SearchOptions(TypedDict, total=False):
     """The shared search options, by name: what a router method forwards to its request builder.
 
@@ -123,6 +168,7 @@ class SearchOptions(TypedDict, total=False):
     recency: Recency | None
     effort: ResearchEffort | None
     index: SearchIndex | None
+    safe_search: SafeSearch | None
 
 
 MAX_RESULTS_DESCRIPTION = (

@@ -18,7 +18,13 @@ MSG_DOTENV_NOT_READ = (
 )
 """Appended to a configuration error naming a variable that the nearest ``.env`` sets and the environment lacks."""
 
-MSG_ENVIRONMENT_UNREAD = (
+MSG_ENVIRONMENT_UNREAD_PREFIX = (
     " This router was built with use_environment=False, so it reads no key or setting from the environment:"
-    " pass it in provider_config."
 )
+MSG_ENVIRONMENT_UNREAD = MSG_ENVIRONMENT_UNREAD_PREFIX + " pass it in provider_config."
+MSG_DATA_API_CREDENTIAL_UNREAD = (
+    "{vendor} needs {what}."
+    + MSG_ENVIRONMENT_UNREAD_PREFIX
+    + " pass data_api_credentials={{{vendor!r}: {{{name!r}: ...}}}} to the router."
+)
+"""A data API credential missing on such a router: setting a variable would change nothing."""
