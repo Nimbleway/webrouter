@@ -26,6 +26,3 @@ MSG_GOVERNANCE_UNAVAILABLE = "An admit hook gave no valid decision on {attempt}:
 
 MSG_GOVERNANCE_REFUSED_NAMED = "An admit hook refused {attempt}, the backend the call named"
 """A :class:`~web_router.GovernanceViolation` for a named backend ``admit`` answered ``False`` about."""
-
-MSG_GOVERNANCE_REFUSED_ALL = "An admit hook admitted no backend {call} could send"
-"""A :class:`~web_router.GovernanceViolation` for a ``max`` race whose every member ``admit`` refused."""

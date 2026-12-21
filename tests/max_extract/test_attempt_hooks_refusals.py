@@ -1,38 +1,69 @@
-"""``max`` under an ``admit`` that refuses every member: the race fails as refused, never as failed."""
+"""An ``admit`` that passes over every backend ends ``auto`` and ``max`` the same way: nothing is sent.
+
+``False`` passes a backend over on both paths, so a walk or race left with none fails as it would with
+no backend to try; a caller that wants a typed refusal returns ``Deny``. Offline: every backend is a fake.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import pytest
 
-from tests.max_extract.conftest import URL, _member, _Recorder
-from web_router import AsyncWebRouter, GovernanceViolation, WebRouter
-from web_router.routing import Attempt, AttemptResult, attempt_hooks
+from tests.attempts_helpers import CHAIN, fake_backends
+from tests.max_extract.conftest import REQUEST, _member, _race, _Recorder
+from web_router import AllProvidersFailedError, AsyncWebRouter, WebRouter
+from web_router.routing import Attempt, attempt_hooks
+
+ADMITTED = {"auto": "exa", "max": "one"}
 
 
-def _config(*names: str, **options: Any) -> dict[str, Any]:
-    return {"max": {"chain": list(names), **options}}
+def _sync(path: str) -> Any:
+    if path == "auto":
+        return WebRouter(provider_config=CHAIN).search("q")
+    return _race("one", "two").extract(REQUEST)
 
 
-def _only_max(attempt: Attempt) -> bool:
-    return attempt.provider == "max"
+def _async(path: str) -> Awaitable[Any]:
+    if path == "auto":
+        return AsyncWebRouter(provider_config=CHAIN).search("q")
+    return _race("one", "two").aextract(REQUEST)
 
 
-def test_every_member_refused_is_a_refusal_not_a_failure(members: _Recorder) -> None:
+def _only(name: str | None) -> Callable[[Attempt], bool]:
+    return lambda attempt: attempt.provider == name
+
+
+@pytest.fixture
+def backends(monkeypatch: pytest.MonkeyPatch, members: _Recorder) -> _Recorder:
+    fake_backends(monkeypatch)
     _member(members, "one")
     _member(members, "two")
-    results: list[AttemptResult] = []
-    hooks = attempt_hooks(admit=_only_max, on_result=results.append)
-    with WebRouter(provider_config=_config("one", "two")) as wr, hooks, pytest.raises(GovernanceViolation) as caught:
-        wr.extract(URL, provider="max")
-    assert "no backend extract:max could send" in str(caught.value) and members.started == []
-    assert [(r.id, r.error) for r in results] == [("extract:max", "GovernanceViolation")]
+    return members
 
 
-async def test_every_member_refused_is_a_refusal_in_the_async_race(members: _Recorder) -> None:
-    _member(members, "one")
-    async with AsyncWebRouter(provider_config=_config("one")) as wr:
-        with attempt_hooks(admit=_only_max), pytest.raises(GovernanceViolation):
-            await wr.extract(URL, provider="max")
-    assert members.started == []
+@pytest.mark.parametrize("path", list(ADMITTED))
+def test_every_backend_passed_over_fails_alike(backends: _Recorder, path: str) -> None:
+    with attempt_hooks(admit=_only(None)), pytest.raises(AllProvidersFailedError):
+        _sync(path)
+    assert backends.started == []
+
+
+@pytest.mark.parametrize("path", list(ADMITTED))
+async def test_every_backend_passed_over_fails_alike_async(backends: _Recorder, path: str) -> None:
+    with attempt_hooks(admit=_only(None)), pytest.raises(AllProvidersFailedError):
+        await _async(path)
+    assert backends.started == []
+
+
+@pytest.mark.parametrize("path", list(ADMITTED))
+def test_one_backend_admitted_answers(backends: _Recorder, path: str) -> None:
+    with attempt_hooks(admit=_only(ADMITTED[path])):
+        assert _sync(path) is not None
+
+
+@pytest.mark.parametrize("path", list(ADMITTED))
+async def test_one_backend_admitted_answers_async(backends: _Recorder, path: str) -> None:
+    with attempt_hooks(admit=_only(ADMITTED[path])):
+        assert await _async(path) is not None

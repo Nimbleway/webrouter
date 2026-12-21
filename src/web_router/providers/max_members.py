@@ -8,8 +8,6 @@ from collections.abc import Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 
-from web_router.constants_errors import MSG_GOVERNANCE_REFUSED_ALL
-from web_router.exceptions_governance import GovernanceViolation
 from web_router.providers._delegated import delegating
 from web_router.providers.base import ExtractProvider
 from web_router.routing.attempt_hooks import screened
@@ -18,21 +16,9 @@ from web_router.routing.raced import araced, raced
 from web_router.types import ExtractRequest, ExtractResponse
 
 
-def unrefused(eligible: Iterable[tuple[int, str]], delegated: ExtractRequest) -> list[tuple[int, str]]:
-    """The ``(position, name)`` members of ``eligible`` the attempt hooks admit: one refused is never raced.
-
-    Raises:
-        GovernanceViolation: when they refuse every one, so the race fails as refused, never as failed.
-    """
-    pairs = list(eligible)
-    admitted = [pair for pair in pairs if _admitted(pair[1], delegated)]
-    if pairs and not admitted:
-        raise GovernanceViolation(MSG_GOVERNANCE_REFUSED_ALL.format(call="extract:max"))
-    return admitted
-
-
-def _admitted(name: str, delegated: ExtractRequest) -> bool:
-    return screened(Attempt(tool="extract", provider=name, request=delegated))
+def unrefused(eligible: Iterable[tuple[int, str]], delegated: ExtractRequest) -> Iterator[tuple[int, str]]:
+    """The ``(position, name)`` members of ``eligible`` the attempt hooks admit: one refused is never raced."""
+    return (pair for pair in eligible if screened(Attempt(tool="extract", provider=pair[1], request=delegated)))
 
 
 @dataclass(frozen=True)
@@ -49,7 +35,9 @@ class Hedged:
         return len(self.runners)
 
     def __iter__(self) -> Iterator[tuple[str, ExtractProvider]]:
-        return (one for one in self.runners if _admitted(one[0], self.delegated))
+        return (
+            one for one in self.runners if screened(Attempt(tool="extract", provider=one[0], request=self.delegated))
+        )
 
 
 def submitted(

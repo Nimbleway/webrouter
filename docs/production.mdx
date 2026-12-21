@@ -171,8 +171,10 @@ tools are experimental, and with neither in force a call runs exactly as it does
   candidate before a router is shown it. It asks again before each attempt is sent: `auto`
   members, members a router appended, a backend the caller named, each member `max` races,
   and `live_data` runs. A refused backend is never offered, sent or charged, and no record names
-  it. A refused backend the caller named fails the call with `GovernanceViolation`. `open_browser`
-  and `call_data_api` are not covered yet.
+  it. A refused backend the caller named fails the call with `GovernanceViolation`. An `auto` or
+  `max` call whose every backend `admit` passes over sends nothing and fails with
+  `AllProvidersFailedError`, as with no backend to try. `open_browser` and `call_data_api` are not
+  covered yet.
 - `admit` returns `True` to admit, `False` to pass the backend over, or `Deny("reason")` to stop the
   call: it raises `GovernanceViolation`, and no other backend is tried. A `Deny` stops the call
   wherever it is asked, before ranking too, so keep it for a request the caller may not make, and
