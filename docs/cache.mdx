@@ -178,20 +178,24 @@ Two scopes never share an entry, even in one store.
 
 ## Without a router
 
-`Cache` works on its own, around any call you make. `get_or_fetch` returns the stored response when one is
-fresh enough, and otherwise calls `fetch`, stores what it returns and returns it. A hit is made yours as a
-router's is: your query, no other caller's `request_id`, `raw` or `decision`, a zero cost and its `cache` block.
-The checks run on every hit here too.
+A router built with `cache=` is the way to cache WebRouter calls. A service that calls its own vendor code
+caches it with `lookup` and `store` around that call:
 
 ```python
 from web_router.cache import Cache, MemoryCacheStore
 
 cache = Cache(MemoryCacheStore(), scope="team-7")
-result = cache.get_or_fetch("search", {"query": "nvidia q3 earnings"}, lambda: router.search("nvidia q3 earnings"))
-result.info.status, result.entry.vendor
+looked = cache.lookup("search", {"query": "nvidia q3 earnings"})
+if looked.hit:
+    response = looked.entry.payload
+else:
+    response = my_search("nvidia q3 earnings")
+    cache.store(looked, response, vendor="my-vendor")
 ```
 
-`lookup` and `store` split the same steps, and `alookup`, `astore` and `aget_or_fetch` take an async store.
+`lookup` applies the freshness rules and the checks, and returns the entry with its `cache` block in
+`looked.info`. `store` keeps the response without the fetching call's `request_id`, `raw` payload or `decision`.
+`alookup` and `astore` take an async store.
 
 ## Command line and MCP server
 
