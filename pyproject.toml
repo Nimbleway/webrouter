@@ -140,9 +140,15 @@ aws = [
 remote = [
     "httpx>=0.27",
 ]
-# Every method and the MCP server. Not `evals` or `langchain`: each pulls in a
+# The fourth exception (EXTRA_CACHE in constants_cache.py): the Redis client, for a
+# result cache that several processes or machines share (`RedisCacheStore`).
+# The memory and SQLite stores need nothing beyond the standard library.
+cache = [
+    "redis>=5.0",
+]
+# Every method, the MCP server and the Redis cache store. Not `evals` or `langchain`: each pulls in a
 # large SDK that only some callers need, so they are named on their own.
-all = ["webrouter[search,extract,research,answer,browser,aws,remote,vendors,mcp]"]
+all = ["webrouter[search,extract,research,answer,browser,aws,remote,vendors,mcp,cache]"]
 
 [project.scripts]
 webrouter = "web_router.cli:main"

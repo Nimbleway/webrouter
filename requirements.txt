@@ -21,6 +21,8 @@ anyio==4.16.0
     #   openai
     #   sse-starlette
     #   starlette
+async-timeout==5.0.1 ; python_full_version < '3.11.3'
+    # via redis
 attrs==26.1.0
     # via
     #   aiohttp
@@ -218,6 +220,8 @@ pyyaml==6.0.3
     #   huggingface-hub
     #   langchain-core
     #   litellm
+redis==8.2.1
+    # via webrouter
 referencing==0.37.0
     # via
     #   jsonschema
