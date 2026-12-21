@@ -80,7 +80,7 @@ def test_a_search_entry_round_trips_as_a_search_entry(store: Any) -> None:
 
 
 def test_a_page_and_a_pointer_round_trip_typed(store: Any) -> None:
-    pointer = CachePointer(provider="jina", fetched_at=FETCHED, target="k:jina")
+    pointer = CachePointer(vendor="jina", fetched_at=FETCHED, target="k:jina")
     store.set("page", page_entry(10), 60)
     store.set("pointer", pointer, 60)
 
@@ -91,13 +91,13 @@ def test_a_page_and_a_pointer_round_trip_typed(store: Any) -> None:
     assert got_pointer.payload is None
 
 
-def test_an_unknown_method_round_trips_as_a_base_entry(store: Any) -> None:
+def test_an_unknown_tool_round_trips_as_a_base_entry(store: Any) -> None:
     store.set("serp", foreign_entry(), 60)
 
     [got] = store.get_many(["serp"])
 
     assert type(got) is CacheEntry[Any]
-    assert got.method == "serp.google"
+    assert got.tool == "serp.google"
     assert got.payload == {"organic": [1, 2]}
 
 
@@ -191,7 +191,7 @@ def test_a_damaged_entry_reads_as_a_miss_and_the_log_holds_no_content(
 
 def test_fetched_at_must_carry_a_time_zone() -> None:
     with pytest.raises(ValueError, match="timezone"):
-        SearchCacheEntry(provider="brave", fetched_at=FETCHED.replace(tzinfo=None), payload=search_entry().payload)
+        SearchCacheEntry(vendor="brave", fetched_at=FETCHED.replace(tzinfo=None), payload=search_entry().payload)
 
 
 @pytest.mark.parametrize("ttl", [0, -1, float("inf"), True])
@@ -219,11 +219,11 @@ def test_a_text_reply_from_a_client_reads_as_a_miss() -> None:
     assert store.get_many(["k"]) == [None]
 
 
-def test_an_entry_whose_method_is_not_a_string_reads_as_a_miss(tmp_path: Path) -> None:
+def test_an_entry_whose_tool_is_not_a_string_reads_as_a_miss(tmp_path: Path) -> None:
     store = SqliteCacheStore(tmp_path / "c.db")
     store.set("k", search_entry(), 60)
     store._db.execute(
-        "UPDATE entries SET entry = ? WHERE key = 'k'", (zlib.compress(b'{"version":1,"method":["search"]}'),)
+        "UPDATE entries SET entry = ? WHERE key = 'k'", (zlib.compress(b'{"version":1,"tool":["search"]}'),)
     )
 
     assert store.get_many(["k"]) == [None]

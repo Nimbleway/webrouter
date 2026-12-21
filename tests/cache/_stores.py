@@ -26,17 +26,17 @@ def search_entry(query: str = "nvidia q3 earnings", results: int = 2) -> SearchC
         query=query,
         results=[SearchResult(url=f"https://example.com/{n}", title=f"result {n}") for n in range(results)],
     )
-    return SearchCacheEntry(provider="brave", fetched_at=FETCHED, requested=results, payload=response)
+    return SearchCacheEntry(vendor="brave", fetched_at=FETCHED, requested=results, payload=response)
 
 
 def page_entry(size: int = 0, url: str = "https://example.com/") -> ExtractCacheEntry:
     # Random bytes as hex compress to about half, so `size` sets the stored size roughly.
     document = ExtractedDocument(url=url, content=os.urandom(size).hex(), format="markdown")
-    return ExtractCacheEntry(provider="jina", fetched_at=FETCHED, payload=document)
+    return ExtractCacheEntry(vendor="jina", fetched_at=FETCHED, payload=document)
 
 
 def foreign_entry() -> CacheEntry[Any]:
-    return CacheEntry[Any](method="serp.google", provider="nimble", fetched_at=FETCHED, payload={"organic": [1, 2]})
+    return CacheEntry[Any](tool="serp.google", vendor="nimble", fetched_at=FETCHED, payload={"organic": [1, 2]})
 
 
 class FakeRedis:

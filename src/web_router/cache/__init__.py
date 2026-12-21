@@ -1,4 +1,4 @@
-"""web-router's result cache: the store interface, the entries it holds, and the built-in stores.
+"""WebRouter OSS's response cache: the store interface, the entries it holds, and the built-in stores.
 
 A store is any object with :class:`CacheStore`'s three methods (or :class:`AsyncCacheStore`'s, awaited). Built in:
 

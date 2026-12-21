@@ -20,18 +20,18 @@ PayloadT = TypeVar("PayloadT")
 
 
 class CacheEntry(BaseModel, Generic[PayloadT]):
-    """One stored answer and what is known about it.
+    """One stored response and what is known about it.
 
-    The key it is stored under says what was asked; this says who answered and when. ``provider`` is stored but
-    never part of the key, so an answer one backend gave serves a call another would have served.
+    The key it is stored under says what was asked; this says which vendor responded and when. ``vendor`` is stored
+    but never part of the key, so a response one vendor gave serves a call another would have served.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     version: int = Field(default=CACHE_ENTRY_VERSION, description="The envelope version that wrote this entry.")
-    method: str = Field(description="'search', 'extract', or a method another service registered, e.g. 'serp.google'.")
-    provider: str = Field(description="The backend that answered.")
-    fetched_at: AwareDatetime = Field(description="When the answer was fetched; freshness is checked against it.")
+    tool: str = Field(description="'search', 'extract', or a tool another service registered, e.g. 'serp.google'.")
+    vendor: str = Field(description="The vendor that responded.")
+    fetched_at: AwareDatetime = Field(description="When the response was fetched; freshness is checked against it.")
     requested: int | None = Field(
         default=None, description="How many results were asked for, so a stored list serves that many or fewer."
     )
@@ -45,38 +45,38 @@ class CacheEntry(BaseModel, Generic[PayloadT]):
 class SearchCacheEntry(CacheEntry[SearchResponse]):
     """A stored search."""
 
-    method: Literal["search"] = "search"
+    tool: Literal["search"] = "search"
 
 
 class ExtractCacheEntry(CacheEntry[ExtractedDocument]):
     """One stored page: an extract stores each URL apart, so a later call can mix hits and live fetches."""
 
-    method: Literal["extract"] = "extract"
+    tool: Literal["extract"] = "extract"
 
 
 class CachePointer(CacheEntry[None]):
-    """Where the newest answer for a key lives, when a cache keeps one entry per backend.
+    """Where the newest response for a key lives, when a cache keeps one entry per vendor.
 
-    It carries no answer: ``target`` is the address of the entry that does, and ``provider`` and ``fetched_at``
-    are that entry's, so freshness is known before the second read.
+    It carries no response: ``target`` is the address of the entry that does, ``<key>:<vendor>``. Its ``vendor``
+    and ``fetched_at`` are that entry's, so freshness is known before the second read.
     """
 
-    method: Literal["pointer"] = "pointer"
+    tool: Literal["pointer"] = "pointer"
     target: str = Field(min_length=1, description="The address of the entry this points at.")
     payload: None = None
 
 
-AnyCacheEntry = Annotated[SearchCacheEntry | ExtractCacheEntry | CachePointer, Field(discriminator="method")]
-"""Every entry type web-router knows, told apart by ``method``; any other method reads as a base :class:`CacheEntry`."""
+AnyCacheEntry = Annotated[SearchCacheEntry | ExtractCacheEntry | CachePointer, Field(discriminator="tool")]
+"""Every entry type WebRouter OSS knows, told apart by ``tool``; any other tool reads as a base :class:`CacheEntry`."""
 
-KNOWN_METHODS: frozenset[str] = frozenset({"search", "extract", "pointer"})
+KNOWN_TOOLS: frozenset[str] = frozenset({"search", "extract", "pointer"})
 
 ANY_CACHE_ENTRY: TypeAdapter[SearchCacheEntry | ExtractCacheEntry | CachePointer] = TypeAdapter(AnyCacheEntry)
 
 
 def entry_from(data: dict[str, Any]) -> CacheEntry[Any]:
-    """``data`` as its typed entry when web-router knows its method, else as a base :class:`CacheEntry`."""
-    if data.get("method") in KNOWN_METHODS:
+    """``data`` as its typed entry when WebRouter OSS knows its tool, else as a base :class:`CacheEntry`."""
+    if data.get("tool") in KNOWN_TOOLS:
         return ANY_CACHE_ENTRY.validate_python(data)
     return CacheEntry[Any].model_validate(data)
 

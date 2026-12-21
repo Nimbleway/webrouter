@@ -1,6 +1,6 @@
 """The store interface: :class:`CacheStore` and :class:`AsyncCacheStore`, and the optional claims beside them.
 
-Any object with these methods is a backend; the cache never knows where entries live. Keys arrive already
+Any object with these methods is a store; the cache never knows where entries live. Keys arrive already
 hashed, so a store never sees query text in one, and a store never decides freshness: it keeps an entry until
 ``ttl_s`` runs out, and the caller checks ``fetched_at`` against what the call allows.
 """

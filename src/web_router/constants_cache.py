@@ -1,4 +1,4 @@
-"""The result cache's defaults, extra and messages: what :mod:`web_router.cache` reads by name.
+"""The response cache's defaults, extra and messages: what :mod:`web_router.cache` reads by name.
 
 Kept apart so :mod:`web_router.constants` stops growing. It imports nothing of ours.
 """
@@ -11,7 +11,7 @@ from typing import Final
 EXTRA_CACHE: Final = "cache"
 """The extra that installs the Redis client, for :class:`~web_router.cache.RedisCacheStore`.
 
-The fourth exception to extras named after methods: a place to keep results, not a method.
+The fourth exception to extras named after tools: a place to keep responses, not a tool.
 """
 
 CACHE_ENTRY_VERSION: Final = 1
