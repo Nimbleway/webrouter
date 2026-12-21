@@ -64,6 +64,7 @@
       "kind": "read",
       "method": "POST",
       "path": "/api/v3/organizations/",
+      "timeout": 120,
       "params": {
         "query": {
           "in": "body",
