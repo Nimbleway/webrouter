@@ -1,0 +1,1 @@
+A router plugin installed by entry point now sees every candidate a call offers and may rank all of them in its answer. Only the `remote` router, whose requests and answers cross a network, caps those lists at 64; a method's options, such as extract's `urls`, stay capped at 64 for every router.

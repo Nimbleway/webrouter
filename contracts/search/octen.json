@@ -75,7 +75,8 @@
   "not_mapped": [
     "country",
     "effort",
-    "index"
+    "index",
+    "safe_search"
   ],
   "source": [
     "https://docs.octen.ai/api-reference/search"

@@ -82,7 +82,8 @@
     "country",
     "exclude_domains",
     "index",
-    "locale"
+    "locale",
+    "safe_search"
   ],
   "offers": [
     "keenable-realtime",

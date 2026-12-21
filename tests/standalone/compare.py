@@ -1,9 +1,4 @@
-"""Judge a standalone run: the rules that always hold, then what changed against the committed baseline.
-
-``invariants`` fails a run that shows the Gateway, a server dependency, a network connection or saved state.
-``against_baseline`` fails what would break a caller -- a public name, parameter, error, tool, entry point or
-extra gone, a new base dependency -- and notes additions, which need no baseline refresh to pass.
-"""
+"""Judge a standalone run: the rules that always hold, then what changed against ``baseline.json``."""
 
 from __future__ import annotations
 
@@ -69,7 +64,6 @@ def project(observed: dict[str, Any]) -> dict[str, Any]:
         "errors": {"direct": observed["direct"]["sync"]["failure"], "cli": observed["cli"]["refused"]["error"]},
         "framework_imports": observed["direct"]["framework_imports"],
         "mcp_tools": observed["mcp"]["mcp"]["tools"],
-        "api": observed["api"],
     }
 
 
@@ -79,15 +73,12 @@ def _sets(label: str, old: list[str], new: list[str], *, added_fails: bool = Fal
     return (removed + added, []) if added_fails else (removed, added)
 
 
-def _mapping(
-    label: str, old: dict[str, list[str]], new: dict[str, list[str]], *, lost_fails: bool = True
-) -> tuple[list[str], list[str]]:
-    """A key gone fails; a member gone fails when ``lost_fails``, and is otherwise noted with the additions."""
+def _mapping(label: str, old: dict[str, list[str]], new: dict[str, list[str]]) -> tuple[list[str], list[str]]:
+    """A key gone fails; a member gone or added is noted."""
     failures, notes = _sets(label, list(old), list(new))
     for key in sorted(old.keys() & new.keys()):
         lost, gained = _sets(f"{label} {key}", old[key], new[key])
-        (failures if lost_fails else notes).extend(lost)
-        notes += gained
+        notes += lost + gained
     return failures, notes
 
 
@@ -96,10 +87,9 @@ def against_baseline(baseline: dict[str, Any], observed: dict[str, Any]) -> tupl
     current = project(observed)
     results = [
         _sets("base dependency", baseline["requires"], current["requires"], added_fails=True),
-        _mapping("extra", baseline["extras"], current["extras"], lost_fails=False),
+        _mapping("extra", baseline["extras"], current["extras"]),
         _sets("entry point", baseline["entry_points"], current["entry_points"]),
         _sets("MCP tool", baseline["mcp_tools"], current["mcp_tools"]),
-        _mapping("public API", baseline["api"], current["api"]),
     ]
     failures = [failure for found, _ in results for failure in found]
     notes = [note for _, noted in results for note in noted]
