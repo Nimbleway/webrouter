@@ -11,6 +11,7 @@ from typing import Any
 
 from web_router._environment import environment
 from web_router._validation import refused_as_parameter
+from web_router.client_cache import AsyncCaching, SyncCaching
 from web_router.client_requests import with_timeout
 from web_router.providers.answer import AnswerProvider
 from web_router.registry_answer import create_answer_provider, default_answer_provider
@@ -61,7 +62,7 @@ class _AnswerLookup:
         return AnswerRequest(query=query, provider_options=provider_options or {}, **options)
 
 
-class SyncAnswer(_AnswerLookup, SyncRouted):
+class SyncAnswer(_AnswerLookup, SyncRouted, SyncCaching):
     def answer(
         self,
         query: str,
@@ -76,6 +77,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted):
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
+        max_age: float | None = None,
     ) -> AnswerResponse:
         """Ask ``provider`` one question and return its written answer with the sources it rests on.
 
@@ -107,10 +109,12 @@ class SyncAnswer(_AnswerLookup, SyncRouted):
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)
-        return self._routed(chain, request, budget, chain.answer)
+        return self._cached(
+            "answer", chain, request, max_age, lambda: self._routed(chain, request, budget, chain.answer)
+        )
 
 
-class AsyncAnswer(_AnswerLookup, AsyncRouted):
+class AsyncAnswer(_AnswerLookup, AsyncRouted, AsyncCaching):
     async def answer(
         self,
         query: str,
@@ -125,6 +129,7 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted):
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
+        max_age: float | None = None,
     ) -> AnswerResponse:
         """Ask ``provider`` one question and await its written answer, as on the sync router, ``timeout`` included."""
         request = self._answer_request(
@@ -139,4 +144,6 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted):
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)
-        return await self._arouted(chain, request, budget, chain.aanswer)
+        return await self._acached(
+            "answer", chain, request, max_age, lambda: self._arouted(chain, request, budget, chain.aanswer)
+        )

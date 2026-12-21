@@ -30,7 +30,7 @@ from web_router.types import (
     ExtractResponse,
 )
 
-ROUTER_ONLY_ARGUMENTS = {"self", "urls", "provider", "timeout", "budget", "data_apis", "configured_only"}
+ROUTER_ONLY_ARGUMENTS = {"self", "urls", "provider", "timeout", "budget", "data_apis", "configured_only", "max_age"}
 
 FORMATS: tuple[ExtractFormat, ...] = get_args(ExtractFormat)
 

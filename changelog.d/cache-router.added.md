@@ -1,0 +1,1 @@
+Opt-in response cache (experimental): `WebRouter(cache=...)` and `AsyncWebRouter(cache=...)` take a store, a `Cache`, `"memory"` or a SQLite path (or `WEB_ROUTER_CACHE`), and `search`, `extract` and `answer` take `max_age`. A hit calls no vendor, reserves no budget and costs nothing; every response says hit, miss or bypass in its `cache` block.

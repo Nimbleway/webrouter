@@ -14,6 +14,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter
 
 from web_router.constants_cache import CACHE_ENTRY_VERSION
 from web_router.types import ExtractedDocument, SearchResponse
+from web_router.types_answer import AnswerResponse
 from web_router.types_cache_info import CacheInfo, CacheMatch, CacheStatus
 
 PayloadT = TypeVar("PayloadT")
@@ -61,6 +62,12 @@ class ExtractCacheEntry(CacheEntry[ExtractedDocument]):
     tool: Literal["extract"] = "extract"
 
 
+class AnswerCacheEntry(CacheEntry[AnswerResponse]):
+    """A stored answer."""
+
+    tool: Literal["answer"] = "answer"
+
+
 class CachePointer(CacheEntry[None]):
     """Where the newest response for a key lives, when a cache keeps one entry per vendor.
 
@@ -73,12 +80,16 @@ class CachePointer(CacheEntry[None]):
     payload: None = None
 
 
-AnyCacheEntry = Annotated[SearchCacheEntry | ExtractCacheEntry | CachePointer, Field(discriminator="tool")]
+AnyCacheEntry = Annotated[
+    SearchCacheEntry | ExtractCacheEntry | AnswerCacheEntry | CachePointer, Field(discriminator="tool")
+]
 """Every entry type WebRouter OSS knows, told apart by ``tool``; any other tool reads as a base :class:`CacheEntry`."""
 
-KNOWN_TOOLS: frozenset[str] = frozenset({"search", "extract", "pointer"})
+KNOWN_TOOLS: frozenset[str] = frozenset({"search", "extract", "answer", "pointer"})
 
-ANY_CACHE_ENTRY: TypeAdapter[SearchCacheEntry | ExtractCacheEntry | CachePointer] = TypeAdapter(AnyCacheEntry)
+ANY_CACHE_ENTRY: TypeAdapter[SearchCacheEntry | ExtractCacheEntry | AnswerCacheEntry | CachePointer] = TypeAdapter(
+    AnyCacheEntry
+)
 
 
 def entry_from(data: dict[str, Any]) -> CacheEntry[Any]:
@@ -88,8 +99,17 @@ def entry_from(data: dict[str, Any]) -> CacheEntry[Any]:
     return CacheEntry[Any].model_validate(data)
 
 
+ENTRY_TYPES: dict[str, type[CacheEntry[Any]]] = {
+    "search": SearchCacheEntry,
+    "extract": ExtractCacheEntry,
+    "answer": AnswerCacheEntry,
+}
+"""The typed entry each built-in tool is stored as; any other tool is stored as a base :class:`CacheEntry`."""
+
 __all__ = [
     "ANY_CACHE_ENTRY",
+    "ENTRY_TYPES",
+    "AnswerCacheEntry",
     "AnyCacheEntry",
     "CacheEntry",
     "CacheInfo",

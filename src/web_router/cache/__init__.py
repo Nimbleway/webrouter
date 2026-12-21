@@ -1,5 +1,6 @@
 """WebRouter OSS's response cache: the store interface, the entries it holds, and the built-in stores.
 
+A :class:`Cache` pairs a store with a scope and a freshness rule, and works with or without a router.
 A store is any object with :class:`CacheStore`'s three methods (or :class:`AsyncCacheStore`'s, awaited). Built in:
 
 - :class:`MemoryCacheStore` / :class:`AsyncMemoryCacheStore`: this process only, for tests and notebooks.
@@ -12,6 +13,7 @@ An opt-in cache keeps the text of every query and page it stores, which a router
 
 from __future__ import annotations
 
+from web_router.cache.cache import Cache, CacheLookup, CacheResult, MaxAgeRule
 from web_router.cache.key import (
     KeyParams,
     cache_key,
@@ -26,6 +28,7 @@ from web_router.cache.redis import AsyncRedisCacheStore, RedisCacheStore
 from web_router.cache.sqlite import AsyncSqliteCacheStore, SqliteCacheStore
 from web_router.exceptions_cache import CacheEntryTooLargeError, UncacheableCallError
 from web_router.types_cache import (
+    AnswerCacheEntry,
     AnyCacheEntry,
     CacheEntry,
     CacheInfo,
@@ -35,20 +38,25 @@ from web_router.types_cache import (
 )
 
 __all__ = [
+    "AnswerCacheEntry",
     "AnyCacheEntry",
     "AsyncCacheClaims",
     "AsyncCacheStore",
     "AsyncMemoryCacheStore",
     "AsyncRedisCacheStore",
     "AsyncSqliteCacheStore",
+    "Cache",
     "CacheClaims",
     "CacheEntry",
     "CacheEntryTooLargeError",
     "CacheInfo",
+    "CacheLookup",
     "CachePointer",
+    "CacheResult",
     "CacheStore",
     "ExtractCacheEntry",
     "KeyParams",
+    "MaxAgeRule",
     "MemoryCacheStore",
     "RedisCacheStore",
     "SearchCacheEntry",

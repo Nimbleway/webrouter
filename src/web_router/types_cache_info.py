@@ -6,7 +6,7 @@ modules that import nothing of ours; this is one. The entries a store holds are 
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
@@ -35,3 +35,14 @@ class CacheInfo(BaseModel):
     layer: str | None = Field(
         default=None, description="Which part of a layered store served the hit; set only by a store that has layers."
     )
+
+
+CacheInfoField = Annotated[
+    CacheInfo | None,
+    Field(
+        description=(
+            "Whether the cache served this response (`hit`), fetched it live (`miss`) or was not used (`bypass`), "
+            "and how old a hit is. None when the router has no cache."
+        )
+    ),
+]

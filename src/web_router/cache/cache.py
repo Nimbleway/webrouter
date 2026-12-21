@@ -1,0 +1,319 @@
+""":class:`Cache`: a store, a scope and a freshness rule, with :meth:`~Cache.lookup`, :meth:`~Cache.store` and
+:meth:`~Cache.get_or_fetch`, sync and async. It works with or without a router.
+
+Freshness is checked on read: an entry is served only when it is younger than the smallest of the call's
+``max_age``, the cache's own rule and the ceiling, and every entry is written with the ceiling as its time to
+live, so one call's short ``max_age`` never shortens an entry another call would be served. ``max_age=0`` goes
+live and still stores the response.
+
+Caching never fails a call: a store that raises is logged, and the call goes live as it would with no cache.
+"""
+
+from __future__ import annotations
+
+import inspect
+import logging
+import math
+import time
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
+from typing import Any
+
+from web_router.cache.key import cache_key
+from web_router.constants_cache import (
+    CACHE_CEILING_S,
+    CACHE_DEFAULT_MAX_AGE_S,
+    CACHE_LOGGER,
+    CACHE_REASON_MAX_AGE_0,
+    CACHE_REASON_STORE_ERROR,
+    CACHE_REASON_TOO_LARGE,
+    CACHE_REASON_UNKEYABLE,
+    MSG_CACHE_BAD_MAX_AGE,
+    MSG_CACHE_STORE_FAILED,
+)
+from web_router.exceptions_cache import CacheEntryTooLargeError, UncacheableCallError
+from web_router.types_cache import ENTRY_TYPES, CacheEntry, CacheInfo, CachePointer
+
+logger = logging.getLogger(CACHE_LOGGER)
+
+MaxAgeRule = float | Callable[[str, Mapping[str, Any]], float]
+"""The oldest response the cache serves for a call: seconds, or a function of the tool and params giving them."""
+
+
+@dataclass(frozen=True)
+class CacheLookup:
+    """What a lookup found: ``entry`` on a hit, and the ``cache`` block a response reports either way."""
+
+    info: CacheInfo
+    key: str | None = None
+    entry: CacheEntry[Any] | None = None
+    tool: str = field(default="", repr=False)
+    vendor: str | None = field(default=None, repr=False)
+    requested: int | None = field(default=None, repr=False)
+    allowed_s: float = field(default=0.0, repr=False)
+
+    @property
+    def hit(self) -> bool:
+        return self.entry is not None
+
+
+@dataclass(frozen=True)
+class CacheResult:
+    """What :meth:`Cache.get_or_fetch` returns: the typed entry, stored or just fetched, and its ``cache`` block."""
+
+    entry: CacheEntry[Any]
+    info: CacheInfo
+
+    @property
+    def payload(self) -> Any:
+        return self.entry.payload
+
+
+def is_async_store(store: object) -> bool:
+    """Whether ``store``'s methods are awaited: what tells an :class:`AsyncCacheStore` from a :class:`CacheStore`."""
+    return inspect.iscoroutinefunction(getattr(store, "get_many", None))
+
+
+class Cache:
+    """A cache over ``store``: a :class:`~web_router.cache.CacheStore`, or an async one for the ``a*`` methods.
+
+    Args:
+        scope: The caller's scope -- a team, an agent, an account -- hashed into every key; None for none.
+        max_age: The oldest response served when a call asks for nothing fresher: seconds, or a function of the
+            tool and its params, so news can be kept shorter than other searches. 24 hours by default.
+        ceiling_s: The longest an entry is kept, and the time to live it is written with.
+        per_vendor: Keep one entry per vendor, so a call pinned to a vendor is served only that vendor's
+            responses. Off, a pinned call is served any vendor's.
+        written_by: The product or service that writes the entries, recorded on each.
+    """
+
+    def __init__(
+        self,
+        store: Any,
+        *,
+        scope: str | None = None,
+        max_age: MaxAgeRule = CACHE_DEFAULT_MAX_AGE_S,
+        ceiling_s: float = CACHE_CEILING_S,
+        per_vendor: bool = False,
+        written_by: str | None = None,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self.cache_store = store
+        self.scope = scope
+        self.max_age = max_age
+        self.ceiling_s = _seconds(ceiling_s)
+        self.per_vendor = per_vendor
+        self.written_by = written_by
+        self.is_async = is_async_store(store)
+        self._clock = clock
+
+    def lookup(self, tool: str, params: Mapping[str, Any], **call: Any) -> CacheLookup:
+        """The entry a call may be served, if any; ``vendor`` pins one, ``requested`` is a result count."""
+        return self.lookup_many(tool, [params], **call)[0]
+
+    def lookup_many(
+        self,
+        tool: str,
+        params: Sequence[Mapping[str, Any]],
+        *,
+        max_age: float | None = None,
+        vendor: str | None = None,
+        requested: int | None = None,
+    ) -> list[CacheLookup]:
+        """One lookup per set of ``params`` -- an extract's pages, say -- in as few reads as the store allows."""
+        plans = [self._plan(tool, one, max_age, vendor, requested) for one in params]
+        reads = [plan for plan in plans if plan.key is not None and plan.info.reason is None]
+        try:
+            found = self._read([self._address(plan) for plan in reads])
+            followed = self._read([pointer.target for pointer in self._pointers(found)])
+        except Exception as exc:  # a store that fails is a miss: caching never fails a call
+            return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
+        return self._judged(plans, reads, found, followed)
+
+    def store(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
+        """Store ``payload``, which ``vendor`` returned for ``looked``'s call, and say what the response reports."""
+        writes = self._writes(looked, payload, vendor)
+        if writes is None:
+            return looked.info
+        try:
+            for key, entry in writes:
+                self.cache_store.set(key, entry, self.ceiling_s)
+        except Exception as exc:
+            return self._unstored(exc)
+        return CacheInfo(status="miss", reason=looked.info.reason)
+
+    def get_or_fetch(self, tool: str, params: Mapping[str, Any], fetch: Callable[[], Any], **call: Any) -> CacheResult:
+        """The stored response for this call when one is fresh enough, else ``fetch()``'s, stored.
+
+        ``fetch`` returns the response; its vendor is read from its ``provider``, or pass ``vendor_of``.
+        """
+        vendor_of: Callable[[Any], str] = call.pop("vendor_of", _provider_of)
+        looked = self.lookup(tool, params, **call)
+        if looked.entry is not None:
+            return CacheResult(looked.entry, looked.info)
+        payload = fetch()
+        info = self.store(looked, payload, vendor_of(payload))
+        return CacheResult(self._entry(tool, payload, vendor_of(payload), looked.requested), info)
+
+    async def alookup(self, tool: str, params: Mapping[str, Any], **call: Any) -> CacheLookup:
+        """:meth:`lookup` on an async store."""
+        return (await self.alookup_many(tool, [params], **call))[0]
+
+    async def alookup_many(
+        self,
+        tool: str,
+        params: Sequence[Mapping[str, Any]],
+        *,
+        max_age: float | None = None,
+        vendor: str | None = None,
+        requested: int | None = None,
+    ) -> list[CacheLookup]:
+        """:meth:`lookup_many` on an async store."""
+        plans = [self._plan(tool, one, max_age, vendor, requested) for one in params]
+        reads = [plan for plan in plans if plan.key is not None and plan.info.reason is None]
+        try:
+            found = await self._aread([self._address(plan) for plan in reads])
+            followed = await self._aread([pointer.target for pointer in self._pointers(found)])
+        except Exception as exc:
+            return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
+        return self._judged(plans, reads, found, followed)
+
+    async def astore(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
+        """:meth:`store` on an async store."""
+        writes = self._writes(looked, payload, vendor)
+        if writes is None:
+            return looked.info
+        try:
+            for key, entry in writes:
+                await self.cache_store.set(key, entry, self.ceiling_s)
+        except Exception as exc:
+            return self._unstored(exc)
+        return CacheInfo(status="miss", reason=looked.info.reason)
+
+    async def aget_or_fetch(
+        self, tool: str, params: Mapping[str, Any], fetch: Callable[[], Awaitable[Any]], **call: Any
+    ) -> CacheResult:
+        """:meth:`get_or_fetch` on an async store, awaiting ``fetch()``."""
+        vendor_of: Callable[[Any], str] = call.pop("vendor_of", _provider_of)
+        looked = await self.alookup(tool, params, **call)
+        if looked.entry is not None:
+            return CacheResult(looked.entry, looked.info)
+        payload = await fetch()
+        info = await self.astore(looked, payload, vendor_of(payload))
+        return CacheResult(self._entry(tool, payload, vendor_of(payload), looked.requested), info)
+
+    def _plan(
+        self, tool: str, params: Mapping[str, Any], max_age: float | None, vendor: str | None, requested: int | None
+    ) -> CacheLookup:
+        asked = self.ceiling_s if max_age is None else _seconds(max_age, allow_zero=True)
+        try:
+            key = cache_key(tool, params, scope=self.scope)
+        except UncacheableCallError as exc:
+            return CacheLookup(CacheInfo(status="bypass", reason=exc.reason), tool=tool)
+        except ValueError:
+            return CacheLookup(CacheInfo(status="bypass", reason=CACHE_REASON_UNKEYABLE), tool=tool)
+        rule = self.max_age
+        configured = _seconds(rule(tool, params) if callable(rule) else rule, allow_zero=True)
+        reason = CACHE_REASON_MAX_AGE_0 if asked == 0 else None
+        info = CacheInfo(status="miss", reason=reason)
+        allowed = min(self.ceiling_s, configured, asked)
+        return CacheLookup(info, key, None, tool, vendor, requested, allowed)
+
+    def _address(self, plan: CacheLookup) -> str:
+        pinned = self.per_vendor and plan.vendor is not None
+        return f"{plan.key}:{plan.vendor}" if pinned else str(plan.key)
+
+    def _read(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
+        return list(self.cache_store.get_many(keys)) if keys else []
+
+    async def _aread(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
+        return list(await self.cache_store.get_many(keys)) if keys else []
+
+    def _pointers(self, found: list[CacheEntry[Any] | None]) -> list[CachePointer]:
+        return [entry for entry in found if isinstance(entry, CachePointer)]
+
+    def _judged(
+        self,
+        plans: list[CacheLookup],
+        reads: list[CacheLookup],
+        found: list[CacheEntry[Any] | None],
+        followed: list[CacheEntry[Any] | None],
+    ) -> list[CacheLookup]:
+        targets = dict(zip((pointer.target for pointer in self._pointers(found)), followed, strict=True))
+        now = self._clock()
+        judged = {id(plan): self._judge(plan, entry, targets, now) for plan, entry in zip(reads, found, strict=True)}
+        return [judged.get(id(plan), plan) for plan in plans]
+
+    def _judge(
+        self, plan: CacheLookup, entry: CacheEntry[Any] | None, targets: dict[str, Any], now: float
+    ) -> CacheLookup:
+        if isinstance(entry, CachePointer):
+            entry = targets.get(entry.target) if self._fresh(plan, entry, now) else None
+        if entry is None or isinstance(entry, CachePointer) or not self._serves(plan, entry, now):
+            return plan
+        age = max(0.0, now - entry.fetched_at.timestamp())
+        info = CacheInfo(
+            status="hit",
+            match="exact",
+            age_s=round(age, 3),
+            fetched_at=entry.fetched_at,
+            vendor=entry.vendor,
+            layer=entry.layer,
+        )
+        return replace(plan, info=info, entry=entry)
+
+    def _serves(self, plan: CacheLookup, entry: CacheEntry[Any], now: float) -> bool:
+        return entry.tool == plan.tool and self._fresh(plan, entry, now) and _fits(entry, plan.requested)
+
+    def _fresh(self, plan: CacheLookup, entry: CacheEntry[Any], now: float) -> bool:
+        return now - entry.fetched_at.timestamp() < plan.allowed_s
+
+    def _writes(self, looked: CacheLookup, payload: Any, vendor: str) -> list[tuple[str, CacheEntry[Any]]] | None:
+        if looked.key is None or looked.info.status == "bypass":
+            return None
+        entry = self._entry(looked.tool, payload, vendor, looked.requested)
+        if not self.per_vendor:
+            return [(looked.key, entry)]
+        target = f"{looked.key}:{vendor}"
+        pointer = CachePointer(vendor=vendor, fetched_at=entry.fetched_at, target=target, scope=self.scope)
+        return [(target, entry), (looked.key, pointer)]
+
+    def _entry(self, tool: str, payload: Any, vendor: str, requested: int | None) -> CacheEntry[Any]:
+        kind = ENTRY_TYPES.get(tool, CacheEntry[Any])
+        fetched_at = datetime.fromtimestamp(self._clock(), UTC)
+        fields = {"vendor": vendor, "fetched_at": fetched_at, "requested": requested, "payload": payload}
+        if kind is CacheEntry[Any]:
+            fields["tool"] = tool
+        return kind(**fields, scope=self.scope, written_by=self.written_by)
+
+    def _failed(self, plan: CacheLookup, exc: Exception) -> CacheLookup:
+        logger.warning(MSG_CACHE_STORE_FAILED, type(exc).__name__)
+        return replace(plan, info=CacheInfo(status="miss", reason=CACHE_REASON_STORE_ERROR))
+
+    def _unstored(self, exc: Exception) -> CacheInfo:
+        if isinstance(exc, CacheEntryTooLargeError):
+            return CacheInfo(status="bypass", reason=CACHE_REASON_TOO_LARGE)
+        logger.warning(MSG_CACHE_STORE_FAILED, type(exc).__name__)
+        return CacheInfo(status="miss", reason=CACHE_REASON_STORE_ERROR)
+
+
+def _fits(entry: CacheEntry[Any], wanted: int | None) -> bool:
+    """Whether a stored list serves ``wanted`` results: it holds that many, or the vendor had no more to give."""
+    held = getattr(entry.payload, "results", None)
+    if wanted is None or held is None:
+        return wanted == entry.requested or held is None
+    have = len(held)
+    exhausted = entry.requested is not None and have < entry.requested and wanted <= entry.requested
+    return have >= wanted or exhausted
+
+
+def _provider_of(payload: Any) -> str:
+    return str(payload.provider)
+
+
+def _seconds(value: float, *, allow_zero: bool = False) -> float:
+    ok = not isinstance(value, bool) and isinstance(value, int | float) and math.isfinite(value)
+    if not ok or value < 0 or (value == 0 and not allow_zero):
+        raise ValueError(MSG_CACHE_BAD_MAX_AGE.format(value=value))
+    return float(value)

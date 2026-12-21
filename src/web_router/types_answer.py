@@ -11,6 +11,7 @@ from typing import Annotated, Any, ClassVar
 from pydantic import BaseModel, ConfigDict, Field
 
 from web_router.types import Citation, NormalizedRequest, ResearchOutcome
+from web_router.types_cache_info import CacheInfoField
 from web_router.types_cost import CostSourceField, CostUsd, ElapsedSeconds
 from web_router.types_decision import DECISION_DESCRIPTION, DecisionRecord
 from web_router.types_options import RECENCY_DESCRIPTION, NonBlankText, SafeSearchOption, SafeSearchServed
@@ -77,3 +78,4 @@ class AnswerResponse(BaseModel):
     cost_usd: CostUsd = None
     cost_source: CostSourceField = None
     safe_search: SafeSearchServed = None
+    cache: CacheInfoField = None

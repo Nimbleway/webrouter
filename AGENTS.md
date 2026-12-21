@@ -132,6 +132,9 @@ src/web_router/
 │                        benchmark_extract, fan-outs over search and extract,
 │                        and evaluate, accuracy on top of benchmark)
 ├── client_answer.py    answer() and get_answer_provider(), mixed into both routers
+├── client_research.py  research() and submit_research(), mixed into both routers
+├── client_cache.py     cache=: the cache a router is built with (or WEB_ROUTER_CACHE names), and the
+│                       lookup around search, extract and answer, before the call is routed
 ├── client_search.py    search(), with timeout=, mixed into both routers: the web results, plus the
 │                       data APIs that match, from data_api_discovery.py (types_data_api.py's DataApiMatch)
 ├── client_core.py      extract(), with timeout=, mixed into both routers: the pages, plus the data APIs
@@ -164,7 +167,10 @@ src/web_router/
 │   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss),
 │   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
 │   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
-│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass
+│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass;
+│   │                   cache.py (Cache: scope, freshness on read, per-vendor entries, fail-open)
+│   │                   and served.py (what a hit returns: the caller's query, zero cost, no other
+│   │                   caller's request id, raw payload or decision)
 ├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
@@ -848,8 +854,8 @@ provider through `providers/_cost.py`) and `estimated` for anything made here
 
 **`constants.py` imports `types.py`, so `types.py` imports nothing of ours**
 but `types_decision`, a leaf that imports nothing of ours either (as are
-`types_page`, `types_options`, `types_errors`, `types_citation` and
-`types_cost`).
+`types_page`, `types_options`, `types_errors`, `types_citation`,
+`types_cost` and `types_cache_info`).
 The import graph is `types` ← `constants` ← `exceptions` ← everything else. A
 model that needs an exception type or a message template cannot live in
 `types.py` — put it in a subpackage's own `types.py` (as `evals/types.py`

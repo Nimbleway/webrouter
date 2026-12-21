@@ -12,6 +12,7 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
+from web_router.client_cache import AsyncCaching, SyncCaching
 from web_router.client_requests import build_search_request, with_timeout
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
 from web_router.providers._auto_index import refuse_index
@@ -75,7 +76,7 @@ class _WebSearch:
     configured_only: bool
 
 
-class SyncSearch(_SearchPlan):
+class SyncSearch(_SearchPlan, SyncCaching):
     def search(
         self,
         query: str,
@@ -97,6 +98,7 @@ class SyncSearch(_SearchPlan):
         data_apis: bool = True,
         data_apis_only: bool = False,
         configured_only: bool = False,
+        max_age: float | None = None,
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default).
 
@@ -113,6 +115,9 @@ class SyncSearch(_SearchPlan):
 
         ``timeout`` caps the seconds the call waits, as ``Budget(time_limit_s=...)``
         does; running out raises :class:`~web_router.DeadlineExceededError`.
+
+        ``max_age`` is the oldest cached response this call accepts, in seconds, on a router built with
+        ``cache=``; ``0`` goes live and still stores the response. A hit calls no vendor and costs nothing.
         """
         budget = with_timeout(budget, timeout)
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
@@ -122,11 +127,18 @@ class SyncSearch(_SearchPlan):
         )
         if isinstance(plan, SearchResponse):
             return plan
-        response = cast("WebRouter", self)._routed(plan.chain, plan.request, budget, plan.chain.search)
+        router = cast("WebRouter", self)
+        response = self._cached(
+            "search",
+            plan.chain,
+            plan.request,
+            max_age,
+            lambda: router._routed(plan.chain, plan.request, budget, plan.chain.search),
+        )
         return self._with_matches(response, plan)
 
 
-class AsyncSearch(_SearchPlan):
+class AsyncSearch(_SearchPlan, AsyncCaching):
     async def search(
         self,
         query: str,
@@ -148,6 +160,7 @@ class AsyncSearch(_SearchPlan):
         data_apis: bool = True,
         data_apis_only: bool = False,
         configured_only: bool = False,
+        max_age: float | None = None,
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default), with the data APIs that match.
 
@@ -163,7 +176,14 @@ class AsyncSearch(_SearchPlan):
         )
         if isinstance(plan, SearchResponse):
             return plan
-        response = await cast("AsyncWebRouter", self)._arouted(plan.chain, plan.request, budget, plan.chain.asearch)
+        router = cast("AsyncWebRouter", self)
+        response = await self._acached(
+            "search",
+            plan.chain,
+            plan.request,
+            max_age,
+            lambda: router._arouted(plan.chain, plan.request, budget, plan.chain.asearch),
+        )
         return self._with_matches(response, plan)
 
 

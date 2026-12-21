@@ -12,6 +12,27 @@ REDIS_REQUIREMENT: Final = "redis>=5.0.1"
 """What a caller installs beside the wheel for :class:`~web_router.cache.RedisCacheStore`. No extra declares it:
 the wheel depends on no server package. 5.0.0's asyncio client has no ``aclose()``."""
 
+CACHE_DEFAULT_MAX_AGE_S: Final = 86_400.0
+"""The oldest response a cache serves when nothing asks for fresher: 24 hours, for every tool."""
+
+CACHE_CEILING_S: Final = 86_400.0
+"""The longest any entry is kept, and the time to live it is written with: no call is served anything older."""
+
+CACHE_ENV: Final = "WEB_ROUTER_CACHE"
+"""Turns a router's cache on when it is built without ``cache=``: a file path, ``memory``, or a Redis URL."""
+
+CACHE_ENV_MEMORY: Final = "memory"
+CACHE_REDIS_SCHEMES: Final = ("redis://", "rediss://")
+"""The URL schemes ``WEB_ROUTER_CACHE`` reads as a Redis server rather than a file path."""
+
+CACHE_REASON_TOO_LARGE: Final = "too_large"
+CACHE_REASON_STORE_ERROR: Final = "store_error"
+CACHE_REASON_MAX_AGE_0: Final = "max_age_0"
+CACHE_REASON_GOVERNANCE: Final = "governance"
+CACHE_REASON_UNKEYABLE: Final = "unkeyable"
+CACHE_PROVIDER: Final = "cache"
+"""The ``provider`` of an extract whose every page the cache served; each page's ``cache.vendor`` names its vendor."""
+
 CACHE_ENTRY_VERSION: Final = 1
 """The envelope version a store writes; an entry of another version reads as a miss, never as a guess."""
 
@@ -158,4 +179,12 @@ MSG_CACHE_KEY_DOCUMENT: Final = (
 MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is returned in, resolved before keying."
 MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."
 MSG_CACHE_UNCACHEABLE_PARAM: Final = "This call is not cached: {reason} {param!r}."
+MSG_CACHE_STORE_FAILED: Final = "The cache store failed, and the call went live: %s"
+MSG_CACHE_BAD_MAX_AGE: Final = "max_age must be None or a number of seconds that is not negative, got {value!r}."
+MSG_CACHE_SYNC_ASYNC: Final = (
+    "{router} needs {kind} cache store, and {store} is not one: pass {other}, or build the other router."
+)
+MSG_CACHE_BAD_ARG: Final = (
+    "cache= takes a CacheStore, an AsyncCacheStore, a Cache, a file path or 'memory', got {value!r}."
+)
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"

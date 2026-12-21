@@ -62,6 +62,7 @@ def test_the_mcp_schema_lists_every_option_search_takes(router: type[WebRouter] 
         "timeout",
         "budget",
         "provider_options",
+        "max_age",  # the MCP tools take it with the cache's surfaces, in the next change
     }
     assert taken >= NORMALIZED_PARAMETERS
     assert set(MCP_SEARCH_PROPERTIES) == taken
