@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from web_router.client_cache import AsyncCaching, SyncCaching
 from web_router.client_requests import build_search_request, with_timeout
+from web_router.constants_cache import CACHE_BYPASS_DATA_APIS_ONLY
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
 from web_router.providers._auto_index import refuse_index
 from web_router.types import SearchResponse
@@ -126,7 +127,7 @@ class SyncSearch(_SearchPlan, SyncCaching):
             query, provider, max_results, budget, options, _Matching(data_apis, data_apis_only, configured_only)
         )
         if isinstance(plan, SearchResponse):
-            return plan
+            return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
         router = cast("WebRouter", self)
         response = self._cached(
             "search",
@@ -175,7 +176,7 @@ class AsyncSearch(_SearchPlan, AsyncCaching):
             query, provider, max_results, budget, options, _Matching(data_apis, data_apis_only, configured_only)
         )
         if isinstance(plan, SearchResponse):
-            return plan
+            return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
         router = cast("AsyncWebRouter", self)
         response = await self._acached(
             "search",

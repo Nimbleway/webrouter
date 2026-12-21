@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import math
 import os
-from dataclasses import replace
 from time import monotonic
 from typing import TYPE_CHECKING, Any, Final, TypeVar, cast
 
@@ -36,7 +35,6 @@ from web_router.constants_cache import (
     CACHE_ENV,
     CACHE_ENV_MEMORY,
     CACHE_PROVIDER,
-    CACHE_REASON_GOVERNANCE,
     CACHE_REASON_UNMATCHED,
     CACHE_REDIS_SCHEMES,
     CACHE_REDIS_URL_SHOWN,
@@ -85,6 +83,12 @@ class RouterCache:
     def cache(self) -> Cache | None:
         """The cache this router looks up before it calls a vendor, or None when it has none."""
         return self._cache
+
+    def _bypassed(self, response: _ResponseT, reason: str) -> _ResponseT:
+        """``response``, answered without the cache this router has, saying why; unchanged with no cache."""
+        if self._cache is None:
+            return response
+        return cast("_ResponseT", marked(cast("Any", response), CacheInfo(status="bypass", reason=reason)))
 
     def _init_cache(self, cache: CacheArg, *, asynchronous: bool) -> None:
         """Build or take the router's cache; ``WEB_ROUTER_CACHE`` must be read in the router's environment."""
@@ -145,8 +149,8 @@ class SyncCaching(RouterCache):
     def _stored(self, looked: CacheLookup, response: Any) -> Any:
         """``response``, stored when it may be, with the ``cache`` block that says so."""
         if self._cache is None or not storable(response):
-            return marked(response, _unserved(looked).info)
-        return marked(response, self._cache.store(_unserved(looked), held(response), response.provider))
+            return marked(response, looked.info)
+        return marked(response, self._cache.store(looked, held(response), response.provider))
 
     def _cached_pages(
         self, chain: Any, request: Any, max_age: float | None, run: Callable[[Any], ExtractResponse]
@@ -168,9 +172,11 @@ class SyncCaching(RouterCache):
             )
         pairs = _paired(request.urls, misses, live)
         stored = {
-            index: self._cache.store(looked[index], held(page), live.provider)
+            index: self._cache.store(
+                _under(self._cache, looked, params, index, page, resolved), held(page), live.provider
+            )
             for index, page in pairs.items()
-            if live is not None and _keeps(page, resolved)
+            if live is not None and page_storable(page)
         }
         merged = _merged(request.urls, looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
@@ -200,8 +206,8 @@ class AsyncCaching(RouterCache):
             return cast("_ResponseT", self._spent(hit, tool))
         response: Any = await run()
         if not storable(response):
-            return cast("_ResponseT", marked(response, _unserved(looked).info))
-        info = await self._cache.astore(_unserved(looked), held(response), response.provider)
+            return cast("_ResponseT", marked(response, looked.info))
+        info = await self._cache.astore(looked, held(response), response.provider)
         return cast("_ResponseT", marked(response, info))
 
     async def _acached_pages(
@@ -224,9 +230,11 @@ class AsyncCaching(RouterCache):
             )
         pairs = _paired(request.urls, misses, live)
         stored = {
-            index: await self._cache.astore(looked[index], held(page), live.provider)
+            index: await self._cache.astore(
+                _under(self._cache, looked, params, index, page, resolved), held(page), live.provider
+            )
             for index, page in pairs.items()
-            if live is not None and _keeps(page, resolved)
+            if live is not None and page_storable(page)
         }
         merged = _merged(request.urls, looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
@@ -234,13 +242,6 @@ class AsyncCaching(RouterCache):
 
 def _hit(looked: CacheLookup, request: Any, started: float) -> Any:
     return served(looked, request, round(monotonic() - started, 6)) if looked.hit else None
-
-
-def _unserved(looked: CacheLookup) -> CacheLookup:
-    """``looked`` as a miss: a hit the checks refused is fetched live and stored over."""
-    if not looked.hit:
-        return looked
-    return replace(looked, entry=None, info=CacheInfo(status="miss", reason=CACHE_REASON_GOVERNANCE))
 
 
 def _page_params(chain: Any, request: Any) -> tuple[list[dict[str, Any]], str]:
@@ -251,9 +252,18 @@ def _page_params(chain: Any, request: Any) -> tuple[list[dict[str, Any]], str]:
     return [{**params, "url": url} for url in request.urls], resolved
 
 
-def _keeps(page: ExtractedDocument, resolved: str) -> bool:
-    """Whether a live page may be stored: one the site answered without an error, in the format it was keyed by."""
-    return page_storable(page) and page.format == resolved
+def _under(
+    cache: Cache,
+    looked: list[CacheLookup],
+    params: list[dict[str, Any]],
+    index: int,
+    page: ExtractedDocument,
+    resolved: str,
+) -> CacheLookup:
+    """Where a live page is stored: under the format it came back in, which is the one asked for but need not be."""
+    if page.format is None or page.format == resolved:
+        return looked[index]
+    return cache.keyed("extract", {**params[index], "format": page.format}, vendor=looked[index].vendor)
 
 
 def _paired(urls: list[str], misses: list[int], live: ExtractResponse | None) -> dict[int, ExtractedDocument]:

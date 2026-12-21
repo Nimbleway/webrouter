@@ -1,0 +1,59 @@
+"""A response as it is stored, and a stored response made the caller's: what every hit goes through.
+
+A stored response never carries what belonged to the call that fetched it -- its request id, raw payload or
+routing decision -- and a hit is handed back with the caller's own query, a zero cost from the ``cached``
+source and its ``cache`` block, whether it came through a router or :meth:`~web_router.cache.Cache.get_or_fetch`.
+Fields a payload does not have are left alone, so a registered tool's own model passes through untouched.
+"""
+
+from __future__ import annotations
+
+from typing import Any, TypeVar, cast
+
+from pydantic import BaseModel
+
+from web_router.constants_cost import COST_CACHED
+from web_router.types_cache_info import CacheInfo
+
+_ModelT = TypeVar("_ModelT", bound=BaseModel)
+
+_PER_CALLER = {"request_id": None, "raw": None, "decision": None}
+"""What belongs to the call that fetched a response, and is never stored or served to another."""
+
+_PER_CALL = {"elapsed_s": None, "cost_usd": None, "cost_source": None, "cache": None}
+"""What the router measures on each call, set again on every hit."""
+
+
+def held(response: Any) -> Any:
+    """``response`` as it is stored: without what belongs to the call that fetched it. Not a model: as it is."""
+    if not isinstance(response, BaseModel):
+        return response
+    fields = type(response).model_fields
+    blank: dict[str, Any] = {name: None for name in (*_PER_CALLER, *_PER_CALL) if name in fields}
+    if "data_apis" in fields:
+        blank["data_apis"] = []  # matched again, locally, on every call
+    return response.model_copy(update=blank, deep=True)  # a store that keeps objects shares nothing with callers
+
+
+def as_callers(payload: Any, info: CacheInfo, *, query: str | None, wanted: int | None, elapsed_s: float | None) -> Any:
+    """A stored ``payload`` made the response to this call: its query, ``wanted`` results, a zero cost, ``info``."""
+    if not isinstance(payload, BaseModel):
+        return payload
+    fields = type(payload).model_fields
+    own = payload.model_copy(deep=True)  # first, so even a cut list shares nothing with the store
+    update: dict[str, Any] = {**_PER_CALLER, "elapsed_s": elapsed_s, "cost_usd": 0.0, "cost_source": COST_CACHED}
+    update["cache"] = info
+    if query is not None:
+        update["query"] = query
+    if wanted is not None and "results" in fields:
+        update["results"] = cast("Any", own).results[:wanted]
+    if "data_apis" in fields:
+        update["data_apis"] = []
+    return own.model_copy(update={name: value for name, value in update.items() if name in fields})
+
+
+def marked(response: _ModelT, info: CacheInfo) -> _ModelT:
+    """``response`` with its ``cache`` block; a model without one is returned as it is."""
+    if "cache" not in type(response).model_fields:
+        return response
+    return response.model_copy(update={"cache": info})
