@@ -27,7 +27,6 @@ better, as the whole answer the call would have had anyway.
 
 from __future__ import annotations
 
-import contextvars
 import math
 import threading
 from collections.abc import Mapping
@@ -37,13 +36,10 @@ from typing import Any, ClassVar
 from web_router.constants import MSG_MAX_BAD_HEDGE, PROVIDER_MAX
 from web_router.exceptions import ConfigurationError, WebRouterError
 from web_router.providers._chain import RECOVERABLE, _ChainSpec
-from web_router.providers._delegated import delegating
 from web_router.providers._race import _AsyncRace, _Losses, _Race, _Runner
 from web_router.providers.auto import AutoExtractProvider
 from web_router.providers.base import ExtractProvider
-from web_router.routing.attempt_hooks import screened
-from web_router.routing.attempts import Attempt
-from web_router.routing.raced import raced
+from web_router.providers.max_members import submitted, unrefused
 from web_router.types import ExtractRequest, ExtractResponse
 
 
@@ -185,9 +181,7 @@ class MaxExtractProvider(AutoExtractProvider):
                 format, which :meth:`_eligible` already keeps out of the race.
         """
         runners: list[_Runner] = []
-        for position, provider_name in self._eligible(delegated):
-            if not screened(Attempt(tool="extract", provider=provider_name, request=delegated)):
-                continue  # refused by an attempt hook: never raced, and named nowhere
+        for position, provider_name in unrefused(self._eligible(delegated), delegated):
             try:
                 member = self._member(position)
             except RECOVERABLE as exc:
@@ -208,10 +202,7 @@ class MaxExtractProvider(AutoExtractProvider):
     ) -> list[_Runner]:
         """Submit every runner's call; returns the empty list of runners left to start."""
         for provider_name, member in runners:
-            with delegating():
-                future = pool.submit(
-                    contextvars.copy_context().run, raced(provider_name, delegated, member.extract), delegated
-                )
+            future = submitted(pool, provider_name, member, delegated)
             with self._quiet:
                 self._inflight.add(future)
             # Registered outside the lock: a call already finished runs its

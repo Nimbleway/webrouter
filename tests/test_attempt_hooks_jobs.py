@@ -9,7 +9,7 @@ import pytest
 
 from tests.candidates_helpers import clear_keys, set_keys
 from tests.providers._nimble_research_stub import research_run, stub_client
-from web_router import BudgetExceededError, WebRouter
+from web_router import GovernanceViolation, WebRouter
 from web_router.providers.nimble import NimbleResearchProvider
 from web_router.routing import AttemptResult, attempt_hooks
 
@@ -28,7 +28,7 @@ def wr(monkeypatch: pytest.MonkeyPatch) -> WebRouter:
 
 def test_a_refused_start_is_never_submitted(wr: WebRouter) -> None:
     results: list[AttemptResult] = []
-    with attempt_hooks(admit=lambda attempt: False, on_result=results.append), pytest.raises(BudgetExceededError):
+    with attempt_hooks(admit=lambda attempt: False, on_result=results.append), pytest.raises(GovernanceViolation):
         wr.submit_research("q", provider="nimble", effort="low")
     assert results == []
 

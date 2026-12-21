@@ -5,12 +5,14 @@ Offline: the fake Exa fails first, so ``auto`` falls through to Tavily.
 
 from __future__ import annotations
 
+import contextvars
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from tests.attempts_helpers import CHAIN, fake_backends
-from web_router import AllProvidersFailedError, AsyncWebRouter, BudgetExceededError, WebRouter
+from web_router import AllProvidersFailedError, AsyncWebRouter, GovernanceViolation, WebRouter
 from web_router.providers.tavily import TavilyProvider
 from web_router.routing import Attempt, AttemptResult, attempt_hooks
 
@@ -78,8 +80,9 @@ def test_enclosing_hooks_still_apply(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_named_backend_it_refuses_is_not_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     calls = fake_backends(monkeypatch)
     results: list[AttemptResult] = []
-    with attempt_hooks(admit=_restricted, on_result=results.append), pytest.raises(BudgetExceededError):
+    with attempt_hooks(admit=_restricted, on_result=results.append), pytest.raises(GovernanceViolation) as caught:
         WebRouter(provider_config=CHAIN).search("q", provider="tavily")
+    assert "search:tavily, the backend the call named" in str(caught.value)
     assert calls.tavily == [] and results == []
 
 
@@ -89,12 +92,6 @@ def test_a_named_backend_it_admits_is_reported(monkeypatch: pytest.MonkeyPatch) 
     with attempt_hooks(admit=_restricted, on_result=results.append):
         WebRouter(provider_config=CHAIN).search("q", provider="exa")
     assert [(r.id, r.error) for r in results] == [("search:exa", None)]
-
-
-def test_no_hooks_leave_the_call_as_it_was(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = fake_backends(monkeypatch, 500)
-    response = WebRouter(provider_config=CHAIN).search("q")
-    assert response.provider == "tavily" and len(calls.tavily) == 1 and len(calls.exa) == 1
 
 
 def test_a_nested_calls_attempts_are_reported_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -135,3 +132,13 @@ def test_hooks_leave_an_unbudgeted_response_as_it_was(monkeypatch: pytest.Monkey
         hooked = WebRouter(provider_config=CHAIN).search("q")
     assert plain.decision is None and hooked.decision is None
     assert hooked.model_dump(exclude={"elapsed_s"}) == plain.model_dump(exclude={"elapsed_s"})
+
+
+def test_a_call_in_a_thread_pool_is_held_only_when_its_context_is_copied(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls, wr = fake_backends(monkeypatch), WebRouter(provider_config=CHAIN)
+    with attempt_hooks(admit=lambda attempt: False), ThreadPoolExecutor(1) as pool:
+        copied = pool.submit(contextvars.copy_context().run, wr.search, "q")
+        bare = pool.submit(wr.search, "q")
+        with pytest.raises(AllProvidersFailedError):
+            copied.result()
+        assert bare.result().provider == "exa" and len(calls.exa) == 1, "a bare submit runs with no hooks"
