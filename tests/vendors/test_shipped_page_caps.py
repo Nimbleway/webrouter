@@ -35,6 +35,19 @@ def test_an_engagemii_search_sends_the_limit_it_was_given() -> None:
     assert plan.body == {"filters": {"industries": ["Technology"]}, "limit": 100}
 
 
+def test_ploid_recruiters_without_a_cap_is_refused_before_sending() -> None:
+    with pytest.raises(MissingParameterError) as raised:
+        endpoint_plan("ploid.companies.recruiters", {"companies": [{"company_name": "Example Corp"}]})
+    assert raised.value.parameters == ["max_recruiters"]
+
+
+def test_ploid_recruiters_sends_the_cap_it_was_given() -> None:
+    params = {"companies": [{"company_name": "Example Corp"}], "max_recruiters": 5}
+    plan = endpoint_plan("ploid.companies.recruiters", params)
+    assert (plan.method, plan.path) == ("POST", "/v1/companies/recruiters")
+    assert plan.body == params
+
+
 def test_firecrawl_scrapes_stay_with_extract() -> None:
     """AGENTS.md: extract already scrapes one URL or a list through Firecrawl, so the catalog names no scrape."""
     paths = [endpoint.path for endpoint in get_catalog().vendor("firecrawl").endpoints]

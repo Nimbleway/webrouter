@@ -447,7 +447,7 @@
           "in": "body",
           "type": "object",
           "required": true,
-          "description": "id (required): the numeric post id after /status/ in the URL, as a string, not the URL; limit (default 20, max 50); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "description": "id (required): the numeric post ID after /status/, sent as a string. Each call returns one page of up to 20 replies. For the next page, pass the previous response's next_page_token as page_token. Tokens last 24 h.",
           "example": {
             "id": "1790000000000000000"
           }
@@ -467,9 +467,9 @@
         "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "social.comments",
-      "docs_url": "https://everyinfra.com/openapi.json",
+      "docs_url": "https://everyinfra.com/en/twitter-api/comments",
       "verified": {
-        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
+        "docs": "https://everyinfra.com/en/twitter-api/comments"
       },
       "timeout": 120
     },
@@ -963,7 +963,7 @@
           "in": "body",
           "type": "object",
           "required": true,
-          "description": "keyword (required): a search term, not a channel or video id; sort: relevance, newest, most_viewed or top_rated; limit (default 10, max 50); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "description": "keyword (required): video search term. sort: relevance, newest, most_viewed or top_rated. Each call returns up to 10 videos. Start without a token. For the next page, pass the previous response's next_page_token as page_token unchanged and keep the other inputs the same. Tokens last 24 h, and each page is a separate call.",
           "example": {
             "keyword": "home espresso"
           }
@@ -983,9 +983,9 @@
         "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "video.search",
-      "docs_url": "https://everyinfra.com/openapi.json",
+      "docs_url": "https://everyinfra.com/en/youtube-api/search",
       "verified": {
-        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=youtube"
+        "docs": "https://everyinfra.com/en/youtube-api/search"
       },
       "timeout": 120
     },
@@ -1272,7 +1272,7 @@
         }
       },
       "notes": [
-        "Starts a billed call: USD 0.000778 a call for the base profile. full_profile: true is priced differently: check the price in everyinfra.social.catalog (platform linkedin) first. Empty results and failures are not charged.",
+        "Starts a billed call: USD 0.000778 a call for the base profile. EveryInfra's public catalog lists only the base rate. Confirm the separate rate with EveryInfra Support in the account console before setting full_profile to true. Empty results and failures are not charged.",
         "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "social.profile",
@@ -1372,7 +1372,7 @@
           "in": "body",
           "type": "object",
           "required": true,
-          "description": "username (required): the part after /in/ or the full profile URL (a name alone is refused before any charge); limit (default 10, max 50); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "description": "username (required): the part after /in/ or the full profile URL (a name alone is refused before any charge). Each call returns up to 10 posts. Start without a token. For the next page, pass the previous response's next_page_token as page_token unchanged and keep the other inputs the same. Tokens last 24 h, and each page is a separate call.",
           "example": {
             "username": "jane-doe-example"
           }
@@ -1392,9 +1392,9 @@
         "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "social.posts",
-      "docs_url": "https://everyinfra.com/openapi.json",
+      "docs_url": "https://everyinfra.com/en/linkedin-api/person_posts",
       "verified": {
-        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=linkedin"
+        "docs": "https://everyinfra.com/en/linkedin-api/person_posts"
       },
       "timeout": 120
     },
@@ -1927,7 +1927,7 @@
           "in": "body",
           "type": "object",
           "required": true,
-          "description": "keyword (required): a search term, or an Ad Library or page URL; country: country code (default US; ignored when keyword is a URL); status: all (default), active or inactive; limit (default 20, max 200); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "description": "keyword (required): a search term or an Ad Library or page URL. country: country code (default US, ignored for URLs). status: all (default), active or inactive. Paging returns up to 20 ads per page and up to 200 ads in total. Start without a token. For the next page, pass the previous response's next_page_token as page_token unchanged and keep the other inputs the same. Tokens last 24 h, and each page is a separate call.",
           "example": {
             "keyword": "running shoes",
             "country": "US",
@@ -1949,9 +1949,9 @@
         "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "ads.library.search",
-      "docs_url": "https://everyinfra.com/openapi.json",
+      "docs_url": "https://everyinfra.com/en/facebook-api/ads",
       "verified": {
-        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=facebook"
+        "docs": "https://everyinfra.com/en/facebook-api/ads"
       },
       "timeout": 120
     },

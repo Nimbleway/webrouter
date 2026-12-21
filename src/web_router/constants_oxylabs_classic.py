@@ -62,7 +62,7 @@ LOG_OXYLABS_WEB_API_LEFT_OUT: Final = "oxylabs: the Web API's sources are left o
 """Logged when the Web API's listing fails beside the Web Scraper API's, whose sources are still returned."""
 
 MSG_OXYLABS_ONE_BASE_URL: Final = (
-    "Oxylabs live data has both credentials and one base_url: the Web Scraper API and the Web API are on different"
+    "Oxylabs has both credentials and one base_url: the Web Scraper API and the Web API are on different"
     " hosts, so one override would send one API's credential to the other's host. Drop base_url, or keep one"
     " credential: 'username' and 'api_key', or 'web_api_key'."
 )
