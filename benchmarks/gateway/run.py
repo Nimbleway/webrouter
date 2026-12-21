@@ -26,7 +26,7 @@ from benchmarks.gateway.holds import STRATEGIES
 from benchmarks.gateway.measure import Cell, measure
 from benchmarks.gateway.stores import Ledger, postgres_ledger, sqlite_ledger
 from benchmarks.gateway.trace import PROFILES, generate
-from tests.gateway.accounting import postgres
+from tests.gateway import postgres
 
 from benchmarks.gateway import ten_dollar
 
