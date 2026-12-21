@@ -110,6 +110,8 @@ def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str,
     plan.host = endpoint.host
     plan.credentials = endpoint.credentials
     plan.timeout = endpoint.timeout
+    if endpoint.default_accept is not None:
+        plan.headers["Accept"] = endpoint.default_accept
     path_values: dict[str, str] = {}
     body: dict[str, Any] = {}
     for name, value in params.items():

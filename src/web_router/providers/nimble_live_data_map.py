@@ -1,7 +1,7 @@
 """Nimble's Extract Template answers, shaped as live data: a run's envelope as records, a template as a source.
 
-Kept apart from :mod:`web_router.providers.nimble_live_data`, which is left
-with the SDK calls. Each function takes the provider's name, so nothing here
+Kept apart from :mod:`web_router.providers.nimble_live_data`, which makes
+the calls. Each function takes the provider's name, so nothing here
 needs a client.
 """
 
@@ -62,7 +62,7 @@ def to_response(provider: str, request: LiveDataRequest, payload: dict[str, Any]
         detail = MSG_LIVE_DATA_PAGE_FAILED.format(source=request.source, status=status_code)
         raise ProviderError(provider, "; ".join([detail, *warnings]))
 
-    # A listing template sends a list of records, outside the SDK's types: each item is read as one record.
+    # A listing template sends a list of records, outside the API's declared types: each item is read as one record.
     parsing = data.get("parsing")
     items = parsing if isinstance(parsing, list) and parsing else [parsing]
     records = [_record(provider, request, item) for item in items]
@@ -104,7 +104,7 @@ def _record(provider: str, request: LiveDataRequest, parsing: Any) -> dict[str, 
     """
     if not isinstance(parsing, dict) or not parsing:
         raise ProviderError(provider, MSG_LIVE_DATA_NO_RECORD.format(source=request.source))
-    # A wrapper is exactly the SDK's two fields and nothing else: a record
+    # A wrapper is exactly the API's two declared fields and nothing else: a record
     # whose own schema names `status` and `entities` beside other fields is
     # still the record, and unwrapping it would lose the others.
     reported = parsing.get(NIMBLE_LIVE_DATA_STATUS_FIELD)

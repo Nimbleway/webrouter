@@ -29,9 +29,11 @@ from typing import Any, ClassVar
 from web_router.constants import (
     ENV_OXYLABS_PASSWORD,
     ENV_OXYLABS_USERNAME,
+    PROVIDER_OXYLABS,
+)
+from web_router.constants_oxylabs import (
     OXYLABS_BASE_URL,
     OXYLABS_EXTRACT_PATH,
-    PROVIDER_OXYLABS,
 )
 from web_router.constants_oxylabs_classic import (
     OXYLABS_CLASSIC_API,
@@ -46,7 +48,7 @@ from web_router.constants_oxylabs_classic import (
 from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router.providers._http_live_data import HttpLiveDataProvider
 from web_router.providers._utils import resolve_setting
-from web_router.providers.oxylabs import basic_auth
+from web_router.providers.oxylabs_auth import basic_auth
 from web_router.providers.oxylabs_response import WEB_SCRAPER_API, to_response
 from web_router.types_live_data import (
     LIVE_DATA_PARAMETERS,

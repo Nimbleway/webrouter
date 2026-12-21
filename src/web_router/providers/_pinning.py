@@ -11,8 +11,8 @@ it would overwrite.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from functools import cache
-from typing import Any, TypeVar, cast
+from functools import cache, partial
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from web_router.constants_cost import COST_ESTIMATED
 from web_router.constants_modes import (
@@ -30,6 +30,9 @@ from web_router.exceptions_typed import InvalidParameterError
 from web_router.modes import Declared, Slots, parse_id
 from web_router.providers._modes import SEARCH, refuse_depth, slots
 from web_router.types import NormalizedRequest, provider_name
+
+if TYPE_CHECKING:
+    from web_router.routing.contract import ToolName
 
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
 
@@ -83,11 +86,37 @@ def costed(response: Any, owner: Any, request: NormalizedRequest) -> Any:
     answer at the backend's default row from a request that no longer names the mode. A started browse job states
     no cost, so it is returned as it is.
     """
-    from web_router.routing.metered import estimated_cost  # the routing package imports the providers
-
     if not hasattr(response, "cost_usd") or response.cost_usd is not None:
         return response
-    cost = estimated_cost(getattr(owner, "pinned_method", SEARCH), owner.name, request)
+    return _priced_at(response, getattr(owner, "pinned_method", SEARCH), owner.name, request)
+
+
+def priced_in_its_mode(job: Any) -> Callable[[Any], Any]:
+    """:func:`in_its_mode` for ``job``, at the measured costs in force now, as it starts, wherever it is polled."""
+    from web_router.routing.pricing import measured_costs_in_force  # the routing package imports the providers
+
+    return partial(in_its_mode, job, measured_costs_in_force())
+
+
+def in_its_mode(job: Any, costs: Mapping[Any, float], response: Any) -> Any:
+    """A finished browse ``response`` that states no cost, priced at the mode ``job`` was submitted in (an agent's
+    model a router picked), not at the backend's default, which is all the caller's own request names; as
+    :func:`costed` prices it, so an unpriced mode leaves the cost explicitly unknown. It is priced at ``costs``,
+    the measured costs in force when the job started, not at those of whichever call first polls it."""
+    from web_router.routing.pricing import measured_costs  # the routing package imports the providers
+
+    submitted = job._request
+    if response.cost_usd is not None or not getattr(submitted, "mode", None):
+        return response
+    with measured_costs(costs):
+        return _priced_at(response, "browse", job.provider, submitted)
+
+
+def _priced_at(response: Any, method: ToolName, provider: str, request: NormalizedRequest) -> Any:
+    """``response`` with ``request``'s estimated price set, or its cost set to ``None`` when the mode has none."""
+    from web_router.routing.metered import estimated_cost  # the routing package imports the providers
+
+    cost = estimated_cost(method, provider, request)
     source = None if cost is None else COST_ESTIMATED
     return response.model_copy(update={"cost_usd": cost, "cost_source": source})
 

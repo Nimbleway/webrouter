@@ -98,6 +98,7 @@ HELP = {
     "country": "Two-letter country to search from, e.g. US.",
     "locale": "Language of the results, e.g. en.",
     "recency": "Only results from this recent period.",
+    "index": "Search a vertical index instead of the general web; a provider without it is refused.",
     "max_results": "How many results to return.",
     "depth": "Speed against thoroughness.",
     "search_effort": "How much work the search does, on a backend that maps it.",
