@@ -105,7 +105,9 @@ def normalized_url(url: object) -> str:
     host = (parts.hostname or "").rstrip(".")
     if scheme not in CACHE_URL_SCHEMES or not host:
         raise ValueError(MSG_CACHE_URL)
-    if ":" in host:
+    if parts.netloc.rpartition("@")[2].startswith("["):
+        if ":" not in host:  # Python reads [v1.x] as a host; the spec reads only an IPv6 address in brackets
+            raise ValueError(MSG_CACHE_URL)
         host = f"[{host}]"
     if parts.port is not None and CACHE_URL_SCHEMES[scheme] != parts.port:
         host = f"{host}:{parts.port}"

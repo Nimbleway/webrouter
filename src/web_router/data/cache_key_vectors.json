@@ -752,6 +752,44 @@
         }
       },
       "uncacheable": "provider_options"
+    },
+    {
+      "name": "scope: a scope is hashed as given, so its case counts",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings"
+      },
+      "scope": "Team-7",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":\"Team-7\",\"tool\":\"search\",\"version\":1}",
+      "key": "a32e8053343fb38000be45a83c9535532ea57410b8c129073d0023283882dbf1"
+    },
+    {
+      "name": "extract: a bracketed host that is not an IPv6 address is refused, lowercase too",
+      "tool": "extract",
+      "params": {
+        "url": "https://[v1.fe80]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a port above 65535 is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com:65536/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a zone after a bare percent sign keeps its case",
+      "tool": "extract",
+      "params": {
+        "url": "http://[FE80::1%Eth0]/",
+        "format": "text"
+      },
+      "document": "{\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://[fe80::1%Eth0]/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "1fdfe778c6d72b4f9d8643514c6aff34e1acfff8cc1587d3729e97466b06cff0"
     }
   ]
 }

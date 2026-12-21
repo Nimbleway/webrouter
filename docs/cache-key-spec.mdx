@@ -101,7 +101,8 @@ An answer and a search for the same query never share a key, because the tool is
 The scope keeps the entries of one caller apart from another's. The caller maps it to whatever it needs: a
 team, an agent or an account. It is hashed as given, without normalization, so `Team-7` and `team-7` are two
 scopes. Calls with different scopes never share a key, and a call with no scope shares a key only with
-other calls with no scope. An empty scope is refused with `ValueError`.
+other calls with no scope. An empty scope is refused with `ValueError`; any other text is taken as it is,
+white space included.
 
 ## Extract
 
@@ -124,14 +125,14 @@ The URL is normalized in these steps:
 2. Split it into scheme, user info, host, port, path, query and fragment. Only `http` and `https` URLs with
    a host are keyed; any other is refused with `ValueError`.
 3. Lowercase the scheme, and the host by the query's full case mapping, then drop every trailing `.` from the
-   host. Keep an IPv6 host in brackets; its zone, after `%25`, keeps its case.
-4. Read the port as a decimal number of ASCII digits, so `0443` is `443` and an empty port is none. Drop it
-   when it is the scheme's default: `80` for `http`, `443` for `https`.
+   host. Keep an IPv6 host in brackets; its zone, after `%25` or a bare `%`, keeps its case.
+4. Read the port as a decimal number of ASCII digits from 0 to 65535, so `0443` is `443` and an empty port
+   is none. Drop it when it is the scheme's default: `80` for `http`, `443` for `https`.
 5. Keep the user info as sent; drop an empty one, as in `https://@example.com/`.
 6. Use `/` for an empty path. Drop the `?` of an empty query string. Drop the fragment.
 
-A URL with no host, a host in brackets that is not an IPv6 address, or a port that is not a decimal number
-is refused with `ValueError`.
+A URL with no host, a host in brackets that is not an IPv6 address, or a port outside that range is refused
+with `ValueError`.
 
 Nothing else changes. Percent-encoding, `.` and `..` segments and international host names are kept as
 sent, so the path and the query keep their case and order. A WHATWG URL parser, such as JavaScript's `URL`,
