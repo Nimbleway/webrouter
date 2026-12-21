@@ -596,7 +596,7 @@
       "job": "reference.categories",
       "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings",
       "verified": {
-        "docs": "https://developers.mercadolibre.com.ar/en_us/attributes"
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings"
       }
     },
     {
@@ -687,7 +687,7 @@
       "job": "reference.categories",
       "docs_url": "https://developers.mercadolibre.com.ar/en_us/attributes",
       "verified": {
-        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-attributes"
+        "docs": "https://developers.mercadolibre.com.ar/en_us/attributes"
       }
     },
     {
