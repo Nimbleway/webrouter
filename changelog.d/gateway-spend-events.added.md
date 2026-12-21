@@ -1,0 +1,1 @@
+Gateway: every settlement, release and recovery now records a spend event in the same transaction as the money, with the call's decision id, ordered attempts, reached domains, timing and estimates, plus an outbox row exporters read by cursor. Unknown costs stay empty, and prompts, URLs, hashes, free text and secrets are never stored.
