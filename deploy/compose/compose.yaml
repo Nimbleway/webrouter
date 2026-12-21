@@ -4,10 +4,9 @@ name: webrouter-gateway
 
 x-gateway: &gateway
   image: ${WEB_ROUTER_GATEWAY_IMAGE:-webrouter-gateway:local}
-  build: { context: ../.., dockerfile: gateway/Dockerfile }
+  build: { context: ../.., dockerfile: packages/webrouter-gateway/Dockerfile }
   environment:
     WEB_ROUTER_GATEWAY_CONFIG: /etc/webrouter-gateway/gateway.yaml
-    WEB_ROUTER_GATEWAY_PUBLIC_URL: https://${WEB_ROUTER_GATEWAY_DOMAIN:-localhost}
   # Vendor keys, for credentials that reference env:NAME. Optional; never baked into the image.
   env_file: [{ path: ./gateway.env, required: false }]
   volumes:

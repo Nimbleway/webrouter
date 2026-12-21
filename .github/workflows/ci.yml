@@ -8,6 +8,7 @@ name: CI
 # runs only for main: pushes to it and pull requests into it. Anything else, such
 # as a pull request into an integration branch, runs `CI`: lint, types and
 # unit tests on the oldest supported Python, plus the credential scan.
+# The standalone wheel check (standalone.yml) runs on every push and pull request.
 # A targeted Windows job also checks caption downloader cleanup.
 
 on:
@@ -260,10 +261,14 @@ jobs:
           name: dist
           path: dist/
 
+  standalone:
+    name: Standalone
+    uses: ./.github/workflows/standalone.yml
+
   ci-ok:
     name: CI
     if: always()
-    needs: [lint, test, import-without-extras, hygiene, build, caption-changes, windows-captions]
+    needs: [lint, test, import-without-extras, hygiene, build, caption-changes, windows-captions, standalone]
     runs-on: ubuntu-latest
     steps:
       # One stable check to mark as required in branch protection. Off main it

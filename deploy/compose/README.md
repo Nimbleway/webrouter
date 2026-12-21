@@ -43,7 +43,7 @@ and `WEB_ROUTER_GATEWAY_HTTPS_PORT` change the published ports.
 ## Configure it
 
 - `gateway.yaml` is mounted read-only. What it sets cannot be changed at runtime, so it can stay in git.
-  Add credentials, lanes and teams there (see [the Gateway README](../../gateway/README.md)).
+  Add credentials, lanes and teams there (see [the Gateway README](../../packages/webrouter-gateway/README.md)).
 - Vendor keys go in `gateway.env`, one `NAME=value` per line, and gateway.yaml refers to them as
   `env:NAME`. That file and `secrets/` are in `.gitignore`. The image holds no key.
 - Durable state lives in named volumes: `postgres-data`, `gateway-data` (the Gateway's data folder) and
@@ -85,7 +85,7 @@ deployment on the same host before running it.
 ## Build the image
 
 ```bash
-docker build -f gateway/Dockerfile -t webrouter-gateway:local .   # from the repository root
+docker build -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local .   # from the repository root
 ```
 
 `docker compose build` does the same. The image runs as uid 10001, holds no browser, and installs both

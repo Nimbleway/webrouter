@@ -28,6 +28,7 @@ from web_router.constants import (
     MSG_AUTO_RESEARCH_EXHAUSTED,
     MSG_AUTO_RESEARCH_NO_CREDENTIAL,
     MSG_OPTION_VALUE,
+    PROVIDER_CONTEXT,
     RESEARCH_ENV_BY_PROVIDER,
 )
 from web_router.constants_live_data import AUTO_KEY_SETTINGS
@@ -61,7 +62,9 @@ than a property of the backend, and propagates.
 
 def _keyed_chain(preferred: tuple[str, ...], configured: set[str]) -> tuple[tuple[str, dict[str, Any]], ...]:
     """The preferred backends you actually hold credentials for, in order."""
-    return tuple((name, {}) for name in preferred if name in configured)
+    return tuple(
+        (name, {"allow_keyless": False} if name == PROVIDER_CONTEXT else {}) for name in preferred if name in configured
+    )
 
 
 def _normalized(members_config: Mapping[str, Mapping[str, Any]] | None) -> dict[str, dict[str, Any]]:

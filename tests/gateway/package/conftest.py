@@ -17,27 +17,19 @@ server:
   data:  { host: 0.0.0.0, port: 4000 }
   admin: { host: 127.0.0.1, port: 4001 }
   client_ip: { mode: direct, trusted_proxies: [] }
-  public_url: https://webrouter.example.com
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
-redis:
-  url: env:WEB_ROUTER_GATEWAY_REDIS_URL
-secrets:
-  master_key: env:WEB_ROUTER_GATEWAY_MASTER_KEY
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
-  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY },
-      budget: { limit_usd: 500, period: month } }
+  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
   - { id: nimble-bulk, vendor: nimble, values: { api_key: file:/run/secrets/nimble_bulk } }
 credential_sets:
   - { id: default, members: [tavily-main, exa-main] }
   - { id: bulk, members: [nimble-bulk, tavily-main] }
 lanes:
-  - { id: live, sets: [{ set: default, weight: 1 }], max_concurrency: 32 }
-  - { id: bulk, sets: [{ set: bulk, weight: 1 }], max_concurrency: 4, rpm: 120 }
+  - { id: live, sets: [{ set: default }] }
+  - { id: bulk, sets: [{ set: bulk }] }
 routing:
-  external_deciders: false
-  default_profile: local
   profiles: [{ id: local, router: data-driven }]
 policy:
   default:
@@ -47,21 +39,13 @@ policy:
     domains: { deny: ["*.internal.example.com"], allow: [] }
     allow_private_networks: false
 budgets:
-  on_store_error: deny
-  on_orphan: charge_estimate
   timezone: UTC
 teams:
   - id: research
     lane: live
-    budgets: [{ limit_usd: 200, period: month, alerts: [0.5, 0.8, 1.0] }]
-privacy:
-  store_queries: false
-  store_urls: false
-  event_retention_days: 90
-  job_request_retention_hours: 24
+    budgets: [{ limit_usd: 200, period: month }]
 telemetry:
   prometheus: true
-  otlp_endpoint: null
 """
 
 

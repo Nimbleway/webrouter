@@ -28,13 +28,36 @@ def test_a_file_reference_reads_the_file_without_its_final_newline(tmp_path: Pat
     assert resolve(f"file:{path}").get_secret_value() == "key-from-file"
 
 
-@pytest.mark.parametrize(
-    ("content", "expected"), [(b"key\r\n", "key"), (b"\xef\xbb\xbfkey\n", "key"), (b"key\n\n", "key\n")]
-)
+@pytest.mark.parametrize(("content", "expected"), [(b"key\r\n", "key"), (b"\xef\xbb\xbfkey\n", "key")])
 def test_a_file_reference_drops_one_line_ending_and_a_bom(tmp_path: Path, content: bytes, expected: str) -> None:
     path = tmp_path / "secret"
     path.write_bytes(content)
     assert resolve(f"file:{path}").get_secret_value() == expected
+
+
+@pytest.mark.parametrize("content", [b"key\n\n", b" key\n", b"key \n"])
+def test_a_padded_secret_file_is_refused_not_trimmed(tmp_path: Path, content: bytes) -> None:
+    path = tmp_path / "secret"
+    path.write_bytes(content)
+    with pytest.raises(GatewayConfigError, match="starts or ends with whitespace") as caught:
+        resolve(f"file:{path}")
+    assert str(path) in str(caught.value)
+
+
+@pytest.mark.parametrize("value", ["key ", " key", "key\n"])
+def test_a_padded_secret_variable_is_refused_not_trimmed(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("PADDED_SECRET", value)
+    with pytest.raises(GatewayConfigError, match="PADDED_SECRET starts or ends with whitespace"):
+        resolve("env:PADDED_SECRET")
+
+
+def test_an_unreadable_file_says_why(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_: object, **__: object) -> str:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "read_text", refuse)
+    with pytest.raises(GatewayConfigError, match="Permission denied"):
+        resolve(f"file:{tmp_path / 'secret'}")
 
 
 def test_a_missing_or_empty_file_is_an_error_naming_it(tmp_path: Path) -> None:

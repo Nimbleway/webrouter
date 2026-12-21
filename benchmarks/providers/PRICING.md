@@ -527,6 +527,7 @@ Billed by the browser-hour while a session is open, plus proxy traffic. The
 | anchor | $0.05 an hour; plus $0.01 per browser created; proxy $8 per GB (Anchor's proxy), $0.20 per GB own or none; plans Free ($5 credit) to Growth ($2,000/mo); stealth and captcha are plan features. The pricing page's worked example shows $0.09 an hour and no creation fee: recheck before quoting | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-10-07 |
 | kernel | no price recorded here yet | — | — |
 | local | free; the caller's own Chromium | — | — |
+| lightpanda | free; runs on your own machine: an open-source (AGPL-3.0) binary, no account and no per-minute charge | [github.com](https://github.com/lightpanda-io/browser) | 2026-12-20 |
 <!-- /prices -->
 
 ## Browse tasks (hosted browser agents)
@@ -534,6 +535,7 @@ Billed by the browser-hour while a session is open, plus proxy traffic. The
 <!-- prices: method=browse -->
 | Backend | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|---|
+| anchor | default | — | Perform Web Task `/v1/tools/perform-web-task` | — | $0.06 per run; $0.01 per browser, plus per AI step by model tier: Light $0.01, Standard $0.05, High Performance $0.10, your own model key $0.01; browser time $0.05 per hour and proxy traffic billed on top. The floor is one browser and one Standard step; a 3-step task on the default agent cost $0.16 on 2026-12-10 | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-12-10 |
 | browser-use | default | — | legacy v2 `/api/v2/tasks` | — | $0.01 per run; per task, plus per agent step by model: `browser-use-2.0` (the default) $0.006, `gemini-flash-lite-latest` $0.005, `gemini-flash-latest` $0.0075, `o3` $0.03, Claude Sonnet $0.05; browser time $0.02 per hour and residential proxy $5 per GB are billed on top for Cloud | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-10-07 |
 | browser-use | `browser-use-gpt-5.6-luna` | `browser-use:browser-use-gpt-5.6-luna` (unverified) | `llm=gpt-5.6-luna` | The agent on `gpt-5.6-luna` | $0.004 per agent step on the v2 API; the steps a task takes are not known before it runs, and browser time and proxies are billed on top | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-11-18 |
 | browser-use | `browser-use-gemini-flash-lite-latest` | `browser-use:browser-use-gemini-flash-lite-latest` (unverified) | `llm=gemini-flash-lite-latest` | The agent on `gemini-flash-lite-latest` | $0.005 per agent step on the v2 API; the steps a task takes are not known before it runs, and browser time and proxies are billed on top | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-11-18 |

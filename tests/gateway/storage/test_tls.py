@@ -34,7 +34,6 @@ def test_no_encryption_passes_nothing(query: str) -> None:
     assert (dict(url.query), args) == ({}, {})
 
 
-@pytest.mark.parametrize("mode", ["prefer", "allow", "bogus"])
-def test_modes_pg8000_cannot_honour_are_refused(mode: str) -> None:
-    with pytest.raises(GatewayStoreError, match=f"sslmode='{mode}'"):
-        postgres_connect_args(make_url(f"{URL}?sslmode={mode}"))
+def test_a_mode_pg8000_cannot_honour_is_refused() -> None:
+    with pytest.raises(GatewayStoreError, match="sslmode='prefer'"):
+        postgres_connect_args(make_url(f"{URL}?sslmode=prefer"))

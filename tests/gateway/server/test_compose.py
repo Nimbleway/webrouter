@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from web_router_gateway.config import load_config
+from web_router_gateway.constants import ENV_CONFIG, ENV_FIELDS, ENV_PREFIX, ENV_SECRETS
 from web_router_gateway.server.bind import check_binds
 
 COMPOSE_DIR = Path(__file__).resolve().parents[3] / "deploy" / "compose"
@@ -54,6 +55,13 @@ def test_the_configuration_starts(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     config = load_config(COMPOSE_DIR / "gateway.yaml", environ={}).config
     check_binds(config)
     assert config.database.url == "file:/run/secrets/database_url"
+
+
+def test_the_gateway_sets_only_variables_it_reads(compose: dict[str, Any]) -> None:
+    known = {ENV_CONFIG, *ENV_FIELDS, *ENV_SECRETS}
+    for name in ("gateway", "migrate"):
+        names = {key for key in compose["services"][name]["environment"] if key.startswith(ENV_PREFIX)}
+        assert names <= known, f"{name} sets variables the Gateway ignores: {sorted(names - known)}"
 
 
 def test_the_database_has_no_way_out(compose: dict[str, Any]) -> None:

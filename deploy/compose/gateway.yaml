@@ -1,5 +1,5 @@
 # The Gateway's configuration in the single-VM Compose deployment. Mounted read-only, so the admin
-# API cannot change what it sets. Add credentials, lanes and teams here; see gateway/README.md.
+# API cannot change what it sets. Add credentials, lanes and teams here; see packages/webrouter-gateway/README.md.
 server:
   # The data listener takes plain HTTP from Caddy alone, on the edge network.
   data: { host: 0.0.0.0, port: 4000 }

@@ -9,7 +9,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCKERFILE = ROOT / "Dockerfile"
-GATEWAY_DOCKERFILE = ROOT / "gateway" / "Dockerfile"
+GATEWAY_DIR = ROOT / "packages" / "webrouter-gateway"
+GATEWAY_DOCKERFILE = GATEWAY_DIR / "Dockerfile"
 
 
 @pytest.mark.parametrize("dockerfile", [DOCKERFILE, GATEWAY_DOCKERFILE], ids=["mcp", "gateway"])
@@ -38,7 +39,7 @@ def test_the_gateway_image_runs_unprivileged() -> None:
 
 
 def test_the_gateway_build_context_holds_no_secret() -> None:
-    ignore = [line for line in (ROOT / "gateway" / "Dockerfile.dockerignore").read_text().splitlines() if line]
+    ignore = [line for line in (GATEWAY_DIR / "Dockerfile.dockerignore").read_text().splitlines() if line]
     assert next(line for line in ignore if not line.startswith("#")) == "*", "everything is excluded first"
     assert not any(line.startswith("!deploy") for line in ignore)
     assert {"**/.env", "**/.env.*", "**/*.env"} <= set(ignore)
