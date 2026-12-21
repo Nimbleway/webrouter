@@ -37,6 +37,7 @@ from web_router.constants_cache import (
     CACHE_ENV_MEMORY,
     CACHE_PROVIDER,
     CACHE_REASON_GOVERNANCE,
+    CACHE_REASON_UNMATCHED,
     CACHE_REDIS_SCHEMES,
     CACHE_REDIS_URL_SHOWN,
     MSG_CACHE_BAD_ARG,
@@ -98,6 +99,15 @@ class RouterCache:
     def _close_cache(self) -> None:
         if self._cache is not None and self._cache_owned:
             self._cache.cache_store.close()
+
+    def _discard_cache(self) -> None:
+        """Close a store built here when the router that built it fails to be built: from sync code, either kind."""
+        if self._cache is None or not self._cache_owned:
+            return
+        store = self._cache.cache_store
+        closer = getattr(store, "close", None) or getattr(getattr(store, "sync", None), "close", None)
+        if closer is not None:  # an async Redis client opens no connection until its first command
+            closer()
 
     async def _aclose_cache(self) -> None:
         if self._cache is not None and self._cache_owned:
@@ -296,7 +306,8 @@ def _merged(
         if one.hit or index in pairs
     ]
     claimed = {id(page) for page in pairs.values()}
-    documents += [marked(page, CacheInfo(status="miss")) for page in live.documents if id(page) not in claimed]
+    unmatched = CacheInfo(status="miss", reason=CACHE_REASON_UNMATCHED)
+    documents += [marked(page, unmatched) for page in live.documents if id(page) not in claimed]
     return live.model_copy(update={"documents": documents})
 
 

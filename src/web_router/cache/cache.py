@@ -126,12 +126,14 @@ class Cache:
         """One lookup per set of ``params`` -- an extract's pages, say -- in as few reads as the store allows."""
         plans = [self._plan(tool, one, max_age, vendor, requested) for one in params]
         reads = [plan for plan in plans if plan.key is not None and plan.info.reason is None]
+        now = self._clock()  # one instant per lookup, so a pointer is judged once
         try:
             found = self._read([self._address(plan) for plan in reads])
-            followed = self._read([pointer.target for pointer in self._pointers(reads, found)])
+            pointers = self._pointers(reads, found, now)
+            followed = self._read([pointer.target for pointer in pointers])
         except Exception as exc:  # a store that fails is a miss: caching never fails a call
             return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
-        return self._judged(plans, reads, found, followed)
+        return self._judged(plans, reads, found, dict(zip((p.target for p in pointers), followed, strict=True)), now)
 
     def store(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
         """Store ``payload``, which ``vendor`` returned for ``looked``'s call, and say what the response reports."""
@@ -174,12 +176,14 @@ class Cache:
         """:meth:`lookup_many` on an async store."""
         plans = [self._plan(tool, one, max_age, vendor, requested) for one in params]
         reads = [plan for plan in plans if plan.key is not None and plan.info.reason is None]
+        now = self._clock()
         try:
             found = await self._aread([self._address(plan) for plan in reads])
-            followed = await self._aread([pointer.target for pointer in self._pointers(reads, found)])
+            pointers = self._pointers(reads, found, now)
+            followed = await self._aread([pointer.target for pointer in pointers])
         except Exception as exc:
             return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
-        return self._judged(plans, reads, found, followed)
+        return self._judged(plans, reads, found, dict(zip((p.target for p in pointers), followed, strict=True)), now)
 
     async def astore(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
         """:meth:`store` on an async store."""
@@ -244,9 +248,10 @@ class Cache:
     async def _aread(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
         return list(await self.cache_store.get_many(keys)) if keys else []
 
-    def _pointers(self, reads: list[CacheLookup], found: list[CacheEntry[Any] | None]) -> list[CachePointer]:
+    def _pointers(
+        self, reads: list[CacheLookup], found: list[CacheEntry[Any] | None], now: float
+    ) -> list[CachePointer]:
         """The pointers worth following: one already too old for its call is not read through."""
-        now = self._clock()
         pairs = zip(reads, found, strict=True)
         return [entry for plan, entry in pairs if isinstance(entry, CachePointer) and self._fresh(plan, entry, now)]
 
@@ -255,10 +260,9 @@ class Cache:
         plans: list[CacheLookup],
         reads: list[CacheLookup],
         found: list[CacheEntry[Any] | None],
-        followed: list[CacheEntry[Any] | None],
+        targets: dict[str, CacheEntry[Any] | None],
+        now: float,
     ) -> list[CacheLookup]:
-        targets = dict(zip((pointer.target for pointer in self._pointers(reads, found)), followed, strict=True))
-        now = self._clock()
         judged = {id(plan): self._judge(plan, entry, targets, now) for plan, entry in zip(reads, found, strict=True)}
         return [judged.get(id(plan), plan) for plan in plans]
 
@@ -266,7 +270,7 @@ class Cache:
         self, plan: CacheLookup, entry: CacheEntry[Any] | None, targets: dict[str, Any], now: float
     ) -> CacheLookup:
         if isinstance(entry, CachePointer):
-            entry = targets.get(entry.target) if self._fresh(plan, entry, now) else None
+            entry = targets.get(entry.target)
         if entry is None or isinstance(entry, CachePointer) or not self._serves(plan, entry, now):
             return plan
         age = max(0.0, now - entry.fetched_at.timestamp())

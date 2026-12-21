@@ -223,3 +223,22 @@ def test_a_stored_response_keeps_no_data_api_matches() -> None:
     response = _response("brave").model_copy(update={"data_apis": ["a match"]})
 
     assert held(response).data_apis == []
+
+
+def test_a_pointer_that_ages_between_two_reads_never_fails_the_lookup() -> None:
+    clock = Clock()
+    store = MemoryCacheStore(clock=clock)
+    cache = Cache(store, clock=clock, per_vendor=True, max_age=10)
+    cache.store(cache.lookup("search", Q), _response("brave"), "brave")
+    clock.now += 9.5
+    get_many = store.get_many
+
+    def ticking(keys: list[str]) -> Any:
+        clock.now += 0.3
+        return get_many(keys)
+
+    store.get_many = ticking  # type: ignore[method-assign]
+
+    looked = cache.lookup("search", Q)
+
+    assert looked.info.status in {"hit", "miss"}

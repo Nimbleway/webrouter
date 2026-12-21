@@ -173,7 +173,7 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
             try:
                 self._attach_router(router, route_tools, fail_on_router_error, url_policy, router_config, route_modes)
             except BaseException:
-                self._close_cache()  # built here from a path, and this router is never returned to close it
+                self._discard_cache()  # built here from a path, and this router is never returned to close it
                 raise
 
     def _config_for(self, key: str) -> dict[str, Any]:
@@ -323,7 +323,7 @@ class WebRouter(
         async_only = sorted(async_client_holders(self._config))
         if async_only:
             self._close_refused_router()  # built by name above, and this router is never returned to close it
-            self._close_cache()
+            self._discard_cache()
             raise ConfigurationError(MSG_SYNC_ROUTER_ASYNC_CLIENT.format(names=", ".join(map(repr, async_only))))
 
     def browse(

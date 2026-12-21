@@ -63,11 +63,12 @@ def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:
     update["cache"] = looked.info
     if "query" in type(payload).model_fields:
         update["query"] = request.query
+    own = payload.model_copy(deep=True)  # first, so even a cut list shares nothing with the store
     wanted = getattr(request, "max_results", None)
     if wanted is not None and "results" in type(payload).model_fields:
-        update["results"] = payload.results[:wanted]
+        update["results"] = own.results[:wanted]
     fields = type(payload).model_fields
-    return payload.model_copy(update={name: value for name, value in update.items() if name in fields}, deep=True)
+    return own.model_copy(update={name: value for name, value in update.items() if name in fields})
 
 
 def served_page(looked: CacheLookup) -> ExtractedDocument:

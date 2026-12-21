@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -114,7 +115,8 @@ def test_a_hit_is_cut_to_the_count_asked(fake_provider: Any) -> None:
     assert hit.cache.status == "hit" and len(hit.results) == 2  # type: ignore[union-attr]
 
 
-def test_a_hit_is_a_copy_a_caller_may_change(fake_provider: Any) -> None:
+@pytest.mark.parametrize("max_results", [None, 1])
+def test_a_hit_is_a_copy_a_caller_may_change(fake_provider: Any, max_results: int | None) -> None:
     class KeepsObjects:
         def __init__(self) -> None:
             self.items: dict[str, Any] = {}
@@ -129,12 +131,13 @@ def test_a_hit_is_a_copy_a_caller_may_change(fake_provider: Any) -> None:
             pass
 
     with WebRouter("fake", cache=KeepsObjects()) as router:
-        live = router.search(Q)
-        router.search(Q).results.clear()
-        live.results.clear()
-        again = router.search(Q)
+        live = router.search(Q, max_results=max_results)
+        hit = router.search(Q, max_results=max_results)
+        hit.results[0].title = "changed"
+        live.results[0].title = "changed"
+        again = router.search(Q, max_results=max_results)
 
-    assert again.cache.status == "hit" and len(again.results) == 1  # type: ignore[union-attr]
+    assert again.cache.status == "hit" and again.results[0].title == "Example"  # type: ignore[union-attr]
 
 
 async def test_the_async_router_never_stores_a_partial_answer(fake_answer_provider: Any) -> None:
@@ -213,3 +216,71 @@ def test_a_router_that_fails_to_build_closes_the_store_it_built(
         WebRouter(cache=str(tmp_path / "c.db"), **kwargs)
 
     assert closed == ["SqliteCacheStore"]
+
+
+async def test_an_async_router_that_fails_to_build_raises_its_own_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    from web_router import ConfigurationError
+
+    with pytest.raises(ConfigurationError) as caught:
+        AsyncWebRouter(cache=str(tmp_path / "c.db"), router="no-such-router")
+
+    assert "no-such-router" in str(caught.value)
+
+
+def _respelled(vendor: Any, spell: Any) -> None:
+    respond = vendor._respond
+
+    def spelled(request: Any, urls: list[str]) -> Any:
+        response = respond(request, urls)
+        pages = [page.model_copy(update={"url": spell(page.url)}) for page in response.documents]
+        return response.model_copy(update={"documents": pages})
+
+    vendor._respond = spelled
+
+
+def test_pages_are_matched_as_the_key_spells_their_urls(fake_extract_provider: Any) -> None:
+    urls = ["https://Example.com/a", "https://Example.com/b"]
+    with WebRouter("fake", cache=MemoryCacheStore()) as router:
+        vendor = router.get_extract_provider("fake")
+        _respelled(vendor, lambda url: url.lower())
+        router.extract(urls)
+        again = router.extract(urls)
+
+    assert [page.cache.status for page in again.documents] == ["hit", "hit"]  # type: ignore[union-attr]
+
+
+def test_one_page_under_an_unrelated_url_is_matched_to_the_one_url_asked(fake_extract_provider: Any) -> None:
+    with WebRouter("fake", cache=MemoryCacheStore()) as router:
+        vendor = router.get_extract_provider("fake")
+        _respelled(vendor, lambda url: "https://moved.example.org/")
+        router.extract(A)
+        again = router.extract(A)
+
+    assert again.documents[0].cache.status == "hit"  # type: ignore[union-attr]
+
+
+def test_pages_under_unrelated_urls_are_returned_unstored_and_say_why(fake_extract_provider: Any) -> None:
+    with WebRouter("fake", cache=MemoryCacheStore()) as router:
+        vendor = router.get_extract_provider("fake")
+        _respelled(vendor, lambda url: url.replace("example.com", "moved.example.org"))
+        response = router.extract([A, B])
+
+    assert [(page.cache.status, page.cache.reason) for page in response.documents] == [  # type: ignore[union-attr]
+        ("miss", "unmatched"),
+        ("miss", "unmatched"),
+    ]
+
+
+def test_a_hit_page_keeps_no_data_api_matches_from_the_store(fake_extract_provider: Any) -> None:
+    from web_router.cache.served import served_page
+
+    with WebRouter("fake", cache=MemoryCacheStore()) as router:
+        router.extract(A)
+        looked = router._cache.lookup_many(  # type: ignore[union-attr]
+            "extract", [{"url": A, "format": "markdown", "mode": None}]
+        )[0]
+    entry = looked.entry.model_copy(update={"payload": looked.entry.payload.model_copy(update={"data_apis": ["x"]})})
+
+    assert served_page(replace(looked, entry=entry)).data_apis == []
