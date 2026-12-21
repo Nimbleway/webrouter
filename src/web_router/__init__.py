@@ -26,7 +26,7 @@ over several turns and answers in minutes rather than milliseconds:
     >>> answer = router.research("how did nvidia's datacenter revenue mix shift in 2025")
 
 :meth:`~web_router.WebRouter.browse` is the same shape with a hosted browser
-agent doing the work -- Browser Use, Skyvern or Browserbase:
+agent doing the work -- Browser Use, Anchor, Skyvern or Browserbase:
 
     >>> response = router.browse("find the top story", start_url="https://news.ycombinator.com")
 

@@ -52,9 +52,9 @@ repos:
     rev: v1.18.2
     hooks:
       - id: mypy
-        files: ^src/
+        files: ^(src|packages/[^/]+/src)/
         args: ["--ignore-missing-imports"]
-        additional_dependencies: [pydantic>=2, "langchain-core>=1.0,<2"]
+        additional_dependencies: [pydantic>=2, "langchain-core>=1.0,<2", types-PyYAML]
 
   # Rewrites contracts/ when a provider changes, so the diff is in front of you
   # before CI fails on it. tests/test_provider_contracts.py is the real check.
@@ -66,6 +66,14 @@ repos:
         language: system
         pass_filenames: false
         files: ^(src/web_router/(providers/|constants.*\.py|registry\.py|types\.py|exceptions\.py)|scripts/contracts\.py|contracts/|pyproject\.toml|uv\.lock)
+
+      - id: pr-changelog
+        name: changelog fragment for the PR
+        entry: uv run --no-sync python -m scripts.check_pr_changelog
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
 
 default_stages: [pre-commit]
 default_install_hook_types: [pre-commit, pre-push]
