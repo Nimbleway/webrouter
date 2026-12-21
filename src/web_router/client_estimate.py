@@ -9,6 +9,8 @@ a plan over its own order, which ``run()`` follows without routing again.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.constants_merge import ROUTER_PARAMS
@@ -18,6 +20,8 @@ from web_router.routing.candidates import REQUEST_OF, build_candidates
 from web_router.routing.candidates_priced import Found, price_members
 from web_router.routing.contract import Budget, ToolName, candidate_id
 from web_router.routing.effort_call import Only, named
+from web_router.routing.eligible import eligible_members
+from web_router.routing.entry_names import split_entry
 from web_router.routing.estimate import CostEstimate, estimated
 from web_router.routing.plan_type import Plan
 from web_router.routing.pool import limited
@@ -94,7 +98,7 @@ class Estimating(RouterSetup):
                 {plan.tool: request},
                 budget=budget,
                 modes=self._route_modes,
-                extra_modes=self._extra_modes,
+                extra_modes=self._plan_modes(Only(plan.tool, chain), plan.tool, request, order),
                 pick_effort=False,  # run() sends a plan's request as it is
             )
         by_id = {one.id: one for one in found.candidates}
@@ -130,3 +134,16 @@ class Estimating(RouterSetup):
             else [backends[i] for i in (candidate_id(tool, n) for n in order) if i in backends]
         )
         return estimated(tool, ordered, 0.0, snapshot.version)
+
+    def _plan_modes(
+        self, router: Only, tool: ToolName, request: NormalizedRequest, order: Sequence[str]
+    ) -> dict[str, list[str]]:
+        """The router's ``extra_modes``, and each vendor mode ``order`` names, which ``run()`` sends whatever those
+        settings say."""
+        names = {name for name, _ in eligible_members(router, tool, request)[0]}
+        extra = {name: list(modes) for name, modes in self._extra_modes.items()}
+        for entry in order:
+            name, mode = split_entry(entry, names)
+            if mode is not None:
+                extra.setdefault(name, []).append(mode)
+        return extra

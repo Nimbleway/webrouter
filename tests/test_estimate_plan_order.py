@@ -1,5 +1,5 @@
 """``estimate()`` prices a plan in the order ``run()`` runs it: ``auto``'s own when it names none, even under a cost
-cap.
+cap, and with every vendor mode it names, whatever the router's mode settings.
 
 Offline: the fake Exa and Tavily of :mod:`tests.attempts_helpers` answer.
 """
@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from tests.attempts_helpers import TAVILY, fake_backends
+from tests.attempts_helpers import CHAIN, INSTANT, TAVILY, fake_backends
 from web_router import Budget, Plan, SearchRequest, WebRouter
 from web_router.routing import AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
 
@@ -31,3 +31,13 @@ def test_a_plan_with_no_order_is_estimated_in_autos_order_under_a_cost_cap(monke
             wr.run(_plan(), budget=cap)
     assert typed.candidates[0].id == "search:exa", "a typed call under a cap tries the cheapest first"
     assert planned.candidates[0].id == results[0].id == TAVILY and planned.expected_usd == 0.004
+
+
+def test_a_plan_naming_a_vendor_mode_estimates_that_attempt(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch)
+    wr, plan, results = WebRouter(provider_config=CHAIN), _plan(search=["exa:exa-instant", "tavily"]), []
+    estimate = wr.estimate(plan)
+    with attempt_hooks(on_result=results.append):
+        wr.run(plan)
+    assert [one.id for one in estimate.candidates][:1] == [results[0].id] == [INSTANT]
+    assert [one.id for one in estimate.candidates] == [INSTANT, TAVILY]
