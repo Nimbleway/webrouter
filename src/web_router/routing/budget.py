@@ -45,7 +45,6 @@ from pydantic import BaseModel
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_budget import SKIP_ROUTE_REFUSED
 from web_router.exceptions import WebRouterError
-from web_router.exceptions_governance import GovernanceError
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import call_deadline, current_deadline, job_deadline
 from web_router.routing.attempt_hooks import hooked, surfacing
@@ -161,8 +160,6 @@ def _held(
             refund_unstarted(ledger, candidate_id(tool, name), exc)  # a named backend's refusal; auto's are noted
             if name != PROVIDER_AUTO:
                 ledger.failed(tool, name, exc)
-            if isinstance(exc, GovernanceError):
-                raise  # an admit hook stopped the call: that is its cause, whatever the budget skipped
             # An `auto` chain whose every member the budget skipped ends as one with no backend
             # configured would. Nothing was sent, so that error is no cause: the budget is.
             if ledger.skipped and not ledger.tried and not ledger.sent:
