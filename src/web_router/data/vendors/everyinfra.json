@@ -447,7 +447,7 @@
           "in": "body",
           "type": "object",
           "required": true,
-          "description": "id (required): the numeric post id after /status/ in the URL, as a string, not the URL; limit (default 20, max 50); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "description": "id (required): the numeric post ID after /status/, sent as a string. Each call returns one page of up to 20 replies. For the next page, pass the previous response's next_page_token as page_token. Tokens last 24 h.",
           "example": {
             "id": "1790000000000000000"
           }
@@ -467,9 +467,9 @@
         "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "social.comments",
-      "docs_url": "https://everyinfra.com/openapi.json",
+      "docs_url": "https://everyinfra.com/en/twitter-api/comments",
       "verified": {
-        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
+        "docs": "https://everyinfra.com/en/twitter-api/comments"
       },
       "timeout": 120
     }
