@@ -26,7 +26,7 @@ def test_an_empty_store_installs_and_records_its_versions(target: Target) -> Non
     with open_store(target.config, migrate_schema=True, environ=target.environ) as store:
         assert store.before is None
         assert store.migrated
-        assert store.state == SchemaState(SCHEMA_VERSION, "0.1.0.dev0", 0)
+        assert store.state == SchemaState(SCHEMA_VERSION, "0.1.0.dev0")
     assert {"meta", "alembic_version"} <= _tables(target)
 
 
