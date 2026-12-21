@@ -178,6 +178,8 @@ tools are experimental, and with neither in force a call runs exactly as it does
   A `max` call is reported as each member it started, winner and losers alike. A cancelled call
   reports its last attempt with the error `CancelledError`. If `on_result` raises while the call
   is already failing, the call's own error is still raised, with a note naming the hook's error.
+- Both hooks are plain functions, never `async def`. An `admit` that returns an awaitable
+  raises `TypeError`, and nothing is sent.
 
 ```python
 from web_router import Budget, SharedBudget

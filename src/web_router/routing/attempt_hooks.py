@@ -27,6 +27,9 @@ the response or an error's message. The charge is the backend's reported cost
 where the call settled one, else the attempt's list-price estimate; a job's
 later bill is not included.
 
+Both hooks are plain functions, never ``async def``: an ``admit`` that returns an
+awaitable raises :class:`TypeError`, and nothing is sent.
+
 Hooks set in an enclosing block still apply: an attempt runs only if every
 ``admit`` in force admits it, and every ``on_result`` in force hears it. An
 exception a hook raises propagates from a call that answered; on a call already
@@ -38,6 +41,7 @@ nothing here runs, and every call behaves exactly as it does without them.
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -104,7 +108,16 @@ def hooked() -> bool:
 
 def screened(attempt: Attempt) -> bool:
     """Whether every ``admit`` in force admits ``attempt``; with none, always."""
-    return all(hooks.admit is None or hooks.admit(attempt) for hooks in _HOOKS.get())
+    return all(hooks.admit is None or _admits(hooks.admit, attempt) for hooks in _HOOKS.get())
+
+
+def _admits(admit: AdmitHook, attempt: Attempt) -> bool:
+    """``admit``'s answer about ``attempt``, read as a bool; an awaitable one is refused, since it is never awaited."""
+    answer = admit(attempt)
+    if inspect.isawaitable(answer):
+        getattr(answer, "close", lambda: None)()
+        raise TypeError("admit must be a plain function: it is called synchronously, so an async one can never refuse")
+    return bool(answer)
 
 
 def report(ledger: Ledger) -> None:
