@@ -128,7 +128,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
             use_environment: ``False`` takes backend keys/settings only from code; keyless members stay keyless.
             router, route_tools, fail_on_router_error: An experimental router ordering ``auto``, its tools
                 (the router's own, else all five), and whether its failure raises. Unset, ``plan()``/``run()`` search.
-                ``"data-driven"`` names the built-in table router; other registered names use ``router_config``.
+                ``"data-driven"`` names the data-driven router; other registered names use ``router_config``.
                 Named routers close with this one (:mod:`web_router.routing.registry`).
                 ``route_modes=True`` adds vendor modes (default: router's, else off); ``url_policy="public_only"``
                 refuses private hosts in plan/router URLs (experimental).

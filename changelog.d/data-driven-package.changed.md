@@ -1,0 +1,1 @@
+The `data-driven` router now ships as its own package, `webrouter-data-driven`, which web-router installs as a pinned dependency. `router="data-driven"` and `WEB_ROUTER_MCP_ROUTER=data-driven` work as before and decide the same. New releases arrive as dependency bump pull requests, and the decision's `reason` still starts with the release version.

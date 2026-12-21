@@ -38,7 +38,7 @@ from web_router.constants_mcp_context import MCP_TOOL_PARTNERS
 from web_router.mcp import methods
 from web_router.mcp.routing_config import McpRouting
 from web_router.routing.candidates import REQUEST_OF
-from web_router.routing.registry import router_methods
+from web_router.routing.router_methods import router_methods
 
 _STATUS = {
     MCP_TOOL_RESEARCH_STATUS: (MCP_TOOL_RESEARCH, MCP_DESC_RESEARCH_STATUS_ROUTED),

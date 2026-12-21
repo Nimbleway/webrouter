@@ -8,7 +8,6 @@ import pytest
 
 from tests.mcp.conftest import ok_on, outcome
 from tests.mcp.env_helpers import OPENED_UP
-from tests.test_data_driven_tiers import FIND_ON_SITE, RESEARCH
 from web_router.constants import ENV_BROWSER_USE_API_KEY, ENV_NIMBLE_API_KEY
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_env import ENV_MCP_PROFILE
@@ -17,6 +16,9 @@ from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.web_run_text import eligible
 from web_router.routing import registry
 from web_router.routing.contract import RouteDecision
+
+RESEARCH = "Write a detailed report comparing every major cloud provider's GPU pricing over the past three years"
+FIND_ON_SITE = "find the recall for strollers on https://www.cpsc.gov/Recalls"
 
 
 @pytest.fixture(autouse=True)

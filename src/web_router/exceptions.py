@@ -291,6 +291,10 @@ class ProviderError(WebRouterError):
     call_errors: tuple[BaseException, ...] = ()
     """Each call's own error, when this one sums up several (an extract whose every URL failed)."""
 
+    billed: float | None = None
+    """The cost a backend stated for an answer withheld for breaking a setting the call carried: a budget charges it
+    in place of the estimate. The answer itself is not kept."""
+
     def __init__(
         self, provider: str, message: str, *, original: BaseException | None = None, kind: str | None = None
     ) -> None:

@@ -8,7 +8,7 @@ credentials, finds the endpoint, and keeps three guarantees (credentials go
 only to the vendor's host, no input is dropped or invented, writes are
 opt-in). Every endpoint listed here reads: none sends, publishes, writes or
 generates media, and none is a raw model call, though some return what an AI
-engine answered as data. See https://docs.webrouter.net/vendors for the API and https://docs.webrouter.net/data-apis for the Web Catalog, a page per data API.
+engine answered as data. See https://docs.webrouter.net/vendors for the API and https://docs.webrouter.net/data-apis for the Data Catalog, a page per data API.
 
 Every entry is written from the vendor's own documentation. **Checked** says
 how: `docs <date>` means the entry was transcribed from the vendor's reference
@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-475 vendors, 3508 endpoints.
+477 vendors, 3637 endpoints.
 
 ### advertising
 
@@ -103,6 +103,7 @@ Social networks and communities: profiles, posts, creators.
 | [Moltbook](https://www.moltbook.com/skill.md) `moltbook` | A social network for AI agents: posts, comments, communities (submolts), agent profiles and semantic search over them. | 10 read | key in header | `MOLTBOOK_API_KEY` | docs 2026-11-16 |
 | [Postiz](https://docs.postiz.com/public-api/introduction) `postiz` | Posts scheduled and published to connected social channels (X, LinkedIn, Instagram, TikTok, YouTube and more), and their analytics. | 6 read | key in header | `POSTIZ_API_KEY` | docs 2026-11-09 |
 | [Scrape Creators](https://docs.scrapecreators.com) `scrapecreators` | Public social media data over one API: TikTok, Instagram, YouTube, X, LinkedIn and Reddit profiles, posts, comments and search. | 26 read | key in header | `SCRAPECREATORS_API_KEY` | docs 2026-11-08 |
+| [ScrapingRabbit](https://scrapingrabbit.com/docs) `scrapingrabbit` | Web data API: YouTube search, channels, playlists and transcripts, TikTok profiles, videos, comments, hashtags and Ad Library, X, Threads, Instagram, Pinterest, Bluesky, Twitch and Snapchat data, Spotify music and podcasts, Amazon and Walmart products and reviews, Yelp and Airbnb, Google Maps, News, Trends, Flights, Hotels, Patents, Scholar, Finance, Play and Ads Transparency, Yahoo Finance, App Store apps, SEO data and email checks. | 117 read | key in header | `SCRAPINGRABBIT_API_KEY` | docs 2026-12-20 |
 | [SoundCloud](https://developers.soundcloud.com/docs/api/guide) `soundcloud` | SoundCloud's public API: search tracks, playlists and users, resolve soundcloud.com URLs, and read tracks, users, their uploads, followers and related artists. | 10 read | OAuth client credentials | `SOUNDCLOUD_CLIENT_ID`, `SOUNDCLOUD_CLIENT_SECRET` | docs 2026-11-09 |
 | [Sprout Social](https://api.sproutsocial.com/docs/) `sprout-social` | Your Sprout Social account's connected social profiles, their daily metrics, post performance, and inbox messages. | 7 read | key in header | `SPROUT_SOCIAL_API_KEY` | docs 2026-11-16 |
 | [Stack Exchange](https://api.stackexchange.com/docs) `stackexchange` | Questions, answers, users and tags across Stack Overflow and the other Stack Exchange sites, through the Stack Exchange API v2.3. | 9 read | key in header | `STACKEXCHANGE_API_KEY` | docs 2026-11-09 |
@@ -619,6 +620,7 @@ Vulnerabilities, advisories and threat intelligence.
 | [FIRST EPSS](https://api.first.org/epss/) `first-epss` | Exploit Prediction Scoring System: the daily probability (and percentile) that a CVE will be exploited in the next 30 days, current or historical, from FIRST. | 1 read | none | none | docs 2026-11-16 |
 | [Have I Been Pwned](https://haveibeenpwned.com/API/v3) `haveibeenpwned` | Data breaches and pastes an email address appears in, breached addresses on your verified domains, and the breach catalogue. | 10 read | key in header | `HIBP_API_KEY` | docs 2026-11-16 |
 | [Hybrid Analysis](https://hybrid-analysis.com/docs/api/v2) `hybrid-analysis` | Malware sandbox reports from the free Falcon Sandbox service: search by hash or by file, network, family and ATT&CK terms, file overviews, report summaries and the latest detonations. | 10 read | key in header | `HYBRID_ANALYSIS_API_KEY` | docs 2026-11-16 |
+| [NetAPI](https://netapi.com/help/api/) `netapi` | Domain and IP data from an index of the registered domains of 1,500+ zones: a domain's nameservers, hosting, registrar and dates, the domains hosted on an IPv4 address, newly registered domains, a compromised domain and IP feed, the NetAPI Top 1M, and zone, registrar and DNS provider statistics. | 12 read | key in header | `NETAPI_API_TOKEN` | live 2026-12-17 |
 | [NIST National Vulnerability Database (NVD)](https://nvd.nist.gov/developers/start-here) `nvd` | CVE records enriched by NIST with CVSS scores, CWE weaknesses, CPE applicability and KEV dates, their change history, and the CPE product dictionary. | 3 read | key in header | `NVD_API_KEY` | docs 2026-11-16 |
 | [OSV.dev](https://google.github.io/osv.dev/api/) `osv` | Open source vulnerabilities by package and version, commit hash or ID (GHSA, PYSEC, RUSTSEC, Go, OSS-Fuzz and more) in the OSV format, from Google's free OSV.dev API. | 3 read | none | none | docs 2026-11-09 |
 | [Public Interest Registry RDAP (.org)](https://rdap.publicinterestregistry.org/rdap/help) `pir-rdap` | The .org registry's RDAP service run by Public Interest Registry: domain registration status, dates, registrar and name servers, and name server and entity lookups. | 5 read | none | none | docs 2026-11-16 |

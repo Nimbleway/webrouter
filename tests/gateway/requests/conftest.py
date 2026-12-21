@@ -11,11 +11,11 @@ import pytest
 from sqlalchemy import Engine
 
 from tests.gateway.auth.conftest import engine, principal
-from tests.gateway.storage.conftest import postgres_database, postgres_url, target
+from tests.gateway.storage.conftest import postgres_database, target
 from web_router_gateway.auth import Principal
 from web_router_gateway.requests import ClaimError, ClaimStore, RequestDigester, Timing, paid_call
 
-__all__ = ["engine", "postgres_database", "postgres_url", "principal", "target"]
+__all__ = ["engine", "postgres_database", "principal", "target"]
 
 MASTER = b"test-master-key-one"
 LEASE = timedelta(minutes=5)

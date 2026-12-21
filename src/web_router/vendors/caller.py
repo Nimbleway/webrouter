@@ -21,6 +21,7 @@ from collections.abc import Mapping
 
 import httpx
 
+from web_router._environment import environment
 from web_router.constants_user_agent import USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
 from web_router.constants_vendors import (
     MSG_VENDOR_HOST_ESCAPE,
@@ -55,8 +56,10 @@ class VendorCaller:
         timeout: float = VENDOR_HTTP_TIMEOUT,
         transport: httpx.BaseTransport | None = None,
         async_transport: httpx.AsyncBaseTransport | None = None,
+        use_environment: bool = True,
     ) -> None:
-        self.credentials = credential_source(credentials)
+        self.credentials = credential_source(credentials, use_environment=use_environment)
+        self.use_environment = use_environment
         self._catalog = catalog
         self._timeout = timeout
         self._transport = transport
@@ -83,6 +86,10 @@ class VendorCaller:
             raise VendorWriteRefusedError(vendor, target, MSG_VENDOR_WRITE_REFUSED.format(target=target, vendor=vendor))
 
     def _prepare(self, plan: _Plan, values: dict[str, str]) -> Prepared:
+        with environment(self.use_environment):  # a header can name a setting left unset: say whether it is read
+            return self._build(plan, values)
+
+    def _build(self, plan: _Plan, values: dict[str, str]) -> Prepared:
         vendor = plan.vendor
         base = render(vendor, vendor.base_for(plan.host), values).rstrip("/")
         url = base + plan.path
@@ -150,8 +157,9 @@ class VendorCaller:
         """Everything before the network, shared by both paths: the write check, the values, the token to mint."""
         # Checked before anything else: a refused write should cost nothing, not even a token.
         self._check_write(plan, allow_writes=allow_writes)
-        values = resolve(plan, self.credentials)
-        return values, self._token_request(plan, values)
+        with environment(self.use_environment):  # so a missing credential's error says whether it is read
+            values = resolve(plan, self.credentials)
+            return values, self._token_request(plan, values)
 
     def send(self, plan: _Plan, *, allow_writes: bool = False) -> VendorResponse:
         values, token = self._begin(plan, allow_writes=allow_writes)
