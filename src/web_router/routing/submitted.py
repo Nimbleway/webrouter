@@ -132,4 +132,4 @@ def answered_job(
 
 def charged(scope: BudgetedCall[Any], record: DecisionRecord | None, provider: str) -> DecisionRecord | None:
     """``record`` with what ``scope``'s budget charged the start ``provider`` made; as it is with no budget."""
-    return record if scope.ledger is None else scope.ledger.record(record, answered=provider)
+    return record if scope.ledger is None or scope.bare else scope.ledger.record(record, answered=provider)

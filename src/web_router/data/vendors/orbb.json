@@ -24,12 +24,12 @@
     ]
   },
   "notes": [
-    "Priced in tokens ($0.10 a token, one balance shared by the Orbb app, MCP and API), reserved when the call is made and charged when its job ends with an answer, read or not, including a 404 person_not_found; a failed job, other errors and a 429 are free.",
-    "Every call starts a job. An answer ready within 30 seconds comes back as 200; otherwise 202 with {job: {id, status: PROCESSING}}: read that same job with orbb.job.result, every 3 seconds for the first 10 reads, then every 10. A read returns the call's final HTTP status and body (a 200, or an error such as 404 person_not_found or 422 ambiguous_person). Resending the original call starts and pays for a new job.",
-    "on_miss defaults to UNKNOWN. On circle, edge and paths, UNKNOWN answers from what Orbb already holds; RESEARCH runs new research and reserves up to max_tokens (0.01 to 6,000 tokens, default 20, $2) on top of the call's price. On resolve, UNKNOWN already searches known profiles and public web pages, and RESEARCH adds a further profile source. Send RESEARCH only when the user has agreed to its cost.",
+    "Priced in tokens ($0.10 a token, one balance shared by the Orbb app, MCP and API). Orbb charges the base price when a job returns an answer, including a partial answer or 404 person_not_found. Research charges may apply even if the job fails. A 429 reserves and charges nothing.",
+    "Resolve, circle, edge and paths start jobs. A call that returns 202 provides job.id. Poll the same job with orbb.job.result every 3 seconds for the first 10 reads, then every 10. Orbb returns the original call's final status and body. WebRouter raises ProviderError for HTTP errors. Resending the original call starts a new job with its own charges.",
+    "Circle always researches and reserves up to max_tokens on top of its base price. On edge and paths, on_miss defaults to UNKNOWN and answers from what Orbb already holds. RESEARCH reserves up to max_tokens on top of the base price. The default research reservation is 20 tokens ($2). On resolve, UNKNOWN searches known profiles and public web pages, and RESEARCH adds a further profile source. Get the user's agreement to the cost before calling circle or choosing RESEARCH.",
     "A verdict or coverage of UNKNOWN means not examined, not 'no': only NO_EVIDENCE_FOUND (coverage searched_no_result) is a negative.",
-    "Ids in circle, edge and paths take a LinkedIn URL or public id; use person.publicId from orbb.person.resolve.",
-    "Rate limits: 600 calls a minute, 10 in flight, 6 resolve or research jobs at once (429 rate_limited, too_many_concurrent, research_busy). Calling Orbb directly, wait the Retry-After seconds; through WebRouter that delay is not passed back, so back off and retry (for example 30 seconds, then longer). Job reads count too.",
+    "Circle requires a LinkedIn profile URL. Edge and paths also accept LinkedIn public IDs (person.publicId from orbb.person.resolve).",
+    "Rate limits: 600 calls a minute, 10 in flight, 6 concurrent research or resolve jobs (every circle and resolve counts). On a 429, use Retry-After for direct Orbb calls. WebRouter callers should back off before retrying when the delay is unavailable, for example 30 seconds, then longer. Job reads count too.",
     "Live smoke test 2026-12-07: a resolve by name and company answered 202 with a job id, and orbb.job.result (POST with {id}) answered 202 PROCESSING with the same id for about 45 seconds. The finished answer was not observed, so the endpoints are verified from the docs."
   ],
   "sources": [
@@ -119,67 +119,48 @@
     },
     {
       "id": "orbb.person.connections",
-      "name": "List a person's connections",
-      "summary": "The people someone knows, strongest first, each with a verdict, strength and evidence (career, education, investors, LinkedIn comments).",
+      "name": "Research a person's connections",
+      "summary": "Research a LinkedIn profile and find people the person could introduce, with evidence and an assessment of each relationship.",
       "kind": "read",
       "method": "POST",
       "path": "/v1/circle",
       "params": {
-        "id": {
+        "linkedin_url": {
           "in": "body",
           "type": "string",
           "required": true,
-          "description": "The person: a LinkedIn URL or public id (person.publicId from orbb.person.resolve).",
-          "example": "jane-doe-example"
-        },
-        "types": {
-          "in": "body",
-          "type": "array",
-          "description": "Evidence kinds to use, default all: CAREER, EDUCATION, INVESTOR, LINKEDIN_COMMENTS.",
-          "example": [
-            "CAREER",
-            "EDUCATION"
-          ]
-        },
-        "min_strength": {
-          "in": "body",
-          "type": "number",
-          "description": "Drop connections weaker than this, 0 to 1 (default 0)."
-        },
-        "limit": {
-          "in": "body",
-          "type": "integer",
-          "description": "Connections per page, 1 to 100 (default 25)."
-        },
-        "cursor": {
-          "in": "body",
-          "type": "string",
-          "description": "The previous answer's next_cursor. Repeat the original request body unchanged and replace only cursor: a cursor is a position in the order, so changing types or min_strength starts at that position in the new order and can skip or repeat people on a billed page."
-        },
-        "on_miss": {
-          "in": "body",
-          "type": "string",
-          "description": "UNKNOWN (default): no new research. RESEARCH reserves up to max_tokens (default 20 tokens, $2) more; send it only on the user's say-so.",
-          "enum": [
-            "UNKNOWN",
-            "RESEARCH"
-          ]
-        },
-        "force": {
-          "in": "body",
-          "type": "boolean",
-          "description": "With RESEARCH only: research again types researched recently."
+          "description": "The LinkedIn profile URL of the person to research.",
+          "example": "https://www.linkedin.com/in/jane-doe-example"
         },
         "max_tokens": {
           "in": "body",
           "type": "number",
-          "description": "With RESEARCH only (else 400): the most research may charge, 0.01 to 6000 tokens, default 20."
+          "description": "Research spending cap in tokens, 0.01 to 6000 with up to two decimal places. Defaults to 20 tokens."
+        },
+        "live_job_check": {
+          "in": "body",
+          "type": "string",
+          "description": "Whose current job to recheck. OFF is the default. DIRECTOR_PLUS_NOT_COLLEAGUES checks non-colleagues at director level or higher or with unknown seniority. ALL_TARGETS checks everyone found.",
+          "enum": [
+            "OFF",
+            "DIRECTOR_PLUS_NOT_COLLEAGUES",
+            "ALL_TARGETS"
+          ]
+        },
+        "force_refresh": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Refresh LinkedIn posts and comments and employer research even when Orbb has recent data. Also refreshes current jobs selected by live_job_check. Defaults to false."
+        },
+        "deep_reflection": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Use a stronger model to reassess the first 100 people and explain its judgment. Takes longer and costs more. Defaults to false."
         }
       },
       "notes": [
-        "Starts a billed job: 0.04 tokens ($0.004), plus up to max_tokens with on_miss RESEARCH. A read over POST.",
-        "Each entry's verdict is LIKELY_KNOW, POSSIBLE, NO_EVIDENCE_FOUND or UNKNOWN; UNKNOWN means not examined, never 'they do not know each other'. A missing strength is not a zero.",
-        "Page with next_cursor as cursor, repeating the rest of the body unchanged; a page may have fewer entries than limit. A 202 returns a job id to read with orbb.job.result."
+        "Starts a billed job on every call: 0.04 tokens ($0.004) plus research up to max_tokens, which defaults to 20 tokens ($2). Get the user's agreement to the cost before calling. A read over POST.",
+        "A 202 returns a job ID to read with orbb.job.result. An answer with status BUDGET_EXHAUSTED carries the partial findings."
       ],
       "job": "people.connections",
       "docs_url": "https://docs.orbb.com/api-reference/circle",
@@ -292,8 +273,8 @@
       },
       "notes": [
         "Starts a billed job: 0.08 tokens ($0.008), plus up to max_tokens with on_miss RESEARCH. A read over POST.",
-        "No min_strength here (unlike orbb.person.connections): sending it is 400 invalid_body.",
-        "Entries carry a verdict as in orbb.person.connections; UNKNOWN means not examined, not 'no'. Page with next_cursor as cursor, repeating the rest of the body unchanged. A 202 returns a job id to read with orbb.job.result."
+        "The endpoint lists connections without a strength threshold. The request has no min_strength field.",
+        "Each entry has a verdict. UNKNOWN means the relationship could not be checked. Page with next_cursor as cursor, repeating the rest of the body unchanged. A 202 returns a job ID to read with orbb.job.result."
       ],
       "job": "people.introductions",
       "docs_url": "https://docs.orbb.com/api-reference/paths",

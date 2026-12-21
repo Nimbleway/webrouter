@@ -66,6 +66,7 @@ The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installat
 | --- | --- |
 | [`search`](/search) | Nimble, Tavily, then You.com, Exa and Parallel (their open MCP servers), then Keenable |
 | [`extract`](/extract) | Nimble, Tavily, Jina Reader, Firecrawl, then Keenable |
+| [`live_data`](/live-data) | No order, since live data has no `auto`. Name Merchant, a store's own agent interface, to call it free; some stores also need `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL` |
 
 ## How it works
 
@@ -114,6 +115,8 @@ for hit in response.results:
 Most vendors also give you a free monthly allowance once you sign up. Add the
 key to your environment and WebRouter uses that vendor first, with the free
 calls still behind it. [Configuration](/configuration) names each variable.
+[What 10,000 searches a month cost](/monthly-cost) works through a month,
+keyless and with a key.
 
 <Note>
   As of November 2026, from each vendor's own pricing page. Free plans change
