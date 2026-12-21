@@ -1,4 +1,4 @@
-"""The Redis store's own behaviour: one MGET per read, a prefixed SET with its TTL per write, and the extra."""
+"""The Redis store's own behaviour: one MGET per read, a prefixed SET with its TTL per write, its client."""
 
 from __future__ import annotations
 
@@ -44,10 +44,10 @@ def test_it_takes_a_url_or_a_client(kwargs: dict[str, object]) -> None:
         RedisCacheStore(**kwargs)  # type: ignore[arg-type]
 
 
-def test_a_url_without_the_extra_names_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_url_without_the_client_says_how_to_install_it(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "redis", None)
 
-    with pytest.raises(ConfigurationError, match=r"webrouter\[cache\]"):
+    with pytest.raises(ConfigurationError, match=r"pip install 'redis>=5\.0\.1'"):
         RedisCacheStore("redis://localhost:6379/0")
 
 

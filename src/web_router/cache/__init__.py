@@ -5,7 +5,7 @@ A store is any object with :class:`CacheStore`'s three methods (or :class:`Async
 - :class:`MemoryCacheStore` / :class:`AsyncMemoryCacheStore`: this process only, for tests and notebooks.
 - :class:`SqliteCacheStore` / :class:`AsyncSqliteCacheStore`: one file, for one machine.
 - :class:`RedisCacheStore` / :class:`AsyncRedisCacheStore`: Redis or Valkey, shared by several processes;
-  the ``cache`` extra installs the client.
+  the caller installs the ``redis`` client beside web-router.
 
 An opt-in cache keeps the text of every query and page it stores, which a router without one never does.
 """
