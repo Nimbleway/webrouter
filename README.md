@@ -5,13 +5,13 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers.<br>
-Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 450+ vendors, called with your own keys.</p>
+One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.19.0).<br>
+Plus <code>call_data_api</code>: a catalog of 3,600+ API endpoints from 475+ vendors, called with your own keys.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
   <a href="https://github.com/Nimbleway/webrouter/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-202c26" alt="License: Apache 2.0"></a>
-  <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-202c26" alt="Python 3.11 to 3.13"></a>
+  <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/badge/python-3.11%20to%203.15-202c26" alt="Python 3.11 to 3.15"></a>
   <a href="https://github.com/Nimbleway/webrouter/actions/workflows/ci.yml"><img src="https://github.com/Nimbleway/webrouter/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://glama.ai/mcp/servers/Nimbleway/webrouter"><img src="https://glama.ai/mcp/servers/Nimbleway/webrouter/badges/score.svg" alt="WebRouter MCP server on Glama"></a>
   <a href="https://discord.gg/MGztFWSjZh"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Join WebRouter on Discord"></a>
@@ -30,7 +30,7 @@ Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 450+ ven
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
 Every web API for agents has its own SDK, parameters and response shape.
-WebRouter puts one interface in front of about 30 of them, which between them
+WebRouter puts one interface in front of 35+ of them, which between them
 cover search, extract, answer, research, live data and browsers. Your agent makes the same call
 whichever provider answers, a failing provider falls back to the next, and
 each search, extract, answer, research and browse call says who answered, how
@@ -49,12 +49,12 @@ print(results.provider, [doc.url for doc in pages.documents])
 
 ## Why WebRouter
 
-- **One interface, about 30 providers.** Tavily, Exa, Brave, Perplexity,
+- **One interface, 35+ providers.** Tavily, Exa, Brave, Perplexity,
   Firecrawl, Nimble and more. The same call and the same typed
   result from every provider that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
-- **A catalog of vendor APIs.** `call_data_api` reaches 3,500+ endpoints from
-  450+ vendors (Google Ads, Datadog, contact-data providers…) with your
+- **A catalog of vendor APIs.** `call_data_api` reaches 3,600+ endpoints from
+  475+ vendors (Google Ads, Datadog, contact-data providers…) with your
   account's credentials. Each answers in its own shape; most entries are
   transcribed from vendor docs and not yet verified live. See
   [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
