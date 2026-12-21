@@ -74,6 +74,11 @@
       "kind": "read",
       "method": "GET",
       "path": "/lookup/shows",
+      "required_any": [
+        "thetvdb",
+        "imdb",
+        "tvrage"
+      ],
       "params": {
         "thetvdb": {
           "in": "query",
@@ -92,7 +97,7 @@
         }
       },
       "notes": [
-        "Send exactly one of thetvdb, imdb or tvrage."
+        "Provide at least one of thetvdb, imdb or tvrage."
       ],
       "docs_url": "https://www.tvmaze.com/api#show-lookup",
       "verified": {

@@ -651,6 +651,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/v1/podcasts/advertising/timeseries",
+      "required_one": [
+        "sponsor_id",
+        "company_id"
+      ],
       "params": {
         "sponsor_id": {
           "in": "query",
@@ -658,7 +662,8 @@
         },
         "company_id": {
           "in": "query",
-          "description": "Company ID, domain, or entity slug. Aggregates across every sponsor alias linked to the company."
+          "description": "Company ID, domain, or entity slug. Aggregates across every sponsor alias linked to the company.",
+          "example": "shopify.com"
         },
         "podcast_id": {
           "in": "query",
@@ -890,7 +895,7 @@
     {
       "id": "particle.podcasts.episodes.search",
       "name": "Search podcast episode content",
-      "summary": "To find podcasts (shows) by name or topic, use /v1/podcasts/search?q=….",
+      "summary": "Search podcast dialogue by meaning, keywords, or both and return matching episode segments with dialogue previews.",
       "kind": "read",
       "method": "GET",
       "path": "/v1/podcasts/episodes/search",

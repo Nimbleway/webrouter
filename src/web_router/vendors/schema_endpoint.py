@@ -71,6 +71,9 @@ class VendorEndpoint(_Strict):
     required_any: list[str] | None = Field(
         default=None, min_length=2, description="Declared input names, at least one of which must be supplied."
     )
+    required_one: list[str] | None = Field(
+        default=None, min_length=2, description="Declared input names, exactly one of which must be supplied."
+    )
     default_accept: str | None = Field(
         default=None, description="Accept header for this endpoint when the caller does not supply one."
     )
@@ -102,10 +105,17 @@ class VendorEndpoint(_Strict):
     example_response: Any = None
 
     @model_validator(mode="after")
-    def _consistent(self) -> VendorEndpoint:
-        alternatives = self.required_any
+    def _selector_group(self) -> VendorEndpoint:
+        if self.required_any and self.required_one:
+            raise ValueError(f"endpoint {self.id!r}: use either required_any or required_one")
+        field = "required_one" if self.required_one else "required_any"
+        alternatives = self.required_one or self.required_any
         if alternatives and (len(set(alternatives)) != len(alternatives) or set(alternatives) - self.params.keys()):
-            raise ValueError(f"endpoint {self.id!r}: required_any must name distinct declared inputs")
+            raise ValueError(f"endpoint {self.id!r}: {field} must name distinct declared inputs")
+        return self
+
+    @model_validator(mode="after")
+    def _consistent(self) -> VendorEndpoint:
         in_path = placeholders(self.path)
         declared = {self._wire(name, param) for name, param in self.params.items() if param.location == "path"}
         for name in in_path - declared:
