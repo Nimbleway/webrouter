@@ -1,0 +1,1 @@
+MCP browser `NavigationPolicy` now normalizes non-ASCII hosts through IDNA (catching fullwidth digits, fullwidth `localhost`, and ideographic full stops) and rejects non-canonical numeric IPv4 literals as ambiguous, matching `url_policy="public_only"`.

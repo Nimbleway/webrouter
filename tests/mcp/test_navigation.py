@@ -150,7 +150,7 @@ def test_other_spellings_of_an_ipv4_address_are_read_as_the_address(url: str, ex
 
 @pytest.mark.parametrize(
     "url",
-    ["http://2130706434:8000/", "http://0x08080808/", "http://1.2.3.4.5/", "http://123abc/", "http://cafe.be/"],
+    ["http://1.2.3.4.5/", "http://123abc/", "http://cafe.be/", "https://münchen.de/"],
 )
 def test_numeric_looking_hosts_that_are_not_refused_addresses_stay_allowed(url: str) -> None:
     assert POLICY.refusal(url) is None

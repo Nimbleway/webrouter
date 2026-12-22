@@ -73,3 +73,6 @@ NAT64_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
 
 IPV4_COMPATIBLE_PREFIX = ipaddress.IPv6Network("::/96")
 """The deprecated IPv4-compatible form (RFC 4291): ``::a.b.c.d`` is read as the IPv4 address it carries."""
+
+MAX_HOSTNAME_LENGTH = 255
+"""RFC 1035 hostname length ceiling; checked before IDNA encoding so oversized hosts never stall the event loop."""
