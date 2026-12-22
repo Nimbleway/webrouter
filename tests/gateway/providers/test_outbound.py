@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import traceback
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -147,7 +148,9 @@ def test_an_unusable_value_is_refused_by_name_only(
     with pytest.raises(GatewayConfigError, match=f"^{name} ") as raised:
         gateway_pool(config, environ)
 
-    assert "pasted" not in str(raised.value)
+    assert "pasted" not in "".join(traceback.format_exception(raised.value))
+    assert raised.value.__context__ is None  # an error reporter reads the client's own error from here
+    assert raised.value.__cause__ is None
 
 
 @pytest.mark.parametrize(

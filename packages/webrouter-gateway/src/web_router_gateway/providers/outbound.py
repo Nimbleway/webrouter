@@ -7,6 +7,7 @@ themselves. A malformed value fails every call, and the client's own error can q
 from __future__ import annotations
 
 import os
+from contextlib import suppress
 
 import httpx
 
@@ -30,12 +31,13 @@ def check_outbound() -> None:
         GatewayConfigError: naming the variable, never its value.
     """
     _check_ca()
-    try:
+    # Both errors are raised after the client's own is gone: raised while handling it, they would carry it along.
+    with suppress(Exception):
         httpx.Client().close()  # reads the variables exactly as the vendors' clients do
-    except Exception:
-        name = next((name for name in map(_as_set, PROXY_VARIABLES) if not _usable(os.environ.get(name))), None)
-        message = MSG_PROXY_INVALID if name else MSG_NO_PROXY_INVALID
-        raise GatewayConfigError(message.format(name=name or _as_set(BYPASS_VARIABLE))) from None
+        return
+    name = next((name for name in map(_as_set, PROXY_VARIABLES) if not _usable(os.environ.get(name))), None)
+    message = MSG_PROXY_INVALID if name else MSG_NO_PROXY_INVALID
+    raise GatewayConfigError(message.format(name=name or _as_set(BYPASS_VARIABLE)))
 
 
 def _as_set(variable: str) -> str:
@@ -50,10 +52,10 @@ def _check_ca() -> None:
         if directories and not any(map(os.path.isdir, directories.split(os.pathsep))):
             raise GatewayConfigError(MSG_CA_DIR_INVALID)
         return
-    try:
+    with suppress(OSError):  # unreadable, or no certificate in it: ssl.SSLError is an OSError
         httpx.create_ssl_context()
-    except OSError:  # unreadable, or no certificate in it: ssl.SSLError is an OSError
-        raise GatewayConfigError(MSG_CA_FILE_INVALID) from None
+        return
+    raise GatewayConfigError(MSG_CA_FILE_INVALID)
 
 
 def _usable(proxy: str | None) -> bool:
