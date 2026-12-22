@@ -22,7 +22,7 @@ from web_router_gateway.storage.models.usage import UNRECORDED
 CONSUMER = "usage_daily"
 DEFAULT_BATCH = 500
 _MS_PER_SECOND = 1000
-_TOTALS = ("calls", "spent_micros", "assumed_calls", "assumed_micros")
+_TOTALS = ("charges", "spent_micros", "assumed_charges", "assumed_micros")
 
 _event = spend_events
 _first = spend_events.alias("first_charge")
@@ -40,7 +40,7 @@ Bucket = tuple[date | str, ...]
 
 
 def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
-    """Count up to ``limit`` new outbox entries and return how many; 0 means the totals are up to date.
+    """Count up to ``limit`` new charges and return how many; 0 means the totals are up to date.
 
     ``connection`` must have no transaction open. Concurrent runs take turns on the cursor's row.
     """
@@ -57,7 +57,9 @@ def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
 
 
 def _batch(after: int, limit: int) -> Select[Any]:
-    """The entries past ``after``; a correction comes with the assumed charge it replaces.
+    """The charges past ``after``; a correction comes with the assumed charge it replaces.
+
+    A release is left out: its hold was never sent to a backend.
 
     A correction's event holds only the difference. The hold has the confirmed charge, which is right
     even when nobody recorded the first one.
@@ -84,7 +86,7 @@ def _batch(after: int, limit: int) -> Select[Any]:
         .join(_event, _event.c.id == event_outbox.c.event_id)
         .join(holds, holds.c.id == _event.c.reservation_id)
         .outerjoin(_first, corrected)
-        .where(event_outbox.c.position > after)
+        .where(event_outbox.c.position > after, _event.c.kind != SpendKind.RELEASE.value)
         .order_by(event_outbox.c.position)
         .limit(limit)
     )

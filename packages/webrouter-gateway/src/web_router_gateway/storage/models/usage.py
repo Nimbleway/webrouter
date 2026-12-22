@@ -26,16 +26,17 @@ usage_daily = Table(
     "usage_daily",
     metadata,
     Column("team_id", String(NAME), primary_key=True),
-    # The UTC day the call was first charged or released on.
+    # The UTC day of the charge; a corrected one keeps the day it was first charged on.
     Column("day", Date, primary_key=True),
     Column("key_id", String(NAME), primary_key=True),
     # The backend that answered.
     Column("provider", String(NAME), primary_key=True),
     Column("method", String(NAME), primary_key=True),
     Column("outcome", String(NAME), primary_key=True),
-    Column("calls", Integer, nullable=False),
+    # One per hold charged, so a call that fell back to another backend adds one for each.
+    Column("charges", Integer, nullable=False),
     Column("spent_micros", BigInteger, nullable=False),
-    # Calls whose real charge is unknown, and the estimates the budget was charged for them.
-    Column("assumed_calls", Integer, nullable=False),
+    # Those whose real amount is unknown, and the estimates the budget was charged for them.
+    Column("assumed_charges", Integer, nullable=False),
     Column("assumed_micros", BigInteger, nullable=False),
 )

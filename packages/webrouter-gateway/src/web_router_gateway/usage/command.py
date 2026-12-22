@@ -20,12 +20,12 @@ from web_router_gateway.usage.reads import usage_of
 from web_router_gateway.usage.rollup import roll_up
 
 HELP = (
-    "Print a team's calls and spend per UTC day, by key owner, provider, method and outcome, as CSV. "
+    "Print a team's charges and spend per UTC day, by key owner, provider, method and outcome, as CSV. "
     "On SQLite, stop the Gateway first: one process owns the database."
 )
-COLUMNS = ("day", "owner", "provider", "method", "outcome", "calls", "spent_usd", "assumed_calls", "assumed_usd")
+COLUMNS = ("day", "owner", "provider", "method", "outcome", "charges", "spent_usd", "assumed_charges", "assumed_usd")
 MSG_READ_FAILED = "cannot read usage from the database: {reason}"
-MSG_NO_TEAM_RECORDED = "not in any team's usage: {calls} call(s), {charged} USD"
+MSG_NO_TEAM_RECORDED = "not in any team's usage: {charges} charge(s), {total} USD"
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -53,10 +53,10 @@ def run_team_usage(args: argparse.Namespace) -> int:
     out.writerow(COLUMNS)
     for row in rows:
         labels = (row.day, row.owner, row.provider, row.method, row.outcome)
-        out.writerow((*labels, row.calls, _usd(row.spent_micros), row.assumed_calls, _usd(row.assumed_micros)))
-    if calls := sum(row.calls for row in nobodys):
-        charged = _usd(sum(row.spent_micros + row.assumed_micros for row in nobodys))
-        print(f"{PROG}: {MSG_NO_TEAM_RECORDED.format(calls=calls, charged=charged)}", file=sys.stderr)
+        out.writerow((*labels, row.charges, _usd(row.spent_micros), row.assumed_charges, _usd(row.assumed_micros)))
+    if charges := sum(row.charges for row in nobodys):
+        total = _usd(sum(row.spent_micros + row.assumed_micros for row in nobodys))
+        print(f"{PROG}: {MSG_NO_TEAM_RECORDED.format(charges=charges, total=total)}", file=sys.stderr)
     return 0
 
 

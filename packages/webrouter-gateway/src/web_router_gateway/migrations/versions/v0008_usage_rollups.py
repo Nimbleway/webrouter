@@ -36,9 +36,9 @@ def upgrade() -> None:
             sa.Column(name, sa.String(length=64), nullable=False)
             for name in ("key_id", "provider", "method", "outcome")
         ),
-        sa.Column("calls", sa.Integer(), nullable=False),
+        sa.Column("charges", sa.Integer(), nullable=False),
         sa.Column("spent_micros", sa.BigInteger(), nullable=False),
-        sa.Column("assumed_calls", sa.Integer(), nullable=False),
+        sa.Column("assumed_charges", sa.Integer(), nullable=False),
         sa.Column("assumed_micros", sa.BigInteger(), nullable=False),
         sa.PrimaryKeyConstraint(
             "team_id", "day", "key_id", "provider", "method", "outcome", name=op.f("pk_usage_daily")

@@ -12,7 +12,7 @@ from web_router_gateway import budgets
 from web_router_gateway.cli import main
 from web_router_gateway.storage.command import EXIT_STORE
 
-HEADER = "day,owner,provider,method,outcome,calls,spent_usd,assumed_calls,assumed_usd\n"
+HEADER = "day,owner,provider,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
 RED = ("team-usage", "red", "--from", str(DAY), "--to", str(DAY))
 
 
@@ -35,7 +35,7 @@ def test_it_counts_new_events_then_prints_one_team_and_what_has_none(
         assert main(RED) == 0
         out, err = capsys.readouterr()
         assert out == HEADER + f"{DAY},,exa,search,answered,1,0.015000,0,0.000000\n"
-        assert err == "webrouter-gateway: not in any team's usage: 2 call(s), 0.012500 USD\n"
+        assert err == "webrouter-gateway: not in any team's usage: 2 charge(s), 0.012500 USD\n"
 
 
 def test_an_unreachable_database_is_reported_without_its_password(

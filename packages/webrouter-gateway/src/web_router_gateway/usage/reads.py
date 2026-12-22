@@ -15,7 +15,7 @@ MSG_NO_TEAM = "usage is read with a key that belongs to a team"
 
 @dataclass(frozen=True)
 class DailyUsage:
-    """One UTC day's calls by one owner, provider, method and outcome; ``None`` is a value nobody recorded."""
+    """One UTC day's charges by one owner, provider, method and outcome; ``None`` is a value nobody recorded."""
 
     day: date
     owner: str | None
@@ -23,11 +23,12 @@ class DailyUsage:
     """The backend that answered."""
     method: str | None
     outcome: str | None
-    calls: int
+    charges: int
+    """One per hold charged, so a call that fell back to another backend adds one for each."""
     spent_micros: int
-    """The settled charges; it leaves out the calls in ``assumed_calls``."""
-    assumed_calls: int
-    """Calls whose real charge is unknown, because they were never settled."""
+    """The settled amounts; it leaves out ``assumed_charges``."""
+    assumed_charges: int
+    """Charges whose real amount is unknown, because they were never settled."""
     assumed_micros: int
     """What the budget was charged for them: their estimates, not a reported cost."""
 
@@ -46,14 +47,14 @@ def usage_of(connection: Connection, team_id: str, first: date, last: date) -> l
     """:func:`team_usage` for an operator on the host, who may name any team; never pass a caller's input."""
     daily = usage_daily.c
     groups = (daily.day, virtual_key.c.owner, daily.provider, daily.method, daily.outcome)
-    totals = (daily.calls, daily.spent_micros, daily.assumed_calls, daily.assumed_micros)
+    totals = (daily.charges, daily.spent_micros, daily.assumed_charges, daily.assumed_micros)
     its_key = and_(virtual_key.c.kid == daily.key_id, virtual_key.c.team == daily.team_id)
     query = (
         select(*groups, *(func.sum(total).label(total.name) for total in totals))
         .select_from(usage_daily.outerjoin(virtual_key, its_key))
         .where(daily.team_id == team_id, daily.day.between(first, last))
         .group_by(*groups)
-        .having(func.sum(daily.calls) != 0)  # a correction can move a bucket's only call to another one
+        .having(func.sum(daily.charges) != 0)  # a correction can move a bucket's only charge to another one
         .order_by(*groups)
     )
     with connection.begin():
@@ -65,9 +66,9 @@ def usage_of(connection: Connection, team_id: str, first: date, last: date) -> l
             provider=row.provider or None,
             method=row.method or None,
             outcome=row.outcome or None,
-            calls=int(row.calls),
+            charges=int(row.charges),
             spent_micros=int(row.spent_micros),
-            assumed_calls=int(row.assumed_calls),
+            assumed_charges=int(row.assumed_charges),
             assumed_micros=int(row.assumed_micros),
         )
         for row in rows

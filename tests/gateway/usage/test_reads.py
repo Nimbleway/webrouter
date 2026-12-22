@@ -43,7 +43,7 @@ def test_a_team_reads_its_own_usage_by_owner_and_no_other(store: Store) -> None:
     read = {team: team_usage(store.db.connection, _caller(team), DAY, DAY) for team in ("red", "blue", "green")}
     assert read == {
         "red": [ANSWERED],
-        "blue": [replace(ANSWERED, owner="bo", calls=1, spent_micros=999)],
+        "blue": [replace(ANSWERED, owner="bo", charges=1, spent_micros=999)],
         "green": [],
     }
 
@@ -64,7 +64,7 @@ def test_each_provider_method_outcome_and_day_is_its_own_row(store: Store) -> No
     recover(store, "unknown", on(NEXT_DAY, replace(CALL, method="answer")))
     catch_up(store)
 
-    one = replace(ANSWERED, owner=None, calls=1, spent_micros=100)
+    one = replace(ANSWERED, owner=None, charges=1, spent_micros=100)
     today = {
         one,
         replace(one, provider=None, outcome="failed"),
@@ -87,7 +87,7 @@ def test_a_correction_that_names_the_provider_leaves_no_empty_row(store: Store) 
     catch_up(store)
     assert budgets.settle(store.db.connection, "r", 100, sink=on(NEXT_DAY))
     catch_up(store)
-    corrected = replace(ANSWERED, owner=None, calls=1, spent_micros=100)
+    corrected = replace(ANSWERED, owner=None, charges=1, spent_micros=100)
     assert team_usage(store.db.connection, _caller("red"), DAY, NEXT_DAY) == [corrected]
 
 
@@ -95,5 +95,5 @@ def test_a_key_of_another_team_does_not_lend_its_owner(store: Store) -> None:
     _key(store, "key_a", "blue", "bo")
     charge(store, "a", 100, on(DAY))
     catch_up(store)
-    unnamed = replace(ANSWERED, owner=None, calls=1, spent_micros=100)
+    unnamed = replace(ANSWERED, owner=None, charges=1, spent_micros=100)
     assert team_usage(store.db.connection, _caller("red"), DAY, DAY) == [unnamed]

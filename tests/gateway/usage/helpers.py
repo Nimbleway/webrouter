@@ -18,7 +18,7 @@ HOLD = 10_000
 CALL = CallRecord(key_id="key_a", team_id="red", method="search", selected_backend="exa", outcome="answered")
 
 Total = tuple[str, str, int, int, int, int]
-"""Day, team, calls, spent, assumed calls and assumed spend."""
+"""Day, team, charges, spent, assumed charges and assumed spend."""
 
 
 def on(day: date, call: CallRecord | None = CALL) -> SpendSink:
@@ -56,7 +56,7 @@ def catch_up(store: Store, limit: int = 100) -> int:
 
 def totals(store: Store) -> list[Total]:
     rows = store.db.rows(
-        "SELECT day, team_id, SUM(calls), SUM(spent_micros), SUM(assumed_calls), SUM(assumed_micros)"
-        " FROM usage_daily GROUP BY day, team_id HAVING SUM(calls) <> 0 ORDER BY day, team_id"
+        "SELECT day, team_id, SUM(charges), SUM(spent_micros), SUM(assumed_charges), SUM(assumed_micros)"
+        " FROM usage_daily GROUP BY day, team_id HAVING SUM(charges) <> 0 ORDER BY day, team_id"
     )
     return [(str(day), str(team), *(int(n) for n in numbers)) for day, team, *numbers in rows]  # type: ignore[misc]
