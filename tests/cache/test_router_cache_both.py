@@ -20,6 +20,7 @@ from web_router import (
 )
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore
 from web_router.cache.served import request_params
+from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
 from web_router.exceptions import DeadlineExceededError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.registry import (
@@ -96,6 +97,18 @@ async def test_each_page_auto_merges_is_stored_under_the_vendor_that_read_it(mem
     assert [page.cache.vendor for page in again.documents] == ["first", "second", "parser"]
     assert theirs.documents[0].cache.status == "hit"
     assert pinned.documents[0].cache.status == "miss" and pinned.documents[0].content.startswith("second")
+
+
+async def test_a_page_auto_passed_over_never_names_the_vendor_of_the_one_it_kept(members: None, build: Build) -> None:
+    router = build("auto", router=AUTO)
+    first = router.get_extract_provider("auto")._member(0)
+    junk = ExtractedDocument(url=A, content="%PDF-1.7", format="markdown", warnings=[MSG_EXTRACT_RAW_PDF])
+    first._respond = lambda request, urls: ExtractResponse(provider="first", documents=[junk])
+    live = await _of(router.extract(A))
+    hit = await _of(router.extract(A))
+
+    assert live.documents[0].content.startswith("second")
+    assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
 
 
 async def test_a_pinned_call_is_served_only_its_vendors_response(build: Build) -> None:
