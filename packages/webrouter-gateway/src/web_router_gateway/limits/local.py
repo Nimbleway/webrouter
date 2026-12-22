@@ -47,8 +47,9 @@ class LocalPermitStore:
         self._sweep()
         counter = self._counters.setdefault(scope.id, _Counter())
         try:
+            self._check_rate(scope, counter, limit.rpm)  # already over the rate: refuse without waiting
             await self._slot(scope, counter, limit.max_concurrency, wait)
-            self._check_rate(scope, counter, limit.rpm)
+            self._check_rate(scope, counter, limit.rpm)  # the rate may have filled while this call waited
         except BaseException:  # refused, timed out or cancelled: nothing was counted
             self._forget_if_idle(scope.id, counter)
             raise
