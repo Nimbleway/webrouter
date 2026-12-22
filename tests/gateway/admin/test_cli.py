@@ -99,6 +99,7 @@ def test_budget_set_soft_then_clear(cli: Cli) -> None:
         (("create", "ci-bot"), "already exists"),
         (("create", "Bad Name"), "a key name is"),
         (("create", "x", "--limit", "5"), "--limit and --period together"),
+        (("create", "x", "--soft"), "--soft applies to a budget"),
         (("create", "x", "--limit", "0", "--period", "day"), "positive amount"),
         (("create", "x", "--limit", "nan", "--period", "day"), "positive amount"),
         (("budget", "ci-bot", "--period", "day"), "either --limit or --clear"),
