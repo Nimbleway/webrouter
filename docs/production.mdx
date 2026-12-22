@@ -82,9 +82,9 @@ router.answer("who won the 2022 world cup final", timeout=15)
   measured p90 latency would not fit before calling it.
 - An extract keeps every page that came back in time. A page still loading at
   the deadline lands in `failures` with `kind` `timeout`; see
-  [Extract](/extract#under-a-timeout). The exception is an async `auto` extract
-  still trying another backend at the deadline: it raises, and the pages it
-  already read are lost.
+  [Extract](/extract#under-a-timeout). The exception is an async `auto` or
+  `max` extract with a backend still in flight at the deadline: it raises, and
+  the pages already read are lost.
 - Running out with nothing to return raises `DeadlineExceededError`, naming
   each backend tried and the one in flight when time ran out. An empty search
   or answer that `auto` already holds is returned.
@@ -147,7 +147,7 @@ takes one URL per request, twenty URLs take about twenty times as long as one.
 Prefer `timeout=` to wrapping a call in `asyncio.wait_for`. Cancelling from
 outside can leave the socket it was using open, and it discards the pages an
 extract had already read; `timeout=` stops each vendor call cleanly
-and keeps them.
+and keeps them, except as [Timeouts](#timeouts) says.
 
 ## One router per process
 
@@ -216,8 +216,8 @@ For a check that is slow, async or must not change the request, pass `isolated(c
 - Each question to an async check runs on a new event loop, closed afterwards. An async client kept
   from an earlier question can fail there. Create it inside the check, or share a synchronous client.
 - It has two seconds for each answer. Later than that, the call stops with `GovernanceUnavailable`.
-- If the call's own deadline comes first, the call raises `DeadlineExceededError` instead. An
-  extract that has already read some pages returns them.
+- If the call's own deadline comes first, the call raises `DeadlineExceededError` instead, even when
+  `auto` holds an empty search or answer. An extract that has already read some pages returns them.
 - An async call's event loop waits for each answer too. A router's candidates are asked about one
   after another, so other tasks on that loop can stand still for longer than two seconds. The call's
   `timeout` limits the total.
