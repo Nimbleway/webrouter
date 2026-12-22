@@ -30,6 +30,10 @@ _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
 """Variables a file may set that are no secret: AgentCore's gateway URL is an address, signed for with the AWS
 credential, and an error about a malformed one must show it."""
 
+CREDENTIAL_SETTINGS = frozenset({"username", "zone"})
+"""Provider settings read from a credential variable whose name marks no secret (``OXYLABS_USERNAME``,
+``BRIGHTDATA_ZONE``): the server masks those from its environment, so a caller's own are masked too."""
+
 _CALLER_SECRETS: ContextVar[tuple[str, ...]] = ContextVar(MCP_CALLER_KEYS_CONTEXT, default=())
 
 
@@ -57,7 +61,7 @@ def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
     """Every non-empty string under a credential field, at any depth: ``auto``'s ``members_config`` and ``chain``."""
     if isinstance(value, Mapping):
         for field, each in value.items():
-            yield from _secret_values(each, secret or secret_field(str(field)))
+            yield from _secret_values(each, secret or secret_field(str(field)) or field in CREDENTIAL_SETTINGS)
     elif isinstance(value, list | tuple):
         for each in value:
             yield from _secret_values(each, secret)
