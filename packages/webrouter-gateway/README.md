@@ -96,7 +96,8 @@ gives a reference for `database.url`, the file's reference is used and the varia
 
 The `limits` section caps how many calls each virtual key and each team may run at once
 (`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
-permits before it resolves a URL or calls a provider.
+permits before it resolves a URL or calls a provider. `webrouter-gateway up` does not serve these
+routes yet.
 
 ```yaml
 limits:
