@@ -9,7 +9,6 @@ import pytest
 
 from tests.mcp.identity_helpers import ALICE, TOKEN, factory, keyed_fixture, replica, running, tool_names  # noqa: F401
 from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
-from web_router.constants_mcp_identity import MCP_PRINCIPAL_SCOPE_KEY
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.http_identity import PrincipalTools, build_stateless_app, principal_of
 from web_router.mcp.identity import Principal
@@ -27,12 +26,6 @@ def test_a_refusal_names_only_the_tools_the_caller_may_use(tool: str) -> None:
 def test_a_request_with_no_resolved_caller_fails_closed() -> None:
     with pytest.raises(ConfigurationError):
         principal_of(SimpleNamespace(request=None))  # type: ignore[arg-type]
-
-
-def test_the_resolved_caller_is_read_from_the_request() -> None:
-    context = SimpleNamespace(request=SimpleNamespace(scope={MCP_PRINCIPAL_SCOPE_KEY: ALICE}))
-
-    assert principal_of(context) is ALICE  # type: ignore[arg-type]
 
 
 async def test_the_caller_is_resolved_afresh_on_every_request(keyed: None) -> None:

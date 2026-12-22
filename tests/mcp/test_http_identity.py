@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 import pytest
 
 from tests.mcp.identity_helpers import (
@@ -14,9 +12,9 @@ from tests.mcp.identity_helpers import (
     KEY,
     KEYED,
     MODERN,
-    KeyedProvider,
     call,
     factory,
+    keyed_fixture,  # noqa: F401  # the fixture, by its name
     replica,
     running,
     tool_names,
@@ -24,15 +22,8 @@ from tests.mcp.identity_helpers import (
 from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_mcp_http import MCP_HTTP_PATH
 from web_router.mcp.http_identity import PrincipalTools
-from web_router.registry import register_provider, unregister_provider
 
-
-@pytest.fixture(autouse=True)
-def keyed(fake_extract_provider: object, http_switches: None) -> Iterator[None]:
-    register_provider(KEYED, KeyedProvider)
-    CALLS.clear()
-    yield
-    unregister_provider(KEYED)
+pytestmark = pytest.mark.usefixtures("keyed", "fake_extract_provider")
 
 
 @pytest.mark.parametrize("version", [HANDSHAKE, MODERN])
