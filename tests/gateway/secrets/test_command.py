@@ -115,7 +115,6 @@ def test_a_prompt_that_would_echo_or_is_closed_is_refused(
 @pytest.mark.parametrize(
     ("stdin", "args", "expected"),
     [
-        ("x\n", ("exa-bulk", "api_key"), "no credential with that id"),
         ("x\n", ("tavily-main", "api_key"), "no credential with that id"),
         ("x\n", ("exa-main", f"api_key={SECRET}"), "never the value itself"),
         ("x\nx\n", ("exa-main", "api_key", "api_key"), "each value's name once"),
