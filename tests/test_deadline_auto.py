@@ -71,6 +71,9 @@ def _empty_member(calls: _Calls, name: str) -> None:
             calls.started.append((name, 0.0, 0.0))
             return SearchResponse(provider=name, query=request.query, results=[])
 
+        async def _asearch(self, request: SearchRequest) -> SearchResponse:
+            return self._search(request)
+
     Member.name = name
     register_provider(name, Member)
     calls.names.append(name)
@@ -151,19 +154,16 @@ def test_an_empty_answer_that_came_back_in_time_outranks_the_deadline(clock: _Cl
 async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_records_the_member_cut_off(
     calls: _Calls,
 ) -> None:
-    class Empty(FakeProvider):
-        async def _asearch(self, request: SearchRequest) -> SearchResponse:
-            return SearchResponse(provider="empty", query=request.query, results=[])
-
     class Never(FakeProvider):
+        name = "never"
+
         async def _asearch(self, request: SearchRequest) -> SearchResponse:
             await asyncio.sleep(30)
             raise AssertionError  # pragma: no cover
 
-    for name, cls in (("empty", Empty), ("never", Never)):
-        cls.name = name
-        register_provider(name, cls)
-        calls.names.append(name)
+    _empty_member(calls, "empty")
+    register_provider("never", Never)
+    calls.names.append("never")
 
     async with AsyncWebRouter(provider_config={"auto": {"chain": ["empty", "never"]}}, hop_timeout=False) as router:
         response = await router.search("q", data_apis=False, timeout=0.3)
@@ -171,6 +171,30 @@ async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_
     assert (response.provider, response.results) == ("empty", [])
     assert response.decision is not None
     assert [(hop.id, hop.error) for hop in response.decision.hops] == [("search:never", "DeadlineExceededError")]
+
+
+async def test_a_caller_cancelling_an_async_call_that_holds_an_empty_answer_still_cancels_it(calls: _Calls) -> None:
+    waiting = asyncio.Event()
+
+    class Never(FakeProvider):
+        name = "never"
+
+        async def _asearch(self, request: SearchRequest) -> SearchResponse:
+            waiting.set()
+            await asyncio.sleep(30)
+            raise AssertionError  # pragma: no cover
+
+    _empty_member(calls, "empty")
+    register_provider("never", Never)
+    calls.names.append("never")
+    provider = AutoProvider(chain=(("empty", {}), ("never", {})))
+
+    with call_deadline(DEADLINE):
+        call = asyncio.create_task(provider.asearch(SearchRequest(query="q")))
+        await asyncio.wait_for(waiting.wait(), 2)
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
 
 
 async def test_an_async_answer_returns_the_empty_answer_it_holds_at_the_deadline() -> None:
