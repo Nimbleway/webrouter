@@ -9,7 +9,7 @@ from sqlalchemy import create_engine, select
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.conftest import WIDE, Rig, config, new_id, search
 
-from web_router import AsyncWebRouter
+from web_router import AsyncWebRouter, ExtractRequest
 from web_router.routing import CostEstimate, PriceSnapshot
 from web_router.routing import settlement as library_settlement
 from web_router.routing.contract import Candidate
@@ -47,7 +47,22 @@ def test_an_attempt_holds_no_more_than_the_per_call_cap() -> None:
 
 def test_the_first_hold_skips_a_backend_above_the_cap() -> None:
     hold = plan_hold(estimate(0.005, 0.002), Grant("set", max_cost_micros=3000), "deny")
-    assert (hold.micros, hold.over_cap("search:vendor-0"), hold.over_cap("search:vendor-1")) == (2000, True, False)
+    assert (hold.micros, hold.skips("search:vendor-0"), hold.skips("search:vendor-1")) == (2000, True, False)
+
+
+def test_deny_plans_the_default_extract_chain_on_a_priced_backend_and_passes_over_an_unpriced_one() -> None:
+    chain = AsyncWebRouter().estimate(ExtractRequest(urls=["https://example.com"]), provider="auto")
+    hold = plan_hold(chain, Grant("set"), "deny")
+    unpriced = [one.id for one in chain.candidates if one.est_cost_usd is None]
+    first = next(one.est_cost_usd for one in chain.candidates if one.est_cost_usd is not None)
+    assert unpriced and all(hold.skips(one) for one in unpriced)
+    assert hold.micros == round(first * 1_000_000)
+
+
+def test_a_chain_with_no_priced_backend_is_denied() -> None:
+    with pytest.raises(ExecutionError) as caught:
+        plan_hold(estimate(None, None), Grant("set"), "deny")
+    assert (caught.value.status, caught.value.code) == (422, ExecutionCode.UNPRICED_DENIED)
 
 
 def test_an_attempt_the_estimate_never_listed_holds_the_dearest_price() -> None:

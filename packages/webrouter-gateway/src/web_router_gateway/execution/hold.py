@@ -3,7 +3,8 @@
 Each attempt is held on its own (:class:`~web_router_gateway.budgets.PerAttemptHold`): the first before the
 retry claim, so a refusal sends nothing, and each fallback just before it runs (:mod:`.attempt_holds`). The call
 runs under the key's per-call cap, except a call that may reach an unpriced backend: a cost cap never runs an
-unpriced backend, so that call runs without one.
+unpriced backend, so that call runs without one. Under ``deny`` an unpriced backend is passed over, and a call
+with no priced backend left is refused.
 """
 
 from __future__ import annotations
@@ -39,30 +40,31 @@ class Hold:
     cap_micros: int | None = None
     flat_micros: int = 0
     """What an attempt to an unpriced backend is billed when its answer states no cost: the flat policy's price."""
+    denied: frozenset[str] = frozenset()
+    """Candidates with no known price that ``deny`` passes over."""
 
     def price(self, candidate_id: str) -> int:
         """``candidate_id``'s price, an unpriced one as the policy prices it; an unknown one, the dearest."""
         return self.prices.get(candidate_id, max(self.prices.values(), default=0))
 
-    def over_cap(self, candidate_id: str) -> bool:
-        """Whether ``candidate_id`` costs more than the per-call cap, so it must not be sent."""
-        return self.cap_micros is not None and self.price(candidate_id) > self.cap_micros
+    def skips(self, candidate_id: str) -> bool:
+        """Whether ``candidate_id`` must not be sent: denied as unpriced, or above the per-call cap."""
+        over_cap = self.cap_micros is not None and self.price(candidate_id) > self.cap_micros
+        return candidate_id in self.denied or over_cap
 
     def attempt_micros(self, candidate_id: str) -> int:
         """What to hold before ``candidate_id`` runs: its price under the cap."""
         return max(MIN_HOLD_MICROS, PerAttemptHold().hold_for([self.price(candidate_id)], [self.cap_micros]))
 
 
-def chain_micros(estimate: CostEstimate, unpriced: str) -> list[int]:
-    """Each candidate's estimate in micro-dollars, an unpriced one priced as the policy says."""
-    found = []
+def chain_micros(estimate: CostEstimate, unpriced: str) -> dict[str, int]:
+    """Each candidate's estimate in micro-dollars, an unpriced one priced as the policy says, or left out by deny."""
+    found = {}
     for candidate in estimate.candidates:
         if candidate.est_cost_usd is not None:
-            found.append(estimate_micros(Decimal(str(candidate.est_cost_usd))))
-        elif unpriced == UNPRICED_DENY:
-            raise ExecutionError(ExecutionCode.UNPRICED_DENIED)
-        else:
-            found.append(flat_price(unpriced))
+            found[candidate.id] = estimate_micros(Decimal(str(candidate.est_cost_usd)))
+        elif unpriced != UNPRICED_DENY:
+            found[candidate.id] = flat_price(unpriced)
     return found
 
 
@@ -77,15 +79,17 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
     """The first hold for a call whose candidates ``estimate`` lists; a call with none is refused as unservable."""
     if not estimate.candidates:
         raise ExecutionError(ExecutionCode.PROVIDER_ERROR)
-    chain = chain_micros(estimate, unpriced)
+    prices = chain_micros(estimate, unpriced)
+    if not prices:
+        raise ExecutionError(ExecutionCode.UNPRICED_DENIED)
     cap_micros = grant.max_cost_micros
-    if cap_micros is not None and min(chain) > cap_micros:
+    if cap_micros is not None and min(prices.values()) > cap_micros:
         raise ExecutionError(ExecutionCode.COST_CAP_EXCEEDED)
-    prices = {candidate.id: micros for candidate, micros in zip(estimate.candidates, chain, strict=True)}
     dollars = None if cap_micros is None else float(Decimal(cap_micros) / MICROS_PER_DOLLAR)
     cap = None if estimate.unpriced or dollars is None else Budget(max_cost_usd=dollars)
-    first = Hold(0, cap, prices, cap_micros, flat_price(unpriced))
-    within = next(candidate.id for candidate in estimate.candidates if not first.over_cap(candidate.id))
+    denied = frozenset(candidate.id for candidate in estimate.candidates if candidate.id not in prices)
+    first = Hold(0, cap, prices, cap_micros, flat_price(unpriced), denied)
+    within = next(candidate.id for candidate in estimate.candidates if not first.skips(candidate.id))
     return replace(first, micros=first.attempt_micros(within))
 
 

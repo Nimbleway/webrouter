@@ -58,8 +58,16 @@ async def test_a_named_provider_inside_the_grant_is_the_only_one_called(rig: Rig
     assert held(rig) == ["settled"]  # no cap, so no hook: the first hold covers the named backend
 
 
-async def test_an_unpriced_backend_is_denied_by_default(rig: Rig, vendor: FakeVendor) -> None:
+async def test_an_unpriced_backend_is_passed_over_by_default(rig: Rig, vendor: FakeVendor) -> None:
+    vendor.script("vendor-a", "search", Step.fail(503))
     executor = rig.executor(prices=lambda: PriceSnapshot(version="only-a", overrides=ONLY_A))
+    error = await refused(executor, WIDE, search("call"))
+    assert error.code is ExecutionCode.PROVIDER_ERROR
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"] and "held" not in held(rig)
+
+
+async def test_a_chain_with_no_priced_backend_is_denied_by_default(rig: Rig, vendor: FakeVendor) -> None:
+    executor = rig.executor(prices=lambda: PriceSnapshot(version="none", overrides={}))
     error = await refused(executor, WIDE, search("call"))
     assert (error.status, error.code) == (422, ExecutionCode.UNPRICED_DENIED)
     assert not vendor.ledger.calls and held(rig) == []
