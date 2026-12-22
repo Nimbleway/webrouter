@@ -33,6 +33,7 @@
       "kind": "read",
       "method": "POST",
       "path": "/reconcile",
+      "required_any": ["query", "queries"],
       "params": {
         "query": {
           "in": "body",
@@ -51,7 +52,7 @@
         "queries": {
           "in": "body",
           "type": "object",
-          "description": "Batch: an object of up to 25 queries keyed by your ids (q0, q1...), each with query and optional type and properties. Send query or queries."
+          "description": "Batch: an object of up to 25 queries keyed by your ids (q0, q1...), each with query and optional type and properties. Supply at least one of query or queries."
         }
       },
       "notes": [
@@ -70,6 +71,7 @@
       "kind": "read",
       "method": "POST",
       "path": "/reconcile/{dataset}",
+      "required_any": ["query", "queries"],
       "params": {
         "dataset": {
           "in": "path",
@@ -101,7 +103,7 @@
         "queries": {
           "in": "body",
           "type": "object",
-          "description": "Batch: an object of up to 25 queries keyed by your ids (q0, q1...), each with query and optional type and properties. Send query or queries."
+          "description": "Batch: an object of up to 25 queries keyed by your ids (q0, q1...), each with query and optional type and properties. Supply at least one of query or queries."
         }
       },
       "notes": [

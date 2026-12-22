@@ -44,6 +44,7 @@
       "kind": "read",
       "method": "GET",
       "path": "/company",
+      "required_any": ["id", "ln_url", "ln_slug", "fqdn", "website", "abn"],
       "params": {
         "id": {
           "in": "query",
@@ -98,7 +99,7 @@
         }
       },
       "notes": [
-        "1 credit per new profile for the organisation; refetching a paid profile is free. Send one identifier."
+        "1 credit per new profile for the organisation; refetching a paid profile is free. Supply at least one company identifier."
       ],
       "job": "company.enrich",
       "docs_url": "https://docs.firmable.com/api-reference/endpoint/company-get",
@@ -113,11 +114,13 @@
       "kind": "read",
       "method": "GET",
       "path": "/people",
+      "required_any": ["id", "ln_url", "ln_slug", "work_email", "personal_email"],
       "params": {
         "id": {
           "in": "query",
           "type": "string",
-          "description": "The unique identifier for a person in the Firmable system. (example: fp000000067890)"
+          "description": "The unique identifier for a person in the Firmable system.",
+          "example": "fp000000067890"
         },
         "ln_slug": {
           "in": "query",
@@ -141,7 +144,8 @@
         }
       },
       "notes": [
-        "1 credit per new profile; emails and phones of a paid profile are free."
+        "1 credit per new profile; emails and phones of a paid profile are free.",
+        "Supply at least one person identifier."
       ],
       "job": "person.enrich",
       "docs_url": "https://docs.firmable.com/api-reference/endpoint/people-get",
@@ -225,6 +229,7 @@
       "kind": "read",
       "method": "GET",
       "path": "/tech-intel",
+      "required_any": ["id", "ln_url", "ln_slug", "fqdn", "website", "abn"],
       "params": {
         "id": {
           "in": "query",
@@ -244,7 +249,8 @@
         "fqdn": {
           "in": "query",
           "type": "string",
-          "description": "FQDN of the company (example: taboola.com)"
+          "description": "FQDN of the company.",
+          "example": "taboola.com"
         },
         "website": {
           "in": "query",
@@ -268,7 +274,8 @@
         }
       },
       "notes": [
-        "Charged once per company. Page with next_cursor; withEvidence=true cuts pages to 10 technologies."
+        "Charged once per company. Page with next_cursor; withEvidence=true cuts pages to 10 technologies.",
+        "Supply at least one company identifier. If you send several, Firmable uses the first in this order: id, ln_url, ln_slug, fqdn, website, abn."
       ],
       "job": "company.technographics",
       "docs_url": "https://docs.firmable.com/api-reference/endpoint/tech-intel-get",

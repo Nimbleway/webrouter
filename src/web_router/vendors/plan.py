@@ -92,6 +92,14 @@ def _refuse_bad_inputs(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping
     }
     if missing:
         raise MissingParameterError(vendor.vendor, missing, detail=f"{endpoint.id} requires them.")
+    alternatives = endpoint.required_one or endpoint.required_any
+    if alternatives and all(params.get(name) in (None, "", [], (), {}) for name in alternatives):
+        count = "exactly one" if endpoint.required_one else "at least one"
+        raise MissingParameterError(vendor.vendor, alternatives, detail=f"{endpoint.id} requires {count} of them.")
+    if endpoint.required_one:
+        supplied = [name for name in endpoint.required_one if params.get(name) is not None]
+        if len(supplied) > 1:
+            raise UnsupportedParameterError(vendor.vendor, supplied, detail=f"{endpoint.id} accepts only one of them.")
     callbacks = [where for name, value in params.items() for where in _callback_keys(value, name)]
     if callbacks:
         raise UnsupportedParameterError(vendor.vendor, callbacks, detail=MSG_VENDOR_CALLBACK_REFUSED)
@@ -110,6 +118,8 @@ def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str,
     plan.host = endpoint.host
     plan.credentials = endpoint.credentials
     plan.timeout = endpoint.timeout
+    if endpoint.default_accept is not None:
+        plan.headers["Accept"] = endpoint.default_accept
     path_values: dict[str, str] = {}
     body: dict[str, Any] = {}
     for name, value in params.items():

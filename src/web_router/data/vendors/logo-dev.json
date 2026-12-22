@@ -30,12 +30,14 @@
       {
         "in": "query",
         "name": "token",
-        "value": "{publishable_key}"
+        "value": "{publishable_key}",
+        "hosts": ["img"]
       },
       {
         "in": "header",
         "name": "Authorization",
-        "value": "Bearer {secret_key}"
+        "value": "Bearer {secret_key}",
+        "hosts": [null]
       }
     ]
   },

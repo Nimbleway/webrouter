@@ -907,6 +907,7 @@
       "kind": "read",
       "method": "POST",
       "path": "/v2/organizations/{orgId}/scoutingreport",
+      "timeout": 300,
       "params": {
         "orgId": {
           "in": "path",
@@ -916,7 +917,7 @@
         }
       },
       "notes": [
-        "A read over POST. Generating the report can take several minutes; set a long timeout."
+        "A read over POST. Generating the report can take several minutes. WebRouter uses a 300-second timeout, so longer waits can time out."
       ],
       "docs_url": "https://api-docs.cbinsights.com/v2/#tag/ScoutingReports/paths/~1v2~1organizations~1{orgId}~1scoutingreport/post",
       "verified": {

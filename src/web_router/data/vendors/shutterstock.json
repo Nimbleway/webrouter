@@ -40,7 +40,7 @@
     {
       "id": "shutterstock.images.search",
       "name": "Search for images",
-      "summary": "Images.",
+      "summary": "Find stock images by query and filters such as category, orientation, and image type.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/images/search",
@@ -730,7 +730,7 @@
     {
       "id": "shutterstock.videos.search",
       "name": "Search for videos",
-      "summary": "Videos.",
+      "summary": "Find stock video clips by query and filters such as duration, resolution, and frame rate.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/videos/search",
@@ -1333,7 +1333,7 @@
     {
       "id": "shutterstock.audio.search",
       "name": "Search for tracks",
-      "summary": "Tracks.",
+      "summary": "Find music tracks by query and filters such as genre, mood, instruments, and tempo.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/audio/search",
@@ -1786,7 +1786,7 @@
     {
       "id": "shutterstock.sound_effects.search",
       "name": "Search for sound effects",
-      "summary": "Sound effects.",
+      "summary": "Find sound effects by query, duration, and date added.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/sfx/search",
@@ -2347,7 +2347,7 @@
     {
       "id": "shutterstock.editorial_images.livefeeds",
       "name": "Get editorial livefeed list",
-      "summary": ".",
+      "summary": "List editorial image livefeeds available for distribution in the requested country.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/editorial/images/livefeeds",
@@ -2378,7 +2378,7 @@
     {
       "id": "shutterstock.editorial_images.livefeed",
       "name": "Get editorial livefeed",
-      "summary": ".",
+      "summary": "Get details for an editorial image livefeed by ID and country.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/editorial/images/livefeeds/{id}",
@@ -2405,7 +2405,7 @@
     {
       "id": "shutterstock.editorial_images.livefeed_items",
       "name": "Get editorial livefeed items",
-      "summary": ".",
+      "summary": "List images in an editorial livefeed by feed ID and country.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/editorial/images/livefeeds/{id}/items",
@@ -2525,7 +2525,7 @@
     {
       "id": "shutterstock.editorial_videos.get",
       "name": "Get editorial video content details",
-      "summary": "Information about an editorial image, including a URL to a preview image and the sizes that it is available in.",
+      "summary": "Get details about a specific editorial video by ID and country.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/editorial/videos/{id}",
@@ -3026,7 +3026,7 @@
     {
       "id": "shutterstock.user.get",
       "name": "Get user details",
-      "summary": ".",
+      "summary": "Get details about the authenticated Shutterstock user.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/user",
@@ -3041,7 +3041,7 @@
     {
       "id": "shutterstock.user.access_token",
       "name": "Get access token details",
-      "summary": ".",
+      "summary": "Get details about the current access token.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/user/access_token",
@@ -3056,7 +3056,7 @@
     {
       "id": "shutterstock.user.subscriptions",
       "name": "List user subscriptions",
-      "summary": ".",
+      "summary": "List subscriptions for the authenticated Shutterstock user.",
       "kind": "read",
       "method": "GET",
       "path": "/v2/user/subscriptions",

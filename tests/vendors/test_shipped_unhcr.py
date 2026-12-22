@@ -1,4 +1,4 @@
-"""UNHCR: several years go out as year[] so the API returns every one."""
+"""UNHCR query lists use the API's bracketed parameter names."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from contextlib import closing
 from typing import Any
 
 import httpx
+import pytest
 
 from tests.vendors.conftest import Recorder
 from web_router.vendors.caller import VendorCaller
@@ -23,7 +24,16 @@ def _send(credentials: dict[str, dict[str, str]], endpoint: str, params: dict[st
     return recorder.last
 
 
-def test_two_years_are_sent_as_year_brackets() -> None:
-    request = _send({}, "unhcr.population.get", {"year": [2020, 2021]})
-    assert request.url.params.get_list("year[]") == ["2020", "2021"]
-    assert "year" not in request.url.params
+@pytest.mark.parametrize(
+    ("endpoint", "name", "values"),
+    [
+        ("unhcr.population.get", "year", [2020, 2021]),
+        ("unhcr.demographics.get", "columns", ["refugees", "asylum_seekers"]),
+        ("unhcr.countries.list", "region", ["Middle Africa", "Southern Africa"]),
+        ("unhcr.countries.list", "unhcr_region", [2, 3]),
+    ],
+)
+def test_multiple_values_use_bracketed_names(endpoint: str, name: str, values: list[str] | list[int]) -> None:
+    request = _send({}, endpoint, {name: values})
+    assert request.url.params.get_list(f"{name}[]") == [str(value) for value in values]
+    assert name not in request.url.params

@@ -713,7 +713,7 @@
           "in": "query",
           "type": "array",
           "description": "FederalRegister.gov section slug, e.g. environment.",
-          "wire_name": "conditions[sections]"
+          "wire_name": "conditions[sections][]"
         }
       },
       "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
