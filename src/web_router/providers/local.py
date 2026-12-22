@@ -80,7 +80,7 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.providers._executable import named_executable
+from web_router.providers._executable import executable_for, named_executable
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_lifeline import launch
 from web_router.providers._local_profile import SavedProfile, saved_profile_name
@@ -151,7 +151,7 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
-        executable = find_browser(self.executable_path)
+        executable = executable_for(find_browser, self.executable_path, self.reads_environment)
         arguments = _arguments(request)
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))

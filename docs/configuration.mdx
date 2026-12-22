@@ -184,8 +184,9 @@ That router reads no backend key or setting from the environment:
 - A backend named with `provider=` and given no key in `provider_config`
   raises `ConfigurationError`, its variable set or not.
 - Settings it would read like a key are left unread too: `AGENTCORE_GATEWAY_URL`,
-  `LITELLM_PROXY_API_BASE`, `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`, `LIGHTPANDA_PATH`,
-  and the key of a router named with `router=`. Pass them in `provider_config` or `router_config`.
+  `LITELLM_PROXY_API_BASE`, `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`, `CHROME_PATH`,
+  `OBSCURA_PATH`, `LIGHTPANDA_PATH`, and the key of a router named with `router=`.
+  Pass them in `provider_config` or `router_config`.
 - Data APIs (`call_data_api`, `data_api_request`, `data_apis()`) take vendor
   credentials and settings from `data_api_credentials` only. A credential it
   does not hold raises `ConfigurationError` before anything is sent, its

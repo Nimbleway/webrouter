@@ -50,7 +50,7 @@ from web_router.exceptions import (
     UnsupportedParameterError,
 )
 from web_router.providers._deadline import current_deadline
-from web_router.providers._executable import named_executable
+from web_router.providers._executable import executable_for, named_executable
 from web_router.providers.base import ExtractProvider
 from web_router.types import EXTRACT_FORMAT_ONLY, ExtractedDocument, ExtractFormat, ExtractRequest, ExtractResponse
 from web_router.types_errors import ERROR_KIND_BAD_REQUEST, ERROR_KIND_TIMEOUT
@@ -128,7 +128,8 @@ class ObscuraExtractProvider(ExtractProvider):
         seconds = deadline.left() if deadline is not None else OBSCURA_FETCH_TIMEOUT
         wait = seconds if deadline is not None else seconds + OBSCURA_EXIT_GRACE
         filled = {"dump": OBSCURA_EXTRACT_FORMATS[self.format_of(request)], "timeout": math.ceil(seconds), "url": url}
-        return [find_obscura(self.executable_path), *(arg.format(**filled) for arg in OBSCURA_FETCH_ARGV)], wait
+        executable = executable_for(find_obscura, self.executable_path, self.reads_environment)
+        return [executable, *(arg.format(**filled) for arg in OBSCURA_FETCH_ARGV)], wait
 
     def _to_response(
         self, request: ExtractRequest, url: str, code: int | None, stdout: bytes, stderr: bytes
