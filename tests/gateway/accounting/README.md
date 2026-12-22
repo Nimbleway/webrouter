@@ -28,9 +28,9 @@ back with raw SQL. Nothing in `src/` imports them.
   Only the transaction that changes the state moves money, so a repeat does
   nothing. Actual cost goes into the windows the hold was taken in, even after a
   new period has started. Anything above the hold is added to `overage`, and the
-  same transaction hands the posting to a spend sink. Here the sink writes a
-  spend event and an outbox row to two test tables (`schema.py`), standing in
-  for the Gateway's event store.
+  same transaction hands the posting to a spend sink. Here the sink is the
+  Gateway's event store (`web_router_gateway.storage.events`), which writes a
+  spend event and an outbox row.
 - **Orphan recovery**: a hold whose lease ended more than 60 seconds ago is
   charged at its estimate and marked `assumed`, never released, because expiry
   cannot prove the money unspent. A later vendor-confirmed charge is posted once,
@@ -39,8 +39,7 @@ back with raw SQL. Nothing in `src/` imports them.
 `audit.py` reads the ledger back and checks, for every window:
 `spent + reserved <= limit + overage` (hard windows); `reserved` equals the open
 holds; `spent` equals the posted events; `overage` equals the charges above
-holds. Across the ledger, each spend event has exactly one outbox row with the
-same reservation and kind, and the outbox holds nothing else.
+holds. Across the ledger, each spend event has exactly one outbox row.
 
 ## What the tests prove
 

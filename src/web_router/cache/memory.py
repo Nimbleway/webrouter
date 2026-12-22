@@ -3,12 +3,13 @@ notebooks and one-process tools. Entries live as long as the store does.
 
 The bound is the same as :class:`~web_router.cache.SqliteCacheStore`'s: past ``max_bytes`` the store drops the
 least recently read entries until it holds 90% of it, counted in compressed bytes, and an entry over
-``max_entry_bytes`` is refused. Each entry is kept compressed, so a caller changing a model it was handed back
-never changes what the next caller reads.
+``max_entry_bytes``, or over that 90%, is refused. Each entry is kept compressed, so a caller changing a model
+it was handed back never changes what the next caller reads.
 """
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from collections import OrderedDict
@@ -66,14 +67,13 @@ class MemoryCacheStore:
 
     def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
         expires_at = self._clock() + checked_ttl(ttl_s)
-        blob = encode(entry, self.max_entry_bytes)
+        # An entry over the eviction target would evict every other one, then itself.
+        blob = encode(entry, min(self.max_entry_bytes, int(self.max_bytes * CACHE_EVICT_TO)))
         with self._lock:
             self._drop(key)
             self._slots[key] = _Slot(blob, expires_at)
             self._bytes += len(blob)
-            self._writes += 1
-            if self._writes % CACHE_SWEEP_EVERY == 0:
-                self._sweep(self._clock())
+            self._count_write()
             if self._bytes > self.max_bytes:
                 self._evict()
 
@@ -88,6 +88,7 @@ class MemoryCacheStore:
             if self._claims.get(key, 0.0) > now:
                 return False
             self._claims[key] = now + checked_ttl(ttl_s)
+            self._count_write()
             return True
 
     def close(self) -> None:
@@ -112,6 +113,11 @@ class MemoryCacheStore:
         if slot is not None:
             self._bytes -= len(slot.blob)
 
+    def _count_write(self) -> None:
+        self._writes += 1
+        if self._writes % CACHE_SWEEP_EVERY == 0:
+            self._sweep(self._clock())
+
     def _sweep(self, now: float) -> None:
         for key in [key for key, slot in self._slots.items() if slot.expires_at <= now]:
             self._drop(key)
@@ -125,7 +131,8 @@ class MemoryCacheStore:
 
 
 class AsyncMemoryCacheStore:
-    """:class:`MemoryCacheStore` for :class:`~web_router.AsyncWebRouter`; nothing here waits on IO."""
+    """:class:`MemoryCacheStore` for :class:`~web_router.AsyncWebRouter`: reads and writes run on a worker thread,
+    since compressing or parsing a large page would hold up the event loop."""
 
     def __init__(
         self,
@@ -137,10 +144,10 @@ class AsyncMemoryCacheStore:
         self.sync = MemoryCacheStore(max_bytes, max_entry_bytes=max_entry_bytes, clock=clock)
 
     async def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
-        return self.sync.get_many(keys)
+        return await asyncio.to_thread(self.sync.get_many, keys)
 
     async def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
-        self.sync.set(key, entry, ttl_s)
+        await asyncio.to_thread(self.sync.set, key, entry, ttl_s)
 
     async def delete(self, keys: list[str]) -> None:
         self.sync.delete(keys)
