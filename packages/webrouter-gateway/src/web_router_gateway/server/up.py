@@ -3,7 +3,8 @@
 The store stays open, and a SQLite database owned, for as long as the listeners run. Both sockets are
 bound before anything is served, so a taken port fails the command cleanly instead of leaving one
 listener up. One signal handler, installed here rather than by each uvicorn server, stops both; a
-second signal stops them without waiting for open requests. Each listener's app has no routes yet.
+second signal stops them without waiting for open requests. The admin listener serves the admin API;
+the data listener has no routes yet.
 """
 
 from __future__ import annotations
@@ -18,7 +19,10 @@ from collections.abc import Iterator
 
 import uvicorn
 from starlette.applications import Starlette
+from starlette.types import ASGIApp
 
+from web_router_gateway.admin.app import build_admin_app
+from web_router_gateway.auth import KeyCache
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.constants import PROG
 from web_router_gateway.server.bind import check_binds
@@ -79,7 +83,7 @@ def _bind(field: str, host: str, port: int) -> socket.socket:
     return sock
 
 
-def _listener(app: Starlette, config: GatewayConfig) -> _Listener:
+def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
     # Forwarded headers are the client-IP policy's to read, never uvicorn's.
     settings = uvicorn.Config(
         app,
@@ -92,7 +96,8 @@ def _listener(app: Starlette, config: GatewayConfig) -> _Listener:
 
 
 async def _serve(config: GatewayConfig, store: Store, sockets: tuple[socket.socket, ...]) -> int:
-    listeners = (_listener(Starlette(), config), _listener(Starlette(), config))
+    admin_app = build_admin_app(store.engine, KeyCache(store.engine), timezone=config.budgets.timezone)
+    listeners = (_listener(Starlette(), config), _listener(admin_app, config))
 
     def stop() -> None:
         for listener in listeners:

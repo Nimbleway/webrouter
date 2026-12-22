@@ -43,6 +43,7 @@ from web_router.vendors.schema_auth import (
     VendorInjection,
     VendorOAuth2,
     VendorSetting,
+    condition_setting,
 )
 from web_router.vendors.schema_base import (
     ACCESS_TOKEN,
@@ -139,11 +140,18 @@ class Vendor(_Strict):
                 if not self.settings[name].choices:
                     raise ValueError(MSG_VENDOR_CATALOG_SETTING_CHOICES.format(name=name))
 
+        for injection in self.auth.inject:
+            for host in injection.hosts or ():
+                if host is not None and host not in self.hosts:
+                    raise ValueError(f"injection {injection.name!r}: unknown host {host!r}")
+
     def _check_references(self) -> None:
         for injection in self.auth.inject:
             for name, value in (injection.when or {}).items():
                 choices = self.settings[name].choices if name in self.settings else None
-                if not choices or value not in choices:
+                other = condition_setting(value)
+                valid_value = other in self.settings if other is not None else value in (choices or ())
+                if not choices or not valid_value:
                     raise ValueError(MSG_VENDOR_CATALOG_WHEN.format(injection=injection.name, name=name, value=value))
         known = set(self.auth.credentials) | set(self.settings)
         if self.auth.oauth2 is not None:
@@ -164,6 +172,8 @@ class Vendor(_Strict):
             unknown = set(endpoint.credentials or ()) - set(self.auth.credentials)
             if unknown:
                 raise ValueError(f"endpoint {endpoint.id!r}: credentials {sorted(unknown)} are not the vendor's")
+            if endpoint.oauth_scope is not None and self.auth.oauth2 is None:
+                raise ValueError(f"endpoint {endpoint.id!r}: oauth_scope needs vendor OAuth")
             if endpoint.host is not None and endpoint.host not in self.hosts:
                 raise ValueError(f"endpoint {endpoint.id!r}: host {endpoint.host!r} is not one of the vendor's hosts")
             if endpoint.id in seen:

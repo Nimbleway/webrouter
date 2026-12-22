@@ -1,10 +1,9 @@
 """The MCP server itself: the tools, one resource, over stdio.
 
-Built on the SDK's low-level :class:`~mcp.server.Server` rather than FastMCP,
-because the input schemas are not knowable until the server starts: the
-``provider`` enum is generated from the backends this machine is configured
-for, which is the difference between offering a model a choice it can make and
-offering it fourteen names that will throw.
+Built on the SDK's low-level :class:`~mcp.server.Server` rather than FastMCP, because the input schemas are not
+knowable until the server starts: the ``provider`` enum is generated from the backends this machine is configured
+for, which is the difference between offering a model a choice it can make and offering it fourteen names that will
+throw.
 
 The handlers are ordinary functions taking the session's
 :class:`~web_router.mcp.tools.WebRouterTools`, so a test drives them directly
@@ -28,7 +27,7 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
 
@@ -49,13 +48,12 @@ from mcp_types import (
 )
 
 from web_router._version import __version__
-from web_router.constants import (
-    MCP_MIME_PNG,
-    MCP_SERVER_NAME,
-)
+from web_router.constants import MCP_MIME_PNG, MCP_SERVER_NAME
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
+from web_router.mcp.caller_view import instructions, listed_tools
 from web_router.mcp.env import EnvSources
-from web_router.mcp.masking import mask_configured, render_masked
+from web_router.mcp.identity import LOCAL, Principal, serving
+from web_router.mcp.masking import mask_configured, masking_too, render_masked
 from web_router.mcp.messages import failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
@@ -64,13 +62,17 @@ from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.untrusted import tool_output
 from web_router.mcp.vendor_tools import renamed_tool, with_renamed_note
 
-
-def list_tools(tools: WebRouterTools) -> ListToolsResult:
-    """The tool list, generated against what this install is configured for."""
-    return ListToolsResult(tools=tools.list_tools())
+ToolsFor = Callable[[ServerRequestContext[object]], "tuple[WebRouterTools, Principal]"]  # per request, not session
 
 
-async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, Any]) -> CallToolResult:
+def list_tools(tools: WebRouterTools, principal: Principal = LOCAL) -> ListToolsResult:
+    """The tool list, generated against what this install is configured for, cut to what ``principal`` may use."""
+    return ListToolsResult(tools=[tool for tool in listed_tools(tools) if principal.allows(tool.name)])
+
+
+async def call_tool(
+    tools: WebRouterTools, name: str, arguments: Mapping[str, Any], principal: Principal = LOCAL
+) -> CallToolResult:
     """Run one tool, reporting a failure as a tool error rather than a transport one.
 
     A missing key or an unmappable parameter is something the model can act on
@@ -79,39 +81,44 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     comes back as content the model reads, not as a JSON-RPC error it never sees.
     """
     name, renamed_note = renamed_tool(name)
-    try:
-        payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
-    except Exception as exc:
-        # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
-        return with_renamed_note(failure_result(exc), renamed_note)
-    output = tool_output(name, payload)
-    text = render_masked(output.payload)
-    content: list[ContentBlock] = [TextContent(text=text)]
-    if output.text is not None:
-        content.append(TextContent(text=mask_configured(output.text)))
-    if output.png is not None:
-        content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
-    # The same object as the first text block, for a client that reads structured results; parsed back from the
-    # text so it holds exactly what the model read, every value JSON.
+    with masking_too(tools.router._config, tools.router._vendor_credentials):  # a caller's keys, given in code
+        try:
+            principal.check(name, tools.served)
+            with serving(principal):  # what a tool runs through others, such as web_run, is cut to the caller's tools
+                payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
+        except Exception as exc:
+            # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
+            return with_renamed_note(failure_result(exc), renamed_note)
+        output = tool_output(name, payload)
+        text = render_masked(output.payload)
+        content: list[ContentBlock] = [TextContent(text=text)]
+        if output.text is not None:
+            content.append(TextContent(text=mask_configured(output.text)))
+        if output.png is not None:
+            content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
+    # The same object as the first text block, for a client reading structured results: what the model read.
     return CallToolResult(content=content, structured_content=json.loads(text))
 
 
-def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:
-    """Wire the handlers onto a low-level server for one session's tools; ``remote`` when served over HTTP."""
+def build_server(tools: WebRouterTools, *, remote: bool = False, tools_for: ToolsFor | None = None) -> Server[object]:
+    """Wire the handlers onto a low-level server; ``remote`` when served over HTTP, ``tools_for`` to pick each
+    request's tools and caller. The instructions are ``tools``': the SDK sends one set, before any caller is known."""
     require_local_stdio(tools.browser_profiles, remote)
+    bound: ToolsFor = tools_for or (lambda context: (tools, LOCAL))
 
     async def on_list_tools(
         context: ServerRequestContext[object],
         params: PaginatedRequestParams | None,
     ) -> ListToolsResult:
-        return list_tools(tools)
+        return list_tools(*bound(context))
 
     async def on_call_tool(
         context: ServerRequestContext[object],
         params: CallToolRequestParams,
     ) -> CallToolResult:
-        result = await call_tool(tools, params.name, params.arguments or {})
-        if tools.tools_changed():
+        served, principal = bound(context)
+        result = await call_tool(served, params.name, params.arguments or {}, principal)
+        if served.tools_changed():
             await context.session.send_tool_list_changed()
         return result
 
@@ -125,12 +132,14 @@ def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[objec
         context: ServerRequestContext[object],
         params: ReadResourceRequestParams,
     ) -> ReadResourceResult:
-        return read_resource(tools, params.uri)
+        served, principal = bound(context)
+        with serving(principal):
+            return read_resource(served, params.uri)
 
     return Server(
         MCP_SERVER_NAME,
         version=__version__,
-        instructions=tools.instructions(remote=remote),
+        instructions=instructions(tools, remote=remote),
         on_list_tools=on_list_tools,
         on_call_tool=on_call_tool,
         on_list_resources=on_list_resources,
