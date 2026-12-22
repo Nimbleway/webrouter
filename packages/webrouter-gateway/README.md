@@ -24,7 +24,9 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
-`/admin/v1/keys`; the data listener serves no route yet.
+`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)); the data
+listener serves no other route yet.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
@@ -96,8 +98,9 @@ that setting, the file's reference is used and the variable is ignored.
 ### Limits
 
 The `limits` section caps how many calls each virtual key and each team may run at once
-(`max_concurrency`) and start per rolling minute (`rpm`). The Gateway loads and validates it, but no
-request path applies it yet, so no call is refused over a limit today.
+(`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
+permits before it resolves a URL or calls a provider. `webrouter-gateway up` does not serve these
+routes yet.
 
 ```yaml
 limits:
@@ -116,7 +119,7 @@ teams:
   60, default 0) for its key and team slots together. A call already over a rate is refused at once,
   and one whose rate filled while it waited is refused when its slots come free.
 - **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
-  (`key` or `team`) and `retry_after` in whole seconds.
+  (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
 
 ### Outbound proxy and CA
 
@@ -142,6 +145,43 @@ HTTP calls to vendors follow the standard variables of the Gateway's process:
 [Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
 backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
 a `token_url` also needs that URL's host, and one with a `hosts` map needs each host in it.
+
+## Health, readiness and metrics
+
+`up` answers two probes on both listeners and serves Prometheus metrics on the admin listener:
+
+- `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
+- `/readyz` is readiness. It answers `200 {"status":"ready"}` as soon as `up` answers at all, and
+  `503` when a local SQLite file cannot be used. After a stop signal, new connections are refused; a
+  probe already in flight may see `503 {"status":"draining"}`.
+- When a shared PostgreSQL database fails, `/readyz` answers `200 {"status":"degraded"}`, so the
+  replica stays in rotation instead of dropping out with the database.
+- `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
+  probe timeout.
+- `/metrics` is Prometheus text, readable only with a scrape token. The token is a separate read-only
+  bearer, never an admin key. `/metrics` answers `404` until a token is set or when
+  `telemetry.prometheus` is `false`, `401` for any other bearer, and `503` with `Retry-After: 1`
+  when the token takes more than a second to read.
+
+```yaml
+telemetry:
+  scrape_tokens: [env:WEB_ROUTER_GATEWAY_SCRAPE_TOKEN]   # up to two, so a token can rotate
+```
+
+The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
+references let Prometheus move to a new token before the old one is removed.
+
+The admin listener binds to loopback only, so run Prometheus or its agent on the same host, or as a
+sidecar that shares the Gateway's network namespace.
+
+Every label value is a fixed word from the Gateway's code: a phase, a dependency name or a failure
+reason.
+
+Every metric's help text names how to combine it across replicas:
+
+- **Counters**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
+- **Per-replica gauges** (phase, dependency state): read per replica; sum them for
+  a fleet count.
 
 ## Credentials in the database
 

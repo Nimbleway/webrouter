@@ -77,6 +77,10 @@ class ExecutionError(Exception):
         self.headers: dict[str, str] = {} if retry_after is None else {"Retry-After": str(retry_after)}
 
     def after_sending(self) -> ExecutionError:
-        """This refusal, reworded for a call whose earlier attempts were already sent and billed."""
+        """This refusal for a call whose earlier attempts were already sent and billed: a retry would pay again.
+
+        So it is reworded and no longer retryable: its answer carries no Retry-After and no ``details.retryable``.
+        """
         self.message = f"{self.message.split(';')[0]}; earlier attempts were sent and billed, no more were"
+        self.retryable = False
         return self

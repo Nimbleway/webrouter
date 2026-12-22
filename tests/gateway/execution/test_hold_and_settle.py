@@ -10,6 +10,7 @@ from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.conftest import WIDE, Rig, config, new_id, search
 
 from web_router import AsyncWebRouter, ExtractRequest
+from web_router.exceptions import ConfigurationError
 from web_router.routing import CostEstimate, PriceSnapshot
 from web_router.routing import settlement as library_settlement
 from web_router.routing.contract import Candidate
@@ -70,10 +71,9 @@ def test_a_call_that_holds_nothing_still_holds_one_micro_dollar() -> None:
     assert plan_hold(estimate(None), Grant("set"), "unmetered").micros == 1
 
 
-def test_a_call_with_no_candidate_is_refused() -> None:
-    with pytest.raises(ExecutionError) as caught:
+def test_a_call_with_no_candidate_is_refused_as_unconfigured() -> None:
+    with pytest.raises(ConfigurationError):
         plan_hold(estimate(), Grant("set"), "deny")
-    assert caught.value.code is ExecutionCode.PROVIDER_ERROR
 
 
 def test_a_request_id_held_twice_is_refused(rig: Rig) -> None:

@@ -73,6 +73,37 @@ def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str],
     assert httpx.get(usage).status_code == 401, "the admin API wants an admin key"
 
 
+def test_both_listeners_answer_the_probes_and_only_admin_has_metrics(
+    running: tuple[dict[str, str], subprocess.Popen[str]],
+) -> None:
+    env, _ = running
+    for port in (env["WEB_ROUTER_GATEWAY_PORT"], env["WEB_ROUTER_GATEWAY_ADMIN_PORT"]):
+        assert httpx.get(f"http://127.0.0.1:{port}/healthz").json() == {"status": "ok"}
+        assert httpx.get(f"http://127.0.0.1:{port}/readyz").json() == {"status": "ready"}
+    assert httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics").status_code == 404
+    reply = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics")
+    assert reply.json()["error"]["code"] == "not_found", "no scrape token is configured"
+
+
+def test_with_a_scrape_token_only_the_admin_listener_serves_metrics(tmp_path: Path) -> None:
+    config = tmp_path / "gateway.yaml"
+    config.write_text("telemetry:\n  scrape_tokens: ['env:SCRAPE_TOKEN']\n")
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config), SCRAPE_TOKEN="scrape-token-for-tests")
+    process = _start(env)
+    try:
+        _wait_ready(env, process)
+        bearer = {"Authorization": "Bearer scrape-token-for-tests"}
+        assert (
+            httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics", headers=bearer).status_code == 404
+        )
+        admin = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics", headers=bearer)
+        assert admin.status_code == 200
+        assert 'webrouter_gateway_phase{phase="ready"} 1' in admin.text
+    finally:
+        process.kill()
+        process.communicate()
+
+
 def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
     env = _env(tmp_path / "data")
     gateway = [sys.executable, "-m", "web_router_gateway"]
