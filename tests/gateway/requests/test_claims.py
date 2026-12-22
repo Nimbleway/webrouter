@@ -149,3 +149,19 @@ def test_a_failed_dispatch_mark_frees_the_key(
         assert refused(store).code is ClaimCode.STORE_UNAVAILABLE
     _run(store, provider)
     assert len(provider.calls) == 1
+
+
+def test_a_renewal_after_a_retry_read_keeps_the_call_in_progress(
+    store: ClaimStore, clock: WallClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    holder = store.claim(principal(), OP, "k", BODY, new_id())
+    store.dispatch(holder)
+    clock.advance(timedelta(minutes=5))
+    scope = Scope(principal().kid, "research", OP, retry_key_hash("k"))
+    with store.engine.connect() as connection:
+        seen = retry._read(connection, scope)  # what a retry read before the holder renewed
+    assert store.renew(holder)
+    monkeypatch.setattr(retry, "_read", lambda *_args: seen)
+    assert retry.resolve(store, scope, BODY) is None
+    monkeypatch.undo()
+    assert refused(store, key="k").code is ClaimCode.IN_PROGRESS

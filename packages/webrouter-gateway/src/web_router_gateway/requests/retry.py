@@ -53,11 +53,11 @@ def _decide(store: ClaimStore, connection: Connection, scope: Scope, body: objec
     if not _after(now, row["lease_until"]):
         return ClaimError(ClaimCode.IN_PROGRESS, original)
     if state is ClaimState.DISPATCHED:
-        if not _fence(connection, row, state=ClaimState.UNCERTAIN):
+        if not _fence(connection, row, now, state=ClaimState.UNCERTAIN):
             return None
         return ClaimError(ClaimCode.OUTCOME_UNCERTAIN, original)
     token = int(row["lease_token"]) + 1
-    if not _fence(connection, row, lease_token=token, lease_until=now + store.timing.lease):
+    if not _fence(connection, row, now, lease_token=token, lease_until=now + store.timing.lease):
         return None
     return Claim(original, token)
 
@@ -67,10 +67,10 @@ def _read(connection: Connection, scope: Scope) -> RowMapping | None:
     return connection.execute(select(rc).where(*where)).mappings().one_or_none()
 
 
-def _fence(connection: Connection, row: RowMapping, **values: object) -> bool:
-    """Change the row only if nobody else changed it since it was read."""
+def _fence(connection: Connection, row: RowMapping, now: datetime, **values: object) -> bool:
+    """Change the row only if nobody changed it since it was read and its lease is still over (no renewal since)."""
     where = (rc.c.request_id == row["request_id"], rc.c.lease_token == row["lease_token"], rc.c.state == row["state"])
-    return bool(connection.execute(update(rc).where(*where).values(**values)).rowcount)
+    return bool(connection.execute(update(rc).where(*where, rc.c.lease_until <= now).values(**values)).rowcount)
 
 
 def _after(now: datetime, moment: datetime) -> bool:
