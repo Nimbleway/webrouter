@@ -1,0 +1,25 @@
+"""A read of pages, stored and shaped so the offsets it gives match the text ``fetch_raw(text=true)`` pages.
+
+Credentials are masked in the page text first, once: a mask can be shorter or longer than what it covers, so an offset
+counted before masking would point at another place in the masked text.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from web_router.constants import MCP_TOOL_EXTRACT
+from web_router.mcp.masking import configured_stamp, mask_configured
+from web_router.mcp.shaping import HandleStore, document_text, result_budget, shape_extract
+from web_router.types import ExtractResponse
+
+
+def shape_read(store: HandleStore, tool: str, response: ExtractResponse, *, raw: Any = None) -> dict[str, Any]:
+    """``response`` shaped to fit, its page text and its payload (``raw`` when given) kept under its handle."""
+    documents = [
+        document.model_copy(update={"content": mask_configured(document.content)}) for document in response.documents
+    ]
+    masked = response.model_copy(update={"documents": documents})
+    record = store.add(tool, raw=response.raw if raw is None else raw, text=document_text(masked))
+    record.text_stamp = configured_stamp()
+    return shape_extract(masked, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
