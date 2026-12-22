@@ -178,6 +178,23 @@ def test_an_html_wall_padded_by_templates_or_comments_is_still_caught(padding: s
     assert (kept, errors) == ([], [MSG_EXTRACT_LOGIN_WALL])
 
 
+@pytest.mark.parametrize(
+    "hidden_markup",
+    [
+        f"<template>{ARTICLE}<script>window._cf_chl_opt={{}};</script><title>Login</title></template>",
+        "<!-- <div id='cf-browser-verification'>cf_chl_</div> -->",
+        "<script/>verify you are human</script>",
+    ],
+)
+def test_hidden_challenge_tokens_titles_and_self_closing_scripts_do_not_reject_a_page(hidden_markup: str) -> None:
+    """Challenge tokens or titles in templates/comments and `<script/>...</script>` do not flag real pages."""
+    page = f"<html><body>{hidden_markup}<article><p>{POST}</p></article></body></html>"
+    kept, errors = _screened(format="html", content=page)
+
+    assert errors == []
+    assert kept[0].warnings == []
+
+
 def test_a_long_html_article_with_a_login_title_is_kept() -> None:
     kept, errors = _screened(format="html", content=f"<html><title>Login - Wikipedia</title><p>{ARTICLE}</p></html>")
 

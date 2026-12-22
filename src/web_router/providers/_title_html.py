@@ -29,11 +29,19 @@ class _Hidden:
     def in_svg(self) -> bool:
         return bool(self._stack) and self._stack[0] == "svg"
 
+    @property
+    def in_template(self) -> bool:
+        return "template" in self._stack
+
     def enter(self, tag: str) -> None:
         if not self._stack:
-            if tag in {"script", "style", "textarea", "svg"}:
+            if tag in {"script", "style", "textarea", "svg", "template"}:
                 self._stack.append(tag)
-        elif (self.in_svg and tag == "svg") or (self._stack[-1] == "svg" and tag in {"foreignobject", "title", "desc"}):
+        elif (
+            (self._stack[-1] == "template" and tag == "template")
+            or (self.in_svg and tag == "svg")
+            or (self._stack[-1] == "svg" and tag in {"foreignobject", "title", "desc"})
+        ):
             self._stack.append(tag)
 
     def exit(self, tag: str) -> None:
@@ -60,8 +68,8 @@ class _Titles(HTMLParser):
         self._hidden = _Hidden()
 
     def set_cdata_mode(self, elem: str, **options: bool) -> None:
-        # HTMLParser would otherwise consume </svg> as title text when the icon omits </title>.
-        if elem == "title" and self._hidden.in_svg:
+        # HTMLParser would otherwise consume </svg> or </template> as title text when an inner title omits </title>.
+        if elem == "title" and (self._hidden.in_svg or self._hidden.in_template):
             return
         super().set_cdata_mode(elem, **options)
 

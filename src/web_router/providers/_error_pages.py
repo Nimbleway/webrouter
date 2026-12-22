@@ -140,7 +140,7 @@ def not_the_page(document: ExtractedDocument) -> str | None:
     if _is_login_path(urlsplit(document.url).path):
         return MSG_EXTRACT_LOGIN_WALL
     # Measured on the text a reader sees: a challenge page's inline scripts alone can run its HTML past the limit.
-    visible = _text(document)
+    visible, active_html = _extract_html_parts(document)
     if len(visible) >= EXTRACT_WALL_MAX_CHARS:
         return None
     title = document.title or html_title(document)
@@ -150,7 +150,7 @@ def not_the_page(document: ExtractedDocument) -> str | None:
         return MSG_EXTRACT_LOGIN_WALL
     visible_lower = visible.casefold()
     if any(marker in visible_lower for marker in EXTRACT_CHALLENGE_MARKERS) or any(
-        marker in document.content.casefold() for marker in EXTRACT_CHALLENGE_HTML_MARKERS
+        marker in active_html.casefold() for marker in EXTRACT_CHALLENGE_HTML_MARKERS
     ):
         return MSG_EXTRACT_CHALLENGE
     if any(marker in visible_lower for marker in EXTRACT_LOGIN_MARKERS):
@@ -195,31 +195,69 @@ def _site(url: str) -> str:  # The name a host is registered under: `example` fo
 
 
 class _VisibleHTMLText(HTMLParser):
-    """Collect visible text from HTML, skipping scripts, styles, templates, comments and tags."""
+    """Collect visible text and non-template, non-comment HTML markup from an HTML document."""
 
-    def __init__(self) -> None:
+    def __init__(self, content: str) -> None:
         super().__init__(convert_charrefs=True)
         self._parts: list[str] = []
+        self._active_html: list[str] = []
         self._ignored: list[str] = []
+        self._template_depth = 0
+        # Precompute last closing offsets for `<script>` / `<style>` so `<script/>...` without a closing tag stays safe.
+        lower = content.lower()
+        self._last_raw_close = {tag: lower.rfind(f"</{tag}") for tag in ("script", "style")}
+        self._line_starts = [0]
+        pos = 0
+        for line in content.splitlines(keepends=True):
+            pos += len(line)
+            self._line_starts.append(pos)
+
+    def _current_offset(self) -> int:
+        line, col = self.getpos()
+        idx = line - 1
+        return (self._line_starts[idx] if 0 <= idx < len(self._line_starts) else 0) + col
+
+    def _push_ignored(self, tag: str) -> None:
+        self._ignored.append(tag)
+        if tag == "template":
+            self._template_depth += 1
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         del attrs
+        if tag == "template":
+            self._push_ignored(tag)
+            return
+        if self._template_depth == 0 and (raw := self.get_starttag_text()):
+            self._active_html.append(raw)
         if tag in HTML_NON_TEXT_TAGS:
-            self._ignored.append(tag)
+            self._push_ignored(tag)
         elif not self._ignored:
             self._parts.append(" ")
 
     def handle_endtag(self, tag: str) -> None:
         if self._ignored:
-            if tag in self._ignored:
-                # Pop from the last matching open ignored tag so nested `<template>` blocks unwind cleanly.
-                last = len(self._ignored) - 1 - self._ignored[::-1].index(tag)
-                del self._ignored[last:]
-        else:
-            self._parts.append(" ")
+            if self._ignored[-1] == tag:
+                popped = self._ignored.pop()
+                if popped == "template":
+                    self._template_depth -= 1
+                return
+            for idx in range(len(self._ignored) - 1, -1, -1):
+                if self._ignored[idx] == tag:
+                    for popped in self._ignored[idx:]:
+                        if popped == "template":
+                            self._template_depth -= 1
+                    del self._ignored[idx:]
+                    return
+            return
+        self._parts.append(" ")
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        del tag, attrs
+        del attrs
+        if self._template_depth == 0 and tag != "template" and (raw := self.get_starttag_text()):
+            self._active_html.append(raw)
+        if tag in self._last_raw_close and self._last_raw_close[tag] > self._current_offset():
+            self._push_ignored(tag)
+            return
         if not self._ignored:
             self._parts.append(" ")
 
@@ -229,20 +267,29 @@ class _VisibleHTMLText(HTMLParser):
             self._parts.append(" ")
 
     def handle_data(self, data: str) -> None:
+        if self._template_depth == 0:
+            self._active_html.append(data)
         if not self._ignored:
             self._parts.append(data)
 
     def text(self) -> str:
         return " ".join("".join(self._parts).split())
 
+    def active_html(self) -> str:
+        return "".join(self._active_html)
 
-def _text(document: ExtractedDocument) -> str:
+
+def _extract_html_parts(document: ExtractedDocument) -> tuple[str, str]:
     if document.format != "html":
-        return document.content.strip()
-    parser = _VisibleHTMLText()
+        return document.content.strip(), document.content
+    parser = _VisibleHTMLText(document.content)
     parser.feed(document.content)
     parser.close()
-    return parser.text()
+    return parser.text(), parser.active_html()
+
+
+def _text(document: ExtractedDocument) -> str:
+    return _extract_html_parts(document)[0]
 
 
 def _warned(document: ExtractedDocument, asked: str | None) -> ExtractedDocument:
