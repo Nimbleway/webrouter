@@ -87,16 +87,23 @@ def test_the_calls_deadline_shortens_the_wait(hung: Callable[[Attempt], bool]) -
     assert time.monotonic() - started < 1.0, "well before the check's own two seconds"
 
 
-def test_the_time_a_copy_takes_comes_out_of_the_wait(hung: Callable[[Attempt], bool]) -> None:
+def test_the_time_a_copy_takes_comes_out_of_a_checks_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    copying = [0.0]
+
     class SlowToCopy(SearchRequest):
         def __deepcopy__(self, memo: object = None) -> SlowToCopy:
-            time.sleep(0.5)
+            copying[0] += 10  # seconds, on the pool's clock only
             return self
 
-    started = time.monotonic()
-    with call_deadline(0.5), pytest.raises(GovernanceUnavailable):
-        check_pool.ask(hung, Attempt(tool="search", provider="exa", request=SlowToCopy(query="q")))
-    assert time.monotonic() - started < 0.9, "not half a second for the copy and another for the check"
+    async def quick(attempt: Attempt) -> bool:
+        return True
+
+    monkeypatch.setattr(check_pool, "monotonic", lambda: time.monotonic() + copying[0])
+    attempt = Attempt(tool="search", provider="exa", request=SlowToCopy(query="q"))
+    with pytest.raises(GovernanceUnavailable):  # its two seconds went on the copy
+        check_pool.ask(lambda attempt: time.sleep(0.2) or True, attempt)
+    with pytest.raises(TimeoutError):  # and an async check is cancelled at the same moment
+        CheckPool(1).start(quick, attempt, check_pool.monotonic() + 2).result(5)
 
 
 def test_a_full_pool_refuses_at_once_and_a_finished_check_gives_its_place_back(
@@ -104,7 +111,7 @@ def test_a_full_pool_refuses_at_once_and_a_finished_check_gives_its_place_back(
 ) -> None:
     monkeypatch.setattr(check_pool, "_ENFORCING", CheckPool(1))
     ended = threading.Event()
-    held = check_pool._ENFORCING.start(lambda attempt: ended.wait(30), ATTEMPT, 30)
+    held = check_pool._ENFORCING.start(lambda attempt: ended.wait(30), ATTEMPT, time.monotonic() + 30)
     with attempt_hooks(admit=lambda attempt: True):
         with pytest.raises(GovernanceUnavailable, match="too many checks"):
             _search_sync()

@@ -52,24 +52,27 @@ class CheckPool:
     def __init__(self, size: int) -> None:
         self._places = threading.BoundedSemaphore(size)
 
-    def start(self, check: Check, attempt: Attempt, seconds: float) -> Future[Any]:
-        """Start ``check`` on a copy of ``attempt``, or fail the future at once when no place is free."""
+    def start(self, check: Check, attempt: Attempt, until: float) -> Future[Any]:
+        """Start ``check`` on a copy of ``attempt``, or fail the future at once when no place is free.
+
+        ``until`` is when an async one is cancelled, on the :func:`~time.monotonic` clock.
+        """
         future: Future[Any] = Future()
         if not self._places.acquire(blocking=False):
             future.set_exception(unavailable(attempt, CHECK_POOL_FULL))
             return future
         try:
-            args = (future, check, deepcopy(attempt), seconds)
+            args = (future, check, deepcopy(attempt), until)
             threading.Thread(target=self._run, args=args, name=CHECK_THREAD_NAME, daemon=True).start()
         except Exception as exc:  # an option that cannot be copied, or no thread to be had: the check never ran
             self._places.release()
             future.set_exception(exc)
         return future
 
-    def _run(self, future: Future[Any], check: Check, attempt: Attempt, seconds: float) -> None:
+    def _run(self, future: Future[Any], check: Check, attempt: Attempt, until: float) -> None:
         answer, error = None, None
         try:
-            answer = Context().run(_answer, check, attempt, seconds)
+            answer = Context().run(_answer, check, attempt, until)
         except Exception as exc:
             error = exc
         except BaseException as exc:  # a SystemExit or a cancellation of the check's own must not become the call's
@@ -91,9 +94,10 @@ def ask(check: Check, attempt: Attempt) -> Any:
     Raises:
         GovernanceUnavailable: when it gave none in time, or no place was free to run it.
     """
-    seconds, asked = _allowed(), monotonic()
-    future = _ENFORCING.start(check, attempt, seconds)
-    if not wait([future], timeout=max(0.0, seconds - (monotonic() - asked))).done:  # copying the attempt took some
+    seconds = _allowed()
+    until = monotonic() + seconds
+    future = _ENFORCING.start(check, attempt, until)
+    if not wait([future], timeout=max(0.0, until - monotonic())).done:  # copying the attempt took some
         raise unavailable(attempt, CHECK_TIMED_OUT.format(seconds=seconds))
     return future.result()
 
@@ -103,7 +107,7 @@ def shadow(check: Check, attempt: Attempt) -> Future[Any]:
 
     Never raises. With no place free, the future already holds the :class:`~web_router.GovernanceUnavailable`.
     """
-    return _SHADOW.start(check, attempt, _allowed())
+    return _SHADOW.start(check, attempt, monotonic() + _allowed())
 
 
 def _allowed() -> float:
@@ -111,6 +115,6 @@ def _allowed() -> float:
     return CHECK_TIMEOUT_S if deadline is None else max(0.0, min(CHECK_TIMEOUT_S, deadline.left()))
 
 
-def _answer(check: Check, attempt: Attempt, seconds: float) -> Any:
+def _answer(check: Check, attempt: Attempt, until: float) -> Any:
     answer = check(attempt)
-    return asyncio.run(asyncio.wait_for(answer, seconds)) if inspect.isawaitable(answer) else answer
+    return asyncio.run(asyncio.wait_for(answer, until - monotonic())) if inspect.isawaitable(answer) else answer
