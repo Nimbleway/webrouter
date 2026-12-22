@@ -19,7 +19,6 @@ from web_router.constants import (
     MCP_TOOL_RESEARCH,
     MCP_TOOL_SEARCH,
 )
-from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_OVERHEAD_CHARS
 from web_router.constants_mcp import (
     MCP_ROUTER_OPERATOR,
     MCP_TOOL_BUDGET_START,
@@ -28,7 +27,7 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
-from web_router.mcp.passages import relevant_view
+from web_router.mcp.page_read import shape_read
 from web_router.mcp.shaping import (
     redact,
     result_budget,
@@ -142,18 +141,11 @@ def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[s
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
-    store = tools.store
-    record = store.add_read(MCP_TOOL_WEB_RUN, response) if isinstance(response, ExtractResponse) else None
-    handle = (record or store.add(MCP_TOOL_WEB_RUN, raw=raw)).handle
-    view = None
-    if tools.routing.relevant_view and isinstance(response, ExtractResponse) and len(response.documents) == 1:
-        view = relevant_view(response.documents[0].content, prompt, result_budget(tool) - MCP_VIEW_OVERHEAD_CHARS)
-        if view is not None:
-            document = response.documents[0].model_copy(update={"content": view})
-            response = response.model_copy(update={"documents": [document]})
-    shaped = shape(response, handle, budget=result_budget(tool))
-    if view is not None:
-        shaped["note"] = MCP_MSG_RELEVANT_VIEW
+    if isinstance(response, ExtractResponse):
+        request = prompt if tools.routing.relevant_view else None
+        shaped = shape_read(tools.store, MCP_TOOL_WEB_RUN, response, request=request)
+    else:
+        shaped = shape(response, tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle, budget=result_budget(tool))
     return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}
 
 

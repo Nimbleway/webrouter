@@ -18,7 +18,7 @@ from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.mcp.env_credentials import credential_variables, free_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
-from web_router.mcp.shaping import render
+from web_router.mcp.shaping_fit import render
 from web_router.vendors.masking import answer_masker, map_strings, mask
 
 _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
@@ -33,6 +33,11 @@ def configured_secrets() -> list[str]:
     """
     names = credential_variables() - free_variables() - _NOT_SECRET
     return [value for name in sorted(names) if (value := os.environ.get(name))]
+
+
+def configured_stamp() -> int:
+    """What the configured credentials hash to: text masked under the same stamp needs no second pass."""
+    return hash(tuple(configured_secrets()))
 
 
 def mask_configured_text(text: str) -> str:

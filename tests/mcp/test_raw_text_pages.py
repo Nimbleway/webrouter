@@ -8,11 +8,23 @@ import pytest
 
 from tests.mcp.conftest import ok_on, outcome
 from web_router.client import AsyncWebRouter
-from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
-from web_router.constants_fetch_raw import MCP_TEXT_PAGE_MAX_CHARS
+from web_router.constants import (
+    ENV_MCP_MAX_CHARS,
+    ENV_TAVILY_API_KEY,
+    MCP_TOOL_BROWSER_READ,
+    MCP_TOOL_EXTRACT,
+    MCP_TOOL_FETCH_RAW,
+    MCP_TOOL_SEARCH,
+)
+from web_router.constants_fetch_raw import MCP_TEXT_PAGE_HEADER, MCP_TEXT_PAGE_MAX_CHARS
+from web_router.constants_vendors import VENDOR_MASK
+from web_router.mcp import raw_tool
+from web_router.mcp.page_read import shape_read
+from web_router.mcp.shaping import HandleStore, max_response_chars, render
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ExtractedDocument, ExtractResponse
 
+KEY = "tvly-0123456789abcdefghijklmnopqrstuvwxyz-not-a-real-key"
 PAGE = " ".join(f"w{i}" for i in range(12_000))
 RAW = [{"url": "https://example.com/a", "html": "<p>page</p>"}]
 
@@ -71,7 +83,7 @@ async def test_a_cut_read_of_several_pages_pages_their_text_joined_under_their_u
     shaped = await _cut(tools, "https://example.com/a", "https://example.com/b")
     assert "text=true" in shaped["note"] and "offset=" not in shaped["note"]
     page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True)
-    assert page["page"].startswith("# https://example.com/a\n\n")
+    assert page["page"].startswith(MCP_TEXT_PAGE_HEADER.format(url="https://example.com/a", content=""))
 
 
 async def test_text_on_a_handle_that_read_no_page_is_refused_with_a_reason(tools: WebRouterTools) -> None:
@@ -84,3 +96,53 @@ async def test_text_past_the_end_is_refused(tools: WebRouterTools) -> None:
     shaped = await _cut(tools)
     failed, message = await outcome(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=10**7)
     assert failed and "past the end" in message
+
+
+def _offset(shaped: dict[str, Any]) -> int:
+    return int(shaped["note"].split("offset=")[1].split()[0])
+
+
+def _read(content: str, tool: str = MCP_TOOL_EXTRACT) -> tuple[HandleStore, dict[str, Any]]:
+    store = HandleStore()
+    document = ExtractedDocument(url="https://example.com/a", content=content)
+    return store, shape_read(store, tool, ExtractResponse(provider="fake", documents=[document], raw=RAW))
+
+
+async def test_a_masked_credential_before_the_cut_does_not_shift_where_the_text_continues(
+    no_keys: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_TAVILY_API_KEY, KEY)
+    tools = WebRouterTools(AsyncWebRouter("auto"))
+    tools.store, shaped = _read(f"{KEY} {PAGE}")
+    offset = _offset(shaped)
+    shown = shaped["documents"][0]["content"][:offset]
+    page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=offset)
+    assert f"{VENDOR_MASK} {PAGE}".startswith(shown + page["page"])
+
+
+@pytest.mark.parametrize("cap", range(1_000, 1_012))
+def test_a_cut_page_with_its_note_stays_within_the_cap(monkeypatch: pytest.MonkeyPatch, cap: int) -> None:
+    monkeypatch.setenv(ENV_MCP_MAX_CHARS, str(cap))
+    _, shaped = _read(PAGE)
+    assert "offset=" in shaped["note"] and len(render(shaped)) <= max_response_chars()
+
+
+async def test_paging_masks_the_text_again_only_when_a_credential_changed(
+    tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    masked: list[Any] = []
+    mask = raw_tool.mask_configured
+    monkeypatch.setattr(raw_tool, "mask_configured", lambda value: masked.append(value) or mask(value))
+    shaped = await _cut(tools)
+    for offset in (0, 100):
+        await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=offset)
+    assert masked == []
+    monkeypatch.setenv(ENV_TAVILY_API_KEY, "w1 w2 w3 w4 w5 w6 w7")
+    page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True)
+    assert len(masked) == 1 and VENDOR_MASK in page["page"]
+
+
+async def test_a_cut_browser_read_continues_as_text_too(tools: WebRouterTools) -> None:
+    tools.store, shaped = _read(PAGE, MCP_TOOL_BROWSER_READ)
+    page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=_offset(shaped))
+    assert PAGE[_offset(shaped) :].startswith(page["page"])

@@ -91,6 +91,7 @@ from web_router.mcp.jobs import settle, shape_waited, tool_waits
 from web_router.mcp.key_text import env_hint, no_backend_hint, nothing_configured, server_instructions
 from web_router.mcp.live_data_tools import live_data_source_tool, live_data_sources_tool, live_data_tool
 from web_router.mcp.methods import METHODS
+from web_router.mcp.page_read import shape_read
 from web_router.mcp.raw_tool import fetch_raw_tool
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.session_tools import SESSION_TOOLS
@@ -102,7 +103,6 @@ from web_router.mcp.shaping import (
     redaction_note,
     result_budget,
     shape_browse,
-    shape_extract,
     shape_pending,
     shape_research,
     shape_search,
@@ -293,9 +293,7 @@ class WebRouterTools:
     async def _extract(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         kwargs = self.arguments(MCP_TOOL_EXTRACT, arguments)
         kwargs["urls"] = await ascreen(MCP_TOOL_EXTRACT, kwargs["urls"])
-        response = await self.router.extract(**kwargs)
-        record = self.store.add_read(MCP_TOOL_EXTRACT, response)
-        return shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
+        return shape_read(self.store, MCP_TOOL_EXTRACT, await self.router.extract(**kwargs))
 
     async def _research(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         job = await self.router.submit_research(**self.arguments(MCP_TOOL_RESEARCH, arguments))
@@ -417,8 +415,7 @@ class WebRouterTools:
         response = ExtractResponse(
             provider=self.browsers.provider_of(session_id), documents=[type(document).model_validate(raw)], raw=[raw]
         )
-        record = self.store.add(MCP_TOOL_BROWSER_READ, raw=raw)
-        shaped = shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
+        shaped = shape_read(self.store, MCP_TOOL_BROWSER_READ, response, raw=raw)
         return {MCP_ARG_SESSION_ID: session_id, **self._scrubbed(shaped, count, lowered)}
 
     async def _browser_close(self, arguments: Mapping[str, Any]) -> dict[str, Any]:

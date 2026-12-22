@@ -41,24 +41,29 @@ def _chunks(text: str) -> list[tuple[int, int]]:
 
 
 def _chosen(spans: list[tuple[int, int]], scores: list[float], limit: int) -> set[int]:
-    """The opening chunks, then the best-scoring ones that still fit in ``limit``."""
-    chosen, used = set(), 0
+    """The opening chunks, then the best-scoring ones that still fit in ``limit``.
+
+    Empty when no matching chunk past the opening fits: the page's start, cut as before, then shows more.
+    """
+    chosen: set[int] = set()
+    used = 0
     for i, (a, b) in enumerate(spans):
         if a >= MCP_VIEW_LEAD_CHARS:
             break
         chosen.add(i)
         used += b - a
-    for i in sorted(range(len(spans)), key=lambda i: -scores[i]):
+    opening = len(chosen)
+    for i in sorted(range(opening, len(spans)), key=lambda i: -scores[i]):
         size = spans[i][1] - spans[i][0]
         if scores[i] > 0 and used + size <= limit:
             chosen.add(i)
             used += size
-    return chosen
+    return chosen if len(chosen) > opening else set()
 
 
 def relevant_view(text: str, request: str, limit: int) -> str | None:
     """``text`` reduced to at most about ``limit`` characters around what ``request`` asks; ``None`` when it fits
-    already or nothing in it matches the request, so the caller cuts it as before."""
+    already or nothing past its opening matches the request, so the caller cuts it as before."""
     if len(text) <= limit:
         return None
     wanted = set(_terms(_URL.sub(" ", request)))
@@ -71,7 +76,8 @@ def relevant_view(text: str, request: str, limit: int) -> str | None:
     scores = [sum(idf[t] * min(c[t], 3) for t in idf if t in c) for c in counts]
     if not any(scores):
         return None
-    chosen = _chosen(spans, scores, limit)
+    if not (chosen := _chosen(spans, scores, limit)):
+        return None
     parts, last = [], 0
     for i in sorted(chosen):
         a, b = spans[i]

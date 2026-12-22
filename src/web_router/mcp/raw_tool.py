@@ -25,7 +25,7 @@ from web_router.constants_mcp_context import (
     MCP_MSG_RAW_PAGE,
     MCP_MSG_RAW_PAST_END,
 )
-from web_router.mcp.masking import configured_secrets, mask_configured
+from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.shaping import Record, max_response_chars, redact, redaction_note
 from web_router.mcp.shaping_fit import render
 from web_router.providers.base import BrowseJob
@@ -61,7 +61,7 @@ async def fetch_raw_tool(tools: WebRouterTools, arguments: Mapping[str, Any]) ->
     if arguments.get(MCP_ARG_TEXT) is True:
         if record.text is None:
             raise ValueError(MCP_MSG_NO_TEXT.format(handle=record.handle))
-        return _text_page(record, record.text, arguments)
+        return _text_page(record, _masked_text(record, record.text), arguments)
     if record.raw is None:
         raise ValueError(MCP_MSG_NO_RAW.format(handle=record.handle))
     offset = _page_argument(arguments, MCP_ARG_OFFSET, minimum=0)
@@ -79,7 +79,6 @@ def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[
 
     Capped at :data:`MCP_TEXT_PAGE_MAX_CHARS` whatever ``max_chars`` asks, so one call cannot flood the context.
     """
-    text = mask_configured(text)
     offset = _page_argument(arguments, MCP_ARG_OFFSET, minimum=0) or 0
     asked = _page_argument(arguments, MCP_ARG_MAX_CHARS, minimum=MIN_PAGE_CHARS) or max_response_chars()
     if offset >= len(text):
@@ -92,6 +91,14 @@ def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[
     if end < len(text):
         paged["next_offset"] = end
     return {**paged, "total_chars": len(text), "note": note}
+
+
+def _masked_text(record: Record, text: str) -> str:
+    """``record``'s page text, masked again only when a credential was added or changed since it was."""
+    if record.text_stamp != (stamp := configured_stamp()):
+        record.text = text = mask_configured(text)
+        record.text_stamp = stamp
+    return text
 
 
 def _masked(record: Record) -> tuple[Any, str | None]:
@@ -121,7 +128,7 @@ def _pages(record: Record) -> _Pages:
     Built again only when the payload is a new object (a research run that finished since) or a credential was
     added or changed (``load_env``), so the mask it carries is always the current one.
     """
-    secrets = hash(tuple(configured_secrets()))
+    secrets = configured_stamp()
     cached = record.pages
     if isinstance(cached, _Pages) and cached.raw is record.raw and cached.secrets == secrets:
         return cached
