@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass
 
 import pytest
@@ -139,3 +140,41 @@ def test_close_waits_for_leases(harness: Harness) -> None:
         assert harness.closed == [idle]
     assert harness.closed == [idle, leased]
     assert len(harness.pool) == 0
+
+
+def test_leases_racing_for_one_route_build_one_router(harness: Harness) -> None:
+    building, go = threading.Event(), threading.Event()
+    build = harness.build
+
+    def slow_build(key: PoolKey, secret: Secret) -> Router:
+        building.set()
+        go.wait(5)
+        return build(key, secret)
+
+    harness.pool._build = slow_build
+    got: list[Router] = []
+    first = threading.Thread(target=lambda: got.append(harness.take(Route("s1"))))
+    first.start()
+    building.wait(5)
+    second = threading.Thread(target=lambda: got.append(harness.take(Route("s1"))))
+    second.start()
+    go.set()
+    for thread in (first, second):
+        thread.join(5)
+
+    assert got == [harness.built[0], harness.built[0]]
+    assert harness.closed == []
+
+
+def test_a_failed_build_pools_nothing() -> None:
+    harness = Harness(cap=1)
+
+    def failing_build(key: PoolKey, secret: Secret) -> Router:
+        raise RuntimeError("vendor SDK refused")
+
+    harness.pool._build = failing_build
+    with pytest.raises(RuntimeError):
+        harness.take(Route("s1"))
+    harness.pool._build = harness.build
+
+    assert harness.take(Route("s2")).key.set_id == "s2"
