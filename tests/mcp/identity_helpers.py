@@ -108,7 +108,7 @@ async def rpc(
 def _message(response: httpx.Response) -> dict[str, Any]:
     if response.headers["content-type"].startswith("application/json"):
         return dict(response.json())
-    data = [line[len("data:") :] for line in response.text.splitlines() if line.startswith("data:")]
+    data = [line[len("data:") :] for line in response.text.split("\n") if line.startswith("data:")]
     return dict(json.loads(data[-1]))
 
 
