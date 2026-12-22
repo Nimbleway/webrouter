@@ -7,6 +7,7 @@ the ones ``auto`` can build, and names each one it cannot build, with why.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from web_router.constants import PROVIDER_AUTO
@@ -28,6 +29,7 @@ from web_router.exceptions import (
     UnsupportedParameterError,
 )
 from web_router.routing.contract import ToolName, candidate_id
+from web_router.routing.entry_names import split_entry
 from web_router.routing.plan_type import Plan
 from web_router.types import NormalizedRequest
 
@@ -52,7 +54,7 @@ def eligible_members(
     # browse's eligibility would raise on: they read an auto of the built members alone.
     view = auto
     if unbuilt:
-        view = type(auto)(chain={tool: [auto._chain[at] for at in built]}, members_config=auto._members_config)
+        view = _narrowed(auto, tool, built)
     try:
         members = view._eligible(request)
     except _NO_MEMBER_LEFT:
@@ -63,6 +65,19 @@ def eligible_members(
         for at, name in members
         if request.specified_parameters() <= auto._member(built[at]).supported_parameters
     ], unbuilt
+
+
+def named_in(auto: Any, tool: ToolName, order: Sequence[str]) -> Any | None:
+    """``auto`` over the members ``order`` names alone, each in chain order, as a plan runs it; ``None`` for none."""
+    names = {name for name, _ in auto._chain}
+    kept = {split_entry(entry, names)[0] for entry in order}
+    positions = [at for at, (name, _) in enumerate(auto._chain) if name in kept]
+    return _narrowed(auto, tool, positions) if positions else None
+
+
+def _narrowed(auto: Any, tool: ToolName, positions: list[int]) -> Any:
+    """``auto`` over the members at ``positions`` alone."""
+    return type(auto)(chain={tool: [auto._chain[at] for at in positions]}, members_config=auto._members_config)
 
 
 def _built(auto: Any) -> tuple[list[int], dict[str, str]]:

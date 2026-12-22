@@ -1,4 +1,4 @@
-"""How much a call holds, a request id held twice, and settling a call that sent nothing or met a broken store."""
+"""How much each attempt holds, a request id held twice, and settling a call that sent nothing or met a broken store."""
 
 from __future__ import annotations
 
@@ -9,13 +9,15 @@ from sqlalchemy import create_engine, select
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.conftest import WIDE, Rig, config, new_id, search
 
-from web_router import AsyncWebRouter
-from web_router.routing import CostEstimate
+from web_router import AsyncWebRouter, ExtractRequest
+from web_router.routing import CostEstimate, PriceSnapshot
+from web_router.routing import settlement as library_settlement
 from web_router.routing.contract import Candidate
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
-from web_router_gateway.execution.hold import plan_hold, reserve_hold
+from web_router_gateway.execution.attempt_holds import AttemptHolds
+from web_router_gateway.execution.hold import Hold, plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import Settled, settle_call
-from web_router_gateway.storage.models import budget_reservations, spend_events
+from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
 
 NOW = datetime(2026, 3, 4, 12, tzinfo=UTC)
 
@@ -29,9 +31,39 @@ def estimate(*prices: float | None) -> CostEstimate:
     )  # fmt: skip
 
 
-def test_a_flat_price_stands_in_for_an_unpriced_backend() -> None:
+def test_the_first_hold_is_the_first_attempt_and_a_flat_price_stands_in_for_an_unpriced_one() -> None:
     hold = plan_hold(estimate(0.001, None), Grant("set"), "flat:0.005")
-    assert (hold.micros, hold.cap) == (6000, None)
+    assert (hold.micros, hold.attempt_micros("search:vendor-1"), hold.cap) == (1000, 5000, None)
+
+
+def test_an_attempt_holds_no_more_than_the_per_call_cap() -> None:
+    hold = plan_hold(estimate(0.001, 0.009), Grant("set", max_cost_micros=4000), "deny")
+    assert (hold.micros, hold.attempt_micros("search:vendor-1")) == (1000, 4000)
+
+
+def test_the_first_hold_skips_a_backend_above_the_cap() -> None:
+    hold = plan_hold(estimate(0.005, 0.002), Grant("set", max_cost_micros=3000), "deny")
+    assert (hold.micros, hold.skips("search:vendor-0"), hold.skips("search:vendor-1")) == (2000, True, False)
+
+
+def test_deny_plans_the_default_extract_chain_on_a_priced_backend_and_passes_over_an_unpriced_one() -> None:
+    chain = AsyncWebRouter().estimate(ExtractRequest(urls=["https://example.com"]), provider="auto")
+    hold = plan_hold(chain, Grant("set"), "deny")
+    unpriced = [one.id for one in chain.candidates if one.est_cost_usd is None]
+    first = next(one.est_cost_usd for one in chain.candidates if one.est_cost_usd is not None)
+    assert unpriced and all(hold.skips(one) for one in unpriced)
+    assert hold.micros == round(first * 1_000_000)
+
+
+def test_a_chain_with_no_priced_backend_is_denied() -> None:
+    with pytest.raises(ExecutionError) as caught:
+        plan_hold(estimate(None, None), Grant("set"), "deny")
+    assert (caught.value.status, caught.value.code) == (422, ExecutionCode.UNPRICED_DENIED)
+
+
+def test_an_attempt_the_estimate_never_listed_holds_the_dearest_price() -> None:
+    hold = plan_hold(estimate(0.001, 0.003), Grant("set"), "deny")
+    assert hold.attempt_micros("search:other") == 3000
 
 
 def test_a_call_that_holds_nothing_still_holds_one_micro_dollar() -> None:
@@ -53,7 +85,13 @@ def test_a_request_id_held_twice_is_refused(rig: Rig) -> None:
 
 def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
     reserve_hold(rig.engine, config(), WIDE, "sent-nothing", 1000, NOW)
-    settle_call(rig.engine, WIDE, "sent-nothing", Settled("search", None, (), 1000, 0))
+    settle_call(
+        rig.engine,
+        WIDE,
+        "sent-nothing",
+        Settled("search", None, (), 1000, 0),
+        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None),
+    )
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
         kind = connection.execute(select(spend_events.c.kind)).scalar_one()
@@ -63,7 +101,13 @@ def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
 def test_a_broken_store_at_settlement_is_a_503() -> None:
     gone = create_engine("sqlite:////nonexistent-folder/gateway.sqlite3")
     with pytest.raises(ExecutionError) as caught:
-        settle_call(gone, WIDE, "any-id", Settled("search", None, (), 1000, 0))
+        settle_call(
+            gone,
+            WIDE,
+            "any-id",
+            Settled("search", None, (), 1000, 0),
+            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None),
+        )
     assert (caught.value.status, caught.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
 
 
@@ -82,3 +126,23 @@ async def test_a_call_that_breaks_after_sending_is_still_billed(
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
     assert len(vendor.ledger.calls) == 1 and state == "settled"
+
+
+@pytest.mark.parametrize("overrides", [{}, {("search", "vendor-a", None): 0.005}], ids=["flat", "priced"])
+async def test_a_flat_priced_backend_whose_answer_states_no_cost_is_billed_the_flat_price(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, overrides: dict[object, float]
+) -> None:
+    monkeypatch.setattr(library_settlement, "_stated", lambda _: None)
+    team = [{"id": "research", "budgets": [{"limit_usd": 0.01, "period": "day"}]}]
+    gateway = config(teams=team, policy={"default": {"unpriced": "flat:0.005"}})
+    executor = rig.executor(gateway, prices=lambda: PriceSnapshot(version="v", overrides=overrides))
+    outcomes = []
+    for _ in range(5):
+        try:
+            await executor.run(WIDE, search("call", provider="vendor-a"), request_id=new_id())
+            outcomes.append(200)
+        except ExecutionError as error:
+            outcomes.append(error.status)
+    with rig.engine.connect() as connection, connection.begin():
+        spent = connection.execute(select(budget_windows.c.spent_micros).where(budget_windows.c.hard)).scalar_one()
+    assert (outcomes, spent, len(vendor.ledger.calls)) == ([200, 200, 402, 402, 402], 10_000, 2)

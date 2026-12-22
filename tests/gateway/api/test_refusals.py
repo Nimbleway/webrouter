@@ -72,10 +72,13 @@ async def test_a_method_outside_the_grant_is_refused_with_403(rig: Rig, vendor: 
     assert not vendor.ledger.calls
 
 
-async def test_a_backend_outside_the_grant_is_refused_with_403(rig: Rig, vendor: FakeVendor) -> None:
-    app = rig.app(grants=lambda _: Grant(SET, providers=frozenset({"vendor-a"})))
+@pytest.mark.parametrize(("providers", "provider"), [(frozenset({"vendor-a"}), "vendor-b"), (None, "max")])
+async def test_a_backend_outside_the_grant_is_refused_with_403(
+    rig: Rig, vendor: FakeVendor, providers: frozenset[str] | None, provider: str
+) -> None:
+    app = rig.app(grants=lambda _: Grant(SET, providers=providers))
     async with rig.client(app) as client:
-        body = {"query": "q", "provider": "vendor-b"}
+        body = {"query": "q", "provider": provider}
         refusal(await client.post("/v1/search", json=body), 403, "vendor_not_allowed")
     assert not vendor.ledger.calls
 
@@ -99,21 +102,6 @@ async def test_private_networks_pass_when_the_policy_allows_them(rig: Rig) -> No
 
 async def test_a_url_that_is_not_web_is_refused(client: httpx.AsyncClient) -> None:
     refusal(await client.post("/v1/extract", json={"urls": ["file:///etc/passwd"]}), 400, "invalid_request")
-
-
-@pytest.mark.parametrize(
-    ("domains", "url"),
-    [
-        ({"deny": ["*.blocked.example"]}, "https://a.blocked.example/"),
-        ({"allow": ["ok.example"]}, "https://no.example/"),
-    ],
-)
-async def test_a_domain_outside_the_policy_is_refused(
-    rig: Rig, vendor: FakeVendor, domains: dict[str, list[str]], url: str
-) -> None:
-    async with rig.client(rig.app(config(policy={"default": {"domains": domains}}))) as client:
-        refusal(await client.post("/v1/extract", json={"urls": [url]}), 403, "domain_denied")
-    assert not vendor.ledger.calls
 
 
 async def test_an_unknown_route_and_a_wrong_verb_answer_in_the_error_shape(client: httpx.AsyncClient) -> None:

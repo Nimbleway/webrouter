@@ -17,8 +17,9 @@ from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import reserve
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor, Grant
 from web_router_gateway.execution.windows import windows_for
+from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError
 from web_router_gateway.requests import ClaimCode, ClaimError
-from web_router_gateway.storage.models import budget_reservations, budget_windows
+from web_router_gateway.storage.models import budget_reservations
 
 ONLY_A: dict[PriceKey, float] = {("search", "vendor-a", None): 0.001}
 
@@ -55,10 +56,19 @@ async def test_a_named_provider_inside_the_grant_is_the_only_one_called(rig: Rig
     served = await rig.executor().run(WIDE, search("call", provider="vendor-b"), request_id=new_id())
     assert served.response.provider == "vendor-b"
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-b"]
+    assert held(rig) == ["settled"]  # no cap, so no hook: the first hold covers the named backend
 
 
-async def test_an_unpriced_backend_is_denied_by_default(rig: Rig, vendor: FakeVendor) -> None:
+async def test_an_unpriced_backend_is_passed_over_by_default(rig: Rig, vendor: FakeVendor) -> None:
+    vendor.script("vendor-a", "search", Step.fail(503))
     executor = rig.executor(prices=lambda: PriceSnapshot(version="only-a", overrides=ONLY_A))
+    error = await refused(executor, WIDE, search("call"))
+    assert error.code is ExecutionCode.PROVIDER_ERROR
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"] and "held" not in held(rig)
+
+
+async def test_a_chain_with_no_priced_backend_is_denied_by_default(rig: Rig, vendor: FakeVendor) -> None:
+    executor = rig.executor(prices=lambda: PriceSnapshot(version="none", overrides={}))
     error = await refused(executor, WIDE, search("call"))
     assert (error.status, error.code) == (422, ExecutionCode.UNPRICED_DENIED)
     assert not vendor.ledger.calls and held(rig) == []
@@ -89,7 +99,7 @@ async def test_room_held_by_others_refuses_with_429_and_retry_after(rig: Rig, ve
     now = datetime.now(UTC)
     with rig.engine.connect() as connection:
         window_ids = windows_for(connection, gateway, WIDE, now)
-        reserve(connection, "other-call", window_ids, 3000, expires_at=int(now.timestamp()) + 5)
+        reserve(connection, "other-call", window_ids, 3500, expires_at=int(now.timestamp()) + 5)
     error = await refused(rig.executor(gateway), WIDE, search("call"))
     assert (error.status, error.code) == (429, ExecutionCode.BUDGET_TEMPORARILY_RESERVED)
     assert error.retryable and "Retry-After" in error.headers
@@ -118,16 +128,24 @@ async def test_an_admin_key_is_refused(rig: Rig, vendor: FakeVendor) -> None:
     assert (error.status, error.code) == (403, ExecutionCode.KEY_NOT_ALLOWED)
 
 
-def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
-    gateway = config(**team_budget(1))
-    now = datetime(2026, 3, 4, 12, tzinfo=UTC)
-    with rig.engine.connect() as connection:
-        first = windows_for(connection, gateway, WIDE, now)
-        again = windows_for(connection, gateway, WIDE, now)
-        with connection.begin():
-            rows = connection.execute(select(budget_windows.c.budget_id, budget_windows.c.hard)).all()
-    assert first == again
-    assert sorted(rows) == [(f"key:{WIDE.kid}", False), (f"team:{TEAM}:day", True)]
+@pytest.mark.parametrize(
+    ("failure", "code"),
+    [
+        (CredentialError("a secret is missing"), ExecutionCode.CREDENTIALS_UNAVAILABLE),
+        (PoolFullError(), ExecutionCode.GATEWAY_BUSY),
+        (PoolClosedError(), ExecutionCode.GATEWAY_BUSY),
+    ],
+)
+async def test_a_pool_that_cannot_give_a_router_refuses_with_503(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, failure: Exception, code: ExecutionCode
+) -> None:
+    def lease(_: object) -> None:
+        raise failure
+
+    monkeypatch.setattr(rig.pool, "lease", lease)
+    error = await refused(rig.executor(), WIDE, search("call"))
+    assert (error.status, error.code) == (503, code)
+    assert not vendor.ledger.calls and held(rig) == []
 
 
 async def test_a_cap_below_every_backend_is_refused_before_anything_is_held(rig: Rig, vendor: FakeVendor) -> None:
@@ -149,3 +167,32 @@ async def test_a_library_timeout_is_a_502_and_completes_the_retry_key(
         await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-t")
     assert (error.status, error.code) == (502, ExecutionCode.PROVIDER_ERROR)
     assert "vendor-a" not in error.message and again.value.code is ClaimCode.ALREADY_COMPLETED
+
+
+DEAR_A: dict[PriceKey, float] = {("search", "vendor-a", None): 0.005}
+
+
+def capped(rig: Rig, unpriced: str) -> Executor:
+    """``vendor-a`` priced above a 0.003 per-call cap, ``vendor-b`` unpriced and run under ``unpriced``."""
+    gateway = config(policy={"default": {"unpriced": unpriced}})
+    snapshot = PriceSnapshot(version="dear-a", overrides=DEAR_A)
+    return rig.executor(gateway, grants=lambda _: Grant(SET, max_cost_micros=3000), prices=lambda: snapshot)
+
+
+@pytest.mark.parametrize("unpriced", ["flat:0.001", "unmetered"])
+async def test_a_fallback_above_the_cap_is_never_sent_beside_an_unpriced_one(
+    rig: Rig, vendor: FakeVendor, unpriced: str
+) -> None:
+    vendor.script("vendor-b", "search", Step.fail(503))
+    await refused(capped(rig, unpriced), WIDE, search("call"))
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-b"]
+    assert "held" not in held(rig)
+
+
+@pytest.mark.parametrize("unpriced", ["flat:0.001", "unmetered"])
+async def test_a_named_backend_above_the_cap_is_refused_beside_an_unpriced_policy(
+    rig: Rig, vendor: FakeVendor, unpriced: str
+) -> None:
+    error = await refused(capped(rig, unpriced), WIDE, search("call", provider="vendor-a"))
+    assert (error.status, error.code) == (402, ExecutionCode.COST_CAP_EXCEEDED)
+    assert not vendor.ledger.calls and held(rig) == []

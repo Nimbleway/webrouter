@@ -1,0 +1,1028 @@
+{
+  "vendor": "copernicus-dataspace",
+  "name": "Copernicus Data Space Ecosystem",
+  "category": "maps",
+  "summary": "Keyless search of the EU Copernicus satellite catalogue (Sentinel-1/2/3/5P/6, Landsat, DEM, land-monitoring products) through OData, STAC and daily CSV indexes, with product file listings and quicklooks.",
+  "docs_url": "https://documentation.dataspace.copernicus.eu/APIs.html",
+  "base_url": "https://catalogue.dataspace.copernicus.eu/odata/v1",
+  "hosts": {
+    "stac": "https://stac.dataspace.copernicus.eu/v1",
+    "csv": "https://api.csv.dataspace.copernicus.eu/odata/v1",
+    "download": "https://download.dataspace.copernicus.eu/odata/v1"
+  },
+  "notes": [
+    "Catalogue search is keyless. Downloading products, bursts and engineering-level searches need a CDSE account token (a password grant) and are not in this entry; Sentinel Hub processing on CDSE is a separate API.",
+    "OData query options carry a $ (wire names $filter, $top, $skip, $orderby, $count, $expand, $select). Always filter on Collection/Name and a ContentDate range: unbounded queries are slow.",
+    "Footprints in OData filters are WKT in SRID=4326 with lon lat order; STAC bbox and geometry are [lon, lat] too."
+  ],
+  "sources": [
+    "https://documentation.dataspace.copernicus.eu/APIs.html",
+    "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+    "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+    "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+    "https://documentation.dataspace.copernicus.eu/APIs/Sentinel-1%20SLC%20Burst.html",
+    "https://stac.dataspace.copernicus.eu/v1/api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "copernicus-dataspace.products.search",
+      "name": "Search satellite products",
+      "summary": "Copernicus catalogue products (Sentinel-1/2/3/5P/6, Landsat, DEM, CLMS, contributing missions) matching an OData filter: name, footprint, sensing and publication dates, size, S3 path and online status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Products",
+      "params": {
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "OData filter. Put Collection/Name eq '<COLLECTION>' and a ContentDate/Start range first: they make the query fast. Also Name eq/startswith/contains, PublicationDate, OData.CSC.Intersects(area=geography'SRID=4326;POLYGON((lon lat,...))') and Attributes/OData.CSC.<Type>Attribute/any(att:att/Name eq 'cloudCover' and att/OData.CSC.DoubleAttribute/Value le 10).",
+          "wire_name": "$filter",
+          "example": "Collection/Name eq 'SENTINEL-2' and ContentDate/Start gt 2024-05-01T00:00:00.000Z and ContentDate/Start lt 2024-05-02T00:00:00.000Z"
+        },
+        "orderby": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field and direction, e.g. ContentDate/Start desc (ContentDate/Start, ContentDate/End, PublicationDate, ModificationDate; asc or desc).",
+          "wire_name": "$orderby"
+        },
+        "top": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 0-1000; default 20.",
+          "wire_name": "$top"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, 0-10000.",
+          "wire_name": "$skip"
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds the exact total as @odata.count; slows the query.",
+          "wire_name": "$count"
+        },
+        "expand": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra detail per result: Attributes (full metadata), Assets (e.g. quicklooks) or Locations (download forms and locations).",
+          "wire_name": "$expand",
+          "enum": [
+            "Attributes",
+            "Assets",
+            "Locations"
+          ]
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated properties to return, e.g. Name,Id; * for all. Id is always returned.",
+          "wire_name": "$select"
+        }
+      },
+      "notes": [
+        "Results are under value; follow @OData.nextLink for the next page. For wide date ranges split the query by year.",
+        "Product download (Products(<Id>)/$value) needs a CDSE access token and is not in this entry; engineering-level product types also need a token to appear."
+      ],
+      "job": "earth_observation.products.search",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.products.filter_list",
+      "name": "Look up products by a list of names",
+      "summary": "Catalogue records for several products named at once. Read over POST.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/Products/OData.CSC.FilterList",
+      "params": {
+        "FilterProducts": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Products to find, each an object {\"Name\": \"<product name>\"}.",
+          "example": [
+            {
+              "Name": "S1A_IW_GRDH_1SDV_20141031T161924_20141031T161949_003076_003856_634E.SAFE"
+            }
+          ]
+        }
+      },
+      "notes": [
+        "A read sent as POST: nothing is stored."
+      ],
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.products.deleted",
+      "name": "Search deleted products",
+      "summary": "Products removed from the catalogue, with deletion date and cause, filtered like the Products search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DeletedProducts",
+      "params": {
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "OData filter, as for Products, plus DeletionDate and DeletionCause.",
+          "wire_name": "$filter",
+          "example": "Collection/Name eq 'SENTINEL-1' and DeletionDate gt 2023-04-01T00:00:00.000Z and DeletionDate lt 2023-05-30T23:59:59.999Z"
+        },
+        "orderby": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field and direction, e.g. DeletionDate desc.",
+          "wire_name": "$orderby"
+        },
+        "top": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 0-1000; default 20.",
+          "wire_name": "$top"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, 0-10000.",
+          "wire_name": "$skip"
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds the exact total as @odata.count; slows the query.",
+          "wire_name": "$count"
+        },
+        "expand": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra detail per result: Attributes (full metadata), Assets (e.g. quicklooks) or Locations (download forms and locations).",
+          "wire_name": "$expand",
+          "enum": [
+            "Attributes",
+            "Assets",
+            "Locations"
+          ]
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated properties to return, e.g. Name,Id; * for all. Id is always returned.",
+          "wire_name": "$select"
+        }
+      },
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.products.deleted_get",
+      "name": "Get a deleted product",
+      "summary": "One deleted product's record by its Id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DeletedProducts({id})",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Deleted product UUID, from a DeletedProducts search.",
+          "example": "29008eb1-1a51-48a8-9aec-288b00f7debe"
+        }
+      },
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.attributes.list",
+      "name": "List query attributes",
+      "summary": "The attribute names usable in Attributes/OData.CSC.* filters, for every collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Attributes",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.attributes.collection",
+      "name": "List a collection's query attributes",
+      "summary": "The attribute names and types usable in filters for one collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Attributes({collection})",
+      "params": {
+        "collection": {
+          "in": "path",
+          "required": true,
+          "description": "Collection name: SENTINEL-1, SENTINEL-2, SENTINEL-3, SENTINEL-5P, SENTINEL-6, SENTINEL-1-RTC, CCM, CLMS, GLOBAL-MOSAICS, SMOS, ENVISAT, LANDSAT-5, LANDSAT-7, LANDSAT-8, LANDSAT-9, COP-DEM, TERRA, AQUA, TERRAAQUA, S2GLC.",
+          "example": "SENTINEL-2"
+        }
+      },
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.assets.download",
+      "name": "Download an asset (quicklook)",
+      "summary": "The file behind a product asset such as a quicklook image, by the asset Id from $expand=Assets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Assets({id})/$value",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Asset UUID from a Products search with $expand=Assets.",
+          "example": "f4a87522-dd81-4c40-856e-41d40510e3b6"
+        }
+      },
+      "notes": [
+        "Returns the file itself (usually an image), not JSON."
+      ],
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.products.nodes",
+      "name": "List a product's files",
+      "summary": "The folders and files inside a product, one level at a time; each node's Nodes.uri lists its children.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Products({id})/Nodes",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Product UUID from a Products search.",
+          "example": "5656007a-fb45-4f52-a1c4-933653ed2112"
+        }
+      },
+      "notes": [
+        "Listing works without a token. Nested folders are listed at Products(<id>)/Nodes(<name>)/Nodes, repeated for each level; a file node lists as empty."
+      ],
+      "host": "download",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/OData.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/OData.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.bursts.search",
+      "name": "Search Sentinel-1 SLC bursts",
+      "summary": "Sentinel-1 SLC burst records matching an OData filter: burst and absolute burst ids, swath, polarisation, orbit, parent product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Bursts",
+      "params": {
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "OData filter on BurstId, AbsoluteBurstId, SwathIdentifier, PolarisationChannels, OperationalMode, OrbitDirection, PlatformSerialIdentifier, RelativeOrbitNumber, DatatakeID, ParentProductName/Type/Id, ContentDate/Start or OData.CSC.Intersects(...).",
+          "wire_name": "$filter",
+          "example": "BurstId eq 15804 and ContentDate/Start gt 2024-08-01 and ContentDate/Start lt 2024-08-15"
+        },
+        "orderby": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field and direction, e.g. ContentDate/Start desc.",
+          "wire_name": "$orderby"
+        },
+        "top": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 0-1000; default 20.",
+          "wire_name": "$top"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, 0-10000.",
+          "wire_name": "$skip"
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds the exact total as @odata.count; slows the query.",
+          "wire_name": "$count"
+        }
+      },
+      "notes": [
+        "Downloading a burst needs a CDSE access token and is not in this entry."
+      ],
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/Sentinel-1%20SLC%20Burst.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/Sentinel-1%20SLC%20Burst.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.bursts.get",
+      "name": "Get a Sentinel-1 SLC burst",
+      "summary": "One burst's record by its catalogue Id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Bursts({id})",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Burst UUID.",
+          "example": "1829cd19-df4c-47f2-9b2a-c475ed3fbc15"
+        }
+      },
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/Sentinel-1%20SLC%20Burst.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/Sentinel-1%20SLC%20Burst.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.landing",
+      "name": "Get the STAC landing page",
+      "summary": "The STAC API root: links to collections, search, queryables and the OpenAPI description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/",
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.conformance",
+      "name": "List STAC conformance classes",
+      "summary": "The STAC and OGC specifications and extensions the API implements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/conformance",
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.collections.list",
+      "name": "List STAC collections",
+      "summary": "The catalogue's STAC collections, with free-text and filter search over them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search over collection metadata.",
+          "example": "grd"
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Only collections intersecting minLon,minLat,maxLon,maxLat."
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "RFC 3339 date-time or interval (open ends as ..)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Collections per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Collections to skip."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Query-extension JSON, e.g. {\"eo:cloud_cover\": {\"lt\": 15}}."
+        },
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "CQL2 filter expression."
+        },
+        "filter_lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter encoding.",
+          "wire_name": "filter-lang",
+          "enum": [
+            "cql-json",
+            "cql2-json",
+            "cql2-text"
+          ]
+        },
+        "filter_crs": {
+          "in": "query",
+          "type": "string",
+          "description": "CRS of spatial literals in filter; default CRS84.",
+          "wire_name": "filter-crs"
+        },
+        "sortby": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields, prefixed + (ascending) or - (descending)."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to include or exclude (prefix -)."
+        }
+      },
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.collections.get",
+      "name": "Get a STAC collection",
+      "summary": "One collection's description, extent and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collection_id}",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "STAC collection id.",
+          "example": "sentinel-2-l2a"
+        }
+      },
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.collections.queryables",
+      "name": "Get a collection's queryables",
+      "summary": "The properties a CQL2 filter can use for one collection, as JSON Schema.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collection_id}/queryables",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "STAC collection id.",
+          "example": "sentinel-2-l2a"
+        }
+      },
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.queryables",
+      "name": "Get catalogue queryables",
+      "summary": "The properties a CQL2 filter can use across the whole catalogue, as JSON Schema.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/queryables",
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.collections.items",
+      "name": "List a collection's items",
+      "summary": "STAC items (scenes) of one collection, filtered by area, time and properties.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collection_id}/items",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "STAC collection id.",
+          "example": "sentinel-2-l2a"
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Only items intersecting minLon,minLat,maxLon,maxLat; exclusive with intersects."
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "RFC 3339 date-time or interval, open ends as .., e.g. 2025-01-01T00:00:00Z/2025-01-31T23:59:59Z."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; default 10, capped at 10000."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Query-extension JSON, e.g. {\"eo:cloud_cover\": {\"lt\": 15}} (eq, neq, lt, lte, gt, gte)."
+        },
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "CQL2 filter, e.g. eo:cloud_cover<15."
+        },
+        "filter_lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter encoding; default cql2-text on GET.",
+          "wire_name": "filter-lang",
+          "enum": [
+            "cql-json",
+            "cql2-json",
+            "cql2-text"
+          ]
+        },
+        "filter_crs": {
+          "in": "query",
+          "type": "string",
+          "description": "CRS of spatial literals in filter; default CRS84.",
+          "wire_name": "filter-crs"
+        },
+        "sortby": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields, prefixed + (ascending) or - (descending), e.g. -properties.datetime."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to include or exclude (prefix -), e.g. -geometry."
+        },
+        "token": {
+          "in": "query",
+          "type": "string",
+          "description": "Page token from the previous page's next link."
+        }
+      },
+      "notes": [
+        "Follow the next link in links to page."
+      ],
+      "job": "earth_observation.products.search",
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.items.get",
+      "name": "Get a STAC item",
+      "summary": "One STAC item (scene) with its properties and asset links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collection_id}/items/{item_id}",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "STAC collection id.",
+          "example": "sentinel-2-l2a"
+        },
+        "item_id": {
+          "in": "path",
+          "required": true,
+          "description": "Item id, from a search.",
+          "example": "S2B_MSIL2A_20230509T093549_N0510_R036_T34UDB_20240901T003305"
+        }
+      },
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.search",
+      "name": "Search STAC items",
+      "summary": "STAC items across collections matching area, time, ids and property filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "collections": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated collection ids.",
+          "example": "sentinel-2-l2a"
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated item ids."
+        },
+        "intersects": {
+          "in": "query",
+          "type": "string",
+          "description": "GeoJSON geometry, URL-encoded; exclusive with bbox."
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Only items intersecting minLon,minLat,maxLon,maxLat; exclusive with intersects."
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "RFC 3339 date-time or interval, open ends as .., e.g. 2025-01-01T00:00:00Z/2025-01-31T23:59:59Z."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; default 10, capped at 10000."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Query-extension JSON, e.g. {\"eo:cloud_cover\": {\"lt\": 15}} (eq, neq, lt, lte, gt, gte)."
+        },
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "CQL2 filter, e.g. eo:cloud_cover<15."
+        },
+        "filter_lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter encoding; default cql2-text on GET.",
+          "wire_name": "filter-lang",
+          "enum": [
+            "cql-json",
+            "cql2-json",
+            "cql2-text"
+          ]
+        },
+        "filter_crs": {
+          "in": "query",
+          "type": "string",
+          "description": "CRS of spatial literals in filter; default CRS84.",
+          "wire_name": "filter-crs"
+        },
+        "sortby": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields, prefixed + (ascending) or - (descending), e.g. -properties.datetime."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to include or exclude (prefix -), e.g. -geometry."
+        },
+        "token": {
+          "in": "query",
+          "type": "string",
+          "description": "Page token from the previous page's next link."
+        }
+      },
+      "notes": [
+        "Follow the next link in links to page."
+      ],
+      "job": "earth_observation.products.search",
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.stac.search_post",
+      "name": "Search STAC items (POST)",
+      "summary": "The same item search with a JSON body, for CQL2-JSON filters and large geometries. Read over POST.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/search",
+      "params": {
+        "collections": {
+          "in": "body",
+          "type": "array",
+          "description": "Collection ids to search.",
+          "example": [
+            "sentinel-2-l2a"
+          ]
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Item ids to return."
+        },
+        "bbox": {
+          "in": "body",
+          "type": "array",
+          "description": "[minLon, minLat, maxLon, maxLat]; exclusive with intersects."
+        },
+        "intersects": {
+          "in": "body",
+          "type": "object",
+          "description": "GeoJSON geometry the items must intersect."
+        },
+        "datetime": {
+          "in": "body",
+          "description": "RFC 3339 date-time or interval, open ends as ..",
+          "example": "2025-01-01T00:00:00Z/2025-01-31T23:59:59Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items per page; default 10."
+        },
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "Query-extension object, e.g. {\"eo:cloud_cover\": {\"lt\": 15}}."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "CQL2-JSON filter expression."
+        },
+        "filter_lang": {
+          "in": "body",
+          "description": "Filter encoding; default cql2-json on POST.",
+          "wire_name": "filter-lang",
+          "enum": [
+            "cql-json",
+            "cql2-json",
+            "cql2-text"
+          ]
+        },
+        "filter_crs": {
+          "in": "body",
+          "description": "CRS of spatial literals in filter.",
+          "wire_name": "filter-crs"
+        },
+        "sortby": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort fields, e.g. [{\"field\": \"properties.datetime\", \"direction\": \"desc\"}]."
+        },
+        "fields": {
+          "in": "body",
+          "type": "object",
+          "description": "{\"include\": [...], \"exclude\": [...]} property names."
+        },
+        "token": {
+          "in": "body",
+          "description": "Page token from the previous page's next link."
+        }
+      },
+      "notes": [
+        "A read sent as POST: nothing is stored."
+      ],
+      "job": "earth_observation.products.search",
+      "host": "stac",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.csv.list",
+      "name": "List daily catalogue CSV files",
+      "summary": "Entries for the daily-regenerated CSV index files (every product of one Sentinel platform on one day, or one CLMS dataset), with date, size, SHA-256 and download link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Csvs",
+      "params": {
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "OData filter on Collection/Name (SENTINEL-1, SENTINEL-2, SENTINEL-3, SENTINEL-5P, SENTINEL-6, CLMS; case-sensitive), Collection/ID, ContentDate, FirstPublishedDate, CreatedDate, LastModified (unquoted dates) or attributes/platform_id, component, product_types, dataset_id, fileformat.",
+          "wire_name": "$filter",
+          "example": "Collection/Name eq 'SENTINEL-2' and ContentDate ge 2024-06-01 and ContentDate lt 2024-07-01"
+        },
+        "orderby": {
+          "in": "query",
+          "type": "string",
+          "description": "One of size, ContentDate, CreatedDate, FirstPublishedDate, then asc or desc.",
+          "wire_name": "$orderby"
+        },
+        "top": {
+          "in": "query",
+          "type": "integer",
+          "description": "Entries per page, 1-1000; default 100.",
+          "wire_name": "$top"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Entries to skip.",
+          "wire_name": "$skip"
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true makes @odata.count the total, not the page size.",
+          "wire_name": "$count"
+        }
+      },
+      "notes": [
+        "Keyless. Rate limit per IP: 100 list requests per 60 s."
+      ],
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.csv.schema",
+      "name": "Get CSV filter values",
+      "summary": "Every valid filter value per collection, with entry counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Csvs/Schema",
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.csv.get",
+      "name": "Get a CSV file entry",
+      "summary": "One CSV index file's metadata by Id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Csvs({id})",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "CSV entry UUID from the list.",
+          "example": "ca3438ff-e693-4e86-b00e-7afef3322632"
+        }
+      },
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.csv.download",
+      "name": "Download a CSV index file",
+      "summary": "The semicolon-delimited CSV listing every product of one collection and day (id, name, size, dates, checksum, S3 path, footprint).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Csvs({id})/$value",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "CSV entry UUID from the list.",
+          "example": "ca3438ff-e693-4e86-b00e-7afef3322632"
+        },
+        "range": {
+          "in": "header",
+          "wire_name": "Range",
+          "description": "Byte range, e.g. bytes=0-2047 to read just the header row."
+        }
+      },
+      "notes": [
+        "Returns the file (a few MB), not JSON. 60 downloads per 60 s per IP."
+      ],
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.csv.download_bulk",
+      "name": "Download several CSV files as a ZIP",
+      "summary": "A ZIP of the CSV index files named by ids or matched by a filter. Read over POST.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/Csvs/Download",
+      "params": {
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "description": "CSV entry UUIDs; exclusive with filter."
+        },
+        "filter": {
+          "in": "body",
+          "wire_name": "$filter",
+          "description": "OData filter, as for the list; exclusive with ids.",
+          "example": "Collection/Name eq 'SENTINEL-6' and ContentDate ge 2024-06-01 and ContentDate lt 2024-07-01"
+        },
+        "top": {
+          "in": "body",
+          "type": "integer",
+          "wire_name": "$top",
+          "description": "1-500, default 50; only with filter."
+        },
+        "skip": {
+          "in": "body",
+          "type": "integer",
+          "wire_name": "$skip",
+          "description": "Default 0; only with filter."
+        }
+      },
+      "notes": [
+        "A read sent as POST; returns a ZIP. At most 200 files and 500 MB (uncompressed) per request, else 422; 10 requests per 60 s."
+      ],
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.zips.list",
+      "name": "List full-catalogue ZIP archives",
+      "summary": "The prebuilt archive of every catalogue CSV, regenerated daily, with size and SHA-256.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Zips",
+      "params": {
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "OData filter; only name is filterable, e.g. endswith(name, '.zip').",
+          "wire_name": "$filter"
+        }
+      },
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.zips.get",
+      "name": "Get a ZIP archive entry",
+      "summary": "One archive's metadata by Id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Zips({id})",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "ZIP entry UUID from the list.",
+          "example": "8e703db1-e370-4500-be00-ea42a89648c9"
+        }
+      },
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    },
+    {
+      "id": "copernicus-dataspace.zips.download",
+      "name": "Download the full-catalogue ZIP",
+      "summary": "The whole catalogue CSV archive (about 14 GB).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Zips({id})/$value",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "ZIP entry UUID from the list.",
+          "example": "8e703db1-e370-4500-be00-ea42a89648c9"
+        },
+        "range": {
+          "in": "header",
+          "wire_name": "Range",
+          "description": "Byte range, to fetch or resume part of the archive."
+        }
+      },
+      "notes": [
+        "About 14 GB and growing: send a Range header unless the whole file is wanted. 5 downloads per 60 s."
+      ],
+      "host": "csv",
+      "docs_url": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html",
+      "verified": {
+        "docs": "https://documentation.dataspace.copernicus.eu/APIs/CSVCatalogueAPI.html"
+      }
+    }
+  ]
+}

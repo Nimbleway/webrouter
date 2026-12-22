@@ -1,0 +1,1 @@
+The MCP server can now serve several callers from one stateless HTTP app built in Python (`web_router.mcp.http_identity.build_stateless_app`): each request names its caller, who sees and runs only their own tools, with their own keys, budget, handles and browser sessions, and any replica answers any request that names no handle.

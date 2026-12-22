@@ -1,0 +1,1 @@
+The Gateway can resolve a request's client address: the socket peer by default, or X-Forwarded-For read right to left from trusted proxies only. A virtual key can be limited to address ranges, and a limited key gets 403 when its client is outside them or cannot be established. No server applies the check yet.

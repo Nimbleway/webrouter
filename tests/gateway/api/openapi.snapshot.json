@@ -68,19 +68,6 @@
             "description": "Language code, e.g. 'en'.",
             "title": "Locale"
           },
-          "mode": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "The vendor mode a pinned id set, e.g. 'linkup-deep'.",
-            "title": "Mode"
-          },
           "provider": {
             "default": "auto",
             "description": "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose.",
@@ -112,6 +99,24 @@
             "default": null,
             "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
             "title": "Recency"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "moderate",
+                  "strict"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves 'moderate' with its strict one. The response's `safe_search` says what was sent.",
+            "title": "Safe Search"
           }
         },
         "required": [
@@ -247,6 +252,18 @@
             "default": null,
             "description": "The backend's own id for the call, when it gives one.",
             "title": "Request Id"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafeSearchRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
           }
         },
         "required": [
@@ -847,9 +864,9 @@
                   "budget_exceeded",
                   "budget_store_unavailable",
                   "budget_temporarily_reserved",
+                  "concurrency_limited",
                   "cost_cap_exceeded",
                   "credentials_unavailable",
-                  "domain_denied",
                   "duplicate_request_id",
                   "gateway_busy",
                   "http_method_not_supported",
@@ -858,6 +875,7 @@
                   "internal_error",
                   "invalid_key",
                   "invalid_request",
+                  "ip_not_allowed",
                   "key_disabled",
                   "key_expired",
                   "key_not_allowed",
@@ -867,6 +885,7 @@
                   "outcome_uncertain",
                   "private_address_denied",
                   "provider_error",
+                  "rate_limited",
                   "request_in_progress",
                   "request_not_found",
                   "route_not_found",
@@ -928,19 +947,6 @@
             "description": "Return the backends' untouched payloads in 'raw'; left out by default.",
             "title": "Include Raw",
             "type": "boolean"
-          },
-          "mode": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "The vendor mode a pinned id set, e.g. 'tavily-advanced'.",
-            "title": "Mode"
           },
           "provider": {
             "default": "auto",
@@ -1243,12 +1249,6 @@
             "format": "date-time",
             "type": "string"
           },
-          "error_code": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "operation": {
             "type": "string"
           },
@@ -1277,9 +1277,60 @@
           "state",
           "created_at",
           "completed_at",
-          "status_code",
-          "error_code"
+          "status_code"
         ],
+        "type": "object"
+      },
+      "SafeSearchRecord": {
+        "additionalProperties": false,
+        "description": "What a backend was sent for ``safe_search``, in its own words, and what it said back.",
+        "properties": {
+          "confirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level the backend says it applied, in its words; None when it says nothing.",
+            "title": "Confirmed"
+          },
+          "requested": {
+            "description": "The level asked for.",
+            "enum": [
+              "off",
+              "moderate",
+              "strict"
+            ],
+            "title": "Requested",
+            "type": "string"
+          },
+          "sent": {
+            "description": "The value sent; None when nothing was sent.",
+            "title": "Sent"
+          },
+          "vendor_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The backend's own name for the setting sent; None when it names none (a true/false switch) or has no setting.",
+            "title": "Vendor Level"
+          }
+        },
+        "required": [
+          "requested",
+          "vendor_level",
+          "sent",
+          "confirmed"
+        ],
+        "title": "SafeSearchRecord",
         "type": "object"
       },
       "SearchBody": {
@@ -1406,19 +1457,6 @@
             "description": "How many results to return; unset, the backend's own default. For an agent: 5 to 10 for most questions, more for news or a question with several parts, and 1 only when the user asked for a single link.",
             "title": "Max Results"
           },
-          "mode": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "The vendor mode a pinned id set, e.g. 'exa-instant+lite'.",
-            "title": "Mode"
-          },
           "provider": {
             "default": "auto",
             "description": "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose.",
@@ -1450,6 +1488,24 @@
             "default": null,
             "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
             "title": "Recency"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "moderate",
+                  "strict"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves 'moderate' with its strict one. The response's `safe_search` says what was sent.",
+            "title": "Safe Search"
           },
           "search_depth": {
             "anyOf": [
@@ -1621,6 +1677,18 @@
             },
             "title": "Results",
             "type": "array"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafeSearchRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
           }
         },
         "required": [
@@ -1802,7 +1870,7 @@
                 }
               }
             },
-            "description": "Codes: domain_denied, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -1860,7 +1928,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2007,7 +2075,7 @@
                 }
               }
             },
-            "description": "Codes: domain_denied, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -2065,7 +2133,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2126,6 +2194,7 @@
             "name": "request_id",
             "required": true,
             "schema": {
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             }
           }
@@ -2159,7 +2228,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "503": {
             "content": {
@@ -2278,7 +2347,7 @@
                 }
               }
             },
-            "description": "Codes: domain_denied, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -2336,7 +2405,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",

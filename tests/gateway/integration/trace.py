@@ -2,10 +2,11 @@
 
 A logical call is one query, its *subject*, sent by one key, possibly under several request ids (a retry, a
 restarted process). Its trace pairs every vendor attempt booked for that subject (the vendor's attempt id, fate and
-charge) with every hold taken for it (state, amount held, amount charged and the spend events that charged it).
+charge) with every hold taken for it (state, amount held, amount charged and the spend events that charged it):
+the request's own hold and one ``<request id>:<n>`` per fallback attempt.
 
 :func:`violations` checks four things over the traces. A vendor call outside the key's grant or credential set is
-*forbidden*. One backend accepting it twice, or more than one hold billed from a dispatch, is a *double debit*.
+*forbidden*. One backend accepting it twice, or holds billed from more than one dispatch, is a *double debit*.
 A charge below what the vendor confirmed is *dropped spend*. A hold still open is *left open*.
 """
 
@@ -15,7 +16,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, or_, select
 
 from tests.fixtures.fake_provider.ledger import Call
 from tests.gateway.accounting.audit import audit
@@ -29,9 +30,9 @@ BILLED = ("settle", "verify")
 
 @dataclass(frozen=True)
 class Held:
-    """One hold of a logical call, as the ledger ends up with it."""
+    """One hold of a logical call, as the ledger ends up with it: ``id`` is its request id, or ``<request id>:<n>``."""
 
-    request_id: str
+    id: str
     state: str
     held_micros: int
     charged_micros: int
@@ -62,20 +63,26 @@ def micros(usd: float) -> int:
     return settled_micros(Decimal(str(usd)))
 
 
-def _held(engine: Engine, request_id: str) -> Held | None:
+def _held(engine: Engine, request_id: str) -> list[Held]:
+    mine = or_(holds.c.id == request_id, holds.c.id.startswith(f"{request_id}:", autoescape=True))
     with engine.connect() as connection, connection.begin():
-        found = connection.execute(select(holds).where(holds.c.id == request_id)).first()
-        if found is None:
-            return None
+        found = connection.execute(select(holds).where(mine).order_by(holds.c.id)).all()
         rows = connection.execute(
-            select(spend_events.c.kind, func.coalesce(spend_events.c.amount_micros, 0))
-            .where(spend_events.c.reservation_id == request_id)
+            select(spend_events.c.reservation_id, spend_events.c.kind, func.coalesce(spend_events.c.amount_micros, 0))
+            .where(spend_events.c.reservation_id.in_([hold.id for hold in found]))
             .order_by(spend_events.c.occurred_at_ms, spend_events.c.kind)
         ).all()
-    charged = sum(int(amount) for kind, amount in rows if kind in BILLED)
-    state, amount = str(found.state), int(found.amount_micros)
-    events = tuple(str(kind) for kind, _ in rows)
-    return Held(request_id, state, amount, charged, bool(found.assumed), events)
+    return [
+        Held(
+            hold.id,
+            str(hold.state),
+            int(hold.amount_micros),
+            sum(int(amount) for rid, kind, amount in rows if rid == hold.id and kind in BILLED),
+            bool(hold.assumed),
+            tuple(str(kind) for rid, kind, _ in rows if rid == hold.id),
+        )
+        for hold in found
+    ]
 
 
 def traces(booked: Sequence[Call], engine: Engine, calls: Mapping[str, tuple[str, Iterable[str]]]) -> list[Trace]:
@@ -83,7 +90,7 @@ def traces(booked: Sequence[Call], engine: Engine, calls: Mapping[str, tuple[str
     built = []
     for subject, (key_id, request_ids) in calls.items():
         mine = tuple(call for call in booked if call.subject == subject)
-        held = tuple(found for found in (_held(engine, rid) for rid in request_ids) if found is not None)
+        held = tuple(found for rid in request_ids for found in _held(engine, rid))
         built.append(Trace(subject, key_id, mine, held))
     return built
 
@@ -103,11 +110,11 @@ def violations(
             problems.append(f"{trace.subject}: one backend accepted it more than once")
         if any(h.events.count("settle") > 1 for h in trace.holds):
             problems.append(f"{trace.subject}: one hold settled more than once")
-        if sum("settle" in h.events and not h.assumed for h in trace.holds) > 1:
+        if len({h.id.partition(":")[0] for h in trace.holds if "settle" in h.events and not h.assumed}) > 1:
             problems.append(f"{trace.subject}: billed from more than one dispatch")
         if trace.charged_micros < trace.confirmed_micros:
             problems.append(f"{trace.subject}: charged {trace.charged_micros} < confirmed {trace.confirmed_micros}")
-        problems.extend(f"{trace.subject}: hold {h.request_id} left open" for h in trace.holds if h.state == "held")
+        problems.extend(f"{trace.subject}: hold {h.id} left open" for h in trace.holds if h.state == "held")
     return problems
 
 

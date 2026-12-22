@@ -24,7 +24,7 @@ from web_router.routing.effort_call import unrouted
 from web_router.routing.ledger import Ledger
 from web_router.routing.metered import metered
 from web_router.routing.pool import limited
-from web_router.routing.price_snapshot import PriceSnapshot, price_snapshot, snapshot_in_force
+from web_router.routing.price_snapshot import PriceSnapshot, pinned_snapshot, snapshot_in_force
 from web_router.routing.pricing import MeasuredCosts, measured_costs
 from web_router.routing.settlement import settle_reported
 from web_router.spend_record import log_spent
@@ -60,7 +60,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     ``research()``'s does. Its answer is metered and written to the router's
     spend log once, when it is first seen, as a call's is.
     """
-    started = monotonic()
+    started, snapshot = monotonic(), snapshot_in_force()  # as the start's ledger reads it, before any hook runs
     runtime = getattr(router, "_runtime", None)
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
@@ -76,7 +76,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
         started=started,
         router=router,
         costs=_UNROUTED,
-        snapshot=snapshot_in_force(),
+        snapshot=snapshot,
         ledger=scope.ledger,
     )
     job.meter(meter)
@@ -85,7 +85,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
 
 async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: NormalizedRequest, router: object) -> _JobT:
     """As :func:`submitted`, awaited."""
-    started = monotonic()
+    started, snapshot = monotonic(), snapshot_in_force()  # as the start's ledger reads it, before any hook runs
     runtime = getattr(router, "_runtime", None)
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
@@ -101,7 +101,7 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
         started=started,
         router=router,
         costs=_UNROUTED,
-        snapshot=snapshot_in_force(),
+        snapshot=snapshot,
         ledger=scope.ledger,
     )
     job.meter(meter)
@@ -117,16 +117,16 @@ def answered_job(
     started: float,
     router: object,
     costs: MeasuredCosts,
-    snapshot: PriceSnapshot,
     ledger: Ledger | None = None,
+    snapshot: PriceSnapshot | None = None,
 ) -> _ResponseT:
     """``response`` with what the run took and cost, written to ``router``'s spend log when it keeps one.
 
     It is priced at ``costs`` and ``snapshot``, the measured costs and prices in force when the job started, not
-    at those of whichever call first polls it. The entry carries the job's ``decision``, which the job puts on
-    the answer only after this runs.
+    at those of whichever call first polls it (with no snapshot passed, those in force now). The entry carries
+    the job's ``decision``, which the job puts on the answer only after this runs.
     """
-    with measured_costs(costs), price_snapshot(snapshot):
+    with measured_costs(costs), pinned_snapshot(snapshot or snapshot_in_force()):
         answered = metered(response, tool, request, started)
     logged = answered if job.decision is None else answered.model_copy(update={"decision": job.decision})
     if ledger is not None and ledger.closed:  # the start already charged its estimate to the pool

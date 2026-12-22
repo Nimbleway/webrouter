@@ -1,0 +1,353 @@
+{
+  "vendor": "nsf",
+  "name": "NSF Awards",
+  "category": "government",
+  "summary": "The US National Science Foundation's award search: research grants by keyword, institution, investigator, program, place and amount, with abstracts and project outcomes reports, keyless.",
+  "docs_url": "https://resources.research.gov/common/webapi/awardapisearch-v1.htm",
+  "base_url": "https://api.nsf.gov/services/v1",
+  "notes": [
+    "Free and keyless. Scheduled downtime is usually from 10 PM Friday to 12 PM Sunday.",
+    "Text filters take + for spaces and double quotes for an exact match; dates are mm/dd/yyyy."
+  ],
+  "sources": [
+    "https://resources.research.gov/common/webapi/awardapisearch-v1.htm"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "nsf.awards.search",
+      "name": "Search NSF awards",
+      "summary": "NSF awards by keyword, awardee, investigator, location, program, dates and amounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/awards.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or xml.",
+          "enum": [
+            "json",
+            "xml"
+          ],
+          "example": "json"
+        },
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "description": "Free text across all award data; AND, OR and NOT are supported, quotes for an exact phrase.",
+          "example": "water"
+        },
+        "rpp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1 to 25 (default and maximum 25)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Position of the first record to return, from 0."
+        },
+        "printFields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return (e.g. id,title,awardeeName,fundsObligatedAmt); the docs also say this may no longer have an effect."
+        },
+        "ActiveAwards": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for active awards only."
+        },
+        "ExpiredAwards": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for expired awards only."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "Award identifier, e.g. 1336650."
+        },
+        "agency": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency name, e.g. NSF."
+        },
+        "awardeeCity": {
+          "in": "query",
+          "type": "string",
+          "description": "Awardee city, e.g. Arlington."
+        },
+        "awardeeCountryCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Awardee country code, e.g. US."
+        },
+        "awardeeDistrictCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Awardee congressional district: state plus district, e.g. VA01."
+        },
+        "awardeeName": {
+          "in": "query",
+          "type": "string",
+          "description": "Awardee organization name; use + for spaces and quotes for an exact match, e.g. \"university+of+south+florida\"."
+        },
+        "awardeeStateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Awardee state abbreviation, e.g. VA."
+        },
+        "awardeeZipCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Awardee 9-digit ZIP (5+4), exact match, e.g. 231730001."
+        },
+        "cfdaNumber": {
+          "in": "query",
+          "type": "string",
+          "description": "Assistance listing (CFDA) number, e.g. 47.084."
+        },
+        "coPDPI": {
+          "in": "query",
+          "type": "string",
+          "description": "Co-principal investigator name."
+        },
+        "org_code_dir": {
+          "in": "query",
+          "type": "string",
+          "description": "8-digit directorate organization code, e.g. 15000000."
+        },
+        "org_code_div": {
+          "in": "query",
+          "type": "string",
+          "description": "8-digit division organization code, e.g. 15030000."
+        },
+        "dateStart": {
+          "in": "query",
+          "type": "string",
+          "description": "Award date on or after, mm/dd/yyyy."
+        },
+        "dateEnd": {
+          "in": "query",
+          "type": "string",
+          "description": "Award date on or before, mm/dd/yyyy."
+        },
+        "startDateStart": {
+          "in": "query",
+          "type": "string",
+          "description": "Award start date on or after, mm/dd/yyyy."
+        },
+        "startDateEnd": {
+          "in": "query",
+          "type": "string",
+          "description": "Award start date on or before, mm/dd/yyyy."
+        },
+        "expDateStart": {
+          "in": "query",
+          "type": "string",
+          "description": "Expiration date on or after, mm/dd/yyyy."
+        },
+        "expDateEnd": {
+          "in": "query",
+          "type": "string",
+          "description": "Expiration date on or before, mm/dd/yyyy."
+        },
+        "estimatedTotalAmtFrom": {
+          "in": "query",
+          "type": "number",
+          "description": "Estimated total above this amount, in USD."
+        },
+        "estimatedTotalAmtTo": {
+          "in": "query",
+          "type": "number",
+          "description": "Estimated total below this amount, in USD."
+        },
+        "fundCode": {
+          "in": "query",
+          "type": "string",
+          "description": "10-character fund agency code, e.g. 010V2122DB."
+        },
+        "fundsObligatedAmtFrom": {
+          "in": "query",
+          "type": "number",
+          "description": "Obligated funds above this amount, in USD."
+        },
+        "fundsObligatedAmtTo": {
+          "in": "query",
+          "type": "number",
+          "description": "Obligated funds below this amount, in USD."
+        },
+        "ueiNumber": {
+          "in": "query",
+          "type": "string",
+          "description": "Awardee Unique Entity Identifier (UEI), e.g. F2VSMAKDH8Z7."
+        },
+        "parentUeiNumber": {
+          "in": "query",
+          "type": "string",
+          "description": "Parent entity UEI."
+        },
+        "fundProgramName": {
+          "in": "query",
+          "type": "string",
+          "description": "Fund program name, e.g. \"ANTARCTIC+COORDINATION\"."
+        },
+        "histAwd": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true or false: historical awards."
+        },
+        "ProgEleCode": {
+          "in": "query",
+          "type": "string",
+          "description": "6-digit program element code, e.g. 999300."
+        },
+        "ProgRefCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Program reference code."
+        },
+        "pdPIName": {
+          "in": "query",
+          "type": "string",
+          "description": "Principal investigator name; + for spaces."
+        },
+        "perfCity": {
+          "in": "query",
+          "type": "string",
+          "description": "Place-of-performance city."
+        },
+        "perfCountryCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Place-of-performance country code."
+        },
+        "perfDistrictCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Place-of-performance congressional district, e.g. NY22."
+        },
+        "perfLocation": {
+          "in": "query",
+          "type": "string",
+          "description": "Place-of-performance name."
+        },
+        "perfStateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Place-of-performance state, e.g. VA."
+        },
+        "perfZipCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Place-of-performance 9-digit ZIP, exact match."
+        },
+        "poName": {
+          "in": "query",
+          "type": "string",
+          "description": "Program officer name."
+        },
+        "primaryProgram": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fund symbol ids, e.g. 040106."
+        },
+        "sortKey": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; default startDate (descending), others ascending.",
+          "enum": [
+            "awardNumber",
+            "awardTitle",
+            "nsfOrganization",
+            "startDate",
+            "principalInvestigator",
+            "organization",
+            "state",
+            "programOfficer"
+          ]
+        },
+        "transType": {
+          "in": "query",
+          "type": "string",
+          "description": "Transaction type, e.g. Standard Grant, Continuing Grant, Cooperative Agreement, Fellowship Award, Contract."
+        }
+      },
+      "notes": [
+        "At most 25 results per page and 3,000 per search; page with offset and refine the query for more."
+      ],
+      "job": "grants.search",
+      "docs_url": "https://resources.research.gov/common/webapi/awardapisearch-v1.htm",
+      "verified": {
+        "docs": "https://resources.research.gov/common/webapi/awardapisearch-v1.htm"
+      }
+    },
+    {
+      "id": "nsf.awards.get",
+      "name": "Get an NSF award",
+      "summary": "One award: title, abstract, awardee, investigators, program, dates and obligated funds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/awards/{id}.{format}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "NSF award identifier.",
+          "example": "1052893"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or xml.",
+          "enum": [
+            "json",
+            "xml"
+          ],
+          "example": "json"
+        }
+      },
+      "job": "grants.get",
+      "docs_url": "https://resources.research.gov/common/webapi/awardapisearch-v1.htm",
+      "verified": {
+        "docs": "https://resources.research.gov/common/webapi/awardapisearch-v1.htm"
+      }
+    },
+    {
+      "id": "nsf.awards.project_outcomes",
+      "name": "Get an award's project outcomes report",
+      "summary": "The project outcomes report filed for an award.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/awards/{id}/projectoutcomes.{format}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "NSF award identifier.",
+          "example": "1052893"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or xml.",
+          "enum": [
+            "json",
+            "xml"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://resources.research.gov/common/webapi/awardapisearch-v1.htm",
+      "verified": {
+        "docs": "https://resources.research.gov/common/webapi/awardapisearch-v1.htm"
+      }
+    }
+  ]
+}

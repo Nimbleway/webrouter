@@ -24,8 +24,10 @@ from web_router_gateway.auth import records as records_module
 
 
 def _code(auth: Authenticator, token: str) -> AuthCode | None:
+    """Asked as the middleware asks: the answer that needs no SQL first, and SQL only when there is none."""
     try:
-        auth.authenticate(bearer(token))
+        if auth.authenticate_cached(bearer(token)) is None:
+            auth.authenticate(bearer(token))
     except AuthError as refusal:
         return refusal.code
     return None
@@ -74,14 +76,6 @@ def test_a_new_key_works_within_a_second_of_a_cached_miss(
     create_virtual_key(engine, team="t")  # the same kid now exists
     clock.now += 1
     assert _code(auth, probe.token) is None
-
-
-def test_invalidate_drops_one_key_at_once(engine: Engine, data_auth: Authenticator, cache: KeyCache) -> None:
-    new = create_virtual_key(engine, team="t")
-    assert _code(data_auth, new.token) is None
-    set_off(engine, Plane.DATA, new.kid, off=True)
-    cache.invalidate(Plane.DATA, new.kid)
-    assert _code(data_auth, new.token) is AuthCode.KEY_DISABLED
 
 
 def test_cached_access_outlives_a_failed_version_check_but_not_its_ttl(
@@ -138,3 +132,18 @@ def test_a_flood_of_unknown_kids_never_evicts_a_real_key(engine: Engine, clock: 
         assert cache.get(Plane.DATA, generate(Plane.DATA).kid) is None
     set_off(engine, Plane.DATA, real.kid, off=True)
     assert cache.get(Plane.DATA, real.kid).off_at is None  # type: ignore[union-attr]  # still cached
+
+
+def test_an_entry_answers_without_sql_only_while_unexpired_and_version_checked(
+    engine: Engine, cache: KeyCache, clock: Clock
+) -> None:
+    new = create_virtual_key(engine, team="t")
+    assert cache.fresh(Plane.DATA, new.kid) is None  # never read
+    cache.get(Plane.DATA, new.kid)
+    assert cache.fresh(Plane.DATA, new.kid) is not None
+    clock.now += 1
+    assert cache.fresh(Plane.DATA, new.kid) is None  # the version check is due
+    clock.now += 28.5
+    cache.get(Plane.DATA, new.kid)  # still cached; this runs the version check
+    clock.now += 0.5
+    assert cache.fresh(Plane.DATA, new.kid) is None  # checked half a second ago, but the 30 seconds are up

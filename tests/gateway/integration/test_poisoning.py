@@ -65,7 +65,7 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
     assert ("vendor-a", "search") not in vendor.pending()
     for trace in found:  # billed what the vendor confirmed, plus the estimate of each refusal
         refused = sum(call.fate == "fail" for call in trace.vendor)
-        assert len(trace.holds) == 1
+        assert len(trace.holds) == len(trace.vendor)  # one hold per attempt sent
         if trace.key_id == NARROW.kid:  # one try on vendor-a: answered exactly when that try succeeded
             assert [call.provider for call in trace.vendor] == ["vendor-a"]
             assert answered[trace.subject] == (trace.vendor[0].fate == "ok")

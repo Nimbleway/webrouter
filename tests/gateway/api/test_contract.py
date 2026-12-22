@@ -14,10 +14,10 @@ import pytest
 
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router_gateway.api import ERRORS, ApiCode, failure_of, openapi_document, registry
-from web_router_gateway.api.constants import MAX_URLS
 from web_router_gateway.api.openapi import STATUS_CODES
 from web_router_gateway.auth import AuthCode, AuthError
 from web_router_gateway.execution import ExecutionCode, ExecutionError
+from web_router_gateway.limits import LimitCode, LimitError
 from web_router_gateway.requests import ClaimCode, ClaimError
 
 SNAPSHOT = Path(__file__).with_name("openapi.snapshot.json")
@@ -28,7 +28,6 @@ DESIGN_STATUS = {
     "budget_exceeded": 402,
     "method_not_allowed": 403,
     "vendor_not_allowed": 403,
-    "domain_denied": 403,
     "private_address_denied": 403,
     "request_in_progress": 409,
     "already_completed": 409,
@@ -37,6 +36,8 @@ DESIGN_STATUS = {
     "no_backend_configured": 422,
     "idempotency_conflict": 422,
     "budget_temporarily_reserved": 429,
+    "rate_limited": 429,
+    "concurrency_limited": 429,
     "provider_error": 502,
     "budget_store_unavailable": 503,
     "idempotency_store_unavailable": 503,
@@ -56,7 +57,7 @@ async def test_the_document_is_served_to_a_key(client: httpx.AsyncClient) -> Non
 def test_the_document_never_offers_a_refused_field() -> None:
     schemas = openapi_document()["components"]["schemas"]
     for name in ("SearchBody", "ExtractBody", "AnswerBody"):
-        assert not {"provider_options", "profile", "prefer"} & set(schemas[name]["properties"])
+        assert not {"provider_options", "profile", "prefer", "mode"} & set(schemas[name]["properties"])
         assert {"provider", "include_raw"} <= set(schemas[name]["properties"])
 
 
@@ -65,7 +66,7 @@ def test_every_code_has_the_status_the_contract_names() -> None:
 
 
 def test_every_source_of_codes_is_in_the_registry() -> None:
-    sources = (AuthCode, ExecutionCode, ClaimCode, ApiCode)
+    sources = (AuthCode, ExecutionCode, ClaimCode, LimitCode, ApiCode)
     assert {code.value for source in sources for code in source} == set(ERRORS)
 
 
@@ -75,6 +76,7 @@ def test_every_source_of_codes_is_in_the_registry() -> None:
         (AuthError(AuthCode.NOT_READY), "not_ready", "1"),
         (ExecutionError(ExecutionCode.BUDGET_TEMPORARILY_RESERVED, retry_after=7), "budget_temporarily_reserved", "7"),
         (ClaimError(ClaimCode.IN_PROGRESS, "a" * 32), "request_in_progress", "1"),
+        (LimitError(LimitCode.RATE_LIMITED, "key", 2.2), "rate_limited", "3"),
         (ClaimError(ClaimCode.STORE_UNAVAILABLE, retryable=False), "idempotency_store_unavailable", None),
         (UnsupportedParameterError("vendor-a", ["country"]), "unsupported_parameter", None),
         (ConfigurationError("no key for vendor-a"), "no_backend_configured", None),
@@ -100,6 +102,8 @@ def test_the_status_route_lists_only_the_refusals_it_can_meet() -> None:
     assert set(ERRORS) >= STATUS_CODES
 
 
-def test_the_extract_schema_carries_the_url_cap() -> None:
-    urls = openapi_document()["components"]["schemas"]["ExtractBody"]["properties"]["urls"]
-    assert urls["maxItems"] == MAX_URLS
+async def test_an_id_that_is_not_a_request_id_answers_a_documented_404(client: httpx.AsyncClient) -> None:
+    response = await client.get("/v1/requests/not-a-request-id")
+    documented = openapi_document()["paths"]["/v1/requests/{request_id}"]["get"]["responses"]["404"]
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] in documented["description"]

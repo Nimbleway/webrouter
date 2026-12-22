@@ -67,7 +67,7 @@ def test_the_report_distinguishes_per_call_routing_from_static_fallback_on_searc
 
 
 def test_run_json_records_a_routed_arms_router_and_data_release_and_nothing_for_other_arms(run: ModuleType) -> None:
-    from web_router.routing.data_driven import DataDrivenRouter
+    from webrouter_data_driven import DataDrivenRouter
 
     recorded = run.routed_record("data-driven")["router"]
     assert recorded["router"] == "data-driven" and recorded["route_tools"] == ["search"]
