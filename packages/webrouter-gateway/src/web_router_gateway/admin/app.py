@@ -30,7 +30,7 @@ MSG_BODY_TOO_LARGE = f"an admin request body is at most {MAX_BODY_BYTES} bytes"
 Handler = Callable[[Request], Awaitable[JSONResponse]]
 
 
-def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -> KeyAuthMiddleware:
+def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str | None = None) -> KeyAuthMiddleware:
     """The admin routes over ``engine``, behind the admin plane's key check at their own boundary.
 
     Data keys, revoked or expired admin keys, and missing or malformed credentials are refused

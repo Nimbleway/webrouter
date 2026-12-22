@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import Connection, func, select
+from sqlalchemy import Connection, RowMapping, func, select
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.outcomes import Outcome
+from web_router_gateway.budgets.periods import Period, period_start
 from web_router_gateway.storage.models import budget_reservation_windows as links
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import budget_windows as windows
@@ -38,13 +40,46 @@ def ensure_window(connection: Connection, budget_id: str, period_start: str, lim
         return open_window(connection, budget_id, period_start, limit_micros, hard=hard)
 
 
-def open_window(connection: Connection, budget_id: str, period_start: str, limit_micros: int, *, hard: bool) -> int:
-    """:func:`ensure_window` inside the caller's open transaction."""
-    values = {"budget_id": budget_id, "period_start": period_start, "limit_micros": limit_micros, "hard": hard}
+def open_window(
+    connection: Connection,
+    budget_id: str,
+    period_start: str,
+    limit_micros: int,
+    *,
+    hard: bool,
+    ends_at: int | None = None,
+) -> int:
+    """:func:`ensure_window` inside the caller's transaction; ``ends_at`` is what :func:`current_window` honours."""
+    values = {
+        "budget_id": budget_id,
+        "period_start": period_start,
+        "limit_micros": limit_micros,
+        "hard": hard,
+        "ends_at": ends_at,
+    }
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
     connection.execute(dialect.insert(windows).values(**values).on_conflict_do_nothing(index_elements=_KEY))
     found = select(windows.c.id).where(windows.c.budget_id == budget_id, windows.c.period_start == period_start)
     return int(connection.execute(found).scalar_one())
+
+
+def current_window(
+    connection: Connection, budget_id: str, period: Period, now: datetime, timezone: str
+) -> tuple[str, RowMapping | None]:
+    """Where the budget's current period starts, and its window if one is open.
+
+    A window runs to the end it opened with, even if the time zone has changed since. The next one opens only
+    once the current zone has reached a later date than that window's, so no day, week or month gets two limits.
+    """
+    query = select(windows).where(windows.c.budget_id == budget_id).order_by(windows.c.period_start.desc()).limit(1)
+    latest = connection.execute(query).mappings().one_or_none()
+    start = period_start(period, now, timezone)
+    if latest is None:
+        return start, None
+    running = latest["ends_at"] is not None and now.timestamp() < latest["ends_at"]
+    if running or start[:10] <= latest["period_start"][:10]:
+        return str(latest["period_start"]), latest
+    return start, None
 
 
 def lock_windows(connection: Connection, window_ids: Sequence[int]) -> list[Window]:

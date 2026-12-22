@@ -21,8 +21,8 @@ class Cli:
     def __init__(
         self, target: Target, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
-        self._config = tmp_path / "gateway.yaml"
-        self._config.write_text(yaml.safe_dump(target.config.model_dump(mode="json", exclude_defaults=True)))
+        self.config = tmp_path / "gateway.yaml"
+        self.config.write_text(yaml.safe_dump(target.config.model_dump(mode="json", exclude_defaults=True)))
         for name, value in target.environ.items():
             monkeypatch.setenv(name, value)
         self._capsys = capsys
@@ -33,7 +33,7 @@ class Cli:
         return open_store(self.target.config, environ=self.target.environ)
 
     def __call__(self, *argv: str) -> tuple[int, str, str]:
-        code = main(["--config", str(self._config), *argv])
+        code = main(["--config", str(self.config), *argv])
         out, err = self._capsys.readouterr()
         return code, out, err
 

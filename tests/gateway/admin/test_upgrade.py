@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
 
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
+from sqlalchemy.exc import DBAPIError
 from tests.gateway.storage.conftest import Target
 
 from web_router_gateway.admin.keys import find_key
@@ -17,7 +19,7 @@ from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
-from web_router_gateway.storage.models import metadata
+from web_router_gateway.storage.models import key_budgets, metadata
 from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 
@@ -71,3 +73,18 @@ def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None
         state = read_state(connection)
         assert state is not None and state.schema_version == 4
         assert all(records.load(connection, Plane.DATA, kid) is not None for kid in kids)
+
+
+def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine) -> None:
+    _migrate_to(bare, "0005")
+    kid = records.create_virtual_key(bare, team="default", alias="ci").kid
+    row = {"kid": kid, "limit_micros": 5, "hard": True, "updated_at": datetime.now(UTC)}
+    with bare.begin() as connection:
+        connection.execute(key_budgets.insert().values(period="day", **row))
+    migrate.upgrade(bare)
+    with bare.begin() as connection:
+        connection.execute(key_budgets.insert().values(period="lifetime", **row))
+        assert connection.execute(select(key_budgets.c.period)).scalars().all() == ["day", "lifetime"]
+    for bad in ({"period": "year"}, {"period": "week", "limit_micros": 0}):
+        with pytest.raises(DBAPIError), bare.begin() as connection:
+            connection.execute(key_budgets.insert().values({**row, **bad}))

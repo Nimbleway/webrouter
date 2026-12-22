@@ -18,6 +18,8 @@ meta = Table(
     Column("min_app_version", String(64), nullable=False),
     # Bumped by the admin surfaces when stored configuration changes, so replicas can reload it.
     Column("config_version", Integer, nullable=False, server_default="0"),
+    # The time zone budget periods follow when gateway.yaml sets none; NULL is UTC.
+    Column("budget_timezone", String(64), nullable=True),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     CheckConstraint(f"id = {META_ROW}", name="single_row"),
 )

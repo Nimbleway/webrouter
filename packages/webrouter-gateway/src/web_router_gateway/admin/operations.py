@@ -12,7 +12,12 @@ from typing import Any
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import budgets, keys, views
+from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.periods import Period
+from web_router_gateway.budgets.zones import budget_timezone, store_timezone
+from web_router_gateway.config.schema_policy import check_timezone
+
+MSG_TIMEZONE_LOCKED = "gateway.yaml sets budgets.timezone, so change it there"
 
 
 @dataclass(frozen=True)
@@ -27,7 +32,12 @@ def budget_spec(period: str, limit_usd: str | float, *, hard: bool = True) -> Bu
 
 
 def create(
-    engine: Engine, name: str, *, owner: str | None = None, limits: Sequence[BudgetSpec] = (), timezone: str = "UTC"
+    engine: Engine,
+    name: str,
+    *,
+    owner: str | None = None,
+    limits: Sequence[BudgetSpec] = (),
+    timezone: str | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Mint a named key with its budgets: the token, shown once, and the key's usage view.
 
@@ -47,7 +57,13 @@ def set_enabled(engine: Engine, name: str, enabled: bool) -> dict[str, Any]:
 
 
 def set_budget(
-    engine: Engine, name: str, period: str, limit_usd: str | float | None, *, hard: bool = True, timezone: str = "UTC"
+    engine: Engine,
+    name: str,
+    period: str,
+    limit_usd: str | float | None,
+    *,
+    hard: bool = True,
+    timezone: str | None = None,
 ) -> dict[str, Any]:
     """Set (or, with no limit, remove) the key's budget for ``period``; returns its usage view."""
     checked = budgets.check_period(period)
@@ -57,6 +73,23 @@ def set_budget(
     return usage(engine, name, timezone=timezone)
 
 
-def usage(engine: Engine, name: str, *, timezone: str = "UTC") -> dict[str, Any]:
+def usage(engine: Engine, name: str, *, timezone: str | None = None) -> dict[str, Any]:
     key = keys.find_key(engine, name)
     return views.usage_view(key, budgets.read_usage(engine, key.kid, timezone=timezone))
+
+
+def timezone_in_use(engine: Engine, configured: str | None) -> str:
+    with engine.connect() as connection:
+        return budget_timezone(connection, configured)
+
+
+def set_timezone(engine: Engine, zone: str, configured: str | None) -> None:
+    """Store the zone new budget periods follow; refused when gateway.yaml sets one."""
+    if configured is not None:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_TIMEZONE_LOCKED)
+    try:
+        check_timezone(zone)
+    except ValueError as exc:
+        raise AdminError(AdminCode.INVALID_REQUEST, str(exc)) from None
+    with engine.begin() as connection:
+        store_timezone(connection, zone)

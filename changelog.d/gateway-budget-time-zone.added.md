@@ -1,0 +1,1 @@
+Gateway budgets gain a `lifetime` period, and `webrouter-gateway admin timezone ZONE` sets the time zone that day, week and month budgets follow when `gateway.yaml` sets none. After a change the running period ends when it was due to, and no day, week or month gets a second limit.
