@@ -13,6 +13,7 @@ import asyncio
 import json
 import uuid
 from collections.abc import Awaitable, Callable, MutableMapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from web_router_gateway.auth.authenticate import Authenticator
@@ -29,6 +30,7 @@ App = Callable[[Scope, Receive, Send], Awaitable[None]]
 OPEN_PATHS = frozenset({"/healthz", "/readyz"})
 REQUEST_ID_HEADER = b"x-webrouter-request-id"
 POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
+LOOKUP_WORKERS = 8
 CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
 
 
@@ -37,14 +39,20 @@ class KeyAuthMiddleware:
         self.app = app
         self.authenticator = authenticator
         self.open_paths = open_paths
+        # SQL reads get their own threads, so a burst of unknown keys never queues the app's to_thread work.
+        self._lookups = ThreadPoolExecutor(LOOKUP_WORKERS, thread_name_prefix="webrouter-key-lookup")
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket") or scope.get("path") in self.open_paths:
             await self.app(scope, receive, send)
             return
+        authorization = _authorization(scope)
         try:
-            # A cache miss reads SQL, which blocks; keep it off the event loop.
-            principal = await asyncio.to_thread(self.authenticator.authenticate, _authorization(scope))
+            # Answer on the loop when no SQL is needed; a cache miss reads SQL, which blocks, so it goes to a thread.
+            principal = self.authenticator.authenticate_cached(authorization)
+            if principal is None:
+                loop = asyncio.get_running_loop()
+                principal = await loop.run_in_executor(self._lookups, self.authenticator.authenticate, authorization)
             state = dict(scope.get("state") or {})
             # Without the client-ip layer in front there is no resolved client: a restricted key is refused.
             admit(principal, state.get(CLIENT_IP_STATE))

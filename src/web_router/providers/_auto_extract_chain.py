@@ -23,6 +23,7 @@ from dataclasses import replace
 
 from web_router.constants_extract import MSG_EXTRACT_RETRY_BLANK
 from web_router.exceptions import DeadlineExceededError, WebRouterError
+from web_router.exceptions_governance import GovernanceError
 from web_router.providers._attempt_loop import Order, Walk, arun, run
 from web_router.providers._auto_extract_pages import Held, _asked, _restored, _screened
 from web_router.providers._chain import _empty_extract
@@ -42,7 +43,7 @@ def extract_down_chain(walk: Walk, request: ExtractRequest, urls: list[str]) -> 
         try:
             retried, rest = _first_answer(replace(walk, order=rest), request, retry, held)
         except WebRouterError as exc:
-            if getattr(exc, "kind", None) == ERROR_KIND_LOCAL:
+            if isinstance(exc, GovernanceError) or getattr(exc, "kind", None) == ERROR_KIND_LOCAL:
                 raise
             return _restored(_also_failed(response, exc), held, urls)
         if not _empty_extract(retried):
@@ -59,7 +60,7 @@ async def aextract_down_chain(walk: Walk, request: ExtractRequest, urls: list[st
         try:
             retried, rest = await _afirst_answer(replace(walk, order=rest), request, retry, held)
         except WebRouterError as exc:
-            if getattr(exc, "kind", None) == ERROR_KIND_LOCAL:
+            if isinstance(exc, GovernanceError) or getattr(exc, "kind", None) == ERROR_KIND_LOCAL:
                 raise
             return _restored(_also_failed(response, exc), held, urls)
         if not _empty_extract(retried):

@@ -72,8 +72,10 @@ from web_router.exceptions import (
     WebRouterError,
 )
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.exceptions_governance import GovernanceError, GovernanceUnavailable, GovernanceViolation
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
+from web_router.exceptions_reattach import ReattachUnsupportedError
 from web_router.exceptions_typed import (
     AllProvidersFailedError,
     ExtractFailedError,
@@ -229,6 +231,9 @@ __all__ = [
     "ExtractResponse",
     "ExtractedDocument",
     "GitHubReadResponse",
+    "GovernanceError",
+    "GovernanceUnavailable",
+    "GovernanceViolation",
     "InvalidParameterError",
     "LiveDataBackendChoiceError",
     "LiveDataJobError",
@@ -256,6 +261,7 @@ __all__ = [
     "ProviderError",
     "ProviderNotFoundError",
     "ProviderNotInstalledError",
+    "ReattachUnsupportedError",
     "Recency",
     "ResearchEffort",
     "ResearchJob",

@@ -29,3 +29,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     with op.batch_alter_table("virtual_key") as table:
         table.drop_column("allowed_cidrs")
+    stamp(op.get_bind(), SCHEMA_VERSION - 1, MIN_APP_VERSION)

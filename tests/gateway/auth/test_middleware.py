@@ -112,6 +112,11 @@ async def test_health_paths_and_lifespan_pass_without_a_key(app: App, middleware
     assert len(app.calls) == 3
 
 
+@pytest.mark.parametrize("path", ["/healthz/anything", "/healthzx", "/readyz/", "/v1/healthz"])
+async def test_only_the_exact_health_paths_skip_the_key(app: App, middleware: KeyAuthMiddleware, path: str) -> None:
+    assert (await _call(middleware, path=path))[0]["status"] == 401 and app.calls == []
+
+
 async def test_a_websocket_without_a_key_is_closed(app: App, middleware: KeyAuthMiddleware) -> None:
     sent = await _call(middleware, kind="websocket")
     assert sent == [{"type": "websocket.close", "code": 1008}] and app.calls == []
