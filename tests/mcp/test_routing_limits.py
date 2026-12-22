@@ -108,6 +108,17 @@ def test_a_browser_open_prices_only_the_members_that_can_serve_it(priced: Table)
     assert refused.value.skipped == {"open_browser:unpriced": SKIP_PRICE_UNKNOWN}, "both may open it"
 
 
+@pytest.mark.usefixtures("browsers")
+def test_a_captcha_solve_is_refused_under_a_cap_before_a_browser_opens(priced: Table) -> None:
+    priced.update(cheap=0.0)
+    router: Any = SimpleNamespace(get_browser_provider=lambda name: AutoBrowserProvider(chain=(("cheap", {}),)))
+    budget = ConnectionBudget(Budget(max_cost_usd=1.0))
+    options = {"timeout": 60, "solve_captchas": True}
+    with budget.bound(), pytest.raises(BudgetExceededError) as refused, browser_charged(router, options):
+        pytest.fail("the open ran")
+    assert refused.value.skipped == {"open_browser:cheap": SKIP_PRICE_UNKNOWN}
+
+
 # -- the clock around a call and a job's wait ----------------------------------------
 
 

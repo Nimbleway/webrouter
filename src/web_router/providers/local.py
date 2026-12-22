@@ -147,8 +147,6 @@ class LocalBrowserProvider(BrowserProvider):
         solver = self._solver() if request.solve_captchas else None
         executable = find_chromium(self.executable_path) if solver else find_browser(self.executable_path)
         arguments = browser_arguments(request)
-        if solver:
-            check_key(solver)
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))
         profile = saved.path if saved else root / LOCAL_BROWSER_PROFILE_DIR
@@ -191,7 +189,9 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _solver(self) -> ResolvedSolver:
         with environment(self.reads_environment):
-            return resolve_solver(self.captcha_solver)
+            solver = resolve_solver(self.captcha_solver)
+            check_key(solver)
+        return solver
 
     def _track(self, launched: Launched, session_id: str, timeout: float | None) -> None:
         if timeout is not None:

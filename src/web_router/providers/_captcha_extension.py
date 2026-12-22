@@ -27,8 +27,9 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_BAD_ZIP,
     MSG_CAPTCHA_LAYOUT,
     MSG_CAPTCHA_LAYOUT_KEY,
-    MSG_CAPTCHA_NO_EXTENSION,
+    MSG_CAPTCHA_LAYOUT_READABLE,
     MSG_CAPTCHA_NO_KEY,
+    MSG_CAPTCHA_OVERLAP,
     MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_UNSAFE_ZIP,
     SOLVER_EXTENSIONS,
@@ -39,6 +40,11 @@ from web_router.types_captcha import CaptchaSolver
 
 _OWNER_ONLY = 0o600
 _OWNER_ONLY_DIR = 0o700
+
+_NO_EXTENSION = (
+    "solve_captchas=True on provider 'local' needs {label}'s browser extension. Download it from {label}, and point "
+    "{env_var} at the unpacked folder or the .zip."
+)
 
 
 @dataclass(frozen=True)
@@ -72,7 +78,7 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
     else:
         named, setting = env_value(extension.env_path), extension.env_path
     if not named:
-        raise ConfigurationError(MSG_CAPTCHA_NO_EXTENSION.format(label=extension.label, env_var=extension.env_path))
+        raise ConfigurationError(_NO_EXTENSION.format(label=extension.label, env_var=extension.env_path))
     path = Path(os.path.expanduser(named))
     if path.is_dir() or (path.is_file() and path.suffix.lower() == ".zip"):
         return path
@@ -85,12 +91,15 @@ def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
     A copy already there, as in a saved profile, is replaced.
 
     Raises:
-        ConfigurationError: if the extension cannot be read or copied, or is laid out in a way this does not know.
+        ConfigurationError: if the extension cannot be read or copied, is laid out in a way this does not know, or
+            shares a folder with the copy.
     """
     extension = solver.extension
     target = root / CAPTCHA_EXTENSIONS_DIR / extension.name
     try:
         target.parent.mkdir(mode=_OWNER_ONLY_DIR, exist_ok=True)
+        if _within(solver.source, target) or _within(target, solver.source):
+            raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=solver.source))
         if target.exists() or target.is_symlink():
             shutil.rmtree(target)
         if solver.source.is_dir():
@@ -136,6 +145,12 @@ def _escapes(entry: str) -> bool:
     return bool(windows.anchor) or PurePosixPath(entry).is_absolute() or ".." in windows.parts
 
 
+def _within(path: Path, folder: Path) -> bool:
+    """Whether ``path`` is ``folder`` or lies under it, however either is spelled."""
+    path = path.resolve()
+    return folder.exists() and any(parent.exists() and parent.samefile(folder) for parent in (path, *path.parents))
+
+
 def _restrict_folders(target: Path) -> None:
     for folder, _, _ in os.walk(target):
         os.chmod(folder, _OWNER_ONLY_DIR)
@@ -154,7 +169,7 @@ def _write_key(target: Path, solver: ResolvedSolver) -> None:
     try:
         original = config.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
-        missing = f"readable {extension.config_file}"
+        missing = MSG_CAPTCHA_LAYOUT_READABLE.format(file=extension.config_file)
         raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing)) from exc
     text, written = re.subn(extension.key_pattern, with_key, original, count=1)
     if not written:

@@ -11,6 +11,15 @@ from web_router.types_captcha import CaptchaSolverName
 
 
 @dataclass(frozen=True)
+class ExtensionRelease:
+    """The one build of a solver's extension that is downloaded. A new one is a change here, tested live first."""
+
+    version: str
+    url: str
+    sha256: str
+
+
+@dataclass(frozen=True)
 class SolverExtension:
     """What staging needs to know about one solver's extension."""
 
@@ -18,6 +27,7 @@ class SolverExtension:
     label: str
     env_key: str
     env_path: str
+    release: ExtensionRelease
     config_file: str
     key_pattern: str
     """Matches the key's setting in ``config_file``: group 1 up to its value, then the quoted value."""
@@ -46,6 +56,12 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         label="CapSolver",
         env_key="CAPSOLVER_API_KEY",
         env_path="CAPSOLVER_EXTENSION_PATH",
+        release=ExtensionRelease(
+            version="1.17.2",
+            url="https://github.com/capsolver/capsolver-browser-extension/releases/download/v1.17.2/"
+            "CapSolver.Browser.Extension-chrome-v1.17.2.zip",
+            sha256="7a12e625d30348ee97d630168976da4661e0c74ea32ccfa86396f35c13ceb451",
+        ),
         config_file="assets/config.js",
         key_pattern=r"""(?m)^(\s*apiKey\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         forget_key=_CAPSOLVER_FORGET_KEY,
@@ -58,15 +74,6 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
 CapSolver answers an unknown key with ``ERROR_KEY_DOES_NOT_EXIST`` (checked live on 2026-12-22); the other two codes
 are from its documentation.
 """
-
-AUTO_BROWSER_NAMED_ONLY: dict[str, frozenset[str]] = {"local": frozenset({"solve_captchas"})}
-"""Options a browser backend serves only when it is named, so ``auto`` passes over it for one of them.
-
-``local`` solves CAPTCHAs with a third party's extension, billed to a second key: a caller who never named it has
-not asked for either.
-"""
-
-MSG_AUTO_BROWSER_NAMED_ONLY = "serves {names} only when it is named"
 
 GOOGLE_CHROME_MARKERS: tuple[str, ...] = ("Google Chrome.app/", "google-chrome", "Google/Chrome/")
 """What the path of an installed Google Chrome holds, and Chromium's or Chrome for Testing's does not."""
@@ -105,11 +112,6 @@ MSG_CAPTCHA_NO_KEY = (
     "provider_config={{'local': {{'{option}': {{'api_key': ...}}}}}} -- to it."
 )
 
-MSG_CAPTCHA_NO_EXTENSION = (
-    "solve_captchas=True on provider 'local' needs {label}'s browser extension. Download it from {label}, and point "
-    "{env_var} at the unpacked folder or the .zip."
-)
-
 MSG_CAPTCHA_BAD_PATH = (
     "{source} names {path!r} as {label}'s browser extension, and no unpacked folder or .zip file is there."
 )
@@ -118,11 +120,18 @@ MSG_CAPTCHA_LAYOUT = "unsupported extension layout: {label}'s extension has no {
 
 MSG_CAPTCHA_LAYOUT_KEY = "API key setting in {file}"
 
+MSG_CAPTCHA_LAYOUT_READABLE = "readable {file}"
+
 MSG_CAPTCHA_UNSAFE_ZIP = "{label}'s extension .zip holds an entry outside its own folder, so it was not unpacked."
 
 MSG_CAPTCHA_BAD_ZIP = "{label}'s extension .zip could not be read; it may be damaged or incomplete."
 
 MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
+
+MSG_CAPTCHA_OVERLAP = (
+    "{label}'s extension at {path} shares a folder with the copy each session makes and replaces, so nothing was "
+    "copied. Keep your own copy outside the browser profile."
+)
 
 MSG_CAPTCHA_BAD_SETTING = (
     "provider_config={{'local': {{'{option}': ...}}}} is not a CAPTCHA solver's settings: {problems}"
@@ -140,6 +149,11 @@ MSG_CAPTCHA_KEY_UNCHECKED = "Could not check the %s key before opening the brows
 MSG_CAPTCHA_NOT_LOADED = (
     "{label}'s extension did not load, so the browser was stopped. Google Chrome ignores extensions loaded this way: "
     "run `uvx playwright install chromium`, and point CHROME_PATH, if it is set, at a Chromium."
+)
+
+MSG_CAPTCHA_KEY_KEPT = (
+    "{label}'s extension loaded, but the key an earlier session left in this saved profile could not be cleared, so "
+    "the browser was stopped."
 )
 
 MSG_CAPTCHA_NO_CHROMIUM = (
