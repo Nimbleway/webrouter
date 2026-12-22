@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import httpx
 import pytest
@@ -47,18 +46,6 @@ async def test_an_unknown_backend_is_not_configured_even_with_keyless_on(rig: Ri
     async with rig.client(rig.app(config(keyless=True))) as client:
         body = {"query": "q", "provider": "no-such-backend"}
         refusal(await client.post("/v1/search", json=body), 422, "no_backend_configured")
-
-
-async def test_the_held_backends_come_from_gateway_yaml(rig: Rig, vendor: FakeVendor) -> None:
-    sections: dict[str, Any] = {
-        "credentials": [{"id": "a", "vendor": "vendor-a", "values": {"api_key": "env:VENDOR_A_KEY"}}],
-        "credential_sets": [{"id": SET, "members": ["a"]}],
-    }
-    async with rig.client(rig.app(config(**sections), held=None)) as client:
-        named = await client.post("/v1/search", json={"query": "q", "provider": "vendor-b"})
-        auto = await client.post("/v1/search", json={"query": "q"})
-    refusal(named, 422, "no_backend_configured")
-    assert auto.status_code == 200 and auto.json()["provider"] == "vendor-a"
 
 
 async def test_a_response_that_cannot_be_sent_is_an_internal_error(

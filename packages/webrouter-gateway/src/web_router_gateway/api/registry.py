@@ -19,6 +19,7 @@ from typing import Any
 from web_router.exceptions import (
     ConfigurationError,
     MissingParameterError,
+    ProviderNotFoundError,
     ProviderNotInstalledError,
     UnsupportedFormatError,
     UnsupportedParameterError,
@@ -124,7 +125,7 @@ class Failure:
 
 
 _UNSUPPORTED = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)
-_NOT_CONFIGURED = (ConfigurationError, ProviderNotInstalledError)
+_NOT_CONFIGURED = (ConfigurationError, ProviderNotFoundError, ProviderNotInstalledError)
 
 
 def failure_of(error: BaseException) -> Failure:
