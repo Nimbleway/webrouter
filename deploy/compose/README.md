@@ -93,8 +93,9 @@ project (ports 8080 and 8443) with a throwaway key, then removes it:
 5. The image holds exactly the locked dependencies, and the same Gateway files as a local
    `uv build --package webrouter-gateway` wheel.
 
-`KEEP=1 ./smoke.sh`
-leaves the project running. It uses the same fixed `edge` subnet as the real stack, so stop a running
+The run always uses the project `webrouter-gateway-smoke` and the image tag `webrouter-gateway:smoke`,
+whatever the shell exports. So it never removes a real deployment's volumes or replaces its image.
+`KEEP=1 ./smoke.sh` leaves the project running. It uses the same fixed `edge` subnet as the real stack, so stop a running
 deployment on the same host before running it.
 
 ## Build the image

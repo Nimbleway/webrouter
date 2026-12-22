@@ -6,11 +6,15 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 : "${WEB_ROUTER_GATEWAY_MASTER_KEY:?set a throwaway key for this run: WEB_ROUTER_GATEWAY_MASTER_KEY=\$(openssl rand -base64 32) ./smoke.sh}"
-export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-webrouter-gateway-smoke}"
-export WEB_ROUTER_GATEWAY_HTTP_PORT="${WEB_ROUTER_GATEWAY_HTTP_PORT:-8080}"
-export WEB_ROUTER_GATEWAY_HTTPS_PORT="${WEB_ROUTER_GATEWAY_HTTPS_PORT:-8443}"
+# Fixed, never taken from the caller: `down -v` below must never reach a real deployment's project,
+# and the build must never overwrite its image tag.
+export COMPOSE_PROJECT_NAME=webrouter-gateway-smoke
+export WEB_ROUTER_GATEWAY_IMAGE=webrouter-gateway:smoke
+export WEB_ROUTER_GATEWAY_DOMAIN=localhost
+export WEB_ROUTER_GATEWAY_HTTP_PORT=8080
+export WEB_ROUTER_GATEWAY_HTTPS_PORT=8443
 base="https://localhost:${WEB_ROUTER_GATEWAY_HTTPS_PORT}"
-image="${WEB_ROUTER_GATEWAY_IMAGE:-webrouter-gateway:local}"
+image="$WEB_ROUTER_GATEWAY_IMAGE"
 ready='{"status": "ready"}'  # the body /readyz sends once the Gateway serves
 work="$(mktemp -d)"
 chmod 755 "$work"  # the image reads it as its own user; it holds no secret, only the CA cert and file lists

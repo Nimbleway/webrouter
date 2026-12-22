@@ -79,6 +79,14 @@ def test_smoke_expects_the_body_readyz_sends() -> None:
     assert expected.group(1) == body
 
 
+def test_smoke_never_takes_its_project_or_image_from_the_caller() -> None:
+    smoke = (COMPOSE_DIR / "smoke.sh").read_text()
+    compose_variables = set(re.findall(r"\$\{(\w+)", (COMPOSE_DIR / "compose.yaml").read_text()))
+    for name in {"COMPOSE_PROJECT_NAME"} | compose_variables - {f"{ENV_PREFIX}MASTER_KEY"}:
+        assert re.search(rf"^export {name}=[^$\s]+$", smoke, re.MULTILINE), f"smoke.sh must pin {name}"
+    assert "webrouter-gateway:local" not in smoke
+
+
 def test_the_gateway_sets_only_variables_it_reads(compose: dict[str, Any]) -> None:
     known = {ENV_CONFIG, *ENV_FIELDS, *ENV_SECRETS}
     for name in ("gateway", "migrate"):
