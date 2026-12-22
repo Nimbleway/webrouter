@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from web_router.constants_extract import EXTRACT_WALL_MAX_CHARS, MSG_EXTRACT_LOGIN_WALL
+from web_router.providers import _error_pages
 from web_router.providers._error_pages import split_error_pages
 from web_router.providers._title_html import page_title
 from web_router.providers._visible_html import html_parts
@@ -153,3 +154,19 @@ def test_a_template_a_browser_does_not_show_stays_hidden(hidden: str) -> None:
     assert errors == []
     assert kept[0].warnings == []
     assert page_title(page) == "Real"
+
+
+def test_a_page_is_parsed_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The wall check and the junk check read the same parts: parsing a large page is the slow step."""
+    parsed: list[str] = []
+
+    def spy(content: str) -> tuple[str, str]:
+        parsed.append(content)
+        return html_parts(content)
+
+    monkeypatch.setattr(_error_pages, "html_parts", spy)
+    page = f"<html><body><p>{POST}</p></body></html>"
+    kept, errors = _screened(page)
+
+    assert (len(kept), errors) == (1, [])
+    assert parsed == [page]
