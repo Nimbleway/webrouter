@@ -47,7 +47,7 @@ def error_text(exc: Exception) -> str:
     An ordinary message passes through untouched. A backend's failure ends in
     its ``kind`` and ``retryable``, which the text alone would leave a model to guess.
     """
-    message, count = redact(_for_mcp(str(exc)))
+    message, count = redact(_for_mcp(str(exc), quoting=isinstance(exc, ProviderError | DeadlineExceededError)))
     # Masked after redaction: a short key masked first could break a URL the redactor must still recognise.
     return mask_configured_text(str(message)) + redaction_note(count) + _facts(exc)
 
@@ -62,13 +62,15 @@ def _facts(exc: Exception) -> str:
     return MCP_MSG_ERROR_FACTS.format(kind=kind, retryable=str(retryable).lower())
 
 
-def _for_mcp(message: str) -> str:
+def _for_mcp(message: str, *, quoting: bool = False) -> str:
     """A library message as an MCP user can act on it: ``provider_config`` is code, so the ``.env`` route instead.
 
     An aside beside a setting that is not a key just goes: ``load_env`` would not set it. A caller whose router
-    reads no environment is told only that their own configuration needs it.
+    reads no environment is told only that their own configuration needs it, unless ``quoting`` a backend's text.
     """
     if not reads_environment():
+        if quoting:
+            return message
         message, count = re.subn(MCP_CALLER_ADVICE, ".", message)
         return message + MCP_MSG_KEY_HINT_CALLER if count else message
     message = re.sub(MCP_PROVIDER_CONFIG_ASIDE, "", message)

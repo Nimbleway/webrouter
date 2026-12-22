@@ -24,7 +24,10 @@ from web_router.constants_dotenv import MSG_DATA_API_CREDENTIAL_UNREAD, MSG_DOTE
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA, MCP_TOOL_LIVE_DATA_SOURCES
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_instructions import MCP_MSG_KEY_HINT_CALLER
+from web_router.constants_merchant import MSG_NEEDS_PROFILE
+from web_router.constants_oxylabs_classic import MSG_OXYLABS_NO_CREDENTIALS
 from web_router.exceptions import ConfigurationError
+from web_router.exceptions_typed import AllProvidersFailedError
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.identity import LOCAL, Principal
 from web_router.mcp.messages import error_text
@@ -83,12 +86,29 @@ async def test_a_callers_missing_key_points_only_to_their_own_configuration(
     assert not re.search(VARIABLE, shown) and "provider_config" not in shown, shown
 
 
-def test_a_callers_missing_data_api_credential_points_only_to_their_own_configuration() -> None:
-    error = ConfigurationError(MSG_DATA_API_CREDENTIAL_UNREAD.format(vendor="acme", what="a token", name="token"))
+@pytest.mark.parametrize(
+    ("message", "kept"),
+    [
+        (MSG_DATA_API_CREDENTIAL_UNREAD.format(vendor="acme", what="a token", name="token"), "acme needs a token."),
+        (MSG_OXYLABS_NO_CREDENTIALS, "Oxylabs live data needs a credential."),
+        (MSG_NEEDS_PROFILE.format(domain="shop.example"), "shop.example requires the caller's agent profile URL."),
+    ],
+    ids=["data-api", "oxylabs", "merchant"],
+)
+def test_a_callers_missing_setting_keeps_what_is_missing_and_points_only_to_their_own_configuration(
+    message: str, kept: str
+) -> None:
+    with environment(False):
+        assert error_text(ConfigurationError(message)) == kept + MCP_MSG_KEY_HINT_CALLER
+
+
+def test_a_backends_error_quoted_to_a_caller_is_left_whole() -> None:
+    quoted = 'HTTP 401: {"error": "Invalid key. Set the EXA_API_KEY environment variable and retry"}'
+    error = AllProvidersFailedError(PROVIDER_EXA, f"every backend failed: {{'exa': '{quoted}'}}", {})
     with environment(False):
         shown = error_text(error)
 
-    assert shown == "acme needs a token." + MCP_MSG_KEY_HINT_CALLER
+    assert quoted in shown and MCP_MSG_KEY_HINT_CALLER not in shown
 
 
 async def test_a_stdio_servers_missing_key_still_names_its_own_dotenv(server_dotenv: Path) -> None:
