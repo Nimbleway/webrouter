@@ -39,6 +39,10 @@ NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--all
 to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
 the key and create a new key under a new name.
 
+If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
+key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Data calls
+do not open budget windows yet, so `keys usage` shows $0 spent until they do.
+
 ## Configuration
 
 Everything is optional. With no file, the Gateway uses its defaults and the `WEB_ROUTER_GATEWAY_*`
