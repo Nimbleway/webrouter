@@ -17,10 +17,13 @@ HANG_UP = 0
 
 class Sink:
     def __init__(self, port: int) -> None:
+        self.port = port
         self.url = f"http://127.0.0.1:{port}/{SECRET}"
         self.status = 200
         self.status_for: dict[str | None, int] = {}
         """The answer to one budget's alerts, in place of ``status``."""
+        self.targets: list[str] = []
+        """What each request line asked for: a whole address when it came to a proxy."""
         self.received: list[dict[str, Any]] = []
         self.arrived = threading.Event()
         self.answer = threading.Event()
@@ -34,7 +37,12 @@ class Sink:
 @contextmanager
 def serving() -> Iterator[Sink]:
     class Handler(BaseHTTPRequestHandler):
+        def do_CONNECT(self) -> None:
+            sink.targets.append(self.path)
+            self.send_error(403)
+
         def do_POST(self) -> None:
+            sink.targets.append(self.path)
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             sink.received.append(body)
             sink.arrived.set()

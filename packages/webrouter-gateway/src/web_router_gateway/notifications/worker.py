@@ -13,11 +13,11 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from functools import partial
 
-import httpx
 from sqlalchemy import Connection, Engine
 
 from web_router_gateway.notifications.alerts import deliver, raise_alerts
 from web_router_gateway.notifications.destinations import OpenDestination, send
+from web_router_gateway.providers.outbound import transport_for
 from web_router_gateway.storage.events.writer import now_ms
 
 log = logging.getLogger(__name__)
@@ -80,6 +80,6 @@ def _run(
 def _deliver_all(
     connection: Connection, destinations: tuple[OpenDestination, ...], stopping: Callable[[], bool]
 ) -> None:
-    with httpx.HTTPTransport() as transport:
-        for destination in destinations:
+    for destination in destinations:
+        with transport_for(destination.url.get_secret_value()) as transport:
             deliver(connection, destination, partial(send, transport), stopping)

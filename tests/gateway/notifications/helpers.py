@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections.abc import Callable
 from functools import partial
@@ -46,3 +47,10 @@ def alert_round(
 
 def states(db: Db) -> list[tuple[int, str, str]]:
     return db.rows("SELECT percent, destination, state FROM budget_alerts ORDER BY destination, percent")
+
+
+def wait_for(done: Callable[[], object]) -> None:
+    deadline = time.monotonic() + 10
+    while not done():
+        assert time.monotonic() < deadline, "nothing happened in 10 seconds"
+        time.sleep(0.01)
