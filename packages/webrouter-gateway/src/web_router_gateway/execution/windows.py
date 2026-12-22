@@ -1,4 +1,5 @@
-"""The budget windows one call is held in: its key's soft ledger window, and each hard budget of its team.
+"""The budget windows one call is held in: its key's soft ledger window, each hard budget of its team, and each
+budget set on the key itself.
 
 A window is opened on first use for the period that contains ``now`` in the budget time zone: a day, a week
 starting on Monday, or a calendar month. The key's ledger window is daily and never refuses; it exists so every
@@ -14,6 +15,7 @@ from sqlalchemy import Connection
 
 from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import estimate_micros
+from web_router_gateway.budgets.key_windows import open_windows
 from web_router_gateway.budgets.periods import Period
 from web_router_gateway.budgets.windows import use_window
 from web_router_gateway.budgets.zones import budget_timezone
@@ -32,7 +34,9 @@ def windows_for(connection: Connection, config: GatewayConfig, principal: Princi
         limits.append((budget_id, budget.period, estimate_micros(Decimal(str(budget.limit_usd))), True))
     with connection.begin():
         zone = budget_timezone(connection, config.budgets.timezone)
-        return [
+        found = [
             use_window(connection, budget_id, period, limit, hard=hard, now=now, zone=zone)
             for budget_id, period, limit, hard in limits
         ]
+    # After that transaction: open_windows runs its own.
+    return found + open_windows(connection, principal.kid, timezone=config.budgets.timezone, now=now)

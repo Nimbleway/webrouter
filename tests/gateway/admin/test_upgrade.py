@@ -41,8 +41,9 @@ def _migrate_to(engine: Engine, revision: str) -> None:
         command.upgrade(migrate.alembic_config(connection), revision)
 
 
-def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine) -> None:
-    _migrate_to(bare, "0006")
+@pytest.mark.parametrize("revision", ["0006", "0007"])
+def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -> None:
+    _migrate_to(bare, revision)
     data = records.create_virtual_key(bare, team="default", alias="ci")
     admin = records.create_admin_key(bare, actor="ops")
     migrate.upgrade(bare)

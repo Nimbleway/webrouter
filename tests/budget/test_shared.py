@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.budget.conftest import ARGS, Chain, Table, scoped
+from tests.budget.conftest import ARGS, Chain, Nesting, Table, scoped
 from web_router import (
     AsyncWebRouter,
     Budget,
@@ -21,6 +21,7 @@ from web_router import (
 )
 from web_router.constants_budget import SKIP_OVER_COST, SKIP_ROUTE_REFUSED
 from web_router.exceptions import ProviderError
+from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.attempts import CallRoute, call_route
 
 SHARED = Budget(max_cost_usd=0.10)
@@ -135,3 +136,21 @@ def test_a_call_whose_own_budget_is_looser_is_held_to_what_is_left_in_the_scope(
     error = SKIP_OVER_COST.format(cost="$0.08", left="$0.02")
     assert response.decision.hops == [DecisionHop(id="search:first", error=error)]
     assert shared.status().spent_usd == 0.085
+
+
+def test_a_call_nested_on_another_router_is_held_to_the_shared_budgets_strict_flag(nesting: Nesting) -> None:
+    nesting(Budget(time_limit_s=30))
+    router = WebRouter()
+    with router.budget(Budget(strict=True)), pytest.raises(BudgetExceededError, match="p90"):
+        router.search("q", provider="wrapper")
+
+
+@pytest.mark.parametrize("flat", [None, 0.01])
+def test_a_call_nested_on_another_router_is_refused_unmetered_under_a_shared_cost_cap(
+    nesting: Nesting, priced: Table, flat: float | None
+) -> None:
+    nesting(Budget(unpriced="unmetered"))
+    priced.update(wrapper=(0.02, None))
+    router = WebRouter()
+    with router.budget(Budget(max_cost_usd=1.0, unpriced=flat)), pytest.raises(InvalidParameterError, match="unpriced"):
+        router.search("q", provider="wrapper")
