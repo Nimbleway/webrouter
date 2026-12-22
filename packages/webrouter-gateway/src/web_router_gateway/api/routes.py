@@ -85,6 +85,8 @@ def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONRespons
     response = executed.response
     exclude = None if parsed.include_raw else {c.RAW_FIELD}
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
+    for failure in body.get(c.FAILURES_FIELD) or ():
+        failure[c.ERROR_FIELD] = c.MSG_FAILURE.format(kind=failure[c.KIND_FIELD])
     headers = {**NO_STORE, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
     source = getattr(response, "cost_source", None)
     if source is not None:

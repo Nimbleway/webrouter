@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from web_router.types import Provider
+
 API_PREFIX = "/v1"
 OPERATION_PATH = API_PREFIX + "/{method}"
 OPENAPI_PATH = API_PREFIX + "/openapi.json"
@@ -26,12 +28,15 @@ PROVIDER_FIELD = "provider"
 INCLUDE_RAW_FIELD = "include_raw"
 RAW_FIELD = "raw"
 URLS_FIELD = "urls"
+FAILURES_FIELD = "failures"
+ERROR_FIELD = "error"
+KIND_FIELD = "kind"
 UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer", "mode"})
 """Library arguments the Gateway does not take: an untranslated vendor passthrough, a saved browser identity on the
 server's disk, a routing preference, which this release does not support yet, and a vendor mode, which only a pinned
 provider ID sets."""
 
-LOCAL_FETCH_BACKENDS = frozenset({"liteparse"})
+LOCAL_FETCH_BACKENDS = frozenset({Provider.LITEPARSE.value, Provider.OBSCURA.value, Provider.YOUTUBE_CAPTIONS.value})
 """Backends that fetch a URL from the Gateway's own host rather than a vendor's network: never run here."""
 
 USD_PER_MICRO_EXPONENT = -6
@@ -50,3 +55,5 @@ MSG_NO_BACKEND = "no backend by that name is configured for this key"
 MSG_ROUTE_NOT_FOUND = "no route at this path; see /v1/openapi.json"
 MSG_HTTP_METHOD = "this route does not take that HTTP method; see /v1/openapi.json"
 MSG_INTERNAL = "the Gateway failed to serve this request"
+MSG_FAILURE = "the backend could not return this URL ({kind}); see kind"
+"""Stands in for a failed URL's text: a vendor's own words can quote a key or a signed URL, so they never leave."""

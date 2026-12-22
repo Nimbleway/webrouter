@@ -1,0 +1,1 @@
+`Budget(unpriced=...)` sets what an attempt with no known price counts as: `"deny"` never runs one, a number is a flat estimate held to the cost cap, and `"unmetered"` runs it with no price assumed, refused beside a cost cap. One default changes: a call nested on another router inside a shared budget now takes that budget's `strict=True`.

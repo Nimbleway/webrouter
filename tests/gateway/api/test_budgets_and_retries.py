@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import httpx
+import pytest
 from sqlalchemy import create_engine
 
 from tests.fixtures.fake_provider import FakeVendor
@@ -58,11 +59,12 @@ async def test_a_retry_with_the_same_key_is_not_run_twice(client: httpx.AsyncCli
     assert status.status_code == 200 and status.json()["state"] == "completed"
 
 
+@pytest.mark.parametrize("other", [{"query": "other"}, {"query": "q", "include_raw": True}])
 async def test_a_retry_key_reused_with_other_inputs_is_a_conflict(
-    client: httpx.AsyncClient, vendor: FakeVendor
+    client: httpx.AsyncClient, vendor: FakeVendor, other: dict[str, object]
 ) -> None:
     await client.post("/v1/search", json={"query": "q"}, headers=KEY)
-    refusal(await client.post("/v1/search", json={"query": "other"}, headers=KEY), 422, "idempotency_conflict")
+    refusal(await client.post("/v1/search", json=other, headers=KEY), 422, "idempotency_conflict")
     assert len(vendor.ledger.calls) == 1
 
 
