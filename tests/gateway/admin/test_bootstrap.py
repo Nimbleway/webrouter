@@ -57,14 +57,14 @@ def test_an_expired_key_does_not_block_a_new_bootstrap(engine: Engine) -> None:
 
 
 def test_concurrent_bootstraps_mint_one_key(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
-    read = bootstrap_module._usable
+    read = bootstrap_module.usable_admin_kids
 
-    def slow_read(*args: Any) -> str | None:
+    def slow_read(*args: Any) -> list[str]:
         found = read(*args)
         time.sleep(0.3)  # both would read "none" here if the check did not hold a lock
         return found
 
-    monkeypatch.setattr(bootstrap_module, "_usable", slow_read)
+    monkeypatch.setattr(bootstrap_module, "usable_admin_kids", slow_read)
     outcomes: list[str] = []
 
     def attempt() -> None:

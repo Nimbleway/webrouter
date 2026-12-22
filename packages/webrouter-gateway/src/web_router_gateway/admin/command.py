@@ -16,7 +16,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import operations
-from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap
+from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke, usable_admin_kids
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.views import usage_text
 from web_router_gateway.budgets.periods import PERIODS
@@ -30,6 +30,7 @@ MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
 MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
 SHOWN_ONCE = "This is the only time the key is shown: store it now. Only its hash is kept."
+STILL_USABLE = f"these admin keys still work: {{kids}}; revoke a lost one with `{PROG} admin revoke KEY_ID`"
 Action = Callable[[Engine, argparse.Namespace, str], int]
 
 
@@ -50,6 +51,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
     boot = _leaf(actions, "bootstrap", "Mint the first admin (wra_) key and print it once.", _bootstrap)
     boot.add_argument("--actor", default=DEFAULT_ACTOR, help=f"who the key acts as (default: {DEFAULT_ACTOR})")
     boot.add_argument("--recover", action="store_true", help="mint another even though an admin key exists")
+    gone = _leaf(actions, "revoke", "Revoke an admin key for good; it cannot be switched back on.", _revoke)
+    gone.add_argument("kid", metavar="KEY_ID", help="the admin key's id, as bootstrap printed it")
 
     keys = actions.add_parser("keys", help="Manage named virtual (wrk_) keys in the default team.")
     verbs = keys.add_subparsers(dest="keys_command", metavar="ACTION", required=True)
@@ -98,6 +101,16 @@ def _bootstrap(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
     print(f"created admin key {new.kid} for {args.actor}; it opens the admin listener only", file=sys.stderr)
     print(new.token)
     print(SHOWN_ONCE, file=sys.stderr)
+    with engine.connect() as connection:
+        others = [kid for kid in usable_admin_kids(connection) if kid != new.kid]
+    if others:  # after --recover the lost key still works until it is revoked
+        print(STILL_USABLE.format(kids=", ".join(others)), file=sys.stderr)
+    return 0
+
+
+def _revoke(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
+    revoke(engine, args.kid)
+    print(f"revoked admin key {args.kid}; it no longer opens the admin listener", file=sys.stderr)
     return 0
 
 

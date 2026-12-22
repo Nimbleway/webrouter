@@ -68,6 +68,18 @@ def test_bootstrap_is_refused_once_an_admin_key_exists_unless_recovering(cli: Cl
     assert code == 0 and second.strip() != first
 
 
+def test_a_recovered_operator_revokes_the_lost_admin_key_for_good(cli: Cli) -> None:
+    _, lost, _ = cli("admin", "bootstrap")
+    code, kept, err = cli("admin", "bootstrap", "--recover")
+    lost_kid = _key(lost.strip()).kid
+    assert code == 0 and f"these admin keys still work: {lost_kid};" in err
+    assert cli("admin", "revoke", lost_kid)[0] == 0
+    assert _authenticate(cli, Plane.ADMIN, lost.strip()) is AuthCode.KEY_DISABLED
+    assert _authenticate(cli, Plane.ADMIN, kept.strip()) is None
+    code, out, err = cli("admin", "revoke", "wra_nope")
+    assert (code, out) == (EXIT_REFUSED, "") and "no admin key has that key id" in err and "wra_nope" not in err
+
+
 def test_the_secret_is_never_shown_again(cli: Cli) -> None:
     token = cli("admin", "keys", "create", "ci-bot")[1].strip()
     secret = _key(token).secret
