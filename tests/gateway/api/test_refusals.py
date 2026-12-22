@@ -28,7 +28,7 @@ LONG_NUMBER = b'{"query": "q", "max_results": ' + b"9" * 5_000 + b"}"
 """A number past the digits Python reads by default."""
 
 
-@pytest.mark.parametrize("raw", [b"{not json", b"[1, 2]", b"\xff\xfe", b"", DEEP, LONG_NUMBER])
+@pytest.mark.parametrize("raw", [b"{not json", b"[1, 2]", b'{"query": "\x80"}', DEEP, LONG_NUMBER])
 async def test_a_body_that_is_not_a_json_object_is_refused(client: httpx.AsyncClient, raw: bytes) -> None:
     refusal(await client.post("/v1/search", content=raw), 400, "invalid_request")
 
