@@ -7,6 +7,7 @@ here, so the file format's top-level models stay small.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -26,6 +27,18 @@ def _env_names(value: list[str]) -> list[str]:
     return value
 
 
+def condition_setting(value: str) -> str | None:
+    """The setting named by a brace-wrapped injection condition, or None for a literal."""
+    return value[1:-1] if value.startswith("{") and value.endswith("}") else None
+
+
+def oauth_literal(value: str | None, field: str) -> str | None:
+    """Validate a token URL or scope sent as a literal."""
+    if value is not None and ("{" in value or "}" in value):
+        raise ValueError(MSG_VENDOR_OAUTH_LITERAL.format(field=field, value=value))
+    return value
+
+
 class VendorSetting(_Strict):
     """A non-secret value a vendor's calls need: a region, an account id, an API version."""
 
@@ -39,10 +52,11 @@ class VendorSetting(_Strict):
 
 
 class VendorCredential(_Strict):
-    """A secret a vendor's calls need. Never logged, and masked out of every error the vendor returns."""
+    """A credential or account selector a vendor's calls need."""
 
     env: list[str] = Field(min_length=1, description="Variables read in order; the first that is set wins.")
     required: bool = Field(default=True, description="False when only some calls need it.")
+    secret: bool = Field(default=True, description="False for a non-secret account selector used in request headers.")
     description: str = ""
 
     _check_env = field_validator("env")(_env_names)
@@ -72,9 +86,8 @@ class VendorOAuth2(_Strict):
             raise ValueError("the refresh_token grant needs a refresh_token template")
         if not self.token_url.startswith("https://"):
             raise ValueError(MSG_VENDOR_CATALOG_SCHEME.format(url=self.token_url))
-        for name, value in (("token_url", self.token_url), ("scope", self.scope or "")):
-            if "{" in value or "}" in value:
-                raise ValueError(MSG_VENDOR_OAUTH_LITERAL.format(field=name, value=value))
+        oauth_literal(self.token_url, "token_url")
+        oauth_literal(self.scope, "scope")
         return self
 
     def templates(self) -> list[str]:
@@ -92,12 +105,48 @@ class VendorInjection(_Strict):
     name: str = Field(min_length=1)
     value: str = Field(description="A template, e.g. 'Bearer {access_token}' or '{api_key}'.")
     optional: bool = Field(
-        default=False, description="Skip this one, rather than fail, when a value it names is not set."
+        default=False,
+        description="Skip when a value is unset. A matching conditional injection otherwise requires its credentials.",
+    )
+    hosts: list[str | None] | None = Field(
+        default=None, min_length=1, description="Allowed named hosts, with null for the vendor's default API base."
+    )
+    raw_path_prefixes: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        description="Allowed path prefixes for raw requests, ending at a path segment.",
     )
     when: dict[str, str] | None = Field(
         default=None,
-        description="Carried only when each named setting has this value, e.g. a key header that belongs to one host.",
+        description="Carried only when each named setting matches the literal value or {other_setting}.",
     )
+
+    @field_validator("raw_path_prefixes")
+    @classmethod
+    def _path_prefixes(cls, prefixes: list[str] | None) -> list[str] | None:
+        for prefix in prefixes or ():
+            if not prefix.startswith("/") or prefix.endswith("/"):
+                raise ValueError(f"invalid raw path prefix {prefix!r}")
+        return prefixes
+
+    def matches_target(self, host: str | None, raw_path: str | None) -> bool:
+        """Match the named base and, for raw requests, the final URL path."""
+        if self.hosts is not None and host not in self.hosts:
+            return False
+        return (
+            raw_path is None
+            or self.raw_path_prefixes is None
+            or any(raw_path == prefix or raw_path.startswith(prefix + "/") for prefix in self.raw_path_prefixes)
+        )
+
+    def matches_settings(self, settings: Mapping[str, str]) -> bool:
+        """Whether all injection conditions match settings with known values."""
+        for name, value in (self.when or {}).items():
+            other = condition_setting(value)
+            expected = settings.get(other) if other is not None else value
+            if expected is None or settings.get(name) != expected:
+                return False
+        return True
 
 
 class VendorBasicAuth(_Strict):
