@@ -105,11 +105,5 @@ async def test_a_saved_profile_alias_refuses_a_solve(
 def test_the_description_asks_for_consent_and_states_the_bill() -> None:
     opener = next(tool for tool in list_tools(WebRouterTools()).tools if tool.name == MCP_TOOL_BROWSER_OPEN)
     assert opener.description is not None
-    for said in (
-        "explicit consent",
-        "third-party extension",
-        "CapSolver key",
-        "bills that account",
-        "cost cap refuses",
-    ):
+    for said in ("opens first if `provider` is unset", "explicit consent", "third-party extension", "CapSolver"):
         assert said in opener.description

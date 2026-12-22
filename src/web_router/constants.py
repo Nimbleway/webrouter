@@ -3577,11 +3577,11 @@ MCP_DESC_FETCH_RAW = (
 )
 
 MCP_DESC_BROWSER_OPEN = (
-    "Open a browser session you drive with the other browser_* tools. `local` is free, and headless=false shows a "
-    "window; a cloud backend BILLS FOR EVERY MINUTE and, with `provider` and `profile_alias` unset, opens first if "
-    "configured. `solve_captchas` needs the user's explicit consent: on `local` a third-party extension reads every "
-    "page, shows it their CapSolver key and bills that account. A cost cap refuses it. For logins, forms and portals: "
-    "ask the user first, and `browser_close` when done (idle {idle:g}s ends it; at most {max_sessions} open)."
+    "Open a browser for the other browser_* tools. `local` is free; a cloud backend BILLS FOR EVERY "
+    "MINUTE, and opens first if `provider` is unset. `solve_captchas` needs the user's explicit consent: on "
+    "`local` a third-party extension reads pages and bills their CapSolver key. "
+    "For logins, forms and portals: ask the user first; headless=false shows a window. "
+    "`browser_close` when done (idle {idle:g}s ends it; {max_sessions} at most)."
 )
 
 MCP_DESC_BROWSER_GOTO = (
