@@ -13,7 +13,7 @@ import pytest
 from tests.attempts_helpers import CHAIN, INSTANT, TAVILY, fake_backends
 from tests.candidates_helpers import Shown
 from web_router import Budget, Plan, SearchRequest, WebRouter
-from web_router.routing import AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
+from web_router.routing import Attempt, AttemptResult, Deny, PriceSnapshot, attempt_hooks, price_snapshot
 
 DEARER_FIRST = {("search", "tavily", None): 0.004, ("search", "exa", None): 0.001}  # tavily leads the default chain
 
@@ -57,3 +57,25 @@ def test_a_plan_estimate_asks_the_hooks_only_about_the_attempts_it_names(
     with attempt_hooks(admit=lambda attempt: seen.append(attempt.id) or True):
         estimate = wr.estimate(_plan(search=["exa", "tavily"]))
     assert seen == [one.id for one in estimate.candidates] == ["search:exa", TAVILY]
+
+
+def test_a_hook_denying_a_backend_the_plan_leaves_out_never_stops_its_estimate(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch)
+    wr, plan, seen = WebRouter(provider_config=CHAIN), _plan(search=["exa"]), list[str]()
+
+    def admit(attempt: Attempt) -> bool | Deny:
+        seen.append(attempt.id)
+        return Deny("not this one") if attempt.provider == "tavily" else True
+
+    with attempt_hooks(admit=admit):
+        estimate = wr.estimate(plan)
+        wr.run(plan)
+    assert [one.id for one in estimate.candidates] == ["search:exa"] and set(seen) == {"search:exa"}
+
+
+@pytest.mark.parametrize("order", [[], ["jina"]], ids=["empty", "no_member"])
+def test_a_plan_whose_order_names_no_member_estimates_nothing(
+    monkeypatch: pytest.MonkeyPatch, order: list[str]
+) -> None:
+    fake_backends(monkeypatch)
+    assert WebRouter(provider_config=CHAIN).estimate(_plan(search=order)).candidates == ()

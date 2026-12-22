@@ -20,7 +20,7 @@ from web_router.routing.candidates import REQUEST_OF, build_candidates
 from web_router.routing.candidates_priced import Found, price_members
 from web_router.routing.contract import Budget, ToolName, candidate_id
 from web_router.routing.effort_call import Only, named
-from web_router.routing.eligible import eligible_members
+from web_router.routing.eligible import eligible_members, named_in
 from web_router.routing.entry_names import split_entry
 from web_router.routing.estimate import CostEstimate, estimated
 from web_router.routing.plan_type import Plan
@@ -91,7 +91,9 @@ class Estimating(RouterSetup):
         order = plan.providers.get(plan.tool)
         if order is None:  # run() keeps auto's own order: no cost order, even under a cost cap
             return self._estimate_auto(plan.tool, request, budget, snapshot, routed=False)
-        chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
+        chain = named_in(getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO), plan.tool, order)
+        if chain is None:  # run() offers auto no member
+            return estimated(plan.tool, [], 0.0, snapshot.version)
         with self._priced():  # the router's costs, as run() has them
             found = build_candidates(
                 Only(plan.tool, chain),
