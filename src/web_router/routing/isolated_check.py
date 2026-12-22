@@ -27,6 +27,7 @@ from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 from web_router.constants_checks import (
+    CHECK_OUTLASTED_CALL,
     CHECK_THREAD_NAME,
     CHECK_TIMED_OUT,
     CHECK_TIMEOUT_S,
@@ -34,7 +35,7 @@ from web_router.constants_checks import (
     CHECKS_FULL,
 )
 from web_router.providers._deadline import current_deadline
-from web_router.routing.admit_answer import Deny, unavailable
+from web_router.routing.admit_answer import CallEndedError, Deny, unavailable
 
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
@@ -49,17 +50,22 @@ def isolated(check: Check) -> Callable[[Attempt], bool | Deny]:
     """An ``admit`` hook that asks ``check`` apart from the call: ``attempt_hooks(admit=isolated(check))``.
 
     The call stops with :class:`~web_router.GovernanceUnavailable` when ``check``
-    gives no answer in time, or when too many are already running to start it.
+    gives no answer in time, or when too many are already running to start it. When
+    the call's own deadline is what ran out, the call ends as at any deadline: with
+    :class:`~web_router.DeadlineExceededError`, or an extract's pages already read.
     """
 
     def admit(attempt: Attempt) -> bool | Deny:
         deadline = current_deadline()
-        seconds = CHECK_TIMEOUT_S if deadline is None else max(0.0, min(CHECK_TIMEOUT_S, deadline.left()))
-        until = monotonic() + seconds
+        own = monotonic() + CHECK_TIMEOUT_S
+        until = own if deadline is None else min(own, deadline.at)
         future = _started(check, attempt, until)
-        if not wait([future], timeout=max(0.0, until - monotonic())).done:  # copying the attempt took some
-            raise unavailable(attempt, CHECK_TIMED_OUT.format(seconds=seconds))
-        return future.result()
+        answered = wait([future], timeout=max(0.0, until - monotonic())).done  # copying the attempt took some
+        if answered and monotonic() < until:
+            return future.result()
+        if deadline is not None and deadline.at <= own:
+            raise CallEndedError(attempt.provider, deadline, CHECK_OUTLASTED_CALL.format(attempt=attempt.id))
+        raise unavailable(attempt, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))
 
     return admit
 

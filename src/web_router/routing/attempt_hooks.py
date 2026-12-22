@@ -61,7 +61,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from web_router.routing.admit_answer import Deny, decided
+from web_router.routing.admit_answer import CallEndedError, Deny, decided
 from web_router.routing.price_snapshot import unpinned
 
 if TYPE_CHECKING:
@@ -144,12 +144,13 @@ def _admits(admit: AdmitHook, attempt: Attempt) -> bool:
     """``admit``'s answer about ``attempt`` (:func:`.admit_answer.decided`).
 
     Inside :func:`surfacing`, an exception it raises is carried to the block's edge, never read as a backend's failure.
+    The call's own deadline is not: a chain ends on it as on any other.
     """
     try:
         with unpinned():  # a call the hook makes is priced as its own
             return decided(admit, attempt)
     except Exception as exc:
-        if _SURFACING.get():
+        if _SURFACING.get() and not isinstance(exc, CallEndedError):
             raise _AdmitFailed(exc) from None
         raise
 

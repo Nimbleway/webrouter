@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from web_router import GovernanceUnavailable
+from web_router import DeadlineExceededError, GovernanceUnavailable
 from web_router.providers._deadline import call_deadline
 from web_router.routing import Attempt, isolated, isolated_check
 from web_router.types import SearchRequest
@@ -19,7 +19,7 @@ ATTEMPT = Attempt(tool="search", provider="exa", request=SearchRequest(query="q"
 
 def test_the_calls_deadline_shortens_the_wait() -> None:
     started = time.monotonic()
-    with call_deadline(0.05), pytest.raises(GovernanceUnavailable):
+    with call_deadline(0.05), pytest.raises(DeadlineExceededError, match="the isolated check on search:exa"):
         isolated(lambda attempt: time.sleep(1.5) or True)(ATTEMPT)
     assert time.monotonic() - started < 1.0, "well before the check's own two seconds"
 
@@ -28,6 +28,18 @@ def test_a_longer_deadline_does_not_lengthen_the_wait(monkeypatch: pytest.Monkey
     monkeypatch.setattr(isolated_check, "CHECK_TIMEOUT_S", 0.05)
     with call_deadline(30), pytest.raises(GovernanceUnavailable, match=r"within 0\.05 seconds"):
         isolated(lambda attempt: time.sleep(1) or True)(ATTEMPT)
+
+
+def test_an_answer_that_is_there_but_late_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    late = [0.0]
+
+    def answers_late(attempt: Attempt) -> bool:
+        late[0] = 10  # seconds, on the check's clock only: the answer is there before the wait gives up
+        return True
+
+    monkeypatch.setattr(isolated_check, "monotonic", lambda: time.monotonic() + late[0])
+    with pytest.raises(GovernanceUnavailable, match="within 2 seconds"):
+        isolated(answers_late)(ATTEMPT)
 
 
 def test_the_time_a_copy_takes_comes_out_of_a_checks_time(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -60,7 +72,7 @@ def test_a_check_that_could_not_start_gives_its_place_back(monkeypatch: pytest.M
 def test_a_hung_check_does_not_hold_up_the_interpreters_exit() -> None:
     script = """
 import threading
-from web_router import GovernanceUnavailable
+from web_router import DeadlineExceededError
 from web_router.providers._deadline import call_deadline
 from web_router.routing import Attempt, isolated
 from web_router.types import SearchRequest
@@ -68,7 +80,7 @@ with call_deadline(0.05):
     try:
         isolated(lambda attempt: threading.Event().wait())(
             Attempt(tool="search", provider="exa", request=SearchRequest(query="q")))
-    except GovernanceUnavailable:
+    except DeadlineExceededError:
         print("stopped", threading.active_count())
 """
     ended = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=60, check=True)

@@ -11,4 +11,5 @@ CHECKS_AT_ONCE = 64
 CHECK_THREAD_NAME = "web-router-check"
 
 CHECK_TIMED_OUT = "no answer within {seconds:.3g} seconds"
+CHECK_OUTLASTED_CALL = "the isolated check on {attempt} had not answered"
 CHECKS_FULL = "too many isolated checks are already running"

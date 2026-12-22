@@ -209,8 +209,9 @@ For a check that is slow, async or not trusted with the request, pass `isolated(
 
 - `check` may be a plain function or `async def`. It runs on another thread with a copy of the
   attempt, so it can't change the request. It sees none of the caller's context variables.
-- It has two seconds for each answer, or what is left of the call's deadline when that is less.
-  Later than that, the call stops with `GovernanceUnavailable`.
+- It has two seconds for each answer. Later than that, the call stops with `GovernanceUnavailable`.
+- If the call's own deadline comes first, the call ends as it does at any deadline. It raises
+  `DeadlineExceededError`, and an extract returns the pages it already read.
 - An async call's event loop waits for each answer too. A router's candidates are asked about one
   after another, so other tasks on that loop can stand still for longer than two seconds. The call's
   `timeout` limits the total.
