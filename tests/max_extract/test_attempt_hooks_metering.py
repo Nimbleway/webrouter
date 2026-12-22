@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import pytest
 
 from tests.max_extract.conftest import URL, _member, _Recorder
-from web_router import AsyncWebRouter, Budget, DeadlineExceededError, WebRouter
+from web_router import AsyncWebRouter, Budget, DeadlineExceededError, ProviderError, WebRouter
 from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing import raced as raced_module
 from web_router.routing.budget_hooks import LEDGERS
@@ -91,6 +92,23 @@ async def test_a_member_still_held_back_at_the_deadline_is_not_reported(members:
     assert members.started == ["win", "win"]
     assert [result.id for result in results] == ["extract:win", "extract:win"]
     assert str(acaught.value) == str(caught.value)
+
+
+async def test_a_member_whose_check_spent_the_last_of_the_time_is_not_reported(members: _Recorder) -> None:
+    _member(members, "win", serves=0, delay=0.1)
+    _member(members, "spare")
+    results: list[AttemptResult] = []
+
+    def slow_once_the_first_ended(attempt: Any) -> bool:
+        if members.finished:
+            time.sleep(0.3)
+        return True
+
+    hooks = attempt_hooks(admit=slow_once_the_first_ended, on_result=results.append)
+    async with AsyncWebRouter(provider_config=_config("win", "spare", hedge=5.0)) as wr:
+        with hooks, pytest.raises(ProviderError, match=r"spare.*0\.3s deadline"):
+            await wr.extract(URL, provider="max", timeout=0.3)
+    assert members.started == ["win"] and [result.id for result in results] == ["extract:win"]
 
 
 def test_a_refused_member_is_not_reported(members: _Recorder) -> None:

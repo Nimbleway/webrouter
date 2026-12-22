@@ -51,12 +51,3 @@ async def aslotted(
                 return await within(deadline, start())
             except Exception as exc:
                 backend._reraise_late(deadline, exc, flight)
-
-
-async def uncut(deadline: Deadline, awaitable: Awaitable[_ResultT]) -> _ResultT:
-    """A ``within`` for :func:`aslotted` that cuts nothing off, for a call whose own calls each stop at ``deadline``.
-
-    Extract's ``auto`` and ``max`` only delegate. Cancelled from outside, they would lose the pages their members had
-    read; left to finish, they return them with the URLs that ran out of time as failures, as the sync call does.
-    """
-    return await awaitable

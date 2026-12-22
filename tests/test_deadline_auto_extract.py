@@ -214,6 +214,7 @@ async def test_max_names_a_backend_that_failed_by_itself_beside_one_that_hung() 
             await router.extract(URLS[:1], provider="max", timeout=0.2)
 
     assert str(caught.value) == str(sync.value)
+    assert caught.value.retryable and sync.value.retryable, "the backend that ran out of time may answer next time"
 
 
 @pytest.mark.parametrize("provider", ["auto", "max"])

@@ -81,9 +81,9 @@ def test_a_hedged_race_names_the_member_the_deadline_left_unstarted(members: _Re
 
 @pytest.mark.parametrize("extract", [_sync, _async])
 def test_a_hedged_race_says_time_ran_out_when_its_first_member_fails_late(
-    members: _Recorder, extract: Callable[[str], ExtractResponse]
+    members: _Recorder, extract: Callable[[str], ExtractResponse], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The member the hedge held back was never tried: the error must not read as if every backend had refused."""
+    """The members the hedge held back were never tried: the error must not read as if every backend had refused."""
 
     class Late(_member(members, "first")):  # type: ignore[misc]
         def _extract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
@@ -95,7 +95,10 @@ def test_a_hedged_race_says_time_ran_out_when_its_first_member_fails_late(
 
     register_extract_provider("first", Late)
     _member(members, "second")
-    with call_deadline(0.2), pytest.raises(ProviderError, match=r"401.*second.*0\.2s deadline") as caught:
+    _member(members, "third")
+    monkeypatch.setitem(CONFIG["max"], "chain", ["first", "second", "third"])
+    named = r"401.*second.*0\.2s deadline.*third.*0\.2s deadline"
+    with call_deadline(0.2), pytest.raises(ProviderError, match=named) as caught:
         extract("max")
     assert caught.value.kind != "auth" and members.started == []
 
