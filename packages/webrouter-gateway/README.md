@@ -93,35 +93,6 @@ A variable fills only what the file leaves out. One that disagrees with the file
 than a silent override. The last two are the exception: when the file already gives a reference for
 that setting, the file's reference is used and the variable is ignored.
 
-## Credentials in the database
-
-A credential can live in the Gateway's database, encrypted, instead of in a variable or file. Say so
-in `gateway.yaml` with `stored: true` in place of `values`:
-
-```yaml
-secrets:
-  master_key: file:/run/secrets/master   # 32 random bytes in base64: openssl rand -base64 32
-credentials:
-  - { id: exa-main, vendor: exa, stored: true }
-```
-
-```bash
-webrouter-gateway migrate
-webrouter-gateway set-credential exa-main api_key             # asks for the value, hidden
-webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per name from a file
-webrouter-gateway check-credentials
-```
-
-- `set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
-  owns the database.
-- With no `secrets.master_key`, the first `set-credential` on SQLite creates `master.key` in the data
-  folder, next to the database, and prints its path. **A copy of that folder holds both the secrets and
-  the key that opens them**, so protect it as you would the secrets. On PostgreSQL, set `secrets.master_key`.
-- **Back up the master key separately from the database.** Without it the credentials cannot be recovered. A
-  missing or different key stops `up`, and the Gateway never creates another in its place.
-- To restore, put the database and the key on the new host and run `check-credentials` before sending
-  traffic: it fails unless the key opens every `stored: true` credential.
-
 ### Limits
 
 The `limits` section caps how many calls each virtual key and each team may run at once
@@ -146,6 +117,45 @@ teams:
   and one whose rate filled while it waited is refused when its slots come free.
 - **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
   (`key` or `team`) and `retry_after` in whole seconds.
+
+## Credentials in the database
+
+The Gateway's database can hold a credential, encrypted, in place of a variable or file. In
+`gateway.yaml`, give the credential `stored: true` instead of `values`:
+
+```yaml
+secrets:
+  master_key: file:/run/secrets/master   # 32 random bytes in base64: openssl rand -base64 32
+credentials:
+  - { id: exa-main, vendor: exa, stored: true }
+```
+
+Then store its value. The commands read the file that `WEB_ROUTER_GATEWAY_CONFIG` names:
+
+```bash
+webrouter-gateway migrate
+webrouter-gateway set-credential exa-main api_key             # asks for the value, hidden
+webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per name from a file
+webrouter-gateway check-credentials
+```
+
+`set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
+owns the database.
+
+### The master key
+
+The master key encrypts every stored credential. Without it they cannot be recovered, so back it up
+separately from the database.
+
+- On PostgreSQL, set `secrets.master_key`.
+- On SQLite with no `secrets.master_key`, the first `set-credential` creates `master.key` in the data
+  folder and prints its path. A copy of that folder then holds both the secrets and the key that opens
+  them: protect it as you would the secrets.
+- With a `stored: true` credential in `gateway.yaml`, `up` exits with code 2 if the key is missing or is
+  not the one that encrypted the database. The Gateway never creates another in its place.
+
+To restore, put the database and the key on the new host and run `check-credentials` before sending
+traffic. It fails unless the key opens every `stored: true` credential.
 
 ## Reuse boundary
 
