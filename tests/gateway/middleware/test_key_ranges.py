@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 
 import pytest
 from sqlalchemy import Engine, update
 
-from web_router_gateway.auth import AuthError, Plane, create_virtual_key, records
+from web_router_gateway.auth import AuthError, Plane, create_virtual_key, records, source
 from web_router_gateway.auth.authenticate import Principal
 from web_router_gateway.auth.source import admit, key_ranges
 from web_router_gateway.middleware import ClientAddress, Unresolved
@@ -64,11 +65,29 @@ def test_an_ipv4_client_never_matches_an_ipv6_range() -> None:
         admit(_principal("::/1"), _at("1.2.3.4"))
 
 
-@pytest.mark.parametrize("client", [None, ClientAddress(None, Unresolved.NO_CLIENT)])
-def test_an_unresolved_client_is_refused_for_a_restricted_key(client: ClientAddress | None) -> None:
-    with pytest.raises(AuthError) as refusal:
+@pytest.mark.parametrize(
+    ("client", "reason"),
+    [
+        (None, source.REASON_NO_CLIENT),
+        (ClientAddress(None, Unresolved.NO_CLIENT), Unresolved.NO_CLIENT.value),
+        (ClientAddress(ipaddress.ip_address("198.51.100.1")), source.REASON_OUTSIDE),
+    ],
+)
+def test_a_refused_client_is_logged_with_its_reason(
+    client: ClientAddress | None, reason: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger=source.__name__), pytest.raises(AuthError) as refusal:
         admit(_principal("203.0.113.0/24"), client)
     assert refusal.value.status == 403
+    assert f"call: {reason} (key id kid)" in caplog.text
+
+
+def test_a_keys_ranges_are_parsed_once_across_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    parsed: list[str] = []
+    monkeypatch.setattr(source, "parse_network", lambda entry: parsed.append(entry) or ipaddress.ip_network(entry))
+    for _ in range(3):
+        admit(_principal("192.0.2.128/25"), _at("192.0.2.200"))
+    assert parsed == ["192.0.2.128/25"]
 
 
 def test_an_unrestricted_key_needs_no_resolved_client() -> None:

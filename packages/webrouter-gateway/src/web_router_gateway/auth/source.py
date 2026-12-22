@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from web_router_gateway.auth.errors import AuthCode, AuthError
@@ -20,6 +21,10 @@ if TYPE_CHECKING:  # records imports this module, and authenticate imports recor
     from web_router_gateway.auth.authenticate import Principal
 
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
+# Refusal reasons in the log, beside the resolver's own Unresolved values.
+REASON_NO_CLIENT = "not_resolved"  # no client-ip layer ran in front of the key check
+REASON_OUTSIDE = "outside_ranges"
+PARSED_RANGE_SETS = 1024  # distinct allowlists kept parsed, so a call never re-parses its key's ranges
 
 log = logging.getLogger(__name__)
 
@@ -37,12 +42,13 @@ def admit(principal: Principal, client: ClientAddress | None) -> None:
     if not principal.allowed_cidrs:
         return
     if client is None or client.address is None:
-        reason = client.reason.value if client is not None and client.reason else "not_resolved"
+        reason = client.reason.value if client is not None and client.reason else REASON_NO_CLIENT
         raise _refuse(principal, reason)
     if not contains(_stored(principal.allowed_cidrs), client.address):
-        raise _refuse(principal, "outside_ranges")
+        raise _refuse(principal, REASON_OUTSIDE)
 
 
+@lru_cache(maxsize=PARSED_RANGE_SETS)
 def _stored(entries: tuple[str, ...]) -> tuple[IpNetwork, ...]:
     """A range that no longer parses admits no one; the key's other ranges still apply."""
     networks: list[IpNetwork] = []
