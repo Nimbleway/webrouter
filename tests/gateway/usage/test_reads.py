@@ -89,3 +89,11 @@ def test_a_correction_that_names_the_provider_leaves_no_empty_row(store: Store) 
     catch_up(store)
     corrected = replace(ANSWERED, owner=None, calls=1, spent_micros=100)
     assert team_usage(store.db.connection, _caller("red"), DAY, NEXT_DAY) == [corrected]
+
+
+def test_a_key_of_another_team_does_not_lend_its_owner(store: Store) -> None:
+    _key(store, "key_a", "blue", "bo")
+    charge(store, "a", 100, on(DAY))
+    catch_up(store)
+    unnamed = replace(ANSWERED, owner=None, calls=1, spent_micros=100)
+    assert team_usage(store.db.connection, _caller("red"), DAY, DAY) == [unnamed]
