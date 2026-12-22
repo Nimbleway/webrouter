@@ -146,6 +146,7 @@
               "integrations/gsd-core",
               "integrations/links/gpt-researcher",
               "integrations/links/hob",
+              "integrations/hercules",
               "integrations/links/shibaclaw",
               "integrations/links/goose"
             ]

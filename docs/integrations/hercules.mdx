@@ -1,0 +1,94 @@
+---
+title: "TestZeus Hercules"
+description: "Run Hercules web tests in Chromium through WebRouter, on your machine with no key or on a cloud browser you have a key for."
+---
+
+[TestZeus Hercules](https://github.com/test-zeus-ai/testzeus-hercules) is an open-source testing agent. It
+runs a test written in plain language, and can replay a passed test as Playwright code. With WebRouter,
+Hercules replays that test in a Chromium session on the [browser backend](/browser) you choose. The
+`local` backend needs no key. Cloud backends need their own key.
+
+This guide was tested with Hercules 2.3.2 and WebRouter 0.19.0 on macOS, with the `local` backend. No test
+was run on a paid cloud browser. The commands are for bash or zsh.
+
+## Prerequisites
+
+- Hercules 2.3.1 or later, on Python 3.13, 3.14 or 3.15.
+- A web test that passed in Chromium, and its run ID. `hercules run` prints the ID, which starts with `r_`.
+- For `local`, Chromium on your machine.
+
+## Install
+
+```bash
+pip install "testzeus-hercules[webrouter]>=2.3.1"
+```
+
+## Run a test on your machine
+
+Choose the `local` backend, then check that Hercules can open the browser:
+
+```bash
+hercules cloud connect webrouter --backend local < /dev/null
+hercules cloud check webrouter --launch
+```
+
+The check ends with `WebRouter launched local Chromium and Playwright connected over CDP`. If it fails, set
+`CHROME_PATH` to the full path of your Chromium and run it again.
+
+Then replay the test. Run this in the project folder where the test passed, with your run ID:
+
+```bash
+hercules cloud run <run-id> --cloud webrouter
+```
+
+When the replay passes, Hercules prints a line that starts with `passed:`, and the path of the full output.
+The replay runs the saved steps, so it does not call a language model.
+
+If your test uses secrets, set the same environment variables before you replay it.
+
+## Run a test on a cloud browser
+
+You can use `steel`, `browserbase`, `hyperbrowser` or `anchor`. Connect one with its key, then use the same
+run command:
+
+```bash
+echo "$STEEL_API_KEY" | hercules cloud connect webrouter --backend steel
+hercules cloud run <run-id> --cloud webrouter
+```
+
+- Hercules does not check the key when you connect. A wrong key fails when you run the test.
+- A cloud browser cannot open an app at `localhost` or on a private network. Use a test that passed on an
+  address the internet can reach.
+- To return to your own browser, connect the `local` backend again.
+
+In CI, set `WEBROUTER_BROWSER` to the backend and `WEBROUTER_BROWSER_KEY` to its key instead. They replace
+the saved values. Hercules does not read the backend's own variable, such as `STEEL_API_KEY`.
+
+<Note>
+  Hercules also lists `kernel`, but it does not work in 2.3.2. Hercules sets a time limit on each session,
+  and WebRouter does not support that option for Kernel. The run stops before a session opens, with
+  `Provider 'kernel' does not map 'timeout'`.
+</Note>
+
+## Limits
+
+- Tests run in Chromium only. Edge, Firefox and WebKit are refused.
+- A test that uses a proxy or other browser launch options is refused.
+- WebRouter runs web tests from the command line. It does not run native app tests and is not on the
+  Hercules **Integrations** screen.
+- On Linux, `local` can fail to start when `TMPDIR` is a long path or when AppArmor blocks Chromium's
+  sandbox. The
+  [Hercules cloud guide](https://github.com/test-zeus-ai/testzeus-hercules/blob/main/docs/guide/clouds.md)
+  explains both.
+
+## Credentials and data
+
+- With `local`, the browser runs on your machine and WebRouter bills nothing.
+- With a cloud backend, the session runs at that provider, which bills you while it is open.
+- Hercules closes the session when the test ends. If Hercules is killed first, the session can stay open for
+  up to 30 minutes.
+- `hercules cloud connect` saves the key in `~/.hercules/clouds.env`, in a file only you can read.
+- Hercules refuses cloud backends when its egress policy is `local`. Its default, `hybrid`, allows them, and
+  so does `hybrid-text`.
+
+[Back to Integrations](/integrations/overview).
