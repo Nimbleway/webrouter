@@ -1,12 +1,15 @@
-"""Several connections on one SQLite file: none loses, ages or waits on what another is doing."""
+"""Several connections or threads on one SQLite file: none loses, ages or waits on what another is doing."""
 
 from __future__ import annotations
 
 import sqlite3
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from tests.cache._stores import Clock, page_entry, search_entry
 from web_router.cache import SqliteCacheStore
@@ -64,8 +67,8 @@ def test_a_read_never_makes_an_entry_older_than_a_later_write(tmp_path: Path) ->
     store = SqliteCacheStore(tmp_path / "c.db", clock=clock)
     other = SqliteCacheStore(tmp_path / "c.db", clock=later)
     store.set("k", search_entry("old"), 3_600)
-    store._db = _Interrupted(  # type: ignore[assignment]
-        store._db, "UPDATE entries SET last_read_at", lambda: other.set("k", search_entry("new"), 3_600)
+    store._reader = _Interrupted(  # type: ignore[assignment]
+        store._reader, "UPDATE entries SET last_read_at", lambda: other.set("k", search_entry("new"), 3_600)
     )
 
     store.get_many(["k"])
@@ -96,4 +99,48 @@ def test_a_read_does_not_wait_for_another_connections_write(tmp_path: Path) -> N
     assert got is not None
     assert time.monotonic() - started < 2  # a write waits five seconds before it gives up
     other.execute("ROLLBACK")
-    assert store._db.execute("PRAGMA busy_timeout").fetchone()[0] == 5_000, "a write still waits its turn"
+    assert store._reader.execute("PRAGMA busy_timeout").fetchone()[0] == 5_000
+
+
+def test_a_read_does_not_wait_for_a_write_stuck_on_another_thread(tmp_path: Path) -> None:
+    store = SqliteCacheStore(tmp_path / "c.db")
+    store.set("k", search_entry(), 3_600)
+    other = sqlite3.connect(tmp_path / "c.db", isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    with ThreadPoolExecutor(1) as pool:
+        stuck = pool.submit(store.set, "j", search_entry(), 3_600)
+        while not store._lock.locked():
+            time.sleep(0.01)
+
+        started = time.monotonic()
+        [got] = store.get_many(["k"])
+        waited = time.monotonic() - started
+        other.execute("ROLLBACK")
+        stuck.result()
+
+    assert got is not None
+    assert waited < 2  # the stuck write waits up to five seconds
+    assert store.get_many(["j"]) != [None]
+
+
+def test_a_read_that_cannot_be_recorded_is_served_and_logged_without_content(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    clock = Clock()
+    store = SqliteCacheStore(tmp_path / "c.db", clock=clock)
+    store.set("k", search_entry("secret query"), 3_600)
+    clock.now += 1
+    store._reader.execute("PRAGMA query_only = ON")
+
+    assert store.get_many(["k"])[0] is not None
+
+    assert "SQLITE_READONLY" in caplog.text
+    assert "secret query" not in caplog.text
+
+
+def test_a_store_in_memory_reads_what_it_wrote() -> None:
+    store = SqliteCacheStore(":memory:")
+    store.set("k", search_entry(), 3_600)
+
+    assert store.get_many(["k"]) == [search_entry()]
+    store.close()

@@ -62,6 +62,11 @@ def decode(blob: bytes) -> CacheEntry[Any] | None:
         return _unreadable(type(exc).__name__)
 
 
+def decode_many(blobs: list[bytes | None]) -> list[CacheEntry[Any] | None]:
+    """Each blob's entry, in order; ``None`` for one that is missing or cannot be read."""
+    return [None if blob is None else decode(blob) for blob in blobs]
+
+
 def _unreadable(why: str) -> CacheEntry[Any] | None:
     # The reason only: an entry's contents are a caller's query or page and stay out of the log.
     logger.warning(MSG_CACHE_UNREADABLE, why)

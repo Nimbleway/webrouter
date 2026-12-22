@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import os
 import threading
 import time
@@ -32,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 from web_router.cache._codec import checked_ttl, decode, encode, positive_bytes
 from web_router.constants_cache import (
     CACHE_EVICT_TO,
+    CACHE_LOGGER,
     CACHE_MAX_ENTRY_BYTES,
     CACHE_SQLITE_BUSY_TIMEOUT_S,
     CACHE_SQLITE_FILE_MODE,
@@ -42,6 +44,7 @@ from web_router.constants_cache import (
     CACHE_SWEEP_BATCH,
     CACHE_SWEEP_EVERY,
     MSG_CACHE_SQLITE_TOO_SMALL,
+    MSG_CACHE_UNMARKED,
     SQLITE_CACHE_MAX_BYTES,
     SQLITE_CACHE_MIN_BYTES,
 )
@@ -51,6 +54,8 @@ from web_router.types_cache import CacheEntry
 
 if TYPE_CHECKING:
     import sqlite3
+
+logger = logging.getLogger(CACHE_LOGGER)
 
 # auto_vacuum takes effect only before the first table exists, and on a file another process is creating it must
 # still come before WAL: so it is always sent first, and is a no-op on a file that already has its tables.
@@ -109,11 +114,13 @@ class SqliteCacheStore:
         self._clock = clock
         self._writes = 0
         self._lock = threading.Lock()
-        self._db = _connect(self.path)
+        self._db = self._connected()
         self._page_size: int = self._db.execute(_PAGE_SIZE).fetchone()[0]
-        wal = min(CACHE_SQLITE_WAL_BYTES, self.max_bytes // 10)
-        self._db.execute(_WAL_LIMIT.format(size=wal))
-        self._db.execute(_WAL_CHECKPOINT.format(pages=max(1, wal // self._page_size)))
+        # Reads have their own connection and lock, so none waits for a write or an eviction on another thread. A
+        # database in memory belongs to one connection, so there they share.
+        shared = self.path == CACHE_SQLITE_MEMORY
+        self._reader = self._db if shared else self._connected()
+        self._read_lock = self._lock if shared else threading.Lock()
         with self._lock:
             self._sweep(self._clock())
             self._shrink()
@@ -127,10 +134,10 @@ class SqliteCacheStore:
     def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
         now = self._clock()
         found: dict[str, bytes] = {}
-        with self._lock:
+        with self._read_lock:
             for chunk in _chunks(list(dict.fromkeys(keys))):
                 marks = ",".join("?" * len(chunk))
-                found.update(self._db.execute(_SELECT.format(marks=marks), (now, *chunk)).fetchall())
+                found.update(self._reader.execute(_SELECT.format(marks=marks), (now, *chunk)).fetchall())
             if found:
                 self._touch(list(found), now)
         return [decode(found[key]) if key in found else None for key in keys]
@@ -161,8 +168,17 @@ class SqliteCacheStore:
 
     def close(self) -> None:
         """Close the file; the entries stay in it for the next store that opens it."""
+        with self._read_lock:
+            self._reader.close()
         with self._lock:
             self._db.close()
+
+    def _connected(self) -> sqlite3.Connection:
+        db = _connect(self.path)
+        wal = min(CACHE_SQLITE_WAL_BYTES, self.max_bytes // 10)
+        db.execute(_WAL_LIMIT.format(size=wal))
+        db.execute(_WAL_CHECKPOINT.format(pages=max(1, wal // db.execute(_PAGE_SIZE).fetchone()[0])))
+        return db
 
     @contextlib.contextmanager
     def _transaction(self) -> Iterator[None]:
@@ -177,18 +193,19 @@ class SqliteCacheStore:
             raise
 
     def _touch(self, keys: list[str], now: float) -> None:
-        """Mark ``keys`` read now, or leave them as they are when another process is writing: a read never waits
-        or fails for it."""
+        """Mark ``keys`` read now, or leave them as they are when another thread or process is writing: a read
+        never waits or fails for it."""
         import sqlite3
 
-        self._db.execute(_BUSY_TIMEOUT.format(milliseconds=0))
+        self._reader.execute(_BUSY_TIMEOUT.format(milliseconds=0))
         try:
             for chunk in _chunks(keys):
-                self._db.execute(_TOUCH.format(marks=",".join("?" * len(chunk))), (now, now, *chunk))
-        except sqlite3.OperationalError:
-            pass
+                self._reader.execute(_TOUCH.format(marks=",".join("?" * len(chunk))), (now, now, *chunk))
+        except sqlite3.OperationalError as exc:
+            if not _busy(exc):
+                logger.warning(MSG_CACHE_UNMARKED, exc.sqlite_errorname)
         finally:
-            self._db.execute(_BUSY_TIMEOUT.format(milliseconds=int(CACHE_SQLITE_BUSY_TIMEOUT_S * 1000)))
+            self._reader.execute(_BUSY_TIMEOUT.format(milliseconds=int(CACHE_SQLITE_BUSY_TIMEOUT_S * 1000)))
 
     def _vacuum(self) -> None:
         # The pragma frees one page per step. Python 3.11's cursor steps a pragma once when its rows have no
@@ -236,7 +253,8 @@ class SqliteCacheStore:
 
 
 class AsyncSqliteCacheStore:
-    """:class:`SqliteCacheStore` for :class:`~web_router.AsyncWebRouter`: each call runs on a worker thread."""
+    """:class:`SqliteCacheStore` for :class:`~web_router.AsyncWebRouter`: each call runs on a worker thread, so a
+    write that is cancelled may still finish."""
 
     def __init__(
         self,
@@ -287,11 +305,16 @@ def _connect(path: str) -> sqlite3.Connection:
                 db.execute(statement)
             return db
         except sqlite3.OperationalError as exc:
-            busy = exc.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
-            if not busy or time.monotonic() >= deadline:
+            if not _busy(exc) or time.monotonic() >= deadline:
                 db.close()
                 raise
             time.sleep(CACHE_SQLITE_OPEN_RETRY_S)
+
+
+def _busy(exc: sqlite3.OperationalError) -> bool:
+    import sqlite3
+
+    return exc.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
 
 
 def _chunks(keys: list[str]) -> Iterator[list[str]]:
