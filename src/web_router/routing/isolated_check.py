@@ -4,7 +4,7 @@ Experimental. For a check that is slow, async or not trusted with the call; a
 plain ``admit`` stays on the caller's thread and never comes through here.
 Each question runs on a daemon thread of its own, on a deep copy of the
 attempt, in an empty context: no hook, deadline, budget or price snapshot of
-the call reaches it. The call waits at most
+the call reaches it. The call waits for each answer at most
 :data:`~web_router.constants_checks.CHECK_TIMEOUT_S`, or until its own deadline
 when that is nearer, and an async caller's event loop waits with it.
 

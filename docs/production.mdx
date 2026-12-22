@@ -209,9 +209,11 @@ For a check that is slow, async or not trusted with the request, pass `isolated(
 
 - `check` may be a plain function or `async def`. It runs on another thread with a copy of the
   attempt, so it can't change the request. It sees none of the caller's context variables.
-- It has two seconds to answer, or what is left of the call's deadline when that is less. Later
-  than that, the call stops with `GovernanceUnavailable`. The call waits for the answer, and an
-  async call's event loop waits with it, so other tasks on that loop stand still for up to two seconds.
+- It has two seconds for each answer, or what is left of the call's deadline when that is less.
+  Later than that, the call stops with `GovernanceUnavailable`.
+- An async call's event loop waits for each answer too. A router's candidates are asked about one
+  after another, so other tasks on that loop can stand still for longer than two seconds. The call's
+  `timeout` limits the total.
 - A check must have no side effects. An async one is cancelled when its time is up. A plain one
   can't be: it runs on, and its late answer is ignored.
 - At most 64 isolated checks run at once in a process, late ones included. The next one stops its
@@ -228,7 +230,7 @@ Three things to watch for:
   unless it is submitted through `contextvars.copy_context().run`. `asyncio.to_thread` already
   does that.
 - Both hooks are called synchronously, on the calling thread or event loop, so they must not block.
-  `isolated` limits how long a check can hold them.
+  `isolated` limits how long each answer can hold them.
 - A failed attempt may report its list-price estimate as its charge. A meter that bills should read
   `error` beside `charged_usd`.
 
