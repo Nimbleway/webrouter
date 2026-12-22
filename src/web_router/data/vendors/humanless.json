@@ -11,7 +11,7 @@
         "env": [
           "HUMANLESS_API_KEY"
         ],
-        "description": "An account-wide Humanless key with read permission. Use a read-only key."
+        "description": "Use an account-wide Humanless key with only the read permission. This key can also receive codes and sign-in links and save or delete stored logins and sessions. Share it only with trusted agents."
       }
     },
     "inject": [
@@ -23,6 +23,7 @@
     ]
   },
   "notes": [
+    "Reading the audit log requires an active Team or Scale plan (legacy Builder and Pro also qualify). Otherwise the API returns 403 plan_upgrade_required.",
     "The audit log is account-wide. Agent-scoped keys cannot read it.",
     "Events are returned newest first. Pass next_cursor as cursor to continue."
   ],
