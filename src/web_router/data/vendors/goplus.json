@@ -324,6 +324,7 @@
       "params": {
         "url": {
           "in": "query",
+          "required": true,
           "description": "dApp URL or domain.",
           "example": "https://app.uniswap.org"
         }

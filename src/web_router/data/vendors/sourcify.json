@@ -205,7 +205,7 @@
         }
       },
       "notes": [
-        "Give function, event or both. A function with no match returns null; an event with no match returns an empty list."
+        "Give function, event or both to look up signatures. Omitting both returns empty result maps."
       ],
       "host": "signatures",
       "docs_url": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation",

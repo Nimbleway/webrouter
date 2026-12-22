@@ -413,6 +413,7 @@
       "notes": [
         "Costs 10 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
       ],
+      "timeout": 90,
       "docs_url": "https://docs.apivoid.com/site-trustworthiness-api/",
       "verified": {
         "docs": "https://docs.apivoid.com/site-trustworthiness-api/"
@@ -862,6 +863,7 @@
         "Costs 20 credits per successful call; failed calls are not charged. A read over POST with a JSON body.",
         "Can take up to 150 seconds."
       ],
+      "timeout": 180,
       "docs_url": "https://docs.apivoid.com/http-tracker-api/",
       "verified": {
         "docs": "https://docs.apivoid.com/http-tracker-api/"

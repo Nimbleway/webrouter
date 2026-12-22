@@ -2,7 +2,7 @@
   "vendor": "newscatcher",
   "name": "NewsCatcher",
   "category": "search",
-  "summary": "News search in every language: ranked stories from the last 30 days, every article matching a boolean query over 12 months, and an agent that researches events or companies' news into checked tables, with monitors.",
+  "summary": "Ranked news from the last 30 days, boolean article searches over 12 months, event research runs, and access to existing runs and monitors.",
   "docs_url": "https://www.newscatcherapi.com/docs/get-started/overview",
   "pricing_url": "https://www.newscatcherapi.com/docs/get-started/credits-and-pricing",
   "base_url": "https://api.newscatcherapi.com/news-api",
@@ -34,6 +34,7 @@
     "https://www.newscatcherapi.com/docs/llms.txt",
     "https://api.newscatcherapi.com/news-api/openapi.json",
     "https://api.newscatcherapi.com/agent/openapi.json",
+    "https://www.newscatcherapi.com/docs/agent/event-research",
     "https://www.newscatcherapi.com/docs/get-started/authentication"
   ],
   "endpoints": [
@@ -517,35 +518,16 @@
     {
       "id": "newscatcher.agent.runs.create",
       "name": "Start an agent run",
-      "summary": "Starts a news research run: every event of a kind found and checked against sources, or each listed company's news, returned as a table.",
+      "summary": "Starts a news research run that finds matching events and returns a table with one row per event.",
       "kind": "read",
       "method": "POST",
       "path": "/runs",
       "params": {
         "query": {
           "in": "body",
-          "description": "What to find, e.g. 'Bank M&A deals announced in the US since Sep 15'. Required without companies. With companies it is optional: only stories about it are kept, e.g. 'funding and acquisitions' (blank: every story about the companies).",
+          "required": true,
+          "description": "Describe the events to find, the time window and any details to capture in each row.",
           "example": "Bank M&A deals announced in the US in the last month"
-        },
-        "lookback_days": {
-          "in": "body",
-          "type": "integer",
-          "description": "With companies: how many days back from today (1-365, default 30). Event runs read their time window from the query."
-        },
-        "include_market_activity": {
-          "in": "body",
-          "type": "boolean",
-          "description": "With companies: keep market_activity stories (stock moves, analyst ratings; default true)."
-        },
-        "read_web": {
-          "in": "body",
-          "type": "boolean",
-          "description": "With companies: also read their own newsroom and the web (default true)."
-        },
-        "recheck_borderline": {
-          "in": "body",
-          "type": "boolean",
-          "description": "With companies: a stronger model rechecks borderline web pages for little-covered companies (default true)."
         },
         "mode": {
           "in": "body",
@@ -559,7 +541,7 @@
         "max_rows": {
           "in": "body",
           "type": "integer",
-          "description": "Without companies: rows to return at most, in every mode: 50 (default), 100, 150 or 200, up to your plan's cap (100 today; more is refused with too_many_rows). A run is charged per 50 rows delivered past the first 50."
+          "description": "Maximum event rows to return: 50 (default) or 100. Rows delivered past the first 50 are billed in blocks of 50."
         }
       },
       "host": "agent",
@@ -567,9 +549,9 @@
         "Starts a billed job: answers 202 with a run_id; poll agent.runs.get until status is succeeded, failed or cancelled. fast mode takes about 1-3 minutes, deeper modes longer.",
         "keep_updated, webhook_ids, project_id and companies are left out: they create monitors, send results elsewhere, file the run or save a company list."
       ],
-      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/create-run",
+      "docs_url": "https://www.newscatcherapi.com/docs/agent/event-research",
       "verified": {
-        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/create-run"
+        "docs": "https://www.newscatcherapi.com/docs/agent/event-research"
       }
     },
     {
