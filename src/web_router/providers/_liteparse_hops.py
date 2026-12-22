@@ -13,21 +13,24 @@ import httpx
 
 from web_router.constants import PROVIDER_LITEPARSE
 from web_router.constants_liteparse import MSG_LITEPARSE_PRIVATE_HOP, MSG_LITEPARSE_PRIVATE_NAME
+from web_router.constants_urls import MSG_URL_LOOPBACK, MSG_URL_METADATA, MSG_URL_PRIVATE
 from web_router.exceptions import ProviderError
 from web_router.routing.url_policy import any_web_url, public_as_written
 from web_router.routing.url_targets import Pinned, local_target
 from web_router.types_errors import ERROR_KIND_TARGET
 
+_PRIVATE_HOST = frozenset({MSG_URL_LOOPBACK, MSG_URL_METADATA, MSG_URL_PRIVATE})
+
 
 def pinned(url: str, hop: str, headers: dict[str, str]) -> Pinned:
-    """``hop`` as LiteParse requests it: pinned to the address its name was checked against, when ``url`` looks public.
+    """``hop`` as LiteParse requests it: pinned to its checked address, unless ``url`` names a private host.
 
     Refused when any answer is not public, or the name does not resolve here. Refusing ``url`` itself is no fault
     of the file's, so a chain may still try it; a refused redirect hop is the target's.
     """
     sent = headers_for(headers, url, hop)
-    if public_as_written(url) is not None:
-        return httpx.URL(hop), sent, {}  # a private URL asked for directly
+    if _asked_private(url):
+        return httpx.URL(hop), sent, {}
     target = local_target(hop)
     if target.refused is not None:
         if hop == url:
@@ -48,7 +51,7 @@ def next_hop(url: str, hop: str, response: httpx.Response, *, follow: bool) -> s
         return None
     # Joined to ``hop``, not ``response.url``: a pinned request's URL names the address, not the host.
     target = str(httpx.URL(hop).join(response.headers["location"]))
-    why = public_as_written(target) if public_as_written(url) is None else any_web_url(target)
+    why = any_web_url(target) if _asked_private(url) else public_as_written(target)
     if why is not None:
         raise _private_hop(url, why)
     return target
@@ -58,6 +61,11 @@ def headers_for(headers: dict[str, str], url: str, hop: str) -> dict[str, str]:
     """``headers`` while the fetch keeps ``url``'s scheme and host; none once a redirect leaves either."""
     u, h = httpx.URL(url), httpx.URL(hop)
     return headers if (u.scheme, u.netloc) == (h.scheme, h.netloc) else {}
+
+
+def _asked_private(url: str) -> bool:
+    """Whether ``url`` names a private host as written: the one URL LiteParse fetches unpinned, when asked for it."""
+    return public_as_written(url) in _PRIVATE_HOST
 
 
 def _private_hop(url: str, why: str) -> ProviderError:

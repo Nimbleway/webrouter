@@ -89,6 +89,53 @@ def test_a_page_that_only_mentions_a_wall_is_kept(fields: dict[str, Any]) -> Non
     assert kept[0].warnings == []
 
 
+INLINE_SCRIPT = "<script>" + "var token = 'abc';" * 250 + "</script>"
+
+
+@pytest.mark.parametrize(
+    ("page", "reason"),
+    [
+        (
+            f"<html><head><title>Just a moment...</title>{INLINE_SCRIPT}</head><body></body></html>",
+            MSG_EXTRACT_CHALLENGE,
+        ),
+        (
+            f"<html><head>{INLINE_SCRIPT}<script>window._cf_chl_opt={{}};</script></head>"
+            "<body>Please wait.</body></html>",
+            MSG_EXTRACT_CHALLENGE,
+        ),
+        (f"<html><head>{INLINE_SCRIPT}</head><body><p>Sign in to continue.</p></body></html>", MSG_EXTRACT_LOGIN_WALL),
+    ],
+)
+def test_an_html_wall_is_screened_by_its_text_not_its_markup(page: str, reason: str) -> None:
+    """A wall's inline scripts can run its HTML past the length limit; the few words a reader sees decide."""
+    kept, errors = _screened(format="html", content=page)
+
+    assert (kept, errors) == ([], [reason])
+
+
+def test_a_short_html_page_with_wall_phrases_only_in_markup_is_kept() -> None:
+    """Modal copy in inline scripts or attributes on a short HTML article does not turn it into a wall."""
+    page = (
+        f"<html><head>{INLINE_SCRIPT}"
+        '<script>const labels = {login: "Sign in to continue", captcha: "Verify you are human"};</script>'
+        "</head><body data-prompt='Log in to view'><article><p>"
+        f"{POST}"
+        "</p></article></body></html>"
+    )
+    kept, errors = _screened(format="html", content=page)
+
+    assert errors == []
+    assert kept[0].warnings == []
+
+
+def test_a_long_html_article_with_a_login_title_is_kept() -> None:
+    kept, errors = _screened(format="html", content=f"<html><title>Login - Wikipedia</title><p>{ARTICLE}</p></html>")
+
+    assert errors == []
+    assert kept[0].warnings == []
+
+
 def test_a_near_empty_page_is_kept_with_a_warning() -> None:
     """The 37-character shell a script fills in: kept, since some real answers are that short, but flagged."""
     kept, errors = _screened(content="x" * (EXTRACT_NEAR_EMPTY_CHARS - 27), status_code=200)

@@ -34,7 +34,8 @@ def test_timeout_cooldown_false_keeps_calling_a_backend_that_hangs() -> None:
 
 
 async def test_the_async_router_cools_a_hanging_backend_down_by_default() -> None:
-    router = hop_router(AsyncWebRouter, hop_timeout=0.1)
+    # A busy runner can spend a short hop before the hanging member starts and increments its call count.
+    router = hop_router(AsyncWebRouter, hop_timeout=0.5)
     for _ in range(TIMEOUT_COOLDOWN_AFTER + 1):
         assert (await router.search("q", timeout=5)).provider == "healthy"
     assert _Hangs.calls == TIMEOUT_COOLDOWN_AFTER

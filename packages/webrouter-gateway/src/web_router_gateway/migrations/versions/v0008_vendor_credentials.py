@@ -1,7 +1,7 @@
 """Vendor credentials, encrypted, and the check that says which master key opens them.
 
-Revision ID: 0005
-Revises: 0004
+Revision ID: 0008
+Revises: 0007
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from alembic import op
 
 from web_router_gateway.storage.compat import stamp
 
-revision = "0005"
-down_revision: str | None = "0004"
+revision = "0008"
+down_revision: str | None = "0007"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 8
 MIN_APP_VERSION = "0.1.0.dev0"
 
 

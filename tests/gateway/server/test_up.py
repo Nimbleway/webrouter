@@ -68,9 +68,26 @@ def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[s
 
 def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
     env, _ = running
-    for variable in ("WEB_ROUTER_GATEWAY_PORT", "WEB_ROUTER_GATEWAY_ADMIN_PORT"):
-        base = f"http://127.0.0.1:{env[variable]}"
-        assert httpx.get(f"{base}/").status_code == 404, "no routes are served yet"
+    assert httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/").status_code == 404, "no data routes yet"
+    usage = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/admin/v1/keys/ci-bot/usage"
+    assert httpx.get(usage).status_code == 401, "the admin API wants an admin key"
+
+
+def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data")
+    gateway = [sys.executable, "-m", "web_router_gateway"]
+    subprocess.run([*gateway, "migrate"], env=env, capture_output=True, check=True)
+    minted = subprocess.run([*gateway, "admin", "bootstrap"], env=env, capture_output=True, text=True, check=True)
+    process = _start(env)
+    try:
+        _wait_ready(env, process)
+        keys = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/admin/v1/keys"
+        token = minted.stdout.strip()
+        created = httpx.post(keys, json={"name": "ci-bot"}, headers={"Authorization": f"Bearer {token}"})
+        assert created.status_code == 201, created.text
+    finally:
+        process.kill()
+        process.communicate()
 
 
 def test_sigterm_stops_both_listeners_cleanly(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:

@@ -8,6 +8,7 @@ from pydantic import model_validator
 
 from web_router_gateway.config.base import Section
 from web_router_gateway.config.schema_access import Credential, CredentialSet, Lane, Team
+from web_router_gateway.config.schema_limits import Limits
 from web_router_gateway.config.schema_policy import BudgetSettings, Policy, Routing, Telemetry
 from web_router_gateway.config.schema_server import Database, Logging, Secrets, Server
 from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_UNKNOWN_ID
@@ -30,6 +31,7 @@ class GatewayConfig(Section):
     policy: Policy = Policy()
     budgets: BudgetSettings = BudgetSettings()
     teams: tuple[Team, ...] = ()
+    limits: Limits = Limits()
     telemetry: Telemetry = Telemetry()
 
     @model_validator(mode="after")
