@@ -16,6 +16,7 @@ _FULL = {
     "data_apis": [{"vendor": "github", "endpoints": ["github.repo"], "allow_writes": False}],
     "url_policy": "public_only",
 }
+_FILE = b'{"domains": {"block": ["https://u:placeholder-pw@example.com"]}}'
 
 
 def test_domain_entries_take_one_canonical_form() -> None:
@@ -67,7 +68,7 @@ def test_a_domain_entry_that_is_no_hostname_is_refused(entry: str, why: str) -> 
         (lambda: Policy(mode="placeholder-mode"), "placeholder-mode"),  # type: ignore[arg-type]
         (lambda: Policy(data_apis=(DataApiRule(vendor="placeholder-v"),) * 2), "placeholder-v"),
         (lambda: Policy.from_json('{"placeholder_key": 1, "placeholder_key": 2}'), "placeholder_key"),
-        (lambda: Policy.model_validate({"domains": {"allow": ["u:placeholder-pw@a.com"]}}), "placeholder-pw"),
+        (lambda: Policy.from_json(_FILE), "placeholder-pw"),
         (lambda: Policy.model_validate_json('{"name": "placeholder-json"'), "placeholder-json"),
     ],
 )
@@ -141,23 +142,21 @@ def test_a_built_policy_cannot_be_changed() -> None:
     assert isinstance(policy.domains.block, tuple)  # type: ignore[union-attr]
 
 
-def test_a_policy_file_with_a_repeated_key_is_refused() -> None:
-    with pytest.raises(ValueError, match="repeats a key"):
-        Policy.from_json('{"safe_search": "strict", "safe_search": "off"}')
-    with pytest.raises(ValueError, match="repeats a key"):
-        Policy.from_json('{"domains": {"block": ["a.com"], "block": []}}')
-
-
 @pytest.mark.parametrize(
-    "text",
-    ['{"name": "placeholder-file"', b'{"name": "placeholder-file\xff"}', '{"a":' * 10**5 + '"placeholder-file"'],
-    ids=["bad JSON", "not UTF-8", "nested too deeply"],
+    ("text", "why"),
+    [
+        (_FILE + b" \xff", "is not JSON"),
+        (_FILE[:-1], "is not JSON"),
+        (b'{"a":' * 10**5 + _FILE, "is not JSON"),
+        (_FILE[:-2] + b', "block": []}}', "repeats a key"),
+    ],
+    ids=["not UTF-8", "bad JSON", "nested too deeply", "repeated key"],
 )
-def test_a_file_that_does_not_parse_is_refused_without_keeping_the_file(text: str | bytes) -> None:
-    with pytest.raises(ValueError, match="is not JSON") as refused:
+def test_a_file_that_does_not_parse_is_refused_without_keeping_the_file(text: bytes, why: str) -> None:
+    with pytest.raises(ValueError, match=why) as refused:
         Policy.from_json(text)
-    assert refused.value.__context__ is None
-    assert "placeholder-file" not in repr(refused.value)
+    error = refused.value
+    assert error.__cause__ is None and error.__context__ is None and "placeholder-pw" not in str(error) + repr(error)
 
 
 def test_a_policy_file_loads_as_the_same_policy() -> None:
