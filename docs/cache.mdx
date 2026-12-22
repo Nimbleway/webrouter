@@ -94,7 +94,7 @@ A router with a cache puts a `cache` block on each `SearchResponse` and `AnswerR
 | `too_large` | The response was larger than the store keeps |
 | `store_error` | The store failed; the call went live, as with no cache |
 | `data_apis_only` | A search listed data APIs alone and called no vendor |
-| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), so the call went live |
+| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), or an `admit` hook passed over its vendor, so the call went live |
 | `unmatched` | An extract page came back under a URL no URL asked for matches |
 | `max_age_rule` | Your freshness rule raised; the call went live |
 
@@ -144,6 +144,9 @@ cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS
 A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The live response
 is then stored over the entry.
 
+A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from. A
+caller refused that vendor is not served its response: the call goes live to the backends the caller may use.
+
 ## Stores
 
 | Store | For | Limits |
@@ -168,6 +171,10 @@ pip install "redis>=5.0.1"
 
 Give it a URL or a client you built: `RedisCacheStore("redis://localhost:6379/0")`. A client that decodes
 replies to text (`decode_responses=True`) is refused, since entries are compressed bytes.
+
+With a URL, a Redis server that does not connect or reply within one second counts as a failed store, and the
+call goes live. Add `?socket_timeout=0.2&socket_connect_timeout=0.2` to the URL to change that. A client you
+built keeps its own timeouts.
 
 Any object with `get_many`, `set` and `delete` is a store, so you can write your own: see
 `web_router.cache.CacheStore` and `AsyncCacheStore`.
@@ -206,6 +213,7 @@ else:
 
 `lookup` applies the freshness rules and the checks, and returns the entry with its `cache` block in
 `looked.info`. `store` keeps the response without the fetching call's `request_id`, `raw` payload or `decision`.
+A model of your own is stored as given, so clear anything that belongs to one caller first.
 `alookup` and `astore` take an async store.
 
 The payload of a hit is as stored: its query is spelled as the call that fetched it spelled it, and it carries no
