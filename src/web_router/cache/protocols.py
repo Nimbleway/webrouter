@@ -1,4 +1,4 @@
-"""The store interface: :class:`CacheStore` and :class:`AsyncCacheStore`, and the optional claims beside them.
+"""The store interface: :class:`CacheStore` and :class:`AsyncCacheStore`.
 
 Any object with these methods is a store; the cache never knows where entries live. Keys arrive already
 hashed, so a store never sees query text in one, and a store never decides freshness: it keeps an entry until
@@ -43,22 +43,4 @@ class AsyncCacheStore(Protocol):
 
     async def delete(self, keys: list[str]) -> None:
         """Remove every entry under ``keys``; a key with none is not an error."""
-        ...
-
-
-@runtime_checkable
-class CacheClaims(Protocol):
-    """Optional, beside a store: lets one of several identical calls in flight go live while the rest wait."""
-
-    def claim(self, key: str, ttl_s: float) -> bool:
-        """Claim ``key`` for ``ttl_s`` seconds: ``True`` for the first caller, ``False`` while that claim holds."""
-        ...
-
-
-@runtime_checkable
-class AsyncCacheClaims(Protocol):
-    """:class:`CacheClaims`, awaited."""
-
-    async def claim(self, key: str, ttl_s: float) -> bool:
-        """Claim ``key`` for ``ttl_s`` seconds: ``True`` for the first caller, ``False`` while that claim holds."""
         ...

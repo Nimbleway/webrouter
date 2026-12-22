@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import socket
 import sys
+import time
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -19,7 +22,7 @@ def test_reads_are_one_mget_and_writes_carry_the_prefix_and_ttl() -> None:
     store.set("k", search_entry(), 1.5)
     store.get_many(["k", "j"])
 
-    assert redis.calls == [("set", ("p:k", 1_500, False)), ("mget", ["p:k", "p:j"])]
+    assert redis.calls == [("set", ("p:k", 1_500)), ("mget", ["p:k", "p:j"])]
 
 
 def test_a_client_passed_in_stays_the_callers() -> None:
@@ -60,12 +63,45 @@ def test_a_url_builds_a_client_without_connecting() -> None:
     store.close()
 
 
+@pytest.fixture
+def silent_server() -> Iterator[str]:
+    """The URL of a server that accepts connections and never answers."""
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        yield f"redis://127.0.0.1:{server.getsockname()[1]}/0"
+
+
+@pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
+async def test_a_server_that_never_answers_fails_within_the_timeout(
+    asynchronous: bool, silent_server: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    redis = pytest.importorskip("redis")
+    monkeypatch.setattr("web_router.cache.redis.CACHE_REDIS_TIMEOUT_S", 0.1)
+    started = time.monotonic()
+
+    with pytest.raises(redis.exceptions.TimeoutError):
+        if asynchronous:
+            await AsyncRedisCacheStore(silent_server).get_many(["k"])
+        else:
+            RedisCacheStore(silent_server).get_many(["k"])
+
+    assert time.monotonic() - started < 2
+
+
+def test_a_timeout_in_the_url_wins() -> None:
+    pytest.importorskip("redis")
+
+    store = RedisCacheStore("redis://localhost:6379/0?socket_timeout=7")
+
+    settings = store.client.connection_pool.connection_kwargs
+    assert (settings["socket_timeout"], settings["socket_connect_timeout"]) == (7, 1)
+
+
 class _FakeRedisModule:
     def __init__(self, client: Any) -> None:
         self.client = client
         self.urls: list[str] = []
 
-    def from_url(self, url: str) -> Any:
+    def from_url(self, url: str, **timeouts: float) -> Any:
         self.urls.append(url)
         return self.client
 
@@ -88,13 +124,6 @@ async def test_an_async_client_built_from_a_url_is_closed_with_the_store(monkeyp
     await AsyncRedisCacheStore("redis://cache.example:6379/0").aclose()
 
     assert redis.sync.closed is True
-
-
-def test_claims_live_apart_from_entries() -> None:
-    redis = FakeRedis(Clock())
-    RedisCacheStore(client=redis, prefix="p:").claim("k", 1)
-
-    assert list(redis.data) == ["p:claim:k"]
 
 
 @pytest.mark.parametrize("module", ["redis", "redis.asyncio"])
