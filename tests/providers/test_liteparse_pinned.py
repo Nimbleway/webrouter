@@ -107,3 +107,8 @@ def test_an_ipv4_answer_is_pinned_before_an_ipv6_one(monkeypatch: pytest.MonkeyP
     _recording(sent).extract(ExtractRequest(urls=[URL]))
 
     assert sent[0].url.host == PUBLIC_IP
+
+
+def test_a_caller_asking_for_http2_still_fetches_over_http11() -> None:
+    """A pinned request closes its connection after it, which only HTTP/1.1 can be asked to do."""
+    assert not LiteParseExtractProvider(http2=True)._client_kwargs.get("http2")

@@ -300,6 +300,8 @@ uuid-utils==0.19.0
     #   langsmith
 uvicorn==0.54.0 ; sys_platform != 'emscripten'
     # via mcp
+webrouter-data-driven==0.2.0
+    # via webrouter
 websockets==17.4
     # via langsmith
 xxhash==4.1.0

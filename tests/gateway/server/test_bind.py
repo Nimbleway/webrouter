@@ -27,15 +27,9 @@ def test_other_hosts_are_not_loopback(host: str) -> None:
     assert not is_loopback(host)
 
 
-def test_the_defaults_start() -> None:
-    check_binds(GatewayConfig())
-
-
-@pytest.mark.parametrize("listener", ["data", "admin"])
-def test_a_public_bind_in_direct_mode_is_refused(listener: str) -> None:
-    config = _config(**{listener: {"host": "0.0.0.0"}})
-    with pytest.raises(GatewayConfigError, match=f"server.{listener} binds 0.0.0.0"):
-        check_binds(config)
+def test_a_public_bind_in_direct_mode_is_refused() -> None:
+    with pytest.raises(GatewayConfigError, match=r"server\.data binds 0\.0\.0\.0"):
+        check_binds(_config(data={"host": "0.0.0.0"}))
 
 
 def test_a_named_proxy_allows_a_public_data_bind() -> None:

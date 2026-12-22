@@ -1,0 +1,102 @@
+"""Send one call through its leased router, holding each attempt as it starts, then settle before answering."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import Engine
+
+from web_router import AsyncWebRouter, WebRouterError
+from web_router.routing import AttemptResult, attempt_hooks
+from web_router.routing.attempts import CallRoute, call_route
+from web_router_gateway.auth import Principal
+from web_router_gateway.execution.attempt_holds import AttemptHolds
+from web_router_gateway.execution.constants import MS_PER_SECOND
+from web_router_gateway.execution.errors import ExecutionError
+from web_router_gateway.execution.settlement import Settled, settle_call
+from web_router_gateway.requests import ClaimError
+
+HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Call:
+    """One paid call: a method, its parameters as the library's method takes them, and the backend asked for."""
+
+    method: str
+    params: dict[str, Any]
+    provider: str
+
+
+@dataclass(frozen=True)
+class Dispatched:
+    """A call that ran and was settled: its response (``None`` when every backend failed) and its bill."""
+
+    response: Any
+    settled: Settled
+
+
+class Sent:
+    """Set once a call is handed to its router: a call never handed over gives its hold back.
+
+    ``refused`` is set instead when a resumed claim's crashed call was billed, so this call sends nothing.
+    """
+
+    started = False
+    refused: ClaimError | None = None
+
+
+async def dispatch(
+    engine: Engine,
+    principal: Principal,
+    router: AsyncWebRouter,
+    call: Call,
+    holds: AttemptHolds,
+    sent: Sent,
+    request_id: str,
+) -> tuple[Dispatched, int]:
+    """Run ``call`` and settle it; returns the result and the status ``paid_call`` records for its claim.
+
+    A hold the ledger refused stops the chain: once what ran is settled, the call answers with that refusal, or
+    with an earlier attempt's answer if the router kept one.
+    """
+    sent.started = True
+    results: list[AttemptResult] = []
+    started = time.monotonic()
+    response = None
+    with attempt_hooks(on_result=results.append), call_route(CallRoute(before_attempt=holds.before)):
+        try:
+            response = await getattr(router, call.method)(**call.params, provider=call.provider, budget=holds.hold.cap)
+        except WebRouterError:
+            response = None  # failed, timed out or stopped by a cap or a hold: settled below
+        except BaseException:
+            await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
+            raise
+    settled = _settled(call, response, results, holds, started)
+    await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
+    if response is not None:
+        return Dispatched(response, settled), HTTP_OK
+    return Dispatched(None, settled), HTTP_BAD_GATEWAY if holds.refused is None else holds.refused.status
+
+
+def _settled(call: Call, response: Any, results: list[AttemptResult], holds: AttemptHolds, started: float) -> Settled:
+    total_ms = int((time.monotonic() - started) * MS_PER_SECOND)
+    selected = None if response is None else response.provider
+    decision_id = getattr(getattr(response, "decision", None), "decision_id", None)
+    return Settled(call.method, selected, tuple(results), holds.hold.micros, total_ms, decision_id)
+
+
+async def _settle_anyway(
+    engine: Engine, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds
+) -> None:
+    """Charge what a call that raised sent; a failure here leaves its holds to orphan recovery."""
+    try:
+        await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
+    except ExecutionError:
+        log.warning("could not settle a call that raised", exc_info=True)

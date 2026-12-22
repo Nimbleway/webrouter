@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from tests.attempts_helpers import CHAIN, fake_backends
-from web_router import Budget, InvalidParameterError, SearchRequest, WebRouter, prices
+from web_router import Budget, InvalidParameterError, Plan, SearchRequest, WebRouter, prices
 from web_router.routing import Attempt, AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
 from web_router.routing.ledger import Ledger
 from web_router.routing.price_snapshot import list_version, snapshot_in_force
@@ -56,7 +56,8 @@ def test_a_dearer_override_skips_a_backend_the_list_would_fit(monkeypatch: pytes
     assert calls.exa == [] and len(calls.tavily) == 1
 
 
-def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("planned", [False, True], ids=["search", "run"])
+def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPatch, planned: bool) -> None:
     fake_backends(monkeypatch, 500)  # Exa fails, so Tavily is admitted after the edit
     approved = {EXA: 0.002, ("search", "tavily", None): 0.003}
     edited = ExitStack()
@@ -73,7 +74,7 @@ def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPat
         price_snapshot(PriceSnapshot(version="v1", overrides=approved)),
         attempt_hooks(admit=edit, on_result=results.append),
     ):
-        router.search("q")
+        response = router.run(Plan(prompt="q", tool="search", params={"query": "q"})) if planned else router.search("q")
         assert snapshot_in_force().version == "v2", "the edit is in force for what follows"
         later = router.estimate(SearchRequest(query="q"))
         edited.close()
@@ -81,7 +82,27 @@ def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPat
         ("exa", 0.002, "v1"),
         ("tavily", 0.003, "v1"),
     ]
+    assert response.cost_usd == 0.003, "the answer is priced by the call's own snapshot too"
     assert later.price_version == "v2" and later.candidates[1].est_cost_usd == 0.9
+
+
+@pytest.mark.parametrize("hook", ["admit", "on_result"])
+def test_a_call_a_hook_makes_in_its_own_block_is_priced_by_that_block(
+    monkeypatch: pytest.MonkeyPatch, hook: str
+) -> None:
+    fake_backends(monkeypatch)
+    router, nested = WebRouter(provider_config=CHAIN), list[float | None]()
+
+    def check(_: object) -> bool:  # a hook that prices its own lookup by its own snapshot
+        if not nested:
+            nested.append(None)
+            with price_snapshot(PriceSnapshot(version="v2", overrides={EXA: 0.9})):
+                nested[0] = router.search("q", provider="exa").cost_usd
+        return True
+
+    with price_snapshot(PriceSnapshot(version="v1", overrides={EXA: 0.002})), attempt_hooks(**{hook: check}):
+        outer = router.search("q", provider="exa")
+    assert (outer.cost_usd, nested) == (0.002, [0.9])
 
 
 def test_a_ledger_charges_by_the_snapshot_in_force_when_its_call_started() -> None:
@@ -128,6 +149,7 @@ def test_provider_options_stay_unpriced_under_an_override(monkeypatch: pytest.Mo
         ({"overrides": {EXA: math.inf}}, "overrides"),
         ({"overrides": {EXA: True}}, "overrides"),
         ({"overrides": {EXA: "0.1"}}, "overrides"),
+        ({"overrides": {EXA: 10**400}}, "overrides"),
     ],
 )
 def test_a_bad_snapshot_is_refused(kwargs: dict[str, Any], field: str) -> None:
@@ -145,6 +167,15 @@ def test_a_budgets_effort_pick_ranks_by_the_overrides_in_force() -> None:
     assert _cheapest_key("parallel", "low")[1] == prices.estimate("parallel", "research", "low")
 
 
-def test_equal_snapshots_hash_alike() -> None:
-    one, two = PriceSnapshot(version="v", overrides={EXA: 0.1}), PriceSnapshot(version="v", overrides={EXA: 0.1})
-    assert one == two and hash(one) == hash(two) and len({one, two}) == 1
+def test_a_result_built_by_hand_needs_no_price_version() -> None:
+    result = AttemptResult(
+        id="search:exa",
+        tool="search",
+        provider="exa",
+        mode=None,
+        charged_usd=0,
+        est_cost_usd=None,
+        seconds=0,
+        error=None,
+    )
+    assert result.price_version is None

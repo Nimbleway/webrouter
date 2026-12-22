@@ -65,6 +65,7 @@ from web_router.exceptions import (
     StaleElementError,
     WebRouterError,
 )
+from web_router.providers._own_page import adopted_page
 from web_router.providers._png import as_png, png_size
 from web_router.providers._snapshot import compact_snapshot, refs_in, truncate_tree
 from web_router.types import ExtractedDocument
@@ -448,10 +449,9 @@ class SyncPage(_PageCore):
     def _connect(self, action: str) -> Page:
         """Connect this handle's own CDP client, on the thread's shared Playwright.
 
-        The page acted on is the first page of the session's first context --
-        the vendor's default, carrying its profile. A browser that offers no
-        context gets a new one, which is incognito: none of that profile's
-        cookies or storage are in it.
+        The page acted on is the first page of the session's first context, the vendor's default, carrying its
+        profile, or a new page where :func:`adopted_page` says the first cannot be driven. A browser that offers no
+        context gets a new one, which is incognito: none of that profile's cookies or storage are in it.
         """
         driver = _acquire_driver()
         browser: Browser | None = None
@@ -459,7 +459,7 @@ class SyncPage(_PageCore):
             browser = driver.playwright.chromium.connect_over_cdp(self._cdp_url, timeout=_ms(BROWSER_CONNECT_TIMEOUT))
             contexts = browser.contexts
             context = contexts[0] if contexts else browser.new_context()
-            page = context.pages[0] if context.pages else context.new_page()
+            page = adopted_page(self._provider, context.pages) or context.new_page()
         except Exception as exc:
             # Closed here, not left to the driver: another handle on this
             # thread can keep the driver running, and this connection with it.
@@ -671,7 +671,7 @@ class AsyncPage(_PageCore):
             browser = await playwright.chromium.connect_over_cdp(self._cdp_url, timeout=_ms(BROWSER_CONNECT_TIMEOUT))
             contexts = browser.contexts
             context = contexts[0] if contexts else await browser.new_context()
-            page = context.pages[0] if context.pages else await context.new_page()
+            page = adopted_page(self._provider, context.pages) or await context.new_page()
             if self._connect_hook is not None:
                 await self._connect_hook(page)
         except BaseException as exc:

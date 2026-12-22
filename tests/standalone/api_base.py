@@ -14,12 +14,17 @@ import re
 import subprocess
 import sys
 
-BREAKING = re.compile(r"^(?:[a-z]+(?:\([^)\n]*\))?!: |BREAKING[ -]CHANGE: )", re.MULTILINE)
+HEADER = re.compile(r"[a-z]+(?:\([^)\n]*\))?!: ")
+FOOTER = re.compile(r"^BREAKING[ -]CHANGE: ", re.MULTILINE)
 NO_COMMIT = "0" * 40
 
 
-def marked_breaking(text: str) -> bool:
-    return bool(BREAKING.search(text))
+def marked_breaking(message: str) -> bool:
+    """One title or commit message: its header has ``!`` before the colon, or its last paragraph has the footer."""
+    header, _, body = message.strip().partition("\n")
+    if header.startswith("Merge pull request "):  # a merge commit's body opens with the pull request title
+        header, _, body = body.strip().partition("\n")
+    return bool(HEADER.match(header) or FOOTER.search(body.strip().rpartition("\n\n")[2]))
 
 
 def pushed_from(before: str, known: bool) -> str:
@@ -30,14 +35,14 @@ def pushed_from(before: str, known: bool) -> str:
     return before if known else "HEAD^1"
 
 
-def choose(event: str, title: str, before: str, messages: str) -> tuple[str, str]:
+def choose(event: str, title: str, before: str, messages: list[str]) -> tuple[str, str]:
     """``(base, why)``: the base to diff against, empty when the diff is skipped, and the reason."""
     if event == "pull_request":
         if marked_breaking(title):
             return "", "the pull request title marks a breaking change"
         return "HEAD^1", "the base the pull request merges into"
     if event == "push" and before and before != NO_COMMIT:
-        if marked_breaking(messages):
+        if any(marked_breaking(message) for message in messages):
             return "", "a pushed commit marks a breaking change"
         return before, "the branch before this push"
     return "", f"no base to diff against on a {event or 'manual'} run"
@@ -49,10 +54,11 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
 
 def main() -> int:
     event, before = os.environ.get("EVENT", ""), os.environ.get("BEFORE", "")
-    messages = ""
+    messages: list[str] = []
     if event == "push":
         before = pushed_from(before, bool(before) and _git("cat-file", "-e", f"{before}^{{commit}}").returncode == 0)
-        messages = _git("log", "--format=%B", f"{before}..HEAD").stdout if before else ""
+        log = _git("log", "-z", "--format=%B", f"{before}..HEAD").stdout if before else ""
+        messages = [message for message in log.split("\0") if message.strip()]
     base, why = choose(event, os.environ.get("TITLE", ""), before, messages)
     print(f"public API diff: {'against ' + base if base else 'skipped'} ({why})", file=sys.stderr)
     print(base)

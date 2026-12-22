@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 import yaml
-from tests.gateway.auth.conftest import bearer, cache, clock, engine, postgres_database, postgres_url, target
+from tests.gateway.auth.conftest import bearer, cache, clock, engine, postgres_database, target
 from tests.gateway.storage.conftest import Target
 
 from web_router_gateway.cli import main
 from web_router_gateway.storage import Store, open_store
 
-__all__ = ["bearer", "cache", "clock", "engine", "postgres_database", "postgres_url", "target"]
+__all__ = ["bearer", "cache", "clock", "engine", "postgres_database", "target"]
 
 
 class Cli:
@@ -27,6 +27,12 @@ class Cli:
             monkeypatch.setenv(name, value)
         self._capsys = capsys
         self.target = target
+
+    def use_timezone(self, zone: str) -> None:
+        """Set ``budgets.timezone`` in the config the next commands read."""
+        config = yaml.safe_load(self._config.read_text())
+        config.setdefault("budgets", {})["timezone"] = zone
+        self._config.write_text(yaml.safe_dump(config))
 
     def store(self) -> Store:
         """Open the store between commands, to look at what they wrote."""

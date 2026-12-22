@@ -1,36 +1,38 @@
-"""One Gateway deployment on a SQLite file, run in process over the fake vendor: no keys, no network, no MCP.
+"""One Gateway deployment, run in process over the fake vendor: no keys, no network, no MCP.
 
-The operator migrates and mints the first admin key with ``webrouter-gateway`` itself, as on a fresh host. Both
-listeners' apps then serve over that file: the data app behind the probes, the admin app on its own. A restart closes
-the store and the router pool and builds every app, cache and pool again over the same file. DNS is stubbed and the
-vendor lives in memory (:mod:`tests.fixtures.fake_provider`); its first backend bills ``CHARGE_USD`` a call.
+It runs once on a SQLite file and once on PostgreSQL (when a server is set). The operator migrates and mints the
+first admin key with ``webrouter-gateway`` itself, as on a fresh host. Both listeners' apps then serve over that
+store. A restart closes the store and the router pool and builds every app, cache and pool again over the same
+store. DNS is stubbed and the vendor lives in memory (:mod:`tests.fixtures.fake_provider`); its first backend bills
+``CHARGE_USD`` a call.
 """
 
 from __future__ import annotations
 
+import socket
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.gateway.admin.conftest import Cli, cli
+from tests.gateway.admin.conftest import Cli, cli, postgres_database, target
 from tests.gateway.api.conftest import METHODS, SET, Rig, dns, vendor
 from tests.gateway.isolation.accounts import CHAIN, async_router, keys
 from tests.gateway.isolation.gateway_adapter import GatewayPool
-from tests.gateway.storage.conftest import sqlite_target
 from web_router_gateway.admin.app import build_admin_app
 from web_router_gateway.auth import KeyCache
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.observability import observability, with_probes
+from web_router_gateway.storage.url import database_url
 
-__all__ = ["cli", "dns", "vendor"]
+__all__ = ["cli", "dns", "postgres_database", "target", "vendor"]
 
-CONFIG = GatewayConfig.model_validate({"teams": [{"id": "default"}]})  # the team named keys are made in
+CONFIG_DOC: dict[str, Any] = {"teams": [{"id": "default"}]}  # the team named keys are made in
+CONFIG = GatewayConfig.model_validate(CONFIG_DOC)
 CHARGE_USD = 0.001
 CALLS_PER_METHOD = 4
+REAL_LOOKUP = socket.getaddrinfo
 BODIES: dict[str, dict[str, Any]] = {
     "search": {"query": "webrouter"},
     "extract": {"urls": ["https://docs.example/page"]},
@@ -39,7 +41,7 @@ BODIES: dict[str, dict[str, Any]] = {
 
 
 class Deployment:
-    """The store, router pool and readiness of one running Gateway, and clients for its two listeners."""
+    """The store and router pool of one running Gateway, and clients for its two listeners."""
 
     def __init__(self, cli: Cli) -> None:
         self.cli = cli
@@ -48,7 +50,6 @@ class Deployment:
     def _open(self) -> None:
         self.store = self.cli.store()
         self.pool = GatewayPool({SET: keys(SET, 1)}, async_router).pool
-        self.readiness = observability(CONFIG, self.store.engine).readiness
 
     def close(self) -> None:
         self.pool.close()
@@ -58,9 +59,12 @@ class Deployment:
         self.close()
         self._open()
 
-    def data(self, token: str) -> httpx.AsyncClient:
-        rig = Rig(self.store.engine, self.pool, token)
-        return rig.client(with_probes(rig.app(CONFIG), self.readiness))
+    def data(self, token: str, *, config: GatewayConfig = CONFIG, peer: str = "127.0.0.1") -> httpx.AsyncClient:
+        """A client of the data app as ``config`` builds it, connecting from ``peer``."""
+        app = Rig(self.store.engine, self.pool, token).app(config)
+        transport = httpx.ASGITransport(app=app, client=(peer, 50000))
+        headers = {"Authorization": f"Bearer {token}"}
+        return httpx.AsyncClient(transport=transport, base_url="http://gateway", headers=headers)
 
     def admin(self, token: str) -> httpx.AsyncClient:
         app = build_admin_app(self.store.engine, KeyCache(self.store.engine))
@@ -77,7 +81,18 @@ def owner(cli: Cli) -> str:
 
 
 @pytest.fixture
-def gateway(owner: str, cli: Cli, vendor: FakeVendor, dns: list[str]) -> Iterator[Deployment]:
+def lookups(dns: list[str], cli: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The stubbed lookups for vendors, with the test database's own host still resolved for real."""
+    stubbed, store = socket.getaddrinfo, database_url(cli.target.config, cli.target.environ).host
+
+    def getaddrinfo(host: Any, *args: Any, **kwargs: Any) -> Any:
+        return (REAL_LOOKUP if host == store else stubbed)(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+
+
+@pytest.fixture
+def gateway(owner: str, cli: Cli, vendor: FakeVendor, lookups: None) -> Iterator[Deployment]:
     for method in METHODS:
         vendor.script(CHAIN[0], method, *[Step.ok(CHARGE_USD)] * CALLS_PER_METHOD)
     deployment = Deployment(cli)
@@ -85,9 +100,3 @@ def gateway(owner: str, cli: Cli, vendor: FakeVendor, dns: list[str]) -> Iterato
         yield deployment
     finally:
         deployment.close()
-
-
-@pytest.fixture
-def target(tmp_path: Path) -> Any:
-    """SQLite only: the acceptance run is the single-host path, on a clean machine with no database server."""
-    return sqlite_target(tmp_path / "data")

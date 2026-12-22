@@ -1,0 +1,52 @@
+"""Paths, header names, limits and messages of the REST data plane."""
+
+from __future__ import annotations
+
+API_PREFIX = "/v1"
+OPERATION_PATH = API_PREFIX + "/{method}"
+OPENAPI_PATH = API_PREFIX + "/openapi.json"
+
+HEADER_COST_USD = "X-WebRouter-Cost-Usd"
+HEADER_COST_SOURCE = "X-WebRouter-Cost-Source"
+HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
+HEADER_RETRY_AFTER = "Retry-After"
+HEADER_CACHE_CONTROL = "Cache-Control"
+NO_STORE = "no-store"
+
+DEFAULT_RETRY_AFTER_SECONDS = 1
+"""Sent with a retryable refusal that names no delay of its own."""
+
+MAX_BODY_BYTES = 1 << 20
+"""A request body larger than this is refused before it is parsed."""
+
+MAX_URLS = 50
+"""The most URLs one extract may name: each is resolved before the call is priced."""
+
+PROVIDER_FIELD = "provider"
+INCLUDE_RAW_FIELD = "include_raw"
+RAW_FIELD = "raw"
+URLS_FIELD = "urls"
+UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer", "mode"})
+"""Library arguments the Gateway does not take: an untranslated vendor passthrough, a saved browser identity on the
+server's disk, a routing preference, which this release does not support yet, and a vendor mode, which only a pinned
+provider ID sets."""
+
+LOCAL_FETCH_BACKENDS = frozenset({"liteparse"})
+"""Backends that fetch a URL from the Gateway's own host rather than a vendor's network: never run here."""
+
+USD_PER_MICRO_EXPONENT = -6
+
+MSG_BAD_JSON = "send a JSON object with the fields this route documents"
+MSG_BODY_TOO_LARGE = "the request body is larger than this route accepts"
+MSG_BAD_FIELDS = "the request body does not match this route's schema; see details.errors"
+MSG_UNSUPPORTED = "the request sets a field the Gateway does not support; see details.fields"
+MSG_BACKEND_UNSUPPORTED = "the backend chosen for this call does not support a field the request sets"
+MSG_IDEMPOTENCY_TWICE = "send at most one Idempotency-Key header"
+MSG_TOO_MANY_URLS = f"an extract may name at most {MAX_URLS} URLs"
+MSG_URL_AMBIGUOUS = "a URL in this request has a host that browsers and servers may read differently"
+MSG_URL_NOT_WEB = "every URL must be an http or https URL with a host"
+MSG_PRIVATE_ADDRESS = "a URL in this request points at a private, loopback or reserved address"
+MSG_NO_BACKEND = "no backend by that name is configured for this key"
+MSG_ROUTE_NOT_FOUND = "no route at this path; see /v1/openapi.json"
+MSG_HTTP_METHOD = "this route does not take that HTTP method; see /v1/openapi.json"
+MSG_INTERNAL = "the Gateway failed to serve this request"

@@ -70,6 +70,7 @@ class Settling:
     tried: list[_Tried]
     parts: list[_Tried]
     raced: dict[int, list[_Raced]]
+    aborted: str | None
     trail: HopTrail
     snapshot: PriceSnapshot
     _lock: threading.Lock
@@ -82,15 +83,16 @@ class Settling:
                 self.parts.append(self.tried[opened.attempt])
             self.trail.answered(call_id)
 
-    def refund_open(self, call_id: str) -> Attempt | None:
-        """Charge the open attempt, ``call_id``, nothing and list it at $0: it never started. Its attempt, if open."""
+    def refund_open(self, call_id: str, billed: float | None = None) -> Attempt | None:
+        """Charge the open attempt, ``call_id``, nothing and list it at $0, as it never started; or ``billed``, the
+        cost an answer withheld after the backend billed it stated. Its attempt, if open."""
         with self._lock:
             opened = self.trail.open
             if opened is None or opened.id != call_id or opened.attempt is None:
                 return None
             tried = self.tried[opened.attempt]
-            self._charge(tried, 0.0)
-            tried.est_cost_usd = 0.0
+            self._charge(tried, billed or 0.0)
+            tried.est_cost_usd = tried.est_cost_usd if billed is not None else 0.0
             return tried.attempt
 
     def race(self, raced: _Raced) -> None:
@@ -113,6 +115,8 @@ class Settling:
             errors = {hop.attempt: hop.why for hop in self.trail.passed if hop.attempt is not None and hop.why}
             version = self.snapshot.version
             raced = {at: [one.result(now, version) for one in ones] for at, ones in self.raced.items()}
+            if own and self.aborted is not None:
+                errors.setdefault(own[-1][0], self.aborted)  # in flight when the call ended
         ends = [later.started for _, later in own[1:]] + [now] * bool(own)  # nested ones run inside
         results: list[AttemptResult] = []
         for (at, one), end in zip(own, ends, strict=True):

@@ -120,6 +120,7 @@ def build_candidates(
     provider: str | Provider | None = None,
     modes: bool = False,
     extra_modes: Mapping[str, Sequence[str]] | None = None,
+    pick_effort: bool = True,
 ) -> CandidateSet:
     """Every (tool, provider) ``router`` can serve ``requests`` with, within ``budget``.
 
@@ -137,22 +138,15 @@ def build_candidates(
         modes: Follow each backend with a candidate per vendor mode it offers (:mod:`.candidate_modes`).
         extra_modes: Per search or browse backend, more vendor modes to follow it with, such as a tier at a depth
             (``parallel-turbo+fast``) or a browse agent's model: the ones the router's ``extra_modes`` asks for.
+        pick_effort: Price research at the effort the budget maps, as a typed call sends it. ``False`` prices the
+            request as it is, as a plan runs it.
     """
     if provider is not None and provider_name(provider) != PROVIDER_AUTO:
         return CandidateSet()
     found, asked = Found(), extra_modes or {}
     effort: EffortChoice | None = None
     for tool, request in requests.items():
-        eligible, unbuilt = eligible_members(router, tool, request)
-        request, eligible, unbuilt, chosen = _with_effort(router, tool, request, eligible, unbuilt, budget)
-        effort = chosen or effort
-        found.priced[tool] = request
-        expand = partial(mode_requests, router, tool, request, offered=modes, extra=asked) if modes or asked else None
-        price_members(tool, request, eligible, budget, found, expand)
-        costed, _ = cost_route(getattr(router, AUTO_GETTERS[tool])(PROVIDER_AUTO), tool, request, budget)
-        if costed is not None:
-            found.cost_order[tool] = list(costed.order[tool])
-        found.unbuilt(tool, unbuilt)
+        effort = _priced_tool(router, tool, request, budget, modes, asked, pick_effort, found) or effort
     return CandidateSet(
         candidates=tuple(found.kept),
         dropped=found.dropped,
@@ -162,6 +156,31 @@ def build_candidates(
         requests=found.priced,
         cost_order=found.cost_order,
     )
+
+
+def _priced_tool(
+    router: Any,
+    tool: ToolName,
+    request: NormalizedRequest,
+    budget: Budget | None,
+    modes: bool,
+    asked: Mapping[str, Sequence[str]],
+    pick_effort: bool,
+    found: Found,
+) -> EffortChoice | None:
+    """Price ``tool``'s backends for ``request`` into ``found``; the effort chosen for it, if one was."""
+    eligible, unbuilt = eligible_members(router, tool, request)
+    chosen = None
+    if pick_effort:
+        request, eligible, unbuilt, chosen = _with_effort(router, tool, request, eligible, unbuilt, budget)
+    found.priced[tool] = request
+    expand = partial(mode_requests, router, tool, request, offered=modes, extra=asked) if modes or asked else None
+    price_members(tool, request, eligible, budget, found, expand)
+    costed, _ = cost_route(getattr(router, AUTO_GETTERS[tool])(PROVIDER_AUTO), tool, request, budget)
+    if costed is not None:
+        found.cost_order[tool] = list(costed.order[tool])
+    found.unbuilt(tool, unbuilt)
+    return chosen
 
 
 def _with_effort(

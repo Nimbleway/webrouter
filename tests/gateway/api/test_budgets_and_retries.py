@@ -1,4 +1,4 @@
-"""Budget, store and retry-key refusals over REST: 402, a retryable 429 with Retry-After, 503, 409 and 422."""
+"""Budget, limit, store and retry-key refusals over REST: 402, a retryable 429 with Retry-After, 503, 409 and 422."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ async def test_room_held_by_another_call_is_a_retryable_429(rig: Rig, vendor: Fa
     principal = Principal(Plane.DATA, parse(rig.token).kid, TEAM, None, None, frozenset())
     with rig.engine.connect() as connection:
         window_ids = windows_for(connection, gateway, principal, now)
-        reserve(connection, "other-call", window_ids, 3000, expires_at=int(now.timestamp()) + 60)
+        reserve(connection, "other-call", window_ids, 3500, expires_at=int(now.timestamp()) + 60)
     async with rig.client(rig.app(gateway)) as client:
         response = await client.post("/v1/search", json={"query": "q"})
     error = refusal(response, 429, "budget_temporarily_reserved")
@@ -70,3 +70,12 @@ async def test_a_malformed_retry_key_is_refused(client: httpx.AsyncClient, vendo
     response = await client.post("/v1/search", json={"query": "q"}, headers={"Idempotency-Key": "x" * 300})
     refusal(response, 400, "invalid_request")
     assert not vendor.ledger.calls
+
+
+async def test_a_call_past_the_key_rate_is_a_429_before_any_provider(rig: Rig, vendor: FakeVendor) -> None:
+    async with rig.client(rig.app(config(limits={"key": {"rpm": 1}}))) as client:
+        first = await client.post("/v1/search", json={"query": "q"})
+        second = await client.post("/v1/search", json={"query": "q"})
+    error = refusal(second, 429, "rate_limited")
+    assert first.status_code == 200 and int(second.headers["retry-after"]) >= 1
+    assert error["details"]["scope"] == "key" and len(vendor.ledger.calls) == 1

@@ -18,6 +18,7 @@ import pytest
 from sqlalchemy import Engine
 
 from tests.fixtures.fake_provider import FakeVendor
+from tests.gateway.execution.conftest import MASTER, SET, TEAM, config
 from tests.gateway.isolation.accounts import CHAIN, async_router, keys
 from tests.gateway.isolation.gateway_adapter import GatewayPool
 from tests.gateway.storage.conftest import sqlite_target
@@ -25,6 +26,7 @@ from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
 from web_router.routing.price_snapshot import PriceKey
 from web_router_gateway.api import build_data_app
+from web_router_gateway.api.routes import METHODS
 from web_router_gateway.auth import KeyCache, create_virtual_key
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import Grant
@@ -32,10 +34,6 @@ from web_router_gateway.providers import RouterPool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.storage.store import open_store
 
-SET = "shared"
-TEAM = "research"
-MASTER = b"test-master-key-rest-api"
-METHODS = ("search", "extract", "answer")
 PRICES: dict[PriceKey, float] = {
     (method, name, None): cost for method in METHODS for name, cost in zip(CHAIN, (0.001, 0.002), strict=True)
 }
@@ -45,11 +43,6 @@ PRIVATE_NAME = "intranet.example"
 
 def prices() -> PriceSnapshot:
     return PriceSnapshot(version="test-prices-rest", overrides=PRICES)
-
-
-def config(**overrides: Any) -> GatewayConfig:
-    """A Gateway with team ``research``; ``overrides`` replace top-level sections."""
-    return GatewayConfig.model_validate({"teams": [{"id": TEAM}], **overrides})
 
 
 def team_budget(limit_usd: float) -> dict[str, object]:
@@ -63,9 +56,6 @@ class Rig:
     engine: Engine
     pool: RouterPool[AsyncWebRouter, Any]
     token: str
-
-    def claims(self) -> ClaimStore:
-        return ClaimStore(self.engine, RequestDigester((MASTER,)))
 
     def app(self, gateway: GatewayConfig | None = None, *, engine: Engine | None = None, **options: Any) -> Any:
         options.setdefault("grants", lambda _: Grant(SET))

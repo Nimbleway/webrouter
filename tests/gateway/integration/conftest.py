@@ -1,7 +1,7 @@
 """Paid calls end to end over the real executor, router pool, claim store and budget ledger, on SQLite and PostgreSQL.
 
 Every test runs once per store. SQLite is a WAL file the Gateway opens itself; PostgreSQL is a database of its own
-on the server the accounting suite finds (:mod:`tests.gateway.accounting.postgres`), skipped when there is none.
+on the server the Gateway suites share (:mod:`tests.gateway.postgres`), skipped when there is none.
 Two credential sets, ``s1`` and ``s2``, each hold made-up keys for ``vendor-a`` and ``vendor-b``, booked by the fake
 vendor under ``s1@v1`` and ``s2@v1``. ``NARROW`` runs on ``s1`` and may reach only ``vendor-a``; ``WIDE`` runs on
 ``s2`` and may reach both. Nothing reaches a network except the loopback a PostgreSQL server listens on.
@@ -20,10 +20,9 @@ import pytest
 from sqlalchemy import Engine
 
 from tests.fixtures.fake_provider import FakeVendor
-from tests.gateway.accounting import postgres
-from tests.gateway.accounting.conftest import postgres_url
 from tests.gateway.isolation.accounts import ALIASES, CHAIN, FIRST, async_router
 from tests.gateway.isolation.gateway_adapter import GatewayPool
+from tests.gateway.postgres import scratch_database
 from tests.gateway.storage.conftest import Target, postgres_target, sqlite_target
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
@@ -33,8 +32,6 @@ from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import Executor, Grant
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.storage.store import Store, open_store
-
-__all__ = ["postgres_url"]
 
 TEAM = "research"
 MASTER = b"test-master-key-integration"
@@ -63,7 +60,7 @@ class Rig:
         return self.store.engine
 
     def executor(self, *, clock: datetime | None = None) -> Executor:
-        """An executor whose claims and holds read ``clock`` (now when ``None``)."""
+        """An executor whose claims read ``clock`` (now when ``None``)."""
         now = None if clock is None else (lambda: clock)
         claims = ClaimStore(self.engine, RequestDigester((MASTER,)), now=now)
         return Executor(
@@ -73,7 +70,6 @@ class Rig:
             claims,
             grants=lambda key: GRANTS[key.kid],
             prices=lambda: PRICED,
-            now=now,
         )
 
 
@@ -102,7 +98,7 @@ def target(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Target]:
     if request.param == "sqlite":
         yield sqlite_target(tmp_path / "data")
         return
-    with postgres.scratch_database(request.getfixturevalue("postgres_url"), "integration") as url:
+    with scratch_database(request.getfixturevalue("postgres_url"), "integration") as url:
         yield postgres_target(url)
 
 
