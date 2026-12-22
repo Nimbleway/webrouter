@@ -46,6 +46,14 @@ def silent_server() -> Iterator[tuple[int, list[socket.socket]]]:
         connection.close()
 
 
+async def test_a_healthy_postgresql_reads_ready(postgres_url: str) -> None:
+    engine = create_store_engine(normalize(postgres_url))
+    try:
+        assert await _ready(Readiness([sql_dependency(engine, engine.url)])).status() == (200, "ready")
+    finally:
+        engine.dispose()
+
+
 async def test_an_exhausted_pool_still_reads_ready_and_the_check_keeps_no_connection(postgres_url: str) -> None:
     engine = create_store_engine(normalize(postgres_url))
     held = [engine.connect() for _ in range(POOL_LIMIT)]
