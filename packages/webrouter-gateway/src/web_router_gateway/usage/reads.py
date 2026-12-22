@@ -1,0 +1,69 @@
+"""Read daily usage, limited to the team of whoever is asking."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+
+from sqlalchemy import Connection, Row, func, select
+
+from web_router_gateway.auth import Principal
+from web_router_gateway.storage.models import usage_daily, virtual_key
+
+MSG_NO_TEAM = "usage is read with a key that belongs to a team"
+
+
+@dataclass(frozen=True)
+class DailyUsage:
+    """One UTC day's calls by one owner, provider, method and outcome; ``None`` is a value nobody recorded."""
+
+    day: date
+    owner: str | None
+    provider: str | None
+    """The backend that answered."""
+    method: str | None
+    outcome: str | None
+    calls: int
+    spent_micros: int
+    """The settled charges; it leaves out the calls in ``assumed_calls``."""
+    assumed_calls: int
+    """Calls whose real charge is unknown, because they were never settled."""
+    assumed_micros: int
+    """What the budget was charged for them: their estimates, not a reported cost."""
+
+
+def team_usage(connection: Connection, caller: Principal, first: date, last: date) -> list[DailyUsage]:
+    """The caller's team's usage from ``first`` to ``last``, both included, oldest day first.
+
+    The team comes from the authenticated key alone. ``connection`` must have no transaction open.
+    """
+    if not caller.team:  # an admin key has no team, and usage nobody could attribute is stored without one
+        raise ValueError(MSG_NO_TEAM)
+    daily = usage_daily.c
+    groups = (daily.day, virtual_key.c.owner, daily.provider, daily.method, daily.outcome)
+    totals = (daily.calls, daily.spent_micros, daily.assumed_calls, daily.assumed_micros)
+    query = (
+        select(*groups, *(func.sum(total).label(total.name) for total in totals))
+        .select_from(usage_daily.outerjoin(virtual_key, virtual_key.c.kid == daily.key_id))
+        .where(daily.team_id == caller.team, daily.day.between(first, last))
+        .group_by(*groups)
+        .order_by(*groups)
+    )
+    with connection.begin():
+        rows = connection.execute(query).all()
+    return [_usage(row) for row in rows]
+
+
+def _usage(row: Row[Any]) -> DailyUsage:
+    return DailyUsage(
+        day=row.day,
+        owner=row.owner,
+        provider=row.provider or None,
+        method=row.method or None,
+        outcome=row.outcome or None,
+        calls=int(row.calls),
+        spent_micros=int(row.spent_micros),
+        assumed_calls=int(row.assumed_calls),
+        assumed_micros=int(row.assumed_micros),
+    )

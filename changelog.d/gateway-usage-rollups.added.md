@@ -1,0 +1,1 @@
+Gateway: committed spend events roll up into daily totals by owner, provider, method and outcome, each counted once even when a batch is interrupted or repeated. Charges nobody confirmed are totalled apart from settled spend, and a usage read shows only the caller's team. No endpoint serves them yet; run `webrouter-gateway migrate` for the new tables.

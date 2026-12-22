@@ -1,0 +1,123 @@
+"""Count committed spend events into daily totals, each exactly once.
+
+The cursor moves in the transaction that changes the totals, so an interrupted batch leaves both as
+they were and the next run counts it again from the start.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Iterator, Sequence
+from datetime import UTC, date, datetime
+from typing import Any
+
+from sqlalchemy import ColumnElement, Connection, Row, Select, and_, func, select, update
+from sqlalchemy.dialects import postgresql, sqlite
+
+from web_router_gateway.budgets import SpendKind
+from web_router_gateway.storage.models import event_outbox, spend_events, usage_cursor, usage_daily
+from web_router_gateway.storage.models.usage import UNRECORDED
+
+CONSUMER = "usage_daily"
+DEFAULT_BATCH = 500
+_MS_PER_SECOND = 1000
+_TOTALS = ("calls", "spent_micros", "assumed_calls", "assumed_micros")
+
+_event = spend_events
+_first = spend_events.alias("first_charge")
+_DIMENSIONS = {
+    "team_id": "team_id",
+    "key_id": "key_id",
+    "provider": "selected_backend",
+    "method": "method",
+    "outcome": "outcome",
+}
+"""Each dimension of a daily total, and the spend event column it comes from."""
+
+Bucket = tuple[date | str, ...]
+"""A day, then its dimensions in order."""
+
+
+def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
+    """Count up to ``limit`` new outbox entries and return how many; 0 means the totals are up to date.
+
+    ``connection`` must have no transaction open. Concurrent runs take turns on the cursor's row.
+    """
+    cursor = usage_cursor.c.name == CONSUMER
+    with connection.begin():
+        after = connection.execute(select(usage_cursor.c.position).where(cursor).with_for_update()).scalar_one()
+        rows = connection.execute(_batch(after, limit)).all()
+        if rows:
+            _add(connection, rows)
+            connection.execute(update(usage_cursor).where(cursor).values(position=rows[-1].position))
+    return len(rows)
+
+
+def _batch(after: int, limit: int) -> Select[Any]:
+    """The entries past ``after``; a correction comes with the assumed charge it replaces."""
+    corrected = and_(
+        _event.c.kind == SpendKind.VERIFY.value,
+        _first.c.reservation_id == _event.c.reservation_id,
+        _first.c.kind == SpendKind.SETTLE.value,
+    )
+    now = [_dimension(name, _event.c[source], _first.c[source]) for name, source in _DIMENSIONS.items()]
+    before = [_dimension(f"first_{name}", _first.c[source]) for name, source in _DIMENSIONS.items()]
+    return (
+        select(
+            event_outbox.c.position,
+            _event.c.amount_micros,
+            _event.c.assumed,
+            _event.c.occurred_at_ms,
+            _first.c.amount_micros.label("first_micros"),
+            _first.c.occurred_at_ms.label("first_at_ms"),
+            *now,
+            *before,
+        )
+        .join(_event, _event.c.id == event_outbox.c.event_id)
+        .outerjoin(_first, corrected)
+        .where(event_outbox.c.position > after)
+        .order_by(event_outbox.c.position)
+        .limit(limit)
+    )
+
+
+def _dimension(label: str, *sources: ColumnElement[Any]) -> ColumnElement[Any]:
+    return func.coalesce(*sources, UNRECORDED).label(label)
+
+
+def _changes(row: Row[Any]) -> Iterator[tuple[Bucket, tuple[int, int, int, int]]]:
+    """What one entry adds to each bucket, as ``_TOTALS``.
+
+    A correction takes the assumed charge out of its bucket and counts the confirmed one on the same
+    day. Recovery knows no team or key, so the two buckets differ when a late settlement names them.
+    """
+    amount = row.amount_micros
+    if row.first_at_ms is None:
+        charge = (1, 0, 1, amount) if row.assumed else (1, amount, 0, 0)
+        yield _bucket(row, _day(row.occurred_at_ms)), charge
+        return
+    day = _day(row.first_at_ms)
+    yield _bucket(row, day, "first_"), (-1, 0, -1, -row.first_micros)
+    yield _bucket(row, day), (1, row.first_micros + amount, 0, 0)
+
+
+def _bucket(row: Row[Any], day: date, prefix: str = "") -> Bucket:
+    return day, *(getattr(row, prefix + name) for name in _DIMENSIONS)
+
+
+def _day(at_ms: int) -> date:
+    return datetime.fromtimestamp(at_ms // _MS_PER_SECOND, UTC).date()
+
+
+def _add(connection: Connection, rows: Sequence[Row[Any]]) -> None:
+    """Add the batch's sums to the stored totals, one upsert per bucket."""
+    sums: defaultdict[Bucket, list[int]] = defaultdict(lambda: [0] * len(_TOTALS))
+    for row in rows:
+        for bucket, change in _changes(row):
+            sums[bucket] = [a + b for a, b in zip(sums[bucket], change, strict=True)]
+    names = ("day", *_DIMENSIONS, *_TOTALS)
+    values = [dict(zip(names, (*bucket, *total), strict=True)) for bucket, total in sums.items()]
+    dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
+    new = dialect.insert(usage_daily)
+    added = {name: usage_daily.c[name] + new.excluded[name] for name in _TOTALS}
+    connection.execute(new.on_conflict_do_update(index_elements=[*usage_daily.primary_key], set_=added), values)

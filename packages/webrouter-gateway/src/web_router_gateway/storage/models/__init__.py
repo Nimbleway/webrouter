@@ -11,6 +11,7 @@ from web_router_gateway.storage.models.budgets import budget_reservation_windows
 from web_router_gateway.storage.models.events import access_events, attempt_events, event_outbox, spend_events
 from web_router_gateway.storage.models.keys import admin_key, virtual_key
 from web_router_gateway.storage.models.meta import META_ROW, meta
+from web_router_gateway.storage.models.usage import usage_cursor, usage_daily
 
 __all__ = [
     "META_ROW",
@@ -24,5 +25,7 @@ __all__ = [
     "meta",
     "metadata",
     "spend_events",
+    "usage_cursor",
+    "usage_daily",
     "virtual_key",
 ]
