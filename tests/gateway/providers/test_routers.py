@@ -144,11 +144,18 @@ def test_a_named_backend_the_set_lacks_runs_only_when_keyless(
     assert offline == []
 
 
+class _BuiltElsewhere:
+    """A provider instance from another router: it names a held backend but carries its own key."""
+
+    def __str__(self) -> str:
+        return "exa"
+
+
 @pytest.mark.parametrize(
     ("name", "served"),
     [
         *[(name, True) for name in ("exa", "search:exa:exa-instant", "exa:fast", "auto", "max", None)],
-        *[(name, False) for name in ("jina", "search:jina:x", "jina:x", Provider.JINA)],
+        *[(name, False) for name in ("jina", "search:jina:x", "jina:x", Provider.JINA, _BuiltElsewhere())],
     ],
 )
 def test_keyless_off_lets_through_only_held_names_and_routers(name: object, served: bool) -> None:

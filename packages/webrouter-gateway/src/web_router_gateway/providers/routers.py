@@ -92,10 +92,16 @@ def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet) -> 
 
 
 def _held_only(lookup: Callable[[Any], Any], held: frozenset[str], name: Any = None) -> Any:
-    """``lookup(name)``, refusing a backend named by its name that ``held`` lacks; ``auto`` and ``max`` route on."""
-    if isinstance(name, str | Provider):
-        parts = provider_name(name).split(ID_SEP)  # a pinned id, ``search:exa:exa-instant``, names backend ``exa``
-        backend = parts[1] if len(parts) > 1 and parts[0] in TOOLS else parts[0]
-        if backend not in held and backend not in DELEGATING_PROVIDERS:
-            raise ConfigurationError(MSG_BACKEND_NOT_HELD)
+    """``lookup(name)``, refusing a backend ``held`` lacks and any provider built elsewhere.
+
+    ``auto`` and ``max`` route on, over the set's own backends.
+    """
+    if name is None:
+        return lookup(name)
+    if not isinstance(name, str | Provider):  # a provider instance carries credentials from outside the set
+        raise ConfigurationError(MSG_BACKEND_NOT_HELD)
+    parts = provider_name(name).split(ID_SEP)  # a pinned id, ``search:exa:exa-instant``, names backend ``exa``
+    backend = parts[1] if len(parts) > 1 and parts[0] in TOOLS else parts[0]
+    if backend not in held and backend not in DELEGATING_PROVIDERS:
+        raise ConfigurationError(MSG_BACKEND_NOT_HELD)
     return lookup(name)
