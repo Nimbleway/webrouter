@@ -44,8 +44,8 @@ class KeyAuthMiddleware:
         self._lookups = ThreadPoolExecutor(LOOKUP_WORKERS, thread_name_prefix="webrouter-key-lookup")
         self._pending = 0  # lookups waiting for or holding a lookup thread; only the event loop touches it
         # The version check has a thread of its own, so a cached caller never waits behind cold lookups.
-        # It runs when the cache says it is due, and once started it is not due again for a second.
         self._checks = ThreadPoolExecutor(1, thread_name_prefix="webrouter-key-version")
+        self._check: asyncio.Future[None] | None = None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket") or scope.get("path") in self.open_paths:
@@ -67,19 +67,28 @@ class KeyAuthMiddleware:
         # Answer on the loop when no SQL is needed; a cache miss reads SQL, which blocks, so it goes to a thread.
         principal = self.authenticator.authenticate_cached(authorization)
         if principal is None and self.authenticator.version_due():
-            await asyncio.get_running_loop().run_in_executor(self._checks, self.authenticator.check_version)
+            await self._check_version()
             principal = self.authenticator.authenticate_cached(authorization)
         return principal if principal is not None else await self._lookup(authorization)
+
+    async def _check_version(self) -> None:
+        """Callers that find the check due share one run, so they never queue up on its thread."""
+        if self._check is None or self._check.done():
+            self._check = asyncio.get_running_loop().run_in_executor(self._checks, self.authenticator.check_version)
+        await asyncio.shield(self._check)
 
     async def _lookup(self, authorization: str | None) -> Principal:
         if self._pending >= MAX_PENDING_LOOKUPS:
             raise AuthError(AuthCode.NOT_READY)
+        loop = asyncio.get_running_loop()
+        lookup = self._lookups.submit(self.authenticator.authenticate, authorization)
         self._pending += 1
-        try:
-            loop = asyncio.get_running_loop()
-            return await loop.run_in_executor(self._lookups, self.authenticator.authenticate, authorization)
-        finally:
-            self._pending -= 1
+        # The slot frees when the thread is done, not when a cancelled request stops waiting for it.
+        lookup.add_done_callback(lambda _: loop.call_soon_threadsafe(self._release))
+        return await asyncio.wrap_future(lookup)
+
+    def _release(self) -> None:
+        self._pending -= 1
 
 
 def _authorization(scope: Scope) -> str | None:

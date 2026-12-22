@@ -23,7 +23,7 @@ from web_router_gateway.auth import (
     generate,
     records,
 )
-from web_router_gateway.auth.middleware import MAX_PENDING_LOOKUPS
+from web_router_gateway.auth.middleware import LOOKUP_WORKERS, MAX_PENDING_LOOKUPS
 
 HELD = 64  # more than any default thread pool, so a shared pool would be full too
 
@@ -95,15 +95,42 @@ async def test_cold_lookups_beyond_the_cap_are_refused_at_once(
     middleware = KeyAuthMiddleware(App(), data_auth)
     warm = await _warm(middleware, engine)
     gate = _hold_lookups(monkeypatch)
-    cold = _cold(middleware, MAX_PENDING_LOOKUPS)
+    gone = _cold(middleware, MAX_PENDING_LOOKUPS)
     await asyncio.sleep(0.05)
     try:
         over, cached = await asyncio.wait_for(
             asyncio.gather(*_cold(middleware, 1), _call(middleware, headers=[bearer(warm.token)])), timeout=2
         )
+        for task in gone:
+            task.cancel()  # the queued lookups are dropped; the running ones keep their threads, and their slots
+        await asyncio.gather(*gone, return_exceptions=True)
+        cold = _cold(middleware, MAX_PENDING_LOOKUPS - LOOKUP_WORKERS)
+        await asyncio.sleep(0.05)
+        still_over = await asyncio.wait_for(_cold(middleware, 1)[0], timeout=2)
     finally:
         gate.set()
     assert over[0]["status"] == 503 and (b"retry-after", b"1") in over[0]["headers"]
-    assert cached[0]["status"] == 200
+    assert cached[0]["status"] == 200 and still_over[0]["status"] == 503
     assert all(sent[0]["status"] == 401 for sent in await asyncio.gather(*cold))
     assert (await _cold(middleware, 1)[0])[0]["status"] == 401  # the drained queue takes lookups again
+
+
+async def test_callers_that_find_the_version_check_due_share_one_run(
+    engine: Engine, data_auth: Authenticator, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    middleware = KeyAuthMiddleware(App(), data_auth)
+    warm = await _warm(middleware, engine)
+    gate, runs, real = threading.Event(), [], data_auth.check_version
+
+    def slow() -> None:
+        runs.append(1)
+        gate.wait(timeout=10)
+        real()
+
+    monkeypatch.setattr(data_auth, "check_version", slow)
+    clock.now += 1
+    calls = [asyncio.create_task(_call(middleware, headers=[bearer(warm.token)])) for _ in range(5)]
+    await asyncio.sleep(0.05)
+    gate.set()
+    assert all(sent[0]["status"] == 200 for sent in await asyncio.gather(*calls))
+    assert len(runs) == 1
