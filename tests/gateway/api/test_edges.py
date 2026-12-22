@@ -72,11 +72,12 @@ async def test_a_range_restricted_key_is_checked_against_the_client_behind_a_tru
     assert response.status_code == status and len(vendor.ledger.calls) == (status == 200)
 
 
-@pytest.mark.parametrize("message", [None, c.CUT_OFF_AT_STOP], ids=["cancelled", "cut-off-at-stop"])
-async def test_only_a_stop_turns_a_cancelled_call_into_a_reply(
+@pytest.mark.parametrize("message", [None, "cancelled by something else"], ids=["no-message", "other-message"])
+async def test_a_cancel_that_is_not_a_stops_cut_off_goes_unanswered(
     client: httpx.AsyncClient, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, message: str | None
 ) -> None:
-    """Any other cancel, such as a server's on a caller that hangs up, goes on unanswered, as it would unhandled."""
+    """Only a stop's cut-off gets a reply (see ``test_up_rest``); any other cancel, such as a server's on a caller
+    that hangs up, goes on unanswered, as it would unhandled."""
     in_flight, serve = asyncio.Event(), vendor.aserve
 
     async def started(*args: Any) -> Any:
@@ -89,8 +90,5 @@ async def test_only_a_stop_turns_a_cancelled_call_into_a_reply(
     async with asyncio.timeout(10):
         await in_flight.wait()
     call.cancel(msg=message)
-    if message is None:
-        with pytest.raises(asyncio.CancelledError):
-            await call
-    else:
-        refusal(await call, 503, "gateway_stopping")
+    with pytest.raises(asyncio.CancelledError):
+        await call

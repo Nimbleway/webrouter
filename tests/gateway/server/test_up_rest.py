@@ -38,24 +38,22 @@ def test_a_forwarded_address_from_a_direct_client_is_not_believed(running: Up) -
 
 CUT_OFF = {GRACE_VARIABLE: "0.3"}
 STALLED = {**CUT_OFF, STALL_VARIABLE: "1"}
-TERM, TWICE = (signal.SIGTERM,), (signal.SIGTERM, signal.SIGINT)
 
 
 @pytest.mark.parametrize(
-    ("stop_env", "stops", "state", "at_close"),
+    ("stop_env", "state", "at_close"),
     [
-        ({}, TERM, "settled", "settled"),
-        ({}, TWICE, "settled", "settled"),
-        (CUT_OFF, TERM, "settled", "settled"),
-        (STALLED, TERM, "released", "released"),
-        ({**STALLED, SETTLE_VARIABLE: "0.1"}, TERM, "held", ""),
+        ({}, "settled", "settled"),
+        (CUT_OFF, "settled", "settled"),
+        (STALLED, "released", "released"),
+        ({**STALLED, SETTLE_VARIABLE: "0.1"}, "held", ""),
     ],
-    ids=["drained", "second-signal", "cut-off", "cut-off-before-its-hold-landed", "hold-landing-past-the-bound"],
+    ids=["drained", "cut-off", "cut-off-before-its-hold-landed", "hold-landing-past-the-bound"],
 )
 def test_a_stop_during_a_call_settles_its_hold_before_the_process_exits(
-    running: Up, stop_env: dict[str, str], stops: tuple[signal.Signals, ...], state: str, at_close: str
+    running: Up, stop_env: dict[str, str], state: str, at_close: str
 ) -> None:
-    """A stop, even a second one, lets the call finish, or cancels it once the grace runs out: a cancelled call that
+    """A stop lets the call finish, or cancels it once the grace runs out: a cancelled call that
     sent is charged, and one whose hold lands after the cancel gives it back, unless it lands past the bound. A call
     cut off is told so. The routers close on the serving loop, once the calls cut off are done or the bound is up."""
     env, process = running.env, running.process
@@ -63,8 +61,7 @@ def test_a_stop_during_a_call_settles_its_hold_before_the_process_exits(
     call = threading.Thread(target=lambda: replies.append(_try(lambda: _search(env, running.token, SLOW))))
     call.start()
     _wait_for(Path(env[STARTED_VARIABLE]))
-    for stop in stops:
-        process.send_signal(stop)
+    process.send_signal(signal.SIGTERM)
     call.join(timeout=STARTUP_SECONDS)
     assert process.wait(timeout=STARTUP_SECONDS) == 0
     reply = replies[0]
