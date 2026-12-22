@@ -98,7 +98,7 @@ def test_a_value_the_switch_does_not_take_stops_the_server_at_startup(monkeypatc
         data_driven()
 
 
-KEY = "tvly-0123456789abcdefghijklmnopqrstuvwxyz-not-a-real-key"
+KEY = "a-made-up-tavily-key-that-is-much-longer-than-its-mask"
 QUOTED = "\n\n".join(f'Paragraph {i}: "the" "weather" "in" "spring".\n\n' + "filler " * 200 for i in range(40))
 
 
