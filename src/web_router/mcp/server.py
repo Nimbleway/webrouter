@@ -1,10 +1,9 @@
 """The MCP server itself: the tools, one resource, over stdio.
 
-Built on the SDK's low-level :class:`~mcp.server.Server` rather than FastMCP,
-because the input schemas are not knowable until the server starts: the
-``provider`` enum is generated from the backends this machine is configured
-for, which is the difference between offering a model a choice it can make and
-offering it fourteen names that will throw.
+Built on the SDK's low-level :class:`~mcp.server.Server` rather than FastMCP, because the input schemas are not
+knowable until the server starts: the ``provider`` enum is generated from the backends this machine is configured
+for, which is the difference between offering a model a choice it can make and offering it fourteen names that will
+throw.
 
 The handlers are ordinary functions taking the session's
 :class:`~web_router.mcp.tools.WebRouterTools`, so a test drives them directly
@@ -51,6 +50,7 @@ from mcp_types import (
 from web_router._version import __version__
 from web_router.constants import MCP_MIME_PNG, MCP_SERVER_NAME
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
+from web_router.mcp.caller_view import listed_tools
 from web_router.mcp.env import EnvSources
 from web_router.mcp.identity import LOCAL, Principal, serving
 from web_router.mcp.masking import mask_configured, masking_too, render_masked
@@ -67,7 +67,7 @@ ToolsFor = Callable[[ServerRequestContext[object]], "tuple[WebRouterTools, Princ
 
 def list_tools(tools: WebRouterTools, principal: Principal = LOCAL) -> ListToolsResult:
     """The tool list, generated against what this install is configured for, cut to what ``principal`` may use."""
-    return ListToolsResult(tools=[tool for tool in tools.list_tools() if principal.allows(tool.name)])
+    return ListToolsResult(tools=[tool for tool in listed_tools(tools) if principal.allows(tool.name)])
 
 
 async def call_tool(

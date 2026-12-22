@@ -1144,9 +1144,15 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   `WEB_ROUTER_MCP_TOOLS` leaves it off the list. Saved local browser profiles
   are refused too.
 - **One set of instructions.** The server sends them before any caller is
-  known, so every caller reads the `template`'s. Tool schemas and the
-  capabilities resource describe the process's configuration too, cut to the
-  tools each caller may use.
+  known, so every caller reads the `template`'s.
+- **Listings leave out the server's keys.** A caller's tool schemas and
+  capabilities resource are built with the environment unread, cut to the
+  tools that caller may use: a backend only the server holds a key for is not
+  offered, and the resource has no `env`, `unlock` or `raise_limits`. Every
+  tool is listed whatever keys the server holds; one no keyless backend serves
+  says it runs on the caller's own keys and takes any `provider` name. Backends
+  a caller holds a key for in `provider_config` are not named yet, but naming
+  one in `provider` runs it, and automatic routing uses it too.
 
 ### In Docker
 

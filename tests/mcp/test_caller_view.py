@@ -1,0 +1,115 @@
+"""What a caller with keys of their own is shown, and that their keys still serve them where nothing lists them."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+import pytest
+
+from tests.mcp.identity_helpers import ALICE, CALLS, KEY, KEYED, factory, keyed_fixture  # noqa: F401
+from web_router.client import AsyncWebRouter
+from web_router.constants import (
+    ANSWER_ENV_BY_PROVIDER,
+    ENV_BY_PROVIDER,
+    ENV_EXA_API_KEY,
+    ENV_PERPLEXITY_API_KEY,
+    MCP_ARG_PROVIDER,
+    MCP_RESOURCE_URI,
+    MCP_TOOL_ANSWER,
+    MCP_TOOL_RESEARCH,
+    MCP_TOOL_RESEARCH_STATUS,
+    MCP_TOOL_SEARCH,
+    PROVIDER_EXA,
+    RESEARCH_ENV_BY_PROVIDER,
+)
+from web_router.constants_mcp_context import ENV_MCP_TOOLS
+from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
+from web_router.mcp.caller_view import SERVER_SECTIONS
+from web_router.mcp.key_maps import keyless_by_method
+from web_router.mcp.resources import read_resource
+from web_router.mcp.server import call_tool, list_tools
+from web_router.mcp.tools import WebRouterTools
+
+
+@pytest.fixture(autouse=True)
+def server_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A key only the server holds."""
+    monkeypatch.setenv(ENV_EXA_API_KEY, "test-search-key-server")
+
+
+def _search_providers(tools: WebRouterTools) -> list[str]:
+    search = next(tool for tool in list_tools(tools, ALICE).tools if tool.name == MCP_TOOL_SEARCH)
+    return list(search.input_schema["properties"]["provider"]["enum"])
+
+
+def _report(tools: WebRouterTools) -> dict[str, Any]:
+    return dict(json.loads(read_resource(tools, MCP_RESOURCE_URI).contents[0].text))
+
+
+def test_the_stdio_listing_and_report_are_built_from_the_servers_environment_as_before(keyed: None) -> None:
+    tools = WebRouterTools(AsyncWebRouter())
+
+    assert {tool.name for tool in list_tools(tools).tools} == {tool.name for tool in tools.list_tools()}
+    assert PROVIDER_EXA in _search_providers(tools)
+    assert _report(tools).keys() == tools.capabilities().keys() >= set(SERVER_SECTIONS)
+
+
+def test_a_caller_is_offered_no_backend_only_the_server_has_a_key_for(keyed: None) -> None:
+    tools = factory(ALICE)
+
+    assert PROVIDER_EXA not in _search_providers(tools)
+    report = _report(tools)
+    assert not report.keys() & set(SERVER_SECTIONS)
+    assert ENV_EXA_API_KEY not in json.dumps(report) and PROVIDER_EXA not in report[MCP_TOOL_SEARCH]
+
+
+@pytest.mark.parametrize("named", [True, False], ids=["named", "routed_automatically"])
+async def test_a_callers_own_unlisted_backend_still_serves_them_with_their_key(keyed: None, named: bool) -> None:
+    config: dict[str, Any] = {KEYED: {"api_key": KEY[ALICE.id]}, "auto": {"chain": [KEYED]}}
+    tools = WebRouterTools(AsyncWebRouter("auto", provider_config=config, use_environment=False))
+    assert KEYED not in _search_providers(tools)
+
+    arguments = {"query": "q", **({"provider": KEYED} if named else {})}
+    result = await call_tool(tools, MCP_TOOL_SEARCH, arguments, ALICE)
+
+    assert not result.is_error
+    assert [(KEY[ALICE.id], "q")] == CALLS
+
+
+async def test_a_caller_holding_only_their_own_answer_key_is_offered_answer_and_research_and_can_run_one(
+    keyed: None, fake_answer_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(ENV_MCP_TOOLS, raising=False)
+    monkeypatch.delenv(ENV_PERPLEXITY_API_KEY, raising=False)
+    router = AsyncWebRouter(
+        provider_config={"perplexity": {"api_key": "test-answer-key-caller"}}, use_environment=False
+    )
+    tools = WebRouterTools(router)
+
+    listed = {tool.name: tool for tool in list_tools(tools).tools}
+    assert {MCP_TOOL_ANSWER, MCP_TOOL_RESEARCH, MCP_TOOL_RESEARCH_STATUS} <= listed.keys()
+    answer = listed[MCP_TOOL_ANSWER]
+    assert answer.description.endswith(MCP_MSG_CALLER_BACKENDS)
+    assert answer.input_schema["properties"][MCP_ARG_PROVIDER] == {"type": "string"}  # no empty enum
+    result = await call_tool(tools, MCP_TOOL_ANSWER, {"query": "q", MCP_ARG_PROVIDER: "fake"})
+    assert not result.is_error and "the answer" in str(result.content)
+
+
+def test_a_callers_listing_and_report_name_no_server_variable_or_keyed_backend(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(ENV_MCP_TOOLS, raising=False)
+    monkeypatch.setenv(ENV_PERPLEXITY_API_KEY, "test-answer-key-server")
+    tools = WebRouterTools(AsyncWebRouter(use_environment=False))
+
+    shown = json.dumps([tool.model_dump() for tool in list_tools(tools).tools]) + json.dumps(_report(tools))
+
+    maps = [{name: (var,) for name, var in ENV_BY_PROVIDER.items() if var}, ANSWER_ENV_BY_PROVIDER]
+    maps.append(RESEARCH_ENV_BY_PROVIDER)
+    keyless = {name for names in keyless_by_method().values() for name in names}
+    backends = {name for each in maps for name, variables in each.items() if variables} - keyless
+    variables = {variable for each in maps for names in each.values() for variable in names}
+    assert not {name for name in backends if f'"{name}"' in shown}  # as an enum or report entry
+    assert not {variable for variable in variables if re.search(rf"\b{variable}\b", shown)}

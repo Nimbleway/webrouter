@@ -202,7 +202,7 @@ class WebRouterTools:
         holding one key is not shown thirteen they do not have. For the same
         reason a tool with no backend here is left out -- the ``browser_*`` tools without Playwright too.
         """
-        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed())
+        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed(), keys=self.router.use_environment)
         return [
             Tool(
                 name=name,
