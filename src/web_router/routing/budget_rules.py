@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 from web_router.constants_budget import UNPRICED_DENIED, UNPRICED_DENY, UNPRICED_UNMETERED
+from web_router.constants_routing import MSG_BUDGET_UNPRICED
+from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.contract import Budget
 
 
@@ -28,13 +30,18 @@ def within(own: Budget, pools: list[Budget]) -> Budget:
 
     A deny in any wins; a flat estimate, the highest, holds only when every capped budget, the call's own included,
     sets one, as unknown prices otherwise never fit their caps; with no flat estimate, the call keeps its own.
+
+    Raises:
+        InvalidParameterError: when ``own`` is ``"unmetered"`` and a shared budget has a cost cap, as beside its own.
     """
+    if own.unpriced == UNPRICED_UNMETERED and any(pool.max_cost_usd is not None for pool in pools):
+        raise InvalidParameterError("unpriced", MSG_BUDGET_UNPRICED)
     strict = own.strict or any(pool.strict for pool in pools)
     policies = [own.unpriced, *(pool.unpriced for pool in pools)]
     flats = [one for one in policies if isinstance(one, int | float)]
     if UNPRICED_DENY in policies:
         return replace(own, strict=strict, unpriced=UNPRICED_DENY)
-    if not flats or own.unpriced == UNPRICED_UNMETERED:  # an unmetered call stays so, refused under a cap
+    if not flats or own.unpriced == UNPRICED_UNMETERED:  # an unmetered call stays so where nothing is capped
         return replace(own, strict=strict)
     capped = [one.unpriced for one in (own, *pools) if one.max_cost_usd is not None]
     flat = max(flats) if all(isinstance(one, int | float) for one in capped) else None
