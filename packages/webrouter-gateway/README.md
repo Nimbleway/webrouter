@@ -82,11 +82,11 @@ gives a reference for `database.url`, the file's reference is used and the varia
 
 ### Outbound proxy and CA
 
-Calls to vendors follow the standard variables of the Gateway's process:
+HTTP calls to vendors follow the standard variables of the Gateway's process:
 
 | Variable | Sets |
 | --- | --- |
-| `HTTPS_PROXY` | The proxy vendor calls go through, as `http://host:port` or `http://user:password@host:port` |
+| `HTTPS_PROXY` | The proxy these calls go through, as `http://host:port` or `http://user:password@host:port` |
 | `NO_PROXY` | Hosts called directly, comma-separated |
 | `SSL_CERT_FILE` | A PEM file of the CAs to trust, in place of the built-in public ones |
 
@@ -95,10 +95,14 @@ Calls to vendors follow the standard variables of the Gateway's process:
 - In `NO_PROXY`, `corp.example` covers the host and its subdomains, and `.corp.example` only the
   subdomains. `*.corp.example` and ranges such as `10.0.0.0/8` match nothing.
 - A value no HTTP client can be built from is refused when the router pool is created, by the variable's name and
-  never its value. When the proxy stops or refuses, the call fails; it is never sent directly.
+  never its value. When the proxy stops or refuses, the HTTP call fails; it is never sent directly.
+- The lower-case forms win when set; `HTTP_PROXY` and `ALL_PROXY` are read too.
+- The exception is the connection that drives a remote browser: it does not use the proxy. Allow direct
+  access to its host, or leave the browser backends unconfigured.
 
 [Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
-backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`.
+backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`, and
+the host of `token_url` where it has one.
 
 ## Reuse boundary
 
