@@ -41,7 +41,7 @@ async def test_a_fallback_counts_each_hold_once_and_a_refused_retry_nothing(
 
     counted = usage(rig, TEAM, batch)
 
-    assert sorted(counted, key=str) == [("vendor-b", "answered", 1, 2000, 0), (None, "failed", 1, 1000, 0)]
+    assert counted == [("vendor-a", "failed", 1, 1000, 0), ("vendor-b", "answered", 1, 2000, 0)]
     assert usage(rig, UNRECORDED) == []
     with rig.engine.connect() as connection:
         assert connection.execute(select(budget_windows.c.spent_micros)).scalars().all() == [3000]

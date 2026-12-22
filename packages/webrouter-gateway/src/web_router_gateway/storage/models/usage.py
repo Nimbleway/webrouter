@@ -29,7 +29,7 @@ usage_daily = Table(
     # The UTC day of the charge; a corrected one keeps the day it was first charged on.
     Column("day", Date, primary_key=True),
     Column("key_id", String(NAME), primary_key=True),
-    # The backend that answered.
+    # The backend that answered; when none did, the one tried, or UNRECORDED if the hold covers several.
     Column("provider", String(NAME), primary_key=True),
     Column("method", String(NAME), primary_key=True),
     Column("outcome", String(NAME), primary_key=True),

@@ -12,6 +12,7 @@ from tests.gateway.accounting.db import Store
 from tests.gateway.usage.helpers import CALL, DAY, HOLD, NEXT_DAY, catch_up, charge, on, recover
 from web_router_gateway import budgets
 from web_router_gateway.auth import Plane, Principal
+from web_router_gateway.storage.events import AttemptRecord
 from web_router_gateway.storage.models import virtual_key
 from web_router_gateway.usage import DailyUsage, team_usage
 
@@ -80,6 +81,21 @@ def test_each_provider_method_outcome_and_day_is_its_own_row(store: Store) -> No
     assert set(team_usage(store.db.connection, caller, NEXT_DAY, NEXT_DAY)) == tomorrow
     both = team_usage(store.db.connection, caller, DAY, NEXT_DAY)
     assert [row.day for row in both] == [DAY] * len(today) + [NEXT_DAY] * len(tomorrow)
+
+
+@pytest.mark.parametrize(
+    ("tried", "named"),
+    [(["exa"], "exa"), (["exa", "exa"], "exa"), (["exa", "tavily"], None), ([], None)],
+    ids=["one", "one twice", "several", "none recorded"],
+)
+def test_a_failed_charge_names_the_provider_it_tried_unless_there_were_several(
+    store: Store, tried: list[str], named: str | None
+) -> None:
+    attempts = tuple(AttemptRecord(provider=provider, outcome="failed") for provider in tried)
+    charge(store, "r", 100, on(DAY, replace(CALL, selected_backend=None, outcome="failed", attempts=attempts)))
+    catch_up(store)
+    row = DailyUsage(DAY, None, named, "search", "failed", 1, 100, 0, 0)
+    assert team_usage(store.db.connection, _caller("red"), DAY, DAY) == [row]
 
 
 def test_a_correction_that_names_the_provider_leaves_no_empty_row(store: Store) -> None:

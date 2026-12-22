@@ -21,6 +21,8 @@ from web_router_gateway.usage.rollup import roll_up
 
 HELP = (
     "Print a team's charges and spend per UTC day, by key owner, provider, method and outcome, as CSV. "
+    "The provider is the backend that answered or, for a failed charge, the one tried; "
+    "it is blank when a failed charge covers several, or none was recorded. "
     "On SQLite, stop the Gateway first: one process owns the database."
 )
 COLUMNS = ("day", "owner", "provider", "method", "outcome", "charges", "spent_usd", "assumed_charges", "assumed_usd")

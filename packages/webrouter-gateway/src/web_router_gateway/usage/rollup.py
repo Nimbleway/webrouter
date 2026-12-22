@@ -11,12 +11,12 @@ from collections.abc import Iterator, Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Connection, Row, Select, and_, case, func, select, update
+from sqlalchemy import ColumnElement, Connection, FromClause, Row, Select, and_, case, func, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets import SpendKind
+from web_router_gateway.storage.models import attempt_events, event_outbox, spend_events, usage_cursor, usage_daily
 from web_router_gateway.storage.models import budget_reservations as holds
-from web_router_gateway.storage.models import event_outbox, spend_events, usage_cursor, usage_daily
 from web_router_gateway.storage.models.usage import UNRECORDED
 
 CONSUMER = "usage_daily"
@@ -68,8 +68,8 @@ def _batch(after: int, limit: int) -> Select[Any]:
         _first.c.reservation_id == _event.c.reservation_id,
         _first.c.kind == SpendKind.SETTLE.value,
     )
-    now = [_dimension(name, _event.c[source], _first.c[source]) for name, source in _DIMENSIONS.items()]
-    before = [_dimension(f"first_{name}", _first.c[source]) for name, source in _DIMENSIONS.items()]
+    now = [_dimension(name, _recorded(_event, name), _recorded(_first, name)) for name in _DIMENSIONS]
+    before = [_dimension(f"first_{name}", _recorded(_first, name)) for name in _DIMENSIONS]
     return (
         select(
             event_outbox.c.position,
@@ -89,6 +89,16 @@ def _batch(after: int, limit: int) -> Select[Any]:
         .order_by(event_outbox.c.position)
         .limit(limit)
     )
+
+
+def _recorded(event: FromClause, name: str) -> ColumnElement[Any]:
+    """The event's value for a dimension. With no backend that answered, the provider is the only one tried."""
+    if name != "provider":
+        return event.c[_DIMENSIONS[name]]
+    tried = attempt_events.c.provider
+    only = case((func.min(tried) == func.max(tried), func.min(tried)))
+    attempted = select(only).where(attempt_events.c.spend_event_id == event.c.id).scalar_subquery()
+    return func.coalesce(event.c[_DIMENSIONS[name]], attempted)
 
 
 def _dimension(label: str, *sources: ColumnElement[Any]) -> ColumnElement[Any]:

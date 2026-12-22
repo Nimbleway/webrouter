@@ -20,7 +20,7 @@ class DailyUsage:
     day: date
     owner: str | None
     provider: str | None
-    """The backend that answered."""
+    """The backend that answered or, when none did, the one tried; ``None`` if the charge covers several."""
     method: str | None
     outcome: str | None
     charges: int
