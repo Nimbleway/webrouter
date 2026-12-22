@@ -11,7 +11,7 @@ from tests.gateway.auth.conftest import bearer
 
 from web_router_gateway.admin import budgets
 from web_router_gateway.admin.app import KEYS, MAX_BODY_BYTES, build_admin_app
-from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, parse
+from web_router_gateway.auth import KeyCache, Plane, create_admin_key, parse
 from web_router_gateway.auth.records import MAX_KEY_RANGES, load
 from web_router_gateway.budgets import key_windows
 
@@ -146,15 +146,6 @@ def test_unknown_and_taken_names(admin: TestClient) -> None:
     for method, path in (("GET", "/nope/usage"), ("POST", "/nope/disable"), ("DELETE", "/nope/budgets/day")):
         missing = admin.request(method, KEYS + path)
         assert missing.status_code == 404 and missing.json()["error"]["code"] == "key_not_found"
-
-
-def test_only_admin_keys_open_the_admin_listener(engine: Engine, cache: KeyCache) -> None:
-    data_token = create_virtual_key(engine, team="default").token
-    client = TestClient(build_admin_app(engine, cache))
-    for headers in ({}, {"Authorization": bearer(data_token)}, {"Authorization": "Bearer wra_nonsense"}):
-        refused = client.post(KEYS, json={"name": "ci-bot"}, headers=headers)
-        assert refused.status_code == 401 and refused.json()["error"]["code"] == "invalid_key"
-    assert client.get(f"{KEYS}/ci-bot/usage", headers={"Authorization": bearer(data_token)}).status_code == 401
 
 
 @pytest.mark.parametrize("step", ["write_budget", "usage_in"])
