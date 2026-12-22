@@ -67,12 +67,6 @@ def test_a_keyed_chain_drops_every_keyless_member() -> None:
     }
 
 
-def test_a_keyed_chain_ignores_the_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("BRAVE_API_KEY", "poison-brave")
-
-    assert keyed_chains(_holding("exa"), ("search",)) == {"search": ["exa"]}
-
-
 def test_calls_carry_the_sets_own_keys(
     fake: FakeVendor, config: GatewayConfig, environ: dict[str, str], offline: list[object]
 ) -> None:

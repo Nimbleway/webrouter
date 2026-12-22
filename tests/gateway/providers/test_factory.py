@@ -78,6 +78,14 @@ async def test_a_missing_secret_fails_the_lease_closed(config: GatewayConfig, en
     assert len(pool) == 0
 
 
+@pytest.mark.parametrize("route", [Route("main", lane="nope"), Route("main", profile="ranked")])
+def test_the_pool_refuses_a_route_gateway_yaml_cannot_serve(
+    config: GatewayConfig, environ: dict[str, str], route: Route
+) -> None:
+    with pytest.raises(CredentialError), gateway_pool(config, environ, SpyCloser()).lease(route):
+        pass
+
+
 async def test_a_router_retired_off_its_loop_is_closed_on_it(config: GatewayConfig, environ: dict[str, str]) -> None:
     closer = SpyCloser()
     pool = gateway_pool(config, environ, closer)
