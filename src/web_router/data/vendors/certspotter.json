@@ -1,0 +1,111 @@
+{
+  "vendor": "certspotter",
+  "name": "Cert Spotter (SSLMate)",
+  "category": "security",
+  "summary": "Search Certificate Transparency logs for the certificates issued for a domain and its subdomains, with issuer, names, validity and revocation.",
+  "docs_url": "https://sslmate.com/help/reference/ct_search_api_v1",
+  "pricing_url": "https://sslmate.com/pricing/ct_search_api",
+  "base_url": "https://api.certspotter.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "CERTSPOTTER_API_KEY"
+        ],
+        "required": false,
+        "description": "An SSLMate API key (sslmate.com > Account > API keys). Optional for listing a domain's issuances, which works keyless for personal or evaluation use; required for the firehose."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Only unexpired certificates are returned. Limits depend on the subscription and are not published; over them the API answers rate_limited, and a query past the plan's time limit answers timeout."
+  ],
+  "sources": [
+    "https://sslmate.com/help/reference/ct_search_api_v1"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "certspotter.issuances.list",
+      "name": "List a domain's certificate issuances",
+      "summary": "Unexpired certificates logged in CT for a domain, oldest-discovered first, each with its id, names, validity dates and requested expansions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/issuances",
+      "params": {
+        "domain": {
+          "in": "query",
+          "required": true,
+          "description": "A registered domain or a subdomain of one (www.example.com or example.com, not com). Matches DNS SANs and the subject CN.",
+          "example": "example.com"
+        },
+        "include_subdomains": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to also return issuances for subdomains at any depth. Default false."
+        },
+        "match_wildcards": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to also return wildcard names that match the domain (*.example.com for www.example.com). Default false."
+        },
+        "after": {
+          "in": "query",
+          "description": "An issuance id: returns issuances discovered after it. Omit for the first page."
+        },
+        "expand": {
+          "in": "query",
+          "type": "array",
+          "description": "Extra fields to include, repeatable: dns_names, pubkey_der, pubkey, issuer (or issuer.website, issuer.caa_domains, issuer.operator, issuer.pubkey_der, issuer.name_der), revocation, problem_reporting, cert_der. None are returned unless asked for."
+        }
+      },
+      "notes": [
+        "Paging: pass the id of the last issuance as after and repeat until the answer is an empty array.",
+        "An empty page carries a Retry-After header; wait that long before polling for new issuances."
+      ],
+      "job": "domain.certificates",
+      "docs_url": "https://sslmate.com/help/reference/ct_search_api_v1",
+      "verified": {
+        "docs": "https://sslmate.com/help/reference/ct_search_api_v1"
+      }
+    },
+    {
+      "id": "certspotter.issuances.firehose",
+      "name": "Stream all new certificate issuances",
+      "summary": "Every issuance logged in CT, from roughly the last hour onward, paged by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/issuances/firehose",
+      "params": {
+        "after": {
+          "in": "query",
+          "description": "An issuance id: returns issuances discovered after it. Omit to start from about an hour ago."
+        },
+        "expand": {
+          "in": "query",
+          "type": "array",
+          "description": "Extra fields to include, repeatable: dns_names, pubkey_der, pubkey, issuer (or issuer.website, issuer.caa_domains, issuer.operator, issuer.pubkey_der, issuer.name_der), revocation, problem_reporting, cert_der. None are returned unless asked for."
+        }
+      },
+      "notes": [
+        "Needs an API key on a plan with Firehose Access; otherwise not_allowed_by_plan.",
+        "On an empty page wait the Retry-After seconds (currently 5 minutes). Falling too far behind answers lagging_client: restart without after."
+      ],
+      "credentials": [
+        "api_key"
+      ],
+      "docs_url": "https://sslmate.com/help/reference/ct_search_api_v1",
+      "verified": {
+        "docs": "https://sslmate.com/help/reference/ct_search_api_v1"
+      }
+    }
+  ]
+}

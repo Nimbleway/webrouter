@@ -11,7 +11,9 @@ from typing import Any
 import pytest
 
 from tests.conftest import FakeProvider
+from tests.deadline_helpers import _Clock
 from web_router import ProviderError, WebRouter
+from web_router.providers import _cooldown
 from web_router.providers._deadline import call_budget
 from web_router.registry import register_provider, unregister_provider
 from web_router.types import SearchRequest, SearchResponse
@@ -86,6 +88,14 @@ class _TimesOut(FakeProvider):
 
 
 _MEMBERS = {"hangs": _Hangs, "healthy": _Healthy, "slow": _Slow, "fails": _Fails, "timesout": _TimesOut}
+
+
+@pytest.fixture
+def hop_clock(clock: _Clock, monkeypatch: pytest.MonkeyPatch) -> _Clock:
+    """Only the fake members' waits should spend a sync call's deadline or cooldown, even if the runner pauses."""
+    monkeypatch.setattr("tests.hop_helpers.time", clock)
+    monkeypatch.setattr(_cooldown, "time", clock)
+    return clock
 
 
 @pytest.fixture

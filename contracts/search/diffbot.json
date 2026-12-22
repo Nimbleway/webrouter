@@ -35,6 +35,7 @@
     "index",
     "locale",
     "recency",
+    "safe_search",
     "search_depth"
   ],
   "source": [

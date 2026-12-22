@@ -1,0 +1,1 @@
+Data APIs: 8 more vendors, all read endpoints, written from each vendor's own documentation: UK Parliament, Charity Commission for England and Wales, Contracts Finder, Find a Tender, Food Standards Agency (food hygiene ratings), European Parliament Open Data, data.europa.eu, UNHCR Refugee Statistics.

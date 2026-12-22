@@ -2986,6 +2986,28 @@
       "latency_measured": null
     },
     {
+      "provider": "lightpanda",
+      "method": "open_browser",
+      "mode": null,
+      "price_usd": 0,
+      "unit": "per_browser_minute",
+      "note": "runs on your own machine: an open-source (AGPL-3.0) binary, no account and no per-minute charge",
+      "source_url": "https://github.com/lightpanda-io/browser",
+      "checked": "2026-12-20",
+      "setup": null,
+      "setting": null,
+      "does": null,
+      "kind": null,
+      "depth_assumed": null,
+      "adds_usd": null,
+      "writes": null,
+      "latency_p50_s": null,
+      "latency_p90_s": null,
+      "latency_n": null,
+      "latency_runs": null,
+      "latency_measured": null
+    },
+    {
       "provider": "anchor",
       "method": "browse",
       "mode": null,

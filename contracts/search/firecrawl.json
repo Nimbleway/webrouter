@@ -50,6 +50,17 @@
           "example.org"
         ]
       }
+    },
+    "safe_search": {
+      "off": {
+        "body.safe": false
+      },
+      "moderate": {
+        "body.safe": true
+      },
+      "strict": {
+        "body.safe": true
+      }
     }
   },
   "not_mapped": [
@@ -59,6 +70,25 @@
     "locale",
     "recency"
   ],
+  "safe_search": {
+    "field": "safe",
+    "levels": {
+      "off": {
+        "vendor": null,
+        "sent": false
+      },
+      "moderate": {
+        "vendor": null,
+        "sent": true
+      },
+      "strict": {
+        "vendor": null,
+        "sent": true
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://docs.firecrawl.dev/api-reference/endpoint/search",
     "https://www.firecrawl.dev/pricing.md"
@@ -89,10 +119,6 @@
     "country": {
       "status": "passthrough",
       "note": "ISO country code, US by default; not yet mapped from country."
-    },
-    "safe": {
-      "status": "passthrough",
-      "note": "true filters unsafe results."
     },
     "timeout": {
       "status": "passthrough",

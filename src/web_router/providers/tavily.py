@@ -37,6 +37,7 @@ from web_router.providers._cost import keyless_cost
 from web_router.providers._http import HttpSearchProvider
 from web_router.providers._index import IndexedSearchProvider, index_fields
 from web_router.providers._language import language_code
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
 from web_router.providers.tavily_extract import TavilyExtractProvider as TavilyExtractProvider
@@ -51,8 +52,11 @@ from web_router.types import (
 _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "content", "raw_content", "score", "published_date"})
 
 
-def search_fields(request: SearchRequest, *, timeout: float | None = None, modes: Any = None) -> dict[str, Any]:
-    """Tavily's search fields for ``request``: its REST body's fields, and the call's ``timeout``."""
+def search_fields(
+    request: SearchRequest, *, timeout: float | None = None, modes: Any = None, route: str = PROVIDER_TAVILY
+) -> dict[str, Any]:
+    """Tavily's search fields for ``request``: its REST body's fields, and the call's ``timeout``; ``safe_search``
+    only where ``route`` maps it."""
     depth = mapped(TAVILY_PARAMS_BY_DEPTH, request.search_depth)
     return build_payload(
         request,
@@ -68,6 +72,7 @@ def search_fields(request: SearchRequest, *, timeout: float | None = None, modes
         **index_fields(PROVIDER_TAVILY, request),
         **(TAVILY_LANGUAGE_FILTER if request.locale else {}),
         **(TAVILY_RECENCY_FILTER if request.recency else {}),
+        **safe_search_fields(route, request),
     )
 
 

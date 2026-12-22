@@ -25,6 +25,7 @@ from collections.abc import Collection
 from contextlib import ExitStack
 from time import monotonic
 
+from web_router.client_estimate import Estimating
 from web_router.client_plan_jobs import AsyncPlanJobs, PlanRun
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import ONE_PAGE_URL
@@ -54,7 +55,7 @@ RunResponse = SearchResponse | ExtractResponse | AnswerResponse | ResearchRespon
 """What :meth:`~web_router.WebRouter.run` returns: the planned method's own response."""
 
 
-class _Planner(PlanRun):
+class _Planner(PlanRun, Estimating):
     """What both routers share for plan and run: the request a router is shown, the plan, the call it makes."""
 
     def _plan_request(
@@ -146,13 +147,13 @@ class SyncPlan(_Planner, SyncRouted):
         run; for a prompt it holds the planning too. ``tool`` pins the method of a prompt's plan.
         """
         started = monotonic()
-        with self._priced(), self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
+        with self._priced() as snapshot, self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
-        with self._priced():
+        with self._priced(snapshot=snapshot):  # the snapshot the run started with
             return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
@@ -176,13 +177,13 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
     async def run(self, plan: Plan | str, *, budget: Budget | None = None, tool: ToolName | None = None) -> RunResponse:
         """As :meth:`SyncPlan.run`."""
         started = monotonic()
-        with self._priced(), self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
+        with self._priced() as snapshot, self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
-        with self._priced():
+        with self._priced(snapshot=snapshot):  # the snapshot the run started with
             return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
