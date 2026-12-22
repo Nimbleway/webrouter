@@ -1,0 +1,56 @@
+---
+title: "DeepChat"
+description: "Turn on WebRouter's built-in MCP entry in DeepChat to give any chat web search and page reading, with no API key."
+---
+
+[DeepChat](https://github.com/ThinkInAIXYZ/deepchat) is an open-source desktop client for AI
+models and agents. It ships with an entry for the [WebRouter MCP server](/mcp-server), which gives
+your chats a `search` tool and an `extract` tool. The entry is off until you turn it on, and it
+works with no key.
+
+## Prerequisites
+
+- DeepChat 1.2.0 or later.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the server on your
+  computer.
+- A model that can call tools.
+- No WebRouter account or provider key.
+
+## Turn on WebRouter
+
+1. Open **Settings** and choose **MCP Settings**.
+2. Turn on **Enable MCP**.
+3. Find `WebRouter — web search without an API key` in the server list and start it.
+
+The first start downloads WebRouter, so it takes longer than later ones.
+
+## Try it
+
+Ask a question that needs current information:
+
+```text
+Search the web for the latest Python release, then read the release page and list what changed.
+```
+
+DeepChat shows each tool call in the chat.
+
+## Add your own keys
+
+With no key, calls go to the free backends. To add a backend you have a key for, edit the server
+and set the key under **Environment Variables**:
+
+```json
+{
+  "TAVILY_API_KEY": "your-key"
+}
+```
+
+WebRouter then prefers that backend for the calls it can serve, and the provider bills you for
+them. The [configuration guide](/configuration) lists the variable for each provider.
+
+## Credentials and data
+
+- The server runs on your computer. Queries and page URLs go to the backend that serves the call.
+- The server reads the keys you set on its entry.
+
+[Back to Integrations](/integrations/overview).
