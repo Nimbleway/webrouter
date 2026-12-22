@@ -119,9 +119,10 @@ async def test_a_mode_the_async_deadline_cuts_off_after_an_empty_answer_is_recor
 
     fake_backends(monkeypatch)
     monkeypatch.setattr(TavilyProvider, "asearch", _empty)
-    monkeypatch.setattr(ExaProvider, "_asearch", _hangs)
 
     async with routed(TAVILY, INSTANT, cls=AsyncWebRouter) as wr:
+        await wr.search("q")  # the first call's one-time setup can outlast the deadline below
+        monkeypatch.setattr(ExaProvider, "_asearch", _hangs)
         with call_deadline(0.3):
             response = await wr.search("q")
 
