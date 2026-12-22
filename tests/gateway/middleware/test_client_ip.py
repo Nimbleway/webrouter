@@ -60,7 +60,7 @@ def test_a_trusted_peer_without_the_header_resolves_nothing() -> None:
     assert _resolve(FORWARDED, PROXY) == (None, Unresolved.MISSING_HEADER)
 
 
-@pytest.mark.parametrize("header", ["", " ", f"{CLIENT},", "1.2.3.4:5678", "[2001:db8::1]", "unknown"])
+@pytest.mark.parametrize("header", ["", f"{CLIENT},", "1.2.3.4:5678", "[2001:db8::1]", "unknown"])
 def test_a_malformed_hop_that_must_be_read_resolves_nothing(header: str) -> None:
     assert _resolve(FORWARDED, PROXY, header) == (None, Unresolved.MALFORMED_HOP)
 

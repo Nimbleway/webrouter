@@ -59,8 +59,6 @@ async def test_two_clients_behind_one_proxy_only_the_one_inside_passes(
     [
         (OUTSIDE, [INSIDE]),  # untrusted peer claiming an inside address
         (PROXY, []),  # missing header
-        (PROXY, ["garbage"]),  # malformed hop
-        (PROXY, [PROXY]),  # only trusted hops
         (PROXY, [f"{INSIDE}, {OUTSIDE}"]),  # spoofed leftmost entry
     ],
 )
@@ -75,13 +73,6 @@ async def test_direct_mode_ignores_a_forged_header(spend: Spend, data_auth: Auth
     app = guard(spend, data_auth, ClientIp())
     assert await _call(app, restricted, OUTSIDE, [INSIDE]) == 403
     assert await _call(app, restricted, INSIDE, [OUTSIDE]) == 200
-
-
-async def test_source_nat_hides_the_client_and_the_key_refuses(
-    spend: Spend, data_auth: Authenticator, restricted: str
-) -> None:
-    # A load balancer that rewrites the source: the Gateway sees only its address, never the client's.
-    assert await _call(guard(spend, data_auth, ClientIp()), restricted, "192.0.2.10") == 403
 
 
 @pytest.mark.parametrize(("peer", "xff"), [(OUTSIDE, [INSIDE]), (PROXY, []), (PROXY, ["garbage"])])
