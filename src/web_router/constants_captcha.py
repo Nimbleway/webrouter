@@ -75,15 +75,6 @@ CapSolver answers an unknown key with ``ERROR_KEY_DOES_NOT_EXIST`` (checked live
 are from its documentation.
 """
 
-AUTO_BROWSER_NAMED_ONLY: dict[str, frozenset[str]] = {"local": frozenset({"solve_captchas"})}
-"""Options a browser backend serves only when it is named, so ``auto`` passes over it for one of them.
-
-``local`` solves CAPTCHAs with a third party's extension, billed to a second key: a caller who never named it has
-not asked for either.
-"""
-
-MSG_AUTO_BROWSER_NAMED_ONLY = "serves {names} only when it is named"
-
 GOOGLE_CHROME_MARKERS: tuple[str, ...] = ("Google Chrome.app/", "google-chrome", "Google/Chrome/")
 """What the path of an installed Google Chrome holds, and Chromium's or Chrome for Testing's does not."""
 
@@ -129,11 +120,18 @@ MSG_CAPTCHA_LAYOUT = "unsupported extension layout: {label}'s extension has no {
 
 MSG_CAPTCHA_LAYOUT_KEY = "API key setting in {file}"
 
+MSG_CAPTCHA_LAYOUT_READABLE = "readable {file}"
+
 MSG_CAPTCHA_UNSAFE_ZIP = "{label}'s extension .zip holds an entry outside its own folder, so it was not unpacked."
 
 MSG_CAPTCHA_BAD_ZIP = "{label}'s extension .zip could not be read; it may be damaged or incomplete."
 
 MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
+
+MSG_CAPTCHA_OVERLAP = (
+    "{label}'s extension at {path} shares a folder with the copy each session makes and replaces, so nothing was "
+    "copied. Keep your own copy outside the browser profile."
+)
 
 MSG_CAPTCHA_BAD_SETTING = (
     "provider_config={{'local': {{'{option}': ...}}}} is not a CAPTCHA solver's settings: {problems}"
@@ -151,6 +149,11 @@ MSG_CAPTCHA_KEY_UNCHECKED = "Could not check the %s key before opening the brows
 MSG_CAPTCHA_NOT_LOADED = (
     "{label}'s extension did not load, so the browser was stopped. Google Chrome ignores extensions loaded this way: "
     "run `uvx playwright install chromium`, and point CHROME_PATH, if it is set, at a Chromium."
+)
+
+MSG_CAPTCHA_KEY_KEPT = (
+    "{label}'s extension loaded, but the key an earlier session left in this saved profile could not be cleared, so "
+    "the browser was stopped."
 )
 
 MSG_CAPTCHA_NO_CHROMIUM = (
@@ -180,6 +183,8 @@ EXTENSION_CACHE_DIR = "web-router/extensions"
 
 EXTENSION_CACHE_LOCK = ".lock"
 EXTENSION_CACHE_TEMP_PREFIX = ".incomplete-"
+EXTENSION_CACHE_ARCHIVE = "extension.zip"
+EXTENSION_CACHE_UNPACKED = "unpacked"
 EXTENSION_CACHE_WAIT = 60.0
 """Seconds to wait while another process downloads."""
 
@@ -201,6 +206,8 @@ MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-rou
 MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
 
 MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
+
+MSG_CAPTCHA_CACHE_NOT_OWN = "{path} is there already, and belongs to another user"
 
 MSG_CAPTCHA_DOWNLOAD_STOPPED = "the call downloading it was interrupted"
 

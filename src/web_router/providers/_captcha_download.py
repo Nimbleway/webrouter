@@ -20,14 +20,17 @@ from pathlib import Path
 import httpx
 
 from web_router.constants_captcha import (
+    EXTENSION_CACHE_ARCHIVE,
     EXTENSION_CACHE_DIR,
     EXTENSION_CACHE_LOCK,
     EXTENSION_CACHE_ROOT_BY_PLATFORM,
     EXTENSION_CACHE_ROOT_DEFAULT,
     EXTENSION_CACHE_TEMP_PREFIX,
+    EXTENSION_CACHE_UNPACKED,
     EXTENSION_CACHE_WAIT,
     EXTENSION_DOWNLOAD_LIMIT,
     EXTENSION_DOWNLOAD_TIMEOUT,
+    MSG_CAPTCHA_CACHE_NOT_OWN,
     MSG_CAPTCHA_DOWNLOAD_FAILED,
     MSG_CAPTCHA_DOWNLOAD_HASH,
     MSG_CAPTCHA_DOWNLOAD_SIZE,
@@ -52,13 +55,13 @@ def extension_source(solver: ResolvedSolver) -> Path:
     Calls that find the cache empty together share one download, and its error if it fails.
 
     Raises:
-        ConfigurationError: if the release cannot be downloaded or is not the one pinned.
+        ConfigurationError: if the release cannot be downloaded, is not the one pinned, or was cached by another user.
     """
     if solver.source is not None:
         return solver.source
     extension = solver.extension
     folder = _cache() / f"{extension.name}-{extension.release.version}"
-    if folder.is_dir():
+    if _finished(extension, folder):
         return folder
     with _FLIGHTS_LOCK:
         running = _FLIGHTS.get(folder)
@@ -86,23 +89,38 @@ def _cache() -> Path:
     return Path(root) / EXTENSION_CACHE_DIR
 
 
+def _finished(extension: SolverExtension, folder: Path) -> bool:
+    """Whether an earlier download is there to use.
+
+    Raises:
+        ConfigurationError: if another user put it there, since the cache's root can be a shared folder and what is
+            in it is handed the caller's key.
+    """
+    if not folder.is_dir():
+        return False
+    # Root counts as this user: a container image can hold a folder root downloaded while building it.
+    if sys.platform != "win32" and folder.lstat().st_uid not in (0, os.getuid()):
+        raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_OWN.format(path=folder))
+    return True
+
+
 def _fetch(extension: SolverExtension, folder: Path) -> None:
     """Fill ``folder``, unless another process does so first."""
     cache = folder.parent
     try:
         cache.mkdir(mode=0o700, parents=True, exist_ok=True)
         with claim_guard(cache / EXTENSION_CACHE_LOCK, EXTENSION_CACHE_WAIT):
-            if folder.is_dir():
+            if _finished(extension, folder):
                 return
             for stopped in cache.glob(f"{EXTENSION_CACHE_TEMP_PREFIX}*"):
                 shutil.rmtree(stopped, ignore_errors=True)
             work = Path(tempfile.mkdtemp(prefix=EXTENSION_CACHE_TEMP_PREFIX, dir=cache))
             try:
-                archive = work / "extension.zip"
+                archive, unpacked = work / EXTENSION_CACHE_ARCHIVE, work / EXTENSION_CACHE_UNPACKED
                 _LOG.info(MSG_CAPTCHA_DOWNLOADING, extension.label, extension.release.version, extension.release.url)
                 _download(extension, archive)
-                unpack(archive, work / "unpacked", extension)
-                (work / "unpacked").rename(folder)
+                unpack(archive, unpacked, extension)
+                unpacked.rename(folder)
             finally:
                 shutil.rmtree(work, ignore_errors=True)
     except TimeoutError as exc:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -23,6 +24,7 @@ from web_router.constants_captcha import (
     EXTENSIONS_EXCEPT_SWITCH,
     LOAD_EXTENSION_SWITCH,
     MSG_CAPTCHA_BAD_SETTING,
+    MSG_CAPTCHA_KEY_KEPT,
     MSG_CAPTCHA_KEY_REJECTED,
     MSG_CAPTCHA_KEY_UNCHECKED,
     MSG_CAPTCHA_LOADED,
@@ -64,8 +66,8 @@ def ready_solver(setting: CaptchaSolver | None, reads_environment: bool) -> tupl
     """
     with environment(reads_environment):
         solver = resolve_solver(setting)
-    check_key(solver)
-    return solver, extension_source(solver)
+        check_key(solver)
+        return solver, extension_source(solver)
 
 
 def check_key(solver: ResolvedSolver) -> None:
@@ -101,7 +103,10 @@ def _refusal(answer: dict[str, Any], rejected_codes: frozenset[str]) -> str | No
         if answer["errorCode"] in rejected_codes:
             return str(answer["errorCode"])
         raise ValueError
-    return MSG_CAPTCHA_NO_BALANCE if float(answer["balance"]) <= 0 and not answer.get("packages") else None
+    balance = float(answer["balance"])
+    if not math.isfinite(balance):
+        raise ValueError
+    return MSG_CAPTCHA_NO_BALANCE if balance <= 0 and not answer.get("packages") else None
 
 
 def with_extension(arguments: list[str], folder: Path) -> list[str]:
@@ -127,18 +132,18 @@ def confirm_loaded(port: int, path: str, folder: Path, solver: ResolvedSolver, *
     In a saved profile the extension also forgets the key it kept from an earlier session.
 
     Raises:
-        ProviderError: if it is not running within the CDP connection's time limit.
+        ProviderError: if it is not running within the CDP connection's time limit, or keeps that key.
     """
     extension = solver.extension
-    manifest = read_manifest(folder, extension)
+    manifest, problem = read_manifest(folder, extension), MSG_CAPTCHA_NOT_LOADED
     try:
         with CdpConnection(port, path) as cdp:
             session = _worker(cdp, manifest)
             if saved:
+                problem = MSG_CAPTCHA_KEY_KEPT
                 cdp.evaluate(extension.forget_key, session)
     except (OSError, ValueError, KeyError, CdpError) as exc:
-        message = MSG_CAPTCHA_NOT_LOADED.format(label=extension.label)
-        raise ProviderError(PROVIDER_LOCAL, message, original=exc) from exc
+        raise ProviderError(PROVIDER_LOCAL, problem.format(label=extension.label), original=exc) from exc
     if saved:
         _LOG.warning(MSG_CAPTCHA_SAVED_PROFILE, extension.label)
     _LOG.info(MSG_CAPTCHA_LOADED, extension.label, manifest["version"])

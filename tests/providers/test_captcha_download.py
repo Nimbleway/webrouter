@@ -6,6 +6,7 @@ A server on this machine stands in for the release host.
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 import threading
@@ -100,6 +101,17 @@ def test_the_first_use_downloads_and_the_next_ones_do_not(
 def test_the_callers_own_copy_downloads_nothing(solver: ResolvedSolver, host: Host, tmp_path: Path) -> None:
     assert extension_source(replace(solver, source=tmp_path)) == tmp_path
     assert host.requests == 0
+
+
+@pytest.mark.skipif(sys.platform == "win32" or os.getuid() == 0, reason="needs an owner that is not root")
+def test_a_folder_another_user_left_is_not_used(
+    solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = extension_source(solver)
+    monkeypatch.setattr(os, "getuid", lambda: folder.stat().st_uid + 1)
+    with pytest.raises(ConfigurationError, match="belongs to another user"):
+        extension_source(solver)
+    assert host.requests == 1
 
 
 def test_calls_at_the_same_time_share_one_download(solver: ResolvedSolver, host: Host) -> None:
@@ -238,3 +250,12 @@ def test_a_proxy_httpx_cannot_use_is_a_configuration_error(
     monkeypatch.setattr(httpx, "stream", refuse)
     with pytest.raises(ConfigurationError):
         extension_source(solver)
+
+
+def test_a_proxys_password_stays_out_of_the_error(
+    solver: ResolvedSolver, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALL_PROXY", "unknown://user:proxy-password@127.0.0.1:1")
+    with pytest.raises(ConfigurationError) as raised:
+        extension_source(solver)
+    assert "proxy-password" not in str(raised.value)
