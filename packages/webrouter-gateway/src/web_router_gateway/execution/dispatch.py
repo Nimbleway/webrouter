@@ -10,23 +10,17 @@ from typing import Any
 
 from sqlalchemy import Engine
 
-from web_router import AsyncWebRouter, InvalidParameterError, WebRouterError
-from web_router.exceptions import MissingParameterError, UnsupportedFormatError, UnsupportedParameterError
+from web_router import AsyncWebRouter, WebRouterError
 from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing.attempts import CallRoute, call_route
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.execution.constants import MS_PER_SECOND
+from web_router_gateway.execution.constants import MS_PER_SECOND, UNSENT
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, settle_call
 from web_router_gateway.requests import ClaimError, NotSent
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
-UNSENT = frozenset(
-    kind.__name__
-    for kind in (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError, InvalidParameterError)
-)
-"""How an attempt refused before reaching its backend reports its error: the caller's request was wrong."""
 
 log = logging.getLogger(__name__)
 
