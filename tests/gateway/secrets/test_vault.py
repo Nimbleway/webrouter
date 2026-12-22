@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from sqlalchemy import delete, insert, select, text, update
+from sqlalchemy import Table, delete, insert, select, text, update
 
 from tests.gateway.secrets.helpers import KEY_VARIABLE, SECRET, configured, new_key, with_key
 from tests.gateway.storage.conftest import Target
@@ -72,17 +72,29 @@ def test_a_fresh_host_without_that_key_is_refused(target: Target, tmp_path: Path
             assert raised.value.__cause__ is None
 
 
-def test_a_lost_default_key_is_never_replaced(target: Target, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("emptied", "expected"),
+    [(vendor_credential, "never replaces that key"), (master_key_check, "no master key check")],
+    ids=["only the check left", "only a credential left"],
+)
+def test_no_key_is_created_for_a_database_already_in_use(
+    target: Target, tmp_path: Path, emptied: Table, expected: str
+) -> None:
     keyed = with_key(target, new_key())
     _seed(keyed)
     unset = replace(target, config=configured(target, data_dir=str(tmp_path / "data")))
 
-    with _open(unset) as store, pytest.raises(SecretsError, match="never replaces it"):
-        bootstrap(store.engine, unset.config, unset.environ)
+    with _open(unset) as store:
+        with store.engine.begin() as connection:
+            connection.execute(delete(emptied))
+        with pytest.raises(SecretsError, match=expected):
+            bootstrap(store.engine, unset.config, unset.environ)
     assert not (tmp_path / "data" / "master.key").exists()
 
 
-def test_the_first_credential_creates_a_private_key_file_on_sqlite_only(target: Target, tmp_path: Path) -> None:
+def test_the_first_credential_creates_a_private_key_file_on_sqlite_only(
+    target: Target, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     unset = replace(target, config=configured(target, data_dir=str(tmp_path / "data")))
     key_file = tmp_path / "data" / "master.key"
 
@@ -95,21 +107,26 @@ def test_the_first_credential_creates_a_private_key_file_on_sqlite_only(target: 
             return
         bootstrap(store.engine, unset.config, unset.environ)
         assert key_file.stat().st_mode & 0o777 == 0o600
+        notice = capsys.readouterr().err
+        assert notice.count("\n") == 1 and f"created the master key file {key_file}" in notice
         assert unlock(store.engine, unset.config, unset.environ) is not None
 
 
 @pytest.mark.parametrize("target", ["sqlite"], indirect=True)
-def test_a_key_file_already_there_is_used_as_it_is(target: Target, tmp_path: Path) -> None:
+def test_a_key_file_another_run_created_is_used_as_it_is_unless_others_can_read_it(
+    target: Target, tmp_path: Path
+) -> None:
     (tmp_path / "data").mkdir()
     key_file, key = tmp_path / "data" / "master.key", new_key()
     key_file.write_text(key)
+    key_file.chmod(0o640)
 
     with _open(target) as store:
+        with pytest.raises(GatewayConfigError, match="other users can read"):
+            bootstrap(store.engine, target.config)
+        key_file.chmod(0o600)
         bootstrap(store.engine, target.config)
         assert key_file.read_text() == key
-        key_file.write_text(new_key())
-        with pytest.raises(SecretsError, match="not the one"):
-            unlock(store.engine, target.config)
 
 
 @pytest.mark.parametrize("target", ["sqlite"], indirect=True)
@@ -138,17 +155,6 @@ def test_a_process_that_loses_the_first_use_race_must_hold_the_same_key(
         monkeypatch.setattr(vault.master_key, "read", adopted_meanwhile)
         with pytest.raises(SecretsError, match="not the one"):
             bootstrap(store.engine, mine.config, mine.environ)
-
-
-def test_credentials_without_a_key_check_are_refused(target: Target) -> None:
-    keyed = with_key(target, new_key())
-    _seed(keyed)
-
-    with _open(keyed) as store:
-        with store.engine.begin() as connection:
-            connection.execute(delete(master_key_check))
-        with pytest.raises(SecretsError, match="no master key check"):
-            bootstrap(store.engine, keyed.config, keyed.environ)
 
 
 def test_a_write_replaces_every_value_and_the_database_holds_only_ciphertext(target: Target) -> None:

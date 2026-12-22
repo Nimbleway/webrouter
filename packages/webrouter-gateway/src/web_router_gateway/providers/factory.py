@@ -7,6 +7,8 @@ import functools
 import logging
 from collections.abc import Mapping
 
+from sqlalchemy import Engine
+
 from web_router import AsyncWebRouter
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import MSG_CLOSE_FAILED
@@ -14,7 +16,6 @@ from web_router_gateway.providers.credentials import CredentialResolver, Resolve
 from web_router_gateway.providers.keys import PoolKey
 from web_router_gateway.providers.pool import RouterPool
 from web_router_gateway.providers.routers import build_router, check_key
-from web_router_gateway.secrets import Vault
 
 _log = logging.getLogger(__name__)
 
@@ -78,16 +79,16 @@ def gateway_pool(
     config: GatewayConfig,
     environ: Mapping[str, str] | None = None,
     closer: LoopCloser | None = None,
-    vault: Vault | None = None,
+    engine: Engine | None = None,
 ) -> RouterPool[AsyncWebRouter, ResolvedSet]:
     """A pool of async routers, each holding one credential set of ``config`` and reading no environment.
 
     ``environ`` is where ``env:`` references are read, the process environment by default; only the variables
-    gateway.yaml's credentials name are ever read from it. ``vault``, as
-    :func:`web_router_gateway.secrets.unlock` returns it, holds the ``stored: true`` credentials; without it,
-    a set naming one is refused.
+    gateway.yaml's credentials name are ever read from it. ``engine`` is the
+    database that holds the ``stored: true`` credentials: its master key is checked here, so a missing or wrong
+    one raises :class:`~web_router_gateway.secrets.SecretsError` before any router is leased.
     """
-    resolver = CredentialResolver(config, environ, vault)
+    resolver = CredentialResolver(config, environ, engine)
     closer = closer or LoopCloser()
     return RouterPool(
         resolver.resolve,

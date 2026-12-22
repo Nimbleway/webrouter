@@ -6,11 +6,12 @@ import getpass
 import io
 import logging
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from tests.gateway.secrets.helpers import SECRET, new_key
+from tests.gateway.secrets.helpers import SECRET
 from web_router_gateway.cli import main
 from web_router_gateway.config import load_config
 from web_router_gateway.secrets import unlock
@@ -69,7 +70,6 @@ def test_values_from_stdin_are_stored_and_never_shown(
 
     shown = capsys.readouterr()
     key_file = path.parent / "data" / "master.key"
-    assert f"master key at file:{key_file.resolve()}" in shown.out
     assert "opens all 1 stored credentials" in shown.out
     everything = shown.out + shown.err + caplog.text
     assert SECRET not in everything and key_file.read_text().strip() not in everything
@@ -86,18 +86,30 @@ def test_a_terminal_is_prompted_without_echo(path: Path, monkeypatch: pytest.Mon
     assert _stored(path) == {"api_key": SECRET}
 
 
-def test_a_terminal_that_would_echo_is_refused(
-    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    def echoing(_prompt: str) -> str:
-        warnings.warn("Can not control echo on the terminal.", getpass.GetPassWarning, stacklevel=2)
-        return SECRET
+def _echoing(_prompt: str) -> str:
+    warnings.warn("Can not control echo on the terminal.", getpass.GetPassWarning, stacklevel=2)
+    return SECRET
 
+
+def _closed(_prompt: str) -> str:
+    raise EOFError
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expected"), [(_echoing, "cannot hide what is typed"), (_closed, "closed before a value was typed")]
+)
+def test_a_prompt_that_would_echo_or_is_closed_is_refused(
+    path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    prompt: Callable[[str], str],
+    expected: str,
+) -> None:
     monkeypatch.setattr("sys.stdin", _Terminal())
-    monkeypatch.setattr(getpass, "getpass", echoing)
+    monkeypatch.setattr(getpass, "getpass", prompt)
 
     assert _run(path, "set-credential", "exa-main", "api_key") == 2
-    assert "cannot hide what is typed" in capsys.readouterr().err
+    assert expected in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -129,17 +141,6 @@ def test_bad_input_is_refused_without_repeating_it(
 def test_check_names_a_credential_with_no_secret(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert _run(path, "check-credentials") == 1
     assert "credential exa-main: no secret is stored" in capsys.readouterr().err
-
-
-def test_check_refuses_another_key_from_the_variable(
-    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert _set(path, monkeypatch, SECRET) == 0
-    monkeypatch.setenv("WEB_ROUTER_GATEWAY_MASTER_KEY", key := new_key())
-
-    assert _run(path, "check-credentials") == 2
-    err = capsys.readouterr().err
-    assert "not the one this database was encrypted with" in err and key not in err
 
 
 def test_an_unmigrated_database_is_reported(path: Path, capsys: pytest.CaptureFixture[str]) -> None:

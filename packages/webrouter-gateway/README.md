@@ -88,17 +88,15 @@ webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per 
 webrouter-gateway check-credentials
 ```
 
-- `set-credential` replaces every value the credential held. No command prints a value back. On SQLite,
-  stop the Gateway first: one process owns the database.
-- Each write encrypts with AES-256-GCM under a new data key, which the master key wraps. Both are bound to
-  the credential's id, so a row copied to another id does not open.
+- `set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
+  owns the database.
 - With no `secrets.master_key`, the first `set-credential` on SQLite creates `master.key` in the data
-  folder, readable by its owner only. On PostgreSQL, set `secrets.master_key` yourself.
-- **Back up the master key apart from the database.** Without it the credentials cannot be recovered. A
+  folder, next to the database, and prints its path. **A copy of that folder holds both the secrets and
+  the key that opens them**, so protect it as you would the secrets. On PostgreSQL, set `secrets.master_key`.
+- **Back up the master key separately from the database.** Without it the credentials cannot be recovered. A
   missing or different key is refused, and the Gateway never creates another in its place.
-
-To restore, put the database and the key on the new host and run `check-credentials` before sending
-traffic: it fails unless the key opens every `stored: true` credential.
+- To restore, put the database and the key on the new host and run `check-credentials` before sending
+  traffic: it fails unless the key opens every `stored: true` credential.
 
 ## Reuse boundary
 

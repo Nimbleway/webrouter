@@ -12,7 +12,6 @@ from contextlib import contextmanager
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.config.refs import exact
 from web_router_gateway.constants import PROG
-from web_router_gateway.secrets import master_key
 from web_router_gateway.secrets.constants import (
     MSG_ALL_OPEN,
     MSG_BAD_NAMES,
@@ -22,6 +21,7 @@ from web_router_gateway.secrets.constants import (
     MSG_NO_HIDDEN_PROMPT,
     MSG_NOT_A_STORED_CREDENTIAL,
     MSG_NOT_STORED,
+    MSG_NOTHING_TYPED,
     MSG_STORED,
     SET_DESCRIPTION,
 )
@@ -45,14 +45,14 @@ def run_set(args: argparse.Namespace) -> int:
     names: list[str] = args.names
     if len(set(names)) != len(names) or not all(name.isidentifier() for name in names):
         raise SecretsError(MSG_BAD_NAMES)
-    values = dict(zip(names, _prompt(names) if sys.stdin.isatty() else _lines(names), strict=True))
+    values = dict(zip(names, _typed(names), strict=True))
     for name, value in values.items():
         if not value.strip():
             raise SecretsError(MSG_EMPTY_VALUE.format(name=name))
         exact(value, f"the value of {name}")
     with _opened(config) as store:
         bootstrap(store.engine, config).write(args.id, values)
-    print(f"{PROG}: {MSG_STORED.format(reference=master_key.reference(config))}")
+    print(f"{PROG}: {MSG_STORED.format(id=args.id)}")
     return 0
 
 
@@ -90,7 +90,13 @@ def _opened(config: GatewayConfig) -> Iterator[Store]:
         yield store
 
 
-def _prompt(names: list[str]) -> list[str]:
+def _typed(names: list[str]) -> list[str]:
+    """One value per name: from a hidden prompt on a terminal, else one line each of standard input."""
+    if not sys.stdin.isatty():
+        lines = sys.stdin.read().removesuffix("\n").split("\n")
+        if len(lines) != len(names):
+            raise SecretsError(MSG_LINE_COUNT)
+        return lines
     with warnings.catch_warnings():
         # getpass only warns before it reads with the typing visible; refuse instead.
         warnings.simplefilter("error", getpass.GetPassWarning)
@@ -98,10 +104,5 @@ def _prompt(names: list[str]) -> list[str]:
             return [getpass.getpass(f"{name}: ") for name in names]
         except getpass.GetPassWarning:
             raise SecretsError(MSG_NO_HIDDEN_PROMPT) from None
-
-
-def _lines(names: list[str]) -> list[str]:
-    lines = sys.stdin.read().removesuffix("\n").split("\n")
-    if len(lines) != len(names):
-        raise SecretsError(MSG_LINE_COUNT)
-    return lines
+        except EOFError:
+            raise SecretsError(MSG_NOTHING_TYPED) from None

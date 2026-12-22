@@ -7,7 +7,6 @@ blob is its random 96-bit nonce followed by the ciphertext and tag.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -18,14 +17,7 @@ NONCE_BYTES = 12
 
 # What a blob is for, authenticated with it: a blob of one kind never opens as another.
 _CHECK = b"master-key-check"
-_DATA_KEY = b"data-key:"
 _CREDENTIAL = b"credential:"
-
-
-@dataclass(frozen=True)
-class Envelope:
-    wrapped_key: bytes
-    ciphertext: bytes
 
 
 def seal_check(master: bytes) -> bytes:
@@ -41,16 +33,16 @@ def opens_check(master: bytes, sealed: bytes) -> bool:
     return True
 
 
-def encrypt(master: bytes, credential_id: str, plaintext: bytes) -> Envelope:
-    data_key, bound = os.urandom(KEY_BYTES), credential_id.encode()
-    return Envelope(_seal(master, data_key, _DATA_KEY + bound), _seal(data_key, plaintext, _CREDENTIAL + bound))
+def encrypt(master: bytes, credential_id: str, plaintext: bytes) -> tuple[bytes, bytes]:
+    """The wrapped data key, and the ciphertext it opens."""
+    data_key, bound = os.urandom(KEY_BYTES), _CREDENTIAL + credential_id.encode()
+    return _seal(master, data_key, bound), _seal(data_key, plaintext, bound)
 
 
-def decrypt(master: bytes, credential_id: str, envelope: Envelope) -> bytes:
+def decrypt(master: bytes, credential_id: str, wrapped_key: bytes, ciphertext: bytes) -> bytes:
     """The plaintext, or :class:`InvalidTag` for another key, another id or a changed byte."""
-    bound = credential_id.encode()
-    data_key = _open(master, envelope.wrapped_key, _DATA_KEY + bound)
-    return _open(data_key, envelope.ciphertext, _CREDENTIAL + bound)
+    bound = _CREDENTIAL + credential_id.encode()
+    return _open(_open(master, wrapped_key, bound), ciphertext, bound)
 
 
 def _seal(key: bytes, plaintext: bytes, associated: bytes) -> bytes:

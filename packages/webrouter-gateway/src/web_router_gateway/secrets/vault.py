@@ -1,6 +1,6 @@
 """The encrypted credential store: check the master key first, then read and write credentials with it.
 
-A server calls :func:`unlock` before it serves: a database that holds encrypted credentials stops it
+Building a credential pool calls :func:`unlock`: a database that holds encrypted credentials stops it
 when the master key is absent or is another one. Only :func:`bootstrap`, on a database that has never
 held a credential, may create a key.
 """
@@ -14,7 +14,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from cryptography.exceptions import InvalidTag
-from sqlalchemy import Engine, insert, select, update
+from sqlalchemy import Engine, insert, select
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from web_router_gateway.config import GatewayConfig
@@ -45,12 +46,12 @@ class Vault:
 
     def write(self, credential_id: str, values: Mapping[str, str]) -> None:
         """Replace every value ``credential_id`` holds."""
-        sealed = envelope.encrypt(self._master, credential_id, json.dumps(dict(values)).encode())
-        row = {"wrapped_key": sealed.wrapped_key, "ciphertext": sealed.ciphertext, "updated_at": datetime.now(UTC)}
-        table = vendor_credential
+        wrapped, ciphertext = envelope.encrypt(self._master, credential_id, json.dumps(dict(values)).encode())
+        row = {"wrapped_key": wrapped, "ciphertext": ciphertext, "updated_at": datetime.now(UTC)}
+        dialect = postgresql if self.engine.dialect.name == "postgresql" else sqlite
+        upsert = dialect.insert(vendor_credential).values(id=credential_id, **row)
         with _database_errors(), self.engine.begin() as connection:
-            if not connection.execute(update(table).where(table.c.id == credential_id).values(**row)).rowcount:
-                connection.execute(insert(table).values(id=credential_id, **row))
+            connection.execute(upsert.on_conflict_do_update(index_elements=["id"], set_=row))
 
     def read(self, credential_id: str) -> dict[str, str]:
         """The values, read from the database now. Raises :class:`SecretsError` if they are absent or do not open."""
@@ -61,7 +62,7 @@ class Vault:
         if row is None:
             raise SecretsError(MSG_NOT_STORED)
         try:
-            plaintext = envelope.decrypt(self._master, credential_id, envelope.Envelope(*row))
+            plaintext = envelope.decrypt(self._master, credential_id, row.wrapped_key, row.ciphertext)
         except InvalidTag:
             raise SecretsError(MSG_DAMAGED) from None
         values: dict[str, str] = json.loads(plaintext)
@@ -103,11 +104,12 @@ def bootstrap(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] 
             raise SecretsError(MSG_KEY_UNSET)
         master_key.create_default(config)
     master = master_key.read(config, environ)
-    row = {"id": KEY_CHECK_ROW, "sealed": envelope.seal_check(master)}
     with _database_errors():
         try:
             with engine.begin() as connection:
-                connection.execute(insert(master_key_check).values(**row))
+                connection.execute(
+                    insert(master_key_check).values(id=KEY_CHECK_ROW, sealed=envelope.seal_check(master))
+                )
         except IntegrityError:  # another process adopted a key first: it must be this one
             return bootstrap(engine, config, environ)
     return Vault(engine, master)

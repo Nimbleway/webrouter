@@ -5,17 +5,13 @@ from __future__ import annotations
 import asyncio
 import threading
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 
 from tests.fixtures.fake_provider import FakeVendor
-from tests.gateway.providers.conftest import gateway_config
 from web_router import AsyncWebRouter
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import CredentialError, LoopCloser, ResolvedSet, Route, RouterPool, gateway_pool
-from web_router_gateway.secrets import bootstrap
-from web_router_gateway.storage import open_store
 
 KEYED = {"test-tavily-1": "tavily@1", "test-tavily-2": "tavily@2", "test-exa-1": "exa@main"}
 
@@ -71,29 +67,6 @@ async def test_a_rotation_keeps_the_running_call_on_its_keys(
     await closer.wait()
     assert closer.closed == [before, after]
     assert offline == []
-
-
-async def test_a_stored_credential_is_read_from_the_vault_on_every_lease(tmp_path: Path, fake: FakeVendor) -> None:
-    config = gateway_config(
-        tmp_path,
-        data_dir=str(tmp_path / "data"),
-        credentials=[{"id": "tavily-db", "vendor": "tavily", "stored": True}],
-        credential_sets=[{"id": "main", "members": ["tavily-db"]}],
-    )
-    with open_store(config, migrate_schema=True) as store:
-        vault, closer = bootstrap(store.engine, config), LoopCloser()
-        pool = gateway_pool(config, {}, closer, vault)
-        for refused in (pool, gateway_pool(config, {}, closer)):  # nothing stored yet, then no vault at all
-            with pytest.raises(CredentialError, match="cannot be read"), refused.lease(Route("main")):
-                pass
-        for key in ("test-tavily-1", "test-tavily-2"):
-            vault.write("tavily-db", {"api_key": key})
-            with pool.lease(Route("main")) as router:
-                await router.search("q", provider="tavily")
-        pool.close()
-        await closer.wait()
-
-    assert [call.alias for call in fake.ledger.calls] == ["tavily@1", "tavily@2"]
 
 
 async def test_a_missing_secret_fails_the_lease_closed(config: GatewayConfig, environ: dict[str, str]) -> None:

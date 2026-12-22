@@ -15,6 +15,8 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from sqlalchemy import Engine
+
 from web_router.registry_answer import every_provider_name
 from web_router.vendors.catalog import get_catalog
 from web_router_gateway.config.refs import resolve
@@ -30,7 +32,8 @@ from web_router_gateway.constants_providers import (
 )
 from web_router_gateway.errors import GatewayConfigError
 from web_router_gateway.providers.errors import CredentialError
-from web_router_gateway.secrets import Vault
+from web_router_gateway.secrets import SecretsError, unlock
+from web_router_gateway.secrets.constants import MSG_NO_VAULT
 
 Values = dict[str, dict[str, str]]
 """``{vendor: {name: secret}}``: what a router takes as ``provider_config`` or ``data_api_credentials``."""
@@ -55,15 +58,24 @@ class ResolvedSet:
 
 
 class CredentialResolver:
-    """Resolves the credential sets gateway.yaml defines, reading each secret's reference on every call."""
+    """Resolves the credential sets gateway.yaml defines, reading each secret on every call.
+
+    ``engine`` is the database that holds the ``stored: true`` credentials.
+
+    Raises:
+        SecretsError: when gateway.yaml has one and the database holds none, or its master key is absent or wrong.
+    """
 
     def __init__(
-        self, config: GatewayConfig, environ: Mapping[str, str] | None = None, vault: Vault | None = None
+        self, config: GatewayConfig, environ: Mapping[str, str] | None = None, engine: Engine | None = None
     ) -> None:
         self._credentials = {credential.id: credential for credential in config.credentials}
         self._sets = {credential_set.id: credential_set.members for credential_set in config.credential_sets}
         self._environ = environ
-        self._vault = vault
+        stored = any(credential.stored for credential in config.credentials)
+        self._vault = unlock(engine, config, environ) if stored and engine is not None else None
+        if stored and self._vault is None:
+            raise SecretsError(MSG_NO_VAULT)
         self._salt = os.urandom(32)
         self._backends = frozenset(every_provider_name()) - {PROFILE_AUTO}  # a router, not a vendor
         self._catalog = get_catalog()  # the catalog the routers call data APIs from
@@ -94,14 +106,14 @@ class CredentialResolver:
 
     def _read(self, credential: Credential) -> dict[str, str]:
         try:
-            if not credential.stored:
-                references = credential.values.items()
-                return {name: resolve(reference, self._environ).get_secret_value() for name, reference in references}
-            if self._vault is not None:
+            if credential.stored and self._vault is not None:
                 return self._vault.read(credential.id)
+            references = credential.values.items()
+            return {name: resolve(reference, self._environ).get_secret_value() for name, reference in references}
+        except SecretsError as exc:  # fixed text, with the cause and no name from gateway.yaml
+            raise CredentialError(str(exc)) from None
         except GatewayConfigError:
-            pass  # reported below, without the variable, file or id it names
-        raise CredentialError(MSG_SECRET_MISSING)
+            raise CredentialError(MSG_SECRET_MISSING) from None
 
     def _place(self, credential: Credential, values: dict[str, str], backends: Values, data_apis: Values) -> None:
         """File the values under the backend, the data API vendor, or both, that the credential's vendor names."""
