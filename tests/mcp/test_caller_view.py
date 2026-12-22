@@ -15,6 +15,7 @@ from web_router.constants import (
     ANSWER_ENV_BY_PROVIDER,
     ENV_BY_PROVIDER,
     ENV_EXA_API_KEY,
+    ENV_NIMBLE_API_KEY,
     ENV_PERPLEXITY_API_KEY,
     MCP_ARG_PROVIDER,
     MCP_RESOURCE_URI,
@@ -25,6 +26,7 @@ from web_router.constants import (
     PROVIDER_EXA,
     RESEARCH_ENV_BY_PROVIDER,
 )
+from web_router.constants_live_data import MCP_TOOL_LIVE_DATA_SOURCES
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.mcp.caller_view import SERVER_SECTIONS
@@ -139,3 +141,16 @@ async def test_a_caller_naming_a_backend_they_hold_no_key_for_is_refused_alike_w
 
     assert await refusals() == with_key
     assert "no-such-backend" in with_key[1] and not CALLS
+
+
+async def test_a_callers_live_data_lookup_reads_nothing_of_the_servers_keys(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_MCP_TOOLS, MCP_TOOL_LIVE_DATA_SOURCES)
+    monkeypatch.delenv(ENV_NIMBLE_API_KEY, raising=False)
+    tools = WebRouterTools(AsyncWebRouter(use_environment=False))
+    without_key = await call_tool(tools, MCP_TOOL_LIVE_DATA_SOURCES, {})
+    monkeypatch.setenv(ENV_NIMBLE_API_KEY, "test-live-key-server")
+
+    assert MCP_TOOL_LIVE_DATA_SOURCES not in str(without_key.content)  # the call ran, rather than being refused
+    assert (await call_tool(tools, MCP_TOOL_LIVE_DATA_SOURCES, {})).content == without_key.content

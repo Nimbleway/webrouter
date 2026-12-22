@@ -477,9 +477,9 @@ class WebRouterTools:
         """
         names = schema.argument_names(tool)
         missing = [name for name in MCP_TOOL_REQUIRED[tool] if arguments.get(name) is None]
-        if (method := methods.unconfigured_live_data(tool, arguments)) is not None:
-            env_vars = ", ".join(methods.env_vars(method))
-            raise ValueError(nothing_configured(tool, env_vars))
+        method = methods.unconfigured_live_data(tool, arguments) if self.router.use_environment else None
+        if method is not None:  # a router given its keys in code finds its own backends, or says it has none
+            raise ValueError(nothing_configured(tool, ", ".join(methods.env_vars(method))))
         if missing:
             raise ValueError(MCP_MSG_MISSING_ARGUMENT.format(tool=tool, name=missing[0]))
         return {name: arguments[name] for name in names if arguments.get(name) is not None}
