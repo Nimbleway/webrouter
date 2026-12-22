@@ -1,0 +1,98 @@
+{
+  "vendor": "sidn-rdap",
+  "name": "SIDN RDAP (.nl)",
+  "category": "security",
+  "summary": "The .nl registry's keyless RDAP service run by SIDN: domain registration status, dates, registrar, name servers and DNSSEC, plus name server and registrar lookups.",
+  "docs_url": "https://www.sidn.nl/en/rdap",
+  "base_url": "https://rdap.sidn.nl",
+  "notes": [
+    "Keyless and rate limited: a refused query answers 429. Only .nl names: other TLDs answer 400, with no redirect.",
+    "SIDN's .amsterdam and .politie registries have their own RDAP servers (rdap.nic.amsterdam, rdap.nic.politie), not covered here.",
+    "Contact details of private registrants are withheld."
+  ],
+  "sources": [
+    "https://www.sidn.nl/en/rdap",
+    "https://www.sidn.nl/downloads/1l3dvAfH8Ppqnjl0Y7p0jL/7f4d9399e83188bf6f68f68af9179d10/RDAP_Manual_v1.4.pdf",
+    "https://rdap.sidn.nl/help"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "sidn-rdap.domain.get",
+      "name": "Get a .nl domain's registry record",
+      "summary": "Registrar, status codes, registration and change dates, name servers and DNSSEC state of a .nl domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/domain/{domain}",
+      "params": {
+        "domain": {
+          "in": "path",
+          "required": true,
+          "description": ".nl domain name.",
+          "example": "sidn.nl"
+        }
+      },
+      "notes": [
+        "404 means the domain is free; 200 with an excluded status means it is withheld from registration."
+      ],
+      "job": "domain.whois",
+      "docs_url": "https://www.sidn.nl/downloads/1l3dvAfH8Ppqnjl0Y7p0jL/7f4d9399e83188bf6f68f68af9179d10/RDAP_Manual_v1.4.pdf",
+      "verified": {
+        "docs": "https://www.sidn.nl/downloads/1l3dvAfH8Ppqnjl0Y7p0jL/7f4d9399e83188bf6f68f68af9179d10/RDAP_Manual_v1.4.pdf"
+      }
+    },
+    {
+      "id": "sidn-rdap.nameserver.get",
+      "name": "Get a name server",
+      "summary": "The registry's record of a name server: host name, IP addresses and registrar.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nameserver/{nameserver}",
+      "params": {
+        "nameserver": {
+          "in": "path",
+          "required": true,
+          "description": "Name server host name.",
+          "example": "ns1.sidn.nl"
+        }
+      },
+      "job": "domain.dns",
+      "docs_url": "https://www.sidn.nl/downloads/1l3dvAfH8Ppqnjl0Y7p0jL/7f4d9399e83188bf6f68f68af9179d10/RDAP_Manual_v1.4.pdf",
+      "verified": {
+        "docs": "https://www.sidn.nl/downloads/1l3dvAfH8Ppqnjl0Y7p0jL/7f4d9399e83188bf6f68f68af9179d10/RDAP_Manual_v1.4.pdf"
+      }
+    },
+    {
+      "id": "sidn-rdap.entity.get",
+      "name": "Get a registrar entity",
+      "summary": "A registrar or contact by its handle (for registrars, the IANA id).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/entity/{handle}",
+      "params": {
+        "handle": {
+          "in": "path",
+          "required": true,
+          "description": "Entity handle; case sensitive."
+        }
+      },
+      "job": "domain.registrar",
+      "docs_url": "https://www.sidn.nl/downloads/1l3dvAfH8Ppqnjl0Y7p0jL/7f4d9399e83188bf6f68f68af9179d10/RDAP_Manual_v1.4.pdf",
+      "verified": {
+        "docs": "https://www.sidn.nl/downloads/1l3dvAfH8Ppqnjl0Y7p0jL/7f4d9399e83188bf6f68f68af9179d10/RDAP_Manual_v1.4.pdf"
+      }
+    },
+    {
+      "id": "sidn-rdap.help.get",
+      "name": "Get the service's help notice",
+      "summary": "SIDN's help answer: conformance, notices on rate limiting, redirection and terms.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/help",
+      "docs_url": "https://rdap.sidn.nl/help",
+      "verified": {
+        "docs": "https://rdap.sidn.nl/help"
+      }
+    }
+  ]
+}

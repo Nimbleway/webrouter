@@ -13,7 +13,12 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
 
-from web_router.constants_vendors import MSG_VENDOR_BAD_PATH, MSG_VENDOR_CALLBACK_REFUSED, VENDOR_CALLBACK_KEY
+from web_router.constants_vendors import (
+    MSG_VENDOR_BAD_PATH,
+    MSG_VENDOR_CALLBACK_REFUSED,
+    VENDOR_ACCEPT_HEADER,
+    VENDOR_CALLBACK_KEY,
+)
 from web_router.exceptions import ConfigurationError, MissingParameterError, UnsupportedParameterError
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.schema import Vendor, VendorEndpoint, VendorParam
@@ -34,6 +39,9 @@ class _Plan:
     host: str | None = None
     credentials: list[str] | None = None
     """The credentials this call needs; ``None`` for every one the vendor requires."""
+    oauth_scope: str | None = None
+    timeout: float | None = None
+    """The endpoint's own timeout, when its vendor answers slower than the router's default allows."""
 
 
 def _text(value: Any) -> str:
@@ -76,6 +84,21 @@ def _off_constant(endpoint: VendorEndpoint, params: Mapping[str, Any]) -> dict[s
     return off
 
 
+def _check_input_groups(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str, Any]) -> None:
+    groups = endpoint.input_groups or ()
+    grouped_names = {name for group in groups for name in (*group.required, *group.optional)}
+    supplied = grouped_names & params.keys()
+    possible = [group for group in groups if supplied <= set(group.required + group.optional)]
+    if any(set(group.required) <= supplied for group in possible):
+        return
+    choices = " or ".join(", ".join(group.required) for group in groups)
+    detail = f"{endpoint.id} requires one complete group: {choices}."
+    if not possible:
+        raise UnsupportedParameterError(vendor.vendor, supplied, detail=detail)
+    missing = {name for group in possible for name in group.required if name not in supplied}
+    raise MissingParameterError(vendor.vendor, missing, detail=detail)
+
+
 def _refuse_bad_inputs(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str, Any]) -> None:
     """Undeclared, missing, callback-carrying and off-constant inputs, each refused before anything is sent."""
     unknown = set(params) - set(endpoint.params)
@@ -90,6 +113,16 @@ def _refuse_bad_inputs(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping
     }
     if missing:
         raise MissingParameterError(vendor.vendor, missing, detail=f"{endpoint.id} requires them.")
+    alternatives = endpoint.required_one or endpoint.required_any
+    if alternatives and not any(name in params for name in alternatives):
+        count = "exactly one" if endpoint.required_one else "at least one"
+        raise MissingParameterError(vendor.vendor, alternatives, detail=f"{endpoint.id} requires {count} of them.")
+    if endpoint.required_one:
+        supplied = [name for name in endpoint.required_one if name in params]
+        if len(supplied) > 1:
+            raise UnsupportedParameterError(vendor.vendor, supplied, detail=f"{endpoint.id} accepts only one of them.")
+    if endpoint.input_groups:
+        _check_input_groups(vendor, endpoint, params)
     callbacks = [where for name, value in params.items() for where in _callback_keys(value, name)]
     if callbacks:
         raise UnsupportedParameterError(vendor.vendor, callbacks, detail=MSG_VENDOR_CALLBACK_REFUSED)
@@ -100,13 +133,27 @@ def _refuse_bad_inputs(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping
         raise UnsupportedParameterError(vendor.vendor, off, values=given, detail=f"{endpoint.id} takes only {fixed}.")
 
 
+def _omit_empty_selectors(endpoint: VendorEndpoint, params: Mapping[str, Any]) -> dict[str, Any]:
+    selectors = set(endpoint.required_one or endpoint.required_any or ())
+    for group in endpoint.input_groups or ():
+        selectors.update(group.required, group.optional)
+    return {
+        name: value for name, value in params.items() if name not in selectors or value not in (None, "", [], (), {})
+    }
+
+
 def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str, Any]) -> _Plan:
     """Place each input where the endpoint declares it, refusing undeclared and missing ones."""
+    params = _omit_empty_selectors(endpoint, params)
     _refuse_bad_inputs(vendor, endpoint, params)
     plan = _Plan(vendor=vendor, endpoint=endpoint.id, method=endpoint.method, path=endpoint.path)
     plan.body_type = endpoint.body_type
     plan.host = endpoint.host
     plan.credentials = endpoint.credentials
+    plan.oauth_scope = endpoint.oauth_scope
+    plan.timeout = endpoint.timeout
+    if endpoint.default_accept is not None:
+        plan.headers[VENDOR_ACCEPT_HEADER] = endpoint.default_accept
     path_values: dict[str, str] = {}
     body: dict[str, Any] = {}
     for name, value in params.items():
@@ -122,6 +169,8 @@ def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str,
             plan.query += _query_pairs(wire, value)
         elif spec.location == "header":
             plan.headers[wire] = _text(value)
+        elif spec.nest:
+            body.setdefault(spec.nest, {})[wire] = value
         else:
             body[wire] = value
     plan.path = endpoint.path.format_map(path_values)
