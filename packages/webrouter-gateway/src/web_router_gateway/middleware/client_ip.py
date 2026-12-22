@@ -7,6 +7,10 @@ address, which is the client. Hops farther left are the client's own claims and 
 
 When no client can be established, the address is ``None`` and ``reason`` says why. The proxy's own
 address is never put in its place, and no other header is consulted.
+
+uvicorn's ``proxy_headers`` walks the same way but fails open where a key check must not: it keeps an
+untrusted peer as the client, falls back to the leftmost hop when every hop is trusted, and passes a
+malformed hop through as the client's address.
 """
 
 from __future__ import annotations
