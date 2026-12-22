@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 import uuid
 from collections.abc import Awaitable, Callable, MutableMapping
 from concurrent.futures import ThreadPoolExecutor
@@ -31,7 +32,7 @@ OPEN_PATHS = frozenset({"/healthz", "/readyz"})
 REQUEST_ID_HEADER = b"x-webrouter-request-id"
 POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
 LOOKUP_WORKERS = 8
-MAX_PENDING_LOOKUPS = 8 * LOOKUP_WORKERS  # beyond this, a cold lookup is refused at once, not queued
+MAX_PENDING_LOOKUPS = 8 * LOOKUP_WORKERS  # running or waiting; beyond this, a new lookup is refused, not queued
 CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
 
 
@@ -42,7 +43,8 @@ class KeyAuthMiddleware:
         self.open_paths = open_paths
         # SQL reads get their own threads, so a burst of unknown keys never queues the app's to_thread work.
         self._lookups = ThreadPoolExecutor(LOOKUP_WORKERS, thread_name_prefix="webrouter-key-lookup")
-        self._pending = 0  # lookups waiting for or holding a lookup thread; only the event loop touches it
+        self._slots = threading.BoundedSemaphore(MAX_PENDING_LOOKUPS)  # freed by the lookup thread when done
+        self._inflight: dict[str | None, asyncio.Future[Principal]] = {}  # one lookup per key, however many callers
         # The version check has a thread of its own, so a cached caller never waits behind cold lookups.
         self._checks = ThreadPoolExecutor(1, thread_name_prefix="webrouter-key-version")
         self._check: asyncio.Future[None] | None = None
@@ -78,17 +80,16 @@ class KeyAuthMiddleware:
         await asyncio.shield(self._check)
 
     async def _lookup(self, authorization: str | None) -> Principal:
-        if self._pending >= MAX_PENDING_LOOKUPS:
-            raise AuthError(AuthCode.NOT_READY)
-        loop = asyncio.get_running_loop()
-        lookup = self._lookups.submit(self.authenticator.authenticate, authorization)
-        self._pending += 1
-        # The slot frees when the thread is done, not when a cancelled request stops waiting for it.
-        lookup.add_done_callback(lambda _: loop.call_soon_threadsafe(self._release))
-        return await asyncio.wrap_future(lookup)
-
-    def _release(self) -> None:
-        self._pending -= 1
+        shared = self._inflight.get(authorization)
+        if shared is None:
+            if not self._slots.acquire(blocking=False):
+                raise AuthError(AuthCode.NOT_READY)
+            lookup = self._lookups.submit(self.authenticator.authenticate, authorization)
+            lookup.add_done_callback(lambda _: self._slots.release())
+            shared = self._inflight[authorization] = asyncio.wrap_future(lookup)
+            shared.add_done_callback(lambda _: self._inflight.pop(authorization, None))
+        # A caller that stops waiting leaves the lookup, and its slot, to the others and to its thread.
+        return await asyncio.shield(shared)
 
 
 def _authorization(scope: Scope) -> str | None:
