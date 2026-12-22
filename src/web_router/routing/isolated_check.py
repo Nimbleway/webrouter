@@ -1,6 +1,6 @@
 """Makes an ``admit`` hook of a check that runs apart from the call it decides on.
 
-Experimental. For a check that is slow, async or not trusted with the call; a
+Experimental. For a check that is slow, async or must not change the request; a
 plain ``admit`` stays on the caller's thread and never comes through here.
 Each question runs on a daemon thread of its own, on a deep copy of the
 attempt, in an empty context: no hook, deadline, budget or price snapshot of
@@ -8,10 +8,15 @@ the call reaches it. The call waits for each answer at most
 :data:`~web_router.constants_checks.CHECK_TIMEOUT_S`, or until its own deadline
 when that is nearer, and an async caller's event loop waits with it.
 
-An async check is cancelled at that moment. A sync one cannot be: it runs on,
-its late answer is ignored, and it gives its place back when it ends. So a
-check should have no side effects. One still running does not hold up the
-interpreter's exit, unless it started a thread pool of its own.
+An async check runs on an event loop of its own for each question, closed after
+it. So it creates its async client inside the check, or uses a synchronous
+client, which can be shared between questions.
+
+An async check is cancelled when its time is up; work it handed to a thread is
+not. Nor is a sync check: either runs on, its late answer is ignored, and it
+gives its place back when it ends. So a check should have no side effects. One
+still running does not hold up the interpreter's exit, unless it started a
+thread pool of its own.
 """
 
 from __future__ import annotations
@@ -51,8 +56,9 @@ def isolated(check: Check) -> Callable[[Attempt], bool | Deny]:
 
     The call stops with :class:`~web_router.GovernanceUnavailable` when ``check``
     gives no answer in time, or when too many are already running to start it. When
-    the call's own deadline is what ran out, the call ends as at any deadline: with
-    :class:`~web_router.DeadlineExceededError`, or an extract's pages already read.
+    the call's own deadline is what ran out, it raises
+    :class:`~web_router.DeadlineExceededError` instead, and an extract that has read
+    some pages returns them.
     """
 
     def admit(attempt: Attempt) -> bool | Deny:
