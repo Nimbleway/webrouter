@@ -1,0 +1,239 @@
+{
+  "vendor": "worldbank-data360",
+  "name": "World Bank Data360",
+  "category": "finance",
+  "summary": "Keyless API over World Bank Data360: indicator data from the World Bank's and partners' databases (WDI and others) by country, breakdown and period, plus indicator search and metadata.",
+  "docs_url": "https://data360.worldbank.org/en/api",
+  "base_url": "https://data360api.worldbank.org",
+  "notes": [
+    "Free and keyless; data under Creative Commons Attribution 4.0.",
+    "Separate from the World Bank Indicators API: Data360 ids are prefixed by database, e.g. indicator WB_WDI_SP_POP_TOTL in database WB_WDI.",
+    "Find indicator ids with worldbank-data360.search or worldbank-data360.indicators.list, then read values with worldbank-data360.data.get."
+  ],
+  "sources": [
+    "https://data360.worldbank.org/en/api",
+    "https://raw.githubusercontent.com/worldbank/open-api-specs/refs/heads/main/Data360%20Open_API.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "worldbank-data360.data.get",
+      "name": "Get indicator data",
+      "summary": "Observations of a database's indicators, filtered by indicator, area, breakdowns and period, with units and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data360/data",
+      "params": {
+        "DATABASE_ID": {
+          "in": "query",
+          "required": true,
+          "example": "WB_WDI",
+          "description": "Database id, e.g. WB_WDI (World Development Indicators)."
+        },
+        "INDICATOR": {
+          "in": "query",
+          "example": "WB_WDI_SP_POP_TOTL",
+          "description": "Indicator id, e.g. WB_WDI_SP_POP_TOTL (population)."
+        },
+        "REF_AREA": {
+          "in": "query",
+          "example": "USA",
+          "description": "Reference area code, e.g. a country code."
+        },
+        "SEX": {
+          "in": "query",
+          "description": "Sex, where the indicator is broken down by it."
+        },
+        "AGE": {
+          "in": "query",
+          "description": "Age group."
+        },
+        "URBANISATION": {
+          "in": "query",
+          "description": "Urbanisation breakdown."
+        },
+        "COMP_BREAKDOWN_1": {
+          "in": "query",
+          "description": "First indicator-specific dimension."
+        },
+        "COMP_BREAKDOWN_2": {
+          "in": "query",
+          "description": "Second indicator-specific dimension."
+        },
+        "COMP_BREAKDOWN_3": {
+          "in": "query",
+          "description": "Third indicator-specific dimension."
+        },
+        "TIME_PERIOD": {
+          "in": "query",
+          "description": "One time period."
+        },
+        "FREQ": {
+          "in": "query",
+          "description": "Frequency code, e.g. A for annual."
+        },
+        "UNIT_MEASURE": {
+          "in": "query",
+          "description": "Unit of measure."
+        },
+        "UNIT_TYPE": {
+          "in": "query",
+          "description": "Type of unit."
+        },
+        "UNIT_MULT": {
+          "in": "query",
+          "description": "Unit multiplier."
+        },
+        "timePeriodFrom": {
+          "in": "query",
+          "description": "Start of a time period range."
+        },
+        "timePeriodTo": {
+          "in": "query",
+          "description": "End of a time period range."
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip; each call returns at most 1000."
+        }
+      },
+      "notes": [
+        "Returns at most 1000 records per call with a total count; page with skip.",
+        "Codes follow SDMX conventions: _T is a total, _Z not applicable."
+      ],
+      "job": "economy.series.get",
+      "docs_url": "https://data360.worldbank.org/en/api",
+      "verified": {
+        "docs": "https://raw.githubusercontent.com/worldbank/open-api-specs/refs/heads/main/Data360%20Open_API.json"
+      }
+    },
+    {
+      "id": "worldbank-data360.indicators.list",
+      "name": "List a database's indicators",
+      "summary": "The indicator ids available in one database.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data360/indicators",
+      "params": {
+        "datasetId": {
+          "in": "query",
+          "required": true,
+          "example": "WB_WDI",
+          "description": "Database id."
+        }
+      },
+      "job": "economy.series.search",
+      "docs_url": "https://data360.worldbank.org/en/api",
+      "verified": {
+        "docs": "https://raw.githubusercontent.com/worldbank/open-api-specs/refs/heads/main/Data360%20Open_API.json"
+      }
+    },
+    {
+      "id": "worldbank-data360.disaggregation.get",
+      "name": "List an indicator's breakdowns",
+      "summary": "Every disaggregation (dimension values) an indicator is available by.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data360/disaggregation",
+      "params": {
+        "datasetId": {
+          "in": "query",
+          "required": true,
+          "example": "WB_WDI",
+          "description": "Database id."
+        },
+        "indicatorId": {
+          "in": "query",
+          "example": "WB_WDI_SP_POP_TOTL",
+          "description": "Indicator id."
+        }
+      },
+      "job": "datasets.schema",
+      "docs_url": "https://data360.worldbank.org/en/api",
+      "verified": {
+        "docs": "https://raw.githubusercontent.com/worldbank/open-api-specs/refs/heads/main/Data360%20Open_API.json"
+      }
+    },
+    {
+      "id": "worldbank-data360.metadata.query",
+      "name": "Query indicator metadata",
+      "summary": "Indicator metadata (definitions, sources, topics) selected with an OData-style filter and field list.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data360/metadata",
+      "params": {
+        "query": {
+          "in": "body",
+          "required": true,
+          "description": "Raw query string with $filter and $select, e.g. &$filter=series_description/idno eq 'WB_WDI_SP_POP_TOTL'.",
+          "example": "&$filter=series_description/idno eq 'WB_WDI_SP_POP_TOTL'"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "economy.series.metadata",
+      "docs_url": "https://data360.worldbank.org/en/api",
+      "verified": {
+        "docs": "https://raw.githubusercontent.com/worldbank/open-api-specs/refs/heads/main/Data360%20Open_API.json"
+      }
+    },
+    {
+      "id": "worldbank-data360.search",
+      "name": "Search indicators and datasets",
+      "summary": "Data360 search over indicators and datasets by keyword, with OData filters, field selection, ordering and paging.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data360/searchv2",
+      "params": {
+        "search": {
+          "in": "body",
+          "required": true,
+          "description": "Search term.",
+          "example": "poverty"
+        },
+        "select": {
+          "in": "body",
+          "description": "Comma-separated fields to return, e.g. series_description/idno, series_description/name, series_description/database_id."
+        },
+        "filter": {
+          "in": "body",
+          "description": "Filter expression, e.g. series_description/topics/any(t: t/name eq 'Health') and type eq 'indicator'. Leave out for none."
+        },
+        "orderby": {
+          "in": "body",
+          "description": "Sort field, e.g. series_description/name; default relevance."
+        },
+        "searchFields": {
+          "in": "body",
+          "description": "Fields to search; default all."
+        },
+        "top": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum results.",
+          "example": 10
+        },
+        "skip": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "count": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true adds the total match count."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "economy.series.search",
+      "docs_url": "https://data360.worldbank.org/en/api",
+      "verified": {
+        "docs": "https://raw.githubusercontent.com/worldbank/open-api-specs/refs/heads/main/Data360%20Open_API.json"
+      }
+    }
+  ]
+}

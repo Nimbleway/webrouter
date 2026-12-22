@@ -1,0 +1,1 @@
+Data APIs: 8 more vendors, all read endpoints, written from each vendor's own documentation: Yotpo, Open Prices, Open Beauty Facts, Store Leads, Affiliate.com, Tripadvisor (Terra), Kroger, PSA (Professional Sports Authenticator).
