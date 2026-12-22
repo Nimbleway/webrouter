@@ -105,8 +105,8 @@ EXTRACT_SHORTENER_HOSTS: Final = frozenset(
 """Link shorteners: landing on another site is what a link from one is for, so it is never read as off-site."""
 
 EXTRACT_WALL_MAX_CHARS: Final = 3000
-"""Text markers count only on a page whose text, an HTML body's without its tags, scripts and styles, is shorter
-than this; an article that mentions a challenge page is not one."""
+"""Text markers count only on a page whose text, an HTML body's without its tags, scripts, styles, templates and
+comments, is shorter than this; an article that mentions a challenge page is not one."""
 
 EXTRACT_CHALLENGE_TITLE: Final = re.compile(
     r"^\s*(?:just a moment|attention required|access denied|security check|are you a robot|"
@@ -164,8 +164,8 @@ many a short post, so they are not here.
 EXTRACT_LOGIN_URL_PARTS: Final = ("/authwall",)
 """How the path a login wall redirects to begins, whatever the page's length: LinkedIn's is ``/authwall``."""
 
-HTML_NON_TEXT: Final = re.compile(r"<(script|style)\b.*?</\1>|<[^>]*>", re.IGNORECASE | re.DOTALL)
-"""What an HTML body holds besides its text: scripts, styles and tags, dropped before its text is measured."""
+HTML_NON_TEXT_TAGS: Final = frozenset({"script", "style", "template"})
+"""HTML elements whose bodies are not visible text, dropped alongside comments and tags before page text is measured."""
 
 # The SDK accepts raw profile names. MCP browser_open offers only operator-configured aliases.
 # MCP extract does not expose saved identities.

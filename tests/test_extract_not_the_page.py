@@ -129,6 +129,55 @@ def test_a_short_html_page_with_wall_phrases_only_in_markup_is_kept() -> None:
     assert kept[0].warnings == []
 
 
+@pytest.mark.parametrize(
+    "hidden_markup",
+    [
+        '<template id="auth-modal"><p>Log in to continue</p></template>',
+        "<template><div><template><span>nested</span></template><p>Sign in to view</p></div></template>",
+        "<template><!-- </template> --><p>Verify you are human</p></template>",
+        "<!-- <div class='gate'><p>Log in to continue</p></div> -->",
+        "<!-- <span>Verify you are human</span> --!>",
+    ],
+)
+def test_a_short_html_page_with_wall_phrases_in_templates_or_comments_is_kept(hidden_markup: str) -> None:
+    """Inert `<template>` blocks and HTML comments do not count as visible text when screening a short page."""
+    page = f"<html><body>{hidden_markup}<article><p>{POST}</p></article></body></html>"
+    kept, errors = _screened(format="html", content=page)
+
+    assert errors == []
+    assert kept[0].warnings == []
+
+
+def test_a_custom_template_element_keeps_its_visible_text() -> None:
+    """A custom element whose name starts with `template` (like `<template-card>`) is still read as page text."""
+    page = "<html><body><template-card><p>Sign in to continue.</p></template-card></body></html>"
+    kept, errors = _screened(format="html", content=page)
+
+    assert (kept, errors) == ([], [MSG_EXTRACT_LOGIN_WALL])
+
+
+def test_a_short_empty_comment_does_not_swallow_the_rest_of_the_page() -> None:
+    """HTML5 empty comments (`<!-->`) and self-closing `<template/>` do not hide visible wall text after them."""
+    for prefix in ("<!-->", "<template/>"):
+        kept, errors = _screened(format="html", content=f"<html><body>{prefix}<p>Log in to continue.</p></body></html>")
+        assert (kept, errors) == ([], [MSG_EXTRACT_LOGIN_WALL])
+
+
+@pytest.mark.parametrize(
+    "padding",
+    [
+        f"<template>{ARTICLE}</template>",
+        f"<!-- <div>{ARTICLE}</div> -->",
+    ],
+)
+def test_an_html_wall_padded_by_templates_or_comments_is_still_caught(padding: str) -> None:
+    """Hidden text in `<template>` or HTML comments does not push a short login wall past the length cutoff."""
+    page = f"<html><body>{padding}<p>Sign in to continue.</p></body></html>"
+    kept, errors = _screened(format="html", content=page)
+
+    assert (kept, errors) == ([], [MSG_EXTRACT_LOGIN_WALL])
+
+
 def test_a_long_html_article_with_a_login_title_is_kept() -> None:
     kept, errors = _screened(format="html", content=f"<html><title>Login - Wikipedia</title><p>{ARTICLE}</p></html>")
 

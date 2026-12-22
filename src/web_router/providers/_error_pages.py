@@ -8,8 +8,8 @@ stays a document whose warning tells ``auto`` to try the next backend.
 
 from __future__ import annotations
 
-import html
 from collections.abc import Iterable, Sequence
+from html.parser import HTMLParser
 from http import HTTPStatus
 from urllib.parse import urlsplit
 
@@ -29,7 +29,7 @@ from web_router.constants_extract import (
     EXTRACT_RAW_PDF_PREFIX,
     EXTRACT_SHORTENER_HOSTS,
     EXTRACT_WALL_MAX_CHARS,
-    HTML_NON_TEXT,
+    HTML_NON_TEXT_TAGS,
     MSG_EXTRACT_CHALLENGE,
     MSG_EXTRACT_LOGIN_WALL,
     MSG_EXTRACT_NEAR_EMPTY,
@@ -194,9 +194,55 @@ def _site(url: str) -> str:  # The name a host is registered under: `example` fo
     return labels[-3 if country_suffix else -2] if len(labels) > 1 else labels[0]
 
 
-def _text(document: ExtractedDocument) -> str:  # Its text: an HTML body's without its tags, scripts and styles
-    text = html.unescape(HTML_NON_TEXT.sub(" ", document.content)) if document.format == "html" else document.content
-    return text.strip()
+class _VisibleHTMLText(HTMLParser):
+    """Collect visible text from HTML, skipping scripts, styles, templates, comments and tags."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._parts: list[str] = []
+        self._ignored: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        del attrs
+        if tag in HTML_NON_TEXT_TAGS:
+            self._ignored.append(tag)
+        elif not self._ignored:
+            self._parts.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._ignored:
+            if tag in self._ignored:
+                # Pop from the last matching open ignored tag so nested `<template>` blocks unwind cleanly.
+                last = len(self._ignored) - 1 - self._ignored[::-1].index(tag)
+                del self._ignored[last:]
+        else:
+            self._parts.append(" ")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        del tag, attrs
+        if not self._ignored:
+            self._parts.append(" ")
+
+    def handle_comment(self, data: str) -> None:
+        del data
+        if not self._ignored:
+            self._parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self._ignored:
+            self._parts.append(data)
+
+    def text(self) -> str:
+        return " ".join("".join(self._parts).split())
+
+
+def _text(document: ExtractedDocument) -> str:
+    if document.format != "html":
+        return document.content.strip()
+    parser = _VisibleHTMLText()
+    parser.feed(document.content)
+    parser.close()
+    return parser.text()
 
 
 def _warned(document: ExtractedDocument, asked: str | None) -> ExtractedDocument:
