@@ -87,6 +87,25 @@ MCP_MSG_PLAN_NOT_SERVED = (
 )
 """``web_run`` refusing to run a method the allowlist excludes: the allowlist is not bypassed by routing."""
 
+MCP_MSG_NOTHING_FITS = (
+    "Nothing was run: no backend fits the money or time left in the budget. Answer now with what you have, "
+    "or raise this call's own max_cost_usd or time_limit_s if you set one."
+)
+"""``web_run``'s refusal once the budget fits no backend of any method, or has no time left.
+
+Agents retried the library's own error, which lists each backend or says "no time left", many times in a row."""
+
+MCP_MSG_READ_OVER_BUDGET = (
+    "The page was not read: no page reader fits what is left of the budget. No search was run in its place, since a "
+    "search does not return the page. Answer now with what you have, "
+    "or raise this call's own max_cost_usd or time_limit_s if you set one."
+)
+"""``web_run`` refusing to search for a page it was asked to read once the budget fits no reader.
+
+A free search can still fit then, but one for "Read https://..." mostly finds nothing, and its empty result does not
+tell the agent that the budget is the reason.
+"""
+
 MCP_STATUS_STILL_RUNNING = (
     "Still going after this call waited {wait:g}s. Call {tool} with handle {handle!r} again; it waits on its own, "
     "so there is no need to pause first."

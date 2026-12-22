@@ -489,7 +489,9 @@ method's own tool output (`search`'s, `extract`'s, ...) with `tool`, the
 method that ran, a `handle` for `fetch_raw`, and the `decision` record.
 `dry_run=true` returns the plan alone and calls nothing. A plan for a method
 the server does not serve, which a router can fall back to, is still shown with
-`not_served` saying why it would not run; without `dry_run` it is refused. `max_cost_usd` and
+`not_served` saying why it would not run; without `dry_run` it is refused. A page read
+that no reader fits within the budget left is refused the same way, never turned into a
+search. `max_cost_usd` and
 `time_limit_s` cap that one call, planning included, within the budget
 below; each must be a positive, finite number. When the router picks
 `research` or `browse`, `web_run` waits as those tools do, 25 seconds or less
