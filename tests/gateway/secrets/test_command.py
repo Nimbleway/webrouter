@@ -169,6 +169,13 @@ def test_check_names_a_credential_with_no_secret(path: Path, capsys: pytest.Capt
     assert "credential exa-main: no secret is stored" in capsys.readouterr().err
 
 
+def test_check_says_when_there_was_nothing_to_check(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path.write_text(path.read_text().replace("stored: true", "values: { api_key: env:EXA_API_KEY }"))
+
+    assert _run(path, "check-credentials") == 0
+    assert "nothing was checked" in capsys.readouterr().out
+
+
 def test_check_fails_when_a_stored_secret_does_not_open(
     path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

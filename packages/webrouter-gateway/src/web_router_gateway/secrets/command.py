@@ -19,6 +19,7 @@ from web_router_gateway.secrets.constants import (
     MSG_FAILED,
     MSG_LINE_COUNT,
     MSG_NO_HIDDEN_PROMPT,
+    MSG_NONE_CHECKED,
     MSG_NOT_A_STORED_CREDENTIAL,
     MSG_NOT_STORED,
     MSG_NOTHING_TYPED,
@@ -68,7 +69,7 @@ def run_check(args: argparse.Namespace) -> int:
                 print(f"{PROG}: {MSG_FAILED.format(id=credential_id, reason=reason)}", file=sys.stderr)
     if failed:
         return EXIT_FAILED
-    print(f"{PROG}: {MSG_ALL_OPEN.format(count=len(stored))}")
+    print(f"{PROG}: {MSG_ALL_OPEN.format(count=len(stored)) if stored else MSG_NONE_CHECKED}")
     return 0
 
 
