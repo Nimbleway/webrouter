@@ -107,6 +107,7 @@ def test_a_cloud_refusal_never_falls_through_to_a_local_solve(refusing_cloud: li
         router.open_browser(solve_captchas=True)
     assert len(refusing_cloud) == 1
     assert "steel" in str(refused.value) and CAPSOLVER.env_key not in str(refused.value)
+    assert KEY not in str(refused.value)
     with pytest.raises(_LocalReached):  # The same refusal does reach ``local`` without the option.
         router.open_browser()
     with pytest.raises(_LocalReached):  # And naming ``local`` selects it.
@@ -123,6 +124,7 @@ async def test_a_cloud_refusal_never_falls_through_to_a_local_solve_over_mcp(
         await tools.aclose()
     assert len(refusing_cloud) == 1
     assert "steel" in refusal and "_LocalReached" not in refusal and CAPSOLVER.env_key not in refusal
+    assert KEY not in refusal
 
 
 @pytest.mark.usefixtures("launch")
