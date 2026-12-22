@@ -133,6 +133,12 @@ def test_an_unknown_field_is_refused_without_repeating_its_name(admin: TestClien
     assert "wrk_pasted-secret" not in refused["message"] and "allowed_cidrs" in refused["message"]
 
 
+def test_an_admin_refusal_carries_its_request_id_in_the_header(admin: TestClient) -> None:
+    refused = admin.get(f"{KEYS}/nope/usage")
+    assert refused.status_code == 404
+    assert refused.headers["x-webrouter-request-id"] == refused.json()["error"]["request_id"]
+
+
 def test_unknown_and_taken_names(admin: TestClient) -> None:
     admin.post(KEYS, json={"name": "ci-bot"})
     taken = admin.post(KEYS, json={"name": "ci-bot"})

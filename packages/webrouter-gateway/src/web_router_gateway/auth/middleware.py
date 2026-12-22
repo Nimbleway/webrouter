@@ -19,6 +19,7 @@ from typing import Any
 from web_router_gateway.auth.authenticate import Authenticator
 from web_router_gateway.auth.errors import AuthCode, AuthError
 from web_router_gateway.auth.source import admit
+from web_router_gateway.errors import REQUEST_ID_HEADER, error_body
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -28,7 +29,6 @@ App = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 # Unauthenticated by design: minimal status only.
 OPEN_PATHS = frozenset({"/healthz", "/readyz"})
-REQUEST_ID_HEADER = b"x-webrouter-request-id"
 POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
 LOOKUP_WORKERS = 8
 CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
@@ -74,10 +74,7 @@ async def _refuse(scope: Scope, send: Send, refusal: AuthError) -> None:
         await send({"type": "websocket.close", "code": POLICY_VIOLATION})
         return
     request_id = uuid.uuid4().hex
-    body: dict[str, object] = {
-        "error": {"code": refusal.code.value, "message": refusal.message, "request_id": request_id, "details": {}}
-    }
-    payload = json.dumps(body).encode()
+    payload = json.dumps(error_body(refusal.code.value, refusal.message, request_id)).encode()
     headers = [
         (b"content-type", b"application/json"),
         (b"content-length", str(len(payload)).encode()),

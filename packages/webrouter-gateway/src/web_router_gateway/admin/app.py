@@ -21,6 +21,7 @@ from starlette.routing import Route
 from web_router_gateway.admin import operations
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
+from web_router_gateway.errors import REQUEST_ID_HEADER, error_body
 
 ADMIN_PREFIX = "/admin"
 KEYS = f"{ADMIN_PREFIX}/v1/keys"
@@ -86,14 +87,12 @@ def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -
     return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
 
 
-def error_body(code: str, message: str) -> dict[str, Any]:
-    return {"error": {"code": code, "message": message, "request_id": uuid.uuid4().hex, "details": {}}}
-
-
 async def _refusal(_request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, AdminError):  # registered for AdminError only
         raise exc
-    return JSONResponse(error_body(exc.code.value, exc.message), status_code=exc.status)
+    request_id = uuid.uuid4().hex
+    headers = {REQUEST_ID_HEADER.decode(): request_id}
+    return JSONResponse(error_body(exc.code.value, exc.message, request_id), status_code=exc.status, headers=headers)
 
 
 def _invalid() -> AdminError:
