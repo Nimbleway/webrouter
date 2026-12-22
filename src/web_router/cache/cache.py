@@ -147,7 +147,8 @@ class Cache:
         """Store ``payload``, which ``vendor`` returned for ``looked``'s call, and say what the response reports.
 
         It is stored without what belonged to the call that fetched it -- its request id, raw payload and routing
-        decision -- so no hit ever carries one caller's identity to another. An answer the vendor stopped early, or a
+        decision -- so no hit ever carries one caller's identity to another; a registered tool's own model is stored
+        as given, so clear what is one caller's first. An answer the vendor stopped early, or a
         page with an error status, is not stored.
         """
         writes = self._writes(looked, payload, vendor)

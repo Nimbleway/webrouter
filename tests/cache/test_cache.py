@@ -5,10 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
 from tests.cache._stores import Clock
 from web_router import AnswerResponse, ExtractedDocument, SearchResponse, SearchResult
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore, SearchCacheEntry
+from web_router.cache.caller import held
 
 Q = {"query": "nvidia q3 earnings"}
 
@@ -206,11 +208,20 @@ def test_a_stale_pointer_costs_one_read_not_two() -> None:
 
 
 def test_a_stored_response_keeps_no_data_api_matches() -> None:
-    from web_router.cache.caller import held
-
     response = _response("brave").model_copy(update={"data_apis": ["a match"]})
 
     assert held(response).data_apis == []
+
+
+def test_a_registered_tools_own_model_keeps_every_field() -> None:
+    class Listing(BaseModel):
+        raw: str
+        cost_usd: float
+        request_id: str
+
+    listing = Listing(raw="<html>", cost_usd=12.5, request_id="order-7")
+
+    assert held(listing) == listing and held(listing) is not listing
 
 
 def test_a_pointer_that_ages_between_two_reads_never_fails_the_lookup() -> None:
