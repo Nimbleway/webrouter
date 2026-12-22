@@ -31,10 +31,6 @@ def estimate(*prices: float | None) -> CostEstimate:
     )  # fmt: skip
 
 
-def holds(request_id: str) -> AttemptHolds:
-    return AttemptHolds(Hold(1000, None), request_id, lambda *_: None)
-
-
 def test_the_first_hold_is_the_first_attempt_and_a_flat_price_stands_in_for_an_unpriced_one() -> None:
     hold = plan_hold(estimate(0.001, None), Grant("set"), "flat:0.005")
     assert (hold.micros, hold.attempt_micros("search:vendor-1"), hold.cap) == (1000, 5000, None)
@@ -89,7 +85,13 @@ def test_a_request_id_held_twice_is_refused(rig: Rig) -> None:
 
 def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
     reserve_hold(rig.engine, config(), WIDE, "sent-nothing", 1000, NOW)
-    settle_call(rig.engine, WIDE, "sent-nothing", Settled("search", None, (), 1000, 0), holds("sent-nothing"))
+    settle_call(
+        rig.engine,
+        WIDE,
+        "sent-nothing",
+        Settled("search", None, (), 1000, 0),
+        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None),
+    )
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
         kind = connection.execute(select(spend_events.c.kind)).scalar_one()
@@ -99,7 +101,13 @@ def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
 def test_a_broken_store_at_settlement_is_a_503() -> None:
     gone = create_engine("sqlite:////nonexistent-folder/gateway.sqlite3")
     with pytest.raises(ExecutionError) as caught:
-        settle_call(gone, WIDE, "any-id", Settled("search", None, (), 1000, 0), holds("any-id"))
+        settle_call(
+            gone,
+            WIDE,
+            "any-id",
+            Settled("search", None, (), 1000, 0),
+            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None),
+        )
     assert (caught.value.status, caught.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
 
 
