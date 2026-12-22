@@ -41,14 +41,13 @@ class Hedged:
         for name, member in self.runners:
             try:
                 member._refuse_past_deadline()
-                admitted = screened(Attempt(tool="extract", provider=name, request=self.delegated))
-                if admitted:
-                    member._refuse_past_deadline()  # the check may have spent the last of the time
+                if not screened(Attempt(tool="extract", provider=name, request=self.delegated)):
+                    continue
+                member._refuse_past_deadline()  # the check may have spent the last of the time
             except DeadlineExceededError as exc:
                 self.failures[name] = exc
                 continue
-            if admitted:
-                yield name, member
+            yield name, member
 
 
 def submitted(
