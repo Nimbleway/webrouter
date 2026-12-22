@@ -90,7 +90,7 @@ class Estimating(RouterSetup):
         request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
         order = plan.providers.get(plan.tool)
         if order is None:  # run() keeps auto's own order: no cost order, even under a cost cap
-            return self._estimate_auto(plan.tool, request, budget, snapshot, routed=False, plan=True)
+            return self._estimate_auto(plan.tool, request, budget, snapshot, routed=False)
         chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
         with self._priced():  # the router's costs, as run() has them
             found = build_candidates(
@@ -112,11 +112,10 @@ class Estimating(RouterSetup):
         snapshot: PriceSnapshot,
         *,
         routed: bool,
-        plan: bool = False,
     ) -> CostEstimate:
         """``auto``'s candidates for ``request``: those the router is shown, when it is asked, priced apart with
-        its decision; else in the order the call tries them unrouted (cheapest first under a cost cap). A ``plan``
-        is priced as ``run()`` sends it: its request as it is, in ``auto``'s own order."""
+        its decision; else in the order the call tries them unrouted (cheapest first under a cost cap). Not
+        ``routed``, it is priced as ``run()`` sends a plan: its request as it is, in ``auto``'s own order."""
         chain = getattr(self, AUTO_GETTERS[tool])(PROVIDER_AUTO)
         with self._priced(tool, chain) if routed else self._priced():
             shown = self._route_request(chain, request, budget) if routed else None
@@ -124,9 +123,9 @@ class Estimating(RouterSetup):
                 may_set = tuple(sorted(ROUTER_PARAMS[tool]))
                 cost = self._router.decision_cost_usd
                 return estimated(tool, shown[1].candidates, cost, snapshot.version, routed=True, router_may_set=may_set)
-            found = build_candidates(Only(tool, chain), {tool: request}, budget=budget, pick_effort=not plan)
+            found = build_candidates(Only(tool, chain), {tool: request}, budget=budget, pick_effort=routed)
         backends = {one.id: one for one in found.candidates if one.is_backend}
-        order = None if plan else found.cost_order.get(tool)
+        order = found.cost_order.get(tool) if routed else None
         ordered = (
             list(backends.values())
             if order is None
