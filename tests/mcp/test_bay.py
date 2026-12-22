@@ -11,7 +11,9 @@ import pytest
 from tests.bay_helpers import bay, bay_on
 from tests.decider_helpers import TOKEN, respond, serve
 from tests.mcp.conftest import FAKE
+from web_router._environment import environment
 from web_router.client import AsyncWebRouter
+from web_router.hooks_bay import BayHook
 from web_router.mcp.hooks_config import configured_hooks
 from web_router.mcp.masking import configured_secrets
 from web_router.mcp.server import call_tool
@@ -121,3 +123,10 @@ async def test_the_fail_open_setting_decides_a_call_bay_does_not_answer(
         result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
     assert bool(result.is_error) == refused
     assert not refused or "Refused: the policy service did not answer" in result.content[0].text
+
+
+def test_the_hook_settings_are_read_from_the_servers_own_environment() -> None:
+    with environment(False):  # as during a call on a router built with use_environment=False
+        during = configured_hooks()
+    assert [type(hook) for hook in during] == [BayHook]
+    assert configured_hooks() == during
