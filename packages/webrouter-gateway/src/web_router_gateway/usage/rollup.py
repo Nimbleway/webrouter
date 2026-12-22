@@ -56,6 +56,20 @@ def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
     return len(rows)
 
 
+def catch_up(connection: Connection, limit: int = DEFAULT_BATCH) -> None:
+    """Count every entry recorded before this call. Later ones may wait, so a busy Gateway cannot keep it running."""
+    newest = _scalar(connection, select(func.max(event_outbox.c.position))) or 0
+    position = select(usage_cursor.c.position).where(usage_cursor.c.name == CONSUMER)
+    while _scalar(connection, position) < newest and roll_up(connection, limit):
+        pass
+
+
+def _scalar(connection: Connection, query: Select[Any]) -> Any:
+    """One value, read in a transaction of its own: :func:`roll_up` needs none left open."""
+    with connection.begin():
+        return connection.execute(query).scalar_one()
+
+
 def _batch(after: int, limit: int) -> Select[Any]:
     """The entries past ``after``; a correction comes with the assumed charge it replaces.
 

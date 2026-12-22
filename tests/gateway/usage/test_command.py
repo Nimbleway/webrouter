@@ -5,13 +5,14 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from sqlalchemy import Connection
 
 from tests.gateway.accounting.db import Store
 from tests.gateway.usage.helpers import CALL, DAY, NEXT_DAY, charge, on, recover
 from web_router_gateway import budgets
 from web_router_gateway.cli import main
 from web_router_gateway.storage.command import EXIT_STORE
-from web_router_gateway.usage import command
+from web_router_gateway.usage import command, roll_up, rollup
 
 HEADER = "day,owner,provider,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
 RED = ("team-usage", "red", "--from", str(DAY), "--to", str(DAY))
@@ -55,13 +56,25 @@ def test_it_counts_every_batch_and_prints_each_day_of_the_range(
     assert capsys.readouterr().out == HEADER + first + last
 
 
-def test_it_stops_at_the_first_short_batch_so_new_events_cannot_keep_it_running(
-    store: Store, monkeypatch: pytest.MonkeyPatch
+def test_events_that_keep_arriving_cannot_keep_the_report_from_printing(
+    store: Store, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    sizes = iter([command.DEFAULT_BATCH, 3, 3])
-    monkeypatch.setattr(command, "roll_up", lambda _connection, _limit: next(sizes))
+    batches = 0
+
+    def busy(connection: Connection, limit: int) -> int:
+        nonlocal batches
+        batches += 1
+        assert batches <= 2, "the roll-up follows events recorded after it started"
+        charge(store, f"during batch {batches}", 999, on(DAY))
+        return roll_up(connection, limit)
+
+    monkeypatch.setattr(command, "DEFAULT_BATCH", 1)
+    monkeypatch.setattr(rollup, "roll_up", busy)
+    for reservation_id in ("one", "two"):
+        charge(store, reservation_id, 100, on(DAY))
+
     assert main(RED) == 0
-    assert list(sizes) == [3]
+    assert capsys.readouterr().out == HEADER + f"{DAY},,exa,search,answered,2,0.000200,0,0.000000\n"
 
 
 def test_a_team_with_no_usage_is_named_instead_of_reading_as_no_spend(
