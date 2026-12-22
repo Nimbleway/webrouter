@@ -6,6 +6,7 @@ import base64
 import binascii
 import os
 import sys
+import tempfile
 from collections.abc import Mapping
 from contextlib import suppress
 from pathlib import Path
@@ -48,25 +49,42 @@ def read(config: GatewayConfig, environ: Mapping[str, str] | None = None) -> byt
 
 
 def create_default(config: GatewayConfig) -> None:
-    """Write a new key to the default file, for its owner only, and say so; a file already there is left alone."""
+    """Put a new key in the default file, for its owner only, and say so; a file already there is left alone.
+
+    On return the file and its folder entry are on disk, so a power cut cannot lose a key the database depends on.
+    """
     path = default_path(config)
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        try:
-            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            return
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(base64.b64encode(os.urandom(KEY_BYTES)) + b"\n")
-            handle.flush()
-            os.fsync(handle.fileno())  # on disk before anything is encrypted with it
-        if os.name == "posix":  # the folder's entry for the file too, or a power cut could still lose it
-            folder = os.open(path.parent, os.O_RDONLY)
-            try:
-                os.fsync(folder)
-            finally:
-                os.close(folder)
+        created = _write_new(path)
+        if os.name == "posix":
+            _sync_folder(path.parent)
     except OSError as exc:
         reason = exc.strerror or type(exc).__name__
         raise GatewayConfigError(MSG_KEY_NOT_CREATED.format(path=path, reason=reason)) from None
-    print(f"{PROG}: {MSG_KEY_CREATED.format(path=path)}", file=sys.stderr)
+    if created:
+        print(f"{PROG}: {MSG_KEY_CREATED.format(path=path)}", file=sys.stderr)
+
+
+def _write_new(path: Path) -> bool:
+    """Create ``path`` whole or not at all. Only this call's draft is ever removed: another run may use ``path``."""
+    descriptor, draft = tempfile.mkstemp(prefix=f"{KEY_FILE}.", dir=path.parent)  # 0600
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(base64.b64encode(os.urandom(KEY_BYTES)) + b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.link(draft, path)  # refuses a path that exists
+    except FileExistsError:
+        return False
+    finally:
+        os.unlink(draft)
+    return True
+
+
+def _sync_folder(folder: Path) -> None:
+    descriptor = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
