@@ -55,6 +55,21 @@ def test_it_counts_every_batch_and_prints_each_day_of_the_range(
     assert capsys.readouterr().out == HEADER + first + last
 
 
+def test_a_team_with_no_usage_is_named_instead_of_reading_as_no_spend(
+    store: Store, capsys: pytest.CaptureFixture[str]
+) -> None:
+    charge(store, "red", 100, on(DAY))
+    assert main(("team-usage", "rde", *RED[2:])) == 0
+    out, err = capsys.readouterr()
+    assert out == HEADER and err == f"webrouter-gateway: no usage recorded for team 'rde' from {DAY} to {DAY}\n"
+
+
+def test_a_range_that_ends_before_it_starts_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(("team-usage", "red", "--from", str(NEXT_DAY), "--to", str(DAY))) == command.EXIT_USAGE
+    out, err = capsys.readouterr()
+    assert out == "" and err == f"webrouter-gateway: --from {NEXT_DAY} is after --to {DAY}\n"
+
+
 def test_an_unreachable_database_is_reported_without_its_password(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

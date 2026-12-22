@@ -28,6 +28,9 @@ HELP = (
 COLUMNS = ("day", "owner", "provider", "method", "outcome", "charges", "spent_usd", "assumed_charges", "assumed_usd")
 MSG_READ_FAILED = "cannot read usage from the database: {reason}"
 MSG_NO_TEAM_RECORDED = "not in any team's usage: {charges} charge(s), {total} USD"
+MSG_NO_ROWS = "no usage recorded for team {team!r} from {first} to {last}"
+MSG_REVERSED = "--from {first} is after --to {last}"
+EXIT_USAGE = 2
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -39,6 +42,9 @@ def configure(parser: argparse.ArgumentParser) -> None:
 
 def run_team_usage(args: argparse.Namespace) -> int:
     """Print the team's rows to stdout, and what no team was recorded for to stderr."""
+    if args.first > args.last:
+        print(f"{PROG}: {MSG_REVERSED.format(first=args.first, last=args.last)}", file=sys.stderr)
+        return EXIT_USAGE
     try:
         with open_store(load_config(args.config).config) as store, store.engine.connect() as connection:
             while roll_up(connection):
@@ -56,6 +62,8 @@ def run_team_usage(args: argparse.Namespace) -> int:
     for row in rows:
         labels = (row.day, row.owner, row.provider, row.method, row.outcome)
         out.writerow((*labels, row.charges, _usd(row.spent_micros), row.assumed_charges, _usd(row.assumed_micros)))
+    if not rows:
+        print(f"{PROG}: {MSG_NO_ROWS.format(team=args.team, first=args.first, last=args.last)}", file=sys.stderr)
     if charges := sum(row.charges for row in nobodys):
         total = _usd(sum(row.spent_micros + row.assumed_micros for row in nobodys))
         print(f"{PROG}: {MSG_NO_TEAM_RECORDED.format(charges=charges, total=total)}", file=sys.stderr)
