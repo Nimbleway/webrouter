@@ -1,4 +1,4 @@
-"""Shared pieces for the limits tests: stores, admissions and a provider that counts calls."""
+"""Shared pieces for the limits tests: stores, limiters and a provider that counts calls."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 from tests.gateway.auth.conftest import Clock
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config.schema_limits import Limit, Limits
-from web_router_gateway.limits import Admission, LimitError, LimitPolicy, LocalPermitStore, Permit, Scope
+from web_router_gateway.limits import Limiter, LimitError, LimitPolicy, LocalPermitStore, Permit, Scope
 
 __all__ = ["Clock"]
 
@@ -40,7 +40,7 @@ class Provider:
 
 
 async def take(store: LocalPermitStore, scope: Scope, limit: Limit, wait: float = 0.0) -> Permit:
-    """A permit whose call has started, as admission hands it on; a refused start holds nothing."""
+    """A permit whose call has started, as the limiter hands it on; a refused start holds nothing."""
     permit = await store.acquire(scope, limit, wait)
     try:
         store.start([permit])
@@ -55,10 +55,10 @@ def in_flight(store: LocalPermitStore, scope: Scope) -> int:
     return counter.in_flight if counter else 0
 
 
-def admission(
+def limiter(
     store: LocalPermitStore, key: Limit = Limit(), team: Limit = Limit(), wait: float = 0.0, **teams: Limit
-) -> Admission:
-    return Admission(store, LimitPolicy(Limits(key=key, team=team), teams), wait=wait)
+) -> Limiter:
+    return Limiter(store, LimitPolicy(Limits(key=key, team=team), teams), wait=wait)
 
 
 @pytest.fixture

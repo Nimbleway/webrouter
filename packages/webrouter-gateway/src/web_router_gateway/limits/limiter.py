@@ -38,14 +38,14 @@ class LimitPolicy:
         return [(scope, limit) for scope, limit in found if limit.max_concurrency is not None or limit.rpm is not None]
 
 
-class Admission:
+class Limiter:
     def __init__(self, store: LocalPermitStore, policy: LimitPolicy, *, wait: float = 0.0) -> None:
         self.store = store
         self.policy = policy
         self.wait = wait
 
     @classmethod
-    def from_config(cls, config: GatewayConfig) -> Admission:
+    def from_config(cls, config: GatewayConfig) -> Limiter:
         return cls(LocalPermitStore(), LimitPolicy.from_config(config), wait=config.limits.wait_seconds)
 
     @asynccontextmanager

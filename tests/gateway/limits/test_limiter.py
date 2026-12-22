@@ -1,4 +1,4 @@
-"""Admission: key then team permits before provider work; only admitted calls reach the provider."""
+"""Limiter: key then team permits before provider work; only admitted calls reach the provider."""
 
 from __future__ import annotations
 
@@ -6,22 +6,22 @@ import asyncio
 
 import pytest
 
-from tests.gateway.limits.conftest import Provider, admission, in_flight, principal, take
+from tests.gateway.limits.conftest import Provider, in_flight, limiter, principal, take
 from web_router_gateway.config.schema_limits import Limit
-from web_router_gateway.limits import Admission, LimitCode, LimitError, LocalPermitStore, Scope
+from web_router_gateway.limits import LimitCode, Limiter, LimitError, LocalPermitStore, Scope
 
 TEAM = Scope("team", "research")
 KEY = Scope("key", "kid000000001")
 ONE = Limit(max_concurrency=1)
 
 
-async def _call(gate: Admission, provider: Provider, kid: str = "kid000000001") -> None:
+async def _call(gate: Limiter, provider: Provider, kid: str = "kid000000001") -> None:
     async with gate.admit(principal(kid)):
         await provider()
 
 
 async def test_only_admitted_calls_reach_the_provider(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, key=Limit(max_concurrency=2))
+    gate = limiter(store, key=Limit(max_concurrency=2))
     provider.gate.clear()
     calls = [asyncio.create_task(_call(gate, provider)) for _ in range(10)]
     await asyncio.sleep(0.01)
@@ -34,7 +34,7 @@ async def test_only_admitted_calls_reach_the_provider(store: LocalPermitStore, p
 
 
 async def test_a_team_refusal_gives_back_the_key_permit(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, key=Limit(max_concurrency=5), team=Limit(max_concurrency=1))
+    gate = limiter(store, key=Limit(max_concurrency=5), team=Limit(max_concurrency=1))
     provider.gate.clear()
     first = asyncio.create_task(_call(gate, provider, "kid000000001"))
     await asyncio.sleep(0.01)
@@ -49,7 +49,7 @@ async def test_a_team_refusal_gives_back_the_key_permit(store: LocalPermitStore,
 
 
 async def test_a_team_refusal_leaves_the_key_rate_unused(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, key=Limit(rpm=1), team=Limit(max_concurrency=1))
+    gate = limiter(store, key=Limit(rpm=1), team=Limit(max_concurrency=1))
     provider.gate.clear()
     busy = asyncio.create_task(_call(gate, provider, "kid000000001"))
     await asyncio.sleep(0.01)
@@ -64,15 +64,15 @@ async def test_a_team_refusal_leaves_the_key_rate_unused(store: LocalPermitStore
 
 
 async def test_open_limits_take_no_permit(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, key=Limit(rpm=5), team=Limit(max_concurrency=1))
+    gate = limiter(store, key=Limit(rpm=5), team=Limit(max_concurrency=1))
     async with gate.admit(principal(team=None)) as permits:
         assert [permit.scope.kind for permit in permits] == ["key"]
-    async with admission(store).admit(principal()) as permits:
+    async with limiter(store).admit(principal()) as permits:
         assert permits == ()
 
 
 async def test_a_failed_or_cancelled_call_gives_its_permits_back(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, key=Limit(max_concurrency=1), team=Limit(max_concurrency=1))
+    gate = limiter(store, key=Limit(max_concurrency=1), team=Limit(max_concurrency=1))
     with pytest.raises(RuntimeError):
         async with gate.admit(principal()):
             raise RuntimeError("provider failed")
@@ -88,7 +88,7 @@ async def test_a_failed_or_cancelled_call_gives_its_permits_back(store: LocalPer
 async def test_a_call_cancelled_while_waiting_for_its_team_gives_the_key_slot_back(
     store: LocalPermitStore, provider: Provider
 ) -> None:
-    gate = admission(store, key=ONE, team=ONE, wait=10)
+    gate = limiter(store, key=ONE, team=ONE, wait=10)
     await store.acquire(TEAM, ONE, 0)  # a busy call holds the team's only slot
     waiting = asyncio.create_task(_call(gate, provider, "kid000000002"))
     await asyncio.sleep(0.01)
@@ -100,7 +100,7 @@ async def test_a_call_cancelled_while_waiting_for_its_team_gives_the_key_slot_ba
 
 
 async def test_one_wait_covers_the_key_and_the_team(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, key=ONE, team=ONE, wait=0.2)
+    gate = limiter(store, key=ONE, team=ONE, wait=0.2)
     key, _ = await store.acquire(KEY, ONE, 0), await store.acquire(TEAM, ONE, 0)
     loop = asyncio.get_running_loop()
     loop.call_later(0.15, store.release, key)  # the key comes free near the end of the wait
@@ -114,7 +114,7 @@ async def test_one_wait_covers_the_key_and_the_team(store: LocalPermitStore, pro
 async def test_a_team_over_its_rate_is_refused_before_waiting_for_the_key(
     store: LocalPermitStore, provider: Provider
 ) -> None:
-    gate = admission(store, key=ONE, team=Limit(rpm=1), wait=1)
+    gate = limiter(store, key=ONE, team=Limit(rpm=1), wait=1)
     store.release(await take(store, TEAM, Limit(rpm=1)))
     await store.acquire(KEY, ONE, 0)  # the key's slot is busy
     with pytest.raises(LimitError) as refused:

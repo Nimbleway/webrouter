@@ -6,12 +6,12 @@ import asyncio
 
 import pytest
 
-from tests.gateway.limits.conftest import Clock, Provider, admission, principal
+from tests.gateway.limits.conftest import Clock, Provider, limiter, principal
 from web_router_gateway.config.schema_limits import Limit
-from web_router_gateway.limits import Admission, LimitCode, LimitError, LocalPermitStore
+from web_router_gateway.limits import LimitCode, Limiter, LimitError, LocalPermitStore
 
 
-async def _call(gate: Admission, provider: Provider, kid: str) -> None:
+async def _call(gate: Limiter, provider: Provider, kid: str) -> None:
     async with gate.admit(principal(kid)):
         await provider()
 
@@ -19,7 +19,7 @@ async def _call(gate: Admission, provider: Provider, kid: str) -> None:
 async def test_a_call_that_waited_for_its_team_counts_from_its_start(
     store: LocalPermitStore, provider: Provider, clock: Clock
 ) -> None:
-    gate = admission(store, key=Limit(rpm=1), team=Limit(max_concurrency=1), wait=60)
+    gate = limiter(store, key=Limit(rpm=1), team=Limit(max_concurrency=1), wait=60)
     provider.gate.clear()
     busy = asyncio.create_task(_call(gate, provider, "kid000000009"))  # holds the team's only slot
     await asyncio.sleep(0)
@@ -39,7 +39,7 @@ async def test_a_call_that_waited_for_its_team_counts_from_its_start(
 async def test_two_waiting_calls_on_a_one_per_minute_key_start_once(
     store: LocalPermitStore, provider: Provider, clock: Clock
 ) -> None:
-    gate = admission(store, key=Limit(rpm=1), team=Limit(max_concurrency=1), wait=60)
+    gate = limiter(store, key=Limit(rpm=1), team=Limit(max_concurrency=1), wait=60)
     provider.gate.clear()
     busy = asyncio.create_task(_call(gate, provider, "kid000000009"))
     await asyncio.sleep(0)
