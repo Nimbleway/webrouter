@@ -34,6 +34,9 @@ from web_router.types_options import SafeSearch
 
 _NUMERIC_LABEL = re.compile(r"0x[0-9a-f]*|[0-9]+")
 """A last label a browser reads as a number, so the whole name as an IPv4 address (``127.1``, ``0x7f.1``)."""
+_LABELS = re.compile(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*")
+"""Dot-separated labels of letters, digits, ``-`` and ``_``: anything else (a second ``*``, ``<``, a control
+character) is no hostname, and a rule holding it would match no site."""
 
 
 def _entry(value: str) -> str:
@@ -58,6 +61,8 @@ def _host(entry: str) -> str:
     if not mapped:
         raise ValueError(MSG_HOST_INVALID)
     host = mapped.lower().removesuffix(".")
+    if not _LABELS.fullmatch(host):
+        raise ValueError(MSG_HOST_INVALID)
     if _NUMERIC_LABEL.fullmatch(host.rpartition(".")[2]):
         raise ValueError(MSG_HOST_IP)
     if "." not in host:
