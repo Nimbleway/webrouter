@@ -11,7 +11,6 @@ x-gateway: &gateway
   env_file: [{ path: ./gateway.env, required: false }]
   volumes:
     - ./gateway.yaml:/etc/webrouter-gateway/gateway.yaml:ro
-    - gateway-data:/var/lib/webrouter-gateway
   secrets: [database_url]
   read_only: true
   tmpfs: [/tmp]
@@ -99,7 +98,6 @@ networks:
 
 volumes:
   postgres-data: {}
-  gateway-data: {}
   caddy-data: {}
   caddy-config: {}
 

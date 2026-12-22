@@ -7,7 +7,8 @@ cd "$(dirname "$0")"
 
 : "${WEB_ROUTER_GATEWAY_MASTER_KEY:?set a throwaway key for this run: WEB_ROUTER_GATEWAY_MASTER_KEY=\$(openssl rand -base64 32) ./smoke.sh}"
 # Fixed, never taken from the caller: `down -v` below must never reach a real deployment's project,
-# and the build must never overwrite its image tag.
+# and the build must never overwrite its image tag. `-f compose.yaml` keeps an override file or an
+# exported COMPOSE_FILE from adding a real deployment's volumes to this project.
 export COMPOSE_PROJECT_NAME=webrouter-gateway-smoke
 export WEB_ROUTER_GATEWAY_IMAGE=webrouter-gateway:smoke
 export WEB_ROUTER_GATEWAY_DOMAIN=localhost
@@ -19,7 +20,7 @@ ready='{"status": "ready"}'  # the body /readyz sends once the Gateway serves
 work="$(mktemp -d)"
 chmod 755 "$work"  # the image reads it as its own user; it holds no secret, only the CA cert and file lists
 
-compose() { docker compose --profile check "$@"; }
+compose() { docker compose -f compose.yaml --profile check "$@"; }
 cleanup() {
   [[ "${KEEP:-0}" == 1 ]] || compose down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$work"

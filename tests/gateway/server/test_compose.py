@@ -86,6 +86,15 @@ def test_smoke_never_takes_its_project_or_image_from_the_caller() -> None:
     for name in {"COMPOSE_PROJECT_NAME"} | compose_variables - {f"{ENV_PREFIX}MASTER_KEY"}:
         assert re.search(rf"^export {name}=[^$\s]+$", smoke, re.MULTILINE), f"smoke.sh must pin {name}"
     assert "webrouter-gateway:local" not in smoke
+    # Every Compose call reads this file alone, never an override or COMPOSE_FILE.
+    calls = re.findall(r"docker compose\b[^\n]*", smoke)
+    assert calls == ['docker compose -f compose.yaml --profile check "$@"; }']
+
+
+def test_caddy_proxies_only_the_data_routes() -> None:
+    caddyfile = (COMPOSE_DIR / "Caddyfile").read_text()
+    paths = re.findall(r"^\s*@data path (.+)$", caddyfile, re.MULTILINE)
+    assert paths == ["/v1 /v1/* /mcp /mcp/* /healthz /readyz"]
 
 
 def test_the_gateway_sets_only_variables_it_reads(compose: dict[str, Any]) -> None:
