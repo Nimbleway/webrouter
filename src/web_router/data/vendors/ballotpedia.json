@@ -1,0 +1,415 @@
+{
+  "vendor": "ballotpedia",
+  "name": "Ballotpedia",
+  "category": "government",
+  "summary": "Ballotpedia's elections data: voting districts, officeholders, election dates, candidates, races, ballot measures and results for any US address or state, plus bulk data sets (paid).",
+  "docs_url": "https://developer.ballotpedia.org/",
+  "base_url": "https://api4.ballotpedia.org",
+  "hosts": {
+    "bulk": "https://api.ballotpedia.org"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "BALLOTPEDIA_API_KEY"
+        ],
+        "description": "A Ballotpedia API key, issued by Ballotpedia's data sales team with a paid package. Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "notes": [
+    "Paid: which fields (results, contact data) come back depends on your package.",
+    "Rate limit: 5 requests per second, bursts of 100, 200,000 requests a day (account.usage shows yours).",
+    "Browser calls need your domain whitelisted by Ballotpedia; server-side calls do not."
+  ],
+  "sites": [
+    "ballotpedia.org"
+  ],
+  "sources": [
+    "https://developer.ballotpedia.org/geographic-apis/getting-started-with-geographic-apis",
+    "https://developer.ballotpedia.org/rate-limiting",
+    "https://developer.ballotpedia.org/bulk-data/rate-limiting",
+    "https://developer.ballotpedia.org/geographic-apis/districts",
+    "https://developer.ballotpedia.org/geographic-apis/officeholders",
+    "https://developer.ballotpedia.org/geographic-apis/election_dates",
+    "https://developer.ballotpedia.org/geographic-apis/elections_by_point",
+    "https://developer.ballotpedia.org/geographic-apis/elections_by_state",
+    "https://developer.ballotpedia.org/geographic-apis/usage",
+    "https://developer.ballotpedia.org/ballot-measures-api/ballot-measures-endpoints",
+    "https://developer.ballotpedia.org/bulk-data/downloading-bulk-data-via-api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "ballotpedia.districts.by_point",
+      "name": "Get voting districts for a point",
+      "summary": "Every voting district (congressional, state legislative, county, school, ...) containing a latitude/longitude point.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/districts/point",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude.",
+          "required": true,
+          "example": 40.5550746
+        },
+        "long": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude.",
+          "required": true,
+          "example": -74.27596989999999
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show the districts in effect on this date, YYYY-MM-DD (default today)."
+        }
+      },
+      "docs_url": "https://developer.ballotpedia.org/geographic-apis/districts",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/geographic-apis/districts"
+      }
+    },
+    {
+      "id": "ballotpedia.officeholders.by_point",
+      "name": "Get officeholders for a point",
+      "summary": "Current officeholders representing a latitude/longitude point, with district, office and person details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/officeholders",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude.",
+          "required": true,
+          "example": 43.079896
+        },
+        "long": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude.",
+          "required": true,
+          "example": -89.3818172
+        },
+        "collections": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra person data: social, contact, or both comma-separated."
+        }
+      },
+      "docs_url": "https://developer.ballotpedia.org/geographic-apis/officeholders",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/geographic-apis/officeholders"
+      }
+    },
+    {
+      "id": "ballotpedia.election_dates.by_point",
+      "name": "Get election dates for a point",
+      "summary": "Election dates for a latitude/longitude point from one year back to one year ahead.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/election_dates/point",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude.",
+          "required": true,
+          "example": 40.5550746
+        },
+        "long": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude.",
+          "required": true,
+          "example": -74.27596989999999
+        }
+      },
+      "job": "elections.calendar",
+      "docs_url": "https://developer.ballotpedia.org/geographic-apis/election_dates",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/geographic-apis/election_dates"
+      }
+    },
+    {
+      "id": "ballotpedia.election_dates.list",
+      "name": "List election dates",
+      "summary": "Election dates from 2018 on, filtered by state, type, year or date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/election_dates/list",
+      "params": {
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "State abbreviation, e.g. WI.",
+          "example": "WI"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "General, Primary, Special or Recall; comma-separate several."
+        },
+        "year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year."
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "description": "Date, YYYY-MM-DD."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 25 results per page."
+        }
+      },
+      "job": "elections.calendar",
+      "docs_url": "https://developer.ballotpedia.org/geographic-apis/election_dates",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/geographic-apis/election_dates"
+      }
+    },
+    {
+      "id": "ballotpedia.elections.by_point",
+      "name": "Get the ballot for a point",
+      "summary": "Races, candidates and ballot measures on the ballot at a latitude/longitude point for an election date, with results where your package includes them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/elections_by_point",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude.",
+          "required": true,
+          "example": 43.194246
+        },
+        "long": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude.",
+          "required": true,
+          "example": -88.72466949999999
+        },
+        "election_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Election date, YYYY-MM-DD.",
+          "required": true,
+          "example": "2020-11-03"
+        },
+        "collections": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra person data: social, contact, or both comma-separated."
+        }
+      },
+      "job": "elections.races.search",
+      "docs_url": "https://developer.ballotpedia.org/geographic-apis/elections_by_point",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/geographic-apis/elections_by_point"
+      }
+    },
+    {
+      "id": "ballotpedia.elections.by_state",
+      "name": "Get a state's ballot",
+      "summary": "Races, candidates and ballot measures across a state for an election date, filterable by office level, branch and district type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/elections_by_state",
+      "params": {
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "State abbreviation.",
+          "required": true,
+          "example": "WI"
+        },
+        "election_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Election date, YYYY-MM-DD.",
+          "required": true,
+          "example": "2020-11-03"
+        },
+        "collections": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra person data: social, contact, or both comma-separated."
+        },
+        "office_level": {
+          "in": "query",
+          "type": "string",
+          "description": "Federal, State or Local; comma-separate several."
+        },
+        "office_branch": {
+          "in": "query",
+          "type": "string",
+          "description": "Legislative, Executive or Judicial; comma-separate several."
+        },
+        "district_type": {
+          "in": "query",
+          "type": "string",
+          "description": "District types, comma-separated, e.g. Congress, State, County, School District, City-town."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        }
+      },
+      "job": "elections.races.search",
+      "docs_url": "https://developer.ballotpedia.org/geographic-apis/elections_by_state",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/geographic-apis/elections_by_state"
+      }
+    },
+    {
+      "id": "ballotpedia.ballot_measures.dates",
+      "name": "List ballot measure election dates",
+      "summary": "States and election dates that have ballot measures in a year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/election_dates/ballot_measures",
+      "params": {
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Four-digit year.",
+          "required": true,
+          "example": "2024"
+        },
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "State abbreviation, e.g. CA."
+        }
+      },
+      "docs_url": "https://developer.ballotpedia.org/ballot-measures-api/ballot-measures-endpoints",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/ballot-measures-api/ballot-measures-endpoints"
+      }
+    },
+    {
+      "id": "ballotpedia.ballot_measures.list",
+      "name": "List ballot measures",
+      "summary": "Ballot measures by district for a state and election date, with status, vote totals and what yes and no mean.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/ballot_measures",
+      "params": {
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "State abbreviation.",
+          "required": true,
+          "example": "CA"
+        },
+        "election_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Election date, YYYY-MM-DD.",
+          "required": true,
+          "example": "2024-11-05"
+        },
+        "district_type": {
+          "in": "query",
+          "type": "string",
+          "description": "District types, comma-separated, e.g. State,County."
+        }
+      },
+      "docs_url": "https://developer.ballotpedia.org/ballot-measures-api/ballot-measures-endpoints",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/ballot-measures-api/ballot-measures-endpoints"
+      }
+    },
+    {
+      "id": "ballotpedia.account.usage",
+      "name": "Get API usage",
+      "summary": "Requests used and remaining in the current quota period, and the plan's rate limits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/usage",
+      "notes": [
+        "Counts against the quota itself; figures can lag by up to half an hour."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://developer.ballotpedia.org/geographic-apis/usage",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/geographic-apis/usage"
+      }
+    },
+    {
+      "id": "ballotpedia.bulk.datasets",
+      "name": "List bulk data sets",
+      "summary": "The bulk data sets your subscription includes, with id, title and description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getQueryList",
+      "notes": [
+        "Bulk data quota: 50 requests a day."
+      ],
+      "host": "bulk",
+      "docs_url": "https://developer.ballotpedia.org/bulk-data/downloading-bulk-data-via-api",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/bulk-data/downloading-bulk-data-via-api"
+      }
+    },
+    {
+      "id": "ballotpedia.bulk.download_url",
+      "name": "Get a bulk data set's download URL",
+      "summary": "A short-lived URL to the latest file of a bulk data set, as JSON or CSV.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/getQueryResults",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Data set id from bulk.datasets.",
+          "example": "1098"
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "enum": [
+            "json",
+            "csv"
+          ],
+          "example": "json"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "The URL expires after 5 minutes; files are regenerated daily.",
+        "Bulk data quota: 50 requests a day."
+      ],
+      "host": "bulk",
+      "docs_url": "https://developer.ballotpedia.org/bulk-data/downloading-bulk-data-via-api",
+      "verified": {
+        "docs": "https://developer.ballotpedia.org/bulk-data/downloading-bulk-data-via-api"
+      }
+    }
+  ]
+}

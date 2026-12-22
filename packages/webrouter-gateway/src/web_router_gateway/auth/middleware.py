@@ -2,7 +2,9 @@
 
 A refused request gets the Gateway's error body, ``{"error": {"code", "message", "request_id",
 "details"}}``, and never reaches the wrapped app. An accepted one carries its :class:`Principal` in
-``scope["state"]["principal"]``, where Starlette's ``request.state.principal`` finds it.
+``scope["state"]["principal"]``, where Starlette's ``request.state.principal`` finds it. A key
+restricted to address ranges is refused with 403 unless ``scope["state"]["client_ip"]`` holds a
+resolved client inside them.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from typing import Any
 
 from web_router_gateway.auth.authenticate import Authenticator
 from web_router_gateway.auth.errors import AuthCode, AuthError
+from web_router_gateway.auth.source import admit
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -28,6 +31,7 @@ OPEN_PATHS = frozenset({"/healthz", "/readyz"})
 REQUEST_ID_HEADER = b"x-webrouter-request-id"
 POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
 LOOKUP_WORKERS = 8
+CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
 
 
 class KeyAuthMiddleware:
@@ -49,10 +53,12 @@ class KeyAuthMiddleware:
             if principal is None:
                 loop = asyncio.get_running_loop()
                 principal = await loop.run_in_executor(self._lookups, self.authenticator.authenticate, authorization)
+            state = dict(scope.get("state") or {})
+            # Without the client-ip layer in front there is no resolved client: a restricted key is refused.
+            admit(principal, state.get(CLIENT_IP_STATE))
         except AuthError as refusal:
             await _refuse(scope, send, refusal)
             return
-        state = dict(scope.get("state") or {})
         state["principal"] = principal
         await self.app({**scope, "state": state}, receive, send)
 
@@ -71,15 +77,24 @@ async def _refuse(scope: Scope, send: Send, refusal: AuthError) -> None:
     body: dict[str, object] = {
         "error": {"code": refusal.code.value, "message": refusal.message, "request_id": request_id, "details": {}}
     }
+    extra: list[tuple[bytes, bytes]] = []
+    if refusal.status == 401:
+        extra.append((b"www-authenticate", b'Bearer realm="webrouter-gateway"'))
+    if refusal.code is AuthCode.NOT_READY:
+        extra.append((b"retry-after", b"1"))
+    await send_json(send, refusal.status, body, request_id, extra)
+
+
+async def send_json(
+    send: Send, status: int, body: dict[str, object], request_id: str, extra: list[tuple[bytes, bytes]] | None = None
+) -> None:
+    """Send one JSON response carrying its request ID in the Gateway's request-ID header."""
     payload = json.dumps(body).encode()
     headers = [
         (b"content-type", b"application/json"),
         (b"content-length", str(len(payload)).encode()),
         (REQUEST_ID_HEADER, request_id.encode()),
+        *(extra or []),
     ]
-    if refusal.status == 401:
-        headers.append((b"www-authenticate", b'Bearer realm="webrouter-gateway"'))
-    if refusal.code is AuthCode.NOT_READY:
-        headers.append((b"retry-after", b"1"))
-    await send({"type": "http.response.start", "status": refusal.status, "headers": headers})
+    await send({"type": "http.response.start", "status": status, "headers": headers})
     await send({"type": "http.response.body", "body": payload})
