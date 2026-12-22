@@ -13,6 +13,7 @@ from tests.gateway.requests.conftest import BODY, new_id, principal
 from web_router_gateway.auth import Principal
 from web_router_gateway.requests import ClaimStore, RequestStatusApp
 from web_router_gateway.requests import status as status_module
+from web_router_gateway.requests.errors import READ_UNAVAILABLE
 
 Message = MutableMapping[str, Any]
 
@@ -83,6 +84,6 @@ async def test_a_store_outage_is_refused_in_the_gateway_error_shape(
     monkeypatch.setattr(status_module, "read_status", down)
     status, body, headers = await _get(store, f"/v1/requests/{finished}", principal())
     assert (status, body["error"]["code"]) == (503, "idempotency_store_unavailable")
-    assert body["error"]["message"] == status_module.READ_UNAVAILABLE  # never "nothing was sent"
+    assert body["error"]["message"] == READ_UNAVAILABLE  # never "nothing was sent"
     assert (headers[b"retry-after"], headers[b"cache-control"]) == (b"1", b"no-store")
     assert headers[b"x-webrouter-request-id"].decode() == body["error"]["request_id"]

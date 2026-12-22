@@ -18,14 +18,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.auth.middleware import App, Receive, Scope, Send, send_json
 from web_router_gateway.auth.records import utc
-from web_router_gateway.requests.errors import STATUS_PATH, ClaimCode, ClaimError
+from web_router_gateway.requests.errors import READ_UNAVAILABLE, STATUS_PATH, ClaimCode, ClaimError
 from web_router_gateway.requests.states import ClaimState
 from web_router_gateway.requests.store import ClaimStore
 from web_router_gateway.storage.models import request_claim as rc
 
 NO_STORE = (b"cache-control", b"no-store")
-# A status read is about a call that may already have run, so its outage says nothing about sending.
-READ_UNAVAILABLE = "request status cannot be read right now; retry shortly"
 PATH = re.compile(re.escape(STATUS_PATH).replace(r"\{request_id\}", "(?P<request_id>[0-9a-f]{32})"))
 
 

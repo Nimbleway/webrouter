@@ -55,6 +55,9 @@ FINAL_MESSAGES = {
     ),
 }
 
+# A status read asks about a call that may already have run, so its outage says nothing about sending.
+READ_UNAVAILABLE = "request status cannot be read right now; retry shortly"
+
 
 class ClaimError(Exception):
     """A refusal before dispatch. ``original_id`` names the request that holds the retry key."""
