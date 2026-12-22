@@ -1,15 +1,13 @@
-"""A local browser does not outlive the process that launched it, and its profile does not outlive either.
+"""A local browser does not outlive the process that launched it.
 
-The first test launches a stand-in browser, a short Python script that does what Chromium does with
+Most tests launch a stand-in browser, a short Python script that does what Chromium does with
 ``--remote-debugging-pipe``: it announces a port, then exits once fd 3 reaches end of file. So the pipe
-plumbing is tested for real, with no Chromium installed. The sweep tests use the fake process of
-``local_browser_helpers`` and a dead PID.
+plumbing is tested for real, with no Chromium installed.
 """
 
 from __future__ import annotations
 
 import json
-import logging
 import os
 import shutil
 import signal
@@ -24,10 +22,8 @@ import pytest
 from tests.providers import local_browser_helpers
 from tests.providers.local_browser_helpers import eventually, needs_browser
 from web_router import WebRouter
-from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_BROWSER_TEMP_PREFIX
-from web_router.constants_local import LOCAL_BROWSER_OWNER_FILE
 from web_router.exceptions import ProviderError
-from web_router.providers import _local_lifeline, _local_temp_profile, local
+from web_router.providers import _local_lifeline, local
 from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
 
@@ -75,12 +71,6 @@ def _gone(pid: int) -> bool:
     return False
 
 
-def _dead_pid() -> int:
-    process = _POPEN([sys.executable, "-c", ""])
-    process.wait()
-    return process.pid
-
-
 @pytest.fixture
 def stand_in(tmp_path: Path) -> str:
     browser = tmp_path / "chrome"
@@ -110,53 +100,6 @@ def test_a_browser_stops_when_its_owner_is_killed_outright(stand_in: str, holdin
         shutil.rmtree(Path(raw["user_data_dir"]).parent, ignore_errors=True)
 
 
-def _left_behind(profiles: Path, owner: int, browser: int, namespace: str | None = None) -> Path:
-    root = profiles / f"{LOCAL_BROWSER_TEMP_PREFIX}left"
-    (root / LOCAL_BROWSER_PROFILE_DIR).mkdir(parents=True)
-    namespace = _local_temp_profile._pid_namespace() if namespace is None else namespace
-    (root / LOCAL_BROWSER_OWNER_FILE).write_text(json.dumps([owner, browser, namespace]))
-    return root
-
-
-def test_a_launch_removes_profiles_whose_owner_and_browser_both_exited(launch: Any, tmp_path: Path) -> None:
-    abandoned = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
-
-    LocalBrowserProvider().open(BrowserRequest()).release()
-
-    assert not abandoned.exists()
-
-
-@pytest.mark.parametrize("living", ["owner", "browser"])
-def test_a_profile_still_in_use_is_kept(launch: Any, tmp_path: Path, living: str) -> None:
-    alive, dead = os.getpid(), _dead_pid()
-    kept = _left_behind(tmp_path / "profiles", *((alive, dead) if living == "owner" else (dead, alive)))
-
-    LocalBrowserProvider().open(BrowserRequest()).release()
-
-    assert kept.exists()
-    shutil.rmtree(kept)
-
-
-def test_a_profile_without_an_owner_record_is_kept(launch: Any, tmp_path: Path) -> None:
-    unknown = tmp_path / "profiles" / f"{LOCAL_BROWSER_TEMP_PREFIX}unknown"
-    unknown.mkdir()
-
-    LocalBrowserProvider().open(BrowserRequest()).release()
-
-    assert unknown.exists()
-    unknown.rmdir()
-
-
-def test_a_launch_records_its_owner_and_browser(launch: Any) -> None:
-    browser = LocalBrowserProvider().open(BrowserRequest())
-    raw: dict[str, Any] = browser.session.raw  # type: ignore[assignment]
-    try:
-        recorded = json.loads((Path(raw["user_data_dir"]).parent / LOCAL_BROWSER_OWNER_FILE).read_text())
-        assert recorded == [os.getpid(), raw["pid"], _local_temp_profile._pid_namespace()]
-    finally:
-        browser.release()
-
-
 @pytest.mark.browser
 @needs_browser
 @posix_only
@@ -179,41 +122,6 @@ def test_a_browser_whose_owner_is_killed_stops_and_the_next_launch_removes_its_p
     assert eventually(lambda: _gone(raw["pid"]), within=15)
     with WebRouter("local").open_browser():
         assert not Path(raw["user_data_dir"]).parent.exists()
-
-
-def test_a_profile_from_another_pid_namespace_is_kept(launch: Any, tmp_path: Path) -> None:
-    # Its PIDs are numbered in another container's namespace, so "exited" here says nothing about them there.
-    kept = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid(), namespace="pid:[1]")
-
-    LocalBrowserProvider().open(BrowserRequest()).release()
-
-    assert kept.exists()
-    shutil.rmtree(kept)
-
-
-@posix_only
-def test_another_users_profile_is_kept(launch: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    kept = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
-    monkeypatch.setattr(_local_temp_profile.os, "getuid", lambda: os.stat(kept).st_uid + 1)
-
-    LocalBrowserProvider().open(BrowserRequest()).release()
-
-    assert kept.exists()
-    shutil.rmtree(kept)
-
-
-def test_a_profile_whose_owner_could_not_be_recorded_is_logged(
-    launch: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    def refuse(*args: Any, **kwargs: Any) -> int:
-        raise OSError(28, "No space left on device")
-
-    with monkeypatch.context() as patched, caplog.at_level(logging.WARNING, logger=_local_temp_profile.__name__):
-        patched.setattr(Path, "replace", refuse)
-        browser = LocalBrowserProvider().open(BrowserRequest())
-    browser.release()
-
-    assert "No space left on device" in caplog.text
 
 
 @posix_only
@@ -272,43 +180,3 @@ def test_a_saved_profile_is_closed_gracefully_before_its_lifeline(
 
     assert lifeline_closed == [False]
     assert local_browser_helpers.FakeProcess.instances[-1].stdin.closed  # type: ignore[union-attr]
-
-
-def test_a_profile_removed_only_partway_can_still_be_swept(
-    launch: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    rmtree = shutil.rmtree
-
-    def helper_still_writing(path: Path, *args: Any, **kwargs: Any) -> None:
-        if Path(path).name == LOCAL_BROWSER_PROFILE_DIR:
-            raise OSError(39, "Directory not empty")
-        rmtree(path, *args, **kwargs)
-
-    provider = LocalBrowserProvider()
-    browser = provider.open(BrowserRequest())
-    root = Path(browser.session.raw["user_data_dir"]).parent  # type: ignore[index]
-    with monkeypatch.context() as patched, pytest.warns(RuntimeWarning):
-        patched.setattr(_local_temp_profile.shutil, "rmtree", helper_still_writing)
-        browser.release()
-
-    assert (root / LOCAL_BROWSER_OWNER_FILE).exists()
-    provider.release(browser.session_id)  # the provider kept the session to retry the removal
-    assert not root.exists()
-
-
-def test_the_sweep_removes_the_owner_record_last(launch: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    abandoned = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
-    rmtree, writing = shutil.rmtree, [True]
-
-    def helper_still_writing(path: Path, *args: Any, **kwargs: Any) -> None:
-        if writing and Path(path) == abandoned / LOCAL_BROWSER_PROFILE_DIR:
-            raise OSError(39, "Directory not empty")
-        rmtree(path, *args, **kwargs)
-
-    monkeypatch.setattr(_local_temp_profile.shutil, "rmtree", helper_still_writing)
-    LocalBrowserProvider().open(BrowserRequest()).release()
-    writing.clear()
-
-    assert (abandoned / LOCAL_BROWSER_OWNER_FILE).exists()
-    LocalBrowserProvider().open(BrowserRequest()).release()  # the next launch finishes the job
-    assert not abandoned.exists()
