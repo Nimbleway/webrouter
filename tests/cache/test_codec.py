@@ -109,7 +109,10 @@ def test_a_store_written_outside_the_package_reads_entries_back_typed() -> None:
     assert type(foreign) is CacheEntry[Any] and foreign == foreign_entry()
 
 
-@pytest.mark.parametrize("change", [{"version": 2}, {"version": None}, {"tool": ["search"]}, {"payload": 1}])
+@pytest.mark.parametrize(
+    "change",
+    [{"version": 2}, {"version": None}, {"version": True}, {"version": 1.0}, {"tool": ["search"]}, {"payload": 1}],
+)
 def test_the_public_reader_refuses_what_is_not_an_entry_of_this_version(change: dict[str, Any]) -> None:
     with pytest.raises((ValueError, TypeError)):
         entry_from(search_entry().model_dump(mode="json") | change)
