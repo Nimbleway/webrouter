@@ -1,0 +1,67 @@
+---
+title: "Names and options"
+description: "The words WebRouter uses for products, vendors, tools and goals, the older names that still work, and the options only the open-source library takes."
+icon: "tags"
+---
+
+## Products
+
+- **WebRouter OSS** is the open-source library, CLI and MCP server these pages describe. You run it, with your own keys.
+- **[Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview)** is the hosted service. Nimble runs
+  it, and you call it with one Nimble key.
+
+## Vendors
+
+A vendor is any outside company WebRouter sends a call to: a search provider, a browser service, or a
+[data API](/vendors). The library first called most of them providers. Both names work and mean the same:
+
+| Name | Older name | Where |
+|---|---|---|
+| `vendor=` | `provider=` | every method below |
+| `vendor_options=` | `provider_options=` | every method below |
+| `response.vendor`, `error.vendor` | `.provider` | responses, and errors that name one |
+| `--vendor` | `--provider` | the CLI |
+| `VendorName` | `Provider` | the enum of names |
+| `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
+
+Passing both names of one option raises `TypeError`. `Vendor` and `VendorNotFoundError` belong to the
+[data API catalog](/vendors), and `ProviderNotFoundError` has no second name.
+
+```python
+from web_router import WebRouter
+
+response = WebRouter().search("latest Python release", vendor="exa", vendor_options={"category": "news"})
+response.vendor  # "exa"
+```
+
+## Tools
+
+| Tool | Method |
+|---|---|
+| Search | [`search()`](/search) |
+| Extract | [`extract()`](/extract) |
+| Answer | [`answer()`](/answer) |
+| Research | [`research()`](/research) |
+| Browse: hand a task to a browser agent | [`browse()`](/browser) |
+| Browser: a session you drive | [`open_browser()`](/browser) |
+| Data | [`live_data()`](/live-data) and [`call_data_api()`](/vendors) |
+
+## Goals
+
+A router's goal is `optimize_for`: `balanced`, `cost`, `speed` or `quality`. The older `prefer` still works: see
+[Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality).
+
+## Options only the library takes
+
+Managed WebRouter names an option it shares with the library the same way, such as `max_results`, `search_depth`,
+`output_schema` or `allowed_domains`. These are the library's own:
+
+| Tool | Options |
+|---|---|
+| Search | `recency`, `effort`, `safe_search`, `timeout`, `budget`, `data_apis`, `data_apis_only`, `configured_only` |
+| Extract | `profile`, `timeout`, `budget`, `data_apis`, `configured_only` |
+| Answer | `safe_search`, `timeout`, `budget` |
+| Research | `timeout`, `budget`, and the `max` value of `effort` |
+| Browse | `timeout`, `budget` |
+
+`optimize_for` is a setting of the router you attach, not an option of each call.
