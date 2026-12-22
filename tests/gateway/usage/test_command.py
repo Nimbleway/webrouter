@@ -1,0 +1,47 @@
+"""``webrouter-gateway team-usage`` counts what is new, then prints one team's days and what has no team."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from tests.gateway.accounting.db import Store
+from tests.gateway.usage.helpers import CALL, DAY, NEXT_DAY, charge, on, recover
+from web_router_gateway import budgets
+from web_router_gateway.cli import main
+from web_router_gateway.storage.command import EXIT_STORE
+
+HEADER = "day,owner,provider,method,outcome,calls,spent_usd,assumed_calls,assumed_usd\n"
+RED = ("team-usage", "red", "--from", str(DAY), "--to", str(DAY))
+
+
+@pytest.fixture(autouse=True)
+def configured(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEB_ROUTER_GATEWAY_DATABASE_URL", store.engine.url.render_as_string(hide_password=False))
+
+
+def test_it_counts_new_events_then_prints_one_team_and_what_has_none(
+    store: Store, capsys: pytest.CaptureFixture[str]
+) -> None:
+    charge(store, "red", 15_000, on(DAY))
+    charge(store, "blue", 999, on(DAY, replace(CALL, team_id="blue")))
+    charge(store, "red, a day later", 999, on(NEXT_DAY))
+    recover(store, "orphan", on(DAY, None))
+    recover(store, "verified orphan", on(DAY, None))
+    assert budgets.post_verified(store.db.connection, "verified orphan", 2_500, sink=on(NEXT_DAY, None))
+
+    for _ in range(2):  # a second run finds nothing new and prints the same
+        assert main(RED) == 0
+        out, err = capsys.readouterr()
+        assert out == HEADER + f"{DAY},,exa,search,answered,1,0.015000,0,0.000000\n"
+        assert err == "webrouter-gateway: not in any team's usage: 2 call(s), 0.012500 USD\n"
+
+
+def test_an_unreachable_database_is_reported_without_its_password(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("WEB_ROUTER_GATEWAY_DATABASE_URL", "postgresql://gw:hunter2-secret@127.0.0.1:1/gw")
+    assert main(RED) == EXIT_STORE
+    out, err = capsys.readouterr()
+    assert "cannot use the postgresql database" in err and "hunter2-secret" not in out + err

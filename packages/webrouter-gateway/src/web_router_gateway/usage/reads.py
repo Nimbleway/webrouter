@@ -39,13 +39,18 @@ def team_usage(connection: Connection, caller: Principal, first: date, last: dat
     """
     if not caller.team:  # an admin key has no team, and usage nobody could attribute is stored without one
         raise ValueError(MSG_NO_TEAM)
+    return usage_of(connection, caller.team, first, last)
+
+
+def usage_of(connection: Connection, team_id: str, first: date, last: date) -> list[DailyUsage]:
+    """:func:`team_usage` for an operator on the host, who may name any team; never pass a caller's input."""
     daily = usage_daily.c
     groups = (daily.day, virtual_key.c.owner, daily.provider, daily.method, daily.outcome)
     totals = (daily.calls, daily.spent_micros, daily.assumed_calls, daily.assumed_micros)
     query = (
         select(*groups, *(func.sum(total).label(total.name) for total in totals))
         .select_from(usage_daily.outerjoin(virtual_key, virtual_key.c.kid == daily.key_id))
-        .where(daily.team_id == caller.team, daily.day.between(first, last))
+        .where(daily.team_id == team_id, daily.day.between(first, last))
         .group_by(*groups)
         .order_by(*groups)
     )

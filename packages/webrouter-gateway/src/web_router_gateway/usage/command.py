@@ -1,0 +1,56 @@
+"""``webrouter-gateway team-usage``: bring the daily totals up to date, then print one team's days as CSV."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+from datetime import date
+
+from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
+from web_router_gateway.config import load_config
+from web_router_gateway.constants import PROG
+from web_router_gateway.storage import GatewayStoreError, open_store
+from web_router_gateway.storage.command import EXIT_STORE
+from web_router_gateway.storage.models.usage import UNRECORDED
+from web_router_gateway.usage.reads import usage_of
+from web_router_gateway.usage.rollup import roll_up
+
+HELP = (
+    "Print a team's calls and spend per UTC day, by key owner, provider, method and outcome, as CSV. "
+    "On SQLite, stop the Gateway first: one process owns the database."
+)
+COLUMNS = ("day", "owner", "provider", "method", "outcome", "calls", "spent_usd", "assumed_calls", "assumed_usd")
+
+
+def configure(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("team", help="the team's id")
+    for flag, dest, which in (("--from", "first", "first"), ("--to", "last", "last")):
+        help_text = f"the {which} day to include"
+        parser.add_argument(flag, dest=dest, type=date.fromisoformat, required=True, metavar="DATE", help=help_text)
+
+
+def run_team_usage(args: argparse.Namespace) -> int:
+    """Print the team's rows to stdout, and what no team was recorded for to stderr."""
+    try:
+        with open_store(load_config(args.config).config) as store, store.engine.connect() as connection:
+            while roll_up(connection):
+                pass
+            rows = usage_of(connection, args.team, args.first, args.last)
+            nobodys = usage_of(connection, UNRECORDED, args.first, args.last)
+    except GatewayStoreError as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return EXIT_STORE
+    out = csv.writer(sys.stdout, lineterminator="\n")
+    out.writerow(COLUMNS)
+    for row in rows:
+        labels = (row.day, row.owner, row.provider, row.method, row.outcome)
+        out.writerow((*labels, row.calls, _usd(row.spent_micros), row.assumed_calls, _usd(row.assumed_micros)))
+    if calls := sum(row.calls for row in nobodys):
+        charged = _usd(sum(row.spent_micros + row.assumed_micros for row in nobodys))
+        print(f"{PROG}: not in any team's usage: {calls} call(s), {charged} USD", file=sys.stderr)
+    return 0
+
+
+def _usd(micros: int) -> str:
+    return f"{micros / MICROS_PER_DOLLAR:.6f}"
