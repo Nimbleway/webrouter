@@ -1,0 +1,344 @@
+{
+  "vendor": "cme-fedwatch",
+  "name": "CME FedWatch",
+  "category": "finance",
+  "summary": "CME FedWatch probabilities of Fed Funds target-rate ranges at each FOMC meeting, from 30-Day Fed Funds futures: end-of-day since 2015 and intraday, plus past and future meeting dates.",
+  "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457320466/CME+FedWatch+End-of-Day+API",
+  "pricing_url": "https://www.cmegroup.com/market-data/market-data-api/fedwatch-api.html",
+  "base_url": "https://markets.api.cmegroup.com",
+  "settings": {
+    "app_name": {
+      "env": [
+        "CME_APPLICATION_NAME"
+      ],
+      "default": "web-router",
+      "description": "Sent as CME-Application-Name: the customer system making the call."
+    },
+    "app_vendor": {
+      "env": [
+        "CME_APPLICATION_VENDOR"
+      ],
+      "default": "web-router",
+      "description": "Sent as CME-Application-Vendor: who provided that system (your firm name for an in-house system)."
+    },
+    "app_version": {
+      "env": [
+        "CME_APPLICATION_VERSION"
+      ],
+      "default": "1",
+      "description": "Sent as CME-Application-Version."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "api_id": {
+        "env": [
+          "CME_API_ID"
+        ],
+        "description": "A CME Group OAuth API ID entitled for FedWatch (CME Customer Center > API ID Management, after ordering FedWatch API in the Data Services Portal)."
+      },
+      "api_password": {
+        "env": [
+          "CME_API_PASSWORD"
+        ],
+        "description": "The password of that API ID."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://auth.cmegroup.com/as/token.oauth2",
+      "client_id": "{api_id}",
+      "client_secret": "{api_password}",
+      "client_auth": "basic"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "headers": {
+    "CME-Application-Name": "{app_name}",
+    "CME-Application-Vendor": "{app_vendor}",
+    "CME-Application-Version": "{app_version}"
+  },
+  "notes": [
+    "Paid, licensed data: order FedWatch API in the CME Data Services Portal and accept its license, then entitle an API ID. Tokens last about 30 minutes.",
+    "Rate ranges are in basis points (lowerRt, upperRt) with a probability each.",
+    "Intraday data runs Sunday-Friday 5:00 p.m.-4:00 p.m. CT with daily maintenance; intraday history starts 2025-11-01. End-of-day history starts with the 2015-01-28 meeting.",
+    "Other CME Group market data APIs are not in this entry."
+  ],
+  "sources": [
+    "https://www.cmegroup.com/market-data/market-data-api/fedwatch-api.html",
+    "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457320466/CME+FedWatch+End-of-Day+API",
+    "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457224472/FedWatch+End-of-Day+API+-+Get+Forecasts",
+    "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457324206/FedWatch+End-of-Day+API+-+Get+Meetings+-+Future",
+    "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457420134/FedWatch+End-of-Day+API+-+Get+Meetings+-+History",
+    "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API",
+    "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457316022"
+  ],
+  "endpoints": [
+    {
+      "id": "cme-fedwatch.eod.forecasts",
+      "name": "Get end-of-day FedWatch forecasts",
+      "summary": "Probability of each Fed Funds rate range for FOMC meetings, as of end-of-day reporting dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fedwatch/v1/forecasts",
+      "params": {
+        "CME_Request_ID": {
+          "in": "header",
+          "required": true,
+          "description": "Identifier for this request (CME-Request-ID), chosen by the caller.",
+          "example": "req-0001",
+          "wire_name": "CME-Request-ID"
+        },
+        "meetingDt": {
+          "in": "query",
+          "description": "Comma-separated FOMC meeting dates YYYY-MM-DD; default the upcoming meeting.",
+          "example": "2026-01-28"
+        },
+        "reportingDt": {
+          "in": "query",
+          "description": "Comma-separated reporting dates YYYY-MM-DD; default the latest. Later than the meeting returns nothing."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum results."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 1000, max 2000."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to fetch when totalPages > 1."
+        }
+      },
+      "notes": [
+        "No parameters: the upcoming meeting's latest forecast. meetingDt only: each meeting's latest; reportingDt only: those dates for the upcoming meeting."
+      ],
+      "job": "finance.rates.fed_expectations",
+      "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457224472/FedWatch+End-of-Day+API+-+Get+Forecasts",
+      "verified": {
+        "docs": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457224472/FedWatch+End-of-Day+API+-+Get+Forecasts"
+      }
+    },
+    {
+      "id": "cme-fedwatch.eod.meetings_future",
+      "name": "List future FOMC meetings",
+      "summary": "Upcoming FOMC meeting dates with days remaining.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fedwatch/v1/meetings/future",
+      "params": {
+        "CME_Request_ID": {
+          "in": "header",
+          "required": true,
+          "description": "Identifier for this request (CME-Request-ID), chosen by the caller.",
+          "example": "req-0001",
+          "wire_name": "CME-Request-ID"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of future meetings to return."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 1000, max 2000."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to fetch when totalPages > 1."
+        }
+      },
+      "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457324206/FedWatch+End-of-Day+API+-+Get+Meetings+-+Future",
+      "verified": {
+        "docs": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457324206/FedWatch+End-of-Day+API+-+Get+Meetings+-+Future"
+      }
+    },
+    {
+      "id": "cme-fedwatch.eod.meetings_history",
+      "name": "List past FOMC meetings",
+      "summary": "Past FOMC meeting dates with days since, from 2015-01-28.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fedwatch/v1/meetings/history",
+      "params": {
+        "CME_Request_ID": {
+          "in": "header",
+          "required": true,
+          "description": "Identifier for this request (CME-Request-ID), chosen by the caller.",
+          "example": "req-0001",
+          "wire_name": "CME-Request-ID"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of past meetings to return."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 1000, max 2000."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to fetch when totalPages > 1."
+        }
+      },
+      "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457420134/FedWatch+End-of-Day+API+-+Get+Meetings+-+History",
+      "verified": {
+        "docs": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457420134/FedWatch+End-of-Day+API+-+Get+Meetings+-+History"
+      }
+    },
+    {
+      "id": "cme-fedwatch.intraday.forecasts_latest",
+      "name": "Get latest intraday FedWatch forecasts",
+      "summary": "The most recent intraday rate-range probabilities for FOMC meetings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fedwatch_rt/v1/forecasts/latest",
+      "params": {
+        "CME_Request_ID": {
+          "in": "header",
+          "required": true,
+          "description": "Identifier for this request (CME-Request-ID), chosen by the caller.",
+          "example": "req-0001",
+          "wire_name": "CME-Request-ID"
+        },
+        "meetingDt": {
+          "in": "query",
+          "description": "FOMC meeting dates; default the upcoming meeting."
+        }
+      },
+      "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API",
+      "verified": {
+        "docs": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API"
+      }
+    },
+    {
+      "id": "cme-fedwatch.intraday.forecast_history",
+      "name": "Get intraday FedWatch forecast history",
+      "summary": "Intraday forecasts over reporting dates or timestamps, from 2025-11-01.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fedwatch_rt/v1/forecast/history",
+      "params": {
+        "CME_Request_ID": {
+          "in": "header",
+          "required": true,
+          "description": "Identifier for this request (CME-Request-ID), chosen by the caller.",
+          "example": "req-0001",
+          "wire_name": "CME-Request-ID"
+        },
+        "meetingDt": {
+          "in": "query",
+          "description": "FOMC meeting dates to return."
+        },
+        "startReportingDt": {
+          "in": "query",
+          "description": "Earliest reporting date."
+        },
+        "endReportingDt": {
+          "in": "query",
+          "description": "Latest reporting date."
+        },
+        "startReportingTimestamp": {
+          "in": "query",
+          "description": "Earliest reporting date-time."
+        },
+        "endReportingTimestamp": {
+          "in": "query",
+          "description": "Latest reporting date-time."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 1000, max 2000."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to fetch when totalPages > 1."
+        }
+      },
+      "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API",
+      "verified": {
+        "docs": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API"
+      }
+    },
+    {
+      "id": "cme-fedwatch.intraday.meetings_future",
+      "name": "List future FOMC meetings (intraday API)",
+      "summary": "Upcoming FOMC meeting dates with days remaining.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fedwatch_rt/v1/meetings/future",
+      "params": {
+        "CME_Request_ID": {
+          "in": "header",
+          "required": true,
+          "description": "Identifier for this request (CME-Request-ID), chosen by the caller.",
+          "example": "req-0001",
+          "wire_name": "CME-Request-ID"
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 1000, max 2000."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to fetch when totalPages > 1."
+        }
+      },
+      "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API",
+      "verified": {
+        "docs": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API"
+      }
+    },
+    {
+      "id": "cme-fedwatch.intraday.meetings_history",
+      "name": "List past FOMC meetings (intraday API)",
+      "summary": "Past FOMC meeting dates with days since.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fedwatch_rt/v1/meetings/history",
+      "params": {
+        "CME_Request_ID": {
+          "in": "header",
+          "required": true,
+          "description": "Identifier for this request (CME-Request-ID), chosen by the caller.",
+          "example": "req-0001",
+          "wire_name": "CME-Request-ID"
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 1000, max 2000."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to fetch when totalPages > 1."
+        }
+      },
+      "docs_url": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API",
+      "verified": {
+        "docs": "https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/1054343170/CME+FedWatch+Intraday+API"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}
