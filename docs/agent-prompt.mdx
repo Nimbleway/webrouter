@@ -78,10 +78,15 @@ Choosing a tool:
   read the endpoint's parameters with data_api_endpoint, then call_data_api.
 - browser_open starts a session you drive yourself with browser_goto,
   browser_snapshot, browser_click, browser_type, browser_press,
-  browser_screenshot and browser_read. local is free, except that
-  solve_captchas on it bills your CapSolver account; a cloud session bills
-  per minute until browser_close. Close every session as soon as you are
-  done with it, and before you finish your turn.
+  browser_screenshot and browser_read. local is free; a cloud session bills
+  per minute until browser_close, and with no provider named a configured
+  cloud backend opens first. Close every session as soon as you are done
+  with it, and before you finish your turn.
+- Set solve_captchas only after the user explicitly agrees. On local it runs
+  CapSolver's third-party extension on every page, which can read those
+  pages, exposes the CapSolver key to them, and bills the user's CapSolver
+  account. Name provider="local", use a temporary session with no
+  profile_alias, and do not sign in to anything there. A cost cap refuses it.
 
 Checking results:
 - For "latest", "current" or version facts, extract the canonical page (the

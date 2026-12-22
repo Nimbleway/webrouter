@@ -6,11 +6,13 @@ copy: the caller's folder is never written to, and two sessions never share a ke
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
 import re
 import shutil
+import tempfile
 import zipfile
 import zlib
 from dataclasses import dataclass
@@ -22,7 +24,9 @@ from pydantic import SecretStr
 from web_router._environment import env_value, explicit_or_env
 from web_router.constants_captcha import (
     CAPTCHA_EXTENSIONS_DIR,
+    CAPTCHA_REPLACED_DIR,
     CAPTCHA_SOLVER_OPTION,
+    CAPTCHA_STAGING_PREFIX,
     EXTENSION_MANIFEST,
     MSG_CAPTCHA_BAD_PATH,
     MSG_CAPTCHA_BAD_ZIP,
@@ -89,7 +93,8 @@ def stage_extension(solver: ResolvedSolver, source: Path, root: Path) -> Path:
     """Copy the extension at ``source`` under ``root``, set the key and turn reCAPTCHA v3 off
     there, and return its folder.
 
-    A copy already there, as in a saved profile, is replaced.
+    A copy already there is replaced once the new one is complete. A failure keeps it, and leaves nothing of the new
+    one behind.
 
     Raises:
         ConfigurationError: if the extension cannot be read or copied, is laid out in a way this does not know, or
@@ -98,25 +103,50 @@ def stage_extension(solver: ResolvedSolver, source: Path, root: Path) -> Path:
     extension = solver.extension
     target = root / CAPTCHA_EXTENSIONS_DIR / extension.name
     try:
-        target.parent.mkdir(mode=_OWNER_ONLY_DIR, exist_ok=True)
         if _within(source, target) or _within(target, source):
             raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=source))
-        if target.exists() or target.is_symlink():
-            shutil.rmtree(target)
-        if source.is_dir():
-            shutil.copytree(source, target)
-        else:
-            unpack(source, target, extension)
-        _restrict_folders(target)
-        version = read_manifest(target, extension)["version"]
-        if version != extension.release.version:
-            _LOG.warning(MSG_CAPTCHA_UNTESTED_VERSION, extension.label, version, extension.release.version)
-        _write_settings(target, solver)
+        target.parent.mkdir(mode=_OWNER_ONLY_DIR, exist_ok=True)
+        # Beside the target, so that putting the copy in place is a rename and never a second copy.
+        work = Path(tempfile.mkdtemp(prefix=CAPTCHA_STAGING_PREFIX, dir=target.parent))
+        try:
+            _prepare(solver, source, work / extension.name)
+            _put_in_place(work / extension.name, target, work / CAPTCHA_REPLACED_DIR)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+            with contextlib.suppress(OSError):
+                target.parent.rmdir()  # Only an empty folder goes: one that holds a copy stays.
     except (zipfile.BadZipFile, zlib.error) as exc:
         raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
     except OSError as exc:
         raise ConfigurationError(MSG_CAPTCHA_STAGE_FAILED.format(label=extension.label, error=exc)) from exc
     return target
+
+
+def _prepare(solver: ResolvedSolver, source: Path, copy: Path) -> None:
+    """Fill ``copy`` with the extension, checked, its settings written last."""
+    extension = solver.extension
+    if source.is_dir():
+        shutil.copytree(source, copy)
+    else:
+        _unpack(source, copy, extension)
+    _restrict_folders(copy)
+    version = read_manifest(copy, extension)["version"]
+    if version != extension.release.version:
+        _LOG.warning(MSG_CAPTCHA_UNTESTED_VERSION, extension.label, version, extension.release.version)
+    _write_settings(copy, solver)
+
+
+def _put_in_place(copy: Path, target: Path, replaced: Path) -> None:
+    """Rename ``copy`` to ``target``, moving what is there to ``replaced`` first and back if the rename fails."""
+    occupied = target.exists() or target.is_symlink()
+    if occupied:
+        target.rename(replaced)
+    try:
+        copy.rename(target)
+    except OSError:
+        if occupied:
+            replaced.rename(target)
+        raise
 
 
 def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
@@ -134,12 +164,7 @@ def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
     raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=f"valid {EXTENSION_MANIFEST}"))
 
 
-def unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
-    """Unpack the extension's ``.zip`` into ``target``.
-
-    Raises:
-        ConfigurationError: if an entry would land outside ``target``.
-    """
+def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
     with zipfile.ZipFile(archive) as bundle:
         # extractall() would quietly move such an entry inside; an archive holding one is not the vendor's.
         if any(map(_escapes, bundle.namelist())):

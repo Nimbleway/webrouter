@@ -176,9 +176,40 @@ at the end of a browser session.
 ## CAPTCHA solving on local
 
 `solve_captchas=True` on `local` loads [CapSolver](https://www.capsolver.com)'s
-browser extension into the session, with your own CapSolver key. The browser
-stays free. CapSolver bills your account for its solves, and WebRouter does not
-see that cost: under a cost cap, the session's price is unknown.
+browser extension into the session, with your own CapSolver key. It is off
+unless you ask for it. Read what it can reach and what it costs before you set
+it up. An agent should get its user's explicit consent to both first.
+
+### What you accept by turning it on
+
+- **Third-party code reads your pages.** The extension is CapSolver's code, not
+  WebRouter's, and it runs on every page the session opens. Do not sign in to an
+  account in that session.
+- **Pages can read your key.** The extension shares its settings, your key
+  included, with the pages it runs on, here as in any browser. Use a separate
+  CapSolver account with a small balance, which limits what a page could spend.
+- **The key is on disk while the session is open.** WebRouter writes it in plain
+  text into the session's temporary folder, which only your OS user can read,
+  and deletes it on release. If the process is killed, the next temporary
+  `local` session under the same OS user deletes it.
+- **Saved profiles are refused.** `profile` and `persist_profile` with
+  `solve_captchas=True` raise `ConfigurationError`, because the key would stay
+  in the profile and the extension would run on pages you are signed in to. Use
+  a temporary session, which starts with no logins and is deleted on release.
+- **CapSolver bills your account for its solves.** The browser is free, but
+  WebRouter does not see what CapSolver charges, so the session has no known
+  price. An active cost cap refuses it before a browser starts.
+
+Two kinds of CAPTCHA are not solved on `local`:
+
+- **reCAPTCHA v3.** It runs in the background of ordinary pages, and the
+  extension would ask CapSolver for a paid solve on each one. WebRouter switches
+  that off in the session's copy, whichever extension you use.
+- **Cloudflare Turnstile.** In our tests a standard Turnstile widget did not
+  fill its form field while the extension was loaded, so leave `solve_captchas`
+  off for those pages.
+
+### Setting it up
 
 Set `CAPSOLVER_API_KEY`, and install Chromium if you have only Google Chrome,
 which ignores extensions loaded this way:
@@ -187,33 +218,25 @@ which ignores extensions loaded this way:
 uvx playwright install chromium
 ```
 
-Then open the session and wait for the solved field before you submit the form.
-The extension works on the page by itself, and nothing in WebRouter waits for it:
+Then name the backend and the option:
 
 ```python
-from playwright.sync_api import sync_playwright
-
 from web_router import WebRouter
 
-SOLVED = "document.querySelector('#g-recaptcha-response')?.value"
-
-with WebRouter("local").open_browser(solve_captchas=True) as browser, sync_playwright() as playwright:
-    page = playwright.chromium.connect_over_cdp(browser.cdp_url).contexts[0].pages[0]
-    page.goto("https://www.google.com/recaptcha/api2/demo")
-    page.wait_for_function(SOLVED, timeout=120_000)
-    page.click("#recaptcha-demo-submit")
+with WebRouter("local").open_browser(solve_captchas=True) as browser:
+    print(browser.session.raw["captcha_solver"])
 ```
 
+The extension works on the page by itself, and nothing in WebRouter waits for it.
+
 With no backend named, `auto` tries `local` last for `solve_captchas`, as for
-any option: a cloud browser that maps it and whose key is set opens first and
+any option. A cloud browser that maps it and whose key is set opens first and
 uses its own solver. Kernel does not map it, so with only a Kernel key set the
-session opens on `local`. If nothing else opens and `CAPSOLVER_API_KEY` is not set, the error names
-that variable, or Chromium first if none is installed.
+session opens on `local`. If nothing else opens and `CAPSOLVER_API_KEY` is not
+set, the error names that variable, or Chromium first if none is installed.
 
-### The key
-
-`CAPSOLVER_API_KEY` is read when the session opens. To pass the key in code,
-use `captcha_solver`, which wins over the variable:
+The key is read when the session opens. To pass it in code, use
+`captcha_solver`, which wins over the variable:
 
 ```python
 router = WebRouter("local", provider_config={"local": {"captcha_solver": {"api_key": key}}})
@@ -226,42 +249,24 @@ If CapSolver cannot be reached, WebRouter logs a warning and opens the browser.
 ### The extension
 
 The first session downloads one pinned release of the extension from
-CapSolver's GitHub, checks its SHA-256 and keeps it in your user cache. Later
-sessions reuse it. The folder is `web-router/extensions` under
-`~/Library/Caches` on macOS, `$XDG_CACHE_HOME` or `~/.cache` on Linux, and
-`%LOCALAPPDATA%` on Windows.
+CapSolver's GitHub and keeps it in your user cache, readable by you alone. Each
+session checks the file's SHA-256 before using it, and downloads it again if it
+was changed. A cached copy that another user owns or can write to is refused.
+The folder is `web-router/extensions` under `~/Library/Caches` on macOS,
+`$XDG_CACHE_HOME` or `~/.cache` on Linux, and `%LOCALAPPDATA%` on Windows.
 
 To use your own copy and download nothing, point `CAPSOLVER_EXTENSION_PATH` at
 the unpacked folder or the `.zip`, or pass `extension_path` inside
-`captcha_solver`. A version other than the pinned one is used with a warning.
+`captcha_solver`. WebRouter does not check your copy against the pinned hash,
+and uses a version other than the pinned one with a warning.
 
 Each session gets a copy of the extension, and WebRouter opens the session only
 once that copy is running. If it does not start within ten seconds, the browser
-is stopped and `ProviderError` is raised. On a temporary session,
-`browser.session.raw["captcha_solver"]` holds the solver's name and version.
+is stopped and `ProviderError` is raised. `browser.session.raw["captcha_solver"]`
+holds the solver's name and version.
 
-### What to know before you use it
-
-- Two kinds of CAPTCHA are not solved on `local`:
-  - **reCAPTCHA v3.** It runs in the background of ordinary pages, and the
-    extension would ask CapSolver for a paid solve on each one. WebRouter
-    switches that off in the session's copy, whichever extension you use.
-  - **Cloudflare Turnstile.** In our tests a standard Turnstile widget did not
-    fill its form field while the extension was loaded, so leave
-    `solve_captchas` off for those pages.
-- The extension is third-party code that runs on every page the session opens.
-  In a [saved profile](#local-chromium-profiles) that includes pages you are
-  signed in to, so WebRouter logs a warning there.
-- CapSolver's extension shares its settings, your key included, with the pages
-  it runs on, here as in any browser. A separate CapSolver account with a small
-  balance limits what a page could spend.
-- Your key is also written in plain text into the session's folder, which only
-  your OS user can read. A temporary session deletes it on release. A saved
-  profile keeps it, and earlier keys too, until you delete the profile.
-- A profile you use with Google Chrome opens in Chromium when `solve_captchas`
-  is on. Check that its logins carry over before you rely on them.
-- Your own `load-extension` and `disable-extensions-except` switches in
-  `provider_options` keep working beside it.
+Your own `load-extension` and `disable-extensions-except` switches in
+`provider_options` keep working beside it.
 
 ## Driving the page
 

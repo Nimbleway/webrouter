@@ -44,6 +44,12 @@ def _mode(path: Path) -> int:
     return stat.S_IMODE(path.stat().st_mode)
 
 
+def _contents(folder: Path) -> dict[str, bytes | None]:
+    """Every path under ``folder`` and what a file there holds."""
+    found = sorted(folder.rglob("*"))
+    return {str(path.relative_to(folder)): path.read_bytes() if path.is_file() else None for path in found}
+
+
 # -- Where the key and the extension come from -------------------------------
 
 
@@ -150,14 +156,61 @@ def test_an_untested_version_is_used_with_a_warning(
 
 def test_a_copy_the_session_would_replace_is_refused_and_kept(extension: Path, tmp_path: Path) -> None:
     staged = _stage(extension, tmp_path)
+    before = _contents(tmp_path)
     with pytest.raises(ConfigurationError, match="outside the browser profile"):
         _stage(staged, tmp_path)
-    assert (staged / "manifest.json").is_file()
+    assert _contents(tmp_path) == before
 
 
-def test_a_session_folder_inside_the_extension_is_refused(extension: Path) -> None:
+def test_a_session_folder_inside_the_extension_is_refused_and_the_extension_left_alone(extension: Path) -> None:
+    before = _contents(extension)
     with pytest.raises(ConfigurationError, match="outside the browser profile"):
         _stage(extension, extension)
+    assert _contents(extension) == before
+
+
+def test_a_damaged_zip_keeps_the_copy_already_there(extension: Path, tmp_path: Path) -> None:
+    root = tmp_path / "session"
+    root.mkdir()
+    _stage(extension, root, key="first")
+    before = _contents(root)
+    archive = tmp_path / "extension.zip"
+    archive.write_bytes(b"not a zip")
+
+    with pytest.raises(ConfigurationError, match="could not be read"):
+        _stage(archive, root, key="second")
+
+    assert _contents(root) == before
+
+
+@pytest.mark.parametrize("missing", ["manifest.json", CAPSOLVER.config_file])
+def test_an_incomplete_extension_leaves_nothing_staged(missing: str, extension: Path, tmp_path: Path) -> None:
+    root = tmp_path / "session"
+    root.mkdir()
+    os.remove(extension / missing)
+    with pytest.raises(ConfigurationError, match="unsupported extension layout"):
+        _stage(extension, root)
+    assert _contents(root) == {}
+
+
+def test_a_copy_that_cannot_be_put_in_place_brings_the_old_one_back(
+    extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "session"
+    root.mkdir()
+    target = _stage(extension, root, key="first")
+    before, rename = _contents(root), Path.rename
+
+    def refuse_the_new_one(self: Path, to: Path) -> Path:
+        if to == target and self.name == target.name:
+            raise PermissionError("in use")
+        return rename(self, to)
+
+    monkeypatch.setattr(Path, "rename", refuse_the_new_one)
+    with pytest.raises(ConfigurationError, match="could not be copied"):
+        _stage(extension, root, key="second")
+
+    assert _contents(root) == before
 
 
 @pytest.mark.parametrize("missing", ["manifest.json", CAPSOLVER.config_file])

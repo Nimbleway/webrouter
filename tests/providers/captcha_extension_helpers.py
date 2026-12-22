@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 import zipfile
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from tests.providers.fake_devtools import FakeDevTools
 from web_router.constants_captcha import SOLVER_EXTENSIONS
+from web_router.providers.local import LocalBrowserProvider
 
 CAPSOLVER = SOLVER_EXTENSIONS["capsolver"]
 KEY = "captcha-test-key"
@@ -57,3 +60,24 @@ def zipped(folder: Path, archive: Path) -> Path:
         for file in sorted(folder.rglob("*")):
             bundle.write(file, file.relative_to(folder))
     return archive
+
+
+def solver_devtools(*manifests: dict[str, Any] | None) -> FakeDevTools:
+    """A browser running one extension worker per manifest, in that order."""
+
+    def evaluate(message: dict[str, Any]) -> dict[str, Any]:
+        return {"result": {"result": {"value": manifests[int(message["sessionId"])]}}}
+
+    workers = [{"targetId": str(index), "type": "service_worker"} for index in range(len(manifests))]
+    return FakeDevTools(
+        {
+            "Target.getTargets": {"result": {"targetInfos": [{"targetId": "P1", "type": "page"}, *workers]}},
+            "Target.attachToTarget": lambda message: {"result": {"sessionId": message["params"]["targetId"]}},
+            "Runtime.evaluate": evaluate,
+            "Browser.close": {"result": {}},
+        }
+    )
+
+
+def solver_provider(folder: Path) -> LocalBrowserProvider:
+    return LocalBrowserProvider(captcha_solver={"api_key": KEY, "extension_path": folder})

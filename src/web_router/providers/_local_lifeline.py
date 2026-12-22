@@ -23,8 +23,8 @@ def launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen
     """Start the browser. On POSIX its stdin is the lifeline: closing it, or this process ending, stops the browser.
 
     On Windows, where Chromium takes the pipe as handles instead, there is none and stdin is ``None``. A temporary
-    profile (``private`` is false) first clears what killed processes left in the temp directory -- ``root`` itself
-    has no owner record yet, so it is never among them -- then records its own owner.
+    profile (``private`` is false) first clears what killed processes left in the temp directory -- never
+    ``root``, whose owner is this process or not recorded yet -- then records its own owner.
     """
     if not private:
         sweep_abandoned()

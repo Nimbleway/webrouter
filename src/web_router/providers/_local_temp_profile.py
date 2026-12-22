@@ -15,6 +15,7 @@ import warnings
 from pathlib import Path
 
 from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_BROWSER_TEMP_PREFIX, MSG_LOCAL_PROFILE_LEFT
+from web_router.constants_captcha import CAPTCHA_EXTENSIONS_DIR
 from web_router.constants_local import (
     LOCAL_BOOT_ID_FILE,
     LOCAL_BROWSER_OWNER_FILE,
@@ -43,9 +44,10 @@ def remove_profile(root: Path) -> OSError | None:
 
 
 def _remove_once(root: Path) -> OSError | None:
-    # The browser's own folder first, and the owner record with the root last: a removal stopped partway by a
-    # helper still writing then leaves a root the next launch's sweep can still recognize and remove.
-    for path in (root / LOCAL_BROWSER_PROFILE_DIR, root):
+    # The browser's own folder and a solver's key first, and the owner record with the root last: a removal stopped
+    # partway then leaves a root the next launch's sweep can still recognize and remove.
+    extensions = root / CAPTCHA_EXTENSIONS_DIR
+    for path in (root / LOCAL_BROWSER_PROFILE_DIR, *([extensions] if extensions.exists() else []), root):
         try:
             shutil.rmtree(path)
         except FileNotFoundError:
@@ -67,12 +69,17 @@ def record_owner(root: Path, browser_pid: int) -> None:
 
     Best effort: a root left without the note is never swept, which is the safe way to fail.
     """
-    pending = root / f".{LOCAL_BROWSER_OWNER_FILE}-{uuid.uuid4().hex}"
     try:
-        pending.write_text(json.dumps([os.getpid(), browser_pid, _pid_namespace()]), encoding="utf-8")
-        pending.replace(root / LOCAL_BROWSER_OWNER_FILE)
+        write_owner(root, browser_pid)
     except OSError as exc:
         _LOG.warning(MSG_LOCAL_OWNER_NOT_RECORDED, root, exc)
+
+
+def write_owner(root: Path, browser_pid: int) -> None:
+    """:func:`record_owner` for a root that must not be left without the note: it raises the ``OSError``."""
+    pending = root / f".{LOCAL_BROWSER_OWNER_FILE}-{uuid.uuid4().hex}"
+    pending.write_text(json.dumps([os.getpid(), browser_pid, _pid_namespace()]), encoding="utf-8")
+    pending.replace(root / LOCAL_BROWSER_OWNER_FILE)
 
 
 def sweep_abandoned() -> None:
