@@ -16,7 +16,7 @@ def _call(n: int, *, provider: str = "vendor-a", alias: str = "s1@v1", fate: str
 
 
 def _held(rid: str, *, charged: int = 1000, state: str = "settled", assumed: bool = False) -> Held:
-    return Held(rid, state, 1000, charged, assumed, ("reserve", "settle"))
+    return Held(rid, state, charged, assumed, ("reserve", "settle"))
 
 
 def _trace(calls: tuple[Call, ...], held: tuple[Held, ...]) -> Trace:
@@ -40,7 +40,7 @@ def test_a_clean_trace_has_no_violation() -> None:
         ),
         (_trace((_call(1),), (_held("r1", charged=0),)), "charged 0 < confirmed 1000"),
         (
-            _trace((_call(1),), (Held("r1", "settled", 1000, 2000, False, ("settle", "settle")),)),
+            _trace((_call(1),), (Held("r1", "settled", 2000, False, ("settle", "settle")),)),
             "settled more than once",
         ),
         (_trace((_call(1),), (_held("r1", state="held"),)), "left open"),

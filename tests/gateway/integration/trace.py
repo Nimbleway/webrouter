@@ -2,7 +2,7 @@
 
 A logical call is one query, its *subject*, sent by one key, possibly under several request ids (a retry, a
 restarted process). Its trace pairs every vendor attempt booked for that subject (the vendor's attempt id, fate and
-charge) with every hold taken for it (state, amount held, amount charged and the spend events that charged it):
+charge) with every hold taken for it (state, amount charged and the spend events that charged it):
 the request's own hold and one ``<request id>:<n>`` per fallback attempt.
 
 :func:`violations` checks four things over the traces. A vendor call outside the key's grant or credential set is
@@ -19,14 +19,19 @@ from decimal import Decimal
 
 from sqlalchemy import Engine, func, or_, select
 
+from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.ledger import Call
 from tests.gateway.accounting.audit import audit
 from tests.gateway.accounting.db import Db
+from tests.gateway.integration.conftest import Rig
+from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import settled_micros
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import spend_events
 
 BILLED = ("settle", "verify")
+Allowed = Mapping[str, tuple[frozenset[str] | None, frozenset[str]]]
+"""Each key id's backends it may reach (``None``: any) and the credential aliases it may carry."""
 
 
 @dataclass(frozen=True)
@@ -35,7 +40,6 @@ class Held:
 
     id: str
     state: str
-    held_micros: int
     charged_micros: int
     assumed: bool
     events: tuple[str, ...]
@@ -82,7 +86,6 @@ def _held(engine: Engine, request_id: str) -> list[Held]:
         Held(
             hold.id,
             str(hold.state),
-            int(hold.amount_micros),
             sum(int(amount) for rid, kind, amount in rows if rid == hold.id and kind in BILLED),
             bool(hold.assumed),
             tuple(str(kind) for rid, kind, _ in rows if rid == hold.id),
@@ -106,9 +109,7 @@ def traces(booked: Sequence[Call], engine: Engine, calls: Mapping[str, tuple[str
     return built
 
 
-def violations(
-    found: Iterable[Trace], allowed: Mapping[str, tuple[frozenset[str] | None, frozenset[str]]]
-) -> list[str]:
+def violations(found: Iterable[Trace], allowed: Allowed) -> list[str]:
     """``allowed`` maps each key id to the backends it may reach (``None``: any) and the aliases it may carry."""
     problems = []
     for trace in found:
@@ -127,6 +128,14 @@ def violations(
             problems.append(f"{trace.subject}: charged {trace.charged_micros} < confirmed {trace.confirmed_micros}")
         problems.extend(f"{trace.subject}: hold {h.id} left open" for h in trace.holds if h.state == "held")
     return problems
+
+
+def checked(rig: Rig, vendor: FakeVendor, allowed: Allowed, subject: str, key: Principal, ids: Iterable[str]) -> Trace:
+    """One logical call's trace, after asserting it and the whole ledger hold every invariant."""
+    (trace,) = traces(vendor.ledger.calls, rig.engine, {subject: (key.kid, ids)})
+    assert violations([trace], allowed) == []
+    assert ledger_problems(rig.engine) == []
+    return trace
 
 
 def ledger_problems(engine: Engine) -> list[str]:

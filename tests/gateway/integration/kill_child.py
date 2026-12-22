@@ -1,7 +1,7 @@
 """Run one paid call in a process of its own and die by SIGKILL at a chosen point. No cleanup runs.
 
 ``python -m tests.gateway.integration.kill_child <dialect> <where> <point> <books>``:
-``where`` is the SQLite data directory or the PostgreSQL URL. ``point`` is one of :data:`POINTS`. Right before it
+``where`` is the SQLite data directory or the PostgreSQL URL. ``point`` is a key of ``_arm``'s patches. Right before it
 dies the child writes the fake vendor's books to the JSON file ``books``: the vendor outlives the Gateway, and the
 parent reconciles against what it billed.
 """
@@ -32,9 +32,6 @@ RETRY_KEY = "key-killed"
 SEARCH = Call("search", {"query": SUBJECT}, "auto")
 CHARGE_USD = 0.0015
 """Above the 0.001 list price, so recovery at the estimate differs from what the vendor billed."""
-POINTS = ("before_claim", "before_send", "after_send", "after_commit")
-"""Held, nothing claimed; claimed and marked sent, nothing sent; sent and billed by the vendor, nothing settled;
-settled and committed, the answer and the claim's completion never recorded."""
 
 
 def _die(vendor: FakeVendor, books: Path) -> None:
@@ -55,9 +52,10 @@ def _arm(point: str, vendor: FakeVendor, books: Path) -> None:
         _die(vendor, books)
 
     patches = {
-        "before_claim": (pipeline_module, "paid_call", die),
-        "before_send": (pipeline_module, "dispatch", die),
-        "after_send": (dispatch_module, "settle_call", die),
+        "before_claim": (pipeline_module, "paid_call", die),  # held, nothing claimed
+        "before_send": (pipeline_module, "dispatch", die),  # claimed and marked sent, nothing sent
+        "after_send": (dispatch_module, "settle_call", die),  # sent and billed by the vendor, nothing settled
+        # settled and committed, the answer and the claim's completion never recorded
         "after_commit": (dispatch_module, "settle_call", settle_then_die),
     }
     module, name, replacement = patches[point]

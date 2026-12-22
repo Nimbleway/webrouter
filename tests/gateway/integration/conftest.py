@@ -13,39 +13,27 @@ import socket
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import pytest
 from sqlalchemy import Engine
 
 from tests.fixtures.fake_provider import FakeVendor
+from tests.gateway.execution.conftest import NARROW, WIDE, config, prices
 from tests.gateway.isolation.accounts import ALIASES, CHAIN, FIRST, async_router
 from tests.gateway.isolation.gateway_adapter import GatewayPool
-from tests.gateway.postgres import scratch_database
-from tests.gateway.storage.conftest import Target, postgres_target, sqlite_target
+from tests.gateway.storage.conftest import Target, postgres_database, target
 from web_router import AsyncWebRouter
-from web_router.routing import PriceSnapshot
-from web_router.routing.price_snapshot import PriceKey
 from web_router.vendors.catalog import get_catalog
-from web_router_gateway.auth import Plane, Principal
-from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import Executor, Grant
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.storage.store import Store, open_store
 
-TEAM = "research"
+__all__ = ["NARROW", "WIDE", "postgres_database", "target"]
+
 MASTER = b"test-master-key-integration"
-PRICES: dict[PriceKey, float] = {("search", "vendor-a", None): 0.001, ("search", "vendor-b", None): 0.002}
-"""List prices; scripted vendor charges equal them, so a reported charge and an estimate agree."""
-NARROW = Principal(Plane.DATA, "kidnarrow001", TEAM, None, None, frozenset())
-WIDE = Principal(Plane.DATA, "kidwide00001", TEAM, None, None, frozenset())
 GRANTS = {NARROW.kid: Grant("s1", providers=frozenset({"vendor-a"})), WIDE.kid: Grant("s2")}
 LOOPBACK = ("127.0.0.1", "::1", "localhost")
-
-
-PRICED = PriceSnapshot(version="test-prices-integration", overrides=PRICES)
-CONFIG = GatewayConfig.model_validate({"teams": [{"id": TEAM}]})
 
 
 @dataclass
@@ -65,12 +53,12 @@ class Rig:
         now = None if clock is None else (lambda: clock)
         claims = ClaimStore(self.engine, RequestDigester((MASTER,)), now=now)
         return Executor(
-            CONFIG,
+            config(),
             self.gateway.pool,
             self.engine,
             claims,
             grants=lambda key: GRANTS[key.kid],
-            prices=lambda: PRICED,
+            prices=prices,
         )
 
 
@@ -92,15 +80,6 @@ def vendor() -> Iterator[FakeVendor]:
     fake = FakeVendor(ALIASES)
     with fake.installed(*CHAIN, methods=["search"]):
         yield fake
-
-
-@pytest.fixture(params=["sqlite", "postgres"])
-def target(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Target]:
-    if request.param == "sqlite":
-        yield sqlite_target(tmp_path / "data")
-        return
-    with scratch_database(request.getfixturevalue("postgres_url"), "integration") as url:
-        yield postgres_target(url)
 
 
 @pytest.fixture

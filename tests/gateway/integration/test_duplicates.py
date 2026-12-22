@@ -11,7 +11,7 @@ import asyncio
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.integration.conftest import WIDE, Rig
-from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
+from tests.gateway.integration.trace import checked, micros
 from tests.gateway.isolation.accounts import alias
 from web_router_gateway.execution import Call, ExecutionCode, ExecutionError, Executor
 from web_router_gateway.requests import ClaimCode, ClaimError
@@ -30,13 +30,6 @@ async def _attempt(executor: Executor, request_id: str, retry_key: str | None) -
     return "sent"
 
 
-def _checked(rig: Rig, vendor: FakeVendor, request_ids: list[str]) -> int:
-    (trace,) = traces(vendor.ledger.calls, rig.engine, {"dup": (WIDE.kid, request_ids)})
-    assert violations([trace], ALLOWED) == []
-    assert ledger_problems(rig.engine) == []
-    return trace.charged_micros
-
-
 async def test_racing_retries_of_one_key_are_sent_once(rig: Rig, vendor: FakeVendor) -> None:
     vendor.script("vendor-a", "search", Step.ok(0.001, delay_s=1.0))
     executor = rig.executor()
@@ -49,7 +42,7 @@ async def test_racing_retries_of_one_key_are_sent_once(rig: Rig, vendor: FakeVen
     assert set(outcomes) == {"sent", ClaimCode.IN_PROGRESS}
     assert late == ClaimCode.ALREADY_COMPLETED
     assert len(vendor.ledger.calls) == 1
-    assert _checked(rig, vendor, [*request_ids, "retry-late"]) == micros(0.001)
+    assert checked(rig, vendor, ALLOWED, "dup", WIDE, [*request_ids, "retry-late"]).charged_micros == micros(0.001)
 
 
 async def test_racing_copies_of_one_request_id_are_sent_once(rig: Rig, vendor: FakeVendor) -> None:
@@ -61,7 +54,7 @@ async def test_racing_copies_of_one_request_id_are_sent_once(rig: Rig, vendor: F
     assert outcomes.count("sent") == 1
     assert set(outcomes) == {"sent", ExecutionCode.DUPLICATE_REQUEST_ID}
     assert len(vendor.ledger.calls) == 1
-    assert _checked(rig, vendor, ["same-id"]) == micros(0.001)
+    assert checked(rig, vendor, ALLOWED, "dup", WIDE, ["same-id"]).charged_micros == micros(0.001)
 
 
 async def test_a_retry_after_every_backend_lost_the_answer_is_not_sent_again(rig: Rig, vendor: FakeVendor) -> None:
@@ -74,4 +67,5 @@ async def test_a_retry_after_every_backend_lost_the_answer_is_not_sent_again(rig
     assert first == ExecutionCode.PROVIDER_ERROR
     assert set(retries) == {ClaimCode.ALREADY_COMPLETED}
     assert [call.fate for call in vendor.ledger.calls] == ["lost", "lost"]
-    assert _checked(rig, vendor, [f"lost-{n}" for n in range(1, 6)]) == micros(0.003)
+    ids = [f"lost-{n}" for n in range(1, 6)]
+    assert checked(rig, vendor, ALLOWED, "dup", WIDE, ids).charged_micros == micros(0.003)
