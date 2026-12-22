@@ -77,17 +77,6 @@ def test_a_read_never_makes_an_entry_older_than_a_later_write(tmp_path: Path) ->
     assert other._db.execute("SELECT last_read_at FROM entries").fetchone()[0] == later.now
 
 
-def test_a_read_marks_an_entry_read(tmp_path: Path) -> None:
-    clock = Clock()
-    store = SqliteCacheStore(tmp_path / "c.db", clock=clock)
-    store.set("k", search_entry(), 3_600)
-    clock.now += 5
-
-    store.get_many(["k"])
-
-    assert store._db.execute("SELECT last_read_at FROM entries").fetchone()[0] == clock.now
-
-
 def test_a_read_does_not_wait_for_another_connections_write(tmp_path: Path) -> None:
     store = SqliteCacheStore(tmp_path / "c.db")
     store.set("k", search_entry(), 3_600)

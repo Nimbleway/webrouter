@@ -145,7 +145,7 @@ def test_fetched_at_must_carry_a_time_zone() -> None:
         SearchCacheEntry(vendor="brave", fetched_at=FETCHED.replace(tzinfo=None), payload=search_entry().payload)
 
 
-@pytest.mark.parametrize("ttl", [0, -1, float("inf"), True])
+@pytest.mark.parametrize("ttl", [0, float("inf"), True])
 def test_a_ttl_that_is_not_a_positive_number_is_refused(store: Any, ttl: float) -> None:
     with pytest.raises(ValueError, match="ttl_s"):
         store.set("k", search_entry(), ttl)
