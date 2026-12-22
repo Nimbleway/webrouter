@@ -91,7 +91,7 @@ def test_a_lifetime_budget_set_again_is_as_hard_as_it_says(engine: Engine) -> No
 def test_the_cli_shows_and_changes_the_zone(cli: Cli) -> None:
     assert cli("admin", "timezone")[1] == "UTC\n"
     code, out, err = cli("admin", "timezone", "Asia/Tokyo")
-    assert (code, out) == (0, "Asia/Tokyo\n") and "already running" in err
+    assert (code, out) == (0, "Asia/Tokyo\n") and "whichever is later" in err
     for unknown in ("Mars/Olympus", "utc", "europe/berlin"):  # a Mac loads the last two, a Linux host does not
         code, _, err = cli("admin", "timezone", unknown)
         assert code == EXIT_REFUSED and f"{unknown} is not a known time zone" in err

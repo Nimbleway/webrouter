@@ -45,7 +45,10 @@ do not open budget windows yet, so `keys usage` shows $0 spent until they do.
 
 A budget's period is a day, an ISO week (from Monday), a month or the key's whole lifetime. Periods start at
 local midnight in `budgets.timezone`. When `gateway.yaml` leaves it out, `webrouter-gateway admin timezone
-Europe/Berlin` sets the zone; the default is UTC. After a change, the running period ends when it was due to.
+Europe/Berlin` sets the zone; the default is UTC. After a change, a running period ends at its old end, or when
+the date moves on in the new zone, whichever is later.
+
+A lifetime budget keeps its spend when you clear it and set it again. To give the key more room, raise the limit.
 
 ## Configuration
 
