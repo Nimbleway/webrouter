@@ -3,8 +3,7 @@
 #
 #   docker build -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local .
 #
-# It runs as a non-root user and its default command is `up`. deploy/compose/ runs it behind Caddy with
-# PostgreSQL; see deploy/compose/README.md. The image holds no key and reads no .env.
+# It runs as a non-root user and its default command is `up`. The image holds no key and reads no .env.
 
 # The same pinned bases as the repository's Dockerfile; bump both together, on purpose.
 ARG PYTHON_IMAGE=python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b

@@ -29,8 +29,7 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. A stop waits up to 10 seconds for open requests; a second signal stops at once.
 
-To run it on a VM behind HTTPS with PostgreSQL, see [deploy/compose](https://github.com/Nimbleway/webrouter/tree/main/deploy/compose). The
-image is built from `packages/webrouter-gateway/Dockerfile`.
+Its container image is built from `packages/webrouter-gateway/Dockerfile`.
 
 ## Configuration
 
