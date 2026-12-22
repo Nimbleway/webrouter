@@ -963,6 +963,83 @@
         ]
       },
       "invalid": true
+    },
+    {
+      "name": "extract: a trailing dot inside the brackets is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::1.]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: an empty IPv6 zone is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::1%]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a bracket in a host without brackets around it is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://exa[mple].com/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: user info ends at the last at sign",
+      "tool": "extract",
+      "params": {
+        "url": "https://a@b@example.com:80@Example.com/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://a@b@example.com:80@example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "40e4e94b5641d2743a2c33a70557a5c33b3b6e018aab5f57c3730acd0f5c1bc5"
+    },
+    {
+      "name": "extract: a port that stays loses its leading zeros",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com:08080/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com:8080/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "d5776287e4f74885a3f87e332c2cb65f2dba3fcbf2a2c02c96195fbbbcda805c"
+    },
+    {
+      "name": "extract: a host is lowercased, not case-folded",
+      "tool": "extract",
+      "params": {
+        "url": "https://STRAßE.example/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://straße.example/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "5857f04497640c91cd05b1f2c216326795e093c74b9202f8d2672ce77331ef19"
+    },
+    {
+      "name": "scope: a scope is not trimmed",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings"
+      },
+      "scope": " team-7 ",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":\" team-7 \",\"tool\":\"search\",\"version\":1}",
+      "key": "b5b64e95b98d4217d82f1f98a2d0267aa95459b53c27b4350a3c125af60bbf4d"
+    },
+    {
+      "name": "search: a mode keeps its case",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "mode": "Exa-Instant"
+      },
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":\"Exa-Instant\",\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "80e4d5c9870dbaf7cd2a1d12a795f008023e1b9c54caf8aaf696121e637b3f2a"
     }
   ]
 }

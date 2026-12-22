@@ -168,7 +168,9 @@ def test_a_refused_url_never_shows_in_its_error(url: str) -> None:
     assert "secretpw" not in str(caught.value) and "::g" not in str(caught.value)
 
 
-@pytest.mark.parametrize("name", ["Serp.Google", "serp..google", "serp google", "", "1serp"])
+@pytest.mark.parametrize(
+    "name", ["Serp.Google", "serp..google", "serp google", "", "1serp", "serp-google", "serp.1google"]
+)
 def test_a_tool_name_is_lowercase_words_dotted_by_service(name: str) -> None:
     with pytest.raises(ConfigurationError, match="lowercase"):
         register_cache_tool(name, lambda params: {})

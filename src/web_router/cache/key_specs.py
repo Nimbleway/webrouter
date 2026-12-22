@@ -113,13 +113,13 @@ def normalized_url(url: object) -> str:
 
 
 def _host(sent: str) -> str:
-    """``sent`` lowercased with no trailing dot; an address in brackets must be IPv6, and its zone keeps its case."""
+    """``sent`` lowercased, a name with no trailing dot; brackets hold an IPv6 address, whose zone keeps its case."""
     if not sent.startswith("["):
         host = sent.lower().rstrip(".")
         if not host:
             raise ValueError(MSG_CACHE_URL)
         return host
-    address, percent, zone = sent[1:-1].rstrip(".").partition("%")
+    address, percent, zone = sent[1:-1].partition("%")
     try:
         IPv6Address(f"{address}{percent}{zone}")
     except ValueError:
