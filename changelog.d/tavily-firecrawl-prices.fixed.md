@@ -1,0 +1,1 @@
+The price list now holds Tavily extract at $1.60 per 1k pages ($3.20 advanced), since Tavily counts its five pages per credit across requests, and Firecrawl at its current credit price: $2 per 1k pages, $4 per 1k searches and $24 with page text. Budgets, `estimate()` and cost ordering no longer overstate these calls.

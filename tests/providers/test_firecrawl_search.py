@@ -176,7 +176,7 @@ def test_live_deep_search_returns_each_page() -> None:
     assert response.results and all(len(result.content) > len(result.description) for result in response.results)
 
 
-@pytest.mark.parametrize(("max_results", "estimate"), [(None, 0.01), (10, 0.01), (11, None)])
+@pytest.mark.parametrize(("max_results", "estimate"), [(None, 0.004), (10, 0.004), (11, None)])
 def test_a_search_for_more_results_than_the_price_assumes_is_unpriced(
     max_results: int | None, estimate: float | None
 ) -> None:

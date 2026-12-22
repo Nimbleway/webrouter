@@ -300,14 +300,14 @@ block of 10 more results adds $6 per 1k, so 100 results are $59 per 1k. With `sp
 ### Firecrawl
 
 Per search, in credits ([pricing](https://www.firecrawl.dev/pricing.md)): 2 credits per 10 results, and with
-`scrapeOptions` each result's scrape at the Scrape price, 1 credit a page. Credits are $5 per 1k on Hobby
-top-ups and down to $1 per 1k on Scale. The keyless tier bills nothing.
+`scrapeOptions` each result's scrape at the Scrape price, 1 credit a page. Extra credits are $2 per 1k on
+Free and down to $1 per 1k on Scale. The keyless tier bills nothing.
 
 <!-- prices: method=search provider=firecrawl -->
 | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|
-| `lite` (default) | `firecrawl`, `firecrawl:lite` | No `scrapeOptions` (the default) | Titles, URLs and Firecrawl's description, often the page's opening markdown | $10 per 1k; 2 credits per 10 results; credits at $5 per 1k on Hobby top-ups (1,000–5,000 credits per $5 by plan); the estimate takes the top | [www.firecrawl.dev](https://www.firecrawl.dev/pricing.md) | 2026-11-24 |
-| `deep` | `firecrawl:deep` | `scrapeOptions.formats=["markdown"]` | The whole page | $60 per 1k; estimate is derived: 2 credits per 10 results plus each result's scrape at 1 credit a page, 10 results assumed, so 12 credits at $5 per 1k credits = $60 per 1k (derived, not stated by Firecrawl; seen live, 2 results cost 4 credits) | [www.firecrawl.dev](https://www.firecrawl.dev/pricing.md) | 2026-11-24 |
+| `lite` (default) | `firecrawl`, `firecrawl:lite` | No `scrapeOptions` (the default) | Titles, URLs and Firecrawl's description, often the page's opening markdown | $4 per 1k; 2 credits per 10 results; extra credits at $5 per 2,500 (Free) to 5,000 (Scale), by plan; the estimate takes the top, $2 per 1k credits | [www.firecrawl.dev](https://www.firecrawl.dev/pricing.md) | 2026-12-22 |
+| `deep` | `firecrawl:deep` | `scrapeOptions.formats=["markdown"]` | The whole page | $24 per 1k; estimate is derived: 2 credits per 10 results plus each result's scrape at 1 credit a page, 10 results assumed, so 12 credits at $2 per 1k credits = $24 per 1k (derived, not stated by Firecrawl; seen live, 2 results cost 4 credits) | [www.firecrawl.dev](https://www.firecrawl.dev/pricing.md) | 2026-12-22 |
 <!-- /prices -->
 
 ### Apify
@@ -395,12 +395,12 @@ key at the proxy's own cost map. These are LiteLLM's published defaults; an oper
 | nimble | `nimble-vx10` | `nimble:nimble-vx10` (unverified) | `driver=vx10` | Stealth headless browser | per-driver prices not published | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/admin/pricing) | 2026-11-17 |
 | nimble | `nimble-vx10-pro` | `nimble:nimble-vx10-pro` (unverified) | `driver=vx10-pro` | Stealth headful browser | per-driver prices not published | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/admin/pricing) | 2026-11-17 |
 | nimble | `nimble-max` | `nimble:nimble-max` (unverified) | `driver=max` | Every driver at once, the first success wins | $2.50 per 1k; only the success is charged | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/admin/pricing) | 2026-11-17 |
-| tavily | default | — | markdown | — | $8 per 1k; estimate is the worst case, one credit ($0.008) per URL: Tavily bills 1 credit per 5 successful URLs (advanced 2 per 5) and failed URLs are free, but does not say how a partial group of five is billed, so a request with 1–4 URLs may cost a whole credit; full groups of five cost $1.60 per 1k | [docs.tavily.com](https://docs.tavily.com/documentation/api-credits) | 2026-10-07 |
-| tavily | `tavily-advanced` | `tavily:tavily-advanced` (unverified) | `extract_depth=advanced` | Tables and embedded content too | $16 per 1k; worst case, two credits ($0.016) per URL: Tavily bills 2 credits per 5 successful URLs at advanced; full groups of five cost $3.20 per 1k | [docs.tavily.com](https://docs.tavily.com/documentation/api-credits) | 2026-11-17 |
+| tavily | default | — | markdown | — | $1.60 per 1k; 1 credit ($0.008) per 5 successful URLs, counted across requests: five one-URL requests in a row cost 1 credit in all, by the usage Tavily reported (checked 2026-12-22); failed URLs are free | [docs.tavily.com](https://docs.tavily.com/documentation/api-credits) | 2026-12-22 |
+| tavily | `tavily-advanced` | `tavily:tavily-advanced` (unverified) | `extract_depth=advanced` | Tables and embedded content too | $3.20 per 1k; 2 credits ($0.016) per 5 successful URLs at advanced; basic counts the five across requests, and advanced is taken to do the same | [docs.tavily.com](https://docs.tavily.com/documentation/api-credits) | 2026-12-22 |
 | exa | default | — | text | — | $1 per 1k; per page per content type | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
 | exa | `exa-highlights` | `exa:exa-highlights` (unverified) | `highlights=true` | Highlights beside the text | $2 per 1k; $1 per 1k pages per content type, text included | [exa.ai](https://exa.ai/pricing) | 2026-11-17 |
 | exa | `exa-summary` | `exa:exa-summary` (unverified) | `summary=true` | A summary beside the text | $2 per 1k; $1 per 1k pages per content type, text included | [exa.ai](https://exa.ai/pricing) | 2026-11-17 |
-| firecrawl | default | — | markdown (default) or html | — | $5 per 1k; 1 credit per page; top-ups 1,000–5,000 credits per $5 depending on plan; the estimate takes the top, $5 per 1k | [www.firecrawl.dev](https://www.firecrawl.dev/pricing.md) | 2026-10-07 |
+| firecrawl | default | — | markdown (default) or html | — | $2 per 1k; 1 credit per page; extra credits at $5 per 2,500 (Free) to 5,000 (Scale), by plan; the estimate takes the top, $2 per 1k | [www.firecrawl.dev](https://www.firecrawl.dev/pricing.md) | 2026-12-22 |
 | brightdata | default | — | html (default) or markdown | — | $1.50 per 1k; pay-as-you-go, successes only | [brightdata.com](https://brightdata.com/pricing/web-unlocker) | 2026-10-07 |
 | oxylabs | default | — | html (default) or markdown, no rendering | — | $1 per 1k; custom-domain scraping without JavaScript, $0.75–1.00 per 1k results by volume; the estimate takes the top | [oxylabs.io](https://oxylabs.io/products/scraper-api/web/pricing) | 2026-11-18 |
 | oxylabs | `oxylabs-render` | `oxylabs:oxylabs-render` (unverified) | `render=html` | The page rendered in a browser first | $1.50 per 1k; custom-domain JavaScript rendering, $1.22–1.50 per 1k results by volume; the estimate takes the top | [oxylabs.io](https://oxylabs.io/products/scraper-api/web/pricing) | 2026-11-17 |

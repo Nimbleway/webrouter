@@ -34,12 +34,12 @@ def test_a_router_asking_more_results_than_a_row_prices_is_refused_under_a_cost_
 
 def test_a_routers_urls_are_priced_per_page() -> None:
     urls = [f"https://example.com/{n}" for n in range(20)]
-    capped = Budget(max_cost_usd=0.05)
-    assert _merge("extract", "firecrawl", {"urls": urls[:5]}, capped).params == {"urls": urls[:5]}  # $0.025
-    refused = _merge("extract", "firecrawl", {"urls": urls}, capped)  # 20 pages at $0.005
+    capped = Budget(max_cost_usd=0.02)
+    assert _merge("extract", "firecrawl", {"urls": urls[:5]}, capped).params == {"urls": urls[:5]}  # $0.01
+    refused = _merge("extract", "firecrawl", {"urls": urls}, capped)  # 20 pages at $0.002
     assert refused.params == {}
     why = refused.notes.ignored["params.extract.urls"]
-    assert why == "extract:firecrawl with urls=20 URLs is estimated at $0.1, over the $0.05 cost cap"
+    assert why == "extract:firecrawl with urls=20 URLs is estimated at $0.04, over the $0.02 cost cap"
 
 
 def test_an_effort_and_a_depth_are_priced_by_the_same_rule() -> None:
