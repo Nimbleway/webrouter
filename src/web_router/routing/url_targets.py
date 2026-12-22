@@ -18,6 +18,7 @@ from web_router._hosts import host_address
 from web_router.constants_urls import (
     MSG_URL_UNPARSEABLE,
     MSG_URL_UNRESOLVED,
+    PINNED_CLOSE,
     PINNED_HOST_HEADER,
     PINNED_TLS_NAME,
 )
@@ -46,14 +47,15 @@ class Target:
         """The request to send: to :attr:`address`, with the name as ``Host`` and as the TLS server name.
 
         httpcore verifies the certificate against ``sni_hostname``, so pinning
-        keeps TLS checking the name and not the address.
+        keeps TLS checking the name and not the address. ``Connection: close``
+        keeps the client from reusing that connection for another name.
 
         Raises:
             ValueError: for a refused target, which is never to be requested.
         """
         if self.refused is not None:
             raise ValueError(self.refused)
-        url, sent = httpx.URL(self.url), dict(headers or {})
+        url, sent = httpx.URL(self.url), {**(headers or {}), **PINNED_CLOSE}
         if self.address is None:
             return url, sent, {}
         host = {PINNED_HOST_HEADER: url.netloc.decode("ascii")}

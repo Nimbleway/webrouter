@@ -15,6 +15,7 @@ from web_router.constants_urls import (
     MSG_URL_SCHEME,
     MSG_URL_UNPARSEABLE,
     MSG_URL_UNRESOLVED,
+    PINNED_CLOSE,
 )
 from web_router.routing.url_policy import public_only
 from web_router.routing.url_targets import Target, local_target
@@ -121,7 +122,7 @@ def test_a_url_httpx_cannot_parse_is_refused() -> None:
 
 
 def test_a_literal_address_is_sent_as_it_is() -> None:
-    assert local_target("http://8.8.8.8/x").pinned() == (httpx.URL("http://8.8.8.8/x"), {}, {})
+    assert local_target("http://8.8.8.8/x").pinned() == (httpx.URL("http://8.8.8.8/x"), PINNED_CLOSE, {})
 
 
 def test_a_refused_target_cannot_be_turned_into_a_request() -> None:
