@@ -29,13 +29,15 @@ curl https://localhost/readyz --cacert <(docker compose exec caddy cat /data/cad
 
 `init-secrets.sh` writes the PostgreSQL password and the Gateway's database URL into `secrets/`. It runs
 once and keeps an existing password, because the database volume was created with it. Back `secrets/` up
-apart from the volumes. The Gateway reads the URL from a file (`database.url: file:/run/secrets/database_url`),
+apart from the volumes. If it is lost, restore it from that backup: a new password does not open the
+existing database volume. The Gateway reads the URL from a file (`database.url: file:/run/secrets/database_url`),
 so the password is never in the environment or the logs.
 
 The Gateway also needs a master key: 32 random bytes in base64. Create it once with
 `openssl rand -base64 32`, and keep it in your secret manager, apart from `secrets/` and the volumes.
-Export it in every shell that runs `docker compose`: without it, Compose stops and names the variable.
-The Gateway never creates or replaces the key. Once it encrypts credentials, the database needs that same key.
+Export it in every shell that runs `docker compose`. Compose also reads it from a `.env` file in this
+folder, and with neither, it stops and names the variable. The Gateway never creates or replaces the key.
+Once it encrypts credentials, the Gateway refuses any other key.
 
 For a real host, point a DNS name at it and set that name. Caddy then gets a certificate from Let's
 Encrypt on first start, and needs ports 80 and 443 open:
