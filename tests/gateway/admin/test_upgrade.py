@@ -104,17 +104,25 @@ def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine
 )
 def test_the_upgrade_gives_a_window_already_open_its_end(bare: Engine, budget: str, start: str, end: str) -> None:
     _migrate_to(bare, "0007")
-    _open_before(bare, budget, start)
+    _open_before(bare, budget, start=start)
     migrate.upgrade(bare)
     with bare.connect() as connection:
         ends_at = connection.execute(select(budget_windows.c.ends_at)).scalar_one()
     assert ends_at == datetime.fromisoformat(end).timestamp()
 
 
+def test_the_upgrade_gives_every_window_of_a_long_history_its_end(bare: Engine) -> None:
+    _migrate_to(bare, "0007")
+    _open_before(bare, *(f"key:{n}" for n in range(1001)), start="2026-12-17")  # more than one batch
+    migrate.upgrade(bare)
+    with bare.connect() as connection:
+        assert connection.execute(select(budget_windows.c.id).where(budget_windows.c.ends_at.is_(None))).all() == []
+
+
 def test_a_zone_change_after_the_upgrade_waits_for_a_window_opened_before_it(bare: Engine) -> None:
     _migrate_to(bare, "0007")
     kid = records.create_virtual_key(bare, team="default", alias="ci").kid
-    _open_before(bare, budgets.budget_id(kid, "day"), "2026-12-17T00:00:00+00:00")
+    _open_before(bare, budgets.budget_id(kid, "day"), start="2026-12-17T00:00:00+00:00")
     migrate.upgrade(bare)
     budgets.set_budget(bare, kid, "day", 5)
     operations.set_timezone(bare, "Asia/Tokyo", None)
@@ -125,10 +133,10 @@ def test_a_zone_change_after_the_upgrade_waits_for_a_window_opened_before_it(bar
     assert before == [1] and after != before
 
 
-def _open_before(engine: Engine, budget: str, start: str) -> None:
-    """A window as the schema before this one stored it."""
+def _open_before(engine: Engine, *budgets: str, start: str) -> None:
+    """One window per budget, as the schema before this one stored them."""
     insert = (
         "INSERT INTO budget_windows (budget_id, period_start, limit_micros, hard) VALUES (:budget, :start, 5, :hard)"
     )
     with engine.begin() as connection:
-        connection.execute(text(insert), {"budget": budget, "start": start, "hard": True})
+        connection.execute(text(insert), [{"budget": one, "start": start, "hard": True} for one in budgets])

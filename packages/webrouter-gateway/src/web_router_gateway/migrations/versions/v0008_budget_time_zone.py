@@ -21,6 +21,7 @@ depends_on = None
 
 SCHEMA_VERSION = 8
 MIN_APP_VERSION = "0.1.0.dev0"
+BATCH = 1000
 
 KNOWN_PERIOD = "ck_key_budgets_known_period"
 
@@ -68,10 +69,12 @@ def _end(budget_id: str, period_start: str) -> int:
 def _fill_in_ends() -> None:
     """Every window so far has an end: empty means never, which only a lifetime window may say."""
     windows = sa.table("budget_windows", sa.column("id"), sa.column("budget_id"), sa.column("period_start"))
-    rows = op.get_bind().execute(sa.select(windows)).all()
-    if rows:
+    page = sa.select(windows).order_by(windows.c.id).limit(BATCH)
+    rows = op.get_bind().execute(page).all()
+    while rows:  # in batches: a store holds a window for every key and day it ever served
         ends = [{"window": row.id, "end": _end(row.budget_id, row.period_start)} for row in rows]
         op.get_bind().execute(sa.text("UPDATE budget_windows SET ends_at = :end WHERE id = :window"), ends)
+        rows = op.get_bind().execute(page.where(windows.c.id > rows[-1].id)).all()
 
 
 def upgrade() -> None:
