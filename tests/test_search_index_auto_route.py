@@ -84,6 +84,22 @@ def test_no_member_of_the_index_walk_is_the_chains_last() -> None:
     assert not _last(replace(walk, followed=True), Tried(), 0)
 
 
+def test_the_last_index_member_after_an_empty_answer_runs_despite_a_cooldown_after_timeouts(sent: Sent) -> None:
+    from web_router import WebRouter
+    from web_router.constants_production import TIMEOUT_COOLDOWN_AFTER
+    from web_router.types_errors import ERROR_KIND_TIMEOUT
+
+    sent.empty = {"nimble"}
+
+    with WebRouter("auto", provider_config={"auto": {"chain": ["nimble", "exa"]}}) as router:
+        for _ in range(TIMEOUT_COOLDOWN_AFTER):
+            router._runtime.cooldowns.note("exa", ProviderError("exa", "read timed out", kind=ERROR_KIND_TIMEOUT))
+        response = router.search("ai labs", data_apis=False, index="news")
+
+    assert sent.names == ["nimble", "exa"]
+    assert (response.provider, response.index) == ("exa", "news")
+
+
 def test_a_vendor_key_that_selects_another_index_is_refused_before_the_router_is_shown_the_query(sent: Sent) -> None:
     from tests.candidates_helpers import Shown
     from web_router import WebRouter

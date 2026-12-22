@@ -21,7 +21,8 @@ raises when no other member could do better. What the walks differ in,
   (answer's options a member refused before sending).
 - ``exhausted``: what the walk returns or raises when no member answered.
 - ``followed``: another walk runs when this one ends unanswered (search's index walk), so no member of this one
-  is the chain's last: each keeps its hop cap and its cooldown.
+  is the chain's last: each keeps its hop cap and its cooldown. Once an empty answer is held, no walk follows, and
+  this one's last member is the chain's.
 
 A walk that ends on an answer also hands back the member that gave it and the
 members after it, where extract retries the URLs that answer failed.
@@ -174,7 +175,7 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
 
 def _last(walk: Walk, tried: Tried, index: int) -> bool:
     """Whether the attempt at ``index`` is the last that could run: every later one's backend stopped or cools down."""
-    if walk.followed:
+    if walk.followed and tried.held is None:
         return False
     runtime = current_runtime()
     return all(
