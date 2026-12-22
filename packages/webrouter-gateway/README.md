@@ -170,6 +170,9 @@ telemetry:
 The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
 references let Prometheus move to a new token before the old one is removed.
 
+The admin listener binds to loopback only, so run Prometheus or its agent on the same host, or as a
+sidecar that shares the Gateway's network namespace.
+
 Every label value is a fixed word from the Gateway's code: a phase, a dependency name or a failure
 reason.
 
