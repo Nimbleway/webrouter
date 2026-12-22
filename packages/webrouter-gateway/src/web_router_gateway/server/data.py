@@ -20,7 +20,7 @@ from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import RouterPool, gateway_pool
 from web_router_gateway.providers.factory import LoopCloser
 from web_router_gateway.requests import ClaimStore, RequestDigester
-from web_router_gateway.server.master_key import read_master_key
+from web_router_gateway.secrets import master_key
 
 
 @dataclass(frozen=True)
@@ -41,8 +41,8 @@ class DataPlane:
 
 def open_data_plane(config: GatewayConfig, engine: Engine, digester: RequestDigester) -> DataPlane:
     closer = LoopCloser()
-    return DataPlane(config, gateway_pool(config, closer=closer), closer, ClaimStore(engine, digester))
+    return DataPlane(config, gateway_pool(config, closer=closer, engine=engine), closer, ClaimStore(engine, digester))
 
 
 def request_digester(config: GatewayConfig) -> RequestDigester:
-    return RequestDigester((read_master_key(config),))
+    return RequestDigester((master_key.read(config),))

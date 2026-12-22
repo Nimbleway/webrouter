@@ -37,7 +37,8 @@ exit code 1. SIGTERM closes both listeners and exits 0.
 exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
 each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
 Changing the master key makes retries of requests signed with the old one fail until those records
-expire, 24 hours after each call.
+expire, 24 hours after each call. Once a credential is stored in the database, the key cannot change
+(see [The master key](#the-master-key)).
 
 Its container image is built from `packages/webrouter-gateway/Dockerfile`.
 
@@ -185,6 +186,46 @@ Every metric's help text names how to combine it across replicas:
 - **Counters**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
 - **Per-replica gauges** (phase, dependency state): read per replica; sum them for
   a fleet count.
+
+## Credentials in the database
+
+The Gateway's database can hold a credential, encrypted, in place of a variable or file. In
+`gateway.yaml`, give the credential `stored: true` instead of `values`:
+
+```yaml
+secrets:
+  master_key: file:/run/secrets/master   # 32 random bytes in base64: openssl rand -base64 32
+credentials:
+  - { id: exa-main, vendor: exa, stored: true }
+```
+
+Then store its value. The commands read the file that `WEB_ROUTER_GATEWAY_CONFIG` names:
+
+```bash
+webrouter-gateway migrate
+webrouter-gateway set-credential exa-main api_key             # asks for the value, hidden
+webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per name from a file
+webrouter-gateway check-credentials
+```
+
+`set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
+owns the database.
+
+### The master key
+
+The master key encrypts every stored credential. Without it they cannot be recovered, so back it up
+separately from the database.
+
+- Create the key with `openssl rand -base64 32`, and set `secrets.master_key` to a variable or file that
+  holds it. The Gateway never creates one: without it, `set-credential` exits with code 2.
+- `up` exits with code 2 if the key is missing or malformed, and, with a `stored: true` credential in
+  `gateway.yaml`, if it is not the one that encrypted the database.
+
+To restore, put the database and the key on the new host and run `check-credentials` before sending
+traffic. It fails unless the key opens every `stored: true` credential.
+
+If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
+other key.
 
 ## Reuse boundary
 

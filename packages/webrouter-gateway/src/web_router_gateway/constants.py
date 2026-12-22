@@ -33,6 +33,7 @@ REF_FILE = "file:"
 ID_SECTIONS = ("credentials", "credential_sets", "lanes", "teams")
 
 MSG_NOT_A_REFERENCE = "must be a reference, env:NAME or file:/absolute/path, never the secret itself"
+MSG_VALUES_OR_STORED = "give a credential either values, as references, or stored: true"
 MSG_BAD_ENV_NAME = "env: must name an environment variable (letters, digits and underscores)"
 MSG_BAD_FILE_PATH = "file: must give an absolute path"
 MSG_ENV_UNSET = "{name} is not set or is empty"

@@ -10,8 +10,8 @@ import asyncio
 import contextlib
 import functools
 import logging
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -71,7 +71,7 @@ class Executor:
         grant = self._grants(principal)
         grant.check(call.method, call.provider)
         request = REQUEST_OF[cast(ToolName, call.method)](**call.params)
-        with self._lease(grant) as router, price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
+        async with self._lease(grant) as router:
             estimate = router.estimate(request, provider=call.provider)
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
             await self._reserve(principal, request_id, hold.micros)
@@ -148,14 +148,15 @@ class Executor:
                 raise NotSent from error
         return await dispatch(self._engine, principal, router, call, holds, sent, request_id)
 
-    @contextmanager
-    def _lease(self, grant: Grant) -> Iterator[AsyncWebRouter]:
-        """A router for the grant's credential set; a pool that cannot give one refuses with 503."""
-        with contextlib.ExitStack() as stack:
+    @asynccontextmanager
+    async def _lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:
+        """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
+        async with contextlib.AsyncExitStack() as stack:
             try:
-                router = stack.enter_context(self._pool.lease(Route(grant.credential_set)))
+                router = await stack.enter_async_context(self._pool.lease_async(Route(grant.credential_set)))
             except CredentialError as error:
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
-            yield router
+            with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
+                yield router
