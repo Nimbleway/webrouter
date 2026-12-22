@@ -6,7 +6,8 @@ charge) with every hold taken for it (state, amount held, amount charged and the
 the request's own hold and one ``<request id>:<n>`` per fallback attempt.
 
 :func:`violations` checks four things over the traces. A vendor call outside the key's grant or credential set is
-*forbidden*. One backend accepting it twice, or holds billed from more than one dispatch, is a *double debit*.
+*forbidden*. One backend accepting it twice, or holds billed from more than one dispatch, is a *double debit*;
+a hold recovered at its estimate counts as billed once verification finds the vendor charged for it.
 A charge below what the vendor confirmed is *dropped spend*. A hold still open is *left open*.
 """
 
@@ -38,6 +39,11 @@ class Held:
     charged_micros: int
     assumed: bool
     events: tuple[str, ...]
+
+    @property
+    def billed(self) -> bool:
+        """Settled by its dispatch, or recovered and then verified as charged by the vendor."""
+        return "settle" in self.events and (not self.assumed or self.charged_micros > 0)
 
 
 @dataclass(frozen=True)
@@ -110,7 +116,7 @@ def violations(
             problems.append(f"{trace.subject}: one backend accepted it more than once")
         if any(h.events.count("settle") > 1 for h in trace.holds):
             problems.append(f"{trace.subject}: one hold settled more than once")
-        if len({h.id.partition(":")[0] for h in trace.holds if "settle" in h.events and not h.assumed}) > 1:
+        if len({h.id.partition(":")[0] for h in trace.holds if h.billed}) > 1:
             problems.append(f"{trace.subject}: billed from more than one dispatch")
         if trace.charged_micros < trace.confirmed_micros:
             problems.append(f"{trace.subject}: charged {trace.charged_micros} < confirmed {trace.confirmed_micros}")
