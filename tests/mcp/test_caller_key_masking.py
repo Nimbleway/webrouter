@@ -43,6 +43,22 @@ def test_a_setting_beside_the_key_and_a_blank_key_are_left_alone() -> None:
         assert mask_configured_text("site us5") == "site us5"
 
 
+@pytest.mark.parametrize(
+    ("data_api", "shown"),
+    [
+        ({"apple-ads": {"org_id": "4242", "client_secret": KEY}}, "4242"),  # the catalog marks org_id no secret
+        ({"no-such-vendor": {"org_id": KEY}}, None),  # a vendor the catalog lacks: every value is masked
+    ],
+    ids=["catalog_setting_shown", "unknown_vendor_masked"],
+)
+def test_a_callers_data_api_credentials_are_masked_as_the_catalog_marks_them(
+    data_api: dict[str, dict[str, str]], shown: str | None
+) -> None:
+    with masking_too({}, data_api):
+        assert KEY not in mask_configured_text(f"401 for {KEY}")
+        assert shown is None or mask_configured_text(f"org {shown}") == f"org {shown}"
+
+
 def test_every_provider_setting_read_from_a_credential_variable_is_masked() -> None:
     providers = Path(__file__).parents[2] / "src" / "web_router" / "providers"
     settings = {name for path in providers.rglob("*.py") for name in re.findall(r'setting="(\w+)"', path.read_text())}
@@ -52,18 +68,21 @@ def test_every_provider_setting_read_from_a_credential_variable_is_masked() -> N
 async def test_a_callers_data_api_login_echoed_by_the_vendor_never_reaches_the_model(
     http_switches: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """End to end through the MCP tool: Zefix signs in with a user name and password, neither named like a key."""
+    """End to end through the MCP tool: Zefix signs in with a user name and password, neither named like a key, and an
+    echoed ``Basic`` header carries both base64-encoded."""
     monkeypatch.setenv(ENV_MCP_PROFILE, MCP_PROFILE_FULL)
     login = {"username": "caller-fake-user-0001", "password": "caller-fake-pass-0002"}
     router = AsyncWebRouter(data_api_credentials={"zefix": login}, use_environment=False)
-    recorder = Recorder(lambda request: httpx.Response(401, text=f"bad login {login}"))
+    recorder = Recorder(
+        lambda request: httpx.Response(401, text=f"bad login {login} {request.headers['authorization']}")
+    )
     router._caller()._async_transport = httpx.MockTransport(recorder)
     caller = Principal("data-api", frozenset({MCP_TOOL_CALL_VENDOR}))
 
     arguments = {"endpoint": "zefix.companies.search", "params": {"name": "Swisscom"}}
     result = await call_tool(WebRouterTools(router), MCP_TOOL_CALL_VENDOR, arguments, caller)
 
-    sent = "Basic " + base64.b64encode(b"caller-fake-user-0001:caller-fake-pass-0002").decode()
-    assert [request.headers["authorization"] for request in recorder.requests] == [sent]
+    encoded = base64.b64encode(b"caller-fake-user-0001:caller-fake-pass-0002").decode()
+    assert [request.headers["authorization"] for request in recorder.requests] == [f"Basic {encoded}"]
     text = str(result.content)
-    assert "bad login" in text and not any(value in text for value in login.values())
+    assert "bad login" in text and not any(value in text for value in (*login.values(), encoded[:20]))

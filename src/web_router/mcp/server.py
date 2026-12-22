@@ -81,7 +81,7 @@ async def call_tool(
     comes back as content the model reads, not as a JSON-RPC error it never sees.
     """
     name, renamed_note = renamed_tool(name)
-    with masking_too(tools.router._config):  # the keys a caller's router was given in code, as well as the server's
+    with masking_too(tools.router._config, tools.router._vendor_credentials):  # a caller's keys, given in code
         try:
             principal.check(name, tools.served)
             with serving(principal):  # what a tool runs through others, such as web_run, is cut to the caller's tools

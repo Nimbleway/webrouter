@@ -20,10 +20,12 @@ from typing import Any
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
 from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
+from web_router.exceptions import WebRouterError
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
 from web_router.mcp.redaction import secret_field
 from web_router.mcp.shaping import render
+from web_router.vendors.catalog import get_catalog
 from web_router.vendors.masking import answer_masker, map_strings, mask
 
 _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
@@ -48,9 +50,11 @@ def configured_secrets() -> list[str]:
 
 
 @contextmanager
-def masking_too(config: Mapping[str, Mapping[str, Any]]) -> Iterator[None]:
-    """Run the block masking, besides the environment's, every credential field's value in a router's ``config``."""
-    token = _CALLER_SECRETS.set(tuple(_secret_values(config)))
+def masking_too(config: Mapping[str, Mapping[str, Any]], data_api: object = None) -> Iterator[None]:
+    """Run the block masking, besides the environment's, every credential field's value in a router's ``config``,
+    and every secret in the ``data_api_credentials`` mapping it was given: base64-encoded too, as in a ``Basic`` header.
+    """
+    token = _CALLER_SECRETS.set((*_secret_values(config), *_data_api_secrets(data_api)))
     try:
         yield
     finally:
@@ -67,6 +71,28 @@ def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
             yield from _secret_values(each, secret)
     elif secret and isinstance(value, str) and value.strip():  # a blank one is no key, and would mask every space
         yield value
+
+
+def _data_api_secrets(credentials: object) -> Iterator[str]:
+    """Each value a ``{vendor: {name: value}}`` mapping holds, but one the catalog marks no secret, such as a region.
+
+    A credential source object is not listed: the vendor call masks what it reads from one, as written.
+    """
+    if not isinstance(credentials, Mapping):
+        return
+    for vendor, values in credentials.items():
+        settings = _not_secret(str(vendor))
+        for name, value in values.items():
+            if name not in settings and isinstance(value, str) and value.strip():
+                yield value
+
+
+def _not_secret(vendor: str) -> set[str]:
+    """The credentials a catalog vendor marks no secret; none for a vendor the catalog lacks, so all are masked."""
+    try:
+        return {name for name, spec in get_catalog().vendor(vendor).auth.credentials.items() if not spec.secret}
+    except WebRouterError:  # an unknown vendor, or a catalog that cannot load
+        return set()
 
 
 def mask_configured_text(text: str) -> str:
