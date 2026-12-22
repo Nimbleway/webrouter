@@ -41,12 +41,12 @@ def test_a_typed_call_is_priced_over_autos_order() -> None:
 
 def test_under_a_cost_cap_the_order_is_the_one_the_call_runs() -> None:
     wr, budget = WebRouter(), Budget(max_cost_usd=1.0)
-    with price_snapshot(PriceSnapshot(overrides={("search", "tavily", None): 0.5})):  # dearer than every other
+    with price_snapshot(PriceSnapshot(overrides={("search", "exa", None): 0.5})):  # dearer than every other
         estimate = wr.estimate(SearchRequest(query="q"), budget=budget)
         static = [one.provider for one in wr.estimate(SearchRequest(query="q")).candidates]
         planned = list(wr.plan("q", budget=budget).providers["search"])
     ordered = [one.provider for one in estimate.candidates]
-    assert ordered == planned and ordered != static and static[0] == "tavily"
+    assert ordered == planned and ordered != static and static[0] == "exa"
 
 
 def test_a_named_backend_is_its_only_attempt() -> None:

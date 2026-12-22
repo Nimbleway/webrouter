@@ -15,7 +15,7 @@ from tests.candidates_helpers import Shown
 from web_router import Budget, Plan, SearchRequest, WebRouter
 from web_router.routing import Attempt, AttemptResult, Deny, PriceSnapshot, attempt_hooks, price_snapshot
 
-DEARER_FIRST = {("search", "tavily", None): 0.004, ("search", "exa", None): 0.001}  # tavily leads the default chain
+DEARER_FIRST = {("search", "exa", None): 0.004, ("search", "tavily", None): 0.001}  # exa leads the default chain
 
 
 def _plan(**providers: Any) -> Plan:
@@ -30,8 +30,8 @@ def test_a_plan_with_no_order_is_estimated_in_autos_order_under_a_cost_cap(monke
         planned = wr.estimate(_plan(), budget=cap)
         with attempt_hooks(on_result=results.append):
             wr.run(_plan(), budget=cap)
-    assert typed.candidates[0].id == "search:exa", "a typed call under a cap tries the cheapest first"
-    assert planned.candidates[0].id == results[0].id == TAVILY and planned.expected_usd == 0.004
+    assert typed.candidates[0].id == TAVILY, "a typed call under a cap tries the cheapest first"
+    assert planned.candidates[0].id == results[0].id == "search:exa" and planned.expected_usd == 0.004
 
 
 def test_a_plan_naming_a_vendor_mode_estimates_that_attempt(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -19,8 +19,8 @@
       "nimble",
       "webiq",
       "linkup",
-      "tavily",
       "exa",
+      "tavily",
       "parallel",
       "brave",
       "you"
@@ -96,6 +96,14 @@
         "cost_usd": 0.005,
         "latency_p50_s": 0.831
       },
+      "exa": {
+        "accuracy": 0.161417,
+        "correct": 41,
+        "questions": 254,
+        "rate_limit_or_quota_left_out": 0,
+        "cost_usd": 0.007,
+        "latency_p50_s": 5.3845
+      },
       "tavily": {
         "accuracy": 0.165354,
         "correct": 42,
@@ -103,14 +111,6 @@
         "rate_limit_or_quota_left_out": 0,
         "cost_usd": 0.008,
         "latency_p50_s": 2.5955
-      },
-      "exa": {
-        "accuracy": 0.161417,
-        "correct": 41,
-        "questions": 254,
-        "rate_limit_or_quota_left_out": 0,
-        "cost_usd": 0.017,
-        "latency_p50_s": 5.3845
       },
       "parallel": {
         "accuracy": 0.161417,

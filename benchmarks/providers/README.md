@@ -624,10 +624,12 @@ floor of each other, so the priced and faster go first: Perplexity, Nimble,
 then WebIQ, whose price is unknown. Perplexity leads by the narrowest margin:
 its 48 sits exactly on the floor (3 questions, 1.2 points) below WebIQ's 51, so
 one answer fewer for it, or one more for WebIQ, in a new frozen run would put
-Nimble first for every keyed caller. Linkup (47) follows, then Tavily (42), Exa
-and Parallel (41 each), Brave (37) and You.com (29). The order this replaced,
-from a SimpleQA scan, was Perplexity, Nimble, Linkup, Tavily, Brave, WebIQ,
-Parallel, Exa, You.com.
+Nimble first for every keyed caller. Linkup (47) follows. Tavily (42), Exa and
+Parallel (41 each) sit within the floor of each other, so cost orders them: Exa
+at $0.007 goes before Tavily at $0.008, though its median there is slower (5.4 s
+against 2.6 s), then Parallel, whose price is unknown. Brave (37) and You.com
+(29) come last. The order this replaced, from a SimpleQA scan, was Perplexity,
+Nimble, Linkup, Tavily, Brave, WebIQ, Parallel, Exa, You.com.
 
 On `answer-simpleqa-300`, judged by `openai:gpt-4o`, frozen from the run of
 2026-11-01, Perplexity (286 of 300), You.com (285), Parallel (285) and Linkup

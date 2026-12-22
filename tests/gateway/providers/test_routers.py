@@ -40,7 +40,7 @@ def test_options_hold_the_set_and_read_no_environment(config: GatewayConfig, env
     assert options["data_api_credentials"]["datadog"] == {"api_key": "test-dd-api"}
     assert options["provider_config"]["tavily"] == {"api_key": "test-tavily-1"}
     assert options["provider_config"]["auto"]["chain"] == {
-        "search": ["tavily", "exa"],
+        "search": ["exa", "tavily"],
         "extract": ["tavily", "exa"],
         "browser": [],
     }
@@ -71,10 +71,10 @@ def test_a_keyed_chain_drops_every_keyless_member() -> None:
 def test_calls_carry_the_sets_own_keys(
     fake: FakeVendor, config: GatewayConfig, environ: dict[str, str], offline: list[object]
 ) -> None:
-    assert _router(config, environ, "main").search("q").provider == "tavily"
+    assert _router(config, environ, "main").search("q").provider == "exa"
     assert _router(config, environ, "bulk").search("q").provider == "exa"
 
-    assert [(row.provider, row.alias) for row in fake.ledger.calls] == [("tavily", "tavily@main"), ("exa", "exa@bulk")]
+    assert [(row.provider, row.alias) for row in fake.ledger.calls] == [("exa", "exa@main"), ("exa", "exa@bulk")]
     assert offline == []
 
 

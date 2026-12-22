@@ -318,10 +318,10 @@ WEB_ROUTER_PRESETS: dict[str, dict[str, tuple[str, ...]]] = {
     # get after Tavily, is left out on purpose so both sides use the same five vendors. Extract leaves out Exa,
     # which returns text only, so auto at its markdown default would pass over it on every read anyway.
     # Runs before 2026-10-07 recorded Nimble first here (nimble, tavily, perplexity, exa, parallel), and runs before
-    # `make chains` set the order (2026-11-04) perplexity, nimble, tavily, parallel, exa: each run's run.json keeps
-    # the chain it actually used.
+    # `make chains` set the order (2026-11-04) perplexity, nimble, tavily, parallel, exa; runs before Exa's search
+    # price was corrected (2026-12-22) have tavily before exa: each run's run.json keeps the chain it actually used.
     "auto-shipped": {
-        "search": ("perplexity", "nimble", "tavily", "exa", "parallel"),
+        "search": ("perplexity", "nimble", "exa", "tavily", "parallel"),
         "extract": ("nimble", "tavily"),
     },
     # Search in the order the confirmation round ranked them; extract unchanged, so search order is the one difference.
