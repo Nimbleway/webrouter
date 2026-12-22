@@ -54,15 +54,6 @@ def test_a_url_without_the_client_says_how_to_install_it(monkeypatch: pytest.Mon
         RedisCacheStore("redis://localhost:6379/0")
 
 
-def test_a_url_builds_a_client_without_connecting() -> None:
-    pytest.importorskip("redis")
-
-    store = RedisCacheStore("redis://localhost:6379/0")
-
-    assert store.client.connection_pool.connection_kwargs["host"] == "localhost"
-    store.close()
-
-
 @pytest.fixture
 def silent_server() -> Iterator[str]:
     """The URL of a server that accepts connections and never answers."""

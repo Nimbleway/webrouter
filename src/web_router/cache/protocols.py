@@ -17,11 +17,18 @@ class CacheStore(Protocol):
     """A synchronous store, for :class:`~web_router.WebRouter`."""
 
     def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
-        """The entry under each key, in order; ``None`` for a key with none, or one past its ``ttl_s``."""
+        """The entry under each key, in order; ``None`` for a key with none, or one past its ``ttl_s``.
+
+        Each is built with :func:`~web_router.cache.entry_from`, so its payload comes back typed; one that cannot be
+        read, from another envelope version say, is ``None``.
+        """
         ...
 
     def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
-        """Keep ``entry`` under ``key`` for ``ttl_s`` seconds, replacing what was there."""
+        """Keep ``entry`` under ``key`` for ``ttl_s`` seconds, replacing what was there.
+
+        Raise :class:`~web_router.cache.CacheEntryTooLargeError` to refuse an entry too large to keep.
+        """
         ...
 
     def delete(self, keys: list[str]) -> None:
@@ -34,11 +41,18 @@ class AsyncCacheStore(Protocol):
     """An asynchronous store, for :class:`~web_router.AsyncWebRouter`: :class:`CacheStore`'s methods, awaited."""
 
     async def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
-        """The entry under each key, in order; ``None`` for a key with none, or one past its ``ttl_s``."""
+        """The entry under each key, in order; ``None`` for a key with none, or one past its ``ttl_s``.
+
+        Each is built with :func:`~web_router.cache.entry_from`, so its payload comes back typed; one that cannot be
+        read, from another envelope version say, is ``None``.
+        """
         ...
 
     async def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
-        """Keep ``entry`` under ``key`` for ``ttl_s`` seconds, replacing what was there."""
+        """Keep ``entry`` under ``key`` for ``ttl_s`` seconds, replacing what was there.
+
+        Raise :class:`~web_router.cache.CacheEntryTooLargeError` to refuse an entry too large to keep.
+        """
         ...
 
     async def delete(self, keys: list[str]) -> None:

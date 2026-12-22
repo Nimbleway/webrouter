@@ -12,7 +12,7 @@ from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter
 
-from web_router.constants_cache import CACHE_ENTRY_VERSION
+from web_router.constants_cache import CACHE_ENTRY_VERSION, MSG_CACHE_OTHER_VERSION
 from web_router.types import ExtractedDocument, SearchResponse
 from web_router.types_answer import AnswerResponse
 from web_router.types_cache_info import CacheInfo, CacheMatch, CacheStatus
@@ -92,8 +92,15 @@ ANY_CACHE_ENTRY: TypeAdapter[SearchCacheEntry | ExtractCacheEntry | AnswerCacheE
 )
 
 
-def entry_from(data: dict[str, Any]) -> CacheEntry[Any]:
-    """``data`` as its typed entry when WebRouter OSS knows its tool, else as a base :class:`CacheEntry`."""
+def entry_from(data: Any) -> CacheEntry[Any]:
+    """The entry whose ``model_dump(mode="json")`` is ``data``: typed when WebRouter OSS knows its tool, else a base
+    :class:`CacheEntry`. How a store reads back what it wrote.
+
+    Raises :class:`ValueError`, or :class:`TypeError` for a ``tool`` of the wrong type, when ``data`` is not an entry
+    of this envelope version: a store returns ``None`` for it, so the call goes live.
+    """
+    if not isinstance(data, dict) or data.get("version") != CACHE_ENTRY_VERSION:
+        raise ValueError(MSG_CACHE_OTHER_VERSION)
     if data.get("tool") in KNOWN_TOOLS:
         return ANY_CACHE_ENTRY.validate_python(data)
     return CacheEntry[Any].model_validate(data)
