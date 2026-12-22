@@ -870,6 +870,7 @@
                   "credentials_unavailable",
                   "duplicate_request_id",
                   "gateway_busy",
+                  "gateway_stopping",
                   "http_method_not_supported",
                   "idempotency_conflict",
                   "idempotency_store_unavailable",
@@ -1969,7 +1970,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2174,7 +2175,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2456,7 +2457,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",

@@ -43,6 +43,7 @@ DESIGN_STATUS = {
     "budget_store_unavailable": 503,
     "idempotency_store_unavailable": 503,
     "not_ready": 503,
+    "gateway_stopping": 503,
 }
 
 

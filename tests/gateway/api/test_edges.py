@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from typing import Any
 
 import httpx
 import pytest
 
-from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import SET, TEAM, Rig, config
 from tests.gateway.api.test_refusals import refusal
+from tests.gateway.isolation.accounts import CHAIN
 from web_router_gateway.api import constants as c
 from web_router_gateway.api import routes
 from web_router_gateway.auth import create_virtual_key
@@ -67,3 +70,27 @@ async def test_a_range_restricted_key_is_checked_against_the_client_behind_a_tru
     async with rig.client(rig.app(proxied), token) as client:
         response = await client.post("/v1/search", json={"query": "q"}, headers={"X-Forwarded-For": forwarded_for})
     assert response.status_code == status and len(vendor.ledger.calls) == (status == 200)
+
+
+@pytest.mark.parametrize("message", [None, c.CUT_OFF_AT_STOP], ids=["cancelled", "cut-off-at-stop"])
+async def test_only_a_stop_turns_a_cancelled_call_into_a_reply(
+    client: httpx.AsyncClient, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, message: str | None
+) -> None:
+    """Any other cancel, such as a server's on a caller that hangs up, goes on unanswered, as it would unhandled."""
+    in_flight, serve = asyncio.Event(), vendor.aserve
+
+    async def started(*args: Any) -> Any:
+        in_flight.set()
+        return await serve(*args)
+
+    monkeypatch.setattr(vendor, "aserve", started)
+    vendor.script(CHAIN[0], "search", Step.ok(delay_s=30))
+    call = asyncio.ensure_future(client.post("/v1/search", json={"query": "q"}))
+    async with asyncio.timeout(10):
+        await in_flight.wait()
+    call.cancel(msg=message)
+    if message is None:
+        with pytest.raises(asyncio.CancelledError):
+            await call
+    else:
+        refusal(await call, 503, "gateway_stopping")

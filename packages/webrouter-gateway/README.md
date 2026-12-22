@@ -30,14 +30,18 @@ listener serves the REST API under `/v1`, to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
-exit code 1. SIGTERM closes both listeners and exits 0.
+exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
+rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
+Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
+`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
 
 `up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
 exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
 each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
-Changing the master key makes retries of requests signed with the old one fail until those records
-expire, 24 hours after each call. Once a credential is stored in the database, the key cannot change
+Changing the master key makes retries of requests signed with the old one fail with a 503 until those
+records are gone. A completed call's record expires 24 hours after it; a call whose outcome is uncertain
+keeps its record. Once a credential is stored in the database, the key cannot change
 (see [The master key](#the-master-key)).
 
 Its container image is built from `packages/webrouter-gateway/Dockerfile`.
@@ -51,7 +55,9 @@ the key and create a new key under a new name.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
-call is held and charged against its key's own budgets, so `keys usage` shows what the key spent.
+call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
+against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
+from the admin API at `/admin/v1/keys/NAME/usage`.
 
 ## Configuration
 
