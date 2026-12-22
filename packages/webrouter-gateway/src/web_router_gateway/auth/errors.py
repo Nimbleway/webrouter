@@ -10,6 +10,7 @@ class AuthCode(StrEnum):
     KEY_EXPIRED = "key_expired"
     KEY_DISABLED = "key_disabled"
     NOT_READY = "not_ready"
+    IP_NOT_ALLOWED = "ip_not_allowed"
 
 
 STATUS = {
@@ -17,6 +18,7 @@ STATUS = {
     AuthCode.KEY_EXPIRED: 401,
     AuthCode.KEY_DISABLED: 401,
     AuthCode.NOT_READY: 503,
+    AuthCode.IP_NOT_ALLOWED: 403,
 }
 # One message per code, fixed here: nothing the caller sent, and no part of a key, is ever echoed back.
 MESSAGES = {
@@ -24,6 +26,10 @@ MESSAGES = {
     AuthCode.KEY_EXPIRED: "this key has expired; ask an administrator for a new one",
     AuthCode.KEY_DISABLED: "this key is disabled; ask an administrator to re-enable it",
     AuthCode.NOT_READY: "the key store cannot be read right now; retry shortly",
+    AuthCode.IP_NOT_ALLOWED: (
+        "this key accepts calls only from its allowed address ranges, "
+        "and this call's client address is outside them or cannot be established"
+    ),
 }
 
 

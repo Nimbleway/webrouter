@@ -1,0 +1,5464 @@
+{
+  "vendor": "electricitymaps",
+  "name": "Electricity Maps",
+  "category": "environment",
+  "summary": "Electricity grid data per zone worldwide: carbon intensity, renewable and carbon-free shares, electricity mix, flows, load, generation, storage, water intensity and day-ahead prices, as actuals and forecasts.",
+  "docs_url": "https://app.electricitymaps.com/docs",
+  "pricing_url": "https://www.electricitymaps.com/pricing",
+  "base_url": "https://api.electricitymaps.com/v5",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "ELECTRICITYMAPS_API_KEY"
+        ],
+        "description": "An Electricity Maps API key (app.electricitymaps.com; free trials included). Sent in the auth-token header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "auth-token",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "This is API v5; v3 and v4 are deprecated and keys, including free trials, are set up for v5.",
+    "Address data by zone key or by lat and lon; never guess a zone key, list them with the zones endpoint.",
+    "Which zones, signals and granularities a key can read depends on its plan; datetimes are ISO 8601 UTC."
+  ],
+  "sources": [
+    "https://app.electricitymaps.com/llms.txt",
+    "https://app.electricitymaps.com/docs",
+    "https://app.electricitymaps.com/docs/quickstart/authorization",
+    "https://api.electricitymaps.com/v5/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "electricitymaps.carbon_free_energy.forecasts_latest",
+      "name": "Get carbon-free energy share forecast",
+      "summary": "Share of carbon-free electricity (%) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy.forecasts_past",
+      "name": "Get a past carbon-free energy share forecast",
+      "summary": "Share of carbon-free electricity (%) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy.actuals_latest",
+      "name": "Get latest carbon-free energy share",
+      "summary": "Share of carbon-free electricity (%) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy.actuals_past",
+      "name": "Get carbon-free energy share at a past datetime",
+      "summary": "Share of carbon-free electricity (%) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy.actuals_range",
+      "name": "Get carbon-free energy share over a range",
+      "summary": "Share of carbon-free electricity (%) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_fossil_only.forecasts_latest",
+      "name": "Get fossil-only carbon intensity forecast",
+      "summary": "Carbon intensity of fossil generation only (gCO2eq/kWh) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-fossil-only/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Only lifecycle is served here."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only flow-traced values are served here; false answers 400."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_fossil_only.forecasts_past",
+      "name": "Get a past fossil-only carbon intensity forecast",
+      "summary": "Carbon intensity of fossil generation only (gCO2eq/kWh) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-fossil-only/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Only lifecycle is served here."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only flow-traced values are served here; false answers 400."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_fossil_only.actuals_latest",
+      "name": "Get latest fossil-only carbon intensity",
+      "summary": "Carbon intensity of fossil generation only (gCO2eq/kWh) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-fossil-only/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Only lifecycle is served here."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only flow-traced values are served here; false answers 400."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_fossil_only.actuals_past",
+      "name": "Get fossil-only carbon intensity at a past datetime",
+      "summary": "Carbon intensity of fossil generation only (gCO2eq/kWh) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-fossil-only/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Only lifecycle is served here."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only flow-traced values are served here; false answers 400."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_fossil_only.actuals_range",
+      "name": "Get fossil-only carbon intensity over a range",
+      "summary": "Carbon intensity of fossil generation only (gCO2eq/kWh) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-fossil-only/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Only lifecycle is served here."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only flow-traced values are served here; false answers 400."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-fossil-only/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity.forecasts_latest",
+      "name": "Get carbon intensity forecast",
+      "summary": "Carbon intensity of electricity (gCO2eq/kWh) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity.forecasts_past",
+      "name": "Get a past carbon intensity forecast",
+      "summary": "Carbon intensity of electricity (gCO2eq/kWh) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity.actuals_latest",
+      "name": "Get latest carbon intensity",
+      "summary": "Carbon intensity of electricity (gCO2eq/kWh) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "job": "environment.grid.carbon_intensity",
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity.actuals_past",
+      "name": "Get carbon intensity at a past datetime",
+      "summary": "Carbon intensity of electricity (gCO2eq/kWh) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity.actuals_range",
+      "name": "Get carbon intensity over a range",
+      "summary": "Carbon intensity of electricity (gCO2eq/kWh) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_flows.forecasts_latest",
+      "name": "Get electricity flows forecast",
+      "summary": "Imports and exports with each neighbouring zone (MW) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-flows/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_flows.forecasts_past",
+      "name": "Get a past electricity flows forecast",
+      "summary": "Imports and exports with each neighbouring zone (MW) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-flows/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_flows.actuals_latest",
+      "name": "Get latest electricity flows",
+      "summary": "Imports and exports with each neighbouring zone (MW) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-flows/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_flows.actuals_past",
+      "name": "Get electricity flows at a past datetime",
+      "summary": "Imports and exports with each neighbouring zone (MW) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-flows/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_flows.actuals_range",
+      "name": "Get electricity flows over a range",
+      "summary": "Imports and exports with each neighbouring zone (MW) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-flows/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-flows/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_mix.forecasts_latest",
+      "name": "Get electricity mix forecast",
+      "summary": "Electricity mix per generation type (MW) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-mix/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "breakdownType": {
+          "in": "query",
+          "type": "string",
+          "description": "normal (default): the zone's own generation, imports and exports as flows; flow-traced attributes imports to the types that produced them.",
+          "enum": [
+            "normal",
+            "flow-traced"
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_mix.forecasts_past",
+      "name": "Get a past electricity mix forecast",
+      "summary": "Electricity mix per generation type (MW) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-mix/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        },
+        "breakdownType": {
+          "in": "query",
+          "type": "string",
+          "description": "normal (default): the zone's own generation, imports and exports as flows; flow-traced attributes imports to the types that produced them.",
+          "enum": [
+            "normal",
+            "flow-traced"
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_mix.actuals_latest",
+      "name": "Get latest electricity mix",
+      "summary": "Electricity mix per generation type (MW) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-mix/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "breakdownType": {
+          "in": "query",
+          "type": "string",
+          "description": "normal (default): the zone's own generation, imports and exports as flows; flow-traced attributes imports to the types that produced them.",
+          "enum": [
+            "normal",
+            "flow-traced"
+          ]
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_mix.actuals_past",
+      "name": "Get electricity mix at a past datetime",
+      "summary": "Electricity mix per generation type (MW) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-mix/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "breakdownType": {
+          "in": "query",
+          "type": "string",
+          "description": "normal (default): the zone's own generation, imports and exports as flows; flow-traced attributes imports to the types that produced them.",
+          "enum": [
+            "normal",
+            "flow-traced"
+          ]
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.electricity_mix.actuals_range",
+      "name": "Get electricity mix over a range",
+      "summary": "Electricity mix per generation type (MW) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/electricity-mix/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "breakdownType": {
+          "in": "query",
+          "type": "string",
+          "description": "normal (default): the zone's own generation, imports and exports as flows; flow-traced attributes imports to the types that produced them.",
+          "enum": [
+            "normal",
+            "flow-traced"
+          ]
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/electricity-mix/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.installed_capacity.actuals_latest",
+      "name": "Get latest installed capacity",
+      "summary": "Installed capacity per generation type (MW) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/installed-capacity/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/installed-capacity/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/installed-capacity/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.installed_capacity.actuals_past",
+      "name": "Get installed capacity at a past datetime",
+      "summary": "Installed capacity per generation type (MW) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/installed-capacity/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "15_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/installed-capacity/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/installed-capacity/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.installed_capacity.actuals_range",
+      "name": "Get installed capacity over a range",
+      "summary": "Installed capacity per generation type (MW) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/installed-capacity/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "15_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/installed-capacity/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/installed-capacity/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.generation.forecasts_latest",
+      "name": "Get generation of one type forecast",
+      "summary": "Generation of one type, e.g. solar or wind (MW) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-generation/forecasts/latest",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Generation type.",
+          "required": true,
+          "example": "solar",
+          "enum": [
+            "nuclear",
+            "geothermal",
+            "biomass",
+            "coal",
+            "wind",
+            "solar",
+            "hydro",
+            "gas",
+            "oil",
+            "unknown"
+          ]
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/generation/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/generation/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.generation.forecasts_past",
+      "name": "Get a past generation of one type forecast",
+      "summary": "Generation of one type, e.g. solar or wind (MW) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-generation/forecasts/past",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Generation type.",
+          "required": true,
+          "example": "solar",
+          "enum": [
+            "nuclear",
+            "geothermal",
+            "biomass",
+            "coal",
+            "wind",
+            "solar",
+            "hydro",
+            "gas",
+            "oil",
+            "unknown"
+          ]
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/generation/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/generation/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.generation.actuals_latest",
+      "name": "Get latest generation of one type",
+      "summary": "Generation of one type, e.g. solar or wind (MW) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-generation/actuals/latest",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Generation type.",
+          "required": true,
+          "example": "solar",
+          "enum": [
+            "nuclear",
+            "geothermal",
+            "biomass",
+            "coal",
+            "wind",
+            "solar",
+            "hydro",
+            "gas",
+            "oil",
+            "unknown"
+          ]
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/generation/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/generation/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.generation.actuals_past",
+      "name": "Get generation of one type at a past datetime",
+      "summary": "Generation of one type, e.g. solar or wind (MW) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-generation/actuals/past",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Generation type.",
+          "required": true,
+          "example": "solar",
+          "enum": [
+            "nuclear",
+            "geothermal",
+            "biomass",
+            "coal",
+            "wind",
+            "solar",
+            "hydro",
+            "gas",
+            "oil",
+            "unknown"
+          ]
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/generation/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/generation/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.generation.actuals_range",
+      "name": "Get generation of one type over a range",
+      "summary": "Generation of one type, e.g. solar or wind (MW) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-generation/actuals/range",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Generation type.",
+          "required": true,
+          "example": "solar",
+          "enum": [
+            "nuclear",
+            "geothermal",
+            "biomass",
+            "coal",
+            "wind",
+            "solar",
+            "hydro",
+            "gas",
+            "oil",
+            "unknown"
+          ]
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/generation/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/generation/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.storage.forecasts_latest",
+      "name": "Get storage of one type forecast",
+      "summary": "Charge and discharge of one storage type (MW) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-storage/forecasts/latest",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Storage type.",
+          "required": true,
+          "example": "battery",
+          "enum": [
+            "hydro",
+            "battery"
+          ]
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/storage/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/storage/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.storage.forecasts_past",
+      "name": "Get a past storage of one type forecast",
+      "summary": "Charge and discharge of one storage type (MW) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-storage/forecasts/past",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Storage type.",
+          "required": true,
+          "example": "battery",
+          "enum": [
+            "hydro",
+            "battery"
+          ]
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/storage/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/storage/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.storage.actuals_latest",
+      "name": "Get latest storage of one type",
+      "summary": "Charge and discharge of one storage type (MW) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-storage/actuals/latest",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Storage type.",
+          "required": true,
+          "example": "battery",
+          "enum": [
+            "hydro",
+            "battery"
+          ]
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/storage/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/storage/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.storage.actuals_past",
+      "name": "Get storage of one type at a past datetime",
+      "summary": "Charge and discharge of one storage type (MW) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-storage/actuals/past",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Storage type.",
+          "required": true,
+          "example": "battery",
+          "enum": [
+            "hydro",
+            "battery"
+          ]
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/storage/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/storage/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.storage.actuals_range",
+      "name": "Get storage of one type over a range",
+      "summary": "Charge and discharge of one storage type (MW) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{type}-storage/actuals/range",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "description": "Storage type.",
+          "required": true,
+          "example": "battery",
+          "enum": [
+            "hydro",
+            "battery"
+          ]
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/storage/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/storage/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.emission_factors.actuals_latest",
+      "name": "Get latest emission factors",
+      "summary": "Emission factors per generation type, set per calendar year for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/emission-factors/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/emission-factors/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/emission-factors/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.emission_factors.actuals_past",
+      "name": "Get emission factors at a past datetime",
+      "summary": "Emission factors per generation type, set per calendar year for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/emission-factors/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly. Only yearly."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/emission-factors/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/emission-factors/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.emission_factors.actuals_range",
+      "name": "Get emission factors over a range",
+      "summary": "Emission factors per generation type, set per calendar year for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/emission-factors/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly. Only yearly."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "emissionFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "lifecycle (default) or direct emission factors.",
+          "enum": [
+            "direct",
+            "lifecycle"
+          ]
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/emission-factors/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/emission-factors/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.water_intensity.forecasts_latest",
+      "name": "Get water intensity forecast",
+      "summary": "Water consumed per unit of electricity for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-intensity/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.water_intensity.forecasts_past",
+      "name": "Get a past water intensity forecast",
+      "summary": "Water consumed per unit of electricity for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-intensity/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.water_intensity.actuals_latest",
+      "name": "Get latest water intensity",
+      "summary": "Water consumed per unit of electricity for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-intensity/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.water_intensity.actuals_past",
+      "name": "Get water intensity at a past datetime",
+      "summary": "Water consumed per unit of electricity for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-intensity/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.water_intensity.actuals_range",
+      "name": "Get water intensity over a range",
+      "summary": "Water consumed per unit of electricity for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-intensity/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-intensity/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.water_factors.actuals_latest",
+      "name": "Get latest water factors",
+      "summary": "Water factors per generation type for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-factors/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-factors/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-factors/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.water_factors.actuals_past",
+      "name": "Get water factors at a past datetime",
+      "summary": "Water factors per generation type for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-factors/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly. Only yearly."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-factors/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-factors/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.water_factors.actuals_range",
+      "name": "Get water factors over a range",
+      "summary": "Water factors per generation type for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/water-factors/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly. Only yearly."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "waterFactorType": {
+          "in": "query",
+          "type": "string",
+          "description": "Water factor type; only direct. Only direct."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/water-factors/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/water-factors/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.locational_marginal_day_ahead_price.actuals_latest",
+      "name": "Get latest day-ahead locational marginal price",
+      "summary": "Day-ahead locational marginal price at one pricing node for a pricing node, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locational-marginal-day-ahead-price/actuals/latest",
+      "params": {
+        "node": {
+          "in": "query",
+          "type": "string",
+          "description": "Pricing node identifier; these calls take a node, not a zone.",
+          "required": true,
+          "example": "CORTINA_1_N106"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/locational-marginal-day-ahead-price/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/locational-marginal-day-ahead-price/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.locational_marginal_day_ahead_price.actuals_past",
+      "name": "Get day-ahead locational marginal price at a past datetime",
+      "summary": "Day-ahead locational marginal price at one pricing node for a pricing node, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locational-marginal-day-ahead-price/actuals/past",
+      "params": {
+        "node": {
+          "in": "query",
+          "type": "string",
+          "description": "Pricing node identifier; these calls take a node, not a zone.",
+          "required": true,
+          "example": "CORTINA_1_N106"
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly. Only hourly."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/locational-marginal-day-ahead-price/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/locational-marginal-day-ahead-price/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.locational_marginal_day_ahead_price.actuals_range",
+      "name": "Get day-ahead locational marginal price over a range",
+      "summary": "Day-ahead locational marginal price at one pricing node for a pricing node, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locational-marginal-day-ahead-price/actuals/range",
+      "params": {
+        "node": {
+          "in": "query",
+          "type": "string",
+          "description": "Pricing node identifier; these calls take a node, not a zone.",
+          "required": true,
+          "example": "CORTINA_1_N106"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly. Only hourly."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/locational-marginal-day-ahead-price/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/locational-marginal-day-ahead-price/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.residual_load.forecasts_latest",
+      "name": "Get residual load forecast",
+      "summary": "Residual load, also called net load (MW) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/residual-load/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/residual-load/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/residual-load/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.residual_load.forecasts_past",
+      "name": "Get a past residual load forecast",
+      "summary": "Residual load, also called net load (MW) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/residual-load/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/residual-load/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/residual-load/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.residual_load.actuals_latest",
+      "name": "Get latest residual load",
+      "summary": "Residual load, also called net load (MW) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/residual-load/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/residual-load/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/residual-load/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.residual_load.actuals_past",
+      "name": "Get residual load at a past datetime",
+      "summary": "Residual load, also called net load (MW) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/residual-load/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/residual-load/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/residual-load/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.residual_load.actuals_range",
+      "name": "Get residual load over a range",
+      "summary": "Residual load, also called net load (MW) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/residual-load/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/residual-load/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/residual-load/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.day_ahead_price.forecasts_latest",
+      "name": "Get day-ahead price forecast",
+      "summary": "Day-ahead market price for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/day-ahead-price/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.day_ahead_price.forecasts_past",
+      "name": "Get a past day-ahead price forecast",
+      "summary": "Day-ahead market price for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/day-ahead-price/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.day_ahead_price.actuals_latest",
+      "name": "Get latest day-ahead price",
+      "summary": "Day-ahead market price for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/day-ahead-price/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.day_ahead_price.actuals_past",
+      "name": "Get day-ahead price at a past datetime",
+      "summary": "Day-ahead market price for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/day-ahead-price/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.day_ahead_price.actuals_range",
+      "name": "Get day-ahead price over a range",
+      "summary": "Day-ahead market price for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/day-ahead-price/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/markets/day-ahead-price/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy.forecasts_latest",
+      "name": "Get renewable energy share forecast",
+      "summary": "Share of renewable electricity (%) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy.forecasts_past",
+      "name": "Get a past renewable energy share forecast",
+      "summary": "Share of renewable electricity (%) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy.actuals_latest",
+      "name": "Get latest renewable energy share",
+      "summary": "Share of renewable electricity (%) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy.actuals_past",
+      "name": "Get renewable energy share at a past datetime",
+      "summary": "Share of renewable electricity (%) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy.actuals_range",
+      "name": "Get renewable energy share over a range",
+      "summary": "Share of renewable electricity (%) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "flowTraced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true (default) accounts for imports and exports (consumption-based); false is the zone's own generation only."
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.load.forecasts_latest",
+      "name": "Get load forecast",
+      "summary": "Electricity load, reported or computed (MW) for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/load/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "loadType": {
+          "in": "query",
+          "type": "string",
+          "description": "reported (as reported by the grid operator) or computed (generation - exports + imports - charge + discharge).",
+          "required": true,
+          "enum": [
+            "reported",
+            "computed"
+          ],
+          "example": "reported"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/load/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/load/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.load.forecasts_past",
+      "name": "Get a past load forecast",
+      "summary": "Electricity load, reported or computed (MW) for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/load/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "loadType": {
+          "in": "query",
+          "type": "string",
+          "description": "reported (as reported by the grid operator) or computed (generation - exports + imports - charge + discharge).",
+          "required": true,
+          "enum": [
+            "reported",
+            "computed"
+          ],
+          "example": "reported"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/load/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/load/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.load.actuals_latest",
+      "name": "Get latest load",
+      "summary": "Electricity load, reported or computed (MW) for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/load/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "loadType": {
+          "in": "query",
+          "type": "string",
+          "description": "reported (as reported by the grid operator) or computed (generation - exports + imports - charge + discharge).",
+          "required": true,
+          "enum": [
+            "reported",
+            "computed"
+          ],
+          "example": "reported"
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/load/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/load/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.load.actuals_past",
+      "name": "Get load at a past datetime",
+      "summary": "Electricity load, reported or computed (MW) for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/load/actuals/past",
+      "params": {
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "loadType": {
+          "in": "query",
+          "type": "string",
+          "description": "reported (as reported by the grid operator) or computed (generation - exports + imports - charge + discharge).",
+          "required": true,
+          "enum": [
+            "reported",
+            "computed"
+          ],
+          "example": "reported"
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/load/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/load/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.load.actuals_range",
+      "name": "Get load over a range",
+      "summary": "Electricity load, reported or computed (MW) for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/load/actuals/range",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "temporalGranularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Step of the returned data; default hourly.",
+          "enum": [
+            "5_minutes",
+            "10_minutes",
+            "15_minutes",
+            "20_minutes",
+            "30_minutes",
+            "hourly",
+            "daily",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        },
+        "resamplingMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "FFILL (default) holds each stored value until the next; NONE serves stored values only.",
+          "enum": [
+            "FFILL",
+            "NONE"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "loadType": {
+          "in": "query",
+          "type": "string",
+          "description": "reported (as reported by the grid operator) or computed (generation - exports + imports - charge + discharge).",
+          "required": true,
+          "enum": [
+            "reported",
+            "computed"
+          ],
+          "example": "reported"
+        },
+        "disableEstimations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true excludes estimated datapoints."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/power/load/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/power/load/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.zones.get",
+      "name": "Get a zone",
+      "summary": "Metadata for one zone, found by zone key or by latitude and longitude.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/zone",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/helpers/zone",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/helpers/zone"
+      }
+    },
+    {
+      "id": "electricitymaps.zones.list",
+      "name": "List zones",
+      "summary": "Every zone key with its name, country and the data available for it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/zones",
+      "notes": [
+        "Needs no API key."
+      ],
+      "job": "environment.grid.zones",
+      "credentials": [],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/helpers/zones",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/helpers/zones"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_level.actuals_latest",
+      "name": "Get latest carbon intensity level",
+      "summary": "Carbon intensity as a level, classified on hourly data for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-level/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_level.actuals_past",
+      "name": "Get carbon intensity level at a past datetime",
+      "summary": "Carbon intensity as a level, classified on hourly data for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-level/actuals/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_level.actuals_range",
+      "name": "Get carbon intensity level over a range",
+      "summary": "Carbon intensity as a level, classified on hourly data for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-level/actuals/range",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_level.forecasts_latest",
+      "name": "Get carbon intensity level forecast",
+      "summary": "Carbon intensity as a level, classified on hourly data for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-level/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_intensity_level.forecasts_past",
+      "name": "Get a past carbon intensity level forecast",
+      "summary": "Carbon intensity as a level, classified on hourly data for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-intensity-level/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-intensity-level/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy_level.actuals_latest",
+      "name": "Get latest carbon-free energy level",
+      "summary": "Carbon-free percentage as a level, classified on hourly data for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy-level/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy_level.actuals_past",
+      "name": "Get carbon-free energy level at a past datetime",
+      "summary": "Carbon-free percentage as a level, classified on hourly data for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy-level/actuals/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy_level.actuals_range",
+      "name": "Get carbon-free energy level over a range",
+      "summary": "Carbon-free percentage as a level, classified on hourly data for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy-level/actuals/range",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy_level.forecasts_latest",
+      "name": "Get carbon-free energy level forecast",
+      "summary": "Carbon-free percentage as a level, classified on hourly data for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy-level/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.carbon_free_energy_level.forecasts_past",
+      "name": "Get a past carbon-free energy level forecast",
+      "summary": "Carbon-free percentage as a level, classified on hourly data for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carbon-free-energy-level/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/carbon-free-energy-level/forecasts/past"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy_level.actuals_latest",
+      "name": "Get latest renewable energy level",
+      "summary": "Renewable percentage as a level, classified on hourly data for a zone, the freshest datapoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy-level/actuals/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/actuals/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/actuals/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy_level.actuals_past",
+      "name": "Get renewable energy level at a past datetime",
+      "summary": "Renewable percentage as a level, classified on hourly data for a zone, at one datetime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy-level/actuals/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime to get data for; an exact step of the granularity (the hour, by default).",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/actuals/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/actuals/past"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy_level.actuals_range",
+      "name": "Get renewable energy level over a range",
+      "summary": "Renewable percentage as a level, classified on hourly data for a zone, for each step between start and end.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy-level/actuals/range",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 start datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T08:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 end datetime, inclusive.",
+          "required": true,
+          "example": "2026-10-29T10:00:00Z"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "notes": [
+        "A range may cover at most 3 days at 5_minutes, 4 days at 15_minutes, 10 days hourly, 365 days daily, 30 years monthly or coarser; loop over ranges for more. Steps without data come back as null."
+      ],
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/actuals/range",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/actuals/range"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy_level.forecasts_latest",
+      "name": "Get renewable energy level forecast",
+      "summary": "Renewable percentage as a level, classified on hourly data for a zone, from the latest forecast, over horizonHours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy-level/forecasts/latest",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/forecasts/latest",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/forecasts/latest"
+      }
+    },
+    {
+      "id": "electricitymaps.renewable_energy_level.forecasts_past",
+      "name": "Get a past renewable energy level forecast",
+      "summary": "Renewable percentage as a level, classified on hourly data for a zone, as last forecast before lastIssuedBefore.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/renewable-energy-level/forecasts/past",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Electricity Maps zone key (list them with the zones endpoint). Give zone, or lat and lon.",
+          "example": "DE"
+        },
+        "horizonHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast hours to serve from issue time: 6, 24 (default), 48 or 72.",
+          "enum": [
+            6,
+            24,
+            48,
+            72
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, instead of zone."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, instead of zone."
+        },
+        "lastIssuedBefore": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 datetime: serve the forecast as last issued before it. Not in the future.",
+          "required": true,
+          "example": "2026-10-29T10:30:00Z"
+        }
+      },
+      "docs_url": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/forecasts/past",
+      "verified": {
+        "docs": "https://app.electricitymaps.com/docs/reference/sustainability/renewable-energy-level/forecasts/past"
+      }
+    }
+  ]
+}
