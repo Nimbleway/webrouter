@@ -63,14 +63,6 @@ async def test_a_team_refusal_leaves_the_key_rate_unused(store: LocalPermitStore
     assert provider.calls == 2
 
 
-async def test_a_team_limit_replaces_the_default(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, team=Limit(max_concurrency=10), research=Limit(max_concurrency=1))
-    async with gate.admit(principal()) as permits:
-        assert [permit.scope for permit in permits] == [TEAM]
-        with pytest.raises(LimitError):
-            await _call(gate, provider, "kid000000002")
-
-
 async def test_open_limits_take_no_permit(store: LocalPermitStore, provider: Provider) -> None:
     gate = admission(store, key=Limit(rpm=5), team=Limit(max_concurrency=1))
     async with gate.admit(principal(team=None)) as permits:

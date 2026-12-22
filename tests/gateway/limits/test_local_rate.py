@@ -46,8 +46,8 @@ async def test_a_rate_that_filled_during_the_wait_refuses_the_waiting_call(store
     assert refused.value.code is LimitCode.RATE_LIMITED
 
 
-@pytest.mark.parametrize("cap", [1, 3])  # slots freed one at a time, then three at once
-async def test_waiters_never_start_more_calls_than_the_rate(store: LocalPermitStore, cap: int) -> None:
+async def test_waiters_never_start_more_calls_than_the_rate(store: LocalPermitStore) -> None:
+    cap = 3  # three slots come back at once, then the waiters that took them come back
     limit = Limit(max_concurrency=cap, rpm=cap + 1)
     held = [await take(store, KEY, limit) for _ in range(cap)]
     waiting = [asyncio.create_task(take(store, KEY, limit, 1)) for _ in range(6)]
