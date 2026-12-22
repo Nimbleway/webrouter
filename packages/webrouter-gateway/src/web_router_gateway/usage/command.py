@@ -27,7 +27,7 @@ HELP = (
 )
 COLUMNS = ("day", "owner", "provider", "method", "outcome", "charges", "spent_usd", "assumed_charges", "assumed_usd")
 MSG_READ_FAILED = "cannot read usage from the database: {reason}"
-MSG_NO_TEAM_RECORDED = "not in any team's usage: {charges} charge(s), {total} USD"
+MSG_NO_TEAM_RECORDED = "not in any team's usage: {charges} charge(s), {spent} USD settled and {assumed} USD unconfirmed"
 MSG_NO_ROWS = "no usage recorded for team {team!r} from {first} to {last}"
 MSG_REVERSED = "--from {first} is after --to {last}"
 EXIT_USAGE = 2
@@ -65,8 +65,8 @@ def run_team_usage(args: argparse.Namespace) -> int:
     if not rows:
         print(f"{PROG}: {MSG_NO_ROWS.format(team=args.team, first=args.first, last=args.last)}", file=sys.stderr)
     if charges := sum(row.charges for row in nobodys):
-        total = _usd(sum(row.spent_micros + row.assumed_micros for row in nobodys))
-        print(f"{PROG}: {MSG_NO_TEAM_RECORDED.format(charges=charges, total=total)}", file=sys.stderr)
+        spent, assumed = _usd(sum(r.spent_micros for r in nobodys)), _usd(sum(r.assumed_micros for r in nobodys))
+        print(f"{PROG}: {MSG_NO_TEAM_RECORDED.format(charges=charges, spent=spent, assumed=assumed)}", file=sys.stderr)
     return 0
 
 

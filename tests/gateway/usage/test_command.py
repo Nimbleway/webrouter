@@ -36,7 +36,8 @@ def test_it_counts_new_events_then_prints_one_team_and_what_has_none(
         assert main(RED) == 0
         out, err = capsys.readouterr()
         assert out == HEADER + f"{DAY},,exa,search,answered,1,0.015000,0,0.000000\n"
-        assert err == "webrouter-gateway: not in any team's usage: 2 charge(s), 0.012500 USD\n"
+        amounts = "0.002500 USD settled and 0.010000 USD unconfirmed"
+        assert err == f"webrouter-gateway: not in any team's usage: 2 charge(s), {amounts}\n"
 
 
 def test_it_counts_every_batch_and_prints_each_day_of_the_range(
