@@ -14,7 +14,6 @@ closed with the router; a store or a cache passed in stays the caller's.
 from __future__ import annotations
 
 import asyncio
-import os
 from time import monotonic
 from typing import TYPE_CHECKING, Any, Final, TypeVar, cast
 
@@ -22,17 +21,14 @@ from web_router._environment import env_value
 from web_router.cache.cache import Cache, CacheLookup
 from web_router.cache.caller import marked
 from web_router.cache.key_specs import normalized_url
+from web_router.cache.opening import opened
 from web_router.cache.rules import seconds
 from web_router.cache.served import pinned_vendor, request_params, served, served_page
 from web_router.constants_cache import (
     CACHE_ENV,
-    CACHE_ENV_MEMORY,
     CACHE_PROVIDER,
     CACHE_REASON_UNMATCHED,
-    CACHE_REDIS_SCHEMES,
-    CACHE_REDIS_URL_SHOWN,
     MSG_CACHE_BAD_ARG,
-    MSG_CACHE_NOT_OPENED,
     MSG_CACHE_WANTS_ASYNC,
     MSG_CACHE_WANTS_SYNC,
 )
@@ -92,7 +88,7 @@ class RouterCache:
             cache = named or None
         if cache is None:
             return
-        built = _opened(cache, asynchronous, allow_redis=bool(named))
+        built = opened(cache, asynchronous, allow_redis=bool(named))
         self._cache_owned = built is not None
         store = built if built is not None else cache
         self._cache = store if isinstance(store, Cache) else Cache(_checked_store(store))
@@ -349,45 +345,6 @@ def checked_max_age(max_age: float | None) -> None:
             seconds(max_age, allow_zero=True)
     except ValueError as exc:
         raise InvalidParameterError("max_age", str(exc)) from None
-
-
-def _opened(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
-    """:func:`_store_named`'s store; one that cannot be opened (no such folder, not a database, a bad URL) is refused.
-
-    A name that is a URL may hold a password, and the error it raised may quote it: only the error's type is shown.
-    """
-    import sqlite3
-
-    try:
-        return _store_named(cache, asynchronous, allow_redis=allow_redis)
-    except (OSError, ValueError, sqlite3.Error) as exc:
-        url = "://" in str(cache)
-        error = type(exc).__name__ if url else f"{type(exc).__name__}: {exc}"
-        source = CACHE_ENV if allow_redis else "cache="
-        raise ConfigurationError(MSG_CACHE_NOT_OPENED.format(source=source, error=error)) from (None if url else exc)
-
-
-def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
-    """The store a name builds -- ``"memory"``, a file path, or from the environment a Redis URL -- else None."""
-    if not isinstance(cache, str | os.PathLike):
-        return None
-    from web_router.cache import (
-        AsyncMemoryCacheStore,
-        AsyncRedisCacheStore,
-        AsyncSqliteCacheStore,
-        MemoryCacheStore,
-        RedisCacheStore,
-        SqliteCacheStore,
-    )
-
-    text = os.fspath(cache)
-    if text == CACHE_ENV_MEMORY:
-        return AsyncMemoryCacheStore() if asynchronous else MemoryCacheStore()
-    if text.startswith(CACHE_REDIS_SCHEMES):
-        if not allow_redis:
-            raise ConfigurationError(MSG_CACHE_BAD_ARG.format(value=CACHE_REDIS_URL_SHOWN))
-        return AsyncRedisCacheStore(text) if asynchronous else RedisCacheStore(text)
-    return AsyncSqliteCacheStore(text) if asynchronous else SqliteCacheStore(text)
 
 
 def _checked_store(store: Any) -> Any:

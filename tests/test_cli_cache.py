@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from web_router.cli import run
-from web_router.constants_cli import EXIT_FAILED, EXIT_OK, EXIT_USAGE
+from web_router.constants_cli import EXIT_CONFIG, EXIT_OK, EXIT_USAGE
 
 
 def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, Any]:
@@ -89,7 +89,7 @@ def test_a_cache_that_cannot_open_is_the_error_envelope(
     status = run(["search", "hello", "-p", "fake"])
     out, err = capsys.readouterr()
 
-    assert (status, out) == (EXIT_FAILED, "")
+    assert (status, out) == (EXIT_CONFIG, "")
     assert json.loads(err)["error"]["message"]
 
 

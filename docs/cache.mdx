@@ -127,7 +127,8 @@ A store that fails is logged, and the call goes live. Caching never fails a rout
 ## Checks on every hit
 
 A stored response passes the same checks a live one must before it is served. By default that is the
-`safe_search` check: a response the vendor filtered less than the call asks for is never served. A check is a
+`safe_search` check: a response whose record says the vendor filtered less than the call asks for is never
+served. A response you store yourself with no such record passes. A check is a
 function of the stored entry and the call's params that returns whether the entry may be served. Add your own
 beside the default:
 
@@ -152,8 +153,12 @@ is then stored over the entry.
 | `RedisCacheStore` | Several processes or machines sharing one cache; Redis or Valkey | Redis's own memory policy |
 
 Memory and SQLite bound themselves. Past `max_bytes` they drop the least recently read entries until they hold
-90% of it, and an entry over `max_entry_bytes` (5 MB compressed) is not stored. SQLite also deletes expired
-entries when it opens and every 100 writes, and returns the space to the file system.
+90% of it. SQLite also deletes expired entries when it opens and every 100 writes, and returns the space to the
+file system. Its write-ahead log, the `-wal` file beside the database, is extra to the cap: up to about 4 MB, or
+a tenth of the cap when that is less.
+
+An entry is not stored when it is over `max_entry_bytes` (5 MB compressed), over 100 MB before compression, or
+too large for the store's cap. The response is still returned.
 
 `RedisCacheStore` needs the Redis client, which you install beside WebRouter:
 
