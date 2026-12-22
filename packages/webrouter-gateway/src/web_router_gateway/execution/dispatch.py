@@ -79,7 +79,7 @@ async def dispatch(
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
             raise
     settled = _settled(call, response, results, holds, started)
-    await asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds)
+    await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
     if response is not None:
         return Dispatched(response, settled), HTTP_OK
     return Dispatched(None, settled), HTTP_BAD_GATEWAY if holds.refused is None else holds.refused.status
