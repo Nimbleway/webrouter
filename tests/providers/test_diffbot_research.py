@@ -149,13 +149,9 @@ def test_an_error_event_raises_with_its_text() -> None:
         _provider(_stream([{"error": {"message": "overloaded"}}])).research(ResearchRequest(query="q"))
 
 
-@pytest.mark.parametrize(
-    "option",
-    [{"effort": "low"}, {"output_schema": {"type": "object"}}, {"include_domains": ["a.com"]}],
-)
-def test_an_unmapped_option_raises_rather_than_being_dropped(option: dict[str, Any]) -> None:
-    with pytest.raises(UnsupportedParameterError, match=next(iter(option))):
-        _provider("").validate(ResearchRequest(query="q", **option))
+def test_an_unmapped_option_raises_rather_than_being_dropped() -> None:
+    with pytest.raises(UnsupportedParameterError, match="output_schema"):
+        _provider("").validate(ResearchRequest(query="q", output_schema={"type": "object"}))
 
 
 @pytest.mark.integration

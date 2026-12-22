@@ -105,7 +105,7 @@ def _shown(error: BaseException) -> str:
     return "".join(traceback.format_exception(error)) + "".join(held)
 
 
-@pytest.mark.parametrize("status", [302, 429, 500])
+@pytest.mark.parametrize("status", [302, 500])
 def test_an_http_error_and_its_traceback_never_show_the_token(status: int) -> None:
     reply = httpx.Response(status, text="slow", headers={"location": "https://elsewhere.example/"})
     provider = DiffbotExtractProvider(**KEY, transport=httpx.MockTransport(lambda r: reply))

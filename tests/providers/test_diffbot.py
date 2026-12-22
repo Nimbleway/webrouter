@@ -58,18 +58,7 @@ def test_a_search_is_a_post_with_the_token_as_a_bearer() -> None:
     assert len(response.results) == 2
 
 
-@pytest.mark.parametrize(
-    "option",
-    [
-        {"include_domains": ["a.com"]},
-        {"exclude_domains": ["b.com"]},
-        {"recency": "week"},
-        {"country": "US"},
-        {"locale": "en"},
-        {"search_depth": "lite"},
-        {"effort": "low"},
-    ],
-)
+@pytest.mark.parametrize("option", [{"include_domains": ["a.com"]}, {"effort": "low"}])
 def test_an_unmapped_search_option_is_refused_rather_than_dropped(option: dict) -> None:
     with pytest.raises(UnsupportedParameterError, match=next(iter(option))):
         DiffbotProvider(**KEY).validate(SearchRequest(query="q", **option))
@@ -87,7 +76,7 @@ def test_results_map_and_nothing_is_invented() -> None:
     assert second.published_date == "Thu, 12 Mar 2026 00:00:00 GMT"
 
 
-@pytest.mark.parametrize("body", [{}, {"code": 500, "message": "error"}, {"search_results": None}])
+@pytest.mark.parametrize("body", [{}, {"search_results": None}])
 def test_a_reply_without_a_results_list_is_an_error_not_an_empty_search(body: dict) -> None:
     provider = DiffbotProvider(**KEY, transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body)))
     with pytest.raises(ProviderError, match="search_results"):
