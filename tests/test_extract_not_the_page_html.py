@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from web_router.constants import MSG_EXTRACT_BAD_STATUS
 from web_router.constants_extract import EXTRACT_WALL_MAX_CHARS, MSG_EXTRACT_CHALLENGE, MSG_EXTRACT_LOGIN_WALL
 from web_router.providers import _error_pages
 from web_router.providers._error_pages import split_error_pages
@@ -170,6 +171,31 @@ def test_a_page_is_parsed_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert (len(kept), errors) == (1, [])
     assert parsed == [page]
+
+
+@pytest.mark.parametrize(
+    ("url", "status", "error"),
+    [
+        (URL, 404, MSG_EXTRACT_BAD_STATUS.format(status=404)),
+        ("https://example.com/authwall", 200, MSG_EXTRACT_LOGIN_WALL),
+    ],
+    ids=["404", "authwall"],
+)
+def test_a_page_failed_by_its_status_or_url_is_not_parsed(
+    monkeypatch: pytest.MonkeyPatch, url: str, status: int, error: str
+) -> None:
+    parsed: list[str] = []
+
+    def spy(content: str) -> tuple[str, str]:
+        parsed.append(content)
+        return html_parts(content)
+
+    monkeypatch.setattr(_error_pages, "html_parts", spy)
+    page = ExtractedDocument(url=url, format="html", content=f"<p>{POST}</p>", status_code=status)
+    kept, failures = split_error_pages([page])
+
+    assert (kept, [failure.error for failure in failures]) == ([], [error])
+    assert parsed == []
 
 
 def test_an_unclosed_title_in_a_hidden_template_does_not_hide_the_page_title() -> None:

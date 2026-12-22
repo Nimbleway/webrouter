@@ -82,12 +82,14 @@ def split_error_pages(
     failed: list[ExtractFailure] = []
     strays: list[ExtractFailure] = []
     for document, owner in zip(pages, named, strict=True):
-        parts = _extract_html_parts(document)
-        reason = not_the_page(document, parts=parts)
+        reason = _early_failure(document)
         if reason is None:
-            kept.append((_warned(document if is_delegated() else titled(document), owner, parts), owner))
-        else:
-            (failed if owner else strays).append(_failure(document, reason, owner))
+            parts = _extract_html_parts(document)
+            reason = not_the_page(document, parts=parts)
+            if reason is None:
+                kept.append((_warned(document if is_delegated() else titled(document), owner, parts), owner))
+                continue
+        (failed if owner else strays).append(_failure(document, reason, owner))
     if strays and asked and all(owner for _, owner in kept):
         strays = _unanswered(strays, asked, {o for o in named if o} | {o for u in claimed for o in asked_for(u, asked)})
     return [document for document, _ in kept], [*failed, *strays]
@@ -137,13 +139,10 @@ def not_the_page(document: ExtractedDocument, *, parts: tuple[str, str] | None =
 
     ``parts`` is what :func:`_extract_html_parts` read of it, when the caller already has it.
     """
-    status = document.status_code
-    if status is not None and status >= HTTPStatus.BAD_REQUEST:
-        return MSG_EXTRACT_BAD_STATUS.format(status=status)
-    if _is_login_path(urlsplit(document.url).path):
-        return MSG_EXTRACT_LOGIN_WALL
+    if reason := _early_failure(document):
+        return reason
     # Measured on the text a reader sees: a challenge page's inline scripts alone can run its HTML past the limit.
-    visible, active_html = parts or _extract_html_parts(document)
+    visible, active_html = parts if parts is not None else _extract_html_parts(document)
     if len(visible) >= EXTRACT_WALL_MAX_CHARS:
         return None
     title = document.title or html_title(document)
@@ -161,6 +160,14 @@ def not_the_page(document: ExtractedDocument, *, parts: tuple[str, str] | None =
     return None
 
 
+def _early_failure(document: ExtractedDocument) -> str | None:
+    """Why ``document`` fails on its status or URL alone, told before its content is parsed, or ``None``."""
+    status = document.status_code
+    if status is not None and status >= HTTPStatus.BAD_REQUEST:
+        return MSG_EXTRACT_BAD_STATUS.format(status=status)
+    return MSG_EXTRACT_LOGIN_WALL if _is_login_path(urlsplit(document.url).path) else None
+
+
 def _is_login_path(path: str) -> bool:
     """Whether ``path`` is a login route itself or sits under one, not merely a longer name sharing its start."""
     return any(path == part or path.startswith(f"{part}/") for part in EXTRACT_LOGIN_URL_PARTS)
@@ -172,7 +179,7 @@ def junk(document: ExtractedDocument, asked: str | None = None, *, parts: tuple[
     The raw-PDF check reads the body as it came, not its text: a PDF a backend returned unparsed begins with
     its file header whatever format it was filed under. ``parts`` is as :func:`not_the_page` takes it.
     """
-    text, _ = parts or _extract_html_parts(document)
+    text, _ = parts if parts is not None else _extract_html_parts(document)
     pixel = (
         len(text) < EXTRACT_PIXEL_MAX_CHARS and EXTRACT_PIXEL_TEXT.search(f"{document.title}\n{text}") is not None
     ) or (document.format == "html" and is_image_only_tracking_pixel(document.content))
