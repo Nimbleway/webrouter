@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import time
 
+from tests.gateway.accounting.admission import reserve
 from tests.gateway.accounting.concurrency import contend
 from tests.gateway.accounting.db import Db, Store
 from tests.gateway.accounting.schema import ensure_window
-from tests.gateway.notifications.helpers import BUDGET, LIMIT, alert_round, spend, states, webhook
+from tests.gateway.accounting.settlement import release
+from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, alert_round, spend, states, webhook
 from tests.gateway.notifications.sink import Sink
 
 
@@ -55,6 +57,17 @@ def test_a_new_period_alerts_again(store: Store, sink: Sink) -> None:
 def test_spend_before_the_lookback_is_not_alerted(store: Store, sink: Sink) -> None:
     spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), LIMIT)
     alert_round(store.db, webhook(sink.url), since_ms=time.time_ns() // 1_000_000 + 60_000)
+    assert states(store.db) == []
+
+
+def test_a_release_is_not_a_charge(store: Store, sink: Sink) -> None:
+    window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
+    spend(store.db, window, 9_000_000)
+    store.db.execute("UPDATE spend_events SET occurred_at_ms = 0")
+    store.db.commit()
+    reserve(store.db, "free", [window], 1, lease_until=FAR)
+    assert release(store.db, "free")
+    alert_round(store.db, webhook(sink.url), since_ms=1)
     assert states(store.db) == []
 
 

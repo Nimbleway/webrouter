@@ -22,7 +22,13 @@ from web_router_gateway.errors import GatewayConfigError
 
 log = logging.getLogger(__name__)
 
-TIMEOUT = httpx.Timeout(5.0)
+# Each for connecting, sending and waiting: together they fit in the worker's STOP_SECONDS.
+TIMEOUT = httpx.Timeout(3.0)
+EVENT_THRESHOLD = "budget.threshold_reached"
+MSG_SLACK = (
+    "WebRouter Gateway: budget {budget_id} reached {percent}% of ${limit:.2f} "
+    "in the period that started {period_start} (${spent:.2f} spent)"
+)
 MSG_BAD_ADDRESS = "notifications.destinations.{id}.url must hold an http or https address"
 MSG_REFUSED = "budget alerts to %s failed (%s) and will be retried"
 MSG_UNKNOWN = "budget alert %s to %s may not have arrived (%s); it will not be sent again"
@@ -96,7 +102,7 @@ def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Al
 def _webhook(alert: Alert) -> dict[str, object]:
     return {
         "id": alert.id,
-        "event": "budget.threshold_reached",
+        "event": EVENT_THRESHOLD,
         "budget_id": alert.budget_id,
         "period_start": alert.period_start,
         "percent": alert.percent,
@@ -106,9 +112,11 @@ def _webhook(alert: Alert) -> dict[str, object]:
 
 
 def _slack(alert: Alert) -> dict[str, object]:
-    spent, limit = alert.spent_micros / MICROS_PER_DOLLAR, alert.limit_micros / MICROS_PER_DOLLAR
-    text = (
-        f"WebRouter Gateway: budget {alert.budget_id} reached {alert.percent}% of ${limit:.2f} "
-        f"in the period that started {alert.period_start} (${spent:.2f} spent)"
+    text = MSG_SLACK.format(
+        budget_id=alert.budget_id,
+        percent=alert.percent,
+        limit=alert.limit_micros / MICROS_PER_DOLLAR,
+        period_start=alert.period_start,
+        spent=alert.spent_micros / MICROS_PER_DOLLAR,
     )
     return {"text": html.escape(text, quote=False)}  # an unescaped <!channel> would notify everyone

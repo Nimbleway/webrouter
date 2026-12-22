@@ -1,7 +1,7 @@
 """The thread that raises and sends budget alerts beside the listeners.
 
-It reads what settlements committed and shares nothing else with them, so a destination that is down
-delays alerts, never a call. Each round looks at the windows recent spend events were charged to.
+It reads what settlements committed, in short transactions that end before anything is sent, so a
+destination that is down delays alerts, never a call. Each round looks at the windows charged recently.
 """
 
 from __future__ import annotations

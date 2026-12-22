@@ -63,13 +63,15 @@ def test_an_unknown_result_is_never_sent_again(store: Store, sink: Sink, caplog:
     assert "to ops may not have arrived" in caplog.text
 
 
-def test_a_destination_that_never_answers_times_out(store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch) -> None:
-    _half_spent(store)
+def test_a_destination_that_never_answers_costs_one_alert(
+    store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), LIMIT)
     monkeypatch.setattr(destinations, "TIMEOUT", httpx.Timeout(0.2))
     sink.answer.clear()
     alert_round(store.db, webhook(sink.url))
     assert not sink.answer.is_set()
-    assert states(store.db) == [(50, "ops", "sending")]
+    assert [state for _, _, state in states(store.db)] == ["sending", "pending", "pending"], "one alert at risk"
 
 
 def test_a_stop_leaves_the_remaining_alerts_pending(store: Store, sink: Sink) -> None:

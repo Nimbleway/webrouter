@@ -24,11 +24,11 @@ Send = Callable[[OpenDestination, Alert], Delivery]
 
 
 def raise_alerts(connection: Connection, percents: Sequence[int], destinations: Sequence[str], since_ms: int) -> None:
-    """Record every percentage reached by a window that a spend event since ``since_ms`` was charged to."""
+    """Record every percentage reached by a window that was charged since ``since_ms``."""
     recent = (
         select(links.c.window_id)
         .join(spend_events, spend_events.c.reservation_id == links.c.reservation_id)
-        .where(spend_events.c.occurred_at_ms >= since_ms)
+        .where(spend_events.c.occurred_at_ms >= since_ms, spend_events.c.amount_micros > 0)
     )
     # A zero limit marks a window that only records spend. Ordered, so two replicas cannot deadlock.
     touched = (
@@ -50,18 +50,18 @@ def raise_alerts(connection: Connection, percents: Sequence[int], destinations: 
 
 
 def deliver(connection: Connection, destination: OpenDestination, send: Send, stopping: Callable[[], bool]) -> None:
-    """Send this destination's pending alerts, stopping at the first refusal: the rest would fail too."""
+    """Send this destination's pending alerts; the first failure ends the round, so a round loses one at most."""
     for alert in _pending(connection, destination.id):
         if stopping():
             return
         if not _move(connection, alert, destination.id, PENDING, SENDING):
             continue  # another replica took it
         delivery = send(destination, alert)
-        if delivery is Delivery.SENT:
-            _move(connection, alert, destination.id, SENDING, SENT)
-        elif delivery is Delivery.REFUSED:
+        if delivery is Delivery.REFUSED:
             _move(connection, alert, destination.id, SENDING, PENDING)
+        if delivery is not Delivery.SENT:
             return
+        _move(connection, alert, destination.id, SENDING, SENT)
 
 
 def _pending(connection: Connection, destination: str) -> list[Alert]:
