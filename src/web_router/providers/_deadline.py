@@ -77,7 +77,8 @@ def call_deadline(seconds: float | None) -> Iterator[None]:
     template run or answer raises
     :class:`~web_router.exceptions.DeadlineExceededError`; an extract keeps
     the documents that came back in time and reports the URLs that did not as
-    failures. ``auto`` tries a next member only while time is left. Research
+    failures. ``auto`` tries a next member only while time is left, and a search
+    or answer that holds an empty answer returns it instead. Research
     and browse wait no longer than the deadline and raise their own timeout
     error, which carries the job id; the call that submits a billed run is
     clamped as any other, and nothing is cut short to leave time for another

@@ -112,7 +112,7 @@ class SyncSearch(_SearchPlan):
         https://docs.webrouter.net/search#vertical-indexes.
 
         ``timeout`` caps the seconds the call waits, as ``Budget(time_limit_s=...)``
-        does; running out raises :class:`~web_router.DeadlineExceededError`.
+        does; running out with no answer, not even an empty one, raises :class:`~web_router.DeadlineExceededError`.
         """
         budget = with_timeout(budget, timeout)
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)

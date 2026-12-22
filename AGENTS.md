@@ -457,7 +457,7 @@ src/web_router/
     ├── _cooldown.py    a router's cooldowns: the backends a 429 or 402 told auto to leave alone
     ├── _hop.py         one auto hop: skipped while cooling, timed, logged without keys or URLs
     ├── _credential.py  holds_credential: whether a provider's calls carry one, read before auto warns
-    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off
+    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off, and the empty answer it returns
     ├── _page.py        the page actions both browser handles delegate to,
     │                   once over CDP through Playwright; snapshot refs
     ├── _own_page.py    which page a handle drives: the browser's first, or a new one
