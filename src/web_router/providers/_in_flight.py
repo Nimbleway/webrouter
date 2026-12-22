@@ -9,12 +9,20 @@ path does.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from web_router.exceptions import DeadlineExceededError
+
+
+class MembersDeadlineError(DeadlineExceededError):
+    """A chain's deadline naming each member it tried; their errors stay on ``tried_errors`` for the MCP server."""
+
+    def __init__(self, provider: str, seconds: float, tried: Mapping[str, BaseException]) -> None:
+        super().__init__(provider, seconds, tried="; ".join(f"{n}: {e}" for n, e in tried.items()) or None)
+        self.tried_errors = dict(tried)
 
 
 @dataclass
