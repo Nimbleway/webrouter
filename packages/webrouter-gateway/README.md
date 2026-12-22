@@ -61,9 +61,9 @@ credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL, the master key, every credential value and
-  every notification address is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
-  contents are the secret; one final line ending is dropped). A literal value there is refused, and an
+- **Secrets are references, never values.** This covers the database URL, the master key, every credential
+  value and every notification address. Each is `env:NAME` (an environment variable) or
+  `file:/absolute/path` (a file whose contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
@@ -198,14 +198,16 @@ notifications:
 - Each percentage is alerted once per budget, period and destination. When several are waiting, only the
   highest is sent. Every budget with a limit is covered.
 - Alerts are sent about once a minute from committed spend, by a thread no call waits for.
-- A destination that cannot be reached, or answers with an error, is tried again every minute. One alert it
+- A destination that cannot be reached, or answers with an error, is tried again every minute. An alert it
   rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
-  repeat costs less than a missed alert. An alert the destination accepted is not sent again.
+  repeat costs less than a missed alert. It is never sent again once the
+  destination's acceptance is recorded.
 - Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca). For them, a `NO_PROXY`
   entry `.corp.example` also covers `corp.example` itself.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
-  `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every retry.
+  `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
+  retry, so a receiver can drop a repeat.
 - A start checks each budget's latest period, and any period charged in the last 24 hours. A destination given a new `id` counts as new.
 
 ## Reuse boundary

@@ -22,7 +22,7 @@ from web_router_gateway.errors import GatewayConfigError
 
 log = logging.getLogger(__name__)
 
-# Each for connecting, sending and waiting: together they fit in the worker's STOP_SECONDS.
+# For each step: connecting, sending and waiting. An alert cut off by a stop is sent after ABANDONED_MS.
 TIMEOUT = httpx.Timeout(3.0)
 EVENT_THRESHOLD = "budget.threshold_reached"
 MSG_SLACK = (
