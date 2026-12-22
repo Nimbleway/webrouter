@@ -55,7 +55,14 @@ def test_once_a_hold_is_refused_every_later_attempt_is_passed_over_unheld() -> N
     taken = holds(reserved, refuse=ExecutionError(ExecutionCode.BUDGET_EXCEEDED))
     assert taken.before(attempt("a")) and not taken.before(attempt("b")) and not taken.before(attempt("b"))
     assert taken.refused is not None and taken.refused.code is ExecutionCode.BUDGET_EXCEEDED
+    assert "earlier attempts were sent and billed" in taken.refused.message
     assert reserved == [("rid:1", 3000)]
+
+
+def test_a_hold_refused_before_any_attempt_still_says_nothing_was_sent() -> None:
+    taken = holds([], refuse=ExecutionError(ExecutionCode.BUDGET_EXCEEDED))
+    assert not taken.before(attempt("b"))
+    assert taken.refused is not None and taken.refused.message.endswith("nothing was sent")
 
 
 def test_two_attempts_of_one_backend_each_settle_their_own_hold() -> None:
@@ -74,6 +81,7 @@ async def test_a_refused_fallback_hold_stops_the_chain_with_402(rig: Rig, vendor
         await rig.executor(gateway).run(WIDE, search("call"), request_id=request_id, retry_key="fallback")
 
     assert (refused.value.status, refused.value.code) == (402, ExecutionCode.BUDGET_EXCEEDED)
+    assert "nothing was sent" not in refused.value.message
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"]
     with rig.engine.connect() as connection, connection.begin():
         states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())

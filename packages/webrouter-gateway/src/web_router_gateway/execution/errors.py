@@ -76,6 +76,11 @@ class ExecutionError(Exception):
         self.retryable = code in RETRYABLE
         self.headers: dict[str, str] = {} if retry_after is None else {"Retry-After": str(retry_after)}
 
+    def after_sending(self) -> ExecutionError:
+        """This refusal, reworded for a call whose earlier attempts were already sent and billed."""
+        self.message = f"{self.message.split(';')[0]}; earlier attempts were sent and billed, no more were"
+        return self
+
     def body(self, request_id: str) -> dict[str, object]:
         error: dict[str, object] = {
             "code": self.code.value,

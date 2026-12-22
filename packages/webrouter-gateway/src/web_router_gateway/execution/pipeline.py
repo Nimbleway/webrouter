@@ -13,13 +13,14 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import Engine
 
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot, attempt_hooks, price_snapshot
 from web_router.routing.candidates import REQUEST_OF
+from web_router.routing.contract import ToolName
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.attempt_holds import AttemptHolds
@@ -66,7 +67,7 @@ class Executor:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
         grant = self._grants(principal)
         grant.check(call.method, call.provider)
-        request = REQUEST_OF[call.method](**call.params)  # type: ignore[index]
+        request = REQUEST_OF[cast(ToolName, call.method)](**call.params)
         with self._lease(grant) as router, price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
             estimate = router.estimate(request, provider=call.provider)
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)

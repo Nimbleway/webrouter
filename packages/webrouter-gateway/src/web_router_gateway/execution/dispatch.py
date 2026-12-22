@@ -58,7 +58,8 @@ async def dispatch(
 ) -> tuple[Dispatched, int]:
     """Run ``call`` and settle it; returns the result and the status ``paid_call`` records for its claim.
 
-    A hold the ledger refused stops the chain: the call answers with that refusal once what ran is settled.
+    A hold the ledger refused stops the chain: once what ran is settled, the call answers with that refusal, or
+    with an earlier attempt's answer if the router kept one.
     """
     sent.started = True
     results: list[AttemptResult] = []

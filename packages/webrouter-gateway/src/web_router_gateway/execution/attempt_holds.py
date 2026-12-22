@@ -50,7 +50,7 @@ class AttemptHolds:
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError as error:
-            self.refused = error
+            self.refused = error.after_sending() if any(one.attempt for one in self.taken) else error
             return False
         self.taken.append(taken)
         return True

@@ -68,13 +68,10 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
     if cap_micros is not None and min(chain) > cap_micros:
         raise ExecutionError(ExecutionCode.COST_CAP_EXCEEDED)
     prices = {candidate.id: micros for candidate, micros in zip(estimate.candidates, chain, strict=True)}
-    cap = None if estimate.unpriced or cap_micros is None else Budget(max_cost_usd=_dollars(cap_micros))
+    dollars = None if cap_micros is None else float(Decimal(cap_micros) / MICROS_PER_DOLLAR)
+    cap = None if estimate.unpriced or dollars is None else Budget(max_cost_usd=dollars)
     first = Hold(0, cap, prices, cap_micros)
     return replace(first, micros=first.attempt_micros(estimate.candidates[0].id))
-
-
-def _dollars(micros: int) -> float:
-    return float(Decimal(micros) / MICROS_PER_DOLLAR)
 
 
 def reserve_hold(
