@@ -6,18 +6,20 @@ the change at its next version check, within a second, even when another process
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Connection, Engine, Table, insert, select, update
 
 from web_router_gateway.auth.keys import NewKey, Plane, generate
-from web_router_gateway.auth.source import key_ranges
+from web_router_gateway.config.networks import checked_network
 from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
 
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
 # The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked.
 OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at"}
+MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 
 
 @dataclass(frozen=True)
@@ -63,6 +65,14 @@ def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
 
 def config_version(connection: Connection) -> int:
     return int(connection.execute(select(meta.c.config_version).where(meta.c.id == META_ROW)).scalar_one())
+
+
+def key_ranges(entries: Iterable[str]) -> tuple[str, ...]:
+    """The ranges in their normal form, each once; raises ``ValueError`` naming a bad one."""
+    ranges: dict[str, None] = {}
+    for entry in entries:
+        ranges[str(checked_network(entry, MSG_ALL_ADDRESSES))] = None
+    return tuple(ranges)
 
 
 def create_virtual_key(

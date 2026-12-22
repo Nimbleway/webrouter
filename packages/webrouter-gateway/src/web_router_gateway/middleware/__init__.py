@@ -2,11 +2,12 @@
 
 :func:`web_router_gateway.middleware.asgi.guard` wraps an ASGI app in both layers, so a key
 restricted to address ranges is refused with 403 before the app, and so any paid planning or
-provider call, ever runs. This package root imports only the resolver, which the key check uses.
+provider call, ever runs.
 """
 
 from __future__ import annotations
 
-from web_router_gateway.middleware.client_ip import ClientAddress, ClientIpResolver, Unresolved
+from web_router_gateway.config.networks import ClientAddress, Unresolved
+from web_router_gateway.middleware.client_ip import ClientIpResolver
 
 __all__ = ["ClientAddress", "ClientIpResolver", "Unresolved"]

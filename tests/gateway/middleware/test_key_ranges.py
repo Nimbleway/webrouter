@@ -10,7 +10,8 @@ from sqlalchemy import Engine, update
 
 from web_router_gateway.auth import AuthError, Plane, create_virtual_key, records, source
 from web_router_gateway.auth.authenticate import Principal
-from web_router_gateway.auth.source import admit, key_ranges
+from web_router_gateway.auth.records import key_ranges
+from web_router_gateway.auth.source import admit
 from web_router_gateway.middleware import ClientAddress, Unresolved
 from web_router_gateway.storage.models import virtual_key
 

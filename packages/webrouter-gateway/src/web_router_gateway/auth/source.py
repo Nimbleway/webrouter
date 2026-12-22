@@ -1,4 +1,4 @@
-"""A key's address ranges: checked when the key is minted, enforced on every call it makes.
+"""A key's address ranges, enforced on every call it makes; :func:`records.key_ranges` checks them at minting.
 
 A key with no ranges accepts any client. A key with ranges is refused with 403 unless the call's
 client address, as :mod:`web_router_gateway.middleware.client_ip` resolved it, is inside one of them.
@@ -9,32 +9,18 @@ malformed hop, only trusted hops) is refused too: the proxy's own address is nev
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
 from functools import lru_cache
-from typing import TYPE_CHECKING
 
+from web_router_gateway.auth.authenticate import Principal
 from web_router_gateway.auth.errors import AuthCode, AuthError
-from web_router_gateway.config.networks import IpNetwork, checked_network, parse_network
-from web_router_gateway.middleware.client_ip import ClientAddress, contains
+from web_router_gateway.config.networks import ClientAddress, IpNetwork, contains, parse_network
 
-if TYPE_CHECKING:  # records imports this module, and authenticate imports records
-    from web_router_gateway.auth.authenticate import Principal
-
-MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 # Refusal reasons in the log, beside the resolver's own Unresolved values.
 REASON_NO_CLIENT = "not_resolved"  # no client-ip layer ran in front of the key check
 REASON_OUTSIDE = "outside_ranges"
 PARSED_RANGE_SETS = 1024  # distinct allowlists kept parsed, so a call never re-parses its key's ranges
 
 log = logging.getLogger(__name__)
-
-
-def key_ranges(entries: Iterable[str]) -> tuple[str, ...]:
-    """The ranges in their normal form, each once; raises ``ValueError`` naming a bad one."""
-    ranges: dict[str, None] = {}
-    for entry in entries:
-        ranges[str(checked_network(entry, MSG_ALL_ADDRESSES))] = None
-    return tuple(ranges)
 
 
 def admit(principal: Principal, client: ClientAddress | None) -> None:

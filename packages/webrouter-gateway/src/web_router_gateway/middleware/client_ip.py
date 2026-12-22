@@ -13,30 +13,11 @@ from __future__ import annotations
 
 import ipaddress
 from collections.abc import Iterable
-from dataclasses import dataclass
-from enum import StrEnum
 
-from web_router_gateway.config.networks import IpNetwork, parse_network
+from web_router_gateway.config.networks import ClientAddress, IpAddress, Unresolved, contains, parse_network
 from web_router_gateway.config.schema_server import ClientIp
 
-IpAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 FORWARDED_FOR = b"x-forwarded-for"
-
-
-class Unresolved(StrEnum):
-    NO_PEER = "no_peer"  # the server gave no socket address (a Unix socket, a test client)
-    UNTRUSTED_PEER = "untrusted_peer"  # forwarded mode, and the peer is not a trusted proxy
-    MISSING_HEADER = "missing_header"  # a trusted proxy sent no X-Forwarded-For
-    MALFORMED_HOP = "malformed_hop"  # a hop that had to be read is not an IP address
-    NO_CLIENT = "no_client"  # every hop is a trusted proxy
-
-
-@dataclass(frozen=True)
-class ClientAddress:
-    """The resolved client, or ``None`` with the reason."""
-
-    address: IpAddress | None
-    reason: Unresolved | None = None
 
 
 def parse_ip(text: str) -> IpAddress | None:
@@ -48,10 +29,6 @@ def parse_ip(text: str) -> IpAddress | None:
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
         return address.ipv4_mapped
     return address
-
-
-def contains(ranges: Iterable[IpNetwork], address: IpAddress) -> bool:
-    return any(address.version == network.version and address in network for network in ranges)
 
 
 class ClientIpResolver:
