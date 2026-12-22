@@ -135,6 +135,18 @@ def test_auto_keeps_an_empty_index_answer_when_the_next_index_member_fails(sent:
     assert (response.provider, response.index, response.results) == ("nimble", "company", [])
 
 
+def test_auto_raises_a_failure_that_ends_the_chain_after_an_empty_index_answer(sent: Sent) -> None:
+    sent.empty = {"nimble"}
+    sent.failing = {"exa"}
+    sent.failing_kind = ERROR_KIND_TARGET
+
+    with pytest.raises(ProviderError) as caught:
+        search_with(chain=["nimble", "exa", "tavily"], index="news")
+
+    assert (caught.value.provider, caught.value.kind) == ("exa", ERROR_KIND_TARGET)
+    assert sent.names == ["nimble", "exa"]
+
+
 def test_auto_stops_at_an_empty_index_answer_when_told_not_to_fall_back_on_empty(sent: Sent) -> None:
     sent.empty = {"nimble"}
     config = {"auto": {"chain": ["nimble", "exa"], "fallback_on_empty": False}}
