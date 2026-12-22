@@ -96,13 +96,14 @@ HTTP calls to vendors follow the standard variables of the Gateway's process:
   subdomains. `*.corp.example` and ranges such as `10.0.0.0/8` match nothing.
 - A value no HTTP client can be built from is refused when the router pool is created, by the variable's name and
   never its value. When the proxy stops or refuses, the HTTP call fails; it is never sent directly.
-- The lower-case forms win when set; `HTTP_PROXY` and `ALL_PROXY` are read too.
-- The exception is the connection that drives a remote browser: it does not use the proxy. Allow direct
-  access to its host, or leave the browser backends unconfigured.
+- `HTTP_PROXY` and `ALL_PROXY` are read too. A proxy variable's lower-case form, such as `https_proxy`,
+  wins when both are set.
+- The connection that drives a remote browser does not use the proxy. Allow direct access to its host,
+  or leave the browser backends unconfigured.
 
 [Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
-backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`, and
-the host of `token_url` where it has one.
+backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
+a `token_url` also needs that URL's host.
 
 ## Reuse boundary
 
