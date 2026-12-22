@@ -9,7 +9,7 @@ from dataclasses import asdict
 import pytest
 
 from tests.attempts_helpers import CHAIN, fake_backends
-from tests.governance.events_helpers import told
+from tests.governance.events_helpers import finished, told
 from web_router import AsyncWebRouter, Budget, GovernanceViolation, InvalidParameterError, ProviderError, WebRouter
 from web_router.governance import GovernanceEvent, governance_events
 from web_router.registry import get_browse_provider_class
@@ -52,9 +52,7 @@ def test_planning_is_a_call_of_its_own_that_shares_the_decision(monkeypatch: pyt
     for run in (WebRouter(provider_config=CHAIN).run, AsyncWebRouter(provider_config=CHAIN).run):
         events: list[GovernanceEvent] = []
         with governance_events(events.append):
-            answered = run("q", tool="search")
-            if asyncio.iscoroutine(answered):
-                asyncio.run(answered)
+            finished(run("q", tool="search"))
         planned, *ran = events
         assert (planned.outcome, planned.attempts, planned.tool) == ("completed", 0, "search")
         assert planned.decision_id and {event.decision_id for event in ran} == {planned.decision_id}

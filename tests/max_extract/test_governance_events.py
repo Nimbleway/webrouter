@@ -5,12 +5,12 @@ Offline: every backend is a fake. Here beside the ``members`` fixture ``max`` ne
 
 from __future__ import annotations
 
-import asyncio
+import contextlib
 from typing import Any
 
 import pytest
 
-from tests.governance.events_helpers import told
+from tests.governance.events_helpers import finished, told
 from tests.max_extract.conftest import URL, _member, _Recorder
 from web_router import AsyncWebRouter, Budget, GovernanceError, SharedBudget, WebRouter
 from web_router.governance import GovernanceEvent, governance_events
@@ -28,9 +28,7 @@ def test_max_tells_the_members_it_starts_and_the_ones_refused(members: _Recorder
     for cls in (WebRouter, AsyncWebRouter):
         events: list[GovernanceEvent] = []
         with governance_events(events.append), attempt_hooks(admit=lambda attempt: attempt.provider != "two"):
-            answered: Any = cls(provider_config=config).extract(URL, provider="max")
-            if asyncio.iscoroutine(answered):
-                asyncio.run(answered)
+            finished(cls(provider_config=config).extract(URL, provider="max"))
         assert told(events) == [
             ("admitted", "max"),
             ("skipped", "two"),
@@ -45,12 +43,8 @@ def test_a_live_data_run_istold(fake_live_data_provider: Any, refused: bool) -> 
     events: list[GovernanceEvent] = []
     with governance_events(events.append), attempt_hooks(admit=lambda attempt: not refused):
         for run in (WebRouter().live_data, AsyncWebRouter().live_data):
-            try:
-                answered = run("books_pdp", INPUTS, provider="fake")
-                if asyncio.iscoroutine(answered):
-                    asyncio.run(answered)
-            except GovernanceError:
-                assert refused
+            with pytest.raises(GovernanceError) if refused else contextlib.nullcontext():
+                finished(run("books_pdp", INPUTS, provider="fake"))
     one = [("skipped", "fake"), ("refused", None)] if refused else [("admitted", "fake"), ("completed", None)]
     assert told(events) == one * 2 and {event.tool for event in events} == {"live_data"}
 

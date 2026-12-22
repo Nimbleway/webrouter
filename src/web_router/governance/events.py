@@ -15,7 +15,8 @@ An event never holds the query, a URL, a list entry, content, an error's message
 made here for every run, so a :class:`~web_router.routing.Plan` run twice is two calls.
 
 The sink is a plain function, called synchronously where the outcome is decided, so it should only record. One
-that raises is logged and changes nothing about the call. With no sink in force, nothing here runs.
+that raises an ``Exception`` is logged and changes nothing about the call. With no sink in
+force, a call runs as it would without this module.
 """
 
 from __future__ import annotations
