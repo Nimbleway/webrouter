@@ -19,10 +19,11 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from web_router_gateway.api import constants as c
-from web_router_gateway.api.bodies import Parsed, decode, parse
+from web_router_gateway.api.bodies import Parsed, parse
 from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.api.targets import check_urls
 from web_router_gateway.auth import AuthCode, AuthError, Principal
+from web_router_gateway.body import BodyRefused, json_object
 from web_router_gateway.config.schema_policy import PolicyRule
 from web_router_gateway.errors import REQUEST_ID_HEADER
 from web_router_gateway.execution import Executed, Executor, Grants
@@ -58,7 +59,7 @@ def _handler(executor: Executor, grants: Grants, rule: PolicyRule, limiter: Limi
     async def handle(request: Request) -> Response:
         request_id = uuid.uuid4().hex
         try:
-            parsed = parse(method, decode(await _read(request)))
+            parsed = parse(method, await _body(request))
             principal, retry_key = _principal(request), _retry_key(request)
             grants(principal).check(method, parsed.call.provider)
             async with limiter.admit(principal):
@@ -85,6 +86,8 @@ def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONRespons
     response = executed.response
     exclude = None if parsed.include_raw else {c.RAW_FIELD}
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
+    for failure in body.get(c.FAILURES_FIELD) or ():
+        failure[c.ERROR_FIELD] = c.MSG_FAILURE.format(kind=failure[c.KIND_FIELD])
     headers = {**NO_STORE, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
     source = getattr(response, "cost_source", None)
     if source is not None:
@@ -97,16 +100,12 @@ def usd(micros: int) -> str:
     return format(Decimal(micros).scaleb(c.USD_PER_MICRO_EXPONENT).normalize(), "f")
 
 
-async def _read(request: Request) -> bytes:
-    """The body, refused once it passes :data:`~constants.MAX_BODY_BYTES` rather than read whole into memory."""
-    chunks: list[bytes] = []
-    size = 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > c.MAX_BODY_BYTES:
-            raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BODY_TOO_LARGE)
-        chunks.append(chunk)
-    return b"".join(chunks)
+async def _body(request: Request) -> dict[str, Any]:
+    """The request's JSON object, refused past :data:`~constants.MAX_BODY_BYTES` rather than read whole into memory."""
+    try:
+        return await json_object(request, c.MAX_BODY_BYTES)
+    except BodyRefused as refused:
+        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BODY_TOO_LARGE if refused.too_large else c.MSG_BAD_JSON) from None
 
 
 def _principal(request: Request) -> Principal:

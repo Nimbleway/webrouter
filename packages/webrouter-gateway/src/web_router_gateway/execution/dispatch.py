@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import Engine
 
-from web_router import AsyncWebRouter, WebRouterError
+from web_router import AsyncWebRouter, InvalidParameterError, WebRouterError
+from web_router.exceptions import MissingParameterError, UnsupportedFormatError, UnsupportedParameterError
 from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing.attempts import CallRoute, call_route
 from web_router_gateway.auth import Principal
@@ -18,9 +19,14 @@ from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.constants import MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, settle_call
-from web_router_gateway.requests import ClaimError
+from web_router_gateway.requests import ClaimError, NotSent
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
+UNSENT = frozenset(
+    kind.__name__
+    for kind in (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError, InvalidParameterError)
+)
+"""How an attempt refused before reaching its backend reports its error: the caller's request was wrong."""
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +38,12 @@ class Call:
     method: str
     params: dict[str, Any]
     provider: str
+    shown: dict[str, Any] = field(default_factory=dict)
+    """Choices that shape the answer but are never sent, such as REST's ``include_raw``: a retry must repeat them."""
+
+    def inputs(self) -> dict[str, Any]:
+        """Everything a retry must repeat, as the request digest signs it."""
+        return {"method": self.method, "provider": self.provider, "params": self.params, "shown": self.shown}
 
 
 @dataclass(frozen=True)
@@ -73,7 +85,9 @@ async def dispatch(
     with attempt_hooks(on_result=results.append), call_route(CallRoute(before_attempt=holds.before)):
         try:
             response = await getattr(router, call.method)(**call.params, provider=call.provider, budget=holds.hold.cap)
-        except WebRouterError:
+        except WebRouterError as error:
+            if unsent(results):
+                raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
@@ -83,6 +97,11 @@ async def dispatch(
     if response is not None:
         return Dispatched(response, settled), HTTP_OK
     return Dispatched(None, settled), HTTP_BAD_GATEWAY if holds.refused is None else holds.refused.status
+
+
+def unsent(results: list[AttemptResult]) -> bool:
+    """Whether the call made attempts and each was refused before reaching its backend."""
+    return bool(results) and all(result.error in UNSENT for result in results)
 
 
 def _settled(call: Call, response: Any, results: list[AttemptResult], holds: AttemptHolds, started: float) -> Settled:

@@ -9,7 +9,6 @@ and what was wrong, never the value sent.
 from __future__ import annotations
 
 import functools
-import json
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -22,7 +21,10 @@ from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Call
 
-PROVIDER_DESCRIPTION = "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose."
+PROVIDER_DESCRIPTION = (
+    "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, "
+    "or 'auto' (the default) to let the Gateway's router choose."
+)
 INCLUDE_RAW_DESCRIPTION = "Return the backends' untouched payloads in 'raw'; left out by default."
 
 
@@ -46,17 +48,6 @@ def body_model(method: str) -> type[BaseModel]:
     return model
 
 
-def decode(raw: bytes) -> dict[str, Any]:
-    """The body as a JSON object, or ``invalid_request``."""
-    try:
-        body = json.loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        body = None
-    if not isinstance(body, dict):
-        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_JSON)
-    return body
-
-
 def parse(method: str, body: dict[str, Any]) -> Parsed:
     """The call ``body`` asks for, checked against ``method``'s body model."""
     unsupported = sorted(c.UNSUPPORTED_FIELDS.intersection(body))
@@ -68,7 +59,8 @@ def parse(method: str, body: dict[str, Any]) -> Parsed:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_FIELDS, {"errors": _errors(error)}) from None
     params = checked.model_dump(exclude_unset=True, exclude={c.PROVIDER_FIELD, c.INCLUDE_RAW_FIELD})
     provider: str = getattr(checked, c.PROVIDER_FIELD)
-    return Parsed(Call(method, params, provider), bool(getattr(checked, c.INCLUDE_RAW_FIELD)))
+    include_raw = bool(getattr(checked, c.INCLUDE_RAW_FIELD))
+    return Parsed(Call(method, params, provider, {c.INCLUDE_RAW_FIELD: include_raw}), include_raw)
 
 
 def _errors(error: ValidationError) -> list[dict[str, str]]:

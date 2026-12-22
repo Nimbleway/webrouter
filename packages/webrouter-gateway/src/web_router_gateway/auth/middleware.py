@@ -36,6 +36,7 @@ POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
 LOOKUP_WORKERS = 8
 MAX_PENDING_LOOKUPS = 8 * LOOKUP_WORKERS  # running or waiting; beyond this, a new lookup is refused, not queued
 CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
+NO_STORE = (b"cache-control", b"no-store")  # an error, like any answer to a keyed call, is never cached
 
 
 class KeyAuthMiddleware:
@@ -111,11 +112,12 @@ async def _refuse(scope: Scope, send: Send, refusal: AuthError) -> None:
         await send({"type": "websocket.close", "code": POLICY_VIOLATION})
         return
     request_id = uuid.uuid4().hex
-    body = error_body(refusal.code.value, refusal.message, request_id)
-    extra: list[tuple[bytes, bytes]] = []
+    retryable = refusal.code is AuthCode.NOT_READY
+    body = error_body(refusal.code.value, refusal.message, request_id, {"retryable": True} if retryable else None)
+    extra = [NO_STORE]
     if refusal.status == 401:
         extra.append((b"www-authenticate", b'Bearer realm="webrouter-gateway"'))
-    if refusal.code is AuthCode.NOT_READY:
+    if retryable:
         extra.append((b"retry-after", b"1"))
     await send_json(send, refusal.status, body, request_id, extra)
 
