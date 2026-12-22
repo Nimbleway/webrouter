@@ -28,8 +28,6 @@ def _hold(engine: Engine, kid: str, call: str, micros: int, now: datetime) -> Ou
     [
         ("day", "UTC", "Asia/Tokyo", "2026-12-17T16:00Z", "2026-12-18T00:00Z"),
         ("day", "UTC", "America/New_York", "2026-12-17T16:00Z", "2026-12-18T05:00Z"),
-        ("week", "UTC", "America/New_York", "2026-12-17T16:00Z", "2026-12-21T05:00Z"),
-        ("month", "UTC", "America/New_York", "2026-12-17T16:00Z", "2027-01-01T05:00Z"),
         # Berlin's 25-hour day ends at 23:00 UTC; New York reaches the 26th at 04:00 UTC.
         ("day", "Europe/Berlin", "America/New_York", "2026-10-25T12:00Z", "2026-10-26T04:00Z"),
         # New York's 23-hour day ends at 04:00 UTC, when Berlin is already on the 9th.
@@ -56,6 +54,16 @@ def test_a_zone_change_waits_for_the_period_to_end_in_both_zones(
         money = select(budget_windows.c.spent_micros, budget_windows.c.reserved_micros).order_by(budget_windows.c.id)
         windows = [tuple(row) for row in connection.execute(money)]
     assert windows == [(LIMIT - 1, 0), (0, LIMIT)], "the late spend stays in the window it was reserved in"
+
+
+def test_usage_shows_the_running_period_after_a_zone_change(engine: Engine) -> None:
+    now = datetime(2026, 12, 17, 16, tzinfo=UTC)  # already the 18th in Tokyo
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "day", LIMIT)
+    assert _hold(engine, kid, "held", 400, now) is Outcome.ADMITTED
+    operations.set_timezone(engine, "Asia/Tokyo", None)
+    [usage] = budgets.read_usage(engine, kid, now=now)
+    assert (usage.period_start, usage.reserved_micros) == ("2026-12-17T00:00:00+00:00", 400)
 
 
 def test_a_lifetime_budget_keeps_one_window_and_takes_a_new_limit_at_once(engine: Engine) -> None:

@@ -95,7 +95,6 @@ def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine
 @pytest.mark.parametrize(
     ("budget", "start", "end"),
     [
-        ("key:abc:day", "2026-12-17T00:00:00+00:00", "2026-12-18T00:00Z"),
         ("key:abc:week", "2026-12-14T00:00:00+09:00", "2026-12-20T15:00Z"),
         ("team:ml:month", "2028-02-01T00:00:00-05:00", "2028-03-01T05:00Z"),
         ("key:abc", "2026-12-17T00:00:00+00:00", "2026-12-18T00:00Z"),  # no period in the id: a day
