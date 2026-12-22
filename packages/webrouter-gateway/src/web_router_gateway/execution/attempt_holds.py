@@ -38,8 +38,12 @@ class AttemptHolds:
         self._reserve = reserve
 
     def before(self, attempt: Attempt) -> bool:
-        """The route's ``before_attempt``: hold ``attempt``; pass over one it skips, and all once one is refused."""
-        if self.refused is not None or self.hold.skips(attempt.id):
+        """The route's ``before_attempt``: hold ``attempt``; pass over one it skips, and all once one is refused.
+
+        The per-call cap counts what the call's earlier attempts hold, so fallbacks together stay within it.
+        """
+        spent = sum(one.micros for one in self.taken if one.attempt is not None)
+        if self.refused is not None or self.hold.skips(attempt.id, spent):
             return False
         micros = self.hold.attempt_micros(attempt.id)
         spare = next((one for one in self.taken if one.attempt is None and one.micros >= micros), None)

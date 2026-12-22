@@ -42,6 +42,13 @@ def holds(reserved: list[tuple[str, int]], refuse: ExecutionError | None = None)
     return AttemptHolds(Hold(1000, None, PRICES), "rid", reserve)
 
 
+def test_fallbacks_together_stay_within_the_per_call_cap() -> None:
+    reserved: list[tuple[str, int]] = []
+    capped = AttemptHolds(Hold(1000, None, PRICES, cap_micros=3500), "rid", lambda *one: reserved.append(one[:2]))
+    assert capped.before(attempt("a")) and not capped.before(attempt("b"))
+    assert reserved == []
+
+
 def test_a_dearer_attempt_takes_its_own_hold_and_leaves_the_first_unused() -> None:
     reserved: list[tuple[str, int]] = []
     taken = holds(reserved)

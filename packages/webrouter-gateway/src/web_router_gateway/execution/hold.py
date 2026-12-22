@@ -47,9 +47,9 @@ class Hold:
         """``candidate_id``'s price, an unpriced one as the policy prices it; an unknown one, the dearest."""
         return self.prices.get(candidate_id, max(self.prices.values(), default=0))
 
-    def skips(self, candidate_id: str) -> bool:
-        """Whether ``candidate_id`` must not be sent: denied as unpriced, or above the per-call cap."""
-        over_cap = self.cap_micros is not None and self.price(candidate_id) > self.cap_micros
+    def skips(self, candidate_id: str, spent: int = 0) -> bool:
+        """Whether ``candidate_id`` must not be sent: denied as unpriced, or past the per-call cap after ``spent``."""
+        over_cap = self.cap_micros is not None and spent + self.price(candidate_id) > self.cap_micros
         return candidate_id in self.denied or over_cap
 
     def attempt_micros(self, candidate_id: str) -> int:
