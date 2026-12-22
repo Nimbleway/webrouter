@@ -1269,7 +1269,8 @@ and use it.
 caller in the same pull request, or in a named pull request of its stack. Every released key is a promise.
 
 **Every claim matches the code.** A statement in the docs, the changelog, a docstring or an error
-message is backed by a test, or reworded until it is. An error that names a setting names one the code reads.
+message says what the code does today, or is reworded. Behavior a user depends on has a test. An error
+that names a setting names one the code reads.
 
 **No hardcoded literals in logic.** Endpoints, environment variable names,
 timeouts, header names and message templates belong in a constants module,
@@ -1681,9 +1682,9 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 `/agentic_review` comment on the draft is a good way to ask for one.
 
 Keep the diff to the change: no docstring rewraps, drive-by cleanups or reformatting of code it
-does not need. Before asking for review, merge the base branch so the PR has no conflicts and CI
-runs (Qodo skips that merge commit, so the code owner reads it), and name in the description any
-open PRs that touch the same code and how they fit.
+does not need. If the PR conflicts with its base, merge the base before asking for review, since CI
+does not run on a conflicted PR. Name in the description any open PRs that touch the same code and
+how they fit.
 
 ### Docs writing
 
@@ -1726,8 +1727,9 @@ Don't commit drafts, decks, PDFs or images for feedback; open a
 ## Secrets
 
 Never commit API keys, write them into tests, or paste them into code. No error or log, in the
-library or over MCP, prints a raw URL, DSN or config value: print fixed text, or only the parts
-known to be safe; `shaping.redact` is MCP's last guard, not a licence. Keys come
+library or over MCP, prints a value that can hold a credential (a key, a DSN, a URL with userinfo or
+a query, a whole config file): name the setting, or print only the parts known to be safe.
+`shaping.redact` is MCP's last guard. Keys come
 from the environment (`NIMBLE_API_KEY`, `TAVILY_API_KEY`, `YOU_API_KEY`,
 `BRAVE_SEARCH_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY`,
 `PERPLEXITY_API_KEY`, `LINKUP_API_KEY`, `WEBIQ_API_KEY`, `KEENABLE_API_KEY`, `DEEPSEEK_API_KEY`, `FIRECRAWL_API_KEY`, `OXYLABS_USERNAME` +
