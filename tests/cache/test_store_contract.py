@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import threading
 import zlib
@@ -22,6 +23,7 @@ from tests.cache._stores import (
 )
 from web_router.cache import (
     AsyncCacheStore,
+    AsyncMemoryCacheStore,
     CacheEntry,
     CacheEntryTooLargeError,
     CachePointer,
@@ -280,7 +282,7 @@ async def test_an_async_store_compresses_and_parses_off_the_event_loop(
         return recorded
 
     monkeypatch.setattr(f"web_router.cache.{kind}.encode", on_thread(encode))
-    monkeypatch.setattr(f"web_router.cache.{kind}.decode", on_thread(decode))
+    monkeypatch.setattr("web_router.cache._codec.decode", on_thread(decode))
     store = ASYNC_STORES[kind](tmp_path, Clock())
 
     await store.set("k", search_entry(), 60)
@@ -288,3 +290,25 @@ async def test_an_async_store_compresses_and_parses_off_the_event_loop(
 
     assert len(threads) == 2
     assert threading.get_ident() not in threads
+
+
+async def test_a_cancelled_memory_write_never_lands_later(monkeypatch: pytest.MonkeyPatch) -> None:
+    encoding, finish = threading.Event(), threading.Event()
+
+    def slow(*args: Any) -> bytes:
+        encoding.set()
+        finish.wait(5)
+        return encode(*args)
+
+    monkeypatch.setattr("web_router.cache.memory.encode", slow)
+    store = AsyncMemoryCacheStore()
+    write = asyncio.create_task(store.set("k", search_entry(), 60))
+    while not encoding.is_set():
+        await asyncio.sleep(0.01)
+    write.cancel()
+    finish.set()
+    with pytest.raises(asyncio.CancelledError):
+        await write
+    await asyncio.sleep(0.05)
+
+    assert await store.get_many(["k"]) == [None]

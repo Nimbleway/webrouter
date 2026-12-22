@@ -13,7 +13,7 @@ import asyncio as aio
 import math
 from typing import Any
 
-from web_router.cache._codec import checked_ttl, decode, encode, positive_bytes
+from web_router.cache._codec import checked_ttl, decode_many, encode, positive_bytes
 from web_router.constants_cache import (
     CACHE_MAX_ENTRY_BYTES,
     MSG_CACHE_NO_REDIS,
@@ -69,7 +69,7 @@ class RedisCacheStore(_RedisBase):
     def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
         if not keys:
             return []
-        return _decoded(self.client.mget(self._keys(keys)))
+        return decode_many(self.client.mget(self._keys(keys)))
 
     def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
         blob, ttl_ms = self._write(entry, ttl_s)
@@ -106,7 +106,7 @@ class AsyncRedisCacheStore(_RedisBase):
             return []
         blobs = await self.client.mget(self._keys(keys))
         # On a worker thread, as set() is: parsing or compressing a large page would hold up the event loop.
-        return await aio.to_thread(_decoded, blobs)
+        return await aio.to_thread(decode_many, blobs)
 
     async def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
         blob, ttl_ms = await aio.to_thread(self._write, entry, ttl_s)
@@ -123,10 +123,6 @@ class AsyncRedisCacheStore(_RedisBase):
         """Close the connection pool when this store built it from a URL."""
         if self._owned:
             await self.client.aclose()
-
-
-def _decoded(blobs: list[bytes | None]) -> list[CacheEntry[Any] | None]:
-    return [None if blob is None else decode(blob) for blob in blobs]
 
 
 def _pool_setting(client: Any, name: str) -> Any:

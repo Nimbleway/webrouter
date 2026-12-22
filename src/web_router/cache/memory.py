@@ -16,7 +16,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
-from web_router.cache._codec import checked_ttl, decode, encode, positive_bytes
+from web_router.cache._codec import checked_ttl, decode_many, encode, positive_bytes
 from web_router.constants_cache import (
     CACHE_EVICT_TO,
     CACHE_MAX_ENTRY_BYTES,
@@ -52,6 +52,7 @@ class MemoryCacheStore:
         self._claims: dict[str, float] = {}
         self._bytes = 0
         self._writes = 0
+        self._claimed = 0
         self._lock = threading.Lock()
 
     @property
@@ -60,22 +61,10 @@ class MemoryCacheStore:
         return self._bytes
 
     def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
-        now = self._clock()
-        with self._lock:
-            blobs = [self._read(key, now) for key in keys]
-        return [None if blob is None else decode(blob) for blob in blobs]
+        return decode_many(self._blobs(keys))
 
     def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
-        expires_at = self._clock() + checked_ttl(ttl_s)
-        # An entry over the eviction target would evict every other one, then itself.
-        blob = encode(entry, min(self.max_entry_bytes, int(self.max_bytes * CACHE_EVICT_TO)))
-        with self._lock:
-            self._drop(key)
-            self._slots[key] = _Slot(blob, expires_at)
-            self._bytes += len(blob)
-            self._count_write()
-            if self._bytes > self.max_bytes:
-                self._evict()
+        self._put(key, self._slot(entry, ttl_s))
 
     def delete(self, keys: list[str]) -> None:
         with self._lock:
@@ -88,7 +77,9 @@ class MemoryCacheStore:
             if self._claims.get(key, 0.0) > now:
                 return False
             self._claims[key] = now + checked_ttl(ttl_s)
-            self._count_write()
+            self._claimed += 1
+            if self._claimed % CACHE_SWEEP_EVERY == 0:
+                self._claims = {key: until for key, until in self._claims.items() if until > now}
             return True
 
     def close(self) -> None:
@@ -97,6 +88,27 @@ class MemoryCacheStore:
             self._slots.clear()
             self._claims.clear()
             self._bytes = 0
+
+    def _slot(self, entry: CacheEntry[Any], ttl_s: float) -> _Slot:
+        expires_at = self._clock() + checked_ttl(ttl_s)
+        # An entry over the eviction target would evict every other one, then itself.
+        return _Slot(encode(entry, min(self.max_entry_bytes, int(self.max_bytes * CACHE_EVICT_TO))), expires_at)
+
+    def _put(self, key: str, slot: _Slot) -> None:
+        with self._lock:
+            self._drop(key)
+            self._slots[key] = slot
+            self._bytes += len(slot.blob)
+            self._writes += 1
+            if self._writes % CACHE_SWEEP_EVERY == 0:
+                self._sweep(self._clock())
+            if self._bytes > self.max_bytes:
+                self._evict()
+
+    def _blobs(self, keys: list[str]) -> list[bytes | None]:
+        now = self._clock()
+        with self._lock:
+            return [self._read(key, now) for key in keys]
 
     def _read(self, key: str, now: float) -> bytes | None:
         slot = self._slots.get(key)
@@ -113,15 +125,9 @@ class MemoryCacheStore:
         if slot is not None:
             self._bytes -= len(slot.blob)
 
-    def _count_write(self) -> None:
-        self._writes += 1
-        if self._writes % CACHE_SWEEP_EVERY == 0:
-            self._sweep(self._clock())
-
     def _sweep(self, now: float) -> None:
         for key in [key for key, slot in self._slots.items() if slot.expires_at <= now]:
             self._drop(key)
-        self._claims = {key: until for key, until in self._claims.items() if until > now}
 
     def _evict(self) -> None:
         target = self.max_bytes * CACHE_EVICT_TO
@@ -131,8 +137,8 @@ class MemoryCacheStore:
 
 
 class AsyncMemoryCacheStore:
-    """:class:`MemoryCacheStore` for :class:`~web_router.AsyncWebRouter`: reads and writes run on a worker thread,
-    since compressing or parsing a large page would hold up the event loop."""
+    """:class:`MemoryCacheStore` for :class:`~web_router.AsyncWebRouter`: entries are compressed and parsed on a
+    worker thread, since a large page would hold up the event loop; a miss costs no thread."""
 
     def __init__(
         self,
@@ -144,10 +150,14 @@ class AsyncMemoryCacheStore:
         self.sync = MemoryCacheStore(max_bytes, max_entry_bytes=max_entry_bytes, clock=clock)
 
     async def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
-        return await asyncio.to_thread(self.sync.get_many, keys)
+        blobs = self.sync._blobs(keys)
+        if not any(blobs):
+            return [None] * len(keys)
+        return await asyncio.to_thread(decode_many, blobs)
 
     async def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
-        await asyncio.to_thread(self.sync.set, key, entry, ttl_s)
+        # Stored back on the loop, so a set that is cancelled never writes after a later delete.
+        self.sync._put(key, await asyncio.to_thread(self.sync._slot, entry, ttl_s))
 
     async def delete(self, keys: list[str]) -> None:
         self.sync.delete(keys)

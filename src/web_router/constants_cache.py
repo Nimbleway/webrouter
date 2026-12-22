@@ -32,7 +32,8 @@ CACHE_EVICT_TO: Final = 0.9
 """Past its cap a store evicts until it holds this fraction of it, so one write does not evict on every call."""
 
 CACHE_SWEEP_EVERY: Final = 100
-"""Writes between two sweeps of expired entries, a claim counted as one; SQLite also sweeps when it opens."""
+"""Writes between two sweeps of expired entries, and claims between two sweeps of expired claims; SQLite also
+sweeps when it opens."""
 
 CACHE_SWEEP_BATCH: Final = 500
 """Rows one statement of a sweep or an eviction deletes, so a large sweep never holds the file for long."""
@@ -75,6 +76,7 @@ MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes, over the {limit} this s
 MSG_CACHE_BAD_LIMIT: Final = "{name} must be a positive number of bytes, got {value!r}."
 MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at least {floor}, got {value!r}."
 MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
+MSG_CACHE_UNMARKED: Final = "A SQLite cache could not record a read, so eviction may drop entries still in use: %s"
 CACHE_UNREADABLE_SIZE: Final = "cut short, or too large once expanded"
 CACHE_UNREADABLE_VERSION: Final = "another envelope version"
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"
