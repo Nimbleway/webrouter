@@ -146,17 +146,7 @@ def build_candidates(
     found, asked = Found(), extra_modes or {}
     effort: EffortChoice | None = None
     for tool, request in requests.items():
-        eligible, unbuilt = eligible_members(router, tool, request)
-        if pick_effort:
-            request, eligible, unbuilt, chosen = _with_effort(router, tool, request, eligible, unbuilt, budget)
-            effort = chosen or effort
-        found.priced[tool] = request
-        expand = partial(mode_requests, router, tool, request, offered=modes, extra=asked) if modes or asked else None
-        price_members(tool, request, eligible, budget, found, expand)
-        costed, _ = cost_route(getattr(router, AUTO_GETTERS[tool])(PROVIDER_AUTO), tool, request, budget)
-        if costed is not None:
-            found.cost_order[tool] = list(costed.order[tool])
-        found.unbuilt(tool, unbuilt)
+        effort = _priced_tool(router, tool, request, budget, modes, asked, pick_effort, found) or effort
     return CandidateSet(
         candidates=tuple(found.kept),
         dropped=found.dropped,
@@ -166,6 +156,31 @@ def build_candidates(
         requests=found.priced,
         cost_order=found.cost_order,
     )
+
+
+def _priced_tool(
+    router: Any,
+    tool: ToolName,
+    request: NormalizedRequest,
+    budget: Budget | None,
+    modes: bool,
+    asked: Mapping[str, Sequence[str]],
+    pick_effort: bool,
+    found: Found,
+) -> EffortChoice | None:
+    """Price ``tool``'s backends for ``request`` into ``found``; the effort chosen for it, if one was."""
+    eligible, unbuilt = eligible_members(router, tool, request)
+    chosen = None
+    if pick_effort:
+        request, eligible, unbuilt, chosen = _with_effort(router, tool, request, eligible, unbuilt, budget)
+    found.priced[tool] = request
+    expand = partial(mode_requests, router, tool, request, offered=modes, extra=asked) if modes or asked else None
+    price_members(tool, request, eligible, budget, found, expand)
+    costed, _ = cost_route(getattr(router, AUTO_GETTERS[tool])(PROVIDER_AUTO), tool, request, budget)
+    if costed is not None:
+        found.cost_order[tool] = list(costed.order[tool])
+    found.unbuilt(tool, unbuilt)
+    return chosen
 
 
 def _with_effort(

@@ -18,10 +18,13 @@ from functools import cache
 from importlib import resources
 from types import MappingProxyType
 
+from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_prices import (
     LIST_VERSION_PREFIX,
+    MSG_OVERRIDE_DELEGATING,
     MSG_OVERRIDE_KEY,
     MSG_OVERRIDE_PRICE,
+    MSG_OVERRIDE_TWICE,
     MSG_SNAPSHOT_VERSION,
     PRICES_DATA_DIR,
     PRICES_DATA_FILE,
@@ -73,17 +76,21 @@ class PriceSnapshot:
 
     def __post_init__(self) -> None:
         """Copy ``overrides`` read-only; raise :class:`InvalidParameterError` for an empty version, a key that is not
-        a ``(method, backend, mode)`` tuple, or a price that is not a finite number of 0 or more."""
+        a ``(method, backend, mode)`` tuple, two keys for one price at different prices, a backend that routes to
+        others (``auto``, ``max``: each backend it starts is priced on its own), or a price that is not a finite number
+        of 0 or more."""
         if not isinstance(self.version, str) or not self.version:
             raise InvalidParameterError("version", MSG_SNAPSHOT_VERSION.format(value=self.version))
         frozen = dict(self.overrides)
         for key, value in frozen.items():
             if not _key(key):
                 raise InvalidParameterError("overrides", MSG_OVERRIDE_KEY.format(key=key))
+            if key[1] in DELEGATING_PROVIDERS:
+                raise InvalidParameterError("overrides", MSG_OVERRIDE_DELEGATING.format(key=key, backend=key[1]))
             if not _price(value):
                 raise InvalidParameterError("overrides", MSG_OVERRIDE_PRICE.format(key=key, value=value))
         object.__setattr__(self, "overrides", MappingProxyType({key: float(v) for key, v in frozen.items()}))
-        object.__setattr__(self, "_keyed", {_priced_key(key): price for key, price in self.overrides.items()})
+        object.__setattr__(self, "_keyed", _by_price(self.overrides))
         if self.overrides and self.version == list_version():
             digest = hashlib.sha256(repr(sorted(self.overrides.items(), key=repr)).encode()).hexdigest()[:12]
             object.__setattr__(self, "version", f"{self.version}+{digest}")
@@ -93,6 +100,20 @@ class PriceSnapshot:
         A mode is matched as the list keys it, so ``None`` and the backend's default level are one price."""
         override = self._keyed.get(_priced_key((method, backend, mode))) if self.overrides else None
         return override if override is not None else mode_price(backend, method, mode)
+
+
+def _by_price(overrides: Mapping[PriceKey, float]) -> dict[PriceKey, float]:
+    """``overrides`` by the price each names; two keys for one price must agree on it."""
+    keyed: dict[PriceKey, float] = {}
+    named: dict[PriceKey, PriceKey] = {}
+    for key, price in overrides.items():
+        priced = _priced_key(key)
+        if keyed.setdefault(priced, price) != price:
+            other = named[priced]
+            message = MSG_OVERRIDE_TWICE.format(key=key, other=other, price=price, other_price=keyed[priced])
+            raise InvalidParameterError("overrides", message)
+        named.setdefault(priced, key)
+    return keyed
 
 
 def _priced_key(key: PriceKey) -> PriceKey:
@@ -123,6 +144,17 @@ def pinned_snapshot(snapshot: PriceSnapshot) -> Iterator[PriceSnapshot]:
     token = _PINNED.set(snapshot)
     try:
         yield snapshot
+    finally:
+        _PINNED.reset(token)
+
+
+@contextmanager
+def unpinned() -> Iterator[None]:
+    """Release the running call's snapshot for the block, as for a hook: a call the hook makes starts from the
+    snapshot in force there, its own block's if it set one. The running call holds its snapshot again after."""
+    token = _PINNED.set(None)
+    try:
+        yield
     finally:
         _PINNED.reset(token)
 

@@ -171,22 +171,33 @@ tools are experimental, and with neither in force a call runs exactly as it does
   candidate before a router is shown it. It asks again before each attempt is sent: `auto`
   members, members a router appended, a backend the caller named, each member `max` races,
   and `live_data` runs. A refused backend is never offered, sent or charged, and no record names
-  it. A refused backend the caller named fails the call with `BudgetExceededError`. `open_browser`
-  and `call_data_api` are not covered yet.
+  it. A refused backend the caller named fails the call with `GovernanceViolation`. An `auto` or
+  `max` call whose every backend `admit` passes over sends nothing and fails with
+  `AllProvidersFailedError`, as with no backend to try. `open_browser` and `call_data_api` are not
+  covered yet.
+- `admit` returns `True` to admit, `False` to pass the backend over, or `Deny("reason")` to stop the
+  call: it raises `GovernanceViolation`, and no other backend is tried. A `Deny` stops the call
+  wherever it is asked, before ranking too, so keep it for a request the caller may not make, and
+  return `False` for a backend the caller may not use. A hook that raises, or returns
+  anything else (`None`, a truthy value), fails closed with `GovernanceUnavailable`; a
+  `GovernanceError` the hook raises itself reaches the caller unchanged. Each error has a stable
+  `code`, and neither sends or charges the attempt it stopped.
 - `on_result` receives an `AttemptResult` per attempt admitted, when the call ends: its id, its
   charge, its time and how it failed. It never holds the request, the response or an error message.
   A `max` call is reported as each member it started, winner and losers alike. A cancelled call
   reports its last attempt with the error `CancelledError`. If `on_result` raises while the call
   is already failing, the call's own error is still raised, with a note naming the hook's error.
 - Both hooks are plain functions, never `async def`. An `admit` that returns an awaitable
-  raises `TypeError`, and nothing is sent. An error `admit` raises reaches the caller as itself on
+  raises `TypeError`, and nothing is sent. An error `admit` raises reaches the caller the same way on
   every path, never as a backend's failure.
 
 ```python
 from web_router import Budget, SharedBudget
-from web_router.routing import attempt_hooks
+from web_router.routing import Deny, attempt_hooks
 
 def admit(attempt):
+    if attempt.tool not in caller.tools:
+        return Deny(f"{attempt.tool} is not allowed for this caller")
     return attempt.provider in caller.allowed
 
 with SharedBudget(Budget(max_cost_usd=caller.limit)), attempt_hooks(admit=admit, on_result=meter.add):
@@ -227,8 +238,11 @@ calls in its block with your own prices over the shipped list, keyed by `(method
 Each call keeps the snapshot that was in force when it started, for its routing, its hold and every
 charge, even when a hook puts new prices in force while it runs, and each `AttemptResult` names its
 `price_version`. A snapshot with overrides and no `version` of its own is named after the list and its
-overrides. A mode matches an override as the list keys it, so `None` also covers the backend's default level. A snapshot copies its
-overrides, so editing your price table while a call runs only changes later calls.
+overrides. A mode matches an override as the list keys it, so `None` also covers the backend's
+default level, and two overrides that name one price at different amounts are refused. `auto` and
+`max` take no override: each backend they start is priced and reported on its own, so override those.
+A snapshot copies its overrides, so editing your price table while a call runs only changes later
+calls.
 
 ```python
 from web_router import SearchRequest

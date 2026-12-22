@@ -86,6 +86,25 @@ def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPat
     assert later.price_version == "v2" and later.candidates[1].est_cost_usd == 0.9
 
 
+@pytest.mark.parametrize("hook", ["admit", "on_result"])
+def test_a_call_a_hook_makes_in_its_own_block_is_priced_by_that_block(
+    monkeypatch: pytest.MonkeyPatch, hook: str
+) -> None:
+    fake_backends(monkeypatch)
+    router, nested = WebRouter(provider_config=CHAIN), list[float | None]()
+
+    def check(_: object) -> bool:  # a hook that prices its own lookup by its own snapshot
+        if not nested:
+            nested.append(None)
+            with price_snapshot(PriceSnapshot(version="v2", overrides={EXA: 0.9})):
+                nested[0] = router.search("q", provider="exa").cost_usd
+        return True
+
+    with price_snapshot(PriceSnapshot(version="v1", overrides={EXA: 0.002})), attempt_hooks(**{hook: check}):
+        outer = router.search("q", provider="exa")
+    assert (outer.cost_usd, nested) == (0.002, [0.9])
+
+
 def test_a_ledger_charges_by_the_snapshot_in_force_when_its_call_started() -> None:
     attempt = Attempt(tool="search", provider="exa", request=SearchRequest(query="q"))
     with price_snapshot(PriceSnapshot(version="start", overrides={EXA: 0.004})):

@@ -60,7 +60,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     ``research()``'s does. Its answer is metered and written to the router's
     spend log once, when it is first seen, as a call's is.
     """
-    started = monotonic()
+    started, snapshot = monotonic(), snapshot_in_force()  # as the start's ledger reads it, before any hook runs
     runtime = getattr(router, "_runtime", None)
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
@@ -76,7 +76,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
         started=started,
         router=router,
         costs=_UNROUTED,
-        snapshot=snapshot_in_force(),
+        snapshot=snapshot,
         ledger=scope.ledger,
     )
     job.meter(meter)
@@ -85,7 +85,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
 
 async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: NormalizedRequest, router: object) -> _JobT:
     """As :func:`submitted`, awaited."""
-    started = monotonic()
+    started, snapshot = monotonic(), snapshot_in_force()  # as the start's ledger reads it, before any hook runs
     runtime = getattr(router, "_runtime", None)
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
@@ -101,7 +101,7 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
         started=started,
         router=router,
         costs=_UNROUTED,
-        snapshot=snapshot_in_force(),
+        snapshot=snapshot,
         ledger=scope.ledger,
     )
     job.meter(meter)
