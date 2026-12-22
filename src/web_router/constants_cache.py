@@ -187,7 +187,6 @@ MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at leas
 MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
 MSG_CACHE_UNMARKED: Final = "A SQLite cache could not record a read, so eviction may drop entries still in use: %s"
 CACHE_UNREADABLE_SIZE: Final = "cut short, or too large once expanded"
-CACHE_UNREADABLE_VERSION: Final = "another envelope version"
 MSG_CACHE_TOOL_NAME: Final = "A cache tool is lowercase words dotted by service, e.g. 'serp.google'; got {tool!r}."
 MSG_CACHE_TOOL_TAKEN: Final = "The cache tool {tool!r} is already registered."
 MSG_CACHE_TOOL_RESERVED: Final = "The cache tool name {tool!r} is reserved for the cache's own entries."
@@ -220,4 +219,5 @@ CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
 MSG_CACHE_BAD_ARG: Final = (
     "cache= takes a CacheStore, an AsyncCacheStore, a Cache, a file path or 'memory', got {value!r}."
 )
+MSG_CACHE_OTHER_VERSION: Final = "Not a cache entry of the version this package reads."
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"

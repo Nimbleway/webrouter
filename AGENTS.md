@@ -166,6 +166,8 @@ src/web_router/
 ├── cache/              the opt-in response cache (experimental): protocols.py (CacheStore,
 │   │                   AsyncCacheStore), memory.py, sqlite.py and redis.py (the
 │   │                   built-in stores, each sync and async; Redis needs `redis` installed apart),
+│   │                   _sqlite_db.py (the SQLite file, its statements and its write transaction),
+│   │                   _sqlite_bounds.py (its sweep, eviction and vacuum),
 │   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss),
 │   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
 │   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
