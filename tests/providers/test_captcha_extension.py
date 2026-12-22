@@ -138,6 +138,18 @@ def test_staging_again_replaces_the_copy(extension: Path, tmp_path: Path) -> Non
 # -- An extension that cannot be staged --------------------------------------
 
 
+def test_a_copy_the_session_would_replace_is_refused_and_kept(extension: Path, tmp_path: Path) -> None:
+    staged = stage_extension(_resolved(extension), tmp_path)
+    with pytest.raises(ConfigurationError, match="outside the browser profile"):
+        stage_extension(_resolved(staged), tmp_path)
+    assert (staged / "manifest.json").is_file()
+
+
+def test_a_session_folder_inside_the_extension_is_refused(extension: Path) -> None:
+    with pytest.raises(ConfigurationError, match="outside the browser profile"):
+        stage_extension(_resolved(extension), extension)
+
+
 @pytest.mark.parametrize("missing", ["manifest.json", CAPSOLVER.config_file])
 def test_a_missing_file_is_an_unsupported_layout(missing: str, extension: Path, tmp_path: Path) -> None:
     os.remove(extension / missing)
