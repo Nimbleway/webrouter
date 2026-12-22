@@ -6,7 +6,7 @@ icon: "database"
 
 An opt-in cache keeps the responses of `search`, `extract` and `answer`, so a repeated call skips the vendor.
 A hit calls no vendor, reserves no budget and costs nothing. Research, browse and browser sessions are never
-cached. The cache is experimental.
+cached, nor is a call made through `run()` or the MCP server's `web_run` tool. The cache is experimental.
 
 <Warning>
 A cache keeps the text of every query and every page it stores: on disk for SQLite, in your Redis for Redis. A
