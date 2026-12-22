@@ -1,7 +1,7 @@
 """Why the Gateway did not serve a paid call: an HTTP status, a stable code, a fixed message and headers.
 
-The body has the Gateway's error shape, ``{"error": {"code", "message", "request_id", "details"}}``. A message
-never quotes the request and never names a backend, so a key learns nothing about backends outside its grant.
+A message never quotes the request and never names a backend, so a key learns nothing about backends outside
+its grant.
 """
 
 from __future__ import annotations
@@ -80,12 +80,3 @@ class ExecutionError(Exception):
         """This refusal, reworded for a call whose earlier attempts were already sent and billed."""
         self.message = f"{self.message.split(';')[0]}; earlier attempts were sent and billed, no more were"
         return self
-
-    def body(self, request_id: str) -> dict[str, object]:
-        error: dict[str, object] = {
-            "code": self.code.value,
-            "message": self.message,
-            "request_id": request_id,
-            "details": {},
-        }
-        return {"error": error}
