@@ -1,0 +1,1 @@
+`auto` now asks the next backend that has a search's `index` when the first one answers with no results, as it does for a search without an `index`. Before, an empty answer from the first index ended the call. `fallback_on_empty=False` keeps the old behavior.

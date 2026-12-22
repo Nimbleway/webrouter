@@ -233,13 +233,14 @@ A shared option raises `UnsupportedParameterError`. These raise
 
 1. It tries the backends in its chain that have the index, in chain order.
 2. It passes over a backend that refuses an option you set beside the index.
-3. When no backend has the index, or each one fails, it searches the general web as a call without `index` does. A backend a router left out of the call stays out.
+3. When a backend's index answers with no results, it tries the next backend that has the index. When none has results, you get the first empty answer, not a search of the general web.
+4. When no backend has the index, or each one fails, it searches the general web as a call without `index` does. A backend a router left out of the call stays out.
 
-An index that answers with no results counts as served: `auto` returns that empty answer, and asks neither another backend with the index nor the general web.
+Each backend asked bills for its search. To stop at the first answer, empty or not, set [`fallback_on_empty`](/providers) to `False`.
 
 A vendor option of the first table (`focus`, `category`, `topic`, `search_type`) set in `provider_options` beside `index` raises `InvalidParameterError` before anything is sent, when a backend with that index selects it by that key.
 
-In the third case `response.index` is `None`, and no error is raised for the index.
+In the fourth case `response.index` is `None`, and no error is raised for the index.
 
 Records a backend returns for an index stay where that backend puts them, in
 each result's `extra` (Nimble's company records are under `extra["entities"]`).
