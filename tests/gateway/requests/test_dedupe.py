@@ -82,8 +82,7 @@ def test_a_crash_after_dispatch_blocks_every_retry(
     with restarted.engine.connect() as connection:
         query = select(request_claim.c.state).where(request_claim.c.request_id == claim.request_id)
         assert connection.execute(query).scalar_one() == "uncertain"  # stored, not only read as such
-    clock.advance(LEASE * 1000)
-    assert restarted.purge() == 0
+    clock.advance(LEASE * 1000)  # well past retention: only a completed claim frees its key
     assert refused(restarted).code is ClaimCode.OUTCOME_UNCERTAIN
     assert provider.calls == []
 

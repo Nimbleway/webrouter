@@ -41,11 +41,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("request_id", name=op.f("pk_request_claim")),
         sa.UniqueConstraint("kid", "operation", "key_hash", name=op.f("uq_request_claim_scope")),
     )
-    op.create_index(op.f("ix_request_claim_retain_until"), "request_claim", ["retain_until"])
     stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("ix_request_claim_retain_until"), table_name="request_claim")
     op.drop_table("request_claim")
     stamp(op.get_bind(), SCHEMA_VERSION - 1, MIN_APP_VERSION)

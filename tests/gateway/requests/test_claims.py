@@ -45,13 +45,10 @@ def test_a_malformed_retry_key_is_refused(store: ClaimStore, key: str) -> None:
 def test_completed_claims_are_kept_for_24_hours(store: ClaimStore, provider: Provider, clock: WallClock) -> None:
     _run(store, provider)
     clock.advance(MIN_RETENTION - timedelta(seconds=1))
-    assert store.purge() == 0
     assert refused(store).code is ClaimCode.ALREADY_COMPLETED
     clock.advance(timedelta(seconds=2))
     _run(store, provider)  # past retention a reused key is a new request
     assert len(provider.calls) == 2
-    clock.advance(MIN_RETENTION + timedelta(seconds=1))
-    assert store.purge() == 1
 
 
 def test_retention_cannot_be_set_below_24_hours() -> None:

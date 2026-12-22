@@ -3,8 +3,8 @@
 ``claimed`` → ``dispatched`` → ``completed``. A claim whose holder vanished before dispatch (a crash,
 a restart) is taken over by the next retry once its lease runs out, under the same request ID. One
 whose holder vanished after dispatch becomes ``uncertain`` and stays blocked: the provider may have
-charged, so the call is never sent again. Only a ``completed`` claim is ever purged, and not before
-its retention (at least 24 hours) has passed.
+charged, so the call is never sent again. A ``completed`` claim answers retries for its retention
+(at least 24 hours); after that its retry key starts a new request.
 """
 
 from __future__ import annotations
@@ -110,12 +110,6 @@ class ClaimStore:
         with self.engine.begin() as connection:
             statement = delete(rc).where(*where, rc.c.state.in_(states))
             return bool(connection.execute(statement).rowcount)
-
-    def purge(self) -> int:
-        """Delete completed claims past their retention; unresolved claims stay until someone resolves them."""
-        with self.engine.begin() as connection:
-            statement = delete(rc).where(rc.c.state == ClaimState.COMPLETED, rc.c.retain_until < self.now())
-            return int(connection.execute(statement).rowcount)
 
     def _insert(self, scope: Scope, body: object, request_id: str) -> Claim | None:
         signature = self.digester.sign(scope.operation, body)

@@ -8,7 +8,7 @@ done, the status code. The response body is never stored.
 
 from __future__ import annotations
 
-from sqlalchemy import Column, DateTime, Index, Integer, String, Table, UniqueConstraint
+from sqlalchemy import Column, DateTime, Integer, String, Table, UniqueConstraint
 
 from web_router_gateway.storage.models.base import metadata
 from web_router_gateway.storage.models.keys import HASH, KID, NAME
@@ -38,8 +38,7 @@ request_claim = Table(
     Column("completed_at", DateTime(timezone=True), nullable=True),
     Column("status_code", Integer, nullable=True),
     Column("error_code", String(CODE), nullable=True),
-    # When a finished claim may go; an unresolved claim is never purged, whatever this says.
+    # When a finished claim stops answering retries; an unresolved claim blocks its key whatever this says.
     Column("retain_until", DateTime(timezone=True), nullable=False),
     UniqueConstraint("kid", "operation", "key_hash", name="uq_request_claim_scope"),
-    Index("ix_request_claim_retain_until", "retain_until"),
 )
