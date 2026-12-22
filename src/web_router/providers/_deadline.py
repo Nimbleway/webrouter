@@ -194,13 +194,15 @@ async def _within(deadline: Deadline, awaitable: Awaitable[_ResultT]) -> _Result
     try:
         return await asyncio.wait_for(awaitable, timeout=max(0.0, deadline.left()))
     except TimeoutError as exc:
-        # wait_for's own timeout and one the call raised itself are
-        # the same class; only the clock tells them apart.
-        if deadline.left() > 0:
-            raise
         flight = in_flight()
-        if flight is not None and flight.cut_off is not None:
-            flight.cut_off()
+        report = None if flight is None else flight.cut_off
+        # wait_for's own timeout and one the call raised itself are the same
+        # class. A walk that was cancelled proves it is wait_for's, even when
+        # its timer fired a clock tick early; otherwise only the clock tells.
+        if report is None and deadline.left() > 0:
+            raise
+        if report is not None:
+            report()
         if flight is not None and flight.held is not None:
             return flight.held  # type: ignore[no-any-return]
         raise _DeadlineReached from exc

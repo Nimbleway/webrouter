@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -12,7 +13,8 @@ from tests.conftest import FakeAnswerProvider, FakeExtractProvider, FakeProvider
 from tests.deadline_helpers import DEADLINE, TINY, _Clock
 from web_router import AsyncWebRouter
 from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
-from web_router.providers._deadline import call_deadline, current_deadline, job_budget
+from web_router.providers._deadline import _within, call_deadline, current_deadline, job_budget
+from web_router.providers._in_flight import tracking
 from web_router.providers.auto import AutoExtractProvider, AutoProvider
 from web_router.providers.auto_answer import AutoAnswerProvider
 from web_router.registry import (
@@ -176,7 +178,7 @@ async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_
     _never_member(calls, "never")
 
     async with AsyncWebRouter(provider_config={"auto": {"chain": ["empty", "never"]}}, hop_timeout=False) as router:
-        response = await router.search("q", data_apis=False, timeout=0.3)
+        response = await router.search("q", data_apis=False, timeout=0.5)
 
     assert (response.provider, response.results) == ("empty", [])
     assert response.decision is not None
@@ -189,10 +191,24 @@ async def test_async_auto_reports_the_member_cut_off_with_nothing_held_as_failed
     config = {"auto": {"chain": {"search": ["never"]}}}
 
     async with AsyncWebRouter(provider_config=config) as router:
-        with attempt_hooks(on_result=results.append), call_deadline(TINY), pytest.raises(DeadlineExceededError):
+        with attempt_hooks(on_result=results.append), call_deadline(0.5), pytest.raises(DeadlineExceededError):
             await router.search("q", data_apis=False)
 
     assert [(result.provider, result.error) for result in results] == [("never", "DeadlineExceededError")]
+
+
+async def test_a_deadline_timer_that_fires_a_clock_tick_early_still_returns_the_empty_answer_held(
+    calls: _Calls,
+) -> None:
+    _empty_member(calls, "empty")
+    _never_member(calls, "never")
+    provider = AutoProvider(chain=(("empty", {}), ("never", {})))
+    early: Any = SimpleNamespace(left=lambda: TINY)  # time is still left when the timer fires, as on a coarse clock
+
+    with call_deadline(DEADLINE), tracking():
+        response = await _within(early, provider._asearch(SearchRequest(query="q")))
+
+    assert (response.provider, response.results) == ("empty", [])
 
 
 async def test_a_caller_cancelling_an_async_call_that_holds_an_empty_answer_still_cancels_it(calls: _Calls) -> None:
