@@ -181,7 +181,9 @@ call goes live. Add `?socket_timeout=0.2&socket_connect_timeout=0.2` to the URL 
 built keeps its own timeouts.
 
 Any object with `get_many`, `set` and `delete` is a store, so you can write your own: see
-`web_router.cache.CacheStore` and `AsyncCacheStore`.
+`web_router.cache.CacheStore` and `AsyncCacheStore`. Keep `entry.model_dump(mode="json")`, and build the entry
+again with `web_router.cache.entry_from`, which raises `ValueError` or `TypeError` for one it cannot read: return
+`None` for it. Raise `CacheEntryTooLargeError` from `set` to refuse an entry.
 
 ## Scope
 
