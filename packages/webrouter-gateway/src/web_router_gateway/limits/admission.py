@@ -27,7 +27,9 @@ class LimitPolicy:
 
     @classmethod
     def from_config(cls, config: GatewayConfig) -> LimitPolicy:
-        return cls(config.limits, {team.id: team.limits for team in config.teams if team.limits})
+        # A team's limits that set nothing, such as ``{rpm: null}``, keep the team default.
+        own = {team.id: team.limits for team in config.teams if team.limits is not None and team.limits != Limit()}
+        return cls(config.limits, own)
 
     def scopes(self, principal: Principal) -> list[tuple[Scope, Limit]]:
         found = [(Scope("key", principal.kid), self.limits.key)]

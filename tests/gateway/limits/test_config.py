@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
 from tests.gateway.limits.conftest import principal
-from web_router_gateway.config import GatewayConfig
+from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.limits import Admission, LimitPolicy, Scope
 
 
@@ -51,3 +53,11 @@ def test_config_names_key_team_and_per_team_limits() -> None:
 def test_bad_limits_are_refused(limits: dict[str, object]) -> None:
     with pytest.raises(ValidationError):
         GatewayConfig.model_validate({"limits": limits})
+
+
+@pytest.mark.parametrize(("own", "rpm"), [("{rpm: null}", 60), ("{}", 60), ("null", 60), ("{rpm: 5}", 5)])
+def test_a_team_limit_that_sets_nothing_keeps_the_team_default(tmp_path: Path, own: str, rpm: int) -> None:
+    path = tmp_path / "gateway.yaml"
+    path.write_text(f"limits: {{team: {{rpm: 60, max_concurrency: 8}}}}\nteams: [{{id: research, limits: {own}}}]\n")
+    scopes = LimitPolicy.from_config(load_config(path, environ={}).config).scopes(principal())
+    assert dict(scopes)[Scope("team", "research")].rpm == rpm

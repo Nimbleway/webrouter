@@ -19,7 +19,7 @@ class Limit(Section):
 
 
 class Limits(Section):
-    """The default limit for each virtual key and for each team; a team's own ``limits`` replace ``team``."""
+    """Default limits per virtual key and per team; a team's own ``limits`` that set anything replace ``team``."""
 
     key: Limit = Limit()
     team: Limit = Limit()
