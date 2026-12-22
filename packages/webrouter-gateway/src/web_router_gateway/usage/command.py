@@ -7,12 +7,15 @@ import csv
 import sys
 from datetime import date
 
+from sqlalchemy.exc import DBAPIError
+
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 from web_router_gateway.config import load_config
 from web_router_gateway.constants import PROG
 from web_router_gateway.storage import GatewayStoreError, open_store
 from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.storage.models.usage import UNRECORDED
+from web_router_gateway.storage.store import driver_reason
 from web_router_gateway.usage.reads import usage_of
 from web_router_gateway.usage.rollup import roll_up
 
@@ -40,6 +43,9 @@ def run_team_usage(args: argparse.Namespace) -> int:
             nobodys = usage_of(connection, UNRECORDED, args.first, args.last)
     except GatewayStoreError as exc:
         print(f"{PROG}: {exc}", file=sys.stderr)
+        return EXIT_STORE
+    except DBAPIError as exc:  # the database failed after it was opened; the exception itself holds the SQL
+        print(f"{PROG}: cannot read usage from the database: {driver_reason(exc)}", file=sys.stderr)
         return EXIT_STORE
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(COLUMNS)

@@ -45,3 +45,14 @@ def test_an_unreachable_database_is_reported_without_its_password(
     assert main(RED) == EXIT_STORE
     out, err = capsys.readouterr()
     assert "cannot use the postgresql database" in err and "hunter2-secret" not in out + err
+
+
+def test_a_database_that_fails_after_opening_is_reported_not_raised(
+    store: Store, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with store.db.transaction():
+        store.db.execute("DROP TABLE usage_cursor")
+    assert main(RED) == EXIT_STORE
+    out, err = capsys.readouterr()
+    assert out == "" and err.startswith("webrouter-gateway: cannot read usage from the database: ")
+    assert "usage_cursor" in err and "SELECT" not in err
