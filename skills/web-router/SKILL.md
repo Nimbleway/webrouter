@@ -134,8 +134,9 @@ Beside the ladder:
   re-calling a tool for more detail. If your client cuts long tool results,
   read it in pages: `max_chars`, then `offset` from each page's `next_offset`.
 - Close every browser session with `browser_close` the moment you are done.
-  Prefer `provider="local"` unless the task needs stealth, a proxy country or
-  CAPTCHA solving, which only billed cloud vendors serve.
+  Prefer `provider="local"` unless the task needs stealth or a proxy country,
+  which only billed cloud vendors serve. For CAPTCHA solving, `local` needs the
+  user's own CapSolver key, and CapSolver bills each solve.
 - Leave `provider` unset (`auto`) unless you have a reason: it prefers the
   backends configured here and, for `search` and `extract`, falls back to the
   keyless tier.

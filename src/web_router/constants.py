@@ -3578,7 +3578,7 @@ MCP_DESC_FETCH_RAW = (
 
 MCP_DESC_BROWSER_OPEN = (
     "Open a browser session you drive with the other browser_* tools. A cloud backend BILLS FOR EVERY MINUTE; "
-    "`local` is free on this machine, and headless=false shows its window. For logins, forms and portals: "
+    "`local` is free, bar `solve_captchas`; headless=false shows a window. For logins, forms and portals: "
     "ask the user first, and `browser_close` when done (idle {idle:g}s ends it; at most {max_sessions} "
     "open). With `provider` and `profile_alias` unset, `stealth`, `proxy_country` or `solve_captchas` may route to a "
     "BILLED vendor."

@@ -58,7 +58,7 @@ Keys are read from the environment, or passed explicitly through
 | Browser Use | `BROWSER_USE_API_KEY` | browse |
 | Skyvern | `SKYVERN_API_KEY` | browse |
 | LiteLLM proxy | `LITELLM_PROXY_API_KEY` + `LITELLM_PROXY_API_BASE` *(the URL: the MCP server reads it from its process environment only)* | search (`exa-litellm`, `tavily-litellm`, `parallel-litellm`) |
-| `local` | *none, keyless* (`CHROME_PATH` optional, the browser to launch) | open_browser |
+| `local` | *none, keyless* (`CHROME_PATH` optional, the browser to launch; `CAPSOLVER_API_KEY` for `solve_captchas`, and `CAPSOLVER_EXTENSION_PATH` optional, your own copy of the extension) | open_browser |
 | `lightpanda` | *none, keyless* (`LIGHTPANDA_PATH` optional: the binary, when it is not on `PATH`) | open_browser |
 | `you-mcp` | *none, keyless* | search |
 | `exa-mcp` | *none, keyless* | search |
