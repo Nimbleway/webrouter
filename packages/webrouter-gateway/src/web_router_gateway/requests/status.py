@@ -24,6 +24,8 @@ from web_router_gateway.requests.store import ClaimStore
 from web_router_gateway.storage.models import request_claim as rc
 
 NO_STORE = (b"cache-control", b"no-store")
+# A status read is about a call that may already have run, so its outage says nothing about sending.
+READ_UNAVAILABLE = "request status cannot be read right now; retry shortly"
 PATH = re.compile(re.escape(STATUS_PATH).replace(r"\{request_id\}", "(?P<request_id>[0-9a-f]{32})"))
 
 
@@ -87,7 +89,7 @@ class RequestStatusApp:
             if isinstance(principal, Principal):
                 status = await asyncio.to_thread(read_status, self.store, principal, match["request_id"])
         except SQLAlchemyError:
-            await _send_error(send, ClaimError(ClaimCode.STORE_UNAVAILABLE))
+            await _send_error(send, ClaimError(ClaimCode.STORE_UNAVAILABLE), READ_UNAVAILABLE)
             return
         if status is None:
             await _send_error(send, ClaimError(ClaimCode.NOT_FOUND))
@@ -95,6 +97,9 @@ class RequestStatusApp:
         await send_json(send, 200, status.body(), uuid.uuid4().hex, [NO_STORE])
 
 
-async def _send_error(send: Send, error: ClaimError) -> None:
+async def _send_error(send: Send, error: ClaimError, message: str | None = None) -> None:
     request_id = uuid.uuid4().hex
-    await send_json(send, error.status, error.body(request_id), request_id, [NO_STORE, *error.headers()])
+    body = error.body(request_id)
+    if message is not None:
+        body["error"]["message"] = message  # type: ignore[index]
+    await send_json(send, error.status, body, request_id, [NO_STORE, *error.headers()])
