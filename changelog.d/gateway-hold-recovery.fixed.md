@@ -1,0 +1,1 @@
+Gateway: `webrouter-gateway up` now charges the budget holds a crashed process left behind, at startup and then every minute, at their estimate and marked assumed. A running call renews its holds, so a call that outlives the hold lifetime is never charged early.

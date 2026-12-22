@@ -53,7 +53,8 @@ async def paid_call(
         # The provider was not called, even if the mark landed: release the claim so a retry can run.
         await _quietly(store.release, claim, marked=True)
         raise
-    renewing = asyncio.create_task(_renew(store, claim))
+    interval = store.timing.lease.total_seconds() / RENEW_FRACTION
+    renewing = asyncio.create_task(renew_every(interval, store.renew, claim, what="a request claim's lease"))
     try:
         result, status = await call(claim.request_id)
     except NotSent:
@@ -98,15 +99,18 @@ async def _release_when_claimed(store: ClaimStore, claiming: asyncio.Future[Clai
     await _quietly(store.release, claim)
 
 
-async def _renew(store: ClaimStore, claim: Claim) -> None:
-    interval = store.timing.lease.total_seconds() / RENEW_FRACTION
+async def renew_every(seconds: float, renew: Callable[..., bool], *args: object, what: str) -> None:
+    """Every ``seconds``, run ``renew(*args)`` in a worker thread until it returns ``False``.
+
+    A failed renewal is logged and tried again next time; nothing is written before the first interval passes.
+    """
     while True:
-        await asyncio.sleep(interval)
+        await asyncio.sleep(seconds)
         try:
-            if not await asyncio.to_thread(store.renew, claim):
+            if not await asyncio.to_thread(renew, *args):
                 return  # taken over or finished: nothing left to hold
         except Exception:
-            log.warning("could not renew a request claim's lease", exc_info=True)
+            log.warning("could not renew %s", what, exc_info=True)
 
 
 async def _quietly(step: Callable[..., object], *args: object, **kwargs: object) -> None:

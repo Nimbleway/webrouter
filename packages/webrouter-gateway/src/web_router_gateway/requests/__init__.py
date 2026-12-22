@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from web_router_gateway.requests.digest import RequestDigester
 from web_router_gateway.requests.errors import ClaimCode, ClaimError, NotSent
-from web_router_gateway.requests.guard import paid_call
+from web_router_gateway.requests.guard import paid_call, renew_every
 from web_router_gateway.requests.states import Claim, ClaimState
 from web_router_gateway.requests.status import RequestStatus, RequestStatusApp, read_status
 from web_router_gateway.requests.store import MIN_RETENTION, ClaimStore, Timing
@@ -30,4 +30,5 @@ __all__ = [
     "Timing",
     "paid_call",
     "read_status",
+    "renew_every",
 ]

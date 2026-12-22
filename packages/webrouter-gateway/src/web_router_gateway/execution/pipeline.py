@@ -1,7 +1,8 @@
 """One paid call, start to finish: check the key, price and hold, claim the retry key, send, settle, answer.
 
 The first attempt's hold comes before the claim, so a refusal sends nothing; each fallback holds its own as it
-starts. A call that never reached its router gives its hold back; one that did is billed before it answers.
+starts. While the call runs its holds are renewed, so orphan recovery leaves them alone. A call that never reached
+its router gives its hold back; one that did is billed before it answers.
 """
 
 from __future__ import annotations
@@ -24,14 +25,15 @@ from web_router.routing.candidates import REQUEST_OF
 from web_router.routing.contract import ToolName
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.execution.attempt_holds import AttemptHolds
+from web_router_gateway.execution.attempt_holds import AttemptHolds, renew_holds
+from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
 from web_router_gateway.execution.hold import estimate_call, plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
-from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call
+from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call, renew_every
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +80,9 @@ class Executor:
             holds = AttemptHolds(
                 hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal)
             )
+            renewing = asyncio.create_task(
+                renew_every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="a call's budget holds")
+            )
             sent = Sent()
             send = functools.partial(self._send, principal, router, call, holds, sent, request_id)
             body = call.inputs()
@@ -92,6 +97,8 @@ class Executor:
                 if not sent.started:
                     await self._give_back(request_id)
                 raise
+            finally:
+                renewing.cancel()  # a late renewal moves only a hold still held
         if sent.refused is not None:
             await self._give_back(request_id)
             raise sent.refused
