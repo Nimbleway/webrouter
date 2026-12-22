@@ -1,5 +1,5 @@
 """``estimate()`` prices a plan in the order ``run()`` runs it: ``auto``'s own when it names none, even under a cost
-cap, and with every vendor mode it names, whatever the router's mode settings.
+cap, and with every vendor mode it names, and only those, whatever the router's mode settings.
 
 Offline: the fake Exa and Tavily of :mod:`tests.attempts_helpers` answer.
 """
@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from tests.attempts_helpers import CHAIN, INSTANT, TAVILY, fake_backends
+from tests.candidates_helpers import Shown
 from web_router import Budget, Plan, SearchRequest, WebRouter
 from web_router.routing import AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
 
@@ -41,3 +42,18 @@ def test_a_plan_naming_a_vendor_mode_estimates_that_attempt(monkeypatch: pytest.
         wr.run(plan)
     assert [one.id for one in estimate.candidates][:1] == [results[0].id] == [INSTANT]
     assert [one.id for one in estimate.candidates] == [INSTANT, TAVILY]
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [{"route_modes": True}, {"router": Shown(route_modes=True, extra_modes={"exa": ["exa-instant"]})}],
+    ids=["route_modes", "extra_modes"],
+)
+def test_a_plan_estimate_asks_the_hooks_only_about_the_attempts_it_names(
+    monkeypatch: pytest.MonkeyPatch, settings: dict[str, Any]
+) -> None:
+    fake_backends(monkeypatch)
+    wr, seen = WebRouter(provider_config=CHAIN, **settings), list[str]()
+    with attempt_hooks(admit=lambda attempt: seen.append(attempt.id) or True):
+        estimate = wr.estimate(_plan(search=["exa", "tavily"]))
+    assert seen == [one.id for one in estimate.candidates] == ["search:exa", TAVILY]

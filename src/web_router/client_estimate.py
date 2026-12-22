@@ -97,7 +97,6 @@ class Estimating(RouterSetup):
                 Only(plan.tool, chain),
                 {plan.tool: request},
                 budget=budget,
-                modes=self._route_modes,
                 extra_modes=self._plan_modes(Only(plan.tool, chain), plan.tool, request, order),
                 pick_effort=False,  # run() sends a plan's request as it is
             )
@@ -138,10 +137,9 @@ class Estimating(RouterSetup):
     def _plan_modes(
         self, router: Only, tool: ToolName, request: NormalizedRequest, order: Sequence[str]
     ) -> dict[str, list[str]]:
-        """The router's ``extra_modes``, and each vendor mode ``order`` names, which ``run()`` sends whatever those
-        settings say."""
+        """Each vendor mode ``order`` names, which ``run()`` sends whatever the router's mode settings say."""
         names = {name for name, _ in eligible_members(router, tool, request)[0]}
-        extra = {name: list(modes) for name, modes in self._extra_modes.items()}
+        extra: dict[str, list[str]] = {}
         for entry in order:
             name, mode = split_entry(entry, names)
             if mode is not None:
