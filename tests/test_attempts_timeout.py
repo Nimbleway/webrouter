@@ -5,6 +5,7 @@ Offline: Exa's API and Tavily are faked (:mod:`tests.attempts_helpers`); nothing
 
 from __future__ import annotations
 
+import asyncio
 import time
 from types import SimpleNamespace
 from typing import Any
@@ -17,7 +18,10 @@ from web_router import AsyncWebRouter, Budget
 from web_router.prices import estimate_latency
 from web_router.providers import _mode_timeout
 from web_router.providers._deadline import Deadline, call_deadline
+from web_router.providers.exa import ExaProvider
+from web_router.providers.tavily import TavilyProvider
 from web_router.routing.failure_kind import BACKEND_FAILED
+from web_router.types import SearchRequest, SearchResponse
 
 REASONING = "search:exa:exa-deep-reasoning"
 _TIMEOUTS: list[Reply] = [httpx.ReadTimeout("read timed out"), 408]
@@ -101,3 +105,25 @@ def test_a_job_walk_or_a_failure_other_than_a_timeout_never_moves_on() -> None:
 
 def _walk(order: list[tuple[int, str, str | None]], *, hops: bool = True) -> Any:
     return SimpleNamespace(hops=hops, order=order, tool="search")
+
+
+async def test_a_mode_the_async_deadline_cuts_off_after_an_empty_answer_is_recorded_under_its_own_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _empty(self: TavilyProvider, request: SearchRequest) -> SearchResponse:
+        return SearchResponse(provider="tavily", query=request.query, results=[])
+
+    async def _hangs(self: ExaProvider, request: SearchRequest) -> SearchResponse:
+        await asyncio.sleep(30)
+        raise AssertionError("cut off before this")
+
+    fake_backends(monkeypatch)
+    monkeypatch.setattr(TavilyProvider, "asearch", _empty)
+    monkeypatch.setattr(ExaProvider, "_asearch", _hangs)
+
+    async with routed(TAVILY, INSTANT, cls=AsyncWebRouter) as wr:
+        with call_deadline(0.3):
+            response = await wr.search("q")
+
+    assert response.provider == "tavily"
+    assert _hops(response) == {INSTANT: "DeadlineExceededError"}

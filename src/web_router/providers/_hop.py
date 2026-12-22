@@ -49,8 +49,6 @@ from web_router.providers._cooldown_timeouts import HopTimeoutError
 from web_router.providers._deadline import Deadline, call_deadline, current_deadline
 from web_router.providers._in_flight import in_flight
 from web_router.providers._runtime import current_runtime
-from web_router.routing.attempts import noted
-from web_router.routing.contract import ToolName
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +77,7 @@ def hop(
 
 
 async def ahop(
-    tool: ToolName,
+    tool: str,
     provider: str,
     call: Callable[[_RequestT], Awaitable[_ResultT]],
     request: _RequestT,
@@ -99,10 +97,7 @@ async def ahop(
         raise
     except asyncio.CancelledError:  # cut off: by the deadline when it has passed, else by whoever cancelled the call
         deadline = current_deadline()
-        late = deadline if deadline is not None and deadline.left() <= 0 else None
-        if late is not None and flight is not None and flight.held is not None:  # that answer is returned: record why
-            noted(tool, provider, DeadlineExceededError(provider, late.seconds))
-        cause = LOG_HOP_CANCELLED if late is None else LOG_HOP_CUT_OFF
+        cause = LOG_HOP_CUT_OFF if deadline is not None and deadline.left() <= 0 else LOG_HOP_CANCELLED
         logger.info(LOG_HOP_FAILED, tool, provider, cause, None, time.monotonic() - started, _hosts(request))
         raise
     if flight is not None:

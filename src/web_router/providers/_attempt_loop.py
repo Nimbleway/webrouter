@@ -30,6 +30,7 @@ members after it, where extract retries the URLs that answer failed.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
@@ -40,10 +41,11 @@ from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._attempt_step import Failures, Tried, failure, prepared, priced, refused
 from web_router.providers._chain import RECOVERABLE, _held_or_raise
 from web_router.providers._chain_deadline import _held_or_late, _late_answer
+from web_router.providers._deadline import current_deadline
 from web_router.providers._hop import ahop, hop
 from web_router.providers._in_flight import in_flight
 from web_router.providers._runtime import current_runtime
-from web_router.routing.attempts import in_call_order
+from web_router.routing.attempts import in_call_order, noted
 from web_router.routing.contract import ToolName
 from web_router.routing.entry_names import entry_name
 
@@ -160,6 +162,9 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
             response = await (
                 ahop(walk.tool, name, call, attempt.request, last) if walk.hops else call(attempt.request)
             )
+        except asyncio.CancelledError:
+            _cut_off(walk, entry_name(name, mode))
+            raise
         except _deadline(walk) as exc:
             return Ran(_held_or_late(tried.held, walk.owner, tried.failures, exc, entry_name(name, mode), walk.tool))
         except walk.refusals as exc:
@@ -180,6 +185,13 @@ def _keep(walk: Walk, tried: Tried) -> None:
     its walk may cover only some of the call's URLs."""
     if walk.tool != "extract" and (flight := in_flight()) is not None:
         flight.held = tried.held
+
+
+def _cut_off(walk: Walk, entry: str) -> None:
+    """Tell the call's failure hook that the deadline cut ``entry`` off, when the call returns the answer it holds."""
+    flight, deadline = in_flight(), current_deadline()
+    if flight is not None and flight.held is not None and deadline is not None and deadline.left() <= 0:
+        noted(walk.tool, entry, DeadlineExceededError(entry, deadline.seconds))
 
 
 def _last(walk: Walk, tried: Tried, index: int) -> bool:
