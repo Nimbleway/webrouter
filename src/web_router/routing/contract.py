@@ -17,6 +17,7 @@ from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
 from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
+from web_router.types_decision import OptimizeFor as OptimizeFor
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
 
 ToolName = Literal["search", "extract", "answer", "research", "browse"]

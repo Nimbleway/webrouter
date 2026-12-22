@@ -8,6 +8,7 @@ from collections.abc import Collection, Mapping
 from typing import cast, get_args
 
 from web_router.constants_invoke import (
+    MSG_OPTIMIZE_FOR,
     MSG_PREFER,
     MSG_ROUTE_MODES,
     MSG_ROUTE_TOOLS,
@@ -22,7 +23,8 @@ from web_router.constants_invoke import (
     ROUTER_ROUTE_TOOLS_ATTR,
 )
 from web_router.exceptions import ConfigurationError
-from web_router.routing.contract import Prefer, ToolName
+from web_router.routing.contract import OptimizeFor, Prefer, ToolName
+from web_router.types_decision import PREFER_OF
 
 ALL_TOOLS: frozenset[ToolName] = frozenset(get_args(ToolName))
 """Every tool a router can be consulted on."""
@@ -121,6 +123,19 @@ def _costed(key: object, usd: object) -> bool:
         return math.isfinite(usd) and usd >= 0
     except OverflowError:  # an integer too large for a float
         return False
+
+
+def preference(prefer: object, optimize_for: object) -> Prefer | None:
+    """The preference a router ranks by, from either name: ``optimize_for`` wins, and ``balanced`` is none.
+
+    Raises:
+        ConfigurationError: for an unknown value of the one that counts.
+    """
+    if optimize_for is None:
+        return checked_prefer(prefer)
+    if isinstance(optimize_for, str) and optimize_for in PREFER_OF:
+        return PREFER_OF[cast("OptimizeFor", optimize_for)]
+    raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=", ".join(map(repr, PREFER_OF)), got=optimize_for))
 
 
 def checked_prefer(prefer: object) -> Prefer | None:

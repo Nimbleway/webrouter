@@ -59,7 +59,7 @@ def test_a_mode_is_scored_on_its_own_and_a_member_that_is_not_the_measured_backe
 
 
 def test_it_needs_a_known_preference() -> None:
-    with pytest.raises(ConfigurationError, match="preferred router takes prefer="):
+    with pytest.raises(ConfigurationError, match="preferred router takes optimize_for="):
         PreferredRouter("balanced")  # type: ignore[arg-type]
 
 

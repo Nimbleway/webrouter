@@ -508,7 +508,7 @@ environment -- once, when the server starts:
   compare, list and summarize requests. With no research backend configured,
   the router can still choose among other served methods. It
   needs no key and sends the prompt nowhere. Search backend ordering follows its measured provider table;
-  `WEB_ROUTER_MCP_ROUTER_CONFIG='{"prefer": "cheap"}'` selects its cost line, cheapest by the benchmark's prices.
+  `WEB_ROUTER_MCP_ROUTER_CONFIG='{"optimize_for": "cost"}'` selects its cost line, cheapest by the benchmark's prices.
   To let it pick `browse` too, set that together with
   `WEB_ROUTER_MCP_ROUTER_CONFIG='{"browse": true}'`: a config with no router
   named stops the server;

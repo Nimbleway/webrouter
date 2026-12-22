@@ -8,7 +8,13 @@ PREFERRED_ROUTER_NAME = "preferred"
 PREFERRED_REASON = "{prefer} first"
 """The ``preferred`` router's reason, by its preference: ``"cheap first"``."""
 
-MSG_PREFER_NEEDED = "the preferred router takes prefer='cheap', 'fast' or 'accurate'; got {got!r}."
+BALANCED_REASON = "balanced: the default order"
+"""The ``preferred`` router's reason at ``optimize_for="balanced"``, which ranks no backend."""
+
+MSG_PREFER_NEEDED = (
+    "the preferred router takes optimize_for='balanced', 'cost', 'speed' or 'quality' "
+    "(or prefer='cheap', 'fast' or 'accurate'); got {got!r}."
+)
 
 MSG_ACCURATE_NEEDS_SCORES = (
     "prefer='accurate' ranks by accuracy scores, and accuracy= holds none: pass a mapping of method to "

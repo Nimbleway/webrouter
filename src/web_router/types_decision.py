@@ -18,7 +18,9 @@ a router that writes the prompt there puts it in the record.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -53,6 +55,19 @@ Prefer = Literal["cheap", "fast", "accurate"]
 """What a router may prefer among the candidates a budget allows: ``cheap``, the lowest estimated cost first;
 ``fast``, the lowest p90 latency first; ``accurate``, the highest accuracy score the router holds first. A
 preference orders and never caps: a :class:`~web_router.Budget` caps."""
+
+OptimizeFor = Literal["balanced", "cost", "speed", "quality"]
+"""What a router puts first, by the name and values to use in new code: ``balanced`` is the default order, and
+the others are :data:`Prefer`'s ``cheap``, ``fast`` and ``accurate``."""
+
+PREFER_OF: Final[Mapping[OptimizeFor, Prefer | None]] = MappingProxyType(
+    {"balanced": None, "cost": "cheap", "speed": "fast", "quality": "accurate"}
+)
+"""Each goal as the preference routers, their decisions and the wire carry."""
+
+GOAL_OF: Final[Mapping[Prefer, OptimizeFor]] = MappingProxyType(
+    {prefer: goal for goal, prefer in PREFER_OF.items() if prefer is not None}
+)
 
 
 MemberOutcome = Literal["ok", "router_timeout", "router_error", "router_invalid", "router_empty"]
@@ -133,6 +148,11 @@ class DecisionRecord(BaseModel):
             "a guessed prompt or URL can be confirmed from it, and equal prompts share a hash."
         ),
     )
+
+    @property
+    def optimize_for(self) -> OptimizeFor | None:
+        """``prefer`` by its goal's name: ``cost``, ``speed`` or ``quality``; ``None`` when none was ranked by."""
+        return None if self.prefer is None else GOAL_OF[self.prefer]
 
 
 DECISION_DESCRIPTION = "How a routed or budgeted call chose its backend; None on any other call."

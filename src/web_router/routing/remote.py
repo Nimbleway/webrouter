@@ -38,7 +38,7 @@ from web_router.constants_remote import (
     REMOTE_WHY_TRANSPORT,
 )
 from web_router.providers._user_agent import with_user_agent
-from web_router.routing.contract import Prefer, RouteDecision, RouteRequest
+from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest
 from web_router.routing.remote_close import PoolCloser, close_failed
 from web_router.routing.remote_config import bearer_key, checked_timeout, load_httpx, request_headers
 from web_router.routing.remote_errors import RemoteRouterError, RemoteRouterInvalid, RemoteRouterTimeout
@@ -46,7 +46,7 @@ from web_router.routing.remote_redact import unechoed_decision
 from web_router.routing.remote_reply import check_head, read_capped
 from web_router.routing.remote_url import checked_url
 from web_router.routing.request_modes import shown
-from web_router.routing.route_tools import checked_prefer, checked_route_modes
+from web_router.routing.route_tools import checked_route_modes, preference
 from web_router.routing.wire import WireError, WireVersionError, decision_from_wire, request_to_wire
 
 if TYPE_CHECKING:
@@ -68,6 +68,7 @@ class RemoteRouter(PoolCloser):
         route_tools: Collection[str] | None = None,
         route_modes: bool = False,
         prefer: Prefer | None = None,
+        optimize_for: OptimizeFor | None = None,
     ) -> None:
         """
         Args:
@@ -82,11 +83,13 @@ class RemoteRouter(PoolCloser):
                 backends unless set, whatever the caller's ``route_modes``.
             prefer: Sent as the request's ``prefer``, ``cheap``, ``fast`` or ``accurate``; the service ranks by
                 its own data. The decision record names it unless the service answers with its own.
+            optimize_for: The goal, by the name to use in new code: ``cost``, ``speed`` or ``quality``, sent as
+                ``prefer``'s value for it; ``balanced`` sends none. It wins over ``prefer``.
 
         Raises:
             ConfigurationError: for httpx not installed, a URL :func:`~.remote_url.checked_url` refuses, a
                 ``timeout_s`` that is not a positive number, a key that is not visible ASCII, a ``route_modes``
-                that is not a bool, or an unknown ``prefer``.
+                that is not a bool, or an unknown goal or preference.
         """
         self._httpx = load_httpx()
         self._url = checked_url(url, self._httpx)
@@ -95,7 +98,7 @@ class RemoteRouter(PoolCloser):
         self.timeout_s = checked_timeout(timeout_s)
         self.route_tools = route_tools
         self.route_modes = checked_route_modes(route_modes)
-        self.prefer = checked_prefer(prefer)
+        self.prefer = preference(prefer, optimize_for)
         key = bearer_key(api_key)
         self._request_headers = request_headers(key)
         self._key = key

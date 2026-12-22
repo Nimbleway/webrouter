@@ -1,0 +1,90 @@
+"""``optimize_for``: the shared name of a router's goal, beside the older ``prefer``."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from web_router import Budget, PreferredRouter, WebRouter
+from web_router.exceptions import ConfigurationError
+from web_router.routing.contract import Candidate, RouteRequest
+from web_router.routing.decider_router import DeciderRouter
+from web_router.routing.registry import resolve_router
+from web_router.routing.remote import RemoteRouter
+from web_router.types_decision import DecisionRecord
+
+GOALS = [("cost", "cheap"), ("speed", "fast"), ("quality", "accurate"), ("balanced", None)]
+URL = "https://router.example/route"
+
+
+class _Decider:
+    def decide(self, question: Any) -> Any:
+        raise AssertionError("not asked")
+
+
+@pytest.mark.parametrize(("goal", "prefer"), GOALS)
+def test_every_router_takes_the_goal_as_its_preference(goal: Any, prefer: str | None) -> None:
+    routers = (
+        PreferredRouter(optimize_for=goal),
+        DeciderRouter(_Decider(), optimize_for=goal),
+        RemoteRouter(url=URL, optimize_for=goal),
+        resolve_router("preferred", {"optimize_for": goal})[0],
+    )
+    assert [getattr(router, "prefer", "unset") for router in routers] == [prefer] * 4
+
+
+def test_the_goal_wins_over_the_older_name() -> None:
+    assert PreferredRouter("cheap", optimize_for="speed").prefer == "fast"
+
+
+@pytest.mark.parametrize("goal", ["cheap", "", 1])
+def test_an_unknown_goal_names_the_four(goal: Any) -> None:
+    with pytest.raises(ConfigurationError, match="'balanced', 'cost', 'speed', 'quality'"):
+        PreferredRouter(optimize_for=goal)
+
+
+def test_preferred_needs_a_goal_or_a_preference() -> None:
+    with pytest.raises(ConfigurationError, match="optimize_for="):
+        PreferredRouter()
+
+
+def test_balanced_names_the_method_and_ranks_nothing() -> None:
+    dear, free = (Candidate(tool="search", provider=name, est_cost_usd=cost) for name, cost in (("a", 0.5), ("b", 0.0)))
+    decision = PreferredRouter(optimize_for="balanced").route(
+        RouteRequest(prompt="q", candidates=(dear, free), deadline_s=1.0)
+    )
+    assert (decision.tools, decision.providers, decision.prefer) == (["search"], None, None)
+
+
+@pytest.mark.parametrize("budget", [None, Budget(max_cost_usd=0.05)])
+def test_balanced_plans_the_order_of_a_router_with_no_goal(monkeypatch: pytest.MonkeyPatch, budget: Any) -> None:
+    for name in ("EXA_API_KEY", "TAVILY_API_KEY", "PARALLEL_API_KEY"):
+        monkeypatch.setenv(name, "test-key")
+    plain = WebRouter().plan("q", tool="search", budget=budget)
+    balanced = WebRouter(router="preferred", router_config={"optimize_for": "balanced"}).plan(
+        "q", tool="search", budget=budget
+    )
+    assert balanced.providers == plain.providers
+
+
+@pytest.mark.parametrize(("goal", "prefer"), GOALS)
+def test_a_named_router_that_takes_only_prefer_gets_the_goal(goal: str, prefer: str | None) -> None:
+    router, _ = resolve_router("data-driven", {"optimize_for": goal})
+    older, _ = resolve_router("data-driven", {} if prefer is None else {"prefer": prefer})
+    request = RouteRequest(
+        prompt="weather in paris",
+        candidates=tuple(
+            Candidate(tool="search", provider=name, est_cost_usd=cost, est_latency_s=p90)
+            for name, cost, p90 in (("exa", 0.007, 1.0), ("tavily", 0.008, 0.9), ("parallel", 0.001, 3.0))
+        ),
+        deadline_s=5.0,
+        pinned_tool="search",
+    )
+    assert router is not None and older is not None
+    assert router.route(request) == older.route(request)  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(("goal", "prefer"), GOALS)
+def test_the_record_names_the_goal(goal: str, prefer: Any) -> None:
+    assert DecisionRecord(prefer=prefer).optimize_for == (None if prefer is None else goal)

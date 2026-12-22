@@ -42,6 +42,7 @@ from web_router.exceptions import ConfigurationError
 from web_router.routing._runner import _on_private_loop
 from web_router.routing.invoke import RouterLike
 from web_router.routing.plugins import plugin_factory, plugin_names
+from web_router.routing.route_tools import preference
 
 RouterFactory = Callable[..., RouterLike]
 """What :func:`register_router` takes: called with ``router_config``'s entries as keyword arguments."""
@@ -112,6 +113,17 @@ def _factory(key: str) -> RouterFactory:
     raise ConfigurationError(MSG_ROUTER_UNKNOWN.format(name=key, known=", ".join(available_routers())))
 
 
+def _by_preference(factory: RouterFactory, config: dict[str, Any]) -> dict[str, Any]:
+    """``config`` with ``optimize_for`` as ``prefer``, for a factory that takes only the older name."""
+    try:
+        takes = inspect.signature(factory).parameters
+    except (TypeError, ValueError):  # no signature to read: the call itself decides
+        return config
+    if "optimize_for" not in config or "optimize_for" in takes or "prefer" not in takes:
+        return config
+    return config | {"prefer": preference(None, config.pop("optimize_for"))}
+
+
 def _fitted(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[str, Any]:
     """``config``, once it fits ``factory``'s parameters, so a misspelled key is a configuration error.
 
@@ -159,7 +171,7 @@ def resolve_router(
         return router, None
     key = _checked_name(router)
     factory = _factory(key)
-    built = factory(**_fitted(key, factory, dict(router_config or {})))
+    built = factory(**_fitted(key, factory, _by_preference(factory, dict(router_config or {}))))
     if built is None:  # attached as is, None would turn routing off without a word
         raise ConfigurationError(MSG_ROUTER_BUILT_NONE.format(name=key))
     return built, built
