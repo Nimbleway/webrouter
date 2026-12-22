@@ -27,10 +27,22 @@ class Scope:
 class Permit:
     """One granted slot; :meth:`release` or :meth:`refund` gives it back the first time, then nothing."""
 
-    def __init__(self, scope: Scope, give_back: Callable[[bool], Awaitable[None]]) -> None:
+    def __init__(
+        self, scope: Scope, give_back: Callable[[bool], Awaitable[None]], restart: Callable[[], None] = lambda: None
+    ) -> None:
         self.scope = scope
         self._give_back = give_back
+        self._restart = restart
         self._released = False
+
+    def start(self) -> None:
+        """The call starts now: its start in the rate window moves to this moment.
+
+        Raises:
+            LimitError: the start granted earlier left the window while the call waited, and the
+                rate filled since.
+        """
+        self._restart()
 
     async def release(self) -> None:
         """Give the slot back after the call ran; its start still counts toward the rate."""

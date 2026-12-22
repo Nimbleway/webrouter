@@ -1,8 +1,9 @@
 """Permits counted in this process's memory, for a single-node Gateway on one event loop.
 
 Concurrency counts permits in flight; a caller at the cap waits up to ``wait`` seconds for one to
-come back. ``rpm`` counts permits granted in the last 60 seconds and refuses at once when full,
-saying when the oldest leaves the window. Nothing between a check and its count awaits, so two
+come back. ``rpm`` counts calls started in the last 60 seconds, from each permit's grant until
+:meth:`Permit.start` moves it to the call's start, and refuses at once when full, saying when the
+oldest leaves the window. Nothing between a check and its count awaits, so two
 callers cannot both take the last slot, and giving a permit back never awaits, so a cancelled
 caller cannot leave one behind.
 """
@@ -58,12 +59,22 @@ class LocalPermitStore:
         if start is not None:
             counter.starts.append(start)
 
+        def restart() -> None:  # a later start never lets more calls into any window than the rate
+            nonlocal start
+            if start is None:
+                return
+            if start in counter.starts:
+                counter.starts.remove(start)
+            self._check_rate(scope, counter, limit.rpm)  # refuses only once the earlier start expired
+            start = self._clock()
+            counter.starts.append(start)
+
         async def give_back(refund: bool) -> None:
             if refund and start is not None and start in counter.starts:
                 counter.starts.remove(start)
             self._give_back(scope.id, counter)
 
-        return Permit(scope, give_back)
+        return Permit(scope, give_back, restart)
 
     async def _slot(self, scope: Scope, counter: _Counter, cap: int | None, wait: float) -> None:
         if cap is None:

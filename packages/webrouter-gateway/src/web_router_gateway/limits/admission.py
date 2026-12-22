@@ -58,6 +58,8 @@ class Admission:
         try:
             for scope, limit in self.policy.scopes(principal):
                 held.append(await self.store.acquire(scope, limit, self.wait))
+            for permit in held:  # a permit granted before a later wait counts from the call's start
+                permit.start()
         except BaseException:  # refused or cancelled: the call never started, so its rate is refunded too
             await _release(held, refund=True)
             raise
