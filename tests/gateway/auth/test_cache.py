@@ -140,9 +140,11 @@ def test_an_entry_answers_without_sql_only_while_unexpired_and_version_checked(
     new = create_virtual_key(engine, team="t")
     assert cache.fresh(Plane.DATA, new.kid) is None  # never read
     cache.get(Plane.DATA, new.kid)
-    assert cache.fresh(Plane.DATA, new.kid) is not None
+    assert cache.fresh(Plane.DATA, new.kid) is not None and not cache.version_due()
     clock.now += 1
-    assert cache.fresh(Plane.DATA, new.kid) is None  # the version check is due
+    assert cache.fresh(Plane.DATA, new.kid) is None and cache.version_due()  # the version check is due
+    cache.check_version()
+    assert cache.fresh(Plane.DATA, new.kid) is not None and not cache.version_due()
     clock.now += 28.5
     cache.get(Plane.DATA, new.kid)  # still cached; this runs the version check
     clock.now += 0.5

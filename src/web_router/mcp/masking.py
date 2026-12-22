@@ -12,14 +12,21 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
 from web_router.constants_captcha import SOLVER_EXTENSIONS
+from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
+from web_router.exceptions import WebRouterError
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
+from web_router.mcp.redaction import secret_field
 from web_router.mcp.shaping import render
+from web_router.vendors.catalog import get_catalog
 from web_router.vendors.masking import answer_masker, map_strings, mask
 
 _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
@@ -29,14 +36,68 @@ credential, and an error about a malformed one must show it."""
 _SOLVER_KEYS = frozenset(solver.env_key for solver in SOLVER_EXTENSIONS.values())
 """CAPTCHA solvers' keys: read from the server's own environment only, so no credential table names them."""
 
+CREDENTIAL_SETTINGS = frozenset({"username", "zone"})
+"""Provider settings read from a credential variable whose name marks no secret (``OXYLABS_USERNAME``,
+``BRIGHTDATA_ZONE``): the server masks those from its environment, so a caller's own are masked too."""
+
+_CALLER_SECRETS: ContextVar[tuple[str, ...]] = ContextVar(MCP_CALLER_KEYS_CONTEXT, default=())
+
 
 def configured_secrets() -> list[str]:
     """The value of every credential variable set here, less a vendor's settings -- a region like ``us5`` is no secret.
 
-    A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it.
+    A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it. Inside :func:`masking_too`,
+    the keys a router was given in code are added.
     """
     names = (credential_variables(secrets_only=True) | _SOLVER_KEYS) - _NOT_SECRET
-    return [value for name in sorted(names) if (value := os.environ.get(name))]
+    return [*(value for name in sorted(names) if (value := os.environ.get(name))), *_CALLER_SECRETS.get()]
+
+
+@contextmanager
+def masking_too(config: Mapping[str, Mapping[str, Any]], data_api: object = None) -> Iterator[None]:
+    """Run the block masking, besides the environment's, every credential field's value in a router's ``config``,
+    and every secret in the ``data_api_credentials`` mapping it was given: base64-encoded too, as in a ``Basic`` header.
+    """
+    token = _CALLER_SECRETS.set((*_secret_values(config), *_data_api_secrets(data_api)))
+    try:
+        yield
+    finally:
+        _CALLER_SECRETS.reset(token)
+
+
+def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
+    """Every non-empty string under a credential field, at any depth: ``auto``'s ``members_config`` and ``chain``."""
+    if isinstance(value, Mapping):
+        for field, each in value.items():
+            yield from _secret_values(each, secret or secret_field(str(field)) or field in CREDENTIAL_SETTINGS)
+    elif isinstance(value, list | tuple):
+        for each in value:
+            yield from _secret_values(each, secret)
+    elif secret and isinstance(value, str) and value.strip():  # a blank one is no key, and would mask every space
+        yield value
+
+
+def _data_api_secrets(credentials: object) -> Iterator[str]:
+    """Each secret credential in a ``{vendor: {name: value}}`` mapping, as the catalog marks it, not its settings.
+
+    A vendor the catalog lacks has every value masked. A credential source object is not listed: the vendor call
+    masks what it reads from one, as written.
+    """
+    if not isinstance(credentials, Mapping):
+        return
+    for vendor, values in credentials.items():
+        secret = _secret_names(str(vendor))
+        for name, value in values.items() if isinstance(values, Mapping) else ():
+            if (secret is None or name in secret) and isinstance(value, str) and value.strip():
+                yield value
+
+
+def _secret_names(vendor: str) -> set[str] | None:
+    """The credentials the catalog's ``vendor`` masks, or ``None`` for a vendor it lacks."""
+    try:
+        return get_catalog().vendor(vendor).auth.secret_names()
+    except WebRouterError:  # an unknown vendor, or a catalog that cannot load
+        return None
 
 
 def mask_configured_text(text: str) -> str:
