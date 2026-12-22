@@ -34,24 +34,10 @@ class SolverExtension:
     v3_pattern: str
     """The same for the reCAPTCHA v3 setting. It is switched off in the copy: v3 runs unseen on ordinary pages, and the
     extension asks for a paid solve on each one."""
-    forget_key: str
-    """Run in the extension's worker for a saved profile, so the key in ``config_file`` is the one it uses."""
     balance_url: str
     rejected_codes: frozenset[str]
     """The ``errorCode`` values that say the key cannot pay for a solve; any other failure says nothing about it."""
 
-
-_CAPSOLVER_FORGET_KEY = """(async () => {
-  await chrome.storage.local.remove("defaultConfig");
-  const { config } = await chrome.storage.local.get("config");
-  if (config?.apiKey) {
-    delete config.apiKey;
-    await chrome.storage.local.set({ config });
-  }
-})()"""
-"""CapSolver's extension keeps what it first read from its file as ``defaultConfig`` and never reads the file again;
-``config`` holds the settings it runs with, a key typed in its popup included, and wins over the file too. Only the
-key is dropped, so other settings a profile already has stay as they are."""
 
 SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
     "capsolver": SolverExtension(
@@ -68,7 +54,6 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         config_file="assets/config.js",
         key_pattern=r"""(?m)^(\s*apiKey\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         v3_pattern=r"(?m)^(\s*enabledForRecaptchaV3\s*:\s*)(?:true|false)\b",
-        forget_key=_CAPSOLVER_FORGET_KEY,
         balance_url="https://api.capsolver.com/getBalance",
         rejected_codes=frozenset({"ERROR_KEY_DOES_NOT_EXIST", "ERROR_KEY_DENIED_ACCESS", "ERROR_ZERO_BALANCE"}),
     ),
