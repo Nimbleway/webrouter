@@ -8,9 +8,9 @@ from collections.abc import Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 
+from web_router.governance.events import screened, settled
 from web_router.providers._delegated import delegating
 from web_router.providers.base import ExtractProvider
-from web_router.routing.attempt_hooks import screened
 from web_router.routing.attempts import Attempt
 from web_router.routing.raced import araced, raced
 from web_router.types import ExtractRequest, ExtractResponse
@@ -44,11 +44,13 @@ def submitted(
     pool: ThreadPoolExecutor, name: str, member: ExtractProvider, delegated: ExtractRequest
 ) -> Future[ExtractResponse]:
     """``member``'s extract of ``delegated``, submitted to ``pool`` in a copy of this context."""
+    settled(Attempt(tool="extract", provider=name, request=delegated), True)
     with delegating():
         return pool.submit(contextvars.copy_context().run, raced(name, delegated, member.extract), delegated)
 
 
 def started(name: str, member: ExtractProvider, delegated: ExtractRequest) -> asyncio.Task[ExtractResponse]:
     """``member``'s async extract of ``delegated``, started as a task."""
+    settled(Attempt(tool="extract", provider=name, request=delegated), True)
     with delegating():
         return asyncio.create_task(araced(name, delegated, member.aextract)(delegated))

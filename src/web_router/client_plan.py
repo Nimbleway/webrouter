@@ -32,6 +32,7 @@ from web_router.constants_candidates import ONE_PAGE_URL
 from web_router.constants_routing import MSG_PLAN_PIN_NOT_ALLOWED
 from web_router.constants_urls import MSG_PLAN_EXTRACT_NO_URL, MSG_PLAN_EXTRACT_REFUSED
 from web_router.exceptions import MissingParameterError
+from web_router.governance.events import call_events, correlate
 from web_router.providers._deadline import call_deadline
 from web_router.routing.candidates import CandidateSet, base_params, build_candidates, default_requests
 from web_router.routing.contract import Budget, RouteRequest, ToolName
@@ -96,6 +97,7 @@ class _Planner(PlanRun, Estimating):
         req, found, kept, refused = plan_for
         name = None if self._router is None else self._router.name
         out = decided(req, found, outcome, router=name, url_check=self._router_url_check, refused=refused)
+        correlate(out.record.decision_id)
         params = {**base_params(out.tool, req.prompt, kept), **out.params}
         if out.tool == "extract" and not params["urls"]:
             # A pinned extract, or one with no search backend to move to: unpinned, the merge rule searches instead.
@@ -135,7 +137,7 @@ class SyncPlan(_Planner, SyncRouted):
                 supplied one: a plan ``run`` could not execute.
             ValueError: for a ``tool`` pinned outside ``allowed_tools``.
         """
-        with self._priced():
+        with self._priced(), call_events(tool):
             parts = self._plan_request(prompt, budget, tool, self._screen(prompt), allowed_tools)
             outcome = self._router.call(parts[0]) if self._router is not None and self._asks(parts[0]) else None
             return self._planned(parts, outcome)
@@ -167,7 +169,7 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
         allowed_tools: Collection[str] | None = None,
     ) -> Plan:
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
-        with self._priced():
+        with self._priced(), call_events(tool):
             parts = self._plan_request(
                 prompt, budget, tool, await asyncio.to_thread(self._screen, prompt), allowed_tools
             )

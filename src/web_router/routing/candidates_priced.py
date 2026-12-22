@@ -22,7 +22,7 @@ from web_router.constants_candidates import (
     MSG_DROPPED_UNKNOWN_LATENCY,
     RANKED_METHODS,
 )
-from web_router.routing.attempt_hooks import screened
+from web_router.governance.events import screened
 from web_router.routing.attempts import Attempt
 from web_router.routing.candidate_modes import ModeEntry
 from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id

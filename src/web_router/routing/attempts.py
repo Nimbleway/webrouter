@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from web_router.constants_errors import MSG_KEY_REFUSED
-from web_router.routing.attempt_hooks import screened
+from web_router.governance.events import screened, settled
 from web_router.routing.contract import ToolName, candidate_id
 from web_router.routing.entry_names import split_entry
 from web_router.types import NormalizedRequest
@@ -144,7 +144,7 @@ def admitted(tool: ToolName, provider: str, request: NormalizedRequest) -> bool:
 
 def admits(attempt: Attempt) -> bool:
     """Whether the hooks in force (:mod:`.attempt_hooks`), then the call's, let it make ``attempt``; with none, yes."""
-    return screened(attempt) and route_admits(attempt)
+    return screened(attempt) and settled(attempt, route_admits(attempt))
 
 
 def route_admits(attempt: Attempt) -> bool:

@@ -37,9 +37,8 @@ class PlanRun(RouterSetup):
         """The ``auto`` the plan runs on, its request, and the budget's scope, entered with the plan's order."""
         chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
         request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
-        scope = stack.enter_context(
-            recorded(stack.enter_context(budget_scope(budget, plan.tool, chain, request, self)))
-        )
+        budgeted = budget_scope(budget, plan.tool, chain, request, self, plan.decision.decision_id)
+        scope = stack.enter_context(recorded(stack.enter_context(budgeted)))
         _ordered(stack, plan)
         return chain, request, scope
 

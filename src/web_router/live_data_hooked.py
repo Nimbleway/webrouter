@@ -4,16 +4,19 @@ A live data run has no ``auto`` chain to hook, so with a hook in force it runs a
 a call to its one backend: admitted before it is sent, held to the shared budgets
 in force, and reported when it ends, at its list price. With no hook in force, or
 inside a call that already sent it (the MCP server charges ``live_data`` itself),
-it runs as it always has.
+it runs as it always has; an event sink in force (:mod:`web_router.governance.events`) only hears of it.
 """
 
 from __future__ import annotations
 
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import Any, cast
 
+from web_router.governance.events import call_events, settled
 from web_router.providers.base import LiveDataProvider
 from web_router.routing.attempt_hooks import hooked
+from web_router.routing.attempts import Attempt
 from web_router.routing.budget import budget_scope
 from web_router.routing.budget_hooks import LEDGERS
 from web_router.routing.contract import ToolName
@@ -24,9 +27,19 @@ _LIVE_DATA = cast("ToolName", "live_data")
 
 
 def _held(router: Any, backend: LiveDataProvider, request: LiveDataRequest) -> AbstractContextManager[Any]:
-    if not hooked() or _holding(backend.name):
+    if _holding(backend.name):
         return nullcontext()
+    if not hooked():
+        return _heard(backend, request)
     return budget_scope(None, _LIVE_DATA, backend, request, router)
+
+
+@contextmanager
+def _heard(backend: LiveDataProvider, request: LiveDataRequest) -> Iterator[None]:
+    """The run, told to the event sinks but held to no budget: listening must not change what a run is charged."""
+    with call_events(_LIVE_DATA):
+        settled(Attempt(tool=_LIVE_DATA, provider=backend.name, request=request), True)
+        yield
 
 
 def _holding(name: str) -> bool:

@@ -45,9 +45,10 @@ from pydantic import BaseModel
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_budget import SKIP_ROUTE_REFUSED
 from web_router.exceptions import WebRouterError
+from web_router.governance.events import call_events, watched
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import call_deadline, current_deadline, job_deadline
-from web_router.routing.attempt_hooks import hooked, surfacing
+from web_router.routing.attempt_hooks import surfacing
 from web_router.routing.attempts import call_route
 from web_router.routing.budget_checks import admitted_named, ledger_route, name_skips, refuse_late
 from web_router.routing.budget_hooks import LEDGERS
@@ -70,7 +71,7 @@ class BudgetedCall(Generic[_BackendT]):
     backend: _BackendT
     ledger: Ledger | None = None
     bare: bool = False
-    """Held only for the attempt hooks in force: its router is shown no budget, as it would be without them."""
+    """Held only for the hooks or event sinks in force: its router is shown no budget, as it would be without them."""
 
     @property
     def budget(self) -> Budget | None:
@@ -97,10 +98,12 @@ def budget_scope(
     backend: _BackendT,
     request: NormalizedRequest,
     router: object = None,
+    decision_id: str | None = None,
 ) -> Iterator[BudgetedCall[_BackendT]]:
     """Hold ``budget`` over ``backend``'s call of ``tool`` with ``request``, made inside the block.
 
     ``router`` is the router making the call: only a shared budget it opened applies.
+    ``decision_id`` is the plan's being run, if any: the call's governance events name it.
 
     Raises:
         BudgetExceededError: when the budget skips every candidate, before any starts.
@@ -109,7 +112,7 @@ def budget_scope(
     if pool is not None:
         budget = pool.limit(budget)
     held = LEDGERS.get()
-    bare = budget is None and not held and hooked()
+    bare = budget is None and not held and watched()
     if budget is None and (held or bare):
         budget = Budget()  # a nested or hooked call: it caps nothing of its own, but every attempt is checked
     if budget is None:
@@ -118,7 +121,7 @@ def budget_scope(
     ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
     token, raised = LEDGERS.set((*held, ledger)), None
     try:
-        with surfacing(), _held(ledger, held, tool, backend, request) as call:
+        with call_events(tool, decision_id), surfacing(), _held(ledger, held, tool, backend, request) as call:
             yield replace(call, bare=bare)
     except BaseException as exc:
         raised = exc

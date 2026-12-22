@@ -26,3 +26,5 @@ MSG_GOVERNANCE_UNAVAILABLE = "An admit hook gave no valid decision on {attempt}:
 
 MSG_GOVERNANCE_REFUSED_NAMED = "An admit hook refused {attempt}, the backend the call named"
 """A :class:`~web_router.GovernanceViolation` for a named backend ``admit`` answered ``False`` about."""
+
+MSG_EVENT_SINK_FAILED = "A governance event sink raised %s; the call goes on without that event."
