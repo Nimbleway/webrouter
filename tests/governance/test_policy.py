@@ -16,7 +16,7 @@ _FULL = {
     "data_apis": [{"vendor": "github", "endpoints": ["github.repo"], "allow_writes": False}],
     "url_policy": "public_only",
 }
-_FILE = b'{"domains": {"block": ["https://u:placeholder-pw@example.com"]}}'
+_FILE = b'{"domains": {"block": ["https://u:pw7@example.com"]}}'
 
 
 def test_domain_entries_take_one_canonical_form() -> None:
@@ -68,7 +68,7 @@ def test_a_domain_entry_that_is_no_hostname_is_refused(entry: str, why: str) -> 
         (lambda: Policy(mode="placeholder-mode"), "placeholder-mode"),  # type: ignore[arg-type]
         (lambda: Policy(data_apis=(DataApiRule(vendor="placeholder-v"),) * 2), "placeholder-v"),
         (lambda: Policy.from_json('{"placeholder_key": 1, "placeholder_key": 2}'), "placeholder_key"),
-        (lambda: Policy.from_json(_FILE), "placeholder-pw"),
+        (lambda: Policy.from_json(_FILE), "pw7"),
         (lambda: Policy.model_validate_json('{"name": "placeholder-json"'), "placeholder-json"),
     ],
 )
@@ -137,9 +137,9 @@ def test_a_built_policy_cannot_be_changed_and_the_error_hides_the_value() -> Non
     policy = Policy.model_validate(_FULL)
     for model, field in [(policy, "name"), (policy.domains, "block"), (policy, "unknown")]:
         with pytest.raises(ValidationError, match="frozen") as refused:
-            setattr(model, field, "u:placeholder-pw@a.com")
+            setattr(model, field, "u:pw7@a.com")
         error = refused.value
-        assert error.__context__ is None and "placeholder-pw" not in str(error) + repr(error) + error.json()
+        assert error.__context__ is None and "pw7" not in str(error) + repr(error) + error.json()
     assert policy == Policy.model_validate(_FULL)
 
 
@@ -157,7 +157,7 @@ def test_a_file_that_does_not_parse_is_refused_without_keeping_the_file(text: by
     with pytest.raises(ValueError, match=why) as refused:
         Policy.from_json(text)
     error = refused.value
-    assert error.__cause__ is None and error.__context__ is None and "placeholder-pw" not in str(error) + repr(error)
+    assert error.__cause__ is None and error.__context__ is None and "pw7" not in str(error) + repr(error)
 
 
 def test_a_policy_file_loads_as_the_same_policy() -> None:
