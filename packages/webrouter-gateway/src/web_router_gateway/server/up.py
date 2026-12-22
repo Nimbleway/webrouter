@@ -21,6 +21,7 @@ from starlette.applications import Starlette
 
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.constants import PROG
+from web_router_gateway.providers import gateway_pool
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import (
     EXIT_LISTENER,
@@ -57,6 +58,7 @@ def run_up(args: argparse.Namespace) -> int:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return EXIT_STORE
     with store, contextlib.ExitStack() as bound:
+        gateway_pool(config, engine=store.engine)  # no route leases from it yet; building it checks the master key
         try:
             sockets = tuple(
                 bound.enter_context(_bind(field, listener.host, listener.port))
