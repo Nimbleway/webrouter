@@ -3,7 +3,7 @@
 A router built with ``use_environment=False`` never uses the server's keys, so its tool list, capabilities
 report and instructions are built with the environment unread: a backend only the server has a key for is not
 offered, the report leaves out the sections that describe the server's variables, and the instructions name none
-of them. Every tool is listed whatever keys the server holds, and every ``provider`` is a plain string: any
+of them. Every tool is listed whatever keys the server holds, and every ``vendor`` is a plain string: any
 backend that needs no key, or that the caller holds a key for in ``provider_config``, can be named, and an unknown
 name is refused when called. The report does not name the caller's own backends yet. A router that reads the
 environment -- the stdio server's -- is shown as before.
@@ -16,7 +16,8 @@ from typing import Any
 from mcp_types import Tool
 
 from web_router._environment import environment
-from web_router.constants import MCP_ARG_PROVIDER, MCP_MSG_NO_BACKEND
+from web_router.constants import MCP_MSG_NO_BACKEND
+from web_router.constants_mcp import MCP_ARG_VENDOR
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.mcp.tools import WebRouterTools
 
@@ -32,15 +33,15 @@ def listed_tools(tools: WebRouterTools) -> list[Tool]:
 
 
 def _for_caller(tool: Tool) -> Tool:
-    """A tool that takes a backend, its ``provider`` a plain string: the server cannot list the caller's keys."""
+    """A tool that takes a backend, its ``vendor`` a plain string: the server cannot list the caller's keys."""
     description = tool.description or ""
     properties = tool.input_schema["properties"]
-    if MCP_ARG_PROVIDER not in properties and MCP_MSG_NO_BACKEND not in description:
+    if MCP_ARG_VENDOR not in properties and MCP_MSG_NO_BACKEND not in description:
         return tool
     return tool.model_copy(
         update={
             "description": description.split(MCP_MSG_NO_BACKEND)[0] + MCP_MSG_CALLER_BACKENDS,
-            "input_schema": {**tool.input_schema, "properties": {**properties, MCP_ARG_PROVIDER: {"type": "string"}}},
+            "input_schema": {**tool.input_schema, "properties": {**properties, MCP_ARG_VENDOR: {"type": "string"}}},
         }
     )
 

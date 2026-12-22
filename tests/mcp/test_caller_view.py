@@ -30,6 +30,7 @@ from web_router.constants import (
     RESEARCH_ENV_BY_PROVIDER,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA_SOURCES
+from web_router.constants_mcp import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.constants_mcp_instructions import MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR
@@ -67,7 +68,7 @@ def test_the_stdio_listing_and_report_are_built_from_the_servers_environment_as_
     tools = WebRouterTools(AsyncWebRouter())
 
     assert {tool.name for tool in list_tools(tools).tools} == {tool.name for tool in tools.list_tools()}
-    assert PROVIDER_EXA in _search(tools)["properties"][MCP_ARG_PROVIDER]["enum"]
+    assert PROVIDER_EXA in _search(tools)["properties"][MCP_ARG_VENDOR]["enum"]
     assert _report(tools).keys() == tools.capabilities().keys() >= set(SERVER_SECTIONS)
 
 
@@ -79,7 +80,7 @@ def test_a_callers_listing_is_the_same_whatever_keys_the_server_holds(
     monkeypatch.delenv(ENV_EXA_API_KEY)
 
     assert _listing(tools) == with_key
-    assert _search(tools)["properties"][MCP_ARG_PROVIDER] == {"type": "string"}
+    assert _search(tools)["properties"][MCP_ARG_VENDOR] == {"type": "string"}
     report = _report(tools)
     assert not report.keys() & set(SERVER_SECTIONS)
     assert ENV_EXA_API_KEY not in json.dumps(report) and PROVIDER_EXA not in report[MCP_TOOL_SEARCH]
@@ -133,7 +134,7 @@ async def test_a_caller_holding_only_their_own_answer_key_is_offered_answer_and_
     assert {MCP_TOOL_ANSWER, MCP_TOOL_RESEARCH, MCP_TOOL_RESEARCH_STATUS} <= listed.keys()
     answer = listed[MCP_TOOL_ANSWER]
     assert answer.description.endswith(MCP_MSG_CALLER_BACKENDS)
-    assert answer.input_schema["properties"][MCP_ARG_PROVIDER] == {"type": "string"}  # no empty enum
+    assert answer.input_schema["properties"][MCP_ARG_VENDOR] == {"type": "string"}  # no empty enum
     result = await call_tool(tools, MCP_TOOL_ANSWER, {"query": "q", MCP_ARG_PROVIDER: "fake"})
     assert not result.is_error and "the answer" in str(result.content)
 

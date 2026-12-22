@@ -95,7 +95,7 @@ def test_the_provider_sentence_is_said_once_not_per_tool(every_key: None) -> Non
     tools = WebRouterTools()
 
     for tool in _listed(tools):
-        provider = tool["inputSchema"]["properties"].get("provider", {})
+        provider = tool["inputSchema"]["properties"].get("vendor", {})
         assert "description" not in provider, tool["name"]
     assert "omit it and the router picks one" in tools.instructions()
 

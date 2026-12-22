@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.constants import MCP_MIN_FIELD_CHARS, MCP_MSG_OVERSIZED, MCP_MSG_SAMPLES_OMITTED
-from web_router.mcp.shaping import _fit, redact, render
+from web_router.mcp.shaping import _fit, redact, render, vendor_fields
 from web_router.mcp.shaping_fit import _leading_records
 from web_router.types_live_data import LiveDataResponse, LiveDataSource, LiveDataSourcePage
 
@@ -29,7 +29,7 @@ def shape_live_data_sources(page: LiveDataSourcePage, handle: str, *, budget: in
     # A backend's failure can quote its vendor's response, a key in a URL included: redacted as a tool error is.
     failures, _ = redact(page.failures)
     payload: dict[str, Any] = {
-        "provider": page.provider,
+        **vendor_fields(page.provider),
         "total": page.total,
         "offset": page.offset,
         "limit": page.limit,
@@ -74,7 +74,7 @@ def shape_live_data_source(template: LiveDataSource, handle: str, *, budget: int
         "output_schema": template.output_schema,
         "samples": [sample.model_dump() for sample in template.samples],
     }
-    payload: dict[str, Any] = {"provider": template.provider, "source": row}
+    payload: dict[str, Any] = {**vendor_fields(template.provider), "source": row}
     fitted = _fit(payload, [row], ("description",), handle=handle, budget=budget, untrusted=False)
     return _bounded(
         fitted, ((row, "samples"), (row, "output_schema"), (row, "input_schema")), handle=handle, budget=budget
@@ -103,7 +103,7 @@ def shape_live_data(response: LiveDataResponse, handle: str, *, budget: int) -> 
     # The inputs are not echoed: the caller sent them, and unbounded they
     # could fill the budget on their own.
     payload: dict[str, Any] = {
-        "provider": response.provider,
+        **vendor_fields(response.provider),
         "source": response.source,
         "url": response.url,
         "status_code": response.status_code,
@@ -169,7 +169,7 @@ def _source_listing_row(template: LiveDataSource) -> dict[str, Any]:
     required = schema.get("required") if isinstance(schema, dict) else None
     return {
         # Each row names its vendor: a page drawn from every backend mixes them, and a run must name it back.
-        "provider": template.provider,
+        **vendor_fields(template.provider),
         **_source_row(template),
         "required_inputs": list(required) if isinstance(required, list) else ([] if isinstance(schema, dict) else None),
         "sample_inputs": next(

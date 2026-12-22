@@ -107,7 +107,7 @@ async def _session(env: dict[str, str] | None = None, *, defaults: bool = False)
 
 
 def _provider_enum(schema: dict[str, Any]) -> list[str] | None:
-    return (schema.get("properties", {}).get("provider") or {}).get("enum")
+    return (schema.get("properties", {}).get("vendor") or {}).get("enum")
 
 
 async def test_the_server_starts_and_offers_every_tool_that_can_run() -> None:
@@ -119,6 +119,15 @@ async def test_the_server_starts_and_offers_every_tool_that_can_run() -> None:
     assert names == [name for name in EVERY_TOOL if name in names]
     assert {MCP_TOOL_CALL_VENDOR, MCP_TOOL_LOAD_ENV, *MCP_BROWSER_TOOLS} < set(names)
     assert all(tool.description for tool in listed.tools), "a tool with no description cannot be chosen well"
+
+
+async def test_the_unlisted_provider_name_still_passes_the_protocol() -> None:
+    """The schema allows no extra property and lists only ``vendor``; a call sending ``provider`` must still arrive."""
+    async with _session() as session:
+        await session.list_tools()
+        for name in ("vendor", "provider"):
+            result = await session.call_tool(MCP_TOOL_SEARCH, {"query": "q", name: "nobody"})
+            assert result.is_error and "'nobody'" in result.content[0].text
 
 
 async def test_a_fresh_keyless_server_offers_only_the_slim_tools_that_can_run() -> None:

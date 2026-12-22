@@ -105,8 +105,8 @@ def test_provider_enum_offers_only_configured_backends(tools: WebRouterTools, no
     search = _tool(tools, MCP_TOOL_SEARCH)
     extract = _tool(tools, MCP_TOOL_EXTRACT)
 
-    search_enum = search.input_schema["properties"]["provider"]["enum"]
-    extract_enum = extract.input_schema["properties"]["provider"]["enum"]
+    search_enum = search.input_schema["properties"]["vendor"]["enum"]
+    extract_enum = extract.input_schema["properties"]["vendor"]["enum"]
     assert search_enum == [PROVIDER_AUTO, PROVIDER_EXA_MCP, PROVIDER_PARALLEL_MCP, PROVIDER_YOU_MCP]
     assert extract_enum == [PROVIDER_AUTO, PROVIDER_JINA, PROVIDER_LITEPARSE, PROVIDER_MAX]
     assert PROVIDER_TAVILY not in search_enum
@@ -155,7 +155,7 @@ def test_a_key_appears_in_the_enum_for_every_method_it_serves(
     monkeypatch.setenv(ENV_LINKUP_API_KEY, "x")
 
     for name in (MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT, MCP_TOOL_RESEARCH):
-        assert PROVIDER_LINKUP in _tool(tools, name).input_schema["properties"]["provider"]["enum"]
+        assert PROVIDER_LINKUP in _tool(tools, name).input_schema["properties"]["vendor"]["enum"]
 
 
 def test_an_option_no_configured_route_maps_is_not_advertised(
@@ -406,7 +406,7 @@ async def test_load_env_configures_a_backend_without_a_restart(isolated_home: Pa
     assert "not-a-real-key-0123" not in result.content[0].text
     # The next call is served by a router that resolved `auto` again, from the environment as it now is.
     assert PROVIDER_BRAVE in session.router.get_provider(PROVIDER_AUTO).members  # type: ignore[attr-defined]
-    assert PROVIDER_BRAVE in _tool(session, MCP_TOOL_SEARCH).input_schema["properties"]["provider"]["enum"]
+    assert PROVIDER_BRAVE in _tool(session, MCP_TOOL_SEARCH).input_schema["properties"]["vendor"]["enum"]
     assert session.tools_changed() is True
     assert session.tools_changed() is False, "the client is told once"
     await session.aclose()
@@ -770,8 +770,8 @@ async def test_answer_needs_no_provider_argument(no_keys: None, monkeypatch: pyt
     monkeypatch.setenv(ENV_LINKUP_API_KEY, "x")
     session = WebRouterTools(AsyncWebRouter())
     schema = _tool(session, MCP_TOOL_ANSWER).input_schema
-    assert schema["properties"]["provider"]["enum"] == ["auto", PROVIDER_LINKUP]
-    assert "provider" not in schema["required"]
+    assert schema["properties"]["vendor"]["enum"] == ["auto", PROVIDER_LINKUP]
+    assert "vendor" not in schema["required"]
 
     auto = session.router.get_answer_provider()
     assert auto.members == (PROVIDER_LINKUP,)  # type: ignore[attr-defined]
@@ -793,7 +793,7 @@ def test_answer_says_so_when_nothing_can_serve_it(
     monkeypatch.setenv(ENV_LINKUP_API_KEY, "x")
     schema = _tool(tools, MCP_TOOL_ANSWER).input_schema
     assert "NOTHING IS CONFIGURED" not in _tool(tools, MCP_TOOL_ANSWER).description
-    assert schema["properties"]["provider"]["enum"] == ["auto", PROVIDER_LINKUP]
+    assert schema["properties"]["vendor"]["enum"] == ["auto", PROVIDER_LINKUP]
 
 
 def test_answer_offers_only_the_options_a_configured_backend_maps(

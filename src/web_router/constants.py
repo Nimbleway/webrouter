@@ -3277,7 +3277,7 @@ MCP_RESOURCE_TITLE = "What this install can do"
 MCP_RESOURCE_DESCRIPTION = (
     "Which backends this machine holds credentials for, per method, which one the router "
     "defaults to, and where the server looked for keys and which it found -- by name, never by "
-    "value. Read it before choosing a `provider` argument."
+    "value. Read it before choosing a `vendor` argument."
 )
 MCP_MIME_JSON = "application/json"
 
@@ -3509,9 +3509,9 @@ MCP_TOOL_PROPERTIES: dict[str, dict[str, dict[str, Any]]] = {
     MCP_TOOL_BUDGET_STATUS: {},
     **VENDOR_MCP_PROPERTIES,
 }
-"""Each tool's input schema, minus the ``provider`` argument.
+"""Each tool's input schema, minus the ``vendor`` argument.
 
-``provider`` is left out because its enum is generated per install from the
+``vendor`` is left out because its enum is generated per install from the
 backends actually configured there -- see
 :func:`web_router.mcp.tools.WebRouterTools.list_tools`.
 """
@@ -3519,11 +3519,11 @@ backends actually configured there -- see
 MCP_TOOL_REQUIRED: dict[str, tuple[str, ...]] = {
     MCP_TOOL_SEARCH: ("query",),
     MCP_TOOL_EXTRACT: ("urls",),
-    # Not `provider`: unnamed, the listing asks every live data backend and each row names its own.
+    # Not `vendor`: unnamed, the listing asks every live data backend and each row names its own.
     MCP_TOOL_LIVE_DATA_SOURCES: (),
     MCP_TOOL_LIVE_DATA_SOURCE: ("name",),
     MCP_TOOL_LIVE_DATA: ("source",),
-    # Not `provider`: unnamed, the router's default answers -- `auto`, the configured backends in ranked order.
+    # Not `vendor`: unnamed, the router's default answers -- `auto`, the configured backends in ranked order.
     MCP_TOOL_ANSWER: ("query",),
     MCP_TOOL_RESEARCH: ("query",),
     MCP_TOOL_RESEARCH_STATUS: (MCP_ARG_HANDLE,),
@@ -3580,7 +3580,7 @@ MCP_DESC_BROWSER_OPEN = (
     "Open a browser session you drive with the other browser_* tools. A cloud backend BILLS FOR EVERY MINUTE; "
     "`local` is free on this machine, and headless=false shows its window. For logins, forms and portals: "
     "ask the user first, and `browser_close` when done (idle {idle:g}s ends it; at most {max_sessions} "
-    "open). With `provider` and `profile_alias` unset, `stealth`, `proxy_country` or `solve_captchas` may route to a "
+    "open). With `vendor` and `profile_alias` unset, `stealth`, `proxy_country` or `solve_captchas` may route to a "
     "BILLED vendor."
 )
 

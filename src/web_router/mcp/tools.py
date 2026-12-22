@@ -33,7 +33,6 @@ from web_router.constants import (
     ENV_MCP_ENV_FILE,
     MCP_ARG_HANDLE,
     MCP_ARG_MAX_CHARS,
-    MCP_ARG_PROVIDER,
     MCP_ARG_REF,
     MCP_ARG_SELECTOR,
     MCP_ARG_SESSION_ID,
@@ -73,8 +72,7 @@ from web_router.constants import (
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA, MCP_TOOL_LIVE_DATA_SOURCE, MCP_TOOL_LIVE_DATA_SOURCES
 from web_router.constants_mcp import (
-    MCP_MSG_UNKNOWN_ARGUMENTS,
-    MCP_NO_ARGUMENTS,
+    MCP_ARG_VENDOR,
 )
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
@@ -197,7 +195,7 @@ class WebRouterTools:
     def list_tools(self) -> list[Tool]:
         """Every tool this install can serve, with an input schema built from what it is configured for.
 
-        The ``provider`` enum names only backends that have their credentials
+        The ``vendor`` enum names only backends that have their credentials
         here, so the model cannot pick one that is certain to throw, and a user
         holding one key is not shown thirteen they do not have. For the same
         reason a tool with no backend here is left out -- the ``browser_*`` tools without Playwright too.
@@ -266,12 +264,8 @@ class WebRouterTools:
         handler = self._handlers.get(name)
         if handler is None:
             raise ValueError(MCP_MSG_UNKNOWN_TOOL.format(name=name, tools=", ".join(self._handlers)))
-        allowed = schema.argument_names(name)
-        if name == MCP_TOOL_BROWSER_OPEN and self.browser_profiles:
-            allowed.append(PROFILE_ALIAS)
-        if unknown := sorted(set(arguments) - set(allowed)):
-            names, allowed_text = ", ".join(unknown), ", ".join(allowed) or MCP_NO_ARGUMENTS
-            raise ValueError(MCP_MSG_UNKNOWN_ARGUMENTS.format(tool=name, names=names, allowed=allowed_text))
+        extra = (PROFILE_ALIAS,) if name == MCP_TOOL_BROWSER_OPEN and self.browser_profiles else ()
+        arguments = schema.library_arguments(name, arguments, extra)
         with self.budget.bound():
             return await handler(arguments)
 
@@ -473,7 +467,8 @@ class WebRouterTools:
 
         The tool's parameter names *are* the library's, so there is no mapping
         table to drift. :meth:`call` has already refused a name the tool does not
-        declare; one left unset stays unset rather than being sent as a default of ours.
+        declare, and read ``vendor`` as ``provider``; one left unset stays unset
+        rather than being sent as a default of ours.
         """
         names = schema.argument_names(tool)
         missing = [name for name in MCP_TOOL_REQUIRED[tool] if arguments.get(name) is None]
@@ -518,13 +513,13 @@ class WebRouterTools:
             properties = {name: spec for name, spec in properties.items() if name not in method.options - mapped}
             schema.narrow(tool, properties, serving)
         if providers:
-            properties[MCP_ARG_PROVIDER] = {"type": "string", "enum": providers}  # explained once, in the instructions
+            properties[MCP_ARG_VENDOR] = {"type": "string", "enum": providers}  # explained once, in the instructions
         if tool == MCP_TOOL_BROWSER_OPEN and self.browser_profiles:
             properties[PROFILE_ALIAS] = {
                 "type": "string",
                 "enum": sorted(self.browser_profiles),
                 "description": MSG_PROFILE_ALIAS_DESCRIPTION,
             }
-        # A required `provider` is listed only when there is one to offer; with none the tool is dead anyway.
+        # A required `vendor` is listed only when there is one to offer; with none the tool is dead anyway.
         required = [name for name in MCP_TOOL_REQUIRED[tool] if name in properties]
         return {"type": "object", "properties": properties, "required": required, "additionalProperties": False}

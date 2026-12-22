@@ -144,7 +144,7 @@ def _rows(**fields: dict[str, Any]) -> dict[str, Any]:
 
 
 def _result(**fields: dict[str, Any]) -> dict[str, Any]:
-    return {"type": "object", "properties": {"provider": _STRING, **fields, **_HANDLE}, "required": ["handle"]}
+    return {"type": "object", "properties": {"vendor": _STRING, **fields, **_HANDLE}, "required": ["handle"]}
 
 
 MCP_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
@@ -154,7 +154,8 @@ MCP_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 """The shape of the three core tools' structured results, kept to the fields a model reads.
 
-A key with nothing in it is left out, so only ``handle`` is required.
+A key with nothing in it is left out, so only ``handle`` is required. Each result also names its
+backend as ``provider``, the older name of ``vendor``, which is not listed.
 """
 
 MCP_ELAPSED_DIGITS = 2

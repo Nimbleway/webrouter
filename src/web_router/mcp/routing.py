@@ -82,10 +82,12 @@ def _shown(tools: WebRouterTools, record: DecisionRecord | None) -> dict[str, An
 
 
 def _plan_payload(tools: WebRouterTools, plan: Plan) -> dict[str, Any]:
+    vendors = {tool: list(order) for tool, order in plan.providers.items()}
     return {
         "tool": plan.tool,
         "params": dict(plan.params),
-        "providers": {tool: list(order) for tool, order in plan.providers.items()},
+        "providers": vendors,
+        "vendors": vendors,
         "decision": _shown(tools, plan.decision),
     }
 

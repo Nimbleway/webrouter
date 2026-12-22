@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from web_router.mcp.shaping import _cut_answer, _fit, compact
+from web_router.mcp.shaping import _cut_answer, _fit, compact, vendor_fields
 from web_router.mcp.shaping_cost import cost_fields
 from web_router.types import Citation
 from web_router.types_answer import AnswerResponse
@@ -37,7 +37,7 @@ def shape_answer(
     rows = [_row(citation, snippets=snippets) for citation in shown]
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "outcome": response.outcome,
             "answer": answer,
