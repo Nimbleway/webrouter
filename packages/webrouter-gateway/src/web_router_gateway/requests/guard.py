@@ -2,8 +2,9 @@
 
 The claim and the dispatch mark are both written before the provider is called, so a crash at any
 point leaves a row that says whether the call may have gone out. While the call runs its lease is
-renewed, so a long call still reads as in progress. A call that raises, or is cancelled by a
-disconnect, is marked uncertain: its charge is unknown and it is never sent again.
+renewed, so a long call still reads as in progress. A call that raises :class:`NotSent` never
+reached a provider, so its claim is released. Any other error, or a cancellation by a disconnect,
+marks it uncertain: its charge is unknown and it is never sent again.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
 from web_router_gateway.auth import Principal
-from web_router_gateway.requests.errors import ClaimError
+from web_router_gateway.requests.errors import ClaimError, NotSent
 from web_router_gateway.requests.states import Claim
 from web_router_gateway.requests.store import ClaimStore
 
@@ -39,7 +40,8 @@ async def paid_call(
     """Call ``call(request_id)`` at most once per retry key; it returns its result and HTTP status.
 
     Raises :class:`ClaimError` instead of calling when the key is held, used, uncertain or
-    unverifiable. Without a retry key the call simply runs: there is no cross-request guarantee then.
+    unverifiable. ``call`` raises :class:`NotSent` when it failed before contacting a provider.
+    Without a retry key the call simply runs: there is no cross-request guarantee then.
     """
     if retry_key is None:
         result, _ = await call(request_id)
@@ -54,6 +56,9 @@ async def paid_call(
     renewing = asyncio.create_task(_renew(store, claim))
     try:
         result, status = await call(claim.request_id)
+    except NotSent:
+        await _quietly(store.release, claim, marked=True)
+        raise
     except BaseException:
         await _quietly(store.mark_uncertain, claim)
         raise

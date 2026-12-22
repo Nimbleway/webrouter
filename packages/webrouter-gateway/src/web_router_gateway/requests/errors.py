@@ -59,6 +59,10 @@ FINAL_MESSAGES = {
 READ_UNAVAILABLE = "request status cannot be read right now; retry shortly"
 
 
+class NotSent(Exception):
+    """Raised from a paid call that failed before it reached any provider, so its retry key is released."""
+
+
 class ClaimError(Exception):
     """A refusal before dispatch. ``original_id`` names the request that holds the retry key."""
 

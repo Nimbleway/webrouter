@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import Engine, select
 
 from tests.gateway.requests.conftest import BODY, LEASE, OP, Provider, WallClock, new_id, principal, refused
-from web_router_gateway.requests import ClaimCode, ClaimError, ClaimState, ClaimStore, paid_call, read_status
+from web_router_gateway.requests import ClaimCode, ClaimError, ClaimState, ClaimStore, NotSent, paid_call, read_status
 from web_router_gateway.storage.models import request_claim
 
 
@@ -105,6 +105,20 @@ def test_a_failed_call_is_uncertain_not_retried(store: ClaimStore) -> None:
     with pytest.raises(ConnectionResetError):
         asyncio.run(paid_call(store, principal(), OP, "retry-1", BODY, new_id(), broken))
     assert refused(store).code is ClaimCode.OUTCOME_UNCERTAIN
+
+
+def test_a_call_that_never_reached_a_provider_frees_its_key(
+    engine: Engine, store: ClaimStore, provider: Provider
+) -> None:
+    async def refused_locally(_request_id: str) -> tuple[str, int]:
+        raise NotSent
+
+    with pytest.raises(NotSent):
+        asyncio.run(paid_call(store, principal(), OP, "retry-1", BODY, new_id(), refused_locally))
+    with engine.connect() as connection:
+        assert connection.execute(select(request_claim)).first() is None
+    asyncio.run(_run(store, provider))
+    assert len(provider.calls) == 1
 
 
 def test_a_proven_pre_dispatch_failure_releases_the_claim(store: ClaimStore, provider: Provider) -> None:
