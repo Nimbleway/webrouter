@@ -18,22 +18,30 @@ MEMORY_CACHE_MAX_BYTES: Final = 100_000_000
 """What :class:`~web_router.cache.MemoryCacheStore` holds before it evicts, counted in compressed bytes."""
 
 SQLITE_CACHE_MAX_BYTES: Final = 500_000_000
-"""What :class:`~web_router.cache.SqliteCacheStore` holds before it evicts, counted in compressed bytes."""
+"""What :class:`~web_router.cache.SqliteCacheStore` holds before it evicts, counted in database pages in use: the
+compressed entries plus their rows and indexes, so slightly fewer entries fit than their own sizes add up to."""
 
 CACHE_MAX_ENTRY_BYTES: Final = 5_000_000
 """The largest compressed entry a built-in store keeps; a larger one is refused, and the call reports why."""
+
+CACHE_MAX_EXPANDED_BYTES: Final = 100_000_000
+"""The largest entry a built-in store writes or reads, counted as JSON before compression, whatever its
+``max_entry_bytes``: a few compressed megabytes can expand a thousandfold, and every read would pay for it."""
 
 CACHE_EVICT_TO: Final = 0.9
 """Past its cap a store evicts until it holds this fraction of it, so one write does not evict on every call."""
 
 CACHE_SWEEP_EVERY: Final = 100
-"""Writes between two sweeps of expired entries; a store also sweeps once when it opens."""
+"""Writes between two sweeps of expired entries, a claim counted as one; SQLite also sweeps when it opens."""
 
 CACHE_SWEEP_BATCH: Final = 500
 """Rows one statement of a sweep or an eviction deletes, so a large sweep never holds the file for long."""
 
 CACHE_SQLITE_BUSY_TIMEOUT_S: Final = 5.0
 """How long a write waits for another process holding the same SQLite file before it fails, and the call goes live."""
+
+CACHE_SQLITE_WAL_BYTES: Final = 4_000_000
+"""What SQLite's write-ahead log is trimmed back to, or a tenth of ``max_bytes`` when that is less."""
 
 CACHE_SQLITE_OPEN_RETRY_S: Final = 0.05
 """How long opening a new SQLite file waits before it tries again while another process is setting it up."""
@@ -63,9 +71,10 @@ MSG_CACHE_REDIS_ARGS: Final = "RedisCacheStore takes a url or a client, not both
 MSG_CACHE_REDIS_DECODES: Final = (
     "RedisCacheStore needs a client that returns bytes: build it without decode_responses=True."
 )
-MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes compressed, over this store's max_entry_bytes of {limit}."
+MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes, over the {limit} this store takes for one entry."
 MSG_CACHE_BAD_LIMIT: Final = "{name} must be a positive number of bytes, got {value!r}."
 MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at least {floor}, got {value!r}."
 MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
+CACHE_UNREADABLE_SIZE: Final = "cut short, or too large once expanded"
 CACHE_UNREADABLE_VERSION: Final = "another envelope version"
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"

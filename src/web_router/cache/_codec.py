@@ -17,6 +17,8 @@ from pydantic import ValidationError
 from web_router.constants_cache import (
     CACHE_ENTRY_VERSION,
     CACHE_LOGGER,
+    CACHE_MAX_EXPANDED_BYTES,
+    CACHE_UNREADABLE_SIZE,
     CACHE_UNREADABLE_VERSION,
     MSG_CACHE_BAD_LIMIT,
     MSG_CACHE_BAD_TTL,
@@ -30,8 +32,12 @@ logger = logging.getLogger(CACHE_LOGGER)
 
 
 def encode(entry: CacheEntry[Any], max_entry_bytes: int) -> bytes:
-    """``entry`` compressed, or :class:`CacheEntryTooLargeError` when it is over ``max_entry_bytes``."""
-    blob = zlib.compress(entry.model_dump_json().encode())
+    """``entry`` compressed, or :class:`CacheEntryTooLargeError` when it is over ``max_entry_bytes``, or over
+    :data:`CACHE_MAX_EXPANDED_BYTES` uncompressed, which :func:`decode` would refuse."""
+    expanded = entry.model_dump_json().encode()
+    if len(expanded) > CACHE_MAX_EXPANDED_BYTES:
+        raise CacheEntryTooLargeError(len(expanded), CACHE_MAX_EXPANDED_BYTES)
+    blob = zlib.compress(expanded)
     if len(blob) > max_entry_bytes:
         raise CacheEntryTooLargeError(len(blob), max_entry_bytes)
     return blob
@@ -40,8 +46,13 @@ def encode(entry: CacheEntry[Any], max_entry_bytes: int) -> bytes:
 def decode(blob: bytes) -> CacheEntry[Any] | None:
     """The entry ``blob`` holds, or ``None`` when it cannot be read as one of this envelope's version."""
     try:
-        data = json.loads(zlib.decompress(blob))
-    except (zlib.error, ValueError, TypeError) as exc:  # TypeError: a client that hands back text, not bytes
+        stream = zlib.decompressobj()
+        expanded = stream.decompress(blob, CACHE_MAX_EXPANDED_BYTES + 1)
+        if not stream.eof:  # past the limit, or cut short
+            return _unreadable(CACHE_UNREADABLE_SIZE)
+        data = json.loads(expanded)
+    # TypeError: a client that hands back text, not bytes. RecursionError: JSON nested too deep to parse.
+    except (zlib.error, ValueError, TypeError, RecursionError) as exc:
         return _unreadable(type(exc).__name__)
     if not isinstance(data, dict) or data.get("version") != CACHE_ENTRY_VERSION:
         return _unreadable(CACHE_UNREADABLE_VERSION)

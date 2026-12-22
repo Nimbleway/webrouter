@@ -1,13 +1,25 @@
-"""Entries to store, a clock to move, and a Redis stand-in, shared by the cache store tests."""
+"""Entries to store, a clock to move, a Redis stand-in, and a factory per built-in store, for the cache tests."""
 
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from web_router import ExtractedDocument, SearchResponse, SearchResult
-from web_router.cache import CacheEntry, ExtractCacheEntry, SearchCacheEntry
+from web_router.cache import (
+    AsyncMemoryCacheStore,
+    AsyncRedisCacheStore,
+    AsyncSqliteCacheStore,
+    CacheEntry,
+    ExtractCacheEntry,
+    MemoryCacheStore,
+    RedisCacheStore,
+    SearchCacheEntry,
+    SqliteCacheStore,
+)
 
 FETCHED = datetime(2026, 12, 4, 13, 52, 10, tzinfo=UTC)
 
@@ -54,10 +66,12 @@ class FakeRedis:
 
     def mget(self, keys: list[str]) -> list[bytes | None]:
         self.calls.append(("mget", keys))
+        assert keys, "a real server refuses an MGET with no keys"
         return [self._live(key) for key in keys]
 
     def set(self, key: str, value: bytes, *, px: int, nx: bool = False) -> bool | None:
         self.calls.append(("set", (key, px, nx)))
+        assert px > 0, "a real server refuses a time to live of zero"
         if nx and self._live(key) is not None:
             return None
         self.data[key] = (value, self.clock() * 1000 + px)
@@ -86,3 +100,17 @@ class FakeAsyncRedis:
 
     async def aclose(self) -> None:
         self.sync.closed = True
+
+
+StoreFactory = Callable[[Path, Clock], Any]
+
+SYNC_STORES: dict[str, StoreFactory] = {
+    "memory": lambda _, clock: MemoryCacheStore(clock=clock),
+    "sqlite": lambda tmp, clock: SqliteCacheStore(tmp / "cache.db", clock=clock),
+    "redis": lambda _, clock: RedisCacheStore(client=FakeRedis(clock)),
+}
+ASYNC_STORES: dict[str, StoreFactory] = {
+    "memory": lambda _, clock: AsyncMemoryCacheStore(clock=clock),
+    "sqlite": lambda tmp, clock: AsyncSqliteCacheStore(tmp / "cache.db", clock=clock),
+    "redis": lambda _, clock: AsyncRedisCacheStore(client=FakeAsyncRedis(clock)),
+}
