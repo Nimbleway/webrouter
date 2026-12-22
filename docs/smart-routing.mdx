@@ -405,8 +405,8 @@ prices, not the price list a budget charges:
 |---|---|
 | `"cost"` | the cost line, cheapest first by the benchmark's prices |
 | `"speed"` | the speed line, fastest first |
-| `"quality"`, `"balanced"` or unset | the cost line, best quality first; when cheaper points overlap the best one within their confidence intervals, the cheapest of them by the benchmark's prices goes first |
-| unset, under a cost budget | the cost line, from the best quality that fits the budget left down, with no knee: the call spends what it was given on quality |
+| `"quality"`, `"balanced"` or unset, with no cost budget | the cost line, best quality first; when cheaper points overlap the best one within their confidence intervals, the cheapest of them by the benchmark's prices goes first |
+| the same, under a cost budget | the cost line, from the best quality that fits the budget left down, with no knee: the call spends what it was given on quality |
 
 ```python
 router = WebRouter(router="data-driven", router_config={"optimize_for": "cost"})
