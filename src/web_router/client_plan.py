@@ -153,6 +153,7 @@ class SyncPlan(_Planner, SyncRouted):
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool)
+            plan = self._stamped(plan)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with
@@ -183,6 +184,7 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool)
+            plan = self._stamped(plan)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with

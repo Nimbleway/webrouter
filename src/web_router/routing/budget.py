@@ -120,15 +120,16 @@ def budget_scope(
         return
     ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
     token, raised = LEDGERS.set((*held, ledger)), None
-    try:
-        with call_events(tool, decision_id), surfacing(), _held(ledger, held, tool, backend, request) as call:
-            yield replace(call, bare=bare)
-    except BaseException as exc:
-        raised = exc
-        raise
-    finally:
-        LEDGERS.reset(token)
-        ledger.close(raised)
+    with call_events(tool, decision_id):  # outermost: a listener that raises as the ledger closes fails the call
+        try:
+            with surfacing(), _held(ledger, held, tool, backend, request) as call:
+                yield replace(call, bare=bare)
+        except BaseException as exc:
+            raised = exc
+            raise
+        finally:
+            LEDGERS.reset(token)
+            ledger.close(raised)
 
 
 def _with_enclosing(chain: PoolChain | None, held: tuple[Ledger, ...]) -> PoolChain | None:

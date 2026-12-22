@@ -5,10 +5,10 @@ Experimental. Hold :func:`governance_events` over the calls to audit::
     with governance_events(audit.append), attempt_hooks(admit=allowed):
         wr.search("...")
 
-The sink receives one :class:`GovernanceEvent` for each candidate the ``admit`` hooks in force
-(:mod:`web_router.routing.attempt_hooks`) or the budget decided on, as it is decided, and one for how the call
-ended. A ``plan()`` is a call of its own, whose event shares its ``decision_id`` with the run's. ``estimate()``
-sends nothing and is not a call, and a submitted job is told by its start alone. ``open_browser`` and
+The sink receives a :class:`GovernanceEvent` each time the ``admit`` hooks in force
+(:mod:`web_router.routing.attempt_hooks`) or the budget decide on a candidate, and one for how the call ended.
+A ``plan()`` is a call of its own, whose event shares its ``decision_id`` with the run's. ``estimate()`` sends
+nothing and is not a call, and a submitted job is told by its start alone. ``open_browser`` and
 ``call_data_api`` are not covered, as the hooks do not cover them.
 
 An event never holds the query, a URL, a list entry, content, an error's message or a hook's reason. Its ids are
@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 Outcome = Literal["admitted", "skipped", "over_budget", "refused", "check_failed", "completed", "failed"]
 
-_CODE = re.compile(r"[\w.:@+-]+(/[\w.:@+-]+)*", re.ASCII)
+_CODE = re.compile(r"[\w.:+-]+", re.ASCII)
 """What a value from outside the library must look like to be kept: an id or a code, so no spaces and no URL."""
 _CODE_LENGTH = 128
 
@@ -152,7 +152,7 @@ def screened(attempt: Attempt) -> bool:
 
 
 def settled(attempt: Attempt, admitted: bool) -> bool:
-    """``admitted``, the budget's answer on an attempt the hooks let through, told as the attempt is about to start."""
+    """``admitted``, the budget's answer on an attempt the hooks let through, told before the attempt starts."""
     if admitted and (call := _CALL.get()) is not None:
         call.admitted += 1
     _tell_attempt(attempt, "admitted" if admitted else "over_budget")
