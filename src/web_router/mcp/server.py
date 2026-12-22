@@ -50,7 +50,7 @@ from mcp_types import (
 from web_router._version import __version__
 from web_router.constants import MCP_MIME_PNG, MCP_SERVER_NAME
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
-from web_router.mcp.caller_view import listed_tools
+from web_router.mcp.caller_view import instructions, listed_tools
 from web_router.mcp.env import EnvSources
 from web_router.mcp.identity import LOCAL, Principal, serving
 from web_router.mcp.masking import mask_configured, masking_too, render_masked
@@ -139,7 +139,7 @@ def build_server(tools: WebRouterTools, *, remote: bool = False, tools_for: Tool
     return Server(
         MCP_SERVER_NAME,
         version=__version__,
-        instructions=tools.instructions(remote=remote),
+        instructions=instructions(tools, remote=remote),
         on_list_tools=on_list_tools,
         on_call_tool=on_call_tool,
         on_list_resources=on_list_resources,

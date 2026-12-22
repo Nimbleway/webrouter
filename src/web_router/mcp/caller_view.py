@@ -1,11 +1,12 @@
 """What a caller whose router was given its keys in code is shown: nothing read from the server's environment.
 
-A router built with ``use_environment=False`` never uses the server's keys, so its tool list and capabilities
-report are built with the environment unread: a backend only the server has a key for is not offered, and the
-report leaves out the sections that describe the server's variables. Every tool is listed whatever keys the
-server holds, and every ``provider`` is a plain string: any backend that needs no key, or that the caller holds a
-key for in ``provider_config``, can be named, and an unknown name is refused when called. The report does not
-name the caller's own backends yet. A router that reads the environment -- the stdio server's -- is shown as before.
+A router built with ``use_environment=False`` never uses the server's keys, so its tool list, capabilities
+report and instructions are built with the environment unread: a backend only the server has a key for is not
+offered, the report leaves out the sections that describe the server's variables, and the instructions name none
+of them. Every tool is listed whatever keys the server holds, and every ``provider`` is a plain string: any
+backend that needs no key, or that the caller holds a key for in ``provider_config``, can be named, and an unknown
+name is refused when called. The report does not name the caller's own backends yet. A router that reads the
+environment -- the stdio server's -- is shown as before.
 """
 
 from __future__ import annotations
@@ -42,6 +43,13 @@ def _for_caller(tool: Tool) -> Tool:
             "input_schema": {**tool.input_schema, "properties": {**properties, MCP_ARG_PROVIDER: {"type": "string"}}},
         }
     )
+
+
+def instructions(tools: WebRouterTools, *, remote: bool) -> str:
+    """``tools``' instructions; for a router that does not read the environment, the same whatever keys the server
+    holds, and naming none of its variables or files."""
+    with environment(tools.router.use_environment):
+        return tools.instructions(remote=remote, caller=not tools.router.use_environment)
 
 
 def capabilities(tools: WebRouterTools) -> dict[str, Any]:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,11 +14,13 @@ from tests.mcp.identity_helpers import ALICE, CALLS, KEY, KEYED, factory, keyed_
 from web_router.client import AsyncWebRouter
 from web_router.constants import (
     ANSWER_ENV_BY_PROVIDER,
+    ENV_BROWSER_USE_API_KEY,
     ENV_BY_PROVIDER,
     ENV_EXA_API_KEY,
     ENV_NIMBLE_API_KEY,
     ENV_PERPLEXITY_API_KEY,
     MCP_ARG_PROVIDER,
+    MCP_MSG_INSTRUCTIONS_NO_KEYS,
     MCP_RESOURCE_URI,
     MCP_TOOL_ANSWER,
     MCP_TOOL_RESEARCH,
@@ -29,16 +32,21 @@ from web_router.constants import (
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA_SOURCES
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
-from web_router.mcp.caller_view import SERVER_SECTIONS
+from web_router.constants_mcp_instructions import MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR
+from web_router.mcp.caller_view import SERVER_SECTIONS, instructions
+from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.key_maps import keyless_by_method
 from web_router.mcp.resources import read_resource
+from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
 
 
 @pytest.fixture(autouse=True)
 def server_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A key only the server holds."""
+    """A key only the server holds, and no other: a key the machine running the tests holds hides a difference."""
+    for name in credential_variables():
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv(ENV_EXA_API_KEY, "test-search-key-server")
 
 
@@ -75,6 +83,28 @@ def test_a_callers_listing_is_the_same_whatever_keys_the_server_holds(
     report = _report(tools)
     assert not report.keys() & set(SERVER_SECTIONS)
     assert ENV_EXA_API_KEY not in json.dumps(report) and PROVIDER_EXA not in report[MCP_TOOL_SEARCH]
+
+
+@pytest.mark.parametrize("served", ["", "search,research,research_status,web_run"], ids=["default", "key_adds_method"])
+def test_a_callers_instructions_are_the_same_whatever_keys_the_server_holds_and_name_none_of_them(
+    monkeypatch: pytest.MonkeyPatch, served: str
+) -> None:
+    if served:  # only the research key gives web_run a second method to choose
+        monkeypatch.setenv(ENV_MCP_TOOLS, served)
+    routing = McpRouting(router="data-driven", router_config={"browse": True})
+    tools = WebRouterTools(AsyncWebRouter(use_environment=False), routing=routing)
+    monkeypatch.setattr(tools.env, "foreign", lambda: [Path("/elsewhere/.env")])  # a file the server loaded keys from
+    for name in (ENV_NIMBLE_API_KEY, ENV_BROWSER_USE_API_KEY):
+        monkeypatch.setenv(name, "fake")
+    with_key = instructions(tools, remote=True)
+    for name in (ENV_EXA_API_KEY, ENV_NIMBLE_API_KEY, ENV_BROWSER_USE_API_KEY):
+        monkeypatch.delenv(name)
+    without_key = instructions(tools, remote=True)
+
+    assert without_key == with_key
+    assert MCP_MSG_INSTRUCTIONS_NO_KEYS not in without_key and MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR not in without_key
+    assert not {name for name in credential_variables() if re.search(rf"\b{name}\b", without_key)}
+    assert "/elsewhere/.env" not in without_key and "/elsewhere/.env" in tools.instructions(remote=True)
 
 
 @pytest.mark.parametrize("named", [True, False], ids=["named", "routed_automatically"])

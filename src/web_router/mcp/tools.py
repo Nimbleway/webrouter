@@ -242,13 +242,13 @@ class WebRouterTools:
     def keyed(self) -> bool:
         return any(methods.keyed(method) for method in methods.EACH_METHOD)
 
-    def instructions(self, *, remote: bool = False) -> str:
-        """The server's instructions, saying what the model can do about it when no key reached the server."""
+    def instructions(self, *, remote: bool = False, caller: bool = False) -> str:
+        """The server's instructions, saying what to do when no key reached it; a ``caller``'s name no key."""
         browser = MCP_TOOL_BROWSER_OPEN in self.served and playwright_installed()
-        hidden = allowlist.unrunnable(self.served, browser=playwright_installed())
-        web_run = web_run_text.chooses(self.routing, self.served)
-        text = server_instructions(keyed=self.keyed(), remote=remote, browser=browser, hidden=hidden, web_run=web_run)
-        return self.env.noted(text)
+        hidden = () if caller else allowlist.unrunnable(self.served, browser=playwright_installed())
+        web_run, keyed = web_run_text.chooses(self.routing, self.served), caller or self.keyed()
+        text = server_instructions(keyed=keyed, remote=remote, browser=browser, hidden=hidden, web_run=web_run)
+        return text if caller else self.env.noted(text)
 
     def tools_changed(self) -> bool:
         """Whether the tool list changed since this was last asked -- true once, so the client is told once."""
