@@ -31,8 +31,9 @@ before ranking, one the call might never have tried: keep it for the request, an
 the call returns or raises (one that failed before it reached its backend at no
 charge; ``max`` as each member it started, :mod:`.raced`): its id, its charge and how it ended, never the request,
 the response or an error's message. The charge is the backend's reported cost
-where the call settled one, else the attempt's list-price estimate; a job's
-later bill is not included.
+where the call settled one, else the attempt's estimate at the call's price
+snapshot (:mod:`.price_snapshot`), whose version it names; a job's later bill is
+not included.
 
 Both hooks are plain functions, never ``async def``: an ``admit`` that returns an
 awaitable raises :class:`TypeError`, and nothing is sent. Both are called
@@ -61,6 +62,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from web_router.routing.admit_answer import Deny, decided
+from web_router.routing.price_snapshot import unpinned
 
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
@@ -87,6 +89,9 @@ class AttemptResult:
     """Wall-clock seconds from its start to the next attempt's start, or to the call's end."""
     error: str | None
     """How it failed: the HTTP status or the error's class name. ``None`` when it answered, empty or not."""
+    price_version: str | None = None
+    """The prices it was estimated and charged by: the version of the call's :class:`~.price_snapshot.PriceSnapshot`.
+    Every result a call reports names it; ``None`` only on a result built by hand without one."""
 
 
 AdmitHook = Callable[["Attempt"], "bool | Deny"]
@@ -141,7 +146,8 @@ def _admits(admit: AdmitHook, attempt: Attempt) -> bool:
     Inside :func:`surfacing`, an exception it raises is carried to the block's edge, never read as a backend's failure.
     """
     try:
-        return decided(admit, attempt)
+        with unpinned():  # a call the hook makes is priced as its own
+            return decided(admit, attempt)
     except Exception as exc:
         if _SURFACING.get():
             raise _AdmitFailed(exc) from None
@@ -171,6 +177,7 @@ def report(ledger: Ledger) -> None:
     listeners = [hooks.on_result for hooks in _HOOKS.get() if hooks.on_result is not None]
     if not listeners:
         return
-    for result in ledger.results():
-        for listener in listeners:
-            listener(result)
+    with unpinned():  # a call a listener makes is priced as its own
+        for result in ledger.results():
+            for listener in listeners:
+                listener(result)
