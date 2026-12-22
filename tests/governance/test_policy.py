@@ -133,13 +133,14 @@ def test_an_unknown_field_or_value_is_refused(data: dict[str, object]) -> None:
         Policy.model_validate(data)
 
 
-def test_a_built_policy_cannot_be_changed() -> None:
+def test_a_built_policy_cannot_be_changed_and_the_error_hides_the_value() -> None:
     policy = Policy.model_validate(_FULL)
-    with pytest.raises(ValidationError, match="frozen"):
-        policy.name = "other"
-    with pytest.raises(ValidationError, match="frozen"):
-        policy.domains.block = ()  # type: ignore[union-attr]
-    assert isinstance(policy.domains.block, tuple)  # type: ignore[union-attr]
+    for model, field in [(policy, "name"), (policy.domains, "block"), (policy, "unknown")]:
+        with pytest.raises(ValidationError, match="frozen") as refused:
+            setattr(model, field, "u:placeholder-pw@a.com")
+        error = refused.value
+        assert error.__context__ is None and "placeholder-pw" not in str(error) + repr(error) + error.json()
+    assert policy == Policy.model_validate(_FULL)
 
 
 @pytest.mark.parametrize(

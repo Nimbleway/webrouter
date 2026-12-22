@@ -86,8 +86,7 @@ def _allow(values: tuple[str, ...] | None) -> tuple[str, ...] | None:
 
 def _redacted(error: ValidationError) -> ValidationError:
     """``error`` with each rejected input dropped, which may be a URL with a credential: only paths and reasons."""
-    details = error.errors()
-    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": e["loc"], "input": None} for e in details]
+    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": e["loc"], "input": None} for e in error.errors()]
     return ValidationError.from_exception_data(error.title, lines, hide_input=True)  # type: ignore[arg-type]
 
 
@@ -109,6 +108,13 @@ class _Strict(BaseModel):
         """As pydantic's, but a file that is not JSON at all is refused without keeping the file, even as a cause."""
         try:
             return super().model_validate_json(json_data, **kwargs)
+        except ValidationError as error:
+            redacted = _redacted(error)
+        raise redacted
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        try:
+            return super().__setattr__(name, value)
         except ValidationError as error:
             redacted = _redacted(error)
         raise redacted
@@ -148,11 +154,8 @@ def _by_vendor(rules: tuple[DataApiRule, ...] | None) -> tuple[DataApiRule, ...]
         return None
     if not rules:
         raise ValueError(MSG_EMPTY_ALLOW)
-    seen: set[str] = set()
-    for rule in rules:
-        if rule.vendor in seen:
-            raise ValueError(MSG_DUPLICATE_VENDOR)
-        seen.add(rule.vendor)
+    if len({rule.vendor for rule in rules}) < len(rules):
+        raise ValueError(MSG_DUPLICATE_VENDOR)
     return tuple(sorted(rules, key=lambda rule: rule.vendor))
 
 
