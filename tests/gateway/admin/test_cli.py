@@ -103,8 +103,8 @@ def test_budget_set_soft_then_clear(cli: Cli) -> None:
         (("create", "x", "--limit", "nan", "--period", "day"), "positive amount"),
         (("budget", "ci-bot", "--period", "day"), "either --limit or --clear"),
         (("budget", "ci-bot", "--period", "day", "--limit", "1", "--clear"), "either --limit or --clear"),
-        (("usage", "nope"), "no key named 'nope'"),
-        (("disable", "nope"), "no key named 'nope'"),
+        (("usage", "nope"), "no key has that name"),
+        (("disable", "nope"), "no key has that name"),
     ],
 )
 def test_refusals_exit_one_with_the_reason(cli: Cli, argv: tuple[str, ...], message: str) -> None:

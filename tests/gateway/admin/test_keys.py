@@ -45,6 +45,13 @@ def test_an_unknown_or_unnamed_key_is_not_found(engine: Engine) -> None:
     assert _code(keys.set_enabled, engine, "ci-bot", False) is AdminCode.KEY_NOT_FOUND
 
 
+def test_a_token_pasted_as_a_name_is_not_echoed(engine: Engine) -> None:
+    token = create_virtual_key(engine, team="other").token
+    with pytest.raises(AdminError) as refused:
+        keys.find_key(engine, token)
+    assert token not in refused.value.message and token.split("_")[2] not in refused.value.message
+
+
 def test_disable_stops_the_key_within_a_second_and_enable_restores_it(
     engine: Engine, cache: KeyCache, clock: Clock
 ) -> None:

@@ -22,7 +22,8 @@ MSG_BAD_NAME = "a key name is 1 to 63 lowercase letters, digits, '-' or '_', sta
 MSG_NAME_TAKEN = "a key named {name!r} already exists in team {team!r}"
 MAX_OWNER = 128  # the owner column
 MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
-MSG_NOT_FOUND = "no key named {name!r} in team {team!r}"
+# The name is not repeated: an operator who pastes a token by mistake must not see it echoed.
+MSG_NOT_FOUND = "no key has that name in team {team!r}"
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,7 @@ def create_key(engine: Engine | Connection, name: str, *, owner: str | None = No
 def find_key(engine: Engine, name: str) -> KeyInfo:
     row = _row(engine, name)
     if row is None or row["deleted_at"] is not None:
-        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(name=name, team=DEFAULT_TEAM))
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=DEFAULT_TEAM))
     return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled=row["disabled_at"] is None)
 
 
@@ -67,7 +68,7 @@ def set_enabled(engine: Engine, name: str, enabled: bool) -> KeyInfo:
     """Disable or re-enable a key by name; every process stops (or resumes) honouring it within a second."""
     key = find_key(engine, name)
     if not set_off(engine, Plane.DATA, key.kid, off=not enabled):
-        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(name=name, team=DEFAULT_TEAM))
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=DEFAULT_TEAM))
     return find_key(engine, name)
 
 

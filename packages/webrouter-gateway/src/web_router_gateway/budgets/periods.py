@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 Period = Literal["day", "week", "month"]
 PERIODS: tuple[Period, ...] = ("day", "week", "month")
 MSG_NAIVE = "the moment needs a timezone"
+MSG_UNKNOWN_PERIOD = "unknown period {period!r}"
 
 
 def period_start(period: Period, now: datetime, timezone: str = "UTC") -> str:
@@ -26,6 +27,6 @@ def period_start(period: Period, now: datetime, timezone: str = "UTC") -> str:
     elif period == "month":
         start = start.replace(day=1)
     elif period != "day":
-        raise ValueError(f"unknown period {period!r}")
+        raise ValueError(MSG_UNKNOWN_PERIOD.format(period=period))
     # ZoneInfo takes the offset from the wall-clock time, so a DST change since the start is honoured.
     return start.isoformat()

@@ -40,7 +40,7 @@ def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -
     async def create(request: Request) -> JSONResponse:
         body = await _body(request)
         limits = [_spec(item) for item in _list(body.get("budgets", []))]
-        name, owner = _text(body.get("name")), _optional_text(body.get("owner"))
+        name, owner = _text(body.get("name")), None if body.get("owner") is None else _text(body.get("owner"))
         token, view = await run_in_threadpool(
             operations.create, engine, name, owner=owner, limits=limits, timezone=timezone
         )
@@ -97,9 +97,9 @@ async def _body(request: Request) -> dict[str, Any]:
     """The request's JSON object, read in chunks and refused once it passes :data:`MAX_BODY_BYTES`."""
     raw = bytearray()
     async for chunk in request.stream():
-        raw += chunk
-        if len(raw) > MAX_BODY_BYTES:
+        if len(raw) + len(chunk) > MAX_BODY_BYTES:  # checked before copying, so one huge chunk is never kept
             raise AdminError(AdminCode.BODY_TOO_LARGE, MSG_BODY_TOO_LARGE)
+        raw += chunk
     try:
         body = json.loads(raw)
     except (ValueError, UnicodeDecodeError):
@@ -119,10 +119,6 @@ def _text(value: object) -> str:
     if not isinstance(value, str):
         raise _invalid()
     return value
-
-
-def _optional_text(value: object) -> str | None:
-    return None if value is None else _text(value)
 
 
 def _flag(value: object) -> bool:
