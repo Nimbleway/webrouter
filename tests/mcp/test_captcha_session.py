@@ -4,24 +4,30 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from functools import partialmethod
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from tests.conftest import FakeBrowserProvider
 from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, extension, no_solver_environment
 from tests.providers.local_browser_helpers import FakeProcess
-from web_router.constants import MCP_TOOL_BROWSER_OPEN
+from web_router import WebRouter
+from web_router.constants import ENV_STEEL_API_KEY, MCP_TOOL_BROWSER_OPEN
 from web_router.constants_mcp import MCP_TOOL_BUDGET_START
 from web_router.constants_mcp_profiles import ENV_MCP_BROWSER_PROFILE_ALIASES
 from web_router.exceptions import UnsupportedParameterError
+from web_router.exceptions_typed import AllProvidersFailedError
 from web_router.mcp.browser_profiles import configured_profiles
 from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
 from web_router.providers import _local_captcha
 from web_router.providers.auto_browser import AutoBrowserProvider
+from web_router.providers.local import LocalBrowserProvider
+from web_router.providers.steel import SteelBrowserProvider
 from web_router.registry import register_browser_provider, unregister_browser_provider
 from web_router.types import BrowserRequest
 
@@ -53,6 +59,33 @@ def cloud() -> Iterator[None]:
     unregister_browser_provider("cloud")
 
 
+class _LocalReached(Exception):
+    """``local`` was asked to open. No chain recovers from it, so a test cannot miss it."""
+
+
+@pytest.fixture
+def refusing_cloud(no_keys: None, checked: list[Any], monkeypatch: pytest.MonkeyPatch) -> list[httpx.Request]:
+    """The default chain with one cloud key set, whose vendor answers 402; returns the requests it got."""
+    asked: list[httpx.Request] = []
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(402, json={"message": "out of credit"})
+
+    def reached(*_: Any, **__: Any) -> None:
+        raise _LocalReached
+
+    monkeypatch.setenv(ENV_STEEL_API_KEY, "steel-test-key")
+    monkeypatch.setenv(CAPSOLVER.env_key, KEY)
+    transport = httpx.MockTransport(refuse)
+    monkeypatch.setattr(
+        SteelBrowserProvider, "__init__", partialmethod(SteelBrowserProvider.__init__, transport=transport)
+    )
+    monkeypatch.setattr(LocalBrowserProvider, "open", reached)
+    monkeypatch.setattr(LocalBrowserProvider, "aopen", reached)
+    return asked
+
+
 async def _open(tools: WebRouterTools, **arguments: Any) -> str:
     """The error ``browser_open`` answers with."""
     result = await call_tool(tools, MCP_TOOL_BROWSER_OPEN, arguments)
@@ -66,6 +99,30 @@ def test_auto_opens_a_configured_cloud_backend_before_local(options: dict[str, A
     with AutoBrowserProvider(chain=["cloud", "local"]).open(BrowserRequest(**options)) as browser:
         assert browser.provider == "cloud"
     assert checked == [] and FakeProcess.instances == []
+
+
+def test_a_cloud_refusal_never_falls_through_to_a_local_solve(refusing_cloud: list[httpx.Request]) -> None:
+    router = WebRouter()
+    with pytest.raises(AllProvidersFailedError) as refused:
+        router.open_browser(solve_captchas=True)
+    assert len(refusing_cloud) == 1
+    assert "steel" in str(refused.value) and CAPSOLVER.env_key not in str(refused.value)
+    with pytest.raises(_LocalReached):  # The same refusal does reach ``local`` without the option.
+        router.open_browser()
+    with pytest.raises(_LocalReached):  # And naming ``local`` selects it.
+        WebRouter("local").open_browser(solve_captchas=True)
+
+
+async def test_a_cloud_refusal_never_falls_through_to_a_local_solve_over_mcp(
+    refusing_cloud: list[httpx.Request],
+) -> None:
+    tools = WebRouterTools()
+    try:
+        refusal = await _open(tools, solve_captchas=True)
+    finally:
+        await tools.aclose()
+    assert len(refusing_cloud) == 1
+    assert "steel" in refusal and "_LocalReached" not in refusal and CAPSOLVER.env_key not in refusal
 
 
 @pytest.mark.usefixtures("launch")
