@@ -99,7 +99,8 @@ def entry_from(data: Any) -> CacheEntry[Any]:
     Raises :class:`ValueError`, or :class:`TypeError` for a ``tool`` of the wrong type, when ``data`` is not an entry
     of this envelope version: a store returns ``None`` for it, so the call goes live.
     """
-    if not isinstance(data, dict) or data.get("version") != CACHE_ENTRY_VERSION:
+    version = data.get("version") if isinstance(data, dict) else None
+    if type(version) is not int or version != CACHE_ENTRY_VERSION:  # True and 1.0 equal 1, and are no version
         raise ValueError(MSG_CACHE_OTHER_VERSION)
     if data.get("tool") in KNOWN_TOOLS:
         return ANY_CACHE_ENTRY.validate_python(data)
