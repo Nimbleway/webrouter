@@ -85,6 +85,15 @@ def test_a_failed_charge_names_the_provider_it_tried_unless_there_were_several(
     assert usage_of(store.db.connection, "red", DAY, DAY) == [row]
 
 
+def test_a_failed_charge_recovered_and_then_settled_late_has_no_provider(store: Store) -> None:
+    recover(store, "r", on(DAY, None))
+    failed = replace(CALL, selected_backend=None, outcome="failed", attempts=(AttemptRecord("exa", "failed"),))
+    assert budgets.settle(store.db.connection, "r", 100, sink=on(DAY, failed))
+    catch_up(store)
+    row = DailyUsage(DAY, None, None, "search", "failed", 1, 100, 0, 0)
+    assert usage_of(store.db.connection, "red", DAY, DAY) == [row]
+
+
 def test_a_correction_that_names_the_provider_leaves_no_empty_row(store: Store) -> None:
     recover(store, "r", on(DAY, replace(CALL, selected_backend=None, outcome=None)))
     catch_up(store)

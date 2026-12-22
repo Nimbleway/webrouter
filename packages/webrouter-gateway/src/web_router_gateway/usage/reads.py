@@ -17,7 +17,7 @@ class DailyUsage:
     day: date
     owner: str | None
     provider: str | None
-    """The backend that answered or, when none did, the one tried; ``None`` if the charge covers several."""
+    """The backend that answered or, when none did, the one tried; ``None`` for several, or a late settlement."""
     method: str | None
     outcome: str | None
     charges: int
