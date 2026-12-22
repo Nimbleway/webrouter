@@ -31,6 +31,12 @@ def test_a_month_that_began_before_a_dst_change_keeps_its_own_offset() -> None:
     assert period_start("month", after_change, "America/New_York") == "2026-03-01T00:00:00-05:00"
 
 
+def test_a_day_whose_midnight_repeats_has_one_start() -> None:
+    first_midnight = datetime(2026, 10, 25, 0, tzinfo=UTC)  # an hour later the Azores go back from 01:00 to 00:00
+    starts = {period_start("day", first_midnight + timedelta(hours=h), "Atlantic/Azores") for h in range(25)}
+    assert starts == {"2026-10-25T00:00:00+00:00"}
+
+
 def test_the_same_instant_in_any_offset_gives_the_same_start() -> None:
     shifted = LATE_THURSDAY.astimezone(timezone(timedelta(hours=-7)))
     assert period_start("week", shifted) == period_start("week", LATE_THURSDAY)

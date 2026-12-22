@@ -21,7 +21,8 @@ def period_start(period: Period, now: datetime, timezone: str = "UTC") -> str:
     if now.tzinfo is None:
         raise ValueError(MSG_NAIVE)
     local = now.astimezone(ZoneInfo(timezone))
-    start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    # fold=0: where a DST change repeats midnight, both passes belong to the day that began at the first.
+    start = local.replace(hour=0, minute=0, second=0, microsecond=0, fold=0)
     if period == "week":
         start -= timedelta(days=start.weekday())
     elif period == "month":
