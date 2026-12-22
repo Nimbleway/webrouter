@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import pytest
 
 from tests.budget.conftest import Chain, Table, acall, call
-from web_router import Budget, BudgetExceededError, DecisionHop, SharedBudget
+from tests.conftest import FakeProvider
+from web_router import Budget, BudgetExceededError, DecisionHop, SharedBudget, WebRouter
 from web_router.constants_budget import SKIP_OVER_COST, SKIP_PRICE_DENIED, SKIP_PRICE_UNKNOWN
 from web_router.constants_candidates import MSG_DROPPED_DENIED
 from web_router.exceptions_typed import InvalidParameterError
@@ -144,3 +146,17 @@ def test_an_uncapped_shared_budget_keeps_the_calls_flat_estimate(chain: Chain, p
     with SharedBudget(Budget()):
         call(chain, Budget(max_cost_usd=0.01, unpriced=0.004))
     assert chain.called == ["first"]
+
+
+def test_a_nested_call_on_another_router_reserves_the_shared_flat_estimate(registered: Any, priced: Table) -> None:
+    def wrapper(self: Any, search: SearchRequest) -> Any:
+        WebRouter().search("inner", provider="inner")  # unpriced, made on the wrapper's behalf
+        return FakeProvider._respond(self, search)
+
+    registered("wrapper", _search=wrapper)
+    registered("inner")
+    priced.update(wrapper=(0.02, None))
+    router = WebRouter()
+    with router.budget(Budget(max_cost_usd=1.0, unpriced=0.01)) as shared:
+        router.search("q", provider="wrapper")
+    assert shared.status().spent_usd == pytest.approx(0.03)

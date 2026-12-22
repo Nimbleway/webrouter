@@ -51,6 +51,7 @@ from web_router.routing.attempt_hooks import hooked, surfacing
 from web_router.routing.attempts import call_route
 from web_router.routing.budget_checks import admitted_named, ledger_route, name_skips, refuse_late
 from web_router.routing.budget_hooks import LEDGERS
+from web_router.routing.budget_rules import within
 from web_router.routing.contract import Budget, ToolName, candidate_id
 from web_router.routing.ledger import Ledger
 from web_router.routing.pool import PoolChain, chain_in_force
@@ -115,7 +116,10 @@ def budget_scope(
     if budget is None:
         yield BudgetedCall(backend)
         return
-    ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
+    chain = _with_enclosing(pool, held)
+    if chain is not None:  # a nested call holds the shared budgets' rules too, as its own router's pools may be none
+        budget = within(budget, [shared.budget for shared in chain.pools])
+    ledger = Ledger(budget, chain, stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
     token, raised = LEDGERS.set((*held, ledger)), None
     try:
         with surfacing(), _held(ledger, held, tool, backend, request) as call:

@@ -23,7 +23,7 @@ def refused(cost: float | None, budget: Budget) -> str | None:
     return UNPRICED_DENIED if cost is None and budget.unpriced == UNPRICED_DENY else None
 
 
-def held(own: Budget, pools: list[Budget]) -> Budget:
+def within(own: Budget, pools: list[Budget]) -> Budget:
     """``own`` held to the shared budgets around it: strict if any is, and an ``unpriced`` none of them loosens.
 
     A deny in any wins; a flat estimate, the highest, holds only when every capped pool sets one, as unknown prices

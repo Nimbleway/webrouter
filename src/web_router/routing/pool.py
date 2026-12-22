@@ -34,7 +34,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
 
 from web_router.constants_budget import STATUS_DIGITS
-from web_router.routing.budget_rules import held
+from web_router.routing.budget_rules import within
 from web_router.routing.contract import Budget
 from web_router.routing.pool_bind import bound
 from web_router.routing.pool_status import BudgetStatus
@@ -105,7 +105,7 @@ class PoolChain:
         starts late gets no more time than the clock has left, and each
         attempt is reserved against what is left when it starts.
         """
-        own = held(budget or Budget(), [pool.budget for pool in self.pools])
+        own = within(budget or Budget(), [pool.budget for pool in self.pools])
         return replace(
             own,
             max_cost_usd=_least([own.max_cost_usd, self.left()]),

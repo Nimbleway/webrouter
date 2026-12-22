@@ -15,9 +15,11 @@ from typing import Any
 
 import pytest
 
+from tests.conftest import FakeProvider
 from tests.routing_helpers import MEMBERS, Table
 from tests.routing_helpers import Tool as _Tool
 from web_router import AsyncWebRouter, Budget, BudgetScope, WebRouter
+from web_router.registry import register_provider, unregister_provider
 from web_router.routing.pool import BudgetPool, chain_in_force
 
 ARGS = {"search": "q", "extract": "https://a.test", "answer": "q", "research": "q", "browse": "t"}
@@ -90,3 +92,17 @@ def pool_in_force(router: object) -> BudgetPool | None:
     """The innermost pool ``router``'s calls spend from in this context, or ``None``."""
     chain = chain_in_force(router)
     return None if chain is None else chain.pools[0]
+
+
+@pytest.fixture
+def registered(fake_provider: object) -> Any:
+    """Registers a search backend by name for the test, and unregisters it after."""
+    names: list[str] = []
+
+    def register(name: str, **entries: Any) -> None:
+        register_provider(name, type(name.title(), (FakeProvider,), {"name": name, **entries}))
+        names.append(name)
+
+    yield register
+    for name in names:
+        unregister_provider(name)
