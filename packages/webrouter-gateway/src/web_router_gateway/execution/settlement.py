@@ -22,6 +22,7 @@ from web_router_gateway.execution.constants import ANSWERED, FAILED, MS_PER_SECO
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.requests import ClaimCode, ClaimError
 from web_router_gateway.storage.events import AttemptRecord, CallRecord, record, sink_for
+from web_router_gateway.storage.events.clean import identifier
 from web_router_gateway.storage.models import budget_reservations
 from web_router_gateway.storage.models.budgets import SETTLED
 
@@ -37,6 +38,7 @@ class Settled:
     results: tuple[AttemptResult, ...]
     held_micros: int
     total_ms: int
+    decision_id: str | None = None
 
 
 def charged_micros(results: Sequence[AttemptResult], flat: int = 0) -> int:
@@ -58,6 +60,7 @@ def call_record(principal: Principal, request_id: str, settled: Settled) -> Call
     answered = next((n for n, one in enumerate(attempts) if one.outcome == ANSWERED), None)
     return CallRecord(
         request_id=request_id,
+        decision_id=_decision(settled.decision_id),
         key_id=principal.kid,
         team_id=principal.team,
         method=settled.method,
@@ -68,6 +71,15 @@ def call_record(principal: Principal, request_id: str, settled: Settled) -> Call
         total_ms=settled.total_ms,
         attempts=attempts,
     )
+
+
+def _decision(value: str | None) -> str | None:
+    """The routing decision's id, or ``None`` when it is not one the event store keeps."""
+    try:
+        return identifier(value, "decision_id")
+    except ValueError:
+        log.warning("a routing decision id the event store refuses was left off the spend event")
+        return None
 
 
 def _attempt(result: AttemptResult) -> AttemptRecord:
