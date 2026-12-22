@@ -14,6 +14,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests.gateway.secrets.helpers import new_key
+
 STARTUP_SECONDS = 20
 
 
@@ -148,3 +150,38 @@ def test_a_taken_port_stops_up_before_anything_serves(tmp_path: Path) -> None:
     assert err.startswith("webrouter-gateway: cannot listen for server.admin on 127.0.0.1:"), err
     assert "serving" not in out
     assert "Traceback" not in err
+
+
+def test_up_serves_stored_credentials_only_with_the_key_that_encrypted_them(tmp_path: Path) -> None:
+    config = tmp_path / "gateway.yaml"
+    config.write_text("credentials:\n  - { id: exa-main, vendor: exa, stored: true }\n")
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config))
+    key = {"WEB_ROUTER_GATEWAY_MASTER_KEY": new_key()}
+    for command in (["migrate"], ["set-credential", "exa-main", "api_key"]):
+        run = [sys.executable, "-m", "web_router_gateway", *command]
+        subprocess.run(run, env={**env, **key}, input="test-exa-key\n", text=True, check=True, capture_output=True)
+
+    for environ, reason in (({}, "never replaces that key"), ({"WEB_ROUTER_GATEWAY_MASTER_KEY": new_key()}, "not the")):
+        process = _start({**env, **environ})
+        out, err = process.communicate(timeout=STARTUP_SECONDS)
+        assert process.returncode == 2, err
+        assert reason in err and "Traceback" not in err
+        assert "serving" not in out
+
+    process = _start({**env, **key})
+    try:
+        _wait_ready(env, process)
+    finally:
+        process.kill()
+        process.communicate()
+
+
+def test_an_unusable_proxy_stops_up_before_anything_serves(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data", HTTPS_PROXY="http://user:test-proxy-password@127.0.0.1:not-a-port")
+    env.pop("https_proxy", None)  # the lower-case form would win
+    process = _start(env)
+    out, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert process.returncode == 2, err
+    assert err.startswith("webrouter-gateway: ") and "HTTPS_PROXY" in err
+    assert "test-proxy-password" not in err and "Traceback" not in err
+    assert "serving" not in out

@@ -25,7 +25,9 @@ PROVIDER_DESCRIPTION = (
     "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, "
     "or 'auto' (the default) to let the Gateway's router choose."
 )
-INCLUDE_RAW_DESCRIPTION = "Return the backends' untouched payloads in 'raw'; left out by default."
+INCLUDE_RAW_DESCRIPTION = (
+    "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL."
+)
 
 
 @dataclass(frozen=True)

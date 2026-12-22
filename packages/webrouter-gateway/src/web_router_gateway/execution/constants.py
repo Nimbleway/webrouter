@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from web_router import InvalidParameterError
+from web_router.exceptions import MissingParameterError, UnsupportedFormatError, UnsupportedParameterError
+
 OPERATIONS = ("search", "extract", "answer")
 """The methods the pipeline serves."""
 
@@ -24,3 +27,8 @@ UNPRICED_FLAT = "flat:"
 ANSWERED = "answered"
 FAILED = "failed"
 MS_PER_SECOND = 1000
+
+UNSUPPORTED_ERRORS = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)
+"""The library's refusals of a parameter or format the backend does not take: the caller's request was wrong."""
+UNSENT = frozenset(kind.__name__ for kind in (*UNSUPPORTED_ERRORS, InvalidParameterError))
+"""How an attempt refused before reaching its backend reports its error."""

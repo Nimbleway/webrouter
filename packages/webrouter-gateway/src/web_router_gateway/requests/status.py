@@ -16,8 +16,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from web_router_gateway.auth import Plane, Principal
-from web_router_gateway.auth.middleware import NO_STORE, App, Receive, Scope, Send, send_json
+from web_router_gateway.auth.middleware import App, Receive, Scope, Send, send_json
 from web_router_gateway.auth.records import utc
+from web_router_gateway.errors import NO_STORE
 from web_router_gateway.requests.errors import READ_UNAVAILABLE, STATUS_PATH, ClaimCode, ClaimError
 from web_router_gateway.requests.states import ClaimState
 from web_router_gateway.requests.store import ClaimStore

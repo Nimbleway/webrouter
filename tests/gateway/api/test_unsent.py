@@ -35,9 +35,25 @@ async def test_a_parameter_the_backend_does_not_map_is_a_400_and_its_retry_key_s
     assert not vendor.ledger.calls
 
 
+async def test_auto_with_an_option_no_backend_takes_is_a_400_like_a_named_backend(
+    client: httpx.AsyncClient, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = {"query": "q", "country": "US"}
+    assert (await client.post("/v1/search", json=body)).status_code == 200, "control: a backend takes the option"
+    sent = len(vendor.ledger.calls)
+    monkeypatch.setattr(FakeSearch, "supported_parameters", NORMALIZED_PARAMETERS - {"country"})
+    refusal(await client.post("/v1/search", json=body), 400, "unsupported_parameter")
+    assert len(vendor.ledger.calls) == sent, "no backend was called"
+
+
 @pytest.mark.parametrize(
     ("method", "body", "holds"),
-    [("search", SEARCH, HOLDS_A), ("extract", EXTRACT, HOLDS_A), ("answer", ANSWER, HOLDS_JINA)],
+    [
+        ("search", SEARCH, HOLDS_A),
+        ("extract", EXTRACT, HOLDS_A),
+        ("answer", ANSWER, HOLDS_JINA),
+        ("search", {**SEARCH, "country": "US"}, HOLDS_A),  # an option set changes nothing here
+    ],
 )
 async def test_auto_with_no_backend_in_the_set_for_the_method_is_a_422(
     rig: Rig, vendor: FakeVendor, method: str, body: dict[str, Any], holds: dict[str, Any]
