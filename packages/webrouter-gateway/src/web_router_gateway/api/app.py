@@ -1,7 +1,7 @@
 """The data listener's ASGI app: key authentication, request status and the REST routes.
 
-:func:`build_data_app` wires one :class:`Executor` under the transport's backend rules (held backends only unless
-``keyless`` is on, never a local fetch) and returns the app a server runs.
+:func:`build_data_app` wires one :class:`Executor` under the transport's backend rule (never a backend that fetches
+from the Gateway's own host) and returns the app a server runs.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from starlette.routing import Route
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
 from web_router_gateway.api import constants as c
-from web_router_gateway.api.backends import Held, serving
+from web_router_gateway.api.backends import serving
 from web_router_gateway.api.openapi import openapi_document
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import error_response, operation_routes
@@ -42,11 +42,10 @@ def build_data_app(
     *,
     prices: Prices = PriceSnapshot,
     grants: Grants | None = None,
-    held: Held | None = None,
 ) -> App:
     """The data listener's app: every request authenticated, then status reads and the REST routes under its limits."""
     base = grants or (lambda principal: grant_for(config, principal))
-    served = serving(base, config, held)
+    served = serving(base)
     executor = Executor(config, pool, engine, claims, prices=prices, grants=served)
     document = openapi_document()
 

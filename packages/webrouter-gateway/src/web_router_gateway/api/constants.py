@@ -43,6 +43,10 @@ USD_PER_MICRO_EXPONENT = -6
 
 MSG_BAD_JSON = "send a JSON object with the fields this route documents"
 MSG_BODY_TOO_LARGE = "the request body is larger than this route accepts"
+MSG_BAD_VALUE = (
+    "a value is one the backend does not take: a provider spelled [method:]backend[:mode] with a mode it has, "
+    "or a field such as query within the backend's limits"
+)
 MSG_BAD_FIELDS = "the request body does not match this route's schema; see details.errors"
 MSG_UNSUPPORTED = "the request sets a field the Gateway does not support; see details.fields"
 MSG_BACKEND_UNSUPPORTED = "the backend chosen for this call does not support a field the request sets"
@@ -51,9 +55,9 @@ MSG_TOO_MANY_URLS = f"an extract may name at most {MAX_URLS} URLs"
 MSG_URL_AMBIGUOUS = "a URL in this request has a host that browsers and servers may read differently"
 MSG_URL_NOT_WEB = "every URL must be an http or https URL with a host"
 MSG_PRIVATE_ADDRESS = "a URL in this request points at a private, loopback or reserved address"
-MSG_NO_BACKEND = "no backend by that name is configured for this key"
+MSG_NO_BACKEND = "no backend this key may use is configured for this call"
 MSG_ROUTE_NOT_FOUND = "no route at this path; see /v1/openapi.json"
 MSG_HTTP_METHOD = "this route does not take that HTTP method; see /v1/openapi.json"
 MSG_INTERNAL = "the Gateway failed to serve this request"
 MSG_FAILURE = "the backend could not return this URL ({kind}); see kind"
-"""Stands in for a failed URL's text: a vendor's own words can quote a key or a signed URL, so they never leave."""
+"""Stands in for a failed URL's text: the caller gets a fixed message, never the backend's own words."""

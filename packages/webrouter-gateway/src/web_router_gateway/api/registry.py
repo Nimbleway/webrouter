@@ -16,9 +16,11 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
+from web_router import InvalidParameterError
 from web_router.exceptions import (
     ConfigurationError,
     MissingParameterError,
+    ProviderNotFoundError,
     ProviderNotInstalledError,
     UnsupportedFormatError,
     UnsupportedParameterError,
@@ -124,21 +126,26 @@ class Failure:
 
 
 _UNSUPPORTED = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)
-_NOT_CONFIGURED = (ConfigurationError, ProviderNotInstalledError)
+_NOT_CONFIGURED = (ConfigurationError, ProviderNotFoundError, ProviderNotInstalledError)
 
 
 def failure_of(error: BaseException) -> Failure:
     """The :class:`Failure` a transport answers ``error`` with."""
     if isinstance(error, ApiError):
         return Failure(error.code.value, error.message, error.details)
-    if isinstance(error, (AuthError, ExecutionError)):
-        return Failure(error.code.value, error.message, retry_after=_retry_after(error))
+    if isinstance(error, ExecutionError):  # one refused after an attempt was sent is not retryable, whatever its code
+        retryable = None if error.retryable else False
+        return Failure(error.code.value, error.message, retry_after=_retry_after(error), retryable=retryable)
+    if isinstance(error, AuthError):
+        return Failure(error.code.value, error.message)
     if isinstance(error, LimitError):
         return Failure(error.code.value, error.message, error.details, retry_after=error.retry_after)
     if isinstance(error, ClaimError):
         return _claim(error)
     if isinstance(error, _UNSUPPORTED):
         return Failure(ApiCode.UNSUPPORTED_PARAMETER.value, c.MSG_BACKEND_UNSUPPORTED)
+    if isinstance(error, InvalidParameterError):  # a pinned mode or method prefix, or a field past a backend's limit
+        return Failure(ApiCode.INVALID_REQUEST.value, c.MSG_BAD_VALUE)
     if isinstance(error, _NOT_CONFIGURED):
         return Failure(ApiCode.NO_BACKEND_CONFIGURED.value, c.MSG_NO_BACKEND)
     # Only the type: a message can quote a fetched URL, whose signed query is a credential.
@@ -152,10 +159,9 @@ def _claim(error: ClaimError) -> Failure:
     return Failure(error.code.value, error.message, details, retryable=None if error.retryable else False)
 
 
-def _retry_after(error: AuthError | ExecutionError) -> int | None:
-    if isinstance(error, ExecutionError) and (value := error.headers.get(c.HEADER_RETRY_AFTER)):
-        return int(value)
-    return None
+def _retry_after(error: ExecutionError) -> int | None:
+    value = error.headers.get(c.HEADER_RETRY_AFTER)
+    return int(value) if value else None
 
 
 __all__ = ["API_STATUS", "ERRORS", "ApiCode", "ApiError", "ErrorSpec", "Failure", "failure_of"]
