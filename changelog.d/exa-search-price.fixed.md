@@ -1,0 +1,1 @@
+Exa's search prices no longer count page text on top: Exa's base price covers up to 10 results with their text or highlights, so `exa` is $0.007 a search instead of $0.017, `exa-lite` and `exa-instant` $0.004, `exa-deep-lite` and `exa-deep` $0.012 and `exa-deep-reasoning` $0.015. A cost cap that skipped Exa at the old figures now admits it.

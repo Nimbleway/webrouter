@@ -65,7 +65,7 @@ def test_the_oracle_takes_the_cheapest_right_backend(route_eval: ModuleType) -> 
         _row("brave", "incorrect"),
     )
     ranked = route_eval.oracle_router("search")(q)
-    assert ranked[:3] == ["perplexity", "exa", "webiq"], "perplexity at $0.005, exa at $0.017, webiq unpriced"
+    assert ranked[:3] == ["perplexity", "exa", "webiq"], "perplexity at $0.005, exa at $0.007, webiq unpriced"
 
 
 def test_score_counts_unknown_cost_apart_rather_than_as_zero(route_eval: ModuleType) -> None:

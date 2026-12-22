@@ -107,14 +107,14 @@ def test_the_record_lists_each_mode_and_the_hooks_see_the_full_id(monkeypatch: p
 
 def test_a_mode_the_cap_cannot_cover_is_skipped_before_anything_is_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     calls = fake_backends(monkeypatch)
-    cap = 0.01  # under either Exa mode, over Tavily's default
-    assert min(price("exa-instant") or 0, price("exa-deep") or 0) > cap
-    with routed(INSTANT, DEEP, TAVILY) as wr:
+    cap, reasoning = 0.01, "search:exa:exa-deep-reasoning"  # under either Exa mode, over Tavily's default
+    assert min(price("exa-deep") or 0, price("exa-deep-reasoning") or 0) > cap
+    with routed(DEEP, reasoning, TAVILY) as wr:
         response = wr.search("q", budget=Budget(max_cost_usd=cap))
     assert (calls.exa, len(calls.tavily), response.provider) == ([], 1, "tavily")
     record = response.decision
-    assert record is not None and {INSTANT, DEEP} <= set(record.dropped or {}), "the budget dropped both modes"
-    assert {INSTANT, DEEP} <= set(record.ignored or {}), "so the router's attempts named no candidate"
+    assert record is not None and {DEEP, reasoning} <= set(record.dropped or {}), "the budget dropped both modes"
+    assert {DEEP, reasoning} <= set(record.ignored or {}), "so the router's attempts named no candidate"
 
 
 def test_a_throttled_mode_cools_its_backend_so_the_next_call_runs_none_of_its_modes(
@@ -131,8 +131,8 @@ def test_a_throttled_mode_cools_its_backend_so_the_next_call_runs_none_of_its_mo
 
 
 def test_a_cap_only_a_mode_fits_still_asks_the_router_and_runs_that_mode(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls, cap = fake_backends(monkeypatch), Budget(max_cost_usd=0.015)
-    assert (price("exa-instant") or 1) < 0.015, "over the instant and lite modes; the ids show the default is not"
+    calls, cap = fake_backends(monkeypatch), Budget(max_cost_usd=0.005)
+    assert (price("exa-instant") or 1) < 0.005, "over the instant and lite modes; the ids show the default is not"
     router = Shown(RouteDecision(attempts=[INSTANT]), route_modes=True)
     with WebRouter(provider_config={"auto": {"chain": {"search": ["exa"]}}}, router=router) as wr:
         response = wr.search("q", budget=cap)
@@ -144,7 +144,7 @@ def test_a_router_answer_that_leaves_nothing_to_run_lets_the_budget_say_why(monk
     router = Shown(RouteDecision(providers={"search": ["exa"]}), route_modes=True)
     wr = WebRouter(provider_config={"auto": {"chain": {"search": ["exa"]}}}, router=router)
     with wr, pytest.raises(BudgetExceededError, match="search:exa skipped"):
-        wr.search("q", budget=Budget(max_cost_usd=0.015))
+        wr.search("q", budget=Budget(max_cost_usd=0.005))
     assert router.ids and calls.exa == [], "asked, since a mode fits; then nothing sent"
 
 

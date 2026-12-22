@@ -69,9 +69,9 @@ def test_no_budget_drops_nothing(keys: pytest.MonkeyPatch) -> None:
 
 def test_a_cost_cap_drops_known_estimates_over_what_is_left(keys: pytest.MonkeyPatch) -> None:
     set_keys(keys, "brave", "exa")
-    found = build_candidates(WebRouter(), {"search": SearchRequest(query="q")}, budget=Budget(max_cost_usd=0.01))
+    found = build_candidates(WebRouter(), {"search": SearchRequest(query="q")}, budget=Budget(max_cost_usd=0.006))
     assert "search:brave" in ids(found)  # $0.005
-    assert "search:exa" not in ids(found)  # $0.017
+    assert "search:exa" not in ids(found)  # $0.007
     assert "over" in found.dropped["search:exa"]
 
 

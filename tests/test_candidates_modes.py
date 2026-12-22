@@ -53,7 +53,7 @@ def test_route_modes_shows_one_candidate_per_offered_mode_each_priced_on_its_own
         attempt = Attempt(tool="search", provider="exa", request=moded)
         assert (candidate.mode, candidate.est_cost_usd) == (moded.mode, attempt_cost(attempt))
         assert candidate.est_latency_s == attempt_p90(attempt)
-    assert (candidates["search:exa:exa-instant"].est_cost_usd, candidates["search:exa"].est_cost_usd) == (0.014, 0.017)
+    assert (candidates["search:exa:exa-instant"].est_cost_usd, candidates["search:exa"].est_cost_usd) == (0.004, 0.007)
     ordered = list(candidates)
     assert ordered.index("search:tavily") > max(i for i, cid in enumerate(ordered) if cid.startswith("search:exa:"))
 
@@ -76,12 +76,12 @@ def test_a_built_in_decider_attached_is_shown_backends_only(keys: Any, decider: 
 
 
 def test_a_router_shown_only_modes_is_asked_and_its_attempts_give_the_order(keys: Any) -> None:
-    router, cap = Shown(RouteDecision(attempts=["search:exa:exa-instant"])), Budget(max_cost_usd=0.015)
+    router, cap = Shown(RouteDecision(attempts=["search:exa:exa-instant"])), Budget(max_cost_usd=0.005)
     with WebRouter(provider_config={"auto": {"chain": {"search": ["exa"]}}}, router=router, route_modes=True) as wr:
         found = build_candidates(wr, SEARCH, budget=cap, modes=True)
         plan = wr.plan("q", tool="search", budget=cap)
     fit = ["search:exa:exa-instant", "search:exa:exa-lite"]
-    assert ids(found) == fit, "Exa's default is over the cap, its two $14 tiers are not"
+    assert ids(found) == fit, "Exa's default is over the cap, its two $4 tiers are not"
     assert router.ids == ids(found) and plan.providers["search"] == ("exa:exa-instant",)
 
 

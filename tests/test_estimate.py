@@ -91,15 +91,15 @@ def test_a_plans_order_is_held_to_the_hooks_and_the_budget() -> None:
     order = ["parallel", "exa", "tavily", "tavily"]  # parallel is not configured: run() skips it
     plan = Plan(prompt="q", tool="search", params={"query": "q"}, providers={"search": order})
     wr = WebRouter(provider_config=CHAIN)
-    with attempt_hooks(admit=lambda attempt: attempt.provider != "tavily"):
-        assert [one.provider for one in wr.estimate(plan).candidates] == ["exa"]
-    assert [one.provider for one in wr.estimate(plan, budget=Budget(max_cost_usd=0.01)).candidates] == ["tavily"]
+    with attempt_hooks(admit=lambda attempt: attempt.provider != "exa"):
+        assert [one.provider for one in wr.estimate(plan).candidates] == ["tavily"]
+    assert [one.provider for one in wr.estimate(plan, budget=Budget(max_cost_usd=0.0075)).candidates] == ["exa"]
 
 
 def test_a_shared_budget_in_force_caps_the_estimate() -> None:
-    with SharedBudget(Budget(max_cost_usd=0.01)):
+    with SharedBudget(Budget(max_cost_usd=0.0075)):
         estimate = WebRouter(provider_config=CHAIN).estimate(SearchRequest(query="q"))
-    assert [one.provider for one in estimate.candidates] == ["tavily"]
+    assert [one.provider for one in estimate.candidates] == ["exa"]
 
 
 def test_a_plan_with_no_order_is_priced_over_autos() -> None:
@@ -139,7 +139,7 @@ def test_a_routed_call_left_only_vendor_modes_still_asks_the_router() -> None:
     router = Shown(route_tools=("search",), route_modes=True, decision_cost_usd=0.02)
     wr = WebRouter(provider_config=CHAIN, router=router)
     with attempt_hooks(admit=lambda attempt: attempt.provider != "tavily"):
-        estimate = wr.estimate(SearchRequest(query="q"), budget=Budget(max_cost_usd=0.015))
+        estimate = wr.estimate(SearchRequest(query="q"), budget=Budget(max_cost_usd=0.005))
     assert estimate.candidates and all(one.mode for one in estimate.candidates), "exa's default is over the cap"
     assert estimate.routed and estimate.planning_usd == 0.02 and router.reqs == []
 

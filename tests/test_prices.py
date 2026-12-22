@@ -80,10 +80,27 @@ def test_deep_search_with_full_content_costs_more_than_fast() -> None:
         assert deep > fast
 
 
-def test_exa_search_includes_the_page_text_it_is_asked_for() -> None:
-    # Exa bills contents on top of the search; web-router always asks for text, so the stored base alone is too low.
-    assert prices.estimate("exa", "search") == pytest.approx(0.017)
-    assert prices.estimate("exa", "search", "exa-deep-reasoning") == pytest.approx(0.025)
+@pytest.mark.parametrize(
+    ("mode", "usd"),
+    [
+        (None, 0.007),
+        ("exa-highlights", 0.007),
+        ("exa-fast", 0.007),
+        ("exa-instant", 0.004),
+        ("exa-lite", 0.004),
+        ("exa-lite+fast", 0.004),
+        ("exa-deep-lite", 0.012),
+        ("exa-deep-lite+fast", 0.012),
+        ("exa-deep", 0.012),
+        ("exa-deep-reasoning", 0.015),
+    ],
+)
+def test_exa_search_costs_its_base_price_with_the_page_text_included(mode: str | None, usd: float) -> None:
+    # Exa bills text and highlights apart on /contents only; past ten results, each one adds to the search's price.
+    row = prices.price("exa", "search", mode)
+    assert row is not None
+    assert row.estimate_usd == pytest.approx(usd)
+    assert row.results_assumed == 10
 
 
 def test_a_call_that_sets_no_mode_gets_the_default_row() -> None:

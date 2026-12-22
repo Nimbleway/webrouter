@@ -127,7 +127,7 @@ def test_a_refused_mode_under_a_cap_is_not_reported_as_a_budget_skip(monkeypatch
     refused = AllProvidersFailedError("auto", "exa:exa-instant: HTTP 422", {})
     with (
         pytest.raises(AllProvidersFailedError),
-        budget_scope(Budget(max_cost_usd=0.015), "search", SimpleNamespace(name="auto"), request),
+        budget_scope(Budget(max_cost_usd=0.005), "search", SimpleNamespace(name="auto"), request),
     ):
         assert not admits(default), "the default mode is over the cap"
         assert admits(instant)
