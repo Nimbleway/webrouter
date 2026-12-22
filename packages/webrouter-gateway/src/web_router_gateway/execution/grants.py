@@ -44,7 +44,7 @@ class Grant:
         """
         if method not in OPERATIONS or (self.methods is not None and method not in self.methods):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
-        if provider in DELEGATING_PROVIDERS - {PROFILE_AUTO} or (
+        if provider.lower() in DELEGATING_PROVIDERS - {PROFILE_AUTO} or (
             provider != PROFILE_AUTO and not self.allows(method, provider)
         ):
             raise ExecutionError(ExecutionCode.VENDOR_NOT_ALLOWED)

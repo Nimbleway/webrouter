@@ -66,6 +66,13 @@ def test_a_method_the_pipeline_does_not_serve_is_refused_even_without_a_method_l
     assert caught.value.code is ExecutionCode.METHOD_NOT_ALLOWED
 
 
+@pytest.mark.parametrize("provider", ["max", "MAX"])
+def test_the_racing_profile_is_refused_whatever_its_case(provider: str) -> None:
+    with pytest.raises(ExecutionError) as caught:
+        Grant("first").check("search", provider)
+    assert caught.value.code is ExecutionCode.VENDOR_NOT_ALLOWED
+
+
 def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
     gateway = config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}])
     now = datetime(2026, 3, 4, 12, tzinfo=UTC)
