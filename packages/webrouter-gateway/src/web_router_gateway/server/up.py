@@ -3,8 +3,8 @@
 The store stays open, and a SQLite database owned, for as long as the listeners run. Both sockets are
 bound before anything is served, so a taken port fails the command cleanly instead of leaving one
 listener up. One signal handler, installed here rather than by each uvicorn server, stops both; a
-second signal stops them without waiting for open requests. The admin listener serves the admin API;
-the data listener has no routes yet.
+second signal stops them without waiting for open requests. The admin listener serves the admin API
+and the private metrics; both answer the probes, and the data listener has no other routes yet.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from web_router_gateway.admin.app import build_admin_app
 from web_router_gateway.auth import KeyCache
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.constants import PROG
+from web_router_gateway.observability import observability, with_metrics, with_probes
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import (
     EXIT_LISTENER,
@@ -96,10 +97,13 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
 
 
 async def _serve(config: GatewayConfig, store: Store, sockets: tuple[socket.socket, ...]) -> int:
-    admin_app = build_admin_app(store.engine, KeyCache(store.engine), timezone=config.budgets.timezone)
-    listeners = (_listener(Starlette(), config), _listener(admin_app, config))
+    obs = observability(config, store.engine)
+    admin_api = build_admin_app(store.engine, KeyCache(store.engine), timezone=config.budgets.timezone)
+    admin_app = with_metrics(with_probes(admin_api, obs.readiness), obs.endpoint)
+    listeners = (_listener(with_probes(Starlette(), obs.readiness), config), _listener(admin_app, config))
 
     def stop() -> None:
+        obs.readiness.drain()
         for listener in listeners:
             listener.force_exit = listener.should_exit
             listener.should_exit = True
@@ -112,5 +116,6 @@ async def _serve(config: GatewayConfig, store: Store, sockets: tuple[socket.sock
         data=f"{data.host}:{data.port}", admin=f"{admin.host}:{admin.port}", version=store.state.schema_version
     )
     print(f"{PROG}: {serving}", flush=True)
+    obs.readiness.mark_ready()
     await asyncio.gather(*(listener.serve(sockets=[sock]) for listener, sock in zip(listeners, sockets, strict=True)))
     return 0
