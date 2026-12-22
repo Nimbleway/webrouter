@@ -24,7 +24,9 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
-`/admin/v1/keys`; the data listener serves no route yet.
+`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)); the data
+listener serves no other route yet.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
@@ -144,34 +146,34 @@ a `token_url` also needs that URL's host, and one with a `hosts` map needs each 
 
 ## Health, readiness and metrics
 
-`web_router_gateway.observability` provides three routes as ASGI wrappers for the Gateway's listeners
-to mount; they are served once the server wires them in:
+`up` answers two probes on both listeners and serves Prometheus metrics on the admin listener:
 
 - `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
+- `/readyz` is readiness. It answers `200 {"status":"ready"}` once `up` serves, and `503` while
+  starting, after a stop signal (`draining`, final) and when a local SQLite file cannot be used.
+- When a shared PostgreSQL database fails, `/readyz` answers `200 {"status":"degraded"}`, so the
+  replica stays in rotation instead of dropping out with the database.
 - `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
-  probe timeout. It answers `503`
-  while starting, after drain begins (final), and when a local SQLite file cannot be used. When a
-  shared PostgreSQL database fails, it answers `200 {"status":"degraded"}`: an initialized replica
-  stays in rotation and answers calls with typed errors such as `budget_store_unavailable`.
-- `/metrics` is Prometheus text, readable only with a scrape token: a separate read-only bearer,
-  never an admin credential. It answers `404` until a token is set or when `telemetry.prometheus`
-  is `false`, and `401` for any other bearer.
+  probe timeout.
+- `/metrics` is Prometheus text, readable only with a scrape token. The token is a separate read-only
+  bearer, never an admin key. `/metrics` answers `404` until a token is set or when
+  `telemetry.prometheus` is `false`, and `401` for any other bearer.
 
 ```yaml
 telemetry:
   scrape_tokens: [env:WEB_ROUTER_GATEWAY_SCRAPE_TOKEN]   # up to two, so a token can rotate
 ```
 
-The token is read on every scrape: rewriting a `file:` secret takes effect without a restart, and two
-references let Prometheus move to a new token before the old one is removed. Labels never carry keys, credentials, prompts, domains or URLs: such label names are
-refused, and values that look like a key, a token or a URL are replaced with `redacted`.
+The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
+references let Prometheus move to a new token before the old one is removed.
+
+Labels never carry keys, credentials, prompts, domains or URLs. Such label names are refused, and
+values that look like a key, a token or a URL are replaced with `redacted`.
 
 Every metric's help text names how to combine it across replicas:
 
-- **Counters and histograms**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
-- **Replicated gauges** (a value every replica reads from the shared database): take the max for
-  each logical series, `max by (...) (x)`, never the sum.
-- **Per-replica gauges** (phase, dependency state, holds in flight): read per replica; sum them for
+- **Counters**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
+- **Per-replica gauges** (phase, dependency state): read per replica; sum them for
   a fleet count.
 
 ## Reuse boundary

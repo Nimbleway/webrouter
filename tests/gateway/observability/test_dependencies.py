@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
 from sqlalchemy.engine import make_url
 
 from tests.gateway.observability.conftest import Clock, Inner, Switch, call
@@ -135,3 +136,32 @@ async def test_a_deleted_sqlite_file_is_not_recreated(tmp_path: Path) -> None:
         assert not path.exists()
     finally:
         engine.dispose()
+
+
+async def test_a_hung_check_runs_on_a_daemon_thread_so_it_never_blocks_exit() -> None:
+    release = threading.Event()
+    daemon: list[bool] = []
+
+    def hang() -> None:
+        daemon.append(threading.current_thread().daemon)
+        release.wait(5)
+
+    assert await _ready(Dependency("database", hang, shared=True), timeout=0.05).status() == (200, "degraded")
+    release.set()
+    assert daemon == [True]
+
+
+def test_a_check_that_ends_after_its_loop_closed_raises_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    release = threading.Event()
+    threads: list[threading.Thread] = []
+    errors: list[object] = []
+    monkeypatch.setattr(threading, "excepthook", lambda args: errors.append(args.exc_value))
+
+    def hang() -> None:
+        threads.append(threading.current_thread())
+        release.wait(5)
+
+    asyncio.run(_ready(Dependency("database", hang, shared=True), timeout=0.05).status())
+    release.set()
+    threads[0].join(5)
+    assert errors == []

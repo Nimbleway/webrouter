@@ -71,6 +71,18 @@ def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str],
     assert httpx.get(usage).status_code == 401, "the admin API wants an admin key"
 
 
+def test_both_listeners_answer_the_probes_and_only_admin_has_metrics(
+    running: tuple[dict[str, str], subprocess.Popen[str]],
+) -> None:
+    env, _ = running
+    for port in (env["WEB_ROUTER_GATEWAY_PORT"], env["WEB_ROUTER_GATEWAY_ADMIN_PORT"]):
+        assert httpx.get(f"http://127.0.0.1:{port}/healthz").json() == {"status": "ok"}
+        assert httpx.get(f"http://127.0.0.1:{port}/readyz").json() == {"status": "ready"}
+    assert httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics").status_code == 404
+    reply = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics")
+    assert reply.json()["error"]["code"] == "not_found", "no scrape token is configured"
+
+
 def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
     env = _env(tmp_path / "data")
     gateway = [sys.executable, "-m", "web_router_gateway"]

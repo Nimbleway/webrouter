@@ -13,7 +13,8 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from web_router_gateway.auth.middleware import App, Receive, Scope, Send, _authorization
+from web_router_gateway.auth.middleware import App, Message, Receive, Scope, Send, _authorization, send_json
+from web_router_gateway.errors import error_body
 from web_router_gateway.observability.constants import (
     HEALTH_PATH,
     JSON_CONTENT_TYPE,
@@ -23,7 +24,6 @@ from web_router_gateway.observability.constants import (
     MSG_UNAUTHORIZED,
     NOT_FOUND_CODE,
     READY_PATH,
-    REQUEST_ID_HEADER,
     SCRAPE_REALM,
     STATUS_OK,
     UNAUTHORIZED_CODE,
@@ -32,6 +32,7 @@ from web_router_gateway.observability.exposition import render
 from web_router_gateway.observability.metrics import Registry
 from web_router_gateway.observability.readiness import Readiness
 from web_router_gateway.observability.scrape import ScrapeAuth
+from web_router_gateway.requests.status import NO_STORE
 
 Headers = Sequence[tuple[bytes, bytes]]
 READ_METHODS = ("GET", "HEAD")
@@ -56,10 +57,10 @@ def with_probes(app: App, readiness: Readiness) -> App:
         elif not _readable(scope):
             await _not_allowed(send)
         elif path == HEALTH_PATH:
-            await _json(scope, send, 200, {"status": STATUS_OK})
+            await _word(scope, send, 200, STATUS_OK)
         else:
             status, word = await readiness.status()
-            await _json(scope, send, status, {"status": word})
+            await _word(scope, send, status, word)
 
     return probes
 
@@ -69,10 +70,10 @@ def with_metrics(app: App, endpoint: MetricsEndpoint) -> App:
         if scope["type"] != "http" or scope.get("path") != METRICS_PATH:
             await app(scope, receive, send)
         elif not endpoint.enabled or not endpoint.scrape.configured:
-            await _json(scope, send, 404, _error(NOT_FOUND_CODE, MSG_METRICS_OFF))
+            await _refuse(scope, send, 404, NOT_FOUND_CODE, MSG_METRICS_OFF)
         elif not await endpoint.scrape.check(_authorization(scope)):
             challenge = [(b"www-authenticate", SCRAPE_REALM.encode())]
-            await _json(scope, send, 401, _error(UNAUTHORIZED_CODE, MSG_UNAUTHORIZED), challenge)
+            await _refuse(scope, send, 401, UNAUTHORIZED_CODE, MSG_UNAUTHORIZED, challenge)
         elif not _readable(scope):
             await _not_allowed(send)
         else:
@@ -86,8 +87,11 @@ def _readable(scope: Scope) -> bool:
     return scope.get("method", "GET") in READ_METHODS
 
 
-def _error(code: str, message: str) -> dict[str, object]:
-    return {"error": {"code": code, "message": message, "request_id": uuid.uuid4().hex, "details": {}}}
+async def _refuse(scope: Scope, send: Send, status: int, code: str, message: str, extra: Headers = ()) -> None:
+    request_id = uuid.uuid4().hex
+    await send_json(
+        _headless(scope, send), status, error_body(code, message, request_id), request_id, [NO_STORE, *extra]
+    )
 
 
 async def _not_allowed(send: Send) -> None:
@@ -96,20 +100,22 @@ async def _not_allowed(send: Send) -> None:
     await send({"type": "http.response.body", "body": b""})
 
 
-async def _json(scope: Scope, send: Send, status: int, body: dict[str, object], extra: Headers = ()) -> None:
-    headers = list(extra)
-    error = body.get("error")
-    if isinstance(error, dict):
-        headers.append((REQUEST_ID_HEADER.encode(), str(error["request_id"]).encode()))
-    await _send(scope, send, status, json.dumps(body).encode(), JSON_CONTENT_TYPE, headers)
+async def _word(scope: Scope, send: Send, status: int, word: str) -> None:
+    await _send(scope, send, status, json.dumps({"status": word}).encode(), JSON_CONTENT_TYPE)
 
 
-async def _send(scope: Scope, send: Send, status: int, payload: bytes, content_type: str, extra: Headers = ()) -> None:
-    headers = [
-        (b"content-type", content_type.encode()),
-        (b"content-length", str(len(payload)).encode()),
-        (b"cache-control", b"no-store"),
-        *extra,
-    ]
+def _headless(scope: Scope, send: Send) -> Send:
+    """``send``, but a HEAD reply keeps its headers and drops its body."""
+    if scope.get("method") != "HEAD":
+        return send
+
+    async def head(message: Message) -> None:
+        await send({**message, "body": b""} if message["type"] == "http.response.body" else message)
+
+    return head
+
+
+async def _send(scope: Scope, send: Send, status: int, payload: bytes, content_type: str) -> None:
+    headers = [(b"content-type", content_type.encode()), (b"content-length", str(len(payload)).encode()), NO_STORE]
     await send({"type": "http.response.start", "status": status, "headers": headers})
-    await send({"type": "http.response.body", "body": b"" if scope.get("method") == "HEAD" else payload})
+    await _headless(scope, send)({"type": "http.response.body", "body": payload})

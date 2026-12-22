@@ -1,14 +1,6 @@
-"""The metrics every Gateway process exports: its phase, its dependencies, and its calls.
-
-The probes' state is refreshed on every scrape. The call series are recorded by whoever serves a call,
-through :meth:`GatewayMetrics.record_call` and :meth:`GatewayMetrics.track_hold`; their labels are a
-method, a provider and an outcome code, never a key, a team's secret or a URL.
-"""
+"""The metrics every Gateway process exports: its phase and its dependencies, refreshed on every scrape."""
 
 from __future__ import annotations
-
-from collections.abc import Iterator
-from contextlib import contextmanager
 
 from web_router_gateway.observability.constants import PREFIX
 from web_router_gateway.observability.metrics import Registry
@@ -26,28 +18,7 @@ class GatewayMetrics:
         self.dependency_failures = registry.counter(
             f"{PREFIX}dependency_check_failures_total", "Failed dependency checks.", ("dependency", "reason")
         )
-        self.calls = registry.counter(
-            f"{PREFIX}calls_total", "Calls served, by method, provider and outcome.", ("method", "provider", "outcome")
-        )
-        self.latency = registry.histogram(
-            f"{PREFIX}call_duration_seconds", "Time from admission to answer.", ("method", "outcome")
-        )
-        self.holds = registry.gauge(f"{PREFIX}holds_in_flight", "Budget holds this replica has open.")
-        self.holds.set(0)
         registry.on_collect(self._collect)
-
-    def record_call(self, *, method: str, provider: str, outcome: str, seconds: float) -> None:
-        self.calls.inc(method=method, provider=provider, outcome=outcome)
-        self.latency.observe(seconds, method=method, outcome=outcome)
-
-    @contextmanager
-    def track_hold(self) -> Iterator[None]:
-        """Count a hold as open for the duration of the block: the saturation signal."""
-        self.holds.inc()
-        try:
-            yield
-        finally:
-            self.holds.inc(-1)
 
     def _collect(self) -> None:
         for phase in Phase:

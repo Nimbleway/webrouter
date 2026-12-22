@@ -22,7 +22,6 @@ CHECK_CACHE_SECONDS = 1.0
 
 METRICS_CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 JSON_CONTENT_TYPE = "application/json"
-REQUEST_ID_HEADER = "x-webrouter-request-id"
 SCRAPE_REALM = 'Bearer realm="webrouter-gateway-metrics"'
 
 UNAUTHORIZED_CODE = "unauthorized"
@@ -41,12 +40,8 @@ FORBIDDEN_LABELS = frozenset(
 )
 # A label name holding any of these (api_key, auth_header, password) is refused too.
 FORBIDDEN_LABEL_PARTS = ("key", "token", "secret", "pass", "auth", "credential", "url", "uri", "email")
-# Buckets, in seconds, for call latency: a cached search up to a slow research poll.
-LATENCY_BUCKETS = (0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0, 120.0)
 
 MSG_BAD_METRIC_NAME = "metric name {name!r} must start with {prefix!r} and use only [a-z0-9_]"
 MSG_BAD_LABEL = "metric {name}: label {label!r} could carry a secret, a key id or a URL; use a coarser label"
 MSG_DUPLICATE_METRIC = "metric {name} is already defined"
-MSG_BAD_BUCKETS = "metric {name}: buckets must be distinct and ascending, not {buckets}"
 MSG_LABELS_MISMATCH = "metric {name} takes labels {expected}, not {given}"
-MSG_NEGATIVE_INCREMENT = "a counter only goes up"

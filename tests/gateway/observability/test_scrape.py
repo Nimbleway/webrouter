@@ -40,6 +40,7 @@ def _refused(reply: Reply) -> None:
     assert reply.headers["www-authenticate"].startswith("Bearer")
     assert reply.json()["error"]["code"] == "unauthorized"
     assert reply.headers["x-webrouter-request-id"] == reply.json()["error"]["request_id"]
+    assert reply.headers["cache-control"] == "no-store"
     assert b"webrouter_gateway_" not in reply.body
 
 
@@ -144,6 +145,8 @@ async def test_head_on_metrics_sends_headers_only() -> None:
     )
     assert (reply.status, reply.body) == (200, b"")
     assert int(reply.headers["content-length"]) > 0
+    refused = await call(with_metrics(Inner(), _endpoint()), "/metrics", method="HEAD")
+    assert (refused.status, refused.body) == (401, b"")
 
 
 async def test_a_websocket_on_the_metrics_path_reaches_the_listener_app() -> None:

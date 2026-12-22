@@ -58,63 +58,37 @@ def test_definitions_are_unique_and_labels_exact() -> None:
     with pytest.raises(ValueError, match="already defined"):
         registry.gauge("webrouter_gateway_x_total", "x")
     with pytest.raises(ValueError, match="takes labels"):
-        counter.inc(provider="tavily")
-    with pytest.raises(ValueError, match="only goes up"):
-        counter.inc(-1, method="search")
+        counter.set(1, provider="tavily")
 
 
 def test_text_format_names_each_aggregation() -> None:
     registry = Registry()
-    registry.counter("webrouter_gateway_c_total", "Calls.", ("method",)).inc(2, method="search")
-    registry.gauge("webrouter_gateway_budget_remaining", "Left.", ("team",), replicated=True).set(1.5, team="ops")
+    registry.counter("webrouter_gateway_c_total", "Calls.", ("method",)).set(2, method="search")
     registry.gauge("webrouter_gateway_ready", "Ready.").set(1)
     text = render(registry)
     assert "# HELP webrouter_gateway_c_total Calls. Aggregate: sum per-replica rates across replicas." in text
     assert "# TYPE webrouter_gateway_c_total counter" in text
     assert 'webrouter_gateway_c_total{method="search"} 2' in text
-    assert "Aggregate: max by logical series across replicas." in text
-    assert 'webrouter_gateway_budget_remaining{team="ops"} 1.5' in text
     assert "webrouter_gateway_ready 1\n" in text
     assert "Aggregate: per replica; sum across replicas for a count." in text
 
 
-def test_histograms_are_cumulative() -> None:
-    registry = Registry()
-    latency = registry.histogram("webrouter_gateway_d_seconds", "D.", ("method",), buckets=(0.1, 1.0))
-    for seconds in (0.1, 0.5, 5.0):  # a value on a bound counts in that bucket
-        latency.observe(seconds, method="search")
-    text = render(registry)
-    assert 'webrouter_gateway_d_seconds_bucket{method="search",le="0.1"} 1' in text
-    assert 'webrouter_gateway_d_seconds_bucket{method="search",le="1"} 2' in text
-    assert 'webrouter_gateway_d_seconds_bucket{method="search",le="+Inf"} 3' in text
-    assert 'webrouter_gateway_d_seconds_count{method="search"} 3' in text
-    assert 'webrouter_gateway_d_seconds_sum{method="search"} 5.6' in text
-
-
 def test_label_values_are_escaped() -> None:
     registry = Registry()
-    registry.counter("webrouter_gateway_e_total", "E.", ("outcome",)).inc(outcome='a"b\\c\nd')
+    registry.counter("webrouter_gateway_e_total", "E.", ("outcome",)).set(1, outcome='a"b\\c\nd')
     assert 'outcome="a\\"b\\\\c\\nd"' in render(registry)
 
 
-def test_gateway_metrics_record_calls_holds_and_phase() -> None:
+def test_gateway_metrics_report_phase_and_dependencies() -> None:
     readiness = Readiness()
     registry = Registry()
-    metrics = GatewayMetrics(registry, readiness)
-    metrics.record_call(method="search", provider="tavily", outcome="ok", seconds=0.2)
-    metrics.record_call(method="search", provider=generate(Plane.DATA).token, outcome="ok", seconds=0.2)
-    with metrics.track_hold():
-        assert "webrouter_gateway_holds_in_flight 1\n" in render(registry)
-    text = render(registry)
-    assert "webrouter_gateway_holds_in_flight 0\n" in text
-    assert 'webrouter_gateway_calls_total{method="search",provider="tavily",outcome="ok"} 1' in text
-    assert 'provider="redacted"' in text
-    assert 'webrouter_gateway_phase{phase="starting"} 1' in text
+    GatewayMetrics(registry, readiness)
+    assert 'webrouter_gateway_phase{phase="starting"} 1' in render(registry)
     readiness.drain()
     assert 'webrouter_gateway_phase{phase="draining"} 1' in render(registry)
 
 
-@pytest.mark.parametrize("buckets", [(1.0, 0.1), (0.1, 0.1)])
-def test_histogram_buckets_ascend_without_repeats(buckets: tuple[float, ...]) -> None:
-    with pytest.raises(ValueError, match="ascending"):
-        Registry().histogram("webrouter_gateway_e_seconds", "E.", buckets=buckets)
+def test_a_secret_label_value_is_redacted_in_the_text() -> None:
+    registry = Registry()
+    registry.counter("webrouter_gateway_x_total", "x", ("provider",)).set(1, provider=generate(Plane.DATA).token)
+    assert 'webrouter_gateway_x_total{provider="redacted"} 1' in render(registry)

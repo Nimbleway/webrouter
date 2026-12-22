@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from web_router_gateway.observability.metrics import Kind, LabelKey, Metric, Registry
+from web_router_gateway.observability.metrics import LabelKey, Metric, Registry
 
 
 def render(registry: Registry) -> str:
@@ -18,17 +18,8 @@ def render(registry: Registry) -> str:
 
 
 def _samples(metric: Metric) -> list[str]:
-    values, counts = metric.snapshot()
-    if metric.kind is not Kind.HISTOGRAM:
-        return [f"{metric.name}{_labels(metric.labels, key)} {_number(value)}" for key, value in sorted(values.items())]
-    lines: list[str] = []
-    for key, bucket_counts in sorted(counts.items()):
-        bounds = [*(_number(bound) for bound in metric.buckets), "+Inf"]
-        for bound, count in zip(bounds, bucket_counts, strict=True):
-            lines.append(f"{metric.name}_bucket{_labels((*metric.labels, 'le'), (*key, bound))} {count}")
-        lines.append(f"{metric.name}_sum{_labels(metric.labels, key)} {_number(values.get(key, 0.0))}")
-        lines.append(f"{metric.name}_count{_labels(metric.labels, key)} {bucket_counts[-1]}")
-    return lines
+    values = metric.snapshot()
+    return [f"{metric.name}{_labels(metric.labels, key)} {_number(value)}" for key, value in sorted(values.items())]
 
 
 def _labels(names: tuple[str, ...], values: LabelKey) -> str:
