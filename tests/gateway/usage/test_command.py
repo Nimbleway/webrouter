@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 
 import pytest
 
@@ -11,6 +12,7 @@ from tests.gateway.usage.helpers import CALL, DAY, NEXT_DAY, charge, on, recover
 from web_router_gateway import budgets
 from web_router_gateway.cli import main
 from web_router_gateway.storage.command import EXIT_STORE
+from web_router_gateway.usage import command, roll_up
 
 HEADER = "day,owner,provider,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
 RED = ("team-usage", "red", "--from", str(DAY), "--to", str(DAY))
@@ -36,6 +38,21 @@ def test_it_counts_new_events_then_prints_one_team_and_what_has_none(
         out, err = capsys.readouterr()
         assert out == HEADER + f"{DAY},,exa,search,answered,1,0.015000,0,0.000000\n"
         assert err == "webrouter-gateway: not in any team's usage: 2 charge(s), 0.012500 USD\n"
+
+
+def test_it_counts_every_batch_and_prints_each_day_of_the_range(
+    store: Store, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(command, "roll_up", partial(roll_up, limit=1))
+    charge(store, "first day", 100, on(DAY))
+    charge(store, "last day", 200, on(NEXT_DAY))
+
+    assert main(("team-usage", "red", "--from", str(DAY), "--to", str(NEXT_DAY))) == 0
+
+    first, last = (
+        f"{day},,exa,search,answered,1,{usd},0,0.000000\n" for day, usd in ((DAY, "0.000100"), (NEXT_DAY, "0.000200"))
+    )
+    assert capsys.readouterr().out == HEADER + first + last
 
 
 def test_an_unreachable_database_is_reported_without_its_password(
