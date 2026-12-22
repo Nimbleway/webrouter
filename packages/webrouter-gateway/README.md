@@ -50,8 +50,8 @@ to accept calls only from those client ranges. A key's ranges cannot be changed:
 the key and create a new key under a new name.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
-key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Data calls
-do not open budget windows yet, so `keys usage` shows $0 spent until they do.
+key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
+call is held and charged against its key's own budgets, so `keys usage` shows what the key spent.
 
 ## Configuration
 
