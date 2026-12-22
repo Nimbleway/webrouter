@@ -1,4 +1,6 @@
 # Every pull request here is reviewed by a code owner.
 * @ilchemla @yogev-nimble @ella-sheer @yuvalbrt @michael-levinger
-# The last matching line wins: workflows, release setup and this file stay with the maintainers.
+# The last matching line wins: workflows, release checks and this file stay with the maintainers.
 /.github/ @ilchemla @yogev-nimble
+/scripts/check_release_tag.sh @ilchemla @yogev-nimble
+/scripts/check_server_json.sh @ilchemla @yogev-nimble
