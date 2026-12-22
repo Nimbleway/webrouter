@@ -22,6 +22,7 @@ from web_router_gateway.execution import pipeline as pipeline_module
 from web_router_gateway.execution import settlement as settlement_module
 from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.requests import ClaimCode, ClaimError, ClaimStore, RequestDigester
+from web_router_gateway.storage.events import record
 from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
 
 
@@ -66,7 +67,7 @@ async def test_a_retried_key_is_paid_once_and_its_second_hold_given_back(rig: Ri
 
     assert again.value.code is ClaimCode.ALREADY_COMPLETED
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"]
-    assert ledger(rig) == (["released", "settled"], [0], 1)
+    assert ledger(rig) == (["released", "settled"], [0], 2)
 
 
 async def test_success_is_answered_only_after_the_bill_commits(
@@ -127,7 +128,7 @@ def crashed(rig: Rig, retry_key: str, *, recovered: bool = False) -> tuple[Execu
     rig.claims().claim(WIDE, "search", retry_key, body, dead)
     if recovered:
         with rig.engine.connect() as connection:
-            assert recover_orphans(connection, int(time.time()) + 7200) == [dead]
+            assert recover_orphans(connection, int(time.time()) + 7200, sink=record) == [dead]
     later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=2))
     return Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices), dead
 
@@ -144,13 +145,17 @@ async def test_a_resumed_claim_bills_its_own_hold_and_gives_the_crashed_one_back
 
 
 async def test_a_resumed_claim_takes_back_recoverys_assumed_charge_and_bills_once(rig: Rig, vendor: FakeVendor) -> None:
-    executor, _ = crashed(rig, "retry-4", recovered=True)
+    executor, dead = crashed(rig, "retry-4", recovered=True)
     vendor.script("vendor-a", "search", Step.ok(0.001))
     await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-4")
 
     with rig.engine.connect() as connection, connection.begin():
         spent = connection.execute(select(budget_windows.c.spent_micros)).scalars().all()
+        crashed_events = connection.execute(
+            select(spend_events.c.kind, spend_events.c.amount_micros).where(spend_events.c.reservation_id == dead)
+        ).all()
     assert spent == [1000] and len(vendor.ledger.calls) == 1
+    assert sorted(crashed_events) == [("settle", 1000), ("verify", -1000)]
 
 
 async def test_a_resumed_claim_whose_crashed_hold_was_verified_is_not_sent_again(rig: Rig, vendor: FakeVendor) -> None:

@@ -21,7 +21,7 @@ from web_router_gateway.execution.attempt_holds import AttemptHolds, Taken
 from web_router_gateway.execution.constants import ANSWERED, FAILED, MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.requests import ClaimCode, ClaimError
-from web_router_gateway.storage.events import AttemptRecord, CallRecord, sink_for
+from web_router_gateway.storage.events import AttemptRecord, CallRecord, record, sink_for
 from web_router_gateway.storage.models import budget_reservations
 from web_router_gateway.storage.models.budgets import SETTLED
 
@@ -105,7 +105,7 @@ def release_quietly(engine: Engine, request_id: str) -> None:
     """Give back the hold of a call that was never sent; a failure leaves it to orphan recovery."""
     try:
         with engine.connect() as connection:
-            release(connection, request_id)
+            release(connection, request_id, sink=record)
     except SQLAlchemyError:
         log.warning("could not release the hold of a call that was not sent", exc_info=True)
 
@@ -118,7 +118,7 @@ def give_back_crashed(engine: Engine, request_id: str) -> None:
     """
     try:
         with engine.connect() as connection:
-            if release(connection, request_id):
+            if release(connection, request_id, sink=record):
                 return
             with connection.begin():
                 state = connection.execute(
