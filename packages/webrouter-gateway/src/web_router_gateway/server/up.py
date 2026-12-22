@@ -1,10 +1,11 @@
 """``webrouter-gateway up``: open the store, bind both listeners, then serve until SIGTERM or SIGINT.
 
-The store stays open, and a SQLite database owned, for as long as the listeners run. Both sockets are
-bound before anything is served, so a taken port fails the command cleanly instead of leaving one
-listener up. One signal handler, installed here rather than by each uvicorn server, stops both; a
-second signal stops them without waiting for open requests. The admin listener serves the admin API
-and the private metrics; both answer the probes, and the data listener has no other routes yet.
+The store stays open, and a SQLite database owned, for as long as the listeners run. The router pool is
+built, and both sockets bound, before anything is served, so a taken port or an unusable proxy fails the
+command cleanly instead of leaving one listener up. One signal handler, installed here rather than by
+each uvicorn server, stops both; a second signal stops them without waiting for open requests. The admin
+listener serves the admin API and the private metrics; the data listener serves the REST API and the
+request status reads. Both answer the probes. After both stop, the pool's routers are closed on this loop.
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ import sys
 from collections.abc import Iterator
 
 import uvicorn
-from starlette.applications import Starlette
 from starlette.types import ASGIApp
 
 from web_router_gateway.admin.app import build_admin_app
@@ -33,6 +33,7 @@ from web_router_gateway.server.constants import (
     MSG_CANNOT_BIND,
     MSG_SERVING,
 )
+from web_router_gateway.server.data import DataPlane, open_data_plane, request_digester
 from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
@@ -56,12 +57,14 @@ class _Listener(uvicorn.Server):
 def run_up(args: argparse.Namespace) -> int:
     config = load_config(args.config).config
     check_binds(config)
+    digester = request_digester(config)
     try:
         store = open_store(config, migrate_schema=is_sqlite(database_url(config)))
     except GatewayStoreError as exc:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return EXIT_STORE
     with store, contextlib.ExitStack() as bound:
+        plane = open_data_plane(config, store.engine, digester)
         try:
             sockets = tuple(
                 bound.enter_context(_bind(field, listener.host, listener.port))
@@ -70,7 +73,7 @@ def run_up(args: argparse.Namespace) -> int:
         except ListenerBindError as exc:
             print(f"{PROG}: {exc}", file=sys.stderr)
             return EXIT_LISTENER
-        return asyncio.run(_serve(config, store, sockets))
+        return asyncio.run(_serve(config, store, plane, sockets))
 
 
 def _bind(field: str, host: str, port: int) -> socket.socket:
@@ -96,11 +99,12 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
     return _Listener(settings)
 
 
-async def _serve(config: GatewayConfig, store: Store, sockets: tuple[socket.socket, ...]) -> int:
+async def _serve(config: GatewayConfig, store: Store, plane: DataPlane, sockets: tuple[socket.socket, ...]) -> int:
     obs = observability(config, store.engine)
-    admin_api = build_admin_app(store.engine, KeyCache(store.engine), timezone=config.budgets.timezone)
+    cache = KeyCache(store.engine)
+    admin_api = build_admin_app(store.engine, cache, timezone=config.budgets.timezone)
     admin_app = with_metrics(with_probes(admin_api, obs.readiness), obs.endpoint)
-    listeners = (_listener(with_probes(Starlette(), obs.readiness), config), _listener(admin_app, config))
+    listeners = (_listener(with_probes(plane.app(cache), obs.readiness), config), _listener(admin_app, config))
 
     def stop() -> None:
         obs.readiness.drain()
@@ -117,5 +121,9 @@ async def _serve(config: GatewayConfig, store: Store, sockets: tuple[socket.sock
     )
     print(f"{PROG}: {serving}", flush=True)
     obs.readiness.mark_ready()
-    await asyncio.gather(*(listener.serve(sockets=[sock]) for listener, sock in zip(listeners, sockets, strict=True)))
+    try:
+        pairs = zip(listeners, sockets, strict=True)
+        await asyncio.gather(*(listener.serve(sockets=[sock]) for listener, sock in pairs))
+    finally:
+        await plane.aclose()
     return 0

@@ -1,0 +1,1 @@
+Gateway: `webrouter-gateway up` serves the REST API on its data listener, resolving each client behind a trusted proxy before checking its key's address ranges. It needs a master key, 32 random bytes in base64 in `secrets.master_key` or `WEB_ROUTER_GATEWAY_MASTER_KEY`, and exits with code 2 without one.

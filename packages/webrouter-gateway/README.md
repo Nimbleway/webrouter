@@ -3,7 +3,7 @@
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
 operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
-the `gateway.yaml` loader and its storage, and `up` opens its listeners with no routes yet.
+the `gateway.yaml` loader, its storage, and the REST API that `up` serves.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -25,12 +25,19 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
 `/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
-serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)); the data
-listener serves no other route yet.
+serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
+listener serves the REST API under `/v1`, to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM closes both listeners and exits 0.
+
+`up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
+`WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
+exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
+each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
+Changing the master key makes retries of requests signed with the old one fail until those records
+expire, 24 hours after each call.
 
 Its container image is built from `packages/webrouter-gateway/Dockerfile`.
 
@@ -57,13 +64,15 @@ server:
   client_ip: { mode: direct, trusted_proxies: [] }
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
+secrets:
+  master_key: env:WEB_ROUTER_GATEWAY_MASTER_KEY
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
 credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL and every credential value
+- **Secrets are references, never values.** The database URL, the master key and every credential value
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
@@ -89,10 +98,11 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 | `WEB_ROUTER_GATEWAY_DATA_DIR` | `data_dir` |
 | `WEB_ROUTER_GATEWAY_LOG_LEVEL` | `logging.level` |
 | `WEB_ROUTER_GATEWAY_DATABASE_URL` | `database.url`, as a reference to the variable |
+| `WEB_ROUTER_GATEWAY_MASTER_KEY` | `secrets.master_key`, as a reference to the variable |
 
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
-than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
-gives a reference for `database.url`, the file's reference is used and the variable is ignored.
+than a silent override. The last two are the exception: when the file already gives a reference for
+that setting, the file's reference is used and the variable is ignored.
 
 ### Limits
 

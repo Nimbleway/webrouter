@@ -15,7 +15,9 @@ from sqlalchemy import Engine
 from tests.gateway.storage.conftest import sqlite_target
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.observability import Observability, Phase, observability
+from web_router_gateway.requests import RequestDigester
 from web_router_gateway.server import up
+from web_router_gateway.server.data import open_data_plane
 from web_router_gateway.storage import open_store
 
 
@@ -38,7 +40,8 @@ async def test_a_stop_signal_drains_readiness_before_the_listeners_stop(
     monkeypatch.setattr(up._Listener, "serve", serve)
     target = sqlite_target(tmp_path)
     with open_store(target.config, migrate_schema=True) as store, socket.socket() as a, socket.socket() as b:
-        serving = asyncio.create_task(up._serve(target.config, store, (a, b)))
+        plane = open_data_plane(target.config, store.engine, RequestDigester((b"test-readiness",)))
+        serving = asyncio.create_task(up._serve(target.config, store, plane, (a, b)))
         await asyncio.sleep(0.05)
         assert built[0].readiness.phase is Phase.READY
         os.kill(os.getpid(), signal.SIGTERM)

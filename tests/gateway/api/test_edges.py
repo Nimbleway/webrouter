@@ -9,10 +9,11 @@ import httpx
 import pytest
 
 from tests.fixtures.fake_provider import FakeVendor
-from tests.gateway.api.conftest import SET, Rig, config
+from tests.gateway.api.conftest import SET, TEAM, Rig, config
 from tests.gateway.api.test_refusals import refusal
 from web_router_gateway.api import constants as c
 from web_router_gateway.api import routes
+from web_router_gateway.auth import create_virtual_key
 from web_router_gateway.execution import Grant
 
 PRIVATE_OK = {"allow_private_networks": True}
@@ -72,3 +73,14 @@ async def test_a_response_that_cannot_be_sent_is_an_internal_error(
         response = await client.post("/v1/search", json={"query": "q"})
     refusal(response, 500, "internal_error")
     assert "ValueError" in caplog.text and "secret" not in caplog.text
+
+
+@pytest.mark.parametrize(("forwarded_for", "status"), [("10.1.2.3", 200), ("203.0.113.9", 403)])
+async def test_a_range_restricted_key_is_checked_against_the_client_behind_a_trusted_proxy(
+    rig: Rig, vendor: FakeVendor, forwarded_for: str, status: int
+) -> None:
+    token = create_virtual_key(rig.engine, team=TEAM, allowed_cidrs=("10.0.0.0/8",)).token
+    proxied = config(server={"client_ip": {"mode": "forwarded", "trusted_proxies": ["127.0.0.0/8"]}})
+    async with rig.client(rig.app(proxied), token) as client:
+        response = await client.post("/v1/search", json={"query": "q"}, headers={"X-Forwarded-For": forwarded_for})
+    assert response.status_code == status and len(vendor.ledger.calls) == (status == 200)

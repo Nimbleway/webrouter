@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import signal
 import socket
@@ -15,6 +16,8 @@ import httpx
 import pytest
 
 STARTUP_SECONDS = 20
+MASTER_KEY = base64.b64encode(b"k" * 32).decode()
+"""A well-formed master key, made up for these tests."""
 
 
 def _free_port() -> int:
@@ -27,6 +30,7 @@ def _free_port() -> int:
 def _env(data_dir: Path, **extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("WEB_ROUTER_GATEWAY_")}
     env["WEB_ROUTER_GATEWAY_DATA_DIR"] = str(data_dir)
+    env["WEB_ROUTER_GATEWAY_MASTER_KEY"] = MASTER_KEY
     env["WEB_ROUTER_GATEWAY_PORT"] = str(_free_port())
     env["WEB_ROUTER_GATEWAY_ADMIN_PORT"] = str(_free_port())
     return {**env, **extra}
@@ -66,7 +70,8 @@ def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[s
 
 def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
     env, _ = running
-    assert httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/").status_code == 404, "no data routes yet"
+    data = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/")
+    assert data.status_code == 401, "the REST API wants a key"
     usage = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/admin/v1/keys/ci-bot/usage"
     assert httpx.get(usage).status_code == 401, "the admin API wants an admin key"
 
@@ -78,7 +83,8 @@ def test_both_listeners_answer_the_probes_and_only_admin_has_metrics(
     for port in (env["WEB_ROUTER_GATEWAY_PORT"], env["WEB_ROUTER_GATEWAY_ADMIN_PORT"]):
         assert httpx.get(f"http://127.0.0.1:{port}/healthz").json() == {"status": "ok"}
         assert httpx.get(f"http://127.0.0.1:{port}/readyz").json() == {"status": "ready"}
-    assert httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics").status_code == 404
+    data_metrics = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics")
+    assert data_metrics.status_code == 401 and "# TYPE" not in data_metrics.text
     reply = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics")
     assert reply.json()["error"]["code"] == "not_found", "no scrape token is configured"
 

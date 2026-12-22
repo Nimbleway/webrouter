@@ -23,6 +23,7 @@ ENV_LISTS = frozenset({f"{ENV_PREFIX}TRUSTED_PROXIES"})
 # A secret's variable never puts its value into the configuration, only a reference to itself.
 ENV_SECRETS: dict[str, tuple[str, ...]] = {
     f"{ENV_PREFIX}DATABASE_URL": ("database", "url"),
+    f"{ENV_PREFIX}MASTER_KEY": ("secrets", "master_key"),
 }
 
 REF_ENV = "env:"
