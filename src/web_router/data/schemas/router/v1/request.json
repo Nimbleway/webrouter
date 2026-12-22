@@ -56,7 +56,7 @@
             }
           ],
           "default": null,
-          "description": "What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.\n``\"deny\"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap. ``\"unmetered\"``: it\nruns with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a\nshared budget's included.",
+          "description": "What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.\n``\"deny\"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap and counted once per\nattempt, whatever the request holds: an extract of 10 URLs, or a raced one, counts it once. ``\"unmetered\"``: it\nruns with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a\nshared budget's included.",
           "title": "Unpriced"
         }
       },

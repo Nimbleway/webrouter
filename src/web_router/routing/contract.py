@@ -64,7 +64,8 @@ class Budget:
 
     unpriced: Literal["deny", "unmetered"] | float | None = None
     """What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.
-    ``"deny"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap. ``"unmetered"``: it
+    ``"deny"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap and counted once per
+    attempt, whatever the request holds: an extract of 10 URLs, or a raced one, counts it once. ``"unmetered"``: it
     runs with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a
     shared budget's included."""
 
