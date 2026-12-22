@@ -14,6 +14,7 @@ from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import MSG_CLOSE_FAILED
 from web_router_gateway.providers.credentials import CredentialResolver, ResolvedSet
 from web_router_gateway.providers.keys import PoolKey
+from web_router_gateway.providers.outbound import check_outbound
 from web_router_gateway.providers.pool import RouterPool
 from web_router_gateway.providers.routers import build_router, check_key
 
@@ -81,13 +82,15 @@ def gateway_pool(
     closer: LoopCloser | None = None,
     engine: Engine | None = None,
 ) -> RouterPool[AsyncWebRouter, ResolvedSet]:
-    """A pool of async routers, each holding one credential set of ``config`` and reading no environment.
+    """A pool of async routers, each holding one credential set of ``config`` and reading no key from the environment.
 
     ``environ`` is where ``env:`` references are read, the process environment by default; only the variables
-    gateway.yaml's credentials name are ever read from it. ``engine`` is the
+    gateway.yaml's credentials name are ever read from it. The routers' HTTP clients take their proxy and CA
+    from the process environment, and one they could not use raises ``GatewayConfigError`` here. ``engine`` is the
     database that holds the ``stored: true`` credentials: its master key is checked here, so a missing or wrong
     one raises :class:`~web_router_gateway.secrets.SecretsError` before any router is leased.
     """
+    check_outbound()
     resolver = CredentialResolver(config, environ, engine)
     closer = closer or LoopCloser()
     return RouterPool(

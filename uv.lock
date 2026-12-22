@@ -3809,6 +3809,7 @@ source = { editable = "packages/webrouter-gateway" }
 dependencies = [
     { name = "alembic" },
     { name = "cryptography" },
+    { name = "httpx" },
     { name = "packaging" },
     { name = "pg8000" },
     { name = "pyyaml" },
@@ -3822,6 +3823,7 @@ dependencies = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
     { name = "cryptography", specifier = ">=42" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "packaging", specifier = ">=23.0" },
     { name = "pg8000", specifier = ">=1.31" },
     { name = "pyyaml", specifier = ">=6.0" },
