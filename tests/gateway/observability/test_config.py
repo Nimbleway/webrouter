@@ -15,6 +15,11 @@ from web_router_gateway.storage.engine import create_store_engine
 __all__ = ["write_config"]
 
 
+def test_scrape_tokens_are_references(write_config: WriteConfig) -> None:
+    path = write_config("telemetry:\n  scrape_tokens: ['env:SCRAPE', 'file:/run/secrets/scrape']\n")
+    assert load_config(path, environ={}).config.telemetry.scrape_tokens == ("env:SCRAPE", "file:/run/secrets/scrape")
+
+
 def test_a_pasted_scrape_token_is_refused_without_being_repeated(write_config: WriteConfig) -> None:
     secret = "pasted-scrape-NEVER-PRINT"
     message = config_error(write_config, f"telemetry:\n  scrape_tokens: [{secret}]\n")
