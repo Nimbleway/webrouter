@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-EXIT_STORE = 1
 EXIT_LISTENER = 1
 
 # How long a stop waits for open requests before closing them; a second signal stops at once.

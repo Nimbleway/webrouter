@@ -24,11 +24,11 @@ from web_router_gateway.constants import PROG
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import (
     EXIT_LISTENER,
-    EXIT_STORE,
     GRACEFUL_SHUTDOWN_SECONDS,
     MSG_CANNOT_BIND,
     MSG_SERVING,
 )
+from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
 from web_router_gateway.storage.url import database_url, is_sqlite
