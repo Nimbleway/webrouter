@@ -1,0 +1,1 @@
+The self-hosted Gateway authenticates every request with a key: `wrk_` virtual keys open the data listener and `wra_` admin keys the admin listener. Only a hash of each secret is stored, corrupt, expired, disabled and wrong-listener keys are refused before any provider is called, and a disabled key stops working within about a second.

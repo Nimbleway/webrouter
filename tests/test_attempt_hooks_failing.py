@@ -1,4 +1,4 @@
-"""An ``admit`` that cannot answer reaches the caller as itself, and nothing is sent.
+"""An ``admit`` that cannot answer reaches the caller as ``GovernanceUnavailable``, from its error; nothing is sent.
 
 The same on every path: ``auto``, a named backend, ``max`` and ``live_data``, sync and async.
 
@@ -19,7 +19,7 @@ import pytest
 from tests._live_data_fake import FakeLiveDataProvider
 from tests.attempts_helpers import CHAIN, fake_backends
 from tests.max_extract.conftest import URL, _member, _Recorder
-from web_router import AsyncWebRouter, WebRouter
+from web_router import AsyncWebRouter, GovernanceUnavailable, WebRouter
 from web_router.providers.exa import ExaProvider
 from web_router.registry import unregister_extract_provider
 from web_router.routing import Attempt, AttemptResult, attempt_hooks
@@ -109,12 +109,15 @@ class Failing:
 
 
 def _as_raised(exc: BaseException, *, cause: BaseException | None = Failing.CAUSE) -> bool:
-    """Whether ``exc`` is the hook's own error, from its own cause, with nothing of the router's in its traceback."""
+    """Whether ``exc`` fails closed from the hook's own error, kept with its own cause, and nothing of the router's
+    carrier in its traceback."""
     shown = "".join(traceback.format_exception(exc))
+    hook = exc.__cause__
     return (
-        type(exc) is RuntimeError
-        and str(exc) == "policy store down"
-        and exc.__cause__ is cause
+        type(exc) is GovernanceUnavailable
+        and type(hook) is RuntimeError
+        and str(hook) == "policy store down"
+        and hook.__cause__ is cause
         and "_Admit" not in shown
     )
 
@@ -134,29 +137,29 @@ async def test_an_async_admit_sends_nothing_from_the_async_router(path: Path) ->
     assert path.sent() == [] and admit.closed()
 
 
-def test_an_admit_error_reaches_the_caller_as_itself(path: Path) -> None:
+def test_an_admit_error_reaches_the_caller_as_unavailable(path: Path) -> None:
     results: list[AttemptResult] = []
     hooks = attempt_hooks(admit=Failing(), on_result=results.append)
-    with WebRouter(provider_config=path.config) as wr, hooks, pytest.raises(RuntimeError) as caught:
+    with WebRouter(provider_config=path.config) as wr, hooks, pytest.raises(GovernanceUnavailable) as caught:
         getattr(wr, path.method)(*path.args, **path.kwargs)
     assert _as_raised(caught.value) and path.sent() == [] and results == []
 
 
-async def test_an_admit_error_reaches_the_async_caller_as_itself(path: Path) -> None:
+async def test_an_admit_error_reaches_the_async_caller_as_unavailable(path: Path) -> None:
     results: list[AttemptResult] = []
     async with AsyncWebRouter(provider_config=path.config) as wr:
-        with attempt_hooks(admit=Failing(), on_result=results.append), pytest.raises(RuntimeError) as caught:
+        with attempt_hooks(admit=Failing(), on_result=results.append), pytest.raises(GovernanceUnavailable) as caught:
             await getattr(wr, path.method)(*path.args, **path.kwargs)
     assert _as_raised(caught.value) and path.sent() == [] and results == []
 
 
-def test_an_admit_error_in_a_nested_call_reaches_the_outer_caller_as_itself(
+def test_an_admit_error_in_a_nested_call_reaches_the_outer_caller_as_unavailable(
     fake_live_data_provider: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     router = WebRouter(provider_config=CHAIN)
     calls = fake_backends(monkeypatch)
     nested = SimpleNamespace(request=lambda *args, **kwargs: router.live_data(*LIVE_DATA, provider="fake"))
     monkeypatch.setattr(ExaProvider, "_client", property(lambda self: nested))
-    with attempt_hooks(admit=Failing("live_data", cause=False)), pytest.raises(RuntimeError) as caught:
+    with attempt_hooks(admit=Failing("live_data", cause=False)), pytest.raises(GovernanceUnavailable) as caught:
         router.search("q", provider="exa")
     assert _as_raised(caught.value, cause=None) and calls.tavily == [], "never re-labelled as Exa's failure"

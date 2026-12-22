@@ -26,7 +26,8 @@ budget sets, :mod:`.effort_table` the research effort table they read,
 decision a call runs with, :mod:`.url_policy` the URLs a call may send,
 :mod:`.url_targets` how a URL handed in directly is checked before a fetch,
 :mod:`.attempts` the seam in ``auto``'s fallback loops, :mod:`.attempt_hooks`
-the optional hooks on every attempt a call makes, :mod:`.registry`
+the optional hooks on every attempt a call makes, :mod:`.price_snapshot` the
+frozen prices a call is estimated and charged by, :mod:`.registry`
 routers by name, :mod:`.wire` the JSON wire format, :mod:`.remote` the
 built-in router that speaks it over HTTP, :mod:`.decider_router` a router
 made of a decider, which the built-in ``llm``, ``systemone`` and
@@ -35,14 +36,17 @@ and :mod:`.fallback` the built-in router that asks others in turn, answering a
 :class:`CompositeDecision`.
 """
 
+from web_router.routing.admit_answer import Deny
 from web_router.routing.attempt_hooks import AttemptResult, attempt_hooks
 from web_router.routing.attempts import Attempt
 from web_router.routing.composite import CompositeDecision
 from web_router.routing.contract import Budget, Candidate, Prefer, RouteDecision, RouteRequest, ToolName
 from web_router.routing.decider import AsyncDecider, Decider, DeciderQuestion, DeciderReply, SyncDecider
 from web_router.routing.decider_router import DeciderRouter
+from web_router.routing.estimate import CostEstimate
 from web_router.routing.invoke import RouterLike
 from web_router.routing.plan_type import Plan
+from web_router.routing.price_snapshot import PriceSnapshot, price_snapshot
 from web_router.routing.url_policy import UrlPolicy
 
 __all__ = [
@@ -52,12 +56,15 @@ __all__ = [
     "Budget",
     "Candidate",
     "CompositeDecision",
+    "CostEstimate",
     "Decider",
     "DeciderQuestion",
     "DeciderReply",
     "DeciderRouter",
+    "Deny",
     "Plan",
     "Prefer",
+    "PriceSnapshot",
     "RouteDecision",
     "RouteRequest",
     "RouterLike",
@@ -65,4 +72,5 @@ __all__ = [
     "ToolName",
     "UrlPolicy",
     "attempt_hooks",
+    "price_snapshot",
 ]

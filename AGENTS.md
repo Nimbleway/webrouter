@@ -148,6 +148,8 @@ src/web_router/
 ├── client_handles.py   the browser sessions a router hands out, tracked for close()
 
 ├── client_plan.py      plan() and run(), prompt-level routing, mixed into both routers
+├── client_estimate.py estimate(): a typed call's or a plan's cost before it runs, mixed into
+│                       both routers
 ├── client_benchmark.py benchmark(), benchmark_extract() and evaluate(), mixed into
 │                       both routers
 ├── client_budget.py    budget(), mixed into both routers
@@ -246,6 +248,9 @@ src/web_router/
 │   │                   cost, else the pricing rule's estimate
 │   ├── pricing.py      the one cost and p90 rule: price list, floor, provider_options and
 │   │                   results past a row's price unknown, research's p90 from the effort table
+│   ├── price_snapshot.py the frozen prices one call is estimated and charged by: the list
+│   │                   and any approved overrides, with a version
+│   ├── estimate.py     CostEstimate: expected cost, upper bound, unpriced attempts, planning cost
 │   ├── invoke.py       router=: the two forms a router takes, called sync or async on
 │   │                   its own thread or loop within its timeout, and the failure policy
 │   ├── _runner.py      the worker thread and private loop a router runs on, the wait
@@ -554,7 +559,9 @@ src/web_router/
 tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         tests/mcp/ the server, tests/max_extract/ the race
                         (its conftest holds the fake members), tests/budget/
-                        the per-call and shared budgets (its conftest the priced chain).
+                        the per-call and shared budgets (its conftest the priced chain),
+                        tests/gateway/isolation/ the contract a pool of routers shared
+                        between keys keeps under concurrency and key rotation.
                         routing_helpers.py holds the router tests' fake members,
                         wr(), Ranker and the tool, called and priced fixtures;
                         routing_remote_helpers.py starts the reference router

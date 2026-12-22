@@ -5,14 +5,18 @@ from __future__ import annotations
 from dataclasses import replace
 
 from web_router.constants_budget import MSG_BUDGET_SKIPPED_REST, SKIP_NO_TIME, SKIPPED
+from web_router.constants_errors import MSG_GOVERNANCE_REFUSED_NAMED
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.exceptions_governance import GovernanceViolation
 from web_router.providers._deadline import Deadline, current_deadline
-from web_router.routing.attempts import Attempt, CallRoute, current_route
+from web_router.routing.attempt_hooks import screened
+from web_router.routing.attempts import Attempt, CallRoute, current_route, route_admits
 from web_router.routing.budget_hooks import answered, check_own, refunds
 from web_router.routing.contract import ToolName, candidate_id
 from web_router.routing.ledger import Ledger
 from web_router.routing.settlement import refund_unstarted
+from web_router.types import NormalizedRequest
 
 
 def refuse_late(ledger: Ledger, call_id: str, name: str, outside: Deadline | None) -> None:
@@ -30,6 +34,15 @@ def refuse_late(ledger: Ledger, call_id: str, name: str, outside: Deadline | Non
         raise DeadlineExceededError(name, deadline.seconds)
     ledger.skipped[call_id] = SKIP_NO_TIME
     raise ledger.refusal()
+
+
+def admitted_named(tool: ToolName, name: str, request: NormalizedRequest) -> bool:
+    """Whether the route in force lets the call send the backend it named; one an ``admit`` hook refuses raises
+    :class:`~web_router.GovernanceViolation`, so a caller's refusal never reads as the budget's."""
+    attempt = Attempt(tool=tool, provider=name, request=request)
+    if not screened(attempt):
+        raise GovernanceViolation(MSG_GOVERNANCE_REFUSED_NAMED.format(attempt=attempt.id))
+    return route_admits(attempt)
 
 
 def ledger_route(ledger: Ledger, held: tuple[Ledger, ...] = ()) -> CallRoute:
