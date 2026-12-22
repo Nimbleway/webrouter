@@ -66,7 +66,8 @@ def test_a_browser_option_that_can_bill_apart_makes_the_price_unknown(priced: Ta
     priced.update(cheap=0.01, local=0.0)
     assert _browser(timeout=60, **extra) is None
     free = Attempt(tool="open_browser", provider="local", request=BrowserRequest(timeout=60, **extra))  # type: ignore[arg-type]
-    assert attempt_cost(free) == 0.0, "a free backend bills no extra"
+    bills_apart = "solve_captchas" in extra
+    assert attempt_cost(free) == (None if bills_apart else 0.0), "a free browser's CAPTCHA solver still bills"
 
 
 def test_a_browser_with_a_charge_per_session_on_top_is_a_floor_and_unknown_under_a_cap() -> None:

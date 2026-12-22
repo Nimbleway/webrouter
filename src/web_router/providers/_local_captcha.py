@@ -1,0 +1,157 @@
+"""CAPTCHA solving on ``local``: the key checked, the solver's extension loaded, and proof that it runs."""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import httpx
+from pydantic import ValidationError
+
+from web_router.constants import LOCAL_BROWSER_SWITCH_VALUE_ARG, PROVIDER_LOCAL
+from web_router.constants_captcha import (
+    BALANCE_TIMEOUT,
+    CAPTCHA_SOLVER_OPTION,
+    EXTENSION_IDENTITY,
+    EXTENSION_LOAD_POLL,
+    EXTENSION_MANIFEST_SCRIPT,
+    EXTENSION_MESSAGE_PREFIX,
+    EXTENSIONS_EXCEPT_SWITCH,
+    LOAD_EXTENSION_SWITCH,
+    MSG_CAPTCHA_BAD_SETTING,
+    MSG_CAPTCHA_KEY_REJECTED,
+    MSG_CAPTCHA_KEY_UNCHECKED,
+    MSG_CAPTCHA_LOADED,
+    MSG_CAPTCHA_NO_BALANCE,
+    MSG_CAPTCHA_NOT_LOADED,
+    MSG_CAPTCHA_SAVED_PROFILE,
+)
+from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._captcha_extension import ResolvedSolver, read_manifest
+from web_router.providers._local_cdp import CdpConnection, CdpError
+from web_router.providers._local_switches import switch_name
+from web_router.types_captcha import CaptchaSolver
+
+_LOG = logging.getLogger(__name__)
+
+
+def solver_setting(value: CaptchaSolver | Mapping[str, Any] | None) -> CaptchaSolver | None:
+    """The ``captcha_solver`` a caller passed, as the model.
+
+    Raises:
+        ConfigurationError: naming each field that is wrong, and never what it held.
+    """
+    if value is None or isinstance(value, CaptchaSolver):
+        return value
+    try:
+        return CaptchaSolver.model_validate(value)
+    except ValidationError as exc:
+        problems = "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in exc.errors())
+    # Outside the except: the validation error keeps the values it was given, and would ride along on __context__.
+    raise ConfigurationError(MSG_CAPTCHA_BAD_SETTING.format(option=CAPTCHA_SOLVER_OPTION, problems=problems))
+
+
+def check_key(solver: ResolvedSolver) -> None:
+    """Ask the solver whether the key can pay for a solve, before a browser starts.
+
+    A bad key otherwise goes unseen: the extension loads, and each CAPTCHA stays unsolved. Only the solver's own
+    answer stops the open; one that cannot be reached is not the caller's mistake, so that is a warning.
+
+    Raises:
+        ConfigurationError: if the solver rejects the key, or the account has neither balance nor package.
+    """
+    extension = solver.extension
+    try:
+        response = httpx.post(
+            extension.balance_url, json={"clientKey": solver.api_key.get_secret_value()}, timeout=BALANCE_TIMEOUT
+        )
+        reason = _refusal(response.json(), extension.rejected_codes)
+    except (httpx.HTTPError, ImportError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        # ImportError is a SOCKS proxy in the environment without the package httpx needs for one.
+        # The type alone: the answer can hold package tokens.
+        _LOG.warning(MSG_CAPTCHA_KEY_UNCHECKED, extension.label, type(exc).__name__)
+        return
+    if reason is not None:
+        raise ConfigurationError(
+            MSG_CAPTCHA_KEY_REJECTED.format(
+                label=extension.label, reason=reason, env_var=extension.env_key, option=CAPTCHA_SOLVER_OPTION
+            )
+        )
+
+
+def _refusal(answer: dict[str, Any], rejected_codes: frozenset[str]) -> str | None:
+    if answer["errorId"]:
+        if answer["errorCode"] in rejected_codes:
+            return str(answer["errorCode"])
+        raise ValueError
+    return MSG_CAPTCHA_NO_BALANCE if float(answer["balance"]) <= 0 and not answer.get("packages") else None
+
+
+def with_extension(arguments: list[str], folder: Path) -> list[str]:
+    """``arguments`` with ``folder`` added to the extensions they load, and none of the caller's own switched off."""
+    loaded = _listed(arguments, LOAD_EXTENSION_SWITCH)
+    kept = _listed(arguments, EXTENSIONS_EXCEPT_SWITCH) or loaded
+    merged = {LOAD_EXTENSION_SWITCH, EXTENSIONS_EXCEPT_SWITCH}
+    return [
+        LOCAL_BROWSER_SWITCH_VALUE_ARG.format(name=LOAD_EXTENSION_SWITCH, value=",".join([*loaded, str(folder)])),
+        LOCAL_BROWSER_SWITCH_VALUE_ARG.format(name=EXTENSIONS_EXCEPT_SWITCH, value=",".join([*kept, str(folder)])),
+        *(argument for argument in arguments if switch_name(argument) not in merged),
+    ]
+
+
+def _listed(arguments: list[str], switch: str) -> list[str]:
+    values = [argument.partition("=")[2] for argument in arguments if switch_name(argument) == switch]
+    return [path for value in values for path in value.split(",") if path]
+
+
+def confirm_loaded(port: int, path: str, folder: Path, solver: ResolvedSolver, *, saved: bool) -> dict[str, str]:
+    """Wait until the staged extension runs in the browser, and return its solver's name and version.
+
+    In a saved profile the extension also forgets the key it kept from an earlier session.
+
+    Raises:
+        ProviderError: if it is not running within the CDP connection's time limit.
+    """
+    extension = solver.extension
+    manifest = read_manifest(folder, extension)
+    try:
+        with CdpConnection(port, path) as cdp:
+            session = _worker(cdp, manifest)
+            if saved:
+                cdp.evaluate(extension.forget_key, session)
+    except (OSError, ValueError, KeyError, CdpError) as exc:
+        message = MSG_CAPTCHA_NOT_LOADED.format(label=extension.label)
+        raise ProviderError(PROVIDER_LOCAL, message, original=exc) from exc
+    if saved:
+        _LOG.warning(MSG_CAPTCHA_SAVED_PROFILE, extension.label)
+    _LOG.info(MSG_CAPTCHA_LOADED, extension.label, manifest["version"])
+    return {"name": extension.name, "extension_version": str(manifest["version"])}
+
+
+def _worker(cdp: CdpConnection, manifest: dict[str, Any]) -> str:
+    """A CDP session on the staged extension's service worker; the connection's own deadline ends the wait."""
+    expected = {
+        name: manifest[name]
+        for name in EXTENSION_IDENTITY
+        if name in manifest and not str(manifest[name]).startswith(EXTENSION_MESSAGE_PREFIX)
+    }
+    sessions: dict[str, str] = {}
+    while True:
+        for target in cdp.call("Target.getTargets")["targetInfos"]:
+            if target["type"] != "service_worker":
+                continue
+            worker = target["targetId"]
+            try:
+                sessions[worker] = sessions.get(worker) or cdp.attach(worker)
+                # Chrome runs extensions of its own, so a worker counts only when its manifest is the staged one's.
+                running = cdp.evaluate(EXTENSION_MANIFEST_SCRIPT, sessions[worker]) or {}
+            except CdpError:
+                # It stopped since it was listed. A dead connection still ends the wait: listing raises too.
+                sessions.pop(worker, None)
+                continue
+            if all(running.get(name) == value for name, value in expected.items()):
+                return sessions[worker]
+        time.sleep(EXTENSION_LOAD_POLL)

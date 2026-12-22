@@ -1,0 +1,1 @@
+`open_browser("local", solve_captchas=True)` solves CAPTCHAs with CapSolver's browser extension and your own `CAPSOLVER_API_KEY`, or the new `captcha_solver` setting. It checks the key first, runs in Chromium rather than Google Chrome, and is billed by CapSolver. `auto` does not choose `local` for it.

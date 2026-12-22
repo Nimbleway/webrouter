@@ -15,6 +15,7 @@ import os
 from typing import Any
 
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
+from web_router.constants_captcha import SOLVER_EXTENSIONS
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
@@ -25,13 +26,16 @@ _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
 """Variables a file may set that are no secret: AgentCore's gateway URL is an address, signed for with the AWS
 credential, and an error about a malformed one must show it."""
 
+_SOLVER_KEYS = frozenset(solver.env_key for solver in SOLVER_EXTENSIONS.values())
+"""CAPTCHA solvers' keys: read from the server's own environment only, so no credential table names them."""
+
 
 def configured_secrets() -> list[str]:
     """The value of every credential variable set here, less a vendor's settings -- a region like ``us5`` is no secret.
 
     A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it.
     """
-    names = credential_variables(secrets_only=True) - _NOT_SECRET
+    names = (credential_variables(secrets_only=True) | _SOLVER_KEYS) - _NOT_SECRET
     return [value for name in sorted(names) if (value := os.environ.get(name))]
 
 

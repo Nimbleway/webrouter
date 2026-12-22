@@ -29,7 +29,7 @@ class CdpError(Exception):
 
 
 class CdpConnection:
-    """Size a page or close Chromium over a stdlib websocket to its loopback endpoint.
+    """Drive Chromium at startup and shutdown over a stdlib websocket to its loopback endpoint.
 
     Only what Chrome sends back is read: unfragmented frames, unmasked, events
     skipped on the way to the answer. Not a general client, so opening a
@@ -71,9 +71,11 @@ class CdpConnection:
                 raise CdpError(MSG_LOCAL_VIEWPORT_NO_PAGE)
             time.sleep(LOCAL_BROWSER_STARTUP_POLL)
 
-    def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    def call(self, method: str, params: dict[str, Any] | None = None, *, session: str | None = None) -> dict[str, Any]:
+        """One command's result: the browser's own, or that of the attached target ``session`` names."""
         self._last_id += 1
-        self._send(json.dumps({"id": self._last_id, "method": method, "params": params or {}}).encode())
+        message = {"id": self._last_id, "method": method, "params": params or {}}
+        self._send(json.dumps(message | ({"sessionId": session} if session else {})).encode())
         while True:
             reply = json.loads(self._read_frame())
             if reply.get("id") != self._last_id:
@@ -82,6 +84,18 @@ class CdpConnection:
                 raise CdpError(f"{method}: {reply['error'].get('message', reply['error'])}")
             result: dict[str, Any] = reply["result"]
             return result
+
+    def attach(self, target: str) -> str:
+        """A session on ``target``, which :meth:`call` and :meth:`evaluate` take until this connection closes."""
+        return str(self.call("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"])
+
+    def evaluate(self, expression: str, session: str) -> Any:
+        """The value of ``expression`` in an attached target, awaited when it is a promise."""
+        params = {"expression": expression, "returnByValue": True, "awaitPromise": True}
+        answer = self.call("Runtime.evaluate", params, session=session)
+        if "exceptionDetails" in answer:
+            raise CdpError(answer["exceptionDetails"].get("text", ""))
+        return answer["result"].get("value")
 
     def _send(self, payload: bytes) -> None:
         # A client's frames must be masked; the browser drops the connection over one that is not.

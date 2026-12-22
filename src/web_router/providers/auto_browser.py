@@ -28,6 +28,7 @@ from web_router.constants import (
     MSG_AUTO_BROWSER_UNSUPPORTED,
     PROVIDER_AUTO,
 )
+from web_router.constants_captcha import AUTO_BROWSER_NAMED_ONLY, MSG_AUTO_BROWSER_NAMED_ONLY
 from web_router.exceptions import MissingParameterError, ProviderError, UnsupportedParameterError, WebRouterError
 from web_router.providers._chain import (
     RECOVERABLE,
@@ -171,14 +172,15 @@ class AutoBrowserProvider(BrowserProvider):
         missing: set[str] = set()
         for position, (provider_name, _) in enumerate(self._chain):
             member_cls = get_browser_provider_class(provider_name)
-            lacks = wanted - member_cls.supported_parameters
+            named_only = wanted & AUTO_BROWSER_NAMED_ONLY.get(provider_name, frozenset())
+            lacks = (wanted - member_cls.supported_parameters) | named_only
             refuses = member_cls.refused_values(request)
             needs = member_cls.unmet_requirements(request)
             if not lacks and not refuses and not needs:
                 eligible.append((position, provider_name))
                 continue
             partners = frozenset().union(*needs.values())
-            reasons = [MSG_AUTO_BROWSER_UNMAPPED.format(names=_quoted(lacks))] if lacks else []
+            reasons = _unserved(lacks - named_only, named_only)
             if refuses:
                 reasons.append(MSG_AUTO_BROWSER_UNSUPPORTED.format(values=_valued(refuses)))
             if needs:
@@ -226,3 +228,9 @@ class AutoBrowserProvider(BrowserProvider):
     async def aclose(self) -> None:
         for member in self._members.values():
             await member.aclose()
+
+
+def _unserved(unmapped: Collection[str], named_only: Collection[str]) -> list[str]:
+    """Why ``auto`` passes over a member for these options: it has no mapping, or serves them only when named."""
+    reasons = [MSG_AUTO_BROWSER_UNMAPPED.format(names=_quoted(unmapped))] if unmapped else []
+    return reasons + ([MSG_AUTO_BROWSER_NAMED_ONLY.format(names=_quoted(named_only))] if named_only else [])

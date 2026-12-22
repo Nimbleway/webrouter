@@ -28,6 +28,7 @@ MANIFEST = {
     "name": "Captcha Solver: Auto captcha solving service",
     "version": "1.17.2",
     "background": {"service_worker": "background.js"},
+    "permissions": ["storage"],
 }
 
 

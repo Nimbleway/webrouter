@@ -14,6 +14,7 @@ import zipfile
 import zlib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import Any
 
 from pydantic import SecretStr
 
@@ -97,12 +98,28 @@ def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
         else:
             _unpack(solver.source, target, extension)
         _restrict_folders(target)
+        read_manifest(target, extension)
         _write_key(target, solver)
     except (zipfile.BadZipFile, zlib.error) as exc:
         raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
     except OSError as exc:
         raise ConfigurationError(MSG_CAPTCHA_STAGE_FAILED.format(label=extension.label, error=exc)) from exc
     return target
+
+
+def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
+    """The extension's manifest, which always states a version.
+
+    Raises:
+        ConfigurationError: if it is missing, unreadable or states none.
+    """
+    try:
+        manifest = json.loads((folder / EXTENSION_MANIFEST).read_text(encoding="utf-8"))
+        if manifest["version"]:
+            return dict(manifest)
+    except (FileNotFoundError, ValueError, TypeError, KeyError):
+        pass
+    raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=f"valid {EXTENSION_MANIFEST}"))
 
 
 def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
@@ -127,9 +144,8 @@ def _restrict_folders(target: Path) -> None:
 def _write_key(target: Path, solver: ResolvedSolver) -> None:
     extension = solver.extension
     config = target / extension.config_file
-    for name in (EXTENSION_MANIFEST, extension.config_file):
-        if not (target / name).is_file():
-            raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=name))
+    if not config.is_file():
+        raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=extension.config_file))
     key = json.dumps(solver.api_key.get_secret_value())
 
     def with_key(setting: re.Match[str]) -> str:

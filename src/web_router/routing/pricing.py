@@ -172,6 +172,8 @@ def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> flo
         cost = _MEASURED.get().get((attempt.tool, provider, mode))
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)
+    if isinstance(attempt.request, BrowserRequest) and attempt.request.solve_captchas:
+        return None  # each solve is billed, on ``local`` too, where the browser itself is free
     if cost and isinstance(attempt.request, BrowserRequest):
         lifetime = attempt.request.timeout
         if lifetime is None or attempt.request.specified_parameters() - BROWSER_UNBILLED_OPTIONS:

@@ -152,6 +152,7 @@ from web_router.types import (
 from web_router.types_answer import ANSWER_PARAMETERS, AnswerRequest, AnswerResponse, Recency
 from web_router.types_benchmark import BenchmarkReport, BenchmarkRun, ExtractBenchmarkReport, ExtractBenchmarkRun
 from web_router.types_browse import BrowseProgress
+from web_router.types_captcha import CaptchaSolver
 from web_router.types_cost import CostSource
 from web_router.types_data_api import DataApiMatch
 from web_router.types_decision import DecisionAttempt, DecisionHop, DecisionMember, DecisionRecord
@@ -206,6 +207,7 @@ __all__ = [
     "BudgetScope",
     "BudgetStatus",
     "Candidate",
+    "CaptchaSolver",
     "Citation",
     "CompositeDecision",
     "ConfigurationError",
