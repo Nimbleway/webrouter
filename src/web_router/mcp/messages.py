@@ -11,7 +11,11 @@ from mcp_types import CallToolResult, TextContent
 from web_router._environment import reads_environment
 from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CONFIG_CLAUSE
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
-from web_router.constants_mcp_instructions import MCP_CALLER_ADVICE, MCP_MSG_KEY_HINT_CALLER, MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_instructions import (
+    MCP_CALLER_ADVICE,
+    MCP_MSG_KEY_HINT_CALLER,
+    MCP_UNTRUSTED_MARK,
+)
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.mcp.key_text import key_hint
 from web_router.mcp.masking import mask_configured_text
@@ -47,7 +51,7 @@ def error_text(exc: Exception) -> str:
     An ordinary message passes through untouched. A backend's failure ends in
     its ``kind`` and ``retryable``, which the text alone would leave a model to guess.
     """
-    message, count = redact(_for_mcp(str(exc), quoting=isinstance(exc, ProviderError | DeadlineExceededError)))
+    message, count = redact(_for_mcp(str(exc)) if reads_environment() else _for_caller(exc))
     # Masked after redaction: a short key masked first could break a URL the redactor must still recognise.
     return mask_configured_text(str(message)) + redaction_note(count) + _facts(exc)
 
@@ -62,17 +66,46 @@ def _facts(exc: Exception) -> str:
     return MCP_MSG_ERROR_FACTS.format(kind=kind, retryable=str(retryable).lower())
 
 
-def _for_mcp(message: str, *, quoting: bool = False) -> str:
+def _for_caller(exc: Exception) -> str:
+    """``exc``'s message for a caller whose router reads no environment: the library's advice to set a variable or
+    pass ``provider_config`` goes, and the caller hint is said once. A backend's own text is left whole; in a
+    chain's failure, only the members the library raised are rewritten."""
+    if not isinstance(exc, ProviderError | DeadlineExceededError):
+        text, advised = _without_advice(str(exc))
+        return text + MCP_MSG_KEY_HINT_CALLER if advised else text
+    text, advised, after = str(exc), False, 0
+    for name, member in getattr(exc, "failures", {}).items():
+        rewritten, cut = str(member), False
+        if isinstance(member, Exception) and not isinstance(member, ProviderError | DeadlineExceededError):
+            rewritten, cut = _without_advice(rewritten)
+        text, after = _in_entry(text, after, name, str(member), rewritten)
+        advised = advised or cut
+    return text + MCP_MSG_KEY_HINT_CALLER if advised else text
+
+
+def _in_entry(text: str, after: int, name: str, old: str, new: str) -> tuple[str, int]:
+    """``text`` with ``name``'s own entry, the first one listed from ``after`` on, changed from ``old`` to ``new``,
+    and where that entry ends. Entries are listed in order, so the same words quoted in an earlier backend's error
+    are never taken for it."""
+    for entry in (f"{name}: {{}}", f"{name!r}: {{!r}}"):
+        start = text.find(entry.format(old), after)
+        if start >= 0:
+            end = start + len(entry.format(old))
+            return text[:start] + entry.format(new) + text[end:], start + len(entry.format(new))
+    return text, after
+
+
+def _without_advice(message: str) -> tuple[str, bool]:
+    """A library message without its advice to set a variable or pass ``provider_config``, and whether it had any."""
+    message, count = re.subn(MCP_CALLER_ADVICE, ".", message)
+    return message, bool(count)
+
+
+def _for_mcp(message: str) -> str:
     """A library message as an MCP user can act on it: ``provider_config`` is code, so the ``.env`` route instead.
 
-    An aside beside a setting that is not a key just goes: ``load_env`` would not set it. A caller whose router
-    reads no environment is told only that their own configuration needs it, unless ``quoting`` a backend's text.
+    An aside beside a setting that is not a key just goes: ``load_env`` would not set it.
     """
-    if not reads_environment():
-        if quoting:
-            return message
-        message, count = re.subn(MCP_CALLER_ADVICE, ".", message)
-        return message + MCP_MSG_KEY_HINT_CALLER if count else message
     message = re.sub(MCP_PROVIDER_CONFIG_ASIDE, "", message)
     rewritten, count = re.subn(MCP_PROVIDER_CONFIG_CLAUSE, "", message)
     return rewritten + key_hint() if count else message
