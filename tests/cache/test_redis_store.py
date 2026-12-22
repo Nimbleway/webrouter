@@ -104,3 +104,10 @@ def test_a_client_that_decodes_replies_to_text_is_refused(module: str) -> None:
 
     with pytest.raises(ConfigurationError, match="decode_responses"):
         store(client=redis.Redis(decode_responses=True))
+
+
+def test_a_time_to_live_under_a_millisecond_is_rounded_up() -> None:
+    redis = FakeRedis(Clock())
+    RedisCacheStore(client=redis).set("k", search_entry(), 0.0001)
+
+    assert redis.calls[0][1][1] == 1

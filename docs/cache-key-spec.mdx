@@ -122,8 +122,8 @@ These params stay out of the key: `provider`, `timeout`, `max_age`, `budget`, `d
 The URL is normalized in these steps:
 
 1. Remove every tab, line feed and carriage return, then trim the space and the C0 controls from both ends.
-2. Split it into scheme, user info, host, port, path, query and fragment. Only `http` and `https` URLs with
-   a host are keyed; any other is refused with `ValueError`.
+2. Split it into scheme, user info, host, port, path, query and fragment. User info ends at
+   the last `@` before the path, query or fragment. Only `http` and `https` URLs with a host are keyed; any other is refused with `ValueError`.
 3. Lowercase the scheme, and the host by the query's full case mapping, then drop every trailing `.` from the
    host. Keep an IPv6 host in brackets; its zone, after `%25` or a bare `%`, keeps its case.
 4. Read the port as a decimal number of ASCII digits from 0 to 65535, so `0443` is `443` and an empty port
@@ -193,7 +193,8 @@ register_cache_tool("serp.google", serp_key)
 ```
 
 A tool name is lowercase words dotted by service. `search`, `extract` and `answer` cannot be replaced, because
-every service shares their keys.
+every service shares their keys. `pointer` cannot be registered, because the cache keeps its own entries
+under that name.
 
 ## Versions
 

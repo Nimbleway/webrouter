@@ -24,7 +24,8 @@ def _flags(store: Store, reservation_id: str) -> tuple[str, int, int, int]:
 
 def _events(store: Store) -> list[tuple[str, int]]:
     return [
-        (str(kind), int(amount)) for kind, amount in store.db.rows("SELECT kind, amount FROM spend_events ORDER BY id")
+        (str(kind), int(amount))
+        for kind, amount in store.db.rows("SELECT kind, amount_micros FROM spend_events ORDER BY kind")
     ]
 
 
