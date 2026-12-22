@@ -1,0 +1,1 @@
+An HTML extract now fails a bot challenge or sign-in page whose inline scripts made it longer than 3,000 characters, instead of returning it as the page. The length limit counts the page's text, not its markup, so `auto` moves on to the next backend for that URL.
