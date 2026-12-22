@@ -71,6 +71,15 @@ def test_usage_reads_the_window_opened_in_the_configured_time_zone(cli: Cli) -> 
     assert view["budgets"][0]["window_open"] is True and view["budgets"][0]["spent_usd"] == "$0.25"
 
 
+def test_a_hard_soft_switch_reaches_the_window_in_the_configured_time_zone(cli: Cli) -> None:
+    cli.use_timezone("Asia/Tokyo")  # its day never starts at UTC midnight, so a UTC lookup would miss the window
+    _, token, _ = cli("admin", "keys", "create", "ci-bot", "--limit", "5", "--period", "day")
+    with cli.store() as store, store.engine.connect() as connection:
+        open_windows(connection, _key(token.strip()).kid, timezone="Asia/Tokyo")
+    out = cli("admin", "keys", "budget", "ci-bot", "--period", "day", "--limit", "5", "--soft", "--json")[1]
+    assert json.loads(out)["budgets"][0]["window_hard"] is False
+
+
 def test_bootstrap_is_refused_once_an_admin_key_exists_unless_recovering(cli: Cli) -> None:
     first = cli("admin", "bootstrap")[1].strip()
     code, out, err = cli("admin", "bootstrap")

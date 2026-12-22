@@ -55,6 +55,18 @@ def test_a_put_without_hard_keeps_the_setting(engine: Engine, admin: TestClient)
     assert (switched["hard"], switched["window_hard"]) == (True, True)
 
 
+def test_the_admin_app_switches_the_window_open_in_its_time_zone(engine: Engine, cache: KeyCache) -> None:
+    token = create_admin_key(engine, actor="operator").token
+    app = build_admin_app(engine, cache, timezone="Asia/Tokyo")
+    with TestClient(app, headers={"Authorization": bearer(token)}) as tokyo:
+        key = parse(tokyo.post(KEYS, json={"name": "ci", "budgets": [{"period": "day", "limit_usd": 5}]}).json()["key"])
+        with engine.connect() as connection:
+            key_windows.open_windows(connection, key.kid, timezone="Asia/Tokyo")
+        tokyo.put(f"{KEYS}/ci/budgets/day", json={"limit_usd": 5, "hard": False})
+        view = tokyo.get(f"{KEYS}/ci/usage").json()["budgets"][0]
+    assert (view["window_open"], view["window_hard"]) == (True, False)
+
+
 def test_disable_enable_and_budget_routes(admin: TestClient) -> None:
     admin.post(KEYS, json={"name": "ci-bot"})
     assert admin.post(f"{KEYS}/ci-bot/disable").json()["enabled"] is False
