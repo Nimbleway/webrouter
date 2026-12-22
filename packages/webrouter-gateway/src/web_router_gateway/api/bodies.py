@@ -21,7 +21,10 @@ from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Call
 
-PROVIDER_DESCRIPTION = "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose."
+PROVIDER_DESCRIPTION = (
+    "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, "
+    "or 'auto' (the default) to let the Gateway's router choose."
+)
 INCLUDE_RAW_DESCRIPTION = "Return the backends' untouched payloads in 'raw'; left out by default."
 
 

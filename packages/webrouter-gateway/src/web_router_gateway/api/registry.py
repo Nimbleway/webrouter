@@ -16,6 +16,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
+from web_router import InvalidParameterError
 from web_router.exceptions import (
     ConfigurationError,
     MissingParameterError,
@@ -140,6 +141,8 @@ def failure_of(error: BaseException) -> Failure:
         return _claim(error)
     if isinstance(error, _UNSUPPORTED):
         return Failure(ApiCode.UNSUPPORTED_PARAMETER.value, c.MSG_BACKEND_UNSUPPORTED)
+    if isinstance(error, InvalidParameterError):  # a pinned ID's mode or method prefix the backend does not take
+        return Failure(ApiCode.INVALID_REQUEST.value, c.MSG_BAD_PROVIDER)
     if isinstance(error, _NOT_CONFIGURED):
         return Failure(ApiCode.NO_BACKEND_CONFIGURED.value, c.MSG_NO_BACKEND)
     # Only the type: a message can quote a fetched URL, whose signed query is a credential.
