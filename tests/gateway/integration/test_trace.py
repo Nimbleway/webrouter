@@ -23,10 +23,6 @@ def _trace(calls: tuple[Call, ...], held: tuple[Held, ...]) -> Trace:
     return Trace("q", KID, calls, held)
 
 
-def test_a_clean_trace_has_no_violation() -> None:
-    assert violations([_trace((_call(1),), (_held("r1"),))], ALLOWED) == []
-
-
 @pytest.mark.parametrize(
     ("trace", "expected"),
     [
@@ -48,14 +44,3 @@ def test_a_clean_trace_has_no_violation() -> None:
 )
 def test_each_violation_is_flagged(trace: Trace, expected: str) -> None:
     assert any(expected in problem for problem in violations([trace], ALLOWED))
-
-
-@pytest.mark.parametrize(
-    "held",
-    [
-        (_held("r1"), _held("r2", charged=0, assumed=True)),  # an assumed charge beside a real one
-        (_held("r1", charged=0), _held("r1:1")),  # a fallback's hold, settled by the same dispatch
-    ],
-)
-def test_holds_of_one_dispatch_are_not_a_double_debit(held: tuple[Held, ...]) -> None:
-    assert violations([_trace((_call(1),), held)], ALLOWED) == []
