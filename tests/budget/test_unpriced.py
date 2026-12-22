@@ -102,8 +102,11 @@ def test_under_a_cost_cap_a_flat_estimate_runs_an_unknown_price_and_is_charged(c
 
 
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
-def test_a_shared_budget_with_a_cost_cap_refuses_an_unmetered_call(chain: Chain, priced: Table) -> None:
-    with SharedBudget(Budget(max_cost_usd=1.0)), pytest.raises(InvalidParameterError):
+@pytest.mark.parametrize("shared", [None, 0.01])
+def test_a_shared_budget_with_a_cost_cap_refuses_an_unmetered_call(
+    chain: Chain, priced: Table, shared: float | None
+) -> None:
+    with SharedBudget(Budget(max_cost_usd=1.0, unpriced=shared)), pytest.raises(InvalidParameterError):
         call(chain, Budget(unpriced="unmetered"))
     assert chain.called == []
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from web_router.constants_budget import UNPRICED_DENIED, UNPRICED_DENY
+from web_router.constants_budget import UNPRICED_DENIED, UNPRICED_DENY, UNPRICED_UNMETERED
 from web_router.routing.contract import Budget
 
 
@@ -34,7 +34,7 @@ def held(own: Budget, pools: list[Budget]) -> Budget:
     flats = [one for one in policies if isinstance(one, int | float)]
     if UNPRICED_DENY in policies:
         return replace(own, strict=strict, unpriced=UNPRICED_DENY)
-    if not flats:
+    if not flats or own.unpriced == UNPRICED_UNMETERED:  # an uncounted call stays so, refused under a cap
         return replace(own, strict=strict)
     capped = [pool.unpriced for pool in pools if pool.max_cost_usd is not None]
     flat = max(flats) if all(isinstance(one, int | float) for one in capped) else None
