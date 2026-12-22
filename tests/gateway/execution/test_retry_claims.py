@@ -7,6 +7,7 @@ import threading
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from web_router_gateway.budgets import post_verified
 from web_router_gateway.budgets.recovery import recover_orphans
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor
 from web_router_gateway.execution import dispatch as dispatch_module
+from web_router_gateway.execution import hold as hold_module
 from web_router_gateway.execution import pipeline as pipeline_module
 from web_router_gateway.execution import settlement as settlement_module
 from web_router_gateway.execution.hold import reserve_hold
@@ -38,14 +40,14 @@ def ledger(rig: Rig) -> tuple[list[str], list[int], int]:
 async def cancel_while_reserving(
     rig: Rig, monkeypatch: pytest.MonkeyPatch, request_id: str, fail: Exception | None = None
 ) -> None:
-    """Run a call and cancel it while its hold is still being placed, then let the hold land, or ``fail``."""
+    """Run a call and cancel it while its hold is still being placed, then let the hold land, or the store ``fail``."""
     started, gate = threading.Event(), threading.Event()
 
     def slow_reserve(*args: Any) -> None:
         started.set()
         gate.wait(5)
         if fail is not None:
-            raise fail
+            monkeypatch.setattr(hold_module, "windows_for", Mock(side_effect=fail))
         reserve_hold(*args)
 
     monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
@@ -98,13 +100,14 @@ async def test_a_call_cancelled_while_its_hold_lands_gives_the_hold_back(
     assert ledger(rig)[:2] == (["released"], [0])
 
 
-async def test_a_cancelled_duplicate_leaves_the_first_calls_hold(
-    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+async def test_a_cancelled_duplicate_leaves_the_first_calls_hold_and_logs_nothing(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     reserve_hold(rig.engine, config(), WIDE, "taken-id", 1000, datetime.now(UTC))
     await cancel_while_reserving(rig, monkeypatch, "taken-id")
 
     assert ledger(rig)[:2] == (["held"], [1000])
+    assert not [record for record in caplog.records if "hold may have landed" in record.message]
 
 
 async def test_a_cancelled_hold_that_failed_to_land_is_logged(

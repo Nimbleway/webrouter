@@ -116,9 +116,9 @@ class Executor:
     async def _release_after(self, reserving: asyncio.Future[None], request_id: str) -> None:
         try:
             await reserving
-        except ExecutionError:  # refused or a duplicate id: this call holds nothing, and another call's hold stays
-            return
-        except Exception:
+        except Exception as error:
+            if isinstance(error, ExecutionError) and error.code is not ExecutionCode.BUDGET_STORE_UNAVAILABLE:
+                return  # refused or a duplicate id: this call holds nothing, and another call's hold stays
             log.exception("a cancelled call's hold may have landed; orphan recovery gives it back")
             return
         await asyncio.to_thread(release_quietly, self._engine, request_id)
