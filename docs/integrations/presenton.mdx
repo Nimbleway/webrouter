@@ -1,0 +1,50 @@
+---
+title: "Presenton"
+description: "Give Presenton web search for its presentations through WebRouter, with no API key."
+---
+
+[Presenton](https://presenton.ai) is an open-source AI presentation generator that you can host
+yourself. With WebRouter as its search provider, it looks up current information before it writes
+slides, and reads the public pages you link in your prompt. WebRouter ships with Presenton and
+needs no key.
+
+## Prerequisites
+
+- Presenton 0.9.13-beta or later.
+- A text model set up in Presenton.
+- No WebRouter account or provider key.
+
+## Turn on search
+
+1. Open **Settings** and choose **Web Search Provider**.
+2. Turn on **Enable web search**.
+3. Under **Provider**, choose **WebRouter**.
+4. Set **Maximum results** if you want more than the default of 5. The limit is 10.
+5. Choose **Save Configuration**.
+
+For a new Docker install, you can set the same options as environment variables:
+
+```bash
+docker run -it --name presenton -p 5001:80 \
+  -e WEB_GROUNDING=true \
+  -e WEB_SEARCH_PROVIDER=webrouter \
+  -v "./app_data:/app_data" \
+  ghcr.io/presenton/presenton:v0.9.13-beta
+```
+
+Options already saved in Presenton take priority over these variables.
+
+## Use a page as source material
+
+Put the page's URL in your prompt. When web search is on, Presenton reads up to three linked pages
+through WebRouter and passes the first 6,000 characters of each to the model. It skips addresses
+that are not public. If a page cannot be read, Presenton continues without it.
+
+## Credentials and data
+
+- Search queries and linked URLs go to the keyless backend that serves the call. See
+  [Free web access](/free-web-access) for the list.
+- WebRouter ignores search provider keys in Presenton's environment, so its calls are never billed
+  to you. Your text model is billed as usual.
+
+[Back to Integrations](/integrations/overview).
