@@ -11,6 +11,15 @@ from web_router.types_captcha import CaptchaSolverName
 
 
 @dataclass(frozen=True)
+class ExtensionRelease:
+    """The one build of a solver's extension that is downloaded. A new one is a change here, tested live first."""
+
+    version: str
+    url: str
+    sha256: str
+
+
+@dataclass(frozen=True)
 class SolverExtension:
     """What staging needs to know about one solver's extension."""
 
@@ -18,6 +27,7 @@ class SolverExtension:
     label: str
     env_key: str
     env_path: str
+    release: ExtensionRelease
     config_file: str
     key_pattern: str
     """Matches the key's setting in ``config_file``: group 1 up to its value, then the quoted value."""
@@ -46,6 +56,12 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         label="CapSolver",
         env_key="CAPSOLVER_API_KEY",
         env_path="CAPSOLVER_EXTENSION_PATH",
+        release=ExtensionRelease(
+            version="1.17.2",
+            url="https://github.com/capsolver/capsolver-browser-extension/releases/download/v1.17.2/"
+            "CapSolver.Browser.Extension-chrome-v1.17.2.zip",
+            sha256="7a12e625d30348ee97d630168976da4661e0c74ea32ccfa86396f35c13ceb451",
+        ),
         config_file="assets/config.js",
         key_pattern=r"""(?m)^(\s*apiKey\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         forget_key=_CAPSOLVER_FORGET_KEY,
@@ -105,11 +121,6 @@ MSG_CAPTCHA_NO_KEY = (
     "provider_config={{'local': {{'{option}': {{'api_key': ...}}}}}} -- to it."
 )
 
-MSG_CAPTCHA_NO_EXTENSION = (
-    "solve_captchas=True on provider 'local' needs {label}'s browser extension. Download it from {label}, and point "
-    "{env_var} at the unpacked folder or the .zip."
-)
-
 MSG_CAPTCHA_BAD_PATH = (
     "{source} names {path!r} as {label}'s browser extension, and no unpacked folder or .zip file is there."
 )
@@ -154,3 +165,43 @@ MSG_CAPTCHA_SAVED_PROFILE = (
     "%s's extension runs in a saved browser profile. It is third-party code that can read every page the profile "
     "opens, signed-in ones included."
 )
+
+EXTENSION_CACHE_ROOT_BY_PLATFORM: dict[str, tuple[str, str]] = {
+    "darwin": ("", "~/Library/Caches"),
+    "win32": ("LOCALAPPDATA", "~/AppData/Local"),
+}
+"""Per ``sys.platform``: the variable naming the per-user cache root, if there is one, and its default."""
+
+EXTENSION_CACHE_ROOT_DEFAULT = ("XDG_CACHE_HOME", "~/.cache")
+"""Every other platform's root: the XDG base-directory spec's, which has a relative path ignored."""
+
+EXTENSION_CACHE_DIR = "web-router/extensions"
+"""Under that root: one folder per solver and version. A folder there is complete, because it is renamed into place."""
+
+EXTENSION_CACHE_LOCK = ".lock"
+EXTENSION_CACHE_TEMP_PREFIX = ".incomplete-"
+EXTENSION_CACHE_WAIT = 60.0
+"""Seconds to wait while another process downloads."""
+
+EXTENSION_DOWNLOAD_TIMEOUT = 15.0
+"""Seconds without an answer or a byte before the download is given up."""
+
+EXTENSION_DOWNLOAD_LIMIT = 50_000_000
+"""Bytes read at most; the pinned release is about 2 MB."""
+
+MSG_CAPTCHA_DOWNLOADING = "Downloading %s's extension %s, once for this user, from %s"
+
+MSG_CAPTCHA_DOWNLOAD_FAILED = (
+    "Could not download {label}'s browser extension from {url}: {reason}. No browser was opened. To use a copy of "
+    "your own, point {env_var} at its unpacked folder or .zip."
+)
+
+MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-router was tested with"
+
+MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
+
+MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
+
+MSG_CAPTCHA_DOWNLOAD_STOPPED = "the call downloading it was interrupted"
+
+MSG_CAPTCHA_UNTESTED_VERSION = "%s's extension %s was not tested with web-router; %s was. Using it anyway."

@@ -17,7 +17,7 @@ from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import KEY, extension, no_solver_environment
 from web_router.constants import ENV_LOCAL_BROWSER_PATH
 from web_router.exceptions import ConfigurationError
-from web_router.providers import local
+from web_router.providers import _local_captcha
 from web_router.providers._local_cdp import CdpConnection
 from web_router.providers._local_find import find_chromium
 from web_router.providers.local import LocalBrowserProvider
@@ -55,7 +55,7 @@ pytestmark = [
 
 @pytest.fixture(autouse=True)
 def _unchecked_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(local, "check_key", lambda solver: None)
+    monkeypatch.setattr(_local_captcha, "check_key", lambda solver: None)
 
 
 def _key_in_use(cdp_url: str) -> Any:

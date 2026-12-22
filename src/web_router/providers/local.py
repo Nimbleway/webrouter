@@ -26,7 +26,6 @@ from urllib.parse import urlsplit
 
 from pydantic import SecretStr
 
-from web_router._environment import environment
 from web_router.constants import (
     LOCAL_BROWSER_ENDED_MEMORY,
     LOCAL_BROWSER_KILL_TIMEOUT,
@@ -56,8 +55,8 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ProviderError
-from web_router.providers._captcha_extension import ResolvedSolver, resolve_solver, stage_extension
-from web_router.providers._local_captcha import check_key, confirm_loaded, solver_setting, with_extension
+from web_router.providers._captcha_extension import stage_extension
+from web_router.providers._local_captcha import confirm_loaded, ready_solver, solver_setting, with_extension
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_find import find_browser as find_browser
 from web_router.providers._local_find import find_chromium
@@ -108,9 +107,9 @@ class LocalBrowserProvider(BrowserProvider):
     local browser has no stealth or proxy.
 
     ``solve_captchas=True`` loads CapSolver's extension with the caller's own
-    key, from ``captcha_solver`` or ``CAPSOLVER_API_KEY``. The key is checked
-    first, and discovery then takes Chromium only: Google Chrome ignores the
-    extension.
+    key, from ``captcha_solver`` or ``CAPSOLVER_API_KEY``. Discovery then takes
+    Chromium only, because Google Chrome ignores the extension, and the key is
+    checked before the browser starts.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -144,16 +143,15 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
-        solver = self._solver() if request.solve_captchas else None
-        executable = find_chromium(self.executable_path) if solver else find_browser(self.executable_path)
+        find = find_chromium if request.solve_captchas else find_browser
+        executable = find(self.executable_path)
         arguments = browser_arguments(request)
-        if solver:
-            check_key(solver)
+        solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))
         profile = saved.path if saved else root / LOCAL_BROWSER_PROFILE_DIR
         try:
-            extension = stage_extension(solver, root) if solver else None
+            extension = stage_extension(*solver, root) if solver else None
             if extension:
                 arguments = with_extension(arguments, extension)
             command = [executable, LOCAL_BROWSER_USER_DATA_ARG.format(path=profile), *arguments]
@@ -171,7 +169,7 @@ class LocalBrowserProvider(BrowserProvider):
             port, path = self._wait_for_devtools(launched, executable)
             launched.endpoint = (port, path) if saved else None
             if solver and extension:
-                raw["captcha_solver"] = confirm_loaded(port, path, extension, solver, saved=saved is not None)
+                raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0], saved=saved is not None)
             if request.viewport is not None:
                 _size_page(port, path, request.viewport, executable, private=saved is not None)
         except BaseException:
@@ -188,10 +186,6 @@ class LocalBrowserProvider(BrowserProvider):
             if saved
             else {"pid": process.pid, "executable": executable, "port": port, "user_data_dir": str(profile)} | raw,
         )
-
-    def _solver(self) -> ResolvedSolver:
-        with environment(self.reads_environment):
-            return resolve_solver(self.captcha_solver)
 
     def _track(self, launched: Launched, session_id: str, timeout: float | None) -> None:
         if timeout is not None:

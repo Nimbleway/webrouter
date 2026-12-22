@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
+from web_router._environment import environment
 from web_router.constants import LOCAL_BROWSER_SWITCH_VALUE_ARG, PROVIDER_LOCAL
 from web_router.constants_captcha import (
     BALANCE_TIMEOUT,
@@ -30,7 +31,8 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_SAVED_PROFILE,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.providers._captcha_extension import ResolvedSolver, read_manifest
+from web_router.providers._captcha_download import extension_source
+from web_router.providers._captcha_extension import ResolvedSolver, read_manifest, resolve_solver
 from web_router.providers._local_cdp import CdpConnection, CdpError
 from web_router.providers._local_switches import switch_name
 from web_router.types_captcha import CaptchaSolver
@@ -52,6 +54,18 @@ def solver_setting(value: CaptchaSolver | Mapping[str, Any] | None) -> CaptchaSo
         problems = "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in exc.errors())
     # Outside the except: the validation error keeps the values it was given, and would ride along on __context__.
     raise ConfigurationError(MSG_CAPTCHA_BAD_SETTING.format(option=CAPTCHA_SOLVER_OPTION, problems=problems))
+
+
+def ready_solver(setting: CaptchaSolver | None, reads_environment: bool) -> tuple[ResolvedSolver, Path]:
+    """The solver with its key checked, and where its extension is, downloaded if need be: all before a browser starts.
+
+    Raises:
+        ConfigurationError: if the key or the extension is missing or refused.
+    """
+    with environment(reads_environment):
+        solver = resolve_solver(setting)
+    check_key(solver)
+    return solver, extension_source(solver)
 
 
 def check_key(solver: ResolvedSolver) -> None:

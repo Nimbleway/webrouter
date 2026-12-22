@@ -1,0 +1,1 @@
+`solve_captchas=True` on `local` downloads CapSolver's extension the first time, from its GitHub release and checked against a pinned hash, and keeps it in your user cache. Set `CAPSOLVER_EXTENSION_PATH` to use your own copy.
