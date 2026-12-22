@@ -133,8 +133,11 @@ def failure_of(error: BaseException) -> Failure:
     """The :class:`Failure` a transport answers ``error`` with."""
     if isinstance(error, ApiError):
         return Failure(error.code.value, error.message, error.details)
-    if isinstance(error, (AuthError, ExecutionError)):
-        return Failure(error.code.value, error.message, retry_after=_retry_after(error))
+    if isinstance(error, ExecutionError):  # one refused after an attempt was sent is not retryable, whatever its code
+        retryable = None if error.retryable else False
+        return Failure(error.code.value, error.message, retry_after=_retry_after(error), retryable=retryable)
+    if isinstance(error, AuthError):
+        return Failure(error.code.value, error.message)
     if isinstance(error, LimitError):
         return Failure(error.code.value, error.message, error.details, retry_after=error.retry_after)
     if isinstance(error, ClaimError):
@@ -156,10 +159,9 @@ def _claim(error: ClaimError) -> Failure:
     return Failure(error.code.value, error.message, details, retryable=None if error.retryable else False)
 
 
-def _retry_after(error: AuthError | ExecutionError) -> int | None:
-    if isinstance(error, ExecutionError) and (value := error.headers.get(c.HEADER_RETRY_AFTER)):
-        return int(value)
-    return None
+def _retry_after(error: ExecutionError) -> int | None:
+    value = error.headers.get(c.HEADER_RETRY_AFTER)
+    return int(value) if value else None
 
 
 __all__ = ["API_STATUS", "ERRORS", "ApiCode", "ApiError", "ErrorSpec", "Failure", "failure_of"]

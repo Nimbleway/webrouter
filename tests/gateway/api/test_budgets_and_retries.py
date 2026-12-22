@@ -8,11 +8,12 @@ import httpx
 import pytest
 from sqlalchemy import create_engine
 
-from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import TEAM, Rig, config, team_budget
 from tests.gateway.api.test_refusals import refusal
 from web_router_gateway.auth import Plane, Principal, parse
 from web_router_gateway.budgets import reserve
+from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution.windows import windows_for
 
 KEY = {"Idempotency-Key": "retry-1"}
@@ -25,18 +26,36 @@ async def test_a_spent_budget_is_refused_with_402(rig: Rig, vendor: FakeVendor) 
     assert "retry-after" not in response.headers and not vendor.ledger.calls
 
 
-async def test_room_held_by_another_call_is_a_retryable_429(rig: Rig, vendor: FakeVendor) -> None:
-    gateway = config(**team_budget(0.004))
+def held_elsewhere(rig: Rig, gateway: GatewayConfig, micros: int) -> None:
+    """Another call holds ``micros`` of the team's budget for the next minute."""
     now = datetime.now(UTC)
     principal = Principal(Plane.DATA, parse(rig.token).kid, TEAM, None, None, frozenset())
     with rig.engine.connect() as connection:
         window_ids = windows_for(connection, gateway, principal, now)
-        reserve(connection, "other-call", window_ids, 3500, expires_at=int(now.timestamp()) + 60)
+        reserve(connection, "other-call", window_ids, micros, expires_at=int(now.timestamp()) + 60)
+
+
+async def test_room_held_by_another_call_is_a_retryable_429(rig: Rig, vendor: FakeVendor) -> None:
+    gateway = config(**team_budget(0.004))
+    held_elsewhere(rig, gateway, 3500)
     async with rig.client(rig.app(gateway)) as client:
         response = await client.post("/v1/search", json={"query": "q"})
     error = refusal(response, 429, "budget_temporarily_reserved")
     assert int(response.headers["retry-after"]) >= 1 and error["details"]["retryable"] is True
     assert not vendor.ledger.calls
+
+
+async def test_a_fallback_refused_after_an_attempt_was_sent_is_not_retryable(rig: Rig, vendor: FakeVendor) -> None:
+    """A retry would send and bill the first attempt again, so nothing invites one."""
+    gateway = config(**team_budget(0.004))
+    held_elsewhere(rig, gateway, 2500)  # room for vendor-a's attempt, not for vendor-b's after it
+    vendor.script("vendor-a", "search", Step.fail(503))
+    async with rig.client(rig.app(gateway)) as client:
+        response = await client.post("/v1/search", json={"query": "q"})
+    error = refusal(response, 429, "budget_temporarily_reserved")
+    assert "retry-after" not in response.headers and "retryable" not in error["details"]
+    assert "earlier attempts were sent" in error["message"]
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"]
 
 
 async def test_an_unreachable_store_is_a_retryable_503(rig: Rig, vendor: FakeVendor) -> None:
