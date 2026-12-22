@@ -82,9 +82,8 @@ router.answer("who won the 2022 world cup final", timeout=15)
   measured p90 latency would not fit before calling it.
 - An extract keeps every page that came back in time. A page still loading at
   the deadline lands in `failures` with `kind` `timeout`; see
-  [Extract](/extract#under-a-timeout). The exception is an async `auto` or
-  `max` extract with a backend still in flight at the deadline: it raises, and
-  the pages already read are lost.
+  [Extract](/extract#under-a-timeout), which also covers the exception: an async
+  `auto` or `max` extract can raise and lose them.
 - Running out with nothing to return raises `DeadlineExceededError`, naming
   each backend tried and the one in flight when time ran out. An empty search
   or answer that `auto` already holds is returned.
@@ -147,7 +146,7 @@ takes one URL per request, twenty URLs take about twenty times as long as one.
 Prefer `timeout=` to wrapping a call in `asyncio.wait_for`. Cancelling from
 outside can leave the socket it was using open, and it discards the pages an
 extract had already read; `timeout=` stops each vendor call cleanly
-and keeps them, except as [Timeouts](#timeouts) says.
+and keeps them, except as [Extract](/extract#under-a-timeout) says.
 
 ## One router per process
 

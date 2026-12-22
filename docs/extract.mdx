@@ -109,6 +109,10 @@ of its own, such as a 401, that error is raised as it came. `timeout=10` is the 
 `budget=Budget(time_limit_s=10)`, and beside a `budget` the tighter time cap holds; see [Running in
 production](/production#timeouts).
 
+An async `auto` or `max` extract is the exception. With a backend still in flight at the deadline it raises
+`DeadlineExceededError`, and the pages already read are lost. The sync call keeps them, and so does an async call
+that names a backend.
+
 ### Error pages, challenges and login walls
 
 A page that came back is not always the page asked for. On every backend, the
