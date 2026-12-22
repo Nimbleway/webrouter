@@ -114,7 +114,10 @@ its estimate and when a refused attempt counts nothing.
   as. `"deny"` never runs it, cost cap or not, so a chain of unpriced backends sends
   nothing. A number runs it at that flat estimate in dollars, held to the cost cap.
   The estimate counts once per attempt, whatever the request holds: an extract of
-  10 URLs counts it once, and so does a raced `max` extract. `"unmetered"` runs it with no price assumed up
+  10 URLs counts it once, and so does a raced `max` extract. It counts against
+  the budget and shows in the decision's `estimated_cost_usd`, so in a spend log
+  entry's `call_estimate_usd`. The response's `cost_usd` and `cost_source` stay
+  `None`, and so do the spend log entry's. A cost the backend reports replaces it. `"unmetered"` runs it with no price assumed up
   front, recording only a cost the backend reports, so it raises
   `InvalidParameterError` beside a cost cap, a `SharedBudget`'s included.
 - **Free tiers.** The keyless MCP search endpoints (`you-mcp`, `exa-mcp`,

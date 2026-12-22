@@ -172,8 +172,13 @@ def test_a_nested_call_on_another_router_reserves_the_shared_flat_estimate(regis
 
 
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
-def test_an_unmetered_call_still_records_the_cost_the_backend_reports(
-    chain: Chain, priced: Table, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("shared", "own"),
+    [(Budget(), Budget(unpriced="unmetered")), (Budget(max_cost_usd=1.0, unpriced=0.004), None)],
+    ids=["unmetered", "flat"],
+)
+def test_a_cost_the_backend_reports_is_recorded_unmetered_and_replaces_a_flat_estimate(
+    chain: Chain, priced: Table, monkeypatch: pytest.MonkeyPatch, shared: Budget, own: Budget | None
 ) -> None:
     real = chain.tool.fake.search
 
@@ -181,9 +186,9 @@ def test_an_unmetered_call_still_records_the_cost_the_backend_reports(
         return real(self, *args).model_copy(update={"cost_usd": 0.0012, "cost_source": COST_REPORTED})
 
     monkeypatch.setattr(chain.tool.fake, "search", reported)
-    with SharedBudget(Budget()) as shared:
-        response = call(chain, Budget(unpriced="unmetered"))
-    assert (response.cost_usd, shared.status().spent_usd) == (0.0012, pytest.approx(0.0012))
+    with SharedBudget(shared) as pool:
+        response = call(chain, own)
+    assert (response.cost_usd, pool.status().spent_usd) == (0.0012, pytest.approx(0.0012))
 
 
 @pytest.mark.parametrize(("cap", "valid"), [(None, True), (1.0, False)])
