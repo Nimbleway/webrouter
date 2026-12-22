@@ -21,7 +21,7 @@ import httpx
 import pytest
 
 from web_router.exceptions import ProviderError, UnsupportedParameterError
-from web_router.providers.diffbot import DiffbotResearchProvider
+from web_router.providers.diffbot_research import DiffbotResearchProvider
 from web_router.types import ResearchRequest
 
 RUN_ID = "chatcmpl-854346ffa21fa034a4273363"

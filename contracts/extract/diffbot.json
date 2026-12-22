@@ -1,7 +1,7 @@
 {
   "provider": "diffbot",
   "method": "extract",
-  "class": "web_router.providers.diffbot.DiffbotExtractProvider",
+  "class": "web_router.providers.diffbot_extract.DiffbotExtractProvider",
   "transport": {
     "kind": "http",
     "base_url": "https://api.diffbot.com",

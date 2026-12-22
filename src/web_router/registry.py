@@ -128,7 +128,7 @@ _BUILTIN_EXTRACT_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_DEEPSEEK: ("web_router.providers.deepseek", "DeepSeekExtractProvider", EXTRA_EXTRACT),
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamExtractProvider", EXTRA_EXTRACT),
     Provider.APIFY.value: ("web_router.providers.apify", "ApifyExtractProvider", EXTRA_EXTRACT),
-    PROVIDER_DIFFBOT: ("web_router.providers.diffbot", "DiffbotExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_DIFFBOT: ("web_router.providers.diffbot_extract", "DiffbotExtractProvider", EXTRA_EXTRACT),
     PROVIDER_JINA: ("web_router.providers.jina", "JinaExtractProvider", EXTRA_EXTRACT),
     PROVIDER_LITEPARSE: ("web_router.providers.liteparse", "LiteParseExtractProvider", EXTRA_EXTRACT),
     PROVIDER_LLAMAPARSE: ("web_router.providers.llamaparse", "LlamaParseExtractProvider", EXTRA_EXTRACT),
@@ -152,7 +152,7 @@ _BUILTIN_RESEARCH_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_PERPLEXITY: ("web_router.providers.perplexity", "PerplexityResearchProvider", EXTRA_RESEARCH),
     PROVIDER_LINKUP: ("web_router.providers.linkup", "LinkupResearchProvider", EXTRA_RESEARCH),
     PROVIDER_YOU: ("web_router.providers.you_research", "YouResearchProvider", EXTRA_RESEARCH),
-    PROVIDER_DIFFBOT: ("web_router.providers.diffbot", "DiffbotResearchProvider", EXTRA_RESEARCH),
+    PROVIDER_DIFFBOT: ("web_router.providers.diffbot_research", "DiffbotResearchProvider", EXTRA_RESEARCH),
     PROVIDER_AUTO: ("web_router.providers.auto", "AutoResearchProvider", AUTO_EXTRA),
 }
 

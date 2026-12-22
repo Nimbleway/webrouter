@@ -25,7 +25,8 @@ from web_router.exceptions import (
     UnsupportedParameterError,
 )
 from web_router.exceptions_typed import ExtractFailedError
-from web_router.providers.diffbot import DiffbotExtractProvider, DiffbotProvider
+from web_router.providers.diffbot import DiffbotProvider
+from web_router.providers.diffbot_extract import DiffbotExtractProvider
 from web_router.types import ExtractRequest, SearchRequest
 
 SEARCHED = {

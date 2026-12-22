@@ -1,7 +1,7 @@
 {
   "provider": "diffbot",
   "method": "research",
-  "class": "web_router.providers.diffbot.DiffbotResearchProvider",
+  "class": "web_router.providers.diffbot_research.DiffbotResearchProvider",
   "transport": {
     "kind": "http",
     "base_url": "https://llm.diffbot.com",
