@@ -1,8 +1,9 @@
-"""Raise an alert once per window, percentage and destination, and hand each over at most once.
+"""Raise an alert once per window, percentage and destination, and send each until it is accepted.
 
-An alert is marked as sending, and that is committed, before the request goes out. So a crash, a second
-replica or an unknown result never sends it twice. Only a refusal puts it back to be tried again. No
-transaction is open during a request, so a slow destination never holds a lock a settlement needs.
+An alert is marked as sending, and that is committed, before the request goes out, so two replicas never
+send it at once. Anything but an accepted answer puts it back to be tried again: a repeat costs less than
+a missed alert. No transaction is open during a request, so a slow destination never holds a lock a
+settlement needs.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.settle import claimed
 from web_router_gateway.notifications.destinations import Alert, Delivery, OpenDestination
+from web_router_gateway.storage.events.writer import now_ms
 from web_router_gateway.storage.models import budget_alerts as alerts
 from web_router_gateway.storage.models import budget_reservation_windows as links
 from web_router_gateway.storage.models import budget_windows as windows
@@ -21,6 +23,8 @@ from web_router_gateway.storage.models import spend_events
 from web_router_gateway.storage.models.alerts import COVERED, PENDING, SENDING, SENT
 
 Send = Callable[[OpenDestination, Alert], Delivery]
+# Far longer than one send takes: an alert still marked as sending after this was left by a stopped process.
+ABANDONED_MS = 5 * 60 * 1000
 
 
 def raise_alerts(
@@ -51,6 +55,7 @@ def raise_alerts(
     )
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
     with connection.begin():
+        connection.execute(_free_abandoned())
         rows = [
             {"window_id": window_id, "percent": percent, "destination": destination, "state": PENDING}
             for window_id, spent, limit in connection.execute(touched).all()
@@ -69,6 +74,11 @@ def _latest(opened_since: str) -> ColumnElement[bool]:
     return (windows.c.period_start >= opened_since) & ~superseded
 
 
+def _free_abandoned() -> Update:
+    left = (alerts.c.state == SENDING, alerts.c.moved_at_ms < now_ms() - ABANDONED_MS)
+    return update(alerts).where(*left).values(state=PENDING)
+
+
 def _cover_lower() -> Update:
     """Nobody needs "50%" once "100%" is raised, also when the lower one is still waiting for a retry."""
     higher = alerts.alias()
@@ -85,8 +95,6 @@ def deliver(connection: Connection, destination: OpenDestination, send: Send, st
         if not _move(connection, alert, destination.id, PENDING, SENDING):
             continue  # another replica took it
         delivery = send(destination, alert)
-        if delivery is Delivery.UNKNOWN:
-            return
         _move(connection, alert, destination.id, SENDING, SENT if delivery is Delivery.SENT else PENDING)
         if delivery is Delivery.UNAVAILABLE:
             return
@@ -114,4 +122,4 @@ def _move(connection: Connection, alert: Alert, destination: str, before: str, a
     row = (alerts.c.window_id == alert.window_id, alerts.c.percent == alert.percent)
     guarded: Update = update(alerts).where(*row, alerts.c.destination == destination, alerts.c.state == before)
     with connection.begin():
-        return claimed(connection, guarded.values(state=after))
+        return claimed(connection, guarded.values(state=after, moved_at_ms=now_ms()))

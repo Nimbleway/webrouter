@@ -1,4 +1,4 @@
-"""Budget alerts: one row per window, percentage and destination, so each is sent once a period.
+"""Budget alerts: one row per window, percentage and destination, so each is raised once a period.
 
 Revision ID: 0009
 Revises: 0008
@@ -29,6 +29,7 @@ def upgrade() -> None:
         sa.Column("percent", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("destination", sa.String(length=63), nullable=False),
         sa.Column("state", sa.String(length=16), nullable=False),
+        sa.Column("moved_at_ms", sa.BigInteger(), nullable=True),
         sa.CheckConstraint(
             "state IN ('pending', 'sending', 'sent', 'covered')", name=op.f("ck_budget_alerts_known_state")
         ),

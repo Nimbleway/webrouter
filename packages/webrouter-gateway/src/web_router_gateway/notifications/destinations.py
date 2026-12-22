@@ -30,8 +30,7 @@ MSG_SLACK = (
     "in the period that started {period_start} (${spent:.2f} spent)"
 )
 MSG_BAD_ADDRESS = "notifications.destinations.{id}.url must hold an http or https address"
-MSG_REFUSED = "budget alerts to %s failed (%s) and will be retried"
-MSG_UNKNOWN = "budget alert %s to %s may not have arrived (%s); it will not be sent again"
+MSG_FAILED = "budget alerts to %s failed (%s) and will be retried"
 
 
 class Delivery(Enum):
@@ -39,9 +38,7 @@ class Delivery(Enum):
     REJECTED = "rejected"
     """The destination is up and refuses this alert: the others may still go through."""
     UNAVAILABLE = "unavailable"
-    """The destination cannot take any alert now."""
-    UNKNOWN = "unknown"
-    """It may have arrived: sending again could show the alert twice."""
+    """The destination cannot take any alert now, or nobody knows whether it took this one."""
 
 
 @dataclass(frozen=True)
@@ -88,16 +85,13 @@ def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Al
     request = httpx.Request("POST", destination.url.get_secret_value(), json=body, extensions=extensions)
     try:
         response = transport.handle_request(request)
-    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-        log.warning(MSG_REFUSED, destination.id, type(exc).__name__)
-        return Delivery.UNAVAILABLE
     except httpx.TransportError as exc:
-        log.warning(MSG_UNKNOWN, alert.id, destination.id, type(exc).__name__)
-        return Delivery.UNKNOWN
+        log.warning(MSG_FAILED, destination.id, type(exc).__name__)
+        return Delivery.UNAVAILABLE
     response.close()
     if response.is_success:
         return Delivery.SENT
-    log.warning(MSG_REFUSED, destination.id, f"HTTP {response.status_code}")
+    log.warning(MSG_FAILED, destination.id, f"HTTP {response.status_code}")
     rejected = response.is_client_error and response.status_code != httpx.codes.TOO_MANY_REQUESTS
     return Delivery.REJECTED if rejected else Delivery.UNAVAILABLE
 

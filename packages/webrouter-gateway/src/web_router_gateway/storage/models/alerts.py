@@ -5,13 +5,13 @@ A window is one budget in one period, so the primary key is what makes an alert 
 
 from __future__ import annotations
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Integer, String, Table
+from sqlalchemy import BigInteger, CheckConstraint, Column, ForeignKey, Integer, String, Table
 
 from web_router_gateway.storage.models.base import metadata
 from web_router_gateway.storage.models.budgets import WindowId
 
 PENDING = "pending"
-# Handed to the destination. It stays here when the result is unknown, and is never sent again.
+# Handed to the destination. A row still here minutes later belongs to a process that stopped.
 SENDING = "sending"
 SENT = "sent"
 # Never sent: a higher percentage of the same window was raised before this one went out.
@@ -26,5 +26,7 @@ budget_alerts = Table(
     # The destination's id in gateway.yaml, never its address.
     Column("destination", String(63), primary_key=True),
     Column("state", String(16), nullable=False),
+    # When delivery last changed the state, in Unix milliseconds; NULL before the first try.
+    Column("moved_at_ms", BigInteger, nullable=True),
     CheckConstraint(f"state IN ({', '.join(repr(s) for s in ALERT_STATES)})", name="known_state"),
 )

@@ -200,8 +200,8 @@ notifications:
 - Alerts are sent about once a minute from committed spend, by a thread no call waits for.
 - A destination that cannot be reached, or answers with an error, is tried again every minute. One alert it
   rejects, with a 4xx other than 429, does not hold up the others.
-- When the result is unknown, such as a timeout after the request was sent, the alert is logged and not
-  sent again: a missed alert is possible.
+- When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
+  repeat costs less than a missed alert. An alert the destination accepted is not sent again.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every retry.
 - A start checks each budget's latest period, and any period charged in the last 24 hours. A destination given a new `id` counts as new.

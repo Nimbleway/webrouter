@@ -1,4 +1,4 @@
-"""What a failing destination does: nothing to settlement, a retry when refused, never a second alert."""
+"""What a failing destination does: nothing to settlement, and a retry until the alert is accepted."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from tests.gateway.accounting.settlement import settle
 from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, alert_round, spend, states, webhook
 from tests.gateway.notifications.sink import HANG_UP, SECRET, Sink
 from web_router_gateway.notifications import destinations
+from web_router_gateway.notifications.alerts import deliver
+from web_router_gateway.notifications.destinations import Delivery
 
 OTHER = "team:sales:month"
 
@@ -30,7 +32,7 @@ def _two_half_spent(store: Store) -> None:
         spend(store.db, ensure_window(store.db, budget, "2026-12-01", LIMIT), 5_000_000)
 
 
-@pytest.mark.parametrize("status", [503, 404, 302])
+@pytest.mark.parametrize("status", [503, 404, 302, HANG_UP])
 def test_an_error_answer_is_retried_until_it_is_accepted_once(store: Store, sink: Sink, status: int) -> None:
     _half_spent(store)
     sink.status = status
@@ -89,26 +91,37 @@ def test_a_rejected_alert_does_not_hold_up_another_budget(store: Store, sink: Si
     ]
 
 
-def test_an_unknown_result_is_never_sent_again(store: Store, sink: Sink, caplog: pytest.LogCaptureFixture) -> None:
+@pytest.mark.parametrize(("minutes", "sent"), [(4, []), (6, [50])])
+def test_an_alert_left_by_a_stopped_process_is_sent_later(
+    store: Store, sink: Sink, minutes: int, sent: list[int]
+) -> None:
     _half_spent(store)
-    sink.status = HANG_UP
+
+    def crash(*_: object) -> Delivery:
+        raise RuntimeError("the process stopped here")
+
+    alert_round(store.db, webhook(sink.url), stopping=lambda: True)
+    with pytest.raises(RuntimeError):
+        deliver(store.db.connection, webhook(sink.url), crash, lambda: False)
+    store.db.execute(f"UPDATE budget_alerts SET moved_at_ms = moved_at_ms - {minutes * 60_000}")
+    store.db.commit()
     alert_round(store.db, webhook(sink.url))
-    sink.status = 200
-    alert_round(store.db, webhook(sink.url))
-    assert len(sink.received) == 1
-    assert states(store.db) == [(50, "ops", "sending")]
-    assert "to ops may not have arrived" in caplog.text
+    assert sink.percents == sent
 
 
-def test_a_destination_that_never_answers_costs_one_alert(
+def test_an_alert_answered_too_slowly_is_sent_again_until_it_is_accepted(
     store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _two_half_spent(store)
     monkeypatch.setattr(destinations, "TIMEOUT", httpx.Timeout(0.2))
     sink.answer.clear()
     alert_round(store.db, webhook(sink.url))
-    assert not sink.answer.is_set()
-    assert sorted(state for _, _, state in states(store.db)) == ["pending", "sending"], "one alert at risk"
+    assert [body["budget_id"] for body in sink.received] == [BUDGET], "one request a round"
+    sink.answer.set()
+    for _ in range(2):
+        alert_round(store.db, webhook(sink.url))
+    assert [body["budget_id"] for body in sink.received] == [BUDGET, BUDGET, OTHER]
+    assert [state for _, _, state in states(store.db)] == ["sent", "sent"]
 
 
 def test_a_stop_leaves_the_remaining_alerts_pending(store: Store, sink: Sink) -> None:
