@@ -133,6 +133,18 @@ def test_an_unknown_field_is_refused_without_repeating_its_name(admin: TestClien
     assert "wrk_pasted-secret" not in refused["message"] and "allowed_cidrs" in refused["message"]
 
 
+@pytest.mark.parametrize("entry", ["wrk_pasted-secret", "wrk_pasted-secret/0"])
+def test_a_bad_range_is_refused_without_repeating_it(admin: TestClient, entry: str) -> None:
+    refused = admin.post(KEYS, json={"name": "ci-bot", "allowed_cidrs": [entry]})
+    assert refused.status_code == 422 and "wrk_pasted" not in refused.text
+
+
+def test_too_many_ranges_says_how_many_a_key_holds(admin: TestClient) -> None:
+    many = [f"10.0.{i}.0/24" for i in range(MAX_KEY_RANGES + 1)]
+    refused = admin.post(KEYS, json={"name": "ci-bot", "allowed_cidrs": many}).json()["error"]
+    assert refused["message"] == f"a key holds at most {MAX_KEY_RANGES} address ranges"
+
+
 def test_an_admin_refusal_carries_its_request_id_in_the_header(admin: TestClient) -> None:
     refused = admin.get(f"{KEYS}/nope/usage")
     assert refused.status_code == 404

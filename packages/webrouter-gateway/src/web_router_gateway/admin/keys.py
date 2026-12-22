@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
-from web_router_gateway.auth.records import key_ranges
+from web_router_gateway.auth.records import MSG_ALL_ADDRESSES, MSG_TOO_MANY_RANGES, key_ranges
 from web_router_gateway.storage.models import virtual_key
 
 DEFAULT_TEAM = "default"
@@ -26,6 +26,9 @@ MAX_OWNER = 128  # the owner column
 MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
 # The name is not repeated: an operator who pastes a token by mistake must not see it echoed.
 MSG_NOT_FOUND = "no key has that name in team {team!r}"
+# The range parser names the bad entry; these do not, since a mistyped range could be a pasted secret.
+MSG_BAD_RANGE = "each allowed client range is an IP address or CIDR range"
+MSG_EVERY_ADDRESS = "an allowed client range may not cover every address; leave the key without ranges instead"
 
 
 @dataclass(frozen=True)
@@ -51,7 +54,11 @@ def check_ranges(entries: Sequence[str]) -> tuple[str, ...]:
     try:
         return key_ranges(entries)
     except ValueError as exc:
-        raise AdminError(AdminCode.INVALID_REQUEST, str(exc)) from None
+        reason = str(exc)
+        if reason != MSG_TOO_MANY_RANGES:
+            every = {MSG_ALL_ADDRESSES.format(entry=entry) for entry in entries}
+            reason = MSG_EVERY_ADDRESS if reason in every else MSG_BAD_RANGE
+        raise AdminError(AdminCode.INVALID_REQUEST, reason) from None
 
 
 def create_key(
