@@ -45,6 +45,8 @@ _STAND_IN_BROWSER = textwrap.dedent(
     if "--remote-debugging-pipe" not in sys.argv:
         time.sleep(600)  # like Chromium without the pipe: runs until something stops it
     os.fstat(4)  # Chromium refuses to start without its answer pipe.
+    with open(os.path.join(profile, "stand-in"), "w") as f:
+        f.write(f"{{os.getpid()}} {{os.path.samestat(os.fstat(0), os.stat(os.devnull))}}")
     while os.read(3, 1024):
         pass
     """
@@ -114,6 +116,15 @@ def test_a_browser_whose_owner_is_killed_stops_and_the_next_launch_removes_its_p
     assert eventually(lambda: gone(raw["pid"]), within=15)
     with WebRouter("local").open_browser():
         assert not Path(raw["user_data_dir"]).parent.exists()
+
+
+@posix_only
+def test_the_launch_hands_over_its_pid_and_keeps_only_the_lifeline_open(stand_in: str) -> None:
+    with LocalBrowserProvider(executable_path=stand_in).open(BrowserRequest()) as browser:
+        raw: dict[str, Any] = browser.session.raw  # type: ignore[assignment]
+        report = Path(raw["user_data_dir"]) / "stand-in"
+        # Its PID is the one the provider stops and records, and its stdin is not a second hold on the pipe.
+        assert eventually(lambda: report.exists() and report.read_text() == f"{raw['pid']} True")
 
 
 @posix_only
