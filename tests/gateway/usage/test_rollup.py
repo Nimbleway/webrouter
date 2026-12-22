@@ -88,11 +88,14 @@ def test_an_unknown_charge_stays_apart_until_it_is_confirmed(
     assert totals(store) == [(str(DAY), "red", 1, spent, 0, 0)]
 
 
-def test_a_correction_whose_first_charge_was_not_recorded_is_still_counted(store: Store) -> None:
-    recover(store, "r", budgets.events.discard)
-    assert budgets.settle(store.db.connection, "r", HOLD + 5, sink=on(DAY, CALL))
+@pytest.mark.parametrize("confirmed", [HOLD // 2, HOLD + 5])
+def test_a_correction_whose_first_charge_was_not_recorded_counts_in_full(store: Store, confirmed: int) -> None:
+    budget = hold(store, "r")
+    assert budgets.recover_orphans(store.db.connection, 10**6) == ["r"]
+    assert budgets.settle(store.db.connection, "r", confirmed, sink=on(DAY, CALL))
     assert catch_up(store) == 1
-    assert totals(store) == [(str(DAY), "red", 1, 5, 0, 0)]
+    assert totals(store) == [(str(DAY), "red", 1, confirmed, 0, 0)]
+    assert window(store.db, budget)["spent"] == confirmed
 
 
 def test_a_batch_that_could_never_finish_is_refused(store: Store) -> None:

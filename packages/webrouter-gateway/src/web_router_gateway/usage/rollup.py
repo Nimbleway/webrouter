@@ -11,10 +11,11 @@ from collections.abc import Iterator, Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Connection, Row, Select, and_, func, select, update
+from sqlalchemy import ColumnElement, Connection, Row, Select, and_, case, func, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets import SpendKind
+from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import event_outbox, spend_events, usage_cursor, usage_daily
 from web_router_gateway.storage.models.usage import UNRECORDED
 
@@ -56,9 +57,14 @@ def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
 
 
 def _batch(after: int, limit: int) -> Select[Any]:
-    """The entries past ``after``; a correction comes with the assumed charge it replaces."""
+    """The entries past ``after``; a correction comes with the assumed charge it replaces.
+
+    A correction's event holds only the difference. The hold has the confirmed charge, which is right
+    even when nobody recorded the first one.
+    """
+    is_correction = _event.c.kind == SpendKind.VERIFY.value
     corrected = and_(
-        _event.c.kind == SpendKind.VERIFY.value,
+        is_correction,
         _first.c.reservation_id == _event.c.reservation_id,
         _first.c.kind == SpendKind.SETTLE.value,
     )
@@ -67,7 +73,7 @@ def _batch(after: int, limit: int) -> Select[Any]:
     return (
         select(
             event_outbox.c.position,
-            _event.c.amount_micros,
+            case((is_correction, holds.c.actual_micros), else_=_event.c.amount_micros).label("charged_micros"),
             _event.c.assumed,
             _event.c.occurred_at_ms,
             _first.c.amount_micros.label("first_micros"),
@@ -76,6 +82,7 @@ def _batch(after: int, limit: int) -> Select[Any]:
             *before,
         )
         .join(_event, _event.c.id == event_outbox.c.event_id)
+        .join(holds, holds.c.id == _event.c.reservation_id)
         .outerjoin(_first, corrected)
         .where(event_outbox.c.position > after)
         .order_by(event_outbox.c.position)
@@ -93,14 +100,14 @@ def _changes(row: Row[Any]) -> Iterator[tuple[Bucket, tuple[int, int, int, int]]
     A correction takes the assumed charge out of its bucket and counts the confirmed one on the same
     day. Recovery knows no team or key, so the two buckets differ when a late settlement names them.
     """
-    amount = row.amount_micros
+    charged = row.charged_micros
     if row.first_at_ms is None:
-        charge = (1, 0, 1, amount) if row.assumed else (1, amount, 0, 0)
+        charge = (1, 0, 1, charged) if row.assumed else (1, charged, 0, 0)
         yield _bucket(row, _day(row.occurred_at_ms)), charge
         return
     day = _day(row.first_at_ms)
     yield _bucket(row, day, "first_"), (-1, 0, -1, -row.first_micros)
-    yield _bucket(row, day), (1, row.first_micros + amount, 0, 0)
+    yield _bucket(row, day), (1, charged, 0, 0)
 
 
 def _bucket(row: Row[Any], day: date, prefix: str = "") -> Bucket:
