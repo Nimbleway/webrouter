@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import importlib
 import inspect
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from typing import Any
 
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
@@ -114,26 +114,24 @@ def _factory(key: str) -> RouterFactory:
     raise ConfigurationError(MSG_ROUTER_UNKNOWN.format(name=key, known=", ".join(available_routers())))
 
 
-def _by_preference(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[str, Any]:
-    """``config`` with ``optimize_for`` as ``prefer``, for a factory that takes only the older name.
+def _by_preference(key: str, takes: Collection[str], config: dict[str, Any]) -> dict[str, Any]:
+    """``config`` with ``optimize_for`` as ``prefer``, for a factory that ``takes`` only the older name.
 
     Such a factory cannot warn of ``prefer`` itself, so an installed package's is warned of here. A router you
-    registered names its own options."""
-    try:
-        takes = inspect.signature(factory).parameters
-    except (TypeError, ValueError):  # no signature to read: the call itself decides
-        return config
+    registered names its own options.
+    """
     if "optimize_for" in takes or "prefer" not in takes:
         return config
     if config.get("prefer") is not None and key not in _CUSTOM_ROUTERS:
         warn_prefer(config["prefer"])
     if "optimize_for" not in config:
         return config
-    return config | {"prefer": preference(None, config.pop("optimize_for"))}
+    goal = config.pop("optimize_for")
+    return config if goal is None else config | {"prefer": preference(None, goal)}
 
 
 def _fitted(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[str, Any]:
-    """``config``, once it fits ``factory``'s parameters, so a misspelled key is a configuration error.
+    """``config`` as ``factory`` takes it, once it fits its parameters, so a misspelled key is a configuration error.
 
     Only the arguments are checked, never the call: a ``TypeError`` raised in the factory's own body is a bug
     and propagates. The error names the keys, never their values.
@@ -145,6 +143,7 @@ def _fitted(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[st
         signature = inspect.signature(factory)
     except (TypeError, ValueError):  # no signature to read: the call itself decides
         return config
+    config = _by_preference(key, signature.parameters, config)
     try:
         signature.bind(**config)
     except TypeError:
@@ -179,7 +178,7 @@ def resolve_router(
         return router, None
     key = _checked_name(router)
     factory = _factory(key)
-    built = factory(**_fitted(key, factory, _by_preference(key, factory, dict(router_config or {}))))
+    built = factory(**_fitted(key, factory, dict(router_config or {})))
     if built is None:  # attached as is, None would turn routing off without a word
         raise ConfigurationError(MSG_ROUTER_BUILT_NONE.format(name=key))
     return built, built

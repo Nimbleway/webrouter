@@ -150,8 +150,18 @@ alone; on the MCP server it holds for `web_run`'s plans only.
 
 ## Optimizing for cost, speed or quality
 
-A goal belongs to the router: you build the router with it. `optimize_for` is
-the goal; `accuracy=` (below) is the data for one goal.
+`optimize_for` says what a call puts first. Set it on one call, with no router needed:
+
+```python
+from web_router import WebRouter
+
+response = WebRouter().search("latest Python release", optimize_for="cost")
+response.decision.optimize_for  # "cost"
+```
+
+`search`, `extract`, `answer`, `research`, `browse`, `plan` and `run` take it, and so do the CLI
+(`--optimize-for`) and MCP `web_run`. Or build a router with it, for every call that router orders. The call's own
+goal wins over the router's, and `"balanced"` on a call turns the router's goal off for that call.
 
 | `optimize_for` | Runs first | Older name |
 |---|---|---|
@@ -160,7 +170,7 @@ the goal; `accuracy=` (below) is the data for one goal.
 | `"speed"` | the lowest p90 latency | `prefer="fast"` |
 | `"quality"` | the highest accuracy score the router holds | `prefer="accurate"` |
 
-`prefer` keeps working, and `optimize_for` wins when both are given. The rest of
+`prefer` still works, with a `DeprecationWarning`, and `optimize_for` wins when both are given. The rest of
 this page uses the older values, which a decision record's `prefer` and a router
 service's requests still carry; the record's `optimize_for` gives the goal's name.
 
@@ -168,7 +178,14 @@ service's requests still carry; the record's `optimize_for` gives the goal's nam
 `accurate` by the accuracy scores it ships for search and answer, or by scores you bring. A backend with no
 estimate or score goes last, and ties keep the default order. It orders and
 never caps: a `Budget` still caps, and a backend with no known price never runs
-under a cost cap. The `data-driven` router takes no goal unless you give it one.
+under a cost cap. A backend you name (`vendor="exa"`) leaves nothing to order, so a
+goal changes nothing there. A plan already made keeps its order: `run(plan)` ignores the goal. An unknown
+goal on a call raises `InvalidParameterError` before anything is sent.
+
+With no router asked about the call, the built-in `preferred` router (below) orders it. A router that is asked
+gets the goal as `RouteRequest.optimize_for`, and its older value as `prefer`. The built-in `preferred`,
+`remote` and model routers follow it; a router of your own has to read one of the two. The
+`data-driven` router takes no goal unless you give it one.
 
 The built-in `preferred` router sorts each method's backends by its
 goal, with no model and no key. It orders backends without choosing a
@@ -405,8 +422,8 @@ prices, not the price list a budget charges:
 |---|---|
 | `"cost"` | the cost line, cheapest first by the benchmark's prices |
 | `"speed"` | the speed line, fastest first |
-| `"quality"`, `"balanced"` or unset | the cost line, best quality first; when cheaper points overlap the best one within their confidence intervals, the cheapest of them by the benchmark's prices goes first |
-| unset, under a cost budget | the cost line, from the best quality that fits the budget left down, with no knee: the call spends what it was given on quality |
+| `"quality"`, `"balanced"` or unset, with no cost budget | the cost line, best quality first; when cheaper points overlap the best one within their confidence intervals, the cheapest of them by the benchmark's prices goes first |
+| the same, under a cost budget | the cost line, from the best quality that fits the budget left down, with no knee: the call spends what it was given on quality |
 
 ```python
 router = WebRouter(router="data-driven", router_config={"optimize_for": "cost"})

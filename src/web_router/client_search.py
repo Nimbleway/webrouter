@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from typing_extensions import Unpack
 
-from web_router.client_requests import build_search_request, call_names, with_timeout
+from web_router.client_names import CallNames, call_names
+from web_router.client_requests import build_search_request, with_timeout
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
 from web_router.providers._auto_index import refuse_index
 from web_router.types import SearchResponse
-from web_router.types_vendor import CallNames
 
 if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter, WebRouter

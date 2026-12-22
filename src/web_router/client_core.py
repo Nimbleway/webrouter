@@ -20,7 +20,8 @@ from typing import TYPE_CHECKING, Any
 
 from typing_extensions import Unpack
 
-from web_router.client_requests import build_extract_request, call_names, with_timeout
+from web_router.client_names import CallNames, call_names
+from web_router.client_requests import build_extract_request, with_timeout
 from web_router.data_api_discovery import load_catalog, warm_catalog, with_site_matches
 from web_router.providers.base import ExtractProvider
 from web_router.routing import Budget
@@ -30,7 +31,6 @@ from web_router.types import (
     ExtractResponse,
     Provider,
 )
-from web_router.types_vendor import CallNames
 
 if TYPE_CHECKING:
     from web_router.vendors.credentials import CredentialSource

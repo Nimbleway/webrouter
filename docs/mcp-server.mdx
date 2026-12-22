@@ -464,7 +464,7 @@ handle from the other.
 
 Experimental, as routing is in the library.
 
-**`web_run(prompt, max_cost_usd?, time_limit_s?, dry_run=false)`** is
+**`web_run(prompt, max_cost_usd?, time_limit_s?, optimize_for?, dry_run=false)`** is
 `AsyncWebRouter.run` over MCP: the router plans the prompt -- the method, its
 options and the backend order -- and the server runs it. Its description, its
 `prompt` argument and the server instructions depend on what the router can do.
@@ -491,7 +491,8 @@ method that ran, a `handle` for `fetch_raw`, and the `decision` record.
 the server does not serve, which a router can fall back to, is still shown with
 `not_served` saying why it would not run; without `dry_run` it is refused. `max_cost_usd` and
 `time_limit_s` cap that one call, planning included, within the budget
-below; each must be a positive, finite number. When the router picks
+below; each must be a positive, finite number. `optimize_for` (`balanced`, `cost`, `speed` or `quality`)
+orders that call's backends, over the router's own goal. When the router picks
 `research` or `browse`, `web_run` waits as those tools do, 25 seconds or less
 if its own `time_limit_s` or the budget has less left, and then hands back a
 handle for `research_status` or `browse_status`. The other tools are
@@ -1015,7 +1016,7 @@ are about 27 KB (some 6.6k tokens with a router that can pick research). So the 
 
 | Profile | Serves | With every key |
 | --- | --- | --- |
-| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.1 KB without a router, 11.5 KB with the data-driven router |
+| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.3 KB without a router, 11.6 KB with the data-driven router |
 | `full` | every tool: also the `browser_*` tools, `browse`, the live data tools and the data API tools, `call_data_api` among them | about 27 KB |
 
 With no key at all, the slim profile lists six tools: the ones that need a key

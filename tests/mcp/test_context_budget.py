@@ -29,7 +29,7 @@ from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 27_690
+TOOL_LIST_BUDGET = 27_820
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
@@ -50,7 +50,8 @@ starter. That list is 27,378 bytes, and the budget is set a little above it. Wit
 ``web_run``'s search wording and measures 26,865.
 Anchor's name in ``browse``'s ``provider`` list brings the router list to 27,387, and ``lightpanda`` in
 ``browser_open``'s, listed where its binary is installed, to 27,400. ``safe_search`` on ``search`` and
-``answer``, its three levels and a short description, bring it to 27,670.
+``answer``, its three levels and a short description, bring it to 27,670. ``web_run``'s ``optimize_for``, its four
+goals and a short description, brings it to 27,800.
 """
 
 TOOL_BUDGET = 2_990

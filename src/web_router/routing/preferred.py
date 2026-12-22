@@ -28,6 +28,7 @@ from web_router.constants_prefer import (
     MSG_SCORES_UNUSED,
     PREFERRED_REASON,
     PREFERRED_ROUTER_NAME,
+    PREFERRED_TIMEOUT_S,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import AccuracyLike, AccuracyScores, accuracy_scores, live_scores, scoped
@@ -45,6 +46,7 @@ class PreferredRouter:
     """
 
     decision_cost_usd = 0.0  # a local rule: deciding costs nothing
+    timeout_s = PREFERRED_TIMEOUT_S
 
     def __init__(
         self,
@@ -71,7 +73,7 @@ class PreferredRouter:
             raise ConfigurationError(MSG_PREFER_NEEDED.format(got=prefer))
         self.prefer = prefer = preference(prefer, optimize_for)
         if accuracy is not None and prefer != "accurate":
-            raise ConfigurationError(MSG_SCORES_UNUSED.format(prefer=prefer))
+            raise ConfigurationError(MSG_SCORES_UNUSED)
         self.router_name = PREFERRED_ROUTER_NAME
         self._accuracy = accuracy_scores(accuracy)
         if prefer == "accurate" and not self.scores:

@@ -23,12 +23,12 @@ def test_the_old_spelling_warns_once_and_keeps_the_cheap_order(by_name: bool) ->
             Candidate(tool="extract", provider="jina", est_cost_usd=0),
         ),
     )
-    with pytest.warns(DeprecationWarning, match=r'PreferredRouter\("cheap"\)') as caught:
+    with pytest.warns(DeprecationWarning, match=r'PreferredRouter\(optimize_for="cost"\)') as caught:
         router, _ = resolve_router("cheapest_first" if by_name else cheapest_first, None)
         assert router is not None
         decision = router.route(req) if isinstance(router, PreferredRouter) else router(req)
     assert len(caught) == 1
-    assert decision == PreferredRouter("cheap").route(req)
+    assert decision == PreferredRouter(optimize_for="cost").route(req)
     assert router.route_modes is False
 
 
@@ -37,7 +37,7 @@ def test_the_old_spelling_warns_once_and_keeps_the_cheap_order(by_name: bool) ->
 async def test_the_mcp_environment_name_starts_and_routes_without_repeated_warnings(priced: Table, tool: Tool) -> None:
     priced.update(first=(0.01, 1.0), second=(0.02, 2.0), third=(0.0, 3.0))
     config = McpRouting.from_environ({"WEB_ROUTER_MCP_ROUTER": "cheapest_first"})
-    with pytest.warns(DeprecationWarning, match=r'PreferredRouter\("cheap"\)') as caught:
+    with pytest.warns(DeprecationWarning, match=r'PreferredRouter\(optimize_for="cost"\)') as caught:
         async with config.build(provider_config={"auto": {"chain": ["first", "second", "third"]}}) as router:
             first = await router.plan("http://localhost:8080")
             second = await router.plan("https://youtu.be/dQw4w9WgXcQ")

@@ -46,10 +46,11 @@ from web_router.client_config import config_for
 from web_router.client_core import AsyncCore, SyncCore
 from web_router.client_handles import _HandleT, _HandleTracking
 from web_router.client_live_data import AsyncLiveData, SyncLiveData
+from web_router.client_names import CallNames, call_names
 from web_router.client_plan import AsyncPlan, SyncPlan
 from web_router.client_reattach import AsyncReattach, SyncReattach
 from web_router.client_requests import JsonSchema as JsonSchema
-from web_router.client_requests import async_client_holders, build_browse_request, build_research_request, call_names
+from web_router.client_requests import async_client_holders, build_browse_request, build_research_request
 from web_router.client_search import AsyncSearch, SyncSearch
 from web_router.client_vendors import AsyncVendors, DataApiCredentials, SyncVendors, VendorCredentials, _VendorLookup
 from web_router.client_vendors_compat import renamed_credentials
@@ -91,7 +92,7 @@ from web_router.types import (
     ResearchResponse,
     provider_name,
 )
-from web_router.types_vendor import CallNames, VendorNames, vendor_names
+from web_router.types_vendor import VendorNames, vendor_names
 
 
 class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):

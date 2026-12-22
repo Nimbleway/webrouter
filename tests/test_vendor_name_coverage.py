@@ -1,0 +1,72 @@
+"""Every method and error with a ``provider`` name has the ``vendor`` one, and either reaches the same backend."""
+
+from __future__ import annotations
+
+import inspect
+from typing import Any
+
+import pytest
+
+import web_router
+from web_router import AsyncWebRouter, WebRouter, WebRouterError
+from web_router.exceptions_reattach import ReattachUnsupportedError
+from web_router.types import SearchRequest
+
+ROUTERS = [WebRouter, AsyncWebRouter]
+DEPRECATED = {"run_template", "templates", "template"}
+"""The older live data names, which keep the arguments they were released with."""
+
+
+def _named_by_provider(router: type) -> list[str]:
+    methods = inspect.getmembers(router, inspect.isfunction)
+    return [
+        name
+        for name, method in methods
+        if not name.startswith("_") and name not in DEPRECATED and "provider" in inspect.signature(method).parameters
+    ]
+
+
+@pytest.mark.parametrize("router", ROUTERS)
+def test_every_method_that_takes_a_provider_takes_a_vendor(router: type) -> None:
+    named = _named_by_provider(router)
+    assert {"estimate", "live_data_source", "live_data_sources", "reattach_browse", "reattach_research"} <= set(named)
+    for name in named:
+        assert {"vendor", "names"} & set(inspect.signature(getattr(router, name)).parameters), name
+
+
+def test_every_error_with_a_provider_names_its_vendor() -> None:
+    for error in (getattr(web_router, name) for name in web_router.__all__):
+        if not (isinstance(error, type) and issubclass(error, WebRouterError)):
+            continue
+        if "self.provider =" in inspect.getsource(error):
+            assert hasattr(error, "vendor"), error.__name__
+    assert ReattachUnsupportedError("exa", "job", "why").vendor == "exa"
+
+
+CALLS: list[tuple[str, tuple[Any, ...]]] = [
+    ("live_data_sources", ()),
+    ("live_data_source", ("a-source",)),
+    ("reattach_research", ("job", "q")),
+    ("reattach_browse", ("job", "task")),
+    ("estimate", (SearchRequest(query="q"),)),
+    ("search", ("q",)),
+]
+
+
+@pytest.mark.parametrize(("method", "args"), CALLS)
+@pytest.mark.parametrize("name", ["vendor", "provider"])
+def test_either_name_reaches_the_backend_it_names(method: str, args: tuple[Any, ...], name: str) -> None:
+    with WebRouter() as router, pytest.raises(WebRouterError, match="no-such-vendor"):
+        getattr(router, method)(*args, **{name: "no-such-vendor"})
+
+
+@pytest.mark.parametrize(("method", "args"), CALLS)
+def test_both_names_are_refused(method: str, args: tuple[Any, ...]) -> None:
+    with WebRouter() as router, pytest.raises(TypeError, match="not both"):
+        getattr(router, method)(*args, vendor="exa", provider="exa")
+
+
+@pytest.mark.parametrize("method", ["reattach_research", "reattach_browse"])
+def test_reattaching_needs_the_vendor_the_run_started_on(method: str) -> None:
+    with WebRouter() as router, pytest.raises(TypeError, match="vendor="):
+        getattr(router, method)("job", "q")

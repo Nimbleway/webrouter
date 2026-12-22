@@ -28,6 +28,7 @@ from web_router.routing.pool import limited
 from web_router.routing.price_snapshot import PriceSnapshot, pinned_snapshot, snapshot_in_force
 from web_router.routing.router_setup import TOOL_OF, RouterSetup
 from web_router.types import NormalizedRequest, Provider, provider_name
+from web_router.types_vendor import one_vendor
 
 
 class Estimating(RouterSetup):
@@ -37,8 +38,9 @@ class Estimating(RouterSetup):
         self,
         target: Plan | NormalizedRequest,
         *,
-        provider: str | Provider = PROVIDER_AUTO,
+        provider: str | Provider | None = None,
         budget: Budget | None = None,
+        vendor: str | Provider | None = None,
     ) -> CostEstimate:
         """What ``target`` would cost: a plan, or a typed request sent to ``provider`` (experimental).
 
@@ -52,12 +54,14 @@ class Estimating(RouterSetup):
                 :class:`~web_router.SearchRequest`, :class:`~web_router.ExtractRequest`, answer, research or
                 browse request, as its method would send it.
             provider: For a request, the backend it is sent to; ``auto`` by default. Ignored for a plan.
+            vendor: The same as ``provider``, by the name to use in new code.
             budget: The call's budget: a candidate it leaves out is not estimated.
 
         Raises:
             InvalidParameterError: for a ``target`` that is neither.
+            TypeError: for both ``provider`` and ``vendor``.
         """
-        snapshot = snapshot_in_force()
+        provider, snapshot = one_vendor(provider, vendor) or PROVIDER_AUTO, snapshot_in_force()
         with pinned_snapshot(snapshot):  # one snapshot for every figure, as the call's ledger keeps one
             budget = limited(budget, self)  # a shared budget in force caps the estimate as it caps the call
             if isinstance(target, Plan):

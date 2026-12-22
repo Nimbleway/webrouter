@@ -13,7 +13,8 @@ from typing_extensions import Unpack
 
 from web_router._environment import environment
 from web_router._validation import refused_as_parameter
-from web_router.client_requests import call_names, with_timeout
+from web_router.client_names import CallNames, call_names
+from web_router.client_requests import with_timeout
 from web_router.providers.answer import AnswerProvider
 from web_router.registry_answer import create_answer_provider, default_answer_provider
 from web_router.routing import Budget
@@ -21,7 +22,6 @@ from web_router.routing.routed import AsyncRouted, SyncRouted
 from web_router.types import Provider, provider_name
 from web_router.types_answer import AnswerRequest, AnswerResponse, Recency
 from web_router.types_options import SafeSearch
-from web_router.types_vendor import CallNames
 
 
 class _AnswerLookup:

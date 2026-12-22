@@ -85,8 +85,8 @@ def test_an_attempt_may_name_a_mode_the_router_asked_for(keys: Any) -> None:
 def test_a_search_call_and_a_decider_router_are_shown_them_and_the_callers_false_turns_them_off(keys: Any) -> None:
     router = Asking({"exa": ("exa-deep-lite+fast",)})
     with WebRouter(provider_config=CHAIN, router=router) as wr:
-        req, _ = wr._route_request(wr.get_provider("auto"), SEARCH["search"], None)
-    assert COMBINED in [c.id for c in req.candidates], "search() builds its candidates apart from plan()"
+        asked = wr._route_request(wr.get_provider("auto"), SEARCH["search"], None)
+    assert COMBINED in [c.id for c in asked.req.candidates], "search() builds its candidates apart from plan()"
     assert DeciderRouter(Deciding()).extra_modes == {"exa": ["exa-lite+fast"]}
     with WebRouter(provider_config=CHAIN, router=router, route_modes=False) as wr:
         wr.plan("q", tool="search")

@@ -30,7 +30,8 @@ MSG_ACCURATE_NEEDS_SCORES = (
 )
 
 MSG_SCORES_UNUSED = (
-    "the preferred router at prefer={prefer!r} never reads accuracy scores: pass accuracy= only with prefer='accurate'."
+    "the preferred router reads accuracy scores only at optimize_for='quality' (prefer='accurate'): "
+    "leave accuracy= unset for another goal."
 )
 
 MSG_ACCURACY_FILE = "accuracy= could not read {path!r} as JSON: {why}."

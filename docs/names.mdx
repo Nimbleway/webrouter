@@ -17,14 +17,14 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 
 | Name | Older name | Where |
 |---|---|---|
-| `vendor=` | `provider=` | every method below |
-| `vendor_options=` | `provider_options=` | every method below |
+| `vendor=` | `provider=` | every method that sends a call to a vendor you can pick |
+| `vendor_options=` | `provider_options=` | the methods that take vendor-specific options |
 | `response.vendor`, `error.vendor` | `.provider` | responses, and errors that name one |
 | `--vendor` | `--provider` | the CLI |
 | `VendorName` | `Provider` | the enum of names |
 | `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
 
-Passing both names of one option raises `TypeError`. `Vendor` and `VendorNotFoundError` belong to the
+Passing both names of one option to a method raises `TypeError`. `Vendor` and `VendorNotFoundError` belong to the
 [data API catalog](/vendors), and `ProviderNotFoundError` has no second name.
 
 ```python
@@ -44,11 +44,13 @@ response.vendor  # "exa"
 | Research | [`research()`](/research) |
 | Browse: hand a task to a browser agent | [`browse()`](/browser) |
 | Browser: a session you drive | [`open_browser()`](/browser) |
-| Data | [`live_data()`](/live-data) and [`call_data_api()`](/vendors) |
+
+Two more methods return data rather than pages: [`live_data()`](/live-data) and [`call_data_api()`](/vendors).
 
 ## Goals
 
-A router's goal is `optimize_for`: `balanced`, `cost`, `speed` or `quality`. The older `prefer` still works: see
+A call's or a router's goal is `optimize_for`: `balanced`, `cost`, `speed` or `quality`. A router's older `prefer`
+still works, with a `DeprecationWarning`: see
 [Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality).
 
 ## Options only the library takes
@@ -63,5 +65,3 @@ Managed WebRouter names an option it shares with the library the same way, such 
 | Answer | `safe_search`, `timeout`, `budget` |
 | Research | `timeout`, `budget`, and the `max` value of `effort` |
 | Browse | `timeout`, `budget` |
-
-`optimize_for` is a setting of the router you attach, not an option of each call.

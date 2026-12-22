@@ -233,6 +233,8 @@ with router.budget(Budget(max_cost_usd=0.05, time_limit_s=90)) as b:
         response = b.search(question)  # you-mcp, exa-mcp, parallel-mcp before any paid backend
 ```
 
+For one call, no router is needed: `router.search(question, optimize_for="cost")`.
+
 A `chain` in `provider_config` fixes one order for every call, the backends
 you list and no others. With `router=`, the router decides their order for each call
 from the candidates, their prices and the budget.

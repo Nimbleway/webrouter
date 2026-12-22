@@ -91,6 +91,8 @@ Every command but `providers` takes `-p/--provider`; omit it and the router pick
   to 10 minutes and `browse` up to 15, the library's defaults.
 - `--max-cost USD`: refuse a backend whose estimated cost would pass this, before
   it runs, as a `Budget(max_cost_usd=...)` does.
+- `--optimize-for GOAL`: order `auto`'s backends for this call by `cost`, `speed` or `quality`; `balanced` is the
+  default order. See [Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality).
 - `--option KEY=VALUE`: a backend-specific option, repeatable. The value is read
   as JSON when it parses, so `--option max_age=3600` sends a number.
 

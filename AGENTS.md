@@ -123,14 +123,18 @@ src/web_router/
 ├── types_citation.py   Citation, apart so types.py stops growing; types re-exports it
 ├── types_page.py       PageState/PageSnapshot/Screenshot + PageLoadState/PageFormat:
 │                       what a browser handle's page actions return; imports nothing of ours
+├── types_vendor.py     VendorNames and NamesVendor: the vendor names beside the provider ones, on calls,
+│                       responses and errors; imports nothing of ours
 ├── types_benchmark.py BenchmarkRun/Report + ExtractBenchmarkRun/Report: what benchmark()
 │                       and benchmark_extract() return; it imports types, never the reverse
 ├── client.py           WebRouter, AsyncWebRouter — the public facade
 │                       (search, extract,
 │                        answer, research + submit_research,
-│                        browse + submit_browse, open_browser, benchmark and
+│                        browse + submit_browse, benchmark and
 │                        benchmark_extract, fan-outs over search and extract,
 │                        and evaluate, accuracy on top of benchmark)
+├── client_browser.py   open_browser(), mixed into both routers
+├── client_names.py     CallNames: the vendor names and optimize_for, which every routed method takes
 ├── client_answer.py    answer() and get_answer_provider(), mixed into both routers
 ├── client_search.py    search(), with timeout=, mixed into both routers: the web results, plus the
 │                       data APIs that match, from data_api_discovery.py (types_data_api.py's DataApiMatch)
@@ -357,6 +361,8 @@ src/web_router/
 │   │                   (LiteParse's fetch is its only caller and checks each redirect itself)
 │   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
+│   ├── goal.py         a call's own optimize_for: checked, and the router that orders by it when none is asked
+│   ├── prefer_compat.py the deprecation warning for the older name, prefer
 │   ├── preferred.py    PreferredRouter: the built-in router ordering every call by cost, p90 or scores
 │   └── cost_order.py   auto's order under a cost cap with no router: cheapest first within each
 │                       accuracy tier of the default order (search and answer)
