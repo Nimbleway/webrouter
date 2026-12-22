@@ -1,6 +1,7 @@
 """WebRouter OSS's response cache: the store interface, the entries it holds, and the built-in stores.
 
-A store is any object with :class:`CacheStore`'s three methods (or :class:`AsyncCacheStore`'s, awaited). Built in:
+A store is any object with :class:`CacheStore`'s three methods (or :class:`AsyncCacheStore`'s, awaited). It reads an
+entry back with :func:`entry_from`, and refuses one with :class:`CacheEntryTooLargeError`. Built in:
 
 - :class:`MemoryCacheStore` / :class:`AsyncMemoryCacheStore`: this process only, for tests and notebooks.
 - :class:`SqliteCacheStore` / :class:`AsyncSqliteCacheStore`: one file, for one machine.
@@ -24,6 +25,7 @@ from web_router.types_cache import (
     CachePointer,
     ExtractCacheEntry,
     SearchCacheEntry,
+    entry_from,
 )
 
 __all__ = [
@@ -42,4 +44,5 @@ __all__ = [
     "RedisCacheStore",
     "SearchCacheEntry",
     "SqliteCacheStore",
+    "entry_from",
 ]

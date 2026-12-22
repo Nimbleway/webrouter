@@ -78,5 +78,5 @@ MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at leas
 MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
 MSG_CACHE_UNMARKED: Final = "A SQLite cache could not record a read, so eviction may drop entries still in use: %s"
 CACHE_UNREADABLE_SIZE: Final = "cut short, or too large once expanded"
-CACHE_UNREADABLE_VERSION: Final = "another envelope version"
+MSG_CACHE_OTHER_VERSION: Final = "Not a cache entry of the version this package reads."
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"

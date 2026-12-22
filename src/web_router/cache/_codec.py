@@ -12,14 +12,10 @@ import math
 import zlib
 from typing import Any
 
-from pydantic import ValidationError
-
 from web_router.constants_cache import (
-    CACHE_ENTRY_VERSION,
     CACHE_LOGGER,
     CACHE_MAX_EXPANDED_BYTES,
     CACHE_UNREADABLE_SIZE,
-    CACHE_UNREADABLE_VERSION,
     MSG_CACHE_BAD_LIMIT,
     MSG_CACHE_BAD_TTL,
     MSG_CACHE_UNREADABLE,
@@ -50,15 +46,10 @@ def decode(blob: bytes) -> CacheEntry[Any] | None:
         expanded = stream.decompress(blob, CACHE_MAX_EXPANDED_BYTES + 1)
         if not stream.eof:  # past the limit, or cut short
             return _unreadable(CACHE_UNREADABLE_SIZE)
-        data = json.loads(expanded)
-    # TypeError: a client that hands back text, not bytes. RecursionError: JSON nested too deep to parse.
+        return entry_from(json.loads(expanded))
+    # TypeError: a client that hands back text, not bytes, or a tool that is not a string, say. ValueError: not JSON,
+    # or not an entry of this version. RecursionError: JSON nested too deep to parse.
     except (zlib.error, ValueError, TypeError, RecursionError) as exc:
-        return _unreadable(type(exc).__name__)
-    if not isinstance(data, dict) or data.get("version") != CACHE_ENTRY_VERSION:
-        return _unreadable(CACHE_UNREADABLE_VERSION)
-    try:
-        return entry_from(data)
-    except (ValidationError, TypeError) as exc:  # TypeError: a tool that is not a string, say
         return _unreadable(type(exc).__name__)
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import threading
 import zlib
 from pathlib import Path
@@ -33,6 +34,7 @@ from web_router.cache import (
     RedisCacheStore,
     SearchCacheEntry,
     SqliteCacheStore,
+    entry_from,
 )
 from web_router.cache._codec import decode, encode
 
@@ -87,6 +89,19 @@ def test_an_unknown_tool_round_trips_as_a_base_entry(store: Any) -> None:
     assert type(got) is CacheEntry[Any]
     assert got.tool == "serp.google"
     assert got.payload == {"organic": [1, 2]}
+
+
+def test_a_store_written_outside_the_package_reads_entries_back_typed() -> None:
+    typed, foreign = (entry_from(json.loads(entry.model_dump_json())) for entry in (search_entry(), foreign_entry()))
+
+    assert type(typed) is SearchCacheEntry and typed == search_entry()
+    assert type(foreign) is CacheEntry[Any] and foreign == foreign_entry()
+
+
+@pytest.mark.parametrize("change", [{"version": 2}, {"version": None}, {"tool": ["search"]}, {"payload": 1}])
+def test_the_public_reader_refuses_what_is_not_an_entry_of_this_version(change: dict[str, Any]) -> None:
+    with pytest.raises((ValueError, TypeError)):
+        entry_from(search_entry().model_dump(mode="json") | change)
 
 
 def test_results_follow_the_order_asked_with_none_for_a_miss(store: Any) -> None:
