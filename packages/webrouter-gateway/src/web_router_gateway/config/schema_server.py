@@ -61,5 +61,11 @@ class Database(Section):
     url: SecretRef | None = None
 
 
+class Secrets(Section):
+    """The key that encrypts the credentials the database holds."""
+
+    master_key: SecretRef | None = None
+
+
 class Logging(Section):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"

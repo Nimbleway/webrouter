@@ -37,7 +37,7 @@ credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL and every credential value
+- **Secrets are references, never values.** The database URL, the master key and every credential value
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
@@ -63,10 +63,42 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 | `WEB_ROUTER_GATEWAY_DATA_DIR` | `data_dir` |
 | `WEB_ROUTER_GATEWAY_LOG_LEVEL` | `logging.level` |
 | `WEB_ROUTER_GATEWAY_DATABASE_URL` | `database.url`, as a reference to the variable |
+| `WEB_ROUTER_GATEWAY_MASTER_KEY` | `secrets.master_key`, as a reference to the variable |
 
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
-than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
-gives a reference for `database.url`, the file's reference is used and the variable is ignored.
+than a silent override. The last two are the exception: when the file already gives a reference for
+that setting, the file's reference is used and the variable is ignored.
+
+## Credentials in the database
+
+A credential can live in the Gateway's database, encrypted, instead of in a variable or file. Say so
+in `gateway.yaml` with `stored: true` in place of `values`:
+
+```yaml
+secrets:
+  master_key: file:/run/secrets/master   # 32 random bytes in base64: openssl rand -base64 32
+credentials:
+  - { id: exa-main, vendor: exa, stored: true }
+```
+
+```bash
+webrouter-gateway migrate
+webrouter-gateway set-credential exa-main api_key             # asks for the value, hidden
+webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per name from a file
+webrouter-gateway check-credentials
+```
+
+- `set-credential` replaces every value the credential held. No command prints a value back. On SQLite,
+  stop the Gateway first: one process owns the database.
+- Each write encrypts with AES-256-GCM under a new data key, which the master key wraps. Both are bound to
+  the credential's id, so a row copied to another id does not open.
+- With no `secrets.master_key`, the first `set-credential` on SQLite creates `master.key` in the data
+  folder, readable by its owner only. On PostgreSQL, set `secrets.master_key` yourself.
+- **Back up the master key apart from the database.** Without it the credentials cannot be recovered. A
+  missing or different key is refused, and the Gateway never creates another in its place.
+
+To restore, put the database and the key on the new host and run `check-credentials` before sending
+traffic: it fails unless the key opens every `stored: true` credential.
 
 ## Reuse boundary
 

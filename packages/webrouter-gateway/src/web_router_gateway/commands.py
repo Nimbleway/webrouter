@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import yaml
 
 from web_router_gateway.config import load_config
+from web_router_gateway.secrets.command import configure_set, run_check, run_set
+from web_router_gateway.secrets.constants import CHECK_HELP, SET_HELP
 from web_router_gateway.storage.command import HELP as MIGRATE_HELP
 from web_router_gateway.storage.command import run_migrate
 
@@ -41,4 +43,6 @@ COMMANDS: tuple[Command, ...] = (
         run=export_config,
     ),
     Command(name="migrate", help=MIGRATE_HELP, run=run_migrate),
+    Command(name="set-credential", help=SET_HELP, run=run_set, configure=configure_set),
+    Command(name="check-credentials", help=CHECK_HELP, run=run_check),
 )

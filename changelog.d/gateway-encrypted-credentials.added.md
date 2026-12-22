@@ -1,0 +1,1 @@
+The self-hosted Gateway can hold vendor credentials itself: `webrouter-gateway set-credential` encrypts them into its database with AES-256-GCM under a master key kept apart from it. A wrong or missing key is refused and never replaced, and `check-credentials` proves a restored database opens before it takes traffic.

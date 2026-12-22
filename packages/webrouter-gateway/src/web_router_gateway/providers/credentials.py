@@ -1,6 +1,7 @@
-"""Turn one credential set into the values one router needs, read from the references gateway.yaml registers.
+"""Turn one credential set into the values one router needs, read from the references gateway.yaml registers
+or, for a ``stored: true`` credential, from the Gateway's encrypted store.
 
-Only a reference an operator wrote under ``credentials:`` is ever read: the process environment is never scanned,
+Only a secret an operator registered under ``credentials:`` is ever read: the process environment is never scanned,
 and a router built from a :class:`ResolvedSet` reads nothing else. A secret that is missing, empty or unreadable
 fails the whole set closed. Every secret is read again on each resolve, so a rotated file or variable is picked up
 by the next call, and :attr:`ResolvedSet.fingerprint` says whether anything changed.
@@ -29,6 +30,7 @@ from web_router_gateway.constants_providers import (
 )
 from web_router_gateway.errors import GatewayConfigError
 from web_router_gateway.providers.errors import CredentialError
+from web_router_gateway.secrets import Vault
 
 Values = dict[str, dict[str, str]]
 """``{vendor: {name: secret}}``: what a router takes as ``provider_config`` or ``data_api_credentials``."""
@@ -55,10 +57,13 @@ class ResolvedSet:
 class CredentialResolver:
     """Resolves the credential sets gateway.yaml defines, reading each secret's reference on every call."""
 
-    def __init__(self, config: GatewayConfig, environ: Mapping[str, str] | None = None) -> None:
+    def __init__(
+        self, config: GatewayConfig, environ: Mapping[str, str] | None = None, vault: Vault | None = None
+    ) -> None:
         self._credentials = {credential.id: credential for credential in config.credentials}
         self._sets = {credential_set.id: credential_set.members for credential_set in config.credential_sets}
         self._environ = environ
+        self._vault = vault
         self._salt = os.urandom(32)
         self._backends = frozenset(every_provider_name()) - {PROFILE_AUTO}  # a router, not a vendor
         self._catalog = get_catalog()  # the catalog the routers call data APIs from
@@ -88,13 +93,15 @@ class CredentialResolver:
         return ResolvedSet(set_id, digest.hexdigest(), backends, data_apis)
 
     def _read(self, credential: Credential) -> dict[str, str]:
-        values: dict[str, str] = {}
-        for name, reference in credential.values.items():
-            try:
-                values[name] = resolve(reference, self._environ).get_secret_value()
-            except GatewayConfigError:
-                raise CredentialError(MSG_SECRET_MISSING) from None
-        return values
+        try:
+            if not credential.stored:
+                references = credential.values.items()
+                return {name: resolve(reference, self._environ).get_secret_value() for name, reference in references}
+            if self._vault is not None:
+                return self._vault.read(credential.id)
+        except GatewayConfigError:
+            pass  # reported below, without the variable, file or id it names
+        raise CredentialError(MSG_SECRET_MISSING)
 
     def _place(self, credential: Credential, values: dict[str, str], backends: Values, data_apis: Values) -> None:
         """File the values under the backend, the data API vendor, or both, that the credential's vendor names."""

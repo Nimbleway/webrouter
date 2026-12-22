@@ -31,7 +31,10 @@ BACKEND_LOOKUPS = (
 MSG_UNKNOWN_SET = "the requested credential set is not defined in gateway.yaml"
 MSG_UNKNOWN_LANE = "the requested lane is not defined in gateway.yaml"
 MSG_UNKNOWN_PROFILE = "the requested routing profile is not defined in gateway.yaml"
-MSG_SECRET_MISSING = "a secret of the requested credential set cannot be read; check its env: and file: references"
+MSG_SECRET_MISSING = (
+    "a secret of the requested credential set cannot be read; check its env: and "
+    "file: references, or run `webrouter-gateway check-credentials`"
+)
 MSG_UNKNOWN_VENDOR = "a credential of the requested set names a vendor that is neither a backend nor a data API"
 MSG_UNKNOWN_VALUE = "a credential of the requested set names a value its vendor does not take; {vendor} takes {known}"
 MSG_VENDOR_TWICE = "the requested credential set holds two credentials for one vendor; keep one"

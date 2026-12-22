@@ -14,6 +14,7 @@ from web_router_gateway.providers.credentials import CredentialResolver, Resolve
 from web_router_gateway.providers.keys import PoolKey
 from web_router_gateway.providers.pool import RouterPool
 from web_router_gateway.providers.routers import build_router, check_key
+from web_router_gateway.secrets import Vault
 
 _log = logging.getLogger(__name__)
 
@@ -74,14 +75,19 @@ def _build(closer: LoopCloser, config: GatewayConfig, key: PoolKey, resolved: Re
 
 
 def gateway_pool(
-    config: GatewayConfig, environ: Mapping[str, str] | None = None, closer: LoopCloser | None = None
+    config: GatewayConfig,
+    environ: Mapping[str, str] | None = None,
+    closer: LoopCloser | None = None,
+    vault: Vault | None = None,
 ) -> RouterPool[AsyncWebRouter, ResolvedSet]:
     """A pool of async routers, each holding one credential set of ``config`` and reading no environment.
 
     ``environ`` is where ``env:`` references are read, the process environment by default; only the variables
-    gateway.yaml's credentials name are ever read from it.
+    gateway.yaml's credentials name are ever read from it. ``vault``, as
+    :func:`web_router_gateway.secrets.unlock` returns it, holds the ``stored: true`` credentials; without it,
+    a set naming one is refused.
     """
-    resolver = CredentialResolver(config, environ)
+    resolver = CredentialResolver(config, environ, vault)
     closer = closer or LoopCloser()
     return RouterPool(
         resolver.resolve,
