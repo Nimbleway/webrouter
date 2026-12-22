@@ -170,9 +170,8 @@ telemetry:
 The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
 references let Prometheus move to a new token before the old one is removed.
 
-Labels hold only the Gateway's own names: a phase, a dependency, a failure reason. A metric may not
-declare a label whose name could carry a key, a credential, a prompt, a domain or a URL, and as a
-backstop, values that look like a key, a long token or a URL are replaced with `redacted`.
+Every label value is a fixed word from the Gateway's code: a phase, a dependency name or a failure
+reason.
 
 Every metric's help text names how to combine it across replicas:
 

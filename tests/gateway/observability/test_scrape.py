@@ -11,14 +11,12 @@ import pytest
 from tests.gateway.observability.conftest import Inner, Reply, Switch, call, stall
 from web_router_gateway.auth import Plane, generate
 from web_router_gateway.observability import (
-    GatewayMetrics,
     MetricsEndpoint,
     Readiness,
     ScrapeAuth,
     scrape,
     with_metrics,
 )
-from web_router_gateway.observability.metrics import Registry
 
 TOKEN = "scrape-token-for-tests-only"
 OTHER = "next-scrape-token-for-tests"
@@ -28,9 +26,7 @@ ENVIRON = {"SCRAPE": TOKEN, "SCRAPE_NEXT": OTHER}
 def _endpoint(references: tuple[str, ...] = ("env:SCRAPE",), *, enabled: bool = True) -> MetricsEndpoint:
     readiness = Readiness([Switch(up=False).dependency()])
     readiness.mark_ready()
-    registry = Registry()
-    GatewayMetrics(registry, readiness)
-    return MetricsEndpoint(registry, readiness, ScrapeAuth(references, environ=ENVIRON), enabled=enabled)
+    return MetricsEndpoint(readiness, ScrapeAuth(references, environ=ENVIRON), enabled=enabled)
 
 
 async def _scrape(endpoint: MetricsEndpoint, *headers: tuple[str, str], inner: Inner | None = None) -> Reply:

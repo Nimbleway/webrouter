@@ -34,17 +34,3 @@ MSG_METRICS_OFF = "metrics are not served: telemetry.prometheus is off or no scr
 
 # Every metric the Gateway exports starts with this.
 PREFIX = "webrouter_gateway_"
-REDACTED = "redacted"
-# A label value longer than this is cut: a label is a name, never a payload.
-LABEL_MAX_CHARS = 64
-# Label names that would carry a key id, a secret, a prompt or a URL; refused when a metric is defined.
-FORBIDDEN_LABELS = frozenset(
-    {"key", "kid", "key_id", "token", "secret", "credential", "url", "uri", "query", "prompt", "body", "domain", "ip"}
-)
-# A label name holding any of these (api_key, auth_header, password) is refused too.
-FORBIDDEN_LABEL_PARTS = ("key", "token", "secret", "pass", "auth", "credential", "url", "uri", "email")
-
-MSG_BAD_METRIC_NAME = "metric name {name!r} must start with {prefix!r} and use only [a-z0-9_]"
-MSG_BAD_LABEL = "metric {name}: label {label!r} could carry a secret, a key id or a URL; use a coarser label"
-MSG_DUPLICATE_METRIC = "metric {name} is already defined"
-MSG_LABELS_MISMATCH = "metric {name} takes labels {expected}, not {given}"

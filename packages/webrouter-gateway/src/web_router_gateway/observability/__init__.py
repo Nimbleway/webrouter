@@ -16,8 +16,6 @@ from sqlalchemy import Engine
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.observability.asgi import MetricsEndpoint, with_metrics, with_probes
 from web_router_gateway.observability.checks import sql_dependency
-from web_router_gateway.observability.gateway_metrics import GatewayMetrics
-from web_router_gateway.observability.metrics import Registry
 from web_router_gateway.observability.readiness import Dependency, Phase, Readiness
 from web_router_gateway.observability.scrape import ScrapeAuth
 
@@ -25,22 +23,18 @@ from web_router_gateway.observability.scrape import ScrapeAuth
 @dataclass
 class Observability:
     readiness: Readiness
-    metrics: GatewayMetrics
     endpoint: MetricsEndpoint
 
 
 def observability(config: GatewayConfig, engine: Engine, *, environ: Mapping[str, str] | None = None) -> Observability:
     """Probes and metrics for one process: the store's database is the dependency ``/readyz`` checks."""
     readiness = Readiness([sql_dependency(engine)])
-    registry = Registry()
     scrape = ScrapeAuth(config.telemetry.scrape_tokens, environ=environ)
-    endpoint = MetricsEndpoint(registry, readiness, scrape, enabled=config.telemetry.prometheus)
-    return Observability(readiness, GatewayMetrics(registry, readiness), endpoint)
+    return Observability(readiness, MetricsEndpoint(readiness, scrape, enabled=config.telemetry.prometheus))
 
 
 __all__ = [
     "Dependency",
-    "GatewayMetrics",
     "MetricsEndpoint",
     "Observability",
     "Phase",
