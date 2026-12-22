@@ -130,8 +130,9 @@ def test_my_router_meets_the_web_router_contract():
     check_router_plugin(MyRouter, {"prefer": "cheap"})
 ```
 
-`check_router_plugin(factory, config)` builds the router as `router="name"`
-would, `describe()` checked, then asks it a set of representative calls:
+`check_router_plugin(factory, config)` builds the router with `config` as the
+factory's own keyword arguments, checks `describe()`, then asks it a set of
+representative calls:
 search, extract, research, browse and answer candidates, a vendor mode, a
 keyless tier, a cost cap, a strict time cap, each `prefer`, and a pinned tool.
 Every answer must be a decision web-router reads, trying only candidates the

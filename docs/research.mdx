@@ -105,7 +105,7 @@ credentials for the backend that accepted it. Pass the arguments the run was
 submitted with, since reading its answer may need them.
 
 ```python
-job = router.reattach_research(job_id, "...", provider="parallel", effort="high")
+job = router.reattach_research(job_id, "...", vendor="parallel", effort="high")
 
 job.status()  # asked once already: reattaching polls where the run is
 job.result(timeout=30)  # or job.cancel()

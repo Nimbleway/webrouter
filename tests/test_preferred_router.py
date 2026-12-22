@@ -80,7 +80,7 @@ def test_accurate_with_no_scores_ranks_by_the_shipped_ones() -> None:
 @pytest.mark.parametrize("accuracy", [SCORES, {}])
 @pytest.mark.parametrize("prefer", ["cheap", "fast"])
 def test_scores_with_a_preference_that_never_reads_them_are_refused(prefer: Any, accuracy: Any) -> None:
-    with pytest.raises(ConfigurationError, match="never reads accuracy scores"):
+    with pytest.raises(ConfigurationError, match="reads accuracy scores only at optimize_for='quality'"):
         PreferredRouter(prefer, accuracy=accuracy)
 
 

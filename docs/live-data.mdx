@@ -36,8 +36,8 @@ result.data        # the first record, for sources that answer with one
 result.fetched_at  # when the vendor says it fetched the page; None when it does not say
 ```
 
-Naming the vendor is optional on all three calls: `vendor=` on `live_data()`, and
-`provider=` on the two lookups. A search with none named merges the vendors' sources, taking each in turn so no one catalogue crowds out the
+Naming the vendor, with `vendor=`, is optional on all three calls. A search with
+none named merges the vendors' sources, taking each in turn so no one catalogue crowds out the
 others; `limit` and `offset` page the merged list. The page's `provider` is
 `"auto"`, and each source names the vendor that holds it in `source.provider`.
 The call raises only when every vendor failed, or with a `ConfigurationError`
@@ -53,8 +53,8 @@ raises.
 To work in one vendor's catalogue, name it:
 
 ```python
-page = router.live_data_sources(provider="apify", query="google maps")
-source = router.live_data_source("compass~crawler-google-places", provider="apify")
+page = router.live_data_sources(vendor="apify", query="google maps")
+source = router.live_data_source("compass~crawler-google-places", vendor="apify")
 result = router.live_data(
     "compass~crawler-google-places",
     {"searchStringsArray": ["coffee in Tel Aviv"], "maxCrawledPlacesPerSearch": 10},
@@ -143,7 +143,7 @@ vendor is searched the way it allows:
 | `nimble`, `brightdata`, `oxylabs` | Locally: these catalogues take no keywords, so WebRouter reads the catalogue, matches here and ranks by site, kind of page, country and quality |
 
 ```python
-page = router.live_data_sources(provider="nimble", query="walmart product")
+page = router.live_data_sources(vendor="nimble", query="walmart product")
 page.search  # "native" or "local": how the query was searched
 page.total   # matches found; None if the catalogue was read only in part
 ```
@@ -236,8 +236,8 @@ for product in reply.records:  # the store's own records, untouched
     print(product["title"])
 ```
 
-- `live_data_sources(provider="merchant")` lists the stores the registry has profile-backed tests for;
-  `live_data_source("shop.example.com", provider="merchant")` shows the options that store takes. `min_price` and
+- `live_data_sources(vendor="merchant")` lists the stores the registry has profile-backed tests for;
+  `live_data_source("shop.example.com", vendor="merchant")` shows the options that store takes. `min_price` and
   `max_price` appear only where the store's price filter passed, `country` and `currency` only where its market test
   passed. Prices are whole numbers in minor units: `min_price=1000, max_price=50000` is 10.00 to 500.00, sent as given.
 - An option the registry has no passing test for is refused, never dropped. An unlisted domain is a

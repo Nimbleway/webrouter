@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any, Final, TypedDict
 
 MSG_BOTH_NAMES: Final = "pass {new}= or {old}=, not both: they are two names for one option."
 
+MSG_VENDOR_NEEDED: Final = "pass vendor=, the backend the run was started on."
+
 MSG_UNKNOWN_OPTIONS: Final = "unexpected keyword argument(s): {names}"
 
 
@@ -35,6 +37,17 @@ class NamesVendor:
         return self.provider
 
 
+def one_vendor(provider: Any, vendor: Any) -> Any:
+    """The backend a call names, under either name.
+
+    Raises:
+        TypeError: for both.
+    """
+    if vendor is not None and provider is not None:
+        raise TypeError(MSG_BOTH_NAMES.format(new="vendor", old="provider"))
+    return provider if vendor is None else vendor
+
+
 def vendor_names(
     provider: Any, provider_options: dict[str, Any] | None, names: VendorNames
 ) -> tuple[Any, dict[str, Any] | None]:
@@ -46,9 +59,21 @@ def vendor_names(
     unknown = names.keys() - VendorNames.__annotations__.keys()
     if unknown:
         raise TypeError(MSG_UNKNOWN_OPTIONS.format(names=", ".join(sorted(unknown))))
-    vendor, options = names.get("vendor"), names.get("vendor_options")
-    if vendor is not None and provider is not None:
-        raise TypeError(MSG_BOTH_NAMES.format(new="vendor", old="provider"))
+    backend, options = one_vendor(provider, names.get("vendor")), names.get("vendor_options")
     if options is not None and provider_options is not None:
         raise TypeError(MSG_BOTH_NAMES.format(new="vendor_options", old="provider_options"))
-    return (provider if vendor is None else vendor), (provider_options if options is None else options)
+    return backend, (provider_options if options is None else options)
+
+
+def started_on(
+    provider: Any, provider_options: dict[str, Any] | None, names: VendorNames
+) -> tuple[Any, dict[str, Any] | None]:
+    """The backend a run was started on, which reattaching needs, and its options: as :func:`vendor_names`.
+
+    Raises:
+        TypeError: for no backend named, or anything :func:`vendor_names` refuses.
+    """
+    backend, options = vendor_names(provider, provider_options, names)
+    if backend is None:
+        raise TypeError(MSG_VENDOR_NEEDED)
+    return backend, options

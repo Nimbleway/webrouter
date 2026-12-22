@@ -1,10 +1,10 @@
 """A conformance kit for router plugins: run it in the plugin's own tests, with web-router as a test dependency.
 
-Experimental. ``check_router_plugin(factory)`` builds the router as ``router="name"`` would -- ``describe()``
-checked -- and asks it a set of representative calls (:func:`sample_requests`): search, extract, research and
-browse candidates, vendor modes, keyless tiers, budgets, each ``prefer``, and a pinned tool. Every answer must be a
-decision web-router reads, of this wire schema, trying only candidates it was offered. A failure raises
-``AssertionError`` naming the case::
+Experimental. ``check_router_plugin(factory, config)`` builds the router with ``config`` as the factory's own
+keyword arguments, checks its ``describe()``, and asks it a set of representative calls (:func:`sample_requests`):
+search, extract, research and browse candidates, vendor modes, keyless tiers, budgets, each ``prefer``, and a pinned
+tool. Every answer must be a decision web-router reads, of this wire schema, trying only candidates it was offered.
+A failure raises ``AssertionError`` naming the case::
 
     from web_router.routing.plugin_testing import check_router_plugin
     from my_package.router import MyRouter
