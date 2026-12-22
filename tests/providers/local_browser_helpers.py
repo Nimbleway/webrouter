@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import subprocess
 import tempfile
 import threading
@@ -38,6 +39,7 @@ class FakeProcess:
     ) -> None:
         self.command = command
         self.pid = 4242
+        self.stdin = io.BytesIO() if kwargs.get("stdin") == subprocess.PIPE else None
         self.returncode: int | None = None
         self.terminated = self.killed = False
         self.stubborn = stubborn or undying

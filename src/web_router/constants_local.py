@@ -49,11 +49,14 @@ Nothing is ever sent on it: the pipe is held only so the kernel closes it when t
 and the browser follows. A ``SIGKILL`` runs no Python cleanup, but it still closes every descriptor.
 """
 
-LOCAL_BROWSER_PIPE_FDS = (3, 4)
-"""The descriptors Chromium reads and writes the pipe on. On POSIX it takes no others."""
+LOCAL_BROWSER_PIPE_SHELL = "/bin/sh"
+LOCAL_BROWSER_PIPE_SCRIPT = 'exec "$0" "$@" 3<&0 4>/dev/null 0</dev/null'
+"""Runs the browser with its stdin pipe as fd 3, and ``exec`` keeps the shell's PID for it.
 
-LOCAL_BROWSER_PIPE_MIN_FD = 10
-"""Where the child's pipe ends are moved before launch, clear of 3 and 4, so placing one cannot overwrite the other."""
+The shell places the descriptors because Python cannot: naming 3 in ``pass_fds`` fails on macOS when an asyncio
+event loop holds it, since its kqueue is not inherited across a fork, and a ``preexec_fn`` is unsafe with threads.
+Nothing is sent on the pipe, so Chromium never answers and fd 4 can be ``/dev/null``.
+"""
 
 LOCAL_BROWSER_OWNER_FILE = "owner.json"
 """Who launched a local browser. A saved profile keeps it in its ``.in-use`` claim; a temporary profile in its root:

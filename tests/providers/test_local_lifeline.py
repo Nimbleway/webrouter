@@ -26,7 +26,8 @@ from tests.providers.local_browser_helpers import eventually, needs_browser
 from web_router import WebRouter
 from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_BROWSER_TEMP_PREFIX
 from web_router.constants_local import LOCAL_BROWSER_OWNER_FILE
-from web_router.providers import _local_lifeline, _local_profile, local
+from web_router.exceptions import ProviderError
+from web_router.providers import _local_profile, local
 from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
 
@@ -55,7 +56,8 @@ _STAND_IN_BROWSER = textwrap.dedent(
 
 _OWNER = textwrap.dedent(
     """
-    import json, sys, time
+    import asyncio, json, sys, time
+    loop = asyncio.new_event_loop() if sys.argv[2] == "event loop" else None  # its selector takes fd 3
     from web_router.providers.local import LocalBrowserProvider
     from web_router.types import BrowserRequest
     session = LocalBrowserProvider(executable_path=sys.argv[1]).open(BrowserRequest())
@@ -79,12 +81,19 @@ def _dead_pid() -> int:
     return process.pid
 
 
-@posix_only
-def test_a_browser_stops_when_its_owner_is_killed_outright(tmp_path: Path) -> None:
+@pytest.fixture
+def stand_in(tmp_path: Path) -> str:
     browser = tmp_path / "chrome"
     browser.write_text(_STAND_IN_BROWSER.format(python=sys.executable))
     browser.chmod(0o755)
-    owner = subprocess.Popen([sys.executable, "-c", _OWNER, str(browser)], stdout=subprocess.PIPE, text=True)
+    return str(browser)
+
+
+@posix_only
+@pytest.mark.parametrize("holding", ["event loop", "nothing"])
+def test_a_browser_stops_when_its_owner_is_killed_outright(stand_in: str, holding: str) -> None:
+    # On macOS an event loop's kqueue at fd 3 is closed by the fork, so a launch that named fd 3 failed there.
+    owner = subprocess.Popen([sys.executable, "-c", _OWNER, stand_in, holding], stdout=subprocess.PIPE, text=True)
     assert owner.stdout is not None
     raw = json.loads(owner.stdout.readline())
     try:
@@ -208,18 +217,27 @@ def test_a_profile_whose_owner_could_not_be_recorded_is_logged(
 
 
 @posix_only
-def test_a_session_leaves_no_descriptor_open_once_released(launch: Any) -> None:
-    provider = LocalBrowserProvider()
-    provider.open(BrowserRequest()).release()  # anything opened once per process, opened now
+def test_a_session_leaves_no_descriptor_open_once_released(stand_in: str) -> None:
+    provider = LocalBrowserProvider(executable_path=stand_in)
     before = len(os.listdir("/dev/fd"))
 
-    for _ in range(3):
-        browser = provider.open(BrowserRequest())
-        # Only this process's two ends stay open while the browser runs: the browser's own were handed over.
-        assert len(os.listdir("/dev/fd")) == before + 2
-        browser.release()
+    browser = provider.open(BrowserRequest())
+    assert len(os.listdir("/dev/fd")) == before + 1, "only the lifeline is held while the browser runs"
+    browser.release()
 
     assert len(os.listdir("/dev/fd")) == before
+
+
+@posix_only
+def test_a_browser_that_survives_being_killed_still_loses_its_lifeline(launch: Any) -> None:
+    # The provider keeps the session to retry, so nothing else would close the pipe: the last thing that can end it.
+    launch["undying"] = True
+    browser = LocalBrowserProvider().open(BrowserRequest())
+
+    with pytest.raises(ProviderError):
+        browser.release()
+
+    assert local_browser_helpers.FakeProcess.instances[-1].stdin.closed  # type: ignore[union-attr]
 
 
 @posix_only
@@ -227,33 +245,13 @@ def test_a_saved_profile_is_closed_gracefully_before_its_lifeline(
     launch: Any, saved_profiles: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Closing the lifeline first would make the browser exit on its own, before the close that flushes the profile.
-    order: list[str] = []
-    monkeypatch.setattr(local, "close_browser", lambda *args: order.append("graceful close"))
-    close = _local_lifeline.Lifeline.close
-    monkeypatch.setattr(_local_lifeline.Lifeline, "close", lambda self: (order.append("lifeline"), close(self)))
+    lifeline_closed: list[bool] = []
+    monkeypatch.setattr(local, "close_browser", lambda process, _: lifeline_closed.append(process.stdin.closed))
 
     WebRouter().open_browser("local", profile="work", persist_profile=True).release()
 
-    assert order[:2] == ["graceful close", "lifeline"]
-
-
-@posix_only
-def test_a_lifeline_that_cannot_be_set_up_closes_what_it_opened(monkeypatch: pytest.MonkeyPatch) -> None:
-    pipe, calls = os.pipe, []
-
-    def second_pipe_fails() -> tuple[int, int]:
-        calls.append(1)
-        if len(calls) == 2:
-            raise OSError(24, "Too many open files")
-        return pipe()
-
-    monkeypatch.setattr(_local_lifeline.os, "pipe", second_pipe_fails)
-    before = len(os.listdir("/dev/fd"))
-
-    with pytest.raises(OSError, match="Too many open files"):
-        _local_lifeline.Lifeline()
-
-    assert len(os.listdir("/dev/fd")) == before
+    assert lifeline_closed == [False]
+    assert local_browser_helpers.FakeProcess.instances[-1].stdin.closed  # type: ignore[union-attr]
 
 
 def test_a_profile_removed_only_partway_can_still_be_swept(
