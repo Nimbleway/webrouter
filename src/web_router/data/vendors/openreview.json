@@ -1,0 +1,1859 @@
+{
+  "vendor": "openreview",
+  "name": "OpenReview",
+  "category": "science",
+  "summary": "Peer-review data from OpenReview venues (ICLR, NeurIPS, TMLR...): submissions, public reviews, comments and decisions as notes, researcher profiles, venues, groups, invitations, tags and edges, plus paper PDFs.",
+  "docs_url": "https://docs.openreview.net/reference/api-v2",
+  "base_url": "https://api2.openreview.net",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "OPENREVIEW_API_KEY"
+        ],
+        "description": "An OpenReview session token: POST your username (email) and password to https://api2.openreview.net/login, optionally with expiresIn in seconds, and use the token it returns. Sent as Authorization: Bearer."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}"
+      }
+    ]
+  },
+  "notes": [
+    "Needs an OpenReview account: requests without a token are refused (guests get a browser challenge), and a token sees what the account may read, which includes everything public.",
+    "The token comes from a login and expires; this entry does not log in. Accounts with multi-factor authentication need the code at login.",
+    "Lists are paged with limit and offset or after (an ID cursor); on 429 wait for the Retry-After seconds.",
+    "This is API 2, the current one. Some venues, mostly before 2024, are still on the legacy API 1 at api.openreview.net, which this entry does not cover."
+  ],
+  "sources": [
+    "https://docs.openreview.net/reference/api-v2",
+    "https://docs.openreview.net/reference/api-v2/openapi-definition",
+    "https://api2.openreview.net/docs/api.yml",
+    "https://docs.openreview.net/getting-started/using-the-api",
+    "https://docs.openreview.net/reference/api-v2/best-practices-for-api-scripts"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openreview.notes.list",
+      "name": "List notes",
+      "summary": "Notes (submissions, reviews, comments, decisions) by ID, forum, invitation, venue or content field, with paging.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/notes",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Note id."
+        },
+        "externalId": {
+          "in": "query",
+          "description": "External id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Note ids."
+        },
+        "parentInvitations": {
+          "in": "query",
+          "description": "parentInvitations used to create the invitations for the Note(s)."
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Note(s).",
+          "example": "ICLR.cc/2024/Conference/-/Submission"
+        },
+        "invitations": {
+          "in": "query",
+          "description": "Invitation ids."
+        },
+        "forum": {
+          "in": "query",
+          "description": "Note id of the forum field."
+        },
+        "replyto": {
+          "in": "query",
+          "description": "Note id of the replyto field."
+        },
+        "number": {
+          "in": "query",
+          "description": "Note number."
+        },
+        "content_title": {
+          "in": "query",
+          "description": "Note title.",
+          "wire_name": "content.title"
+        },
+        "content_confidence": {
+          "in": "query",
+          "description": "Note content confidence field value.",
+          "wire_name": "content.confidence"
+        },
+        "content_strengths": {
+          "in": "query",
+          "description": "Note content strengths field value.",
+          "wire_name": "content.strengths"
+        },
+        "content_weaknesses": {
+          "in": "query",
+          "description": "Note content weaknesses field value.",
+          "wire_name": "content.weaknesses"
+        },
+        "content_decision": {
+          "in": "query",
+          "description": "Note content decision field value.",
+          "wire_name": "content.decision"
+        },
+        "content_certifications": {
+          "in": "query",
+          "description": "Note content certification field values.",
+          "wire_name": "content.certifications"
+        },
+        "content_previous_URL": {
+          "in": "query",
+          "description": "Note content previous_URL field value.",
+          "wire_name": "content.previous_URL"
+        },
+        "content_submission_id": {
+          "in": "query",
+          "wire_name": "content.submission_id"
+        },
+        "content_venue": {
+          "in": "query",
+          "description": "Note venue.",
+          "wire_name": "content.venue"
+        },
+        "content_venueid": {
+          "in": "query",
+          "description": "Note venueid.",
+          "wire_name": "content.venueid"
+        },
+        "content_venue_id": {
+          "in": "query",
+          "description": "Note venue_id.",
+          "wire_name": "content.venue_id"
+        },
+        "content_presentation_type": {
+          "in": "query",
+          "description": "Presentation Type.",
+          "wire_name": "content.presentation_type"
+        },
+        "content_sessions": {
+          "in": "query",
+          "description": "Sessions.",
+          "wire_name": "content.sessions"
+        },
+        "content_track": {
+          "in": "query",
+          "description": "Track.",
+          "wire_name": "content.track"
+        },
+        "content_authorids": {
+          "in": "query",
+          "description": "List of tilde ids of registered users or of emails either registered or not.",
+          "wire_name": "content.authorids"
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to get deleted Notes."
+        },
+        "paperhash": {
+          "in": "query",
+          "description": "paperhash of the Note if exists."
+        },
+        "tauthor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get Notes authored by user."
+        },
+        "writer": {
+          "in": "query",
+          "description": "Get Notes written by user."
+        },
+        "signature": {
+          "in": "query",
+          "description": "Get Notes signed by user."
+        },
+        "signatures": {
+          "in": "query",
+          "description": "Get Notes signed by users."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Note object to return."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid values are replyCount, revisions, writable, forumContent, tags, revisions, invitation, directReplyCount, directReplies, replies, and all."
+        },
+        "mintcdate": {
+          "in": "query",
+          "type": "integer",
+          "description": "minimum creation date."
+        },
+        "mintmdate": {
+          "in": "query",
+          "type": "integer",
+          "description": "minimum modification date."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Notes by field. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable. `replyCount` is also accepted but requires an `invitation` filter and does not take an...",
+          "enum": [
+            "id",
+            "id:asc",
+            "id:desc",
+            "tmdate",
+            "tmdate:asc",
+            "tmdate:desc",
+            "tcdate",
+            "tcdate:asc",
+            "tcdate:desc",
+            "number",
+            "number:asc",
+            "number:desc",
+            "pdate",
+            "pdate:asc",
+            "pdate:desc",
+            "cdate",
+            "cdate:asc",
+            "cdate:desc",
+            "replyCount"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the notes."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return documents that come after the after parameter. After should be an id."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Notes belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.notes.search",
+      "name": "Search notes",
+      "summary": "Full-text search of note content (titles, abstracts, authors, reviews) across venues.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/notes/search",
+      "params": {
+        "term": {
+          "in": "query",
+          "description": "Search term that that looks inside some of the fields in the content of the Note.",
+          "example": "diffusion models"
+        },
+        "terms": {
+          "in": "query",
+          "description": "Search term that that looks inside some of the fields in the content of the Note."
+        },
+        "type": {
+          "in": "query",
+          "description": "Search type.",
+          "enum": [
+            "prefix",
+            "terms",
+            "exact"
+          ]
+        },
+        "content": {
+          "in": "query",
+          "description": "Fields inside content to look for the term.",
+          "enum": [
+            "title",
+            "abstract",
+            "authors",
+            "authorids",
+            "comment",
+            "review",
+            "paperhash",
+            "confidence",
+            "summary",
+            "main_review",
+            "metareview",
+            "strengths",
+            "weaknesses",
+            "TL;DR",
+            "decision",
+            "recommendation",
+            "venueid",
+            "venue",
+            "keywords",
+            "subject_areas",
+            "all"
+          ]
+        },
+        "group": {
+          "in": "query",
+          "description": "Group that the Invitation belongs to."
+        },
+        "source": {
+          "in": "query",
+          "description": "Source of the Note.",
+          "enum": [
+            "forum",
+            "reply",
+            "all"
+          ]
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Note(s)."
+        },
+        "venue": {
+          "in": "query",
+          "description": "Venue of the Note."
+        },
+        "venueid": {
+          "in": "query",
+          "description": "Venue id of the Note."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Notes by date, after relevance. Optionally append `:asc` or `:desc` (default desc).",
+          "enum": [
+            "tmdate",
+            "tmdate:asc",
+            "tmdate:desc",
+            "cdate",
+            "cdate:asc",
+            "cdate:desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the notes."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Notes belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.notes.edits",
+      "name": "List note edits",
+      "summary": "The edit history behind notes: who changed what and when.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/notes/edits",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edit id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Edit ids."
+        },
+        "note_id": {
+          "in": "query",
+          "description": "Note id that the Edits have edited.",
+          "wire_name": "note.id"
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Edit(s)."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain of the Edits."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to get deleted Note Edits."
+        },
+        "tauthor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get Edits authored by user."
+        },
+        "writer": {
+          "in": "query",
+          "description": "Get Edits written by user."
+        },
+        "signatures": {
+          "in": "query",
+          "description": "Get Edits signed by users."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Note Edit object to return."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid values are: replyCount: Number of replies in a forum. Only available if the Note is a forum. writable: Boolean indicating whether the Note is writable by the user. tags: Tags of..."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Edits by field. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable.",
+          "enum": [
+            "id",
+            "id:asc",
+            "id:desc",
+            "tmdate",
+            "tmdate:asc",
+            "tmdate:desc",
+            "tcdate",
+            "tcdate:asc",
+            "tcdate:desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the note edits."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return Edits that come after the after parameter. After should be an Edit id. This is the only supported way to paginate Note Edits; the offset parameter is ignored."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.invitations.list",
+      "name": "List invitations",
+      "summary": "Invitations: the templates that define what can be posted at a venue (submission, review, decision forms) with their due dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/invitations",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Invitation id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Invitation ids."
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation used to validate this invitation."
+        },
+        "prefix": {
+          "in": "query",
+          "description": "Invitation id prefix.",
+          "example": "ICLR.cc/2024/Conference"
+        },
+        "domain": {
+          "in": "query",
+          "description": "Invitation domain."
+        },
+        "type": {
+          "in": "query",
+          "description": "Invitation type.",
+          "enum": [
+            "note",
+            "notes",
+            "tag",
+            "tags",
+            "edge",
+            "edges",
+            "group",
+            "groups",
+            "invitation",
+            "invitations",
+            "profile-assertion",
+            "profile-assertions",
+            "meta",
+            "all"
+          ]
+        },
+        "tag_forum": {
+          "in": "query",
+          "description": "Forum stored in the field tag.forum of the invitation.",
+          "wire_name": "tag.forum"
+        },
+        "tag_note": {
+          "in": "query",
+          "description": "Note id stored in the field tag.note of the invitation.",
+          "wire_name": "tag.note"
+        },
+        "message_groups_param_inGroup": {
+          "in": "query",
+          "description": "Group id of the group members that the Invitation can send messages to.",
+          "wire_name": "message.groups.param.inGroup"
+        },
+        "edit_group_id": {
+          "in": "query",
+          "description": "Group id of the Invitation Edit.",
+          "wire_name": "edit.group.id"
+        },
+        "edit_invitation_id": {
+          "in": "query",
+          "description": "Invitation id of the Invitation Edit.",
+          "wire_name": "edit.invitation.id"
+        },
+        "edit_note_forum": {
+          "in": "query",
+          "description": "Forum id of Note that the Invitation Edit is editing.",
+          "wire_name": "edit.note.forum"
+        },
+        "replyForum": {
+          "in": "query",
+          "description": "Note id."
+        },
+        "replyInvitation": {
+          "in": "query",
+          "description": "Invitation id."
+        },
+        "minduedate": {
+          "in": "query",
+          "type": "integer",
+          "description": "minimum due date of the Invitation."
+        },
+        "invitee": {
+          "in": "query",
+          "description": "invitee id."
+        },
+        "signatures": {
+          "in": "query",
+          "description": "Group ids, as an array or a comma separated string. Returns the Invitations whose signatures contain at least one of them exactly; Invitations signed by a group the given id is a member of are not included."
+        },
+        "replyto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Invitations should have replyto field."
+        },
+        "duedate": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Invitations should have due date."
+        },
+        "pastdue": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Invitations should be past due."
+        },
+        "expired": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Invitations should be expired."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Invitations should have ddate."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Invitation object to return."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid values are replytoNote, repliedNotes, repliedTags, repliedEdges, all."
+        },
+        "tags": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get only Tag Invitations."
+        },
+        "edges": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get only edge Invitations."
+        },
+        "notes": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get only Note Invitations."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Invitations by field. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable.",
+          "enum": [
+            "cdate",
+            "cdate:asc",
+            "cdate:desc",
+            "tcdate",
+            "tcdate:asc",
+            "tcdate:desc",
+            "duedate",
+            "duedate:asc",
+            "duedate:desc",
+            "id",
+            "id:asc",
+            "id:desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown. User needs to be logged in."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the invitations."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return documents that come after the after parameter. After should be an id. User needs to be logged in."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.invitations.edits",
+      "name": "List invitation edits",
+      "summary": "The edit history of invitations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/invitations/edits",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edit id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Edit ids."
+        },
+        "invitation_id": {
+          "in": "query",
+          "description": "Invitation id that the Edits have edited.",
+          "wire_name": "invitation.id"
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Edit(s)."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to get deleted Invitation Edits."
+        },
+        "tauthor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get Edits authored by user."
+        },
+        "writer": {
+          "in": "query",
+          "description": "Get Edits written by user."
+        },
+        "signatures": {
+          "in": "query",
+          "description": "Get Edits signed by users."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Invitation Edit object to return."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid values are writable, invitation, presentation, and all."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Edits by field. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable.",
+          "enum": [
+            "id",
+            "id:asc",
+            "id:desc",
+            "tmdate",
+            "tmdate:asc",
+            "tmdate:desc",
+            "tcdate",
+            "tcdate:asc",
+            "tcdate:desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the invitation edits."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return Edits that come after the after parameter. After should be an Edit id. This is the only supported way to paginate Invitation Edits; the offset parameter is ignored."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Invitation Edits belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.groups.list",
+      "name": "List groups",
+      "summary": "Groups: venues, committees and their members, by ID, prefix, parent or member.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/groups",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Group id.",
+          "example": "ICLR.cc/2024/Conference"
+        },
+        "ids": {
+          "in": "query",
+          "description": "Group ids."
+        },
+        "prefix": {
+          "in": "query",
+          "description": "Group id prefix."
+        },
+        "parent": {
+          "in": "query",
+          "description": "Group parent."
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Group(s)."
+        },
+        "member": {
+          "in": "query",
+          "description": "Group id whose transitive memberships to return. Active venue accounts and privileged users may name any group; other callers may only name one of their own usernames or confirmed emails. For any other value the response is `{ \"groups\":..."
+        },
+        "members": {
+          "in": "query",
+          "description": "Group id to get groups that the Group is member of."
+        },
+        "signatures": {
+          "in": "query",
+          "description": "Group ids, as an array or a comma separated string. Returns the Groups whose signatures contain at least one of them exactly; Groups signed by a group the given id is a member of are not included."
+        },
+        "signatory": {
+          "in": "query",
+          "description": "Group id that is allowed to sign with the returned Groups."
+        },
+        "host": {
+          "in": "query",
+          "description": "Host of the returned Groups."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Group object to return."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid value is writable."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the groups."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return documents that come after the after parameter. After should be an id."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Select field to sort by. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable.",
+          "enum": [
+            "id",
+            "id:asc",
+            "id:desc",
+            "tcdate",
+            "tcdate:asc",
+            "tcdate:desc"
+          ]
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Groups belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.groups.edits",
+      "name": "List group edits",
+      "summary": "The edit history of groups.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/groups/edits",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edit id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Edit ids."
+        },
+        "group_id": {
+          "in": "query",
+          "description": "Group id that the Edits have edited.",
+          "wire_name": "group.id"
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Edit(s)."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to get deleted Group Edits."
+        },
+        "tauthor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get Edits authored by user."
+        },
+        "writer": {
+          "in": "query",
+          "description": "Get Edits written by user."
+        },
+        "signatures": {
+          "in": "query",
+          "description": "Get Edits signed by users."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Note Edit object to return."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid values are writable, invitation, and all."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Edits by field."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the group edits."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Group Edits belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.edges.list",
+      "name": "List edges",
+      "summary": "Edges: weighted links between two entities, such as reviewer-paper affinity scores, conflicts, bids and assignments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/edges",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edge id."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the edges."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return documents that come after the after parameter. After should be an id."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Edges by field. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable.",
+          "enum": [
+            "id",
+            "id:asc",
+            "id:desc",
+            "weight",
+            "weight:asc",
+            "weight:desc"
+          ]
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Edge(s)."
+        },
+        "head": {
+          "in": "query",
+          "description": "head value of the Edge(s)."
+        },
+        "tail": {
+          "in": "query",
+          "description": "tail value of the Edge(s)."
+        },
+        "label": {
+          "in": "query",
+          "description": "label of the Edge(s)."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return deleted Edges as well."
+        },
+        "groupBy": {
+          "in": "query",
+          "description": "Group result by different Edge fields. Requires at least one of invitation, head, tail or id; an invitation prefix does not count."
+        },
+        "select": {
+          "in": "query",
+          "description": "Fields of the Edge to return in the result. Requires groupBy."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid values are head, tail, writable and all."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Edges belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.edges.count",
+      "name": "Count edges",
+      "summary": "How many edges match the filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/edges/count",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edge id."
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Edge(s)."
+        },
+        "head": {
+          "in": "query",
+          "description": "head value of the Edge(s)."
+        },
+        "tail": {
+          "in": "query",
+          "description": "tail value of the Edge(s)."
+        },
+        "label": {
+          "in": "query",
+          "description": "label of the Edge(s)."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return deleted Edges as well."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Edges belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.tags.list",
+      "name": "List tags",
+      "summary": "Tags on notes, groups, profiles, edits or edges, such as ratings and labels.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Tag id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Tag ids."
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Tag(s)."
+        },
+        "parentInvitations": {
+          "in": "query",
+          "description": "parentInvitations stored in the Tag(s)."
+        },
+        "label": {
+          "in": "query",
+          "description": "Tag value."
+        },
+        "signature": {
+          "in": "query",
+          "description": "Tag signature."
+        },
+        "forum": {
+          "in": "query",
+          "description": "Forum id where the tag appears. This value must be present if the field note is present."
+        },
+        "note": {
+          "in": "query",
+          "description": "Get tags that are tagging the note."
+        },
+        "group": {
+          "in": "query",
+          "description": "Get tags that are tagging the group."
+        },
+        "profile": {
+          "in": "query",
+          "description": "Get tags that are tagging the profile."
+        },
+        "edit": {
+          "in": "query",
+          "description": "Get tags that are tagging the edit."
+        },
+        "edge": {
+          "in": "query",
+          "description": "Get tags that are tagging the edge."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get tags deleted too."
+        },
+        "tauthor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get tags authored by user."
+        },
+        "mintmdate": {
+          "in": "query",
+          "type": "integer",
+          "description": "minimum modification date."
+        },
+        "details": {
+          "in": "query",
+          "description": "Comma separated values of fields to add to details. Valid values are forumContent, all."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the tags."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return documents that come after the after parameter. After should be an id."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Tags by field. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable.",
+          "enum": [
+            "id",
+            "id:asc",
+            "id:desc",
+            "tmdate",
+            "tmdate:asc",
+            "tmdate:desc"
+          ]
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain the Tags belong to to filter transitive members."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.profiles.list",
+      "name": "List profiles",
+      "summary": "Researcher profiles by ID, group membership or linked identifier (DBLP, ORCID, Google Scholar, homepage...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Profile id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Profile ids."
+        },
+        "relation": {
+          "in": "query",
+          "description": "Relation associated to the Profile."
+        },
+        "dblp": {
+          "in": "query",
+          "description": "dblp link associated to the Profile."
+        },
+        "homepage": {
+          "in": "query",
+          "description": "Homepage link associated to the Profile."
+        },
+        "gscholar": {
+          "in": "query",
+          "description": "Google Scholar link associated to the Profile."
+        },
+        "semanticScholar": {
+          "in": "query",
+          "description": "Semantic Scholar link associated to the Profile."
+        },
+        "orcid": {
+          "in": "query",
+          "description": "ORCID link associated to the Profile."
+        },
+        "linkedin": {
+          "in": "query",
+          "description": "LinkedIn link associated to the Profile."
+        },
+        "wikipedia": {
+          "in": "query",
+          "description": "Wikipedia link associated to the Profile."
+        },
+        "aclanthology": {
+          "in": "query",
+          "description": "ACL Anthology link associated to the Profile."
+        },
+        "group": {
+          "in": "query",
+          "description": "Group id where to get all the member profiles."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Profile object to return."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Profiles by field. Optionally append `:asc` or `:desc` (default desc). Ties are broken deterministically so pagination is stable.",
+          "enum": [
+            "tcdate",
+            "tcdate:asc",
+            "tcdate:desc",
+            "tmdate",
+            "tmdate:asc",
+            "tmdate:desc",
+            "id",
+            "id:asc",
+            "id:desc"
+          ]
+        },
+        "after": {
+          "in": "query",
+          "description": "An entity id; results after this cursor in the sort order. Mutually exclusive with offset."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.profiles.search",
+      "name": "Search profiles",
+      "summary": "Researcher profiles matching a full name or a username prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles/search",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Profile id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Profile ids."
+        },
+        "fullname": {
+          "in": "query",
+          "description": "Fullname associated with the Profile. Supplying this param forces the search to use Elasticsearch, which matches on the full name only and does not apply the Mongo-only content filters (e.g. relation, dblp, homepage, gscholar, orcid,..."
+        },
+        "es": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to use ElasticSearch to search for profiles."
+        },
+        "term": {
+          "in": "query",
+          "description": "Prefix of the OpenReview username (`~First_Middle_Last` form, e.g. `Carlos_Mondragon` or `Carlos`) associated with the Profile. Supplying this param forces the search to use Elasticsearch and performs autocomplete-style prefix matching..."
+        },
+        "group": {
+          "in": "query",
+          "description": "Group id where to get all the member profiles."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Profile object to return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.profiles.assertions",
+      "name": "List profile assertions",
+      "summary": "Assertions made about profiles (claims attached to a profile by a venue or another user).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles/assertions",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Assertion id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Assertion ids."
+        },
+        "profile_id": {
+          "in": "query",
+          "description": "Profile id the Assertions are about.",
+          "wire_name": "profile.id"
+        },
+        "invitation": {
+          "in": "query",
+          "description": "Invitation id used to create the Assertion(s)."
+        },
+        "domain": {
+          "in": "query",
+          "description": "Domain of the Assertions."
+        },
+        "trash": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to get deleted Profile Assertions."
+        },
+        "tauthor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Get Assertions authored by user."
+        },
+        "writer": {
+          "in": "query",
+          "description": "Get Assertions written by user."
+        },
+        "signatures": {
+          "in": "query",
+          "description": "Get Assertions signed by users."
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma separated string with specific fields of the Profile Assertion object to return."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort returned Edits by field."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return Edits that come after the after parameter. After should be an Edit id. This is the only supported way to paginate Profile Assertions; the offset parameter is ignored."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the count of the profile assertions."
+        },
+        "mintcdate": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return Edits created after this timestamp."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.profiles.references",
+      "name": "List profile references",
+      "summary": "The edit references (history) behind profiles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/references",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Group id."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Group ids."
+        },
+        "referent": {
+          "in": "query",
+          "description": "Profile id that the reference is modifying."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        },
+        "after": {
+          "in": "query",
+          "description": "Return documents that come after the after parameter. After should be an id."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Select field to sort by."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.venues.search",
+      "name": "Search venues",
+      "summary": "Venues (conferences, workshops, journals) matching a term, ID, host or parent.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/venues/search",
+      "params": {
+        "term": {
+          "in": "query",
+          "description": "Search term to match against venue ID, title, subtitle, website, or location.",
+          "example": "NeurIPS"
+        },
+        "id": {
+          "in": "query",
+          "description": "Exact venue ID to match."
+        },
+        "ids": {
+          "in": "query",
+          "description": "List of venue IDs to match."
+        },
+        "host": {
+          "in": "query",
+          "description": "Filter by host organization."
+        },
+        "parent": {
+          "in": "query",
+          "description": "Filter by parent venue."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort results by date instead of relevance. Optionally append `:asc` or `:desc` (default asc).",
+          "enum": [
+            "cdate",
+            "cdate:asc",
+            "cdate:desc",
+            "tmdate",
+            "tmdate:asc",
+            "tmdate:desc",
+            "mdate",
+            "mdate:asc",
+            "mdate:desc"
+          ]
+        },
+        "select": {
+          "in": "query",
+          "description": "Fields to return in the result."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the result shown."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.pdf.get_by_note",
+      "name": "Download a note's PDF",
+      "summary": "The PDF attached to a note (or a zip for several notes).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pdf",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Note id that contains the PDF."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Note ids that contain the attachments."
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.pdf.get",
+      "name": "Get a PDF by PDF ID",
+      "summary": "A PDF by the value stored in a note's pdf field.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pdf/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "PDF id. This is the value saved in the pdf field of the Note."
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.pdf.compare",
+      "name": "Compare two PDF versions",
+      "summary": "A comparison of a note's PDF between two edits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pdf/compare",
+      "params": {
+        "noteId": {
+          "in": "query",
+          "required": true,
+          "description": "Note id."
+        },
+        "leftId": {
+          "in": "query",
+          "required": true,
+          "description": "Edit id."
+        },
+        "rightId": {
+          "in": "query",
+          "required": true,
+          "description": "Edit id."
+        },
+        "field": {
+          "in": "query",
+          "description": "field to compare."
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.notes.attachment",
+      "name": "Download a note attachment",
+      "summary": "An attachment field (pdf, supplementary_material...) of one or more notes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/notes/attachment",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Note id that contains the attachment."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Note ids that contain the attachments."
+        },
+        "name": {
+          "in": "query",
+          "required": true,
+          "description": "Attachment field name inside the content of the Note. This is usually pdf or supplementary_material.",
+          "example": "pdf"
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.notes.edits_attachment",
+      "name": "Download a note edit attachment",
+      "summary": "An attachment field as it was in one edit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/notes/edits/attachment",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edit id that contains the attachment."
+        },
+        "name": {
+          "in": "query",
+          "required": true,
+          "description": "Attachment field name inside the content of the Note or the content of the Edit. This is usually pdf or supplementary_material.",
+          "example": "pdf"
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.notes.edits_pdf",
+      "name": "Download a note edit's PDF",
+      "summary": "The PDF as it was in one edit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/notes/edits/pdf",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edit id that contains the pdf."
+        }
+      },
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.groups.attachment",
+      "name": "Download a group attachment",
+      "summary": "An attachment field of one or more groups.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/groups/attachment",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Group id that contains the attachment."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Group ids that contain the attachments."
+        },
+        "name": {
+          "in": "query",
+          "required": true,
+          "description": "Attachment field name inside the content of the Group.",
+          "example": "pdf"
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.groups.edits_attachment",
+      "name": "Download a group edit attachment",
+      "summary": "An attachment field as it was in one group edit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/groups/edits/attachment",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edit id that contains the attachment."
+        },
+        "name": {
+          "in": "query",
+          "required": true,
+          "description": "Attachment field name inside the content of the Group or the content of the Edit. This is usually pdf or supplementary_material.",
+          "example": "pdf"
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.invitations.attachment",
+      "name": "Download an invitation attachment",
+      "summary": "An attachment field of one or more invitations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/invitations/attachment",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Invitation id that contains the attachment."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Invitation ids that contain the attachments."
+        },
+        "name": {
+          "in": "query",
+          "required": true,
+          "description": "Attachment field name inside the content of the Invitation.",
+          "example": "pdf"
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.invitations.edits_attachment",
+      "name": "Download an invitation edit attachment",
+      "summary": "An attachment field as it was in one invitation edit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/invitations/edits/attachment",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "Edit id that contains the attachment."
+        },
+        "name": {
+          "in": "query",
+          "required": true,
+          "description": "Attachment field name inside the content of the Invitation or the content of the Edit. This is usually pdf or supplementary_material.",
+          "example": "pdf"
+        }
+      },
+      "notes": [
+        "Returns the file's bytes, not JSON."
+      ],
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.settings.profile_options",
+      "name": "Get profile form options",
+      "summary": "The positions, relations, institutions, relation readers and countries offered when filling in a profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles/options",
+      "params": {},
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.settings.institution_domains",
+      "name": "List institution domains",
+      "summary": "Email domains of institutions worldwide.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/institutionDomains",
+      "params": {},
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.settings.duplicate_domains",
+      "name": "List shared institution domains",
+      "summary": "Institution domains shared by more than one institution.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/duplicateDomains",
+      "params": {},
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.settings.countries",
+      "name": "List countries",
+      "summary": "Countries offered in profile history.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/countries",
+      "params": {},
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.settings.positions",
+      "name": "List positions",
+      "summary": "Positions offered in profile history.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/prefixedPositions",
+      "params": {},
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.settings.relations",
+      "name": "List relation types",
+      "summary": "Relations offered in profile relations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/prefixedRelations",
+      "params": {},
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    },
+    {
+      "id": "openreview.settings.relation_readers",
+      "name": "List relation reader options",
+      "summary": "Reader options for profile relations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/relationReaders",
+      "params": {},
+      "docs_url": "https://api2.openreview.net/docs/api.yml",
+      "verified": {
+        "docs": "https://api2.openreview.net/docs/api.yml"
+      }
+    }
+  ]
+}

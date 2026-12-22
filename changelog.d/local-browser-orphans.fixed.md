@@ -1,0 +1,1 @@
+A `local` browser no longer outlives the process that launched it: on Linux and macOS it now exits when that process ends, even on `SIGTERM` or `SIGKILL`, where no cleanup runs. The next `local` launch removes the temporary profiles such processes left behind.

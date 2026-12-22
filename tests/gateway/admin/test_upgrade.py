@@ -38,7 +38,7 @@ def _migrate_to(engine: Engine, revision: str) -> None:
 
 
 def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine) -> None:
-    _migrate_to(bare, "0004")
+    _migrate_to(bare, "0005")
     data = records.create_virtual_key(bare, team="default", alias="ci")
     admin = records.create_admin_key(bare, actor="ops")
     migrate.upgrade(bare)
@@ -52,7 +52,7 @@ def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine) -> None:
 
 
 def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None:
-    _migrate_to(bare, "0004")
+    _migrate_to(bare, "0005")
     seeded: list[tuple[str, str | None]] = [
         ("default", "ci"),
         ("default", "ci"),
@@ -69,5 +69,5 @@ def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None
     assert "solo" not in str(refused.value) and "None" not in str(refused.value)
     with bare.connect() as connection:
         state = read_state(connection)
-        assert state is not None and state.schema_version == 4
+        assert state is not None and state.schema_version == 5
         assert all(records.load(connection, Plane.DATA, kid) is not None for kid in kids)

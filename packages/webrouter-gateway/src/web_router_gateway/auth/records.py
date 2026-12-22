@@ -6,18 +6,23 @@ the change at its next version check, within a second, even when another process
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Connection, Engine, Table, insert, select, update
 
 from web_router_gateway.auth.keys import NewKey, Plane, generate
+from web_router_gateway.config.networks import checked_network
 from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
 
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
 # The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked for good.
 OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at"}
 MSG_REVOKE_IS_FINAL = "a revoked admin key cannot be switched back on; mint a new one instead"
+MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
+MAX_KEY_RANGES = 100  # every call re-reads a key's ranges, so a key holds only this many
+MSG_TOO_MANY_RANGES = f"a key holds at most {MAX_KEY_RANGES} address ranges"
 
 
 @dataclass(frozen=True)
@@ -36,6 +41,7 @@ class KeyRecord:
     owner: str | None
     actor: str | None
     scopes: frozenset[str]
+    allowed_cidrs: tuple[str, ...] = ()
 
 
 def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
@@ -56,11 +62,22 @@ def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
         owner=row.get("owner"),
         actor=row.get("actor"),
         scopes=frozenset(str(row.get("scopes") or "").split()),
+        allowed_cidrs=tuple(str(row.get("allowed_cidrs") or "").split()),
     )
 
 
 def config_version(connection: Connection) -> int:
     return int(connection.execute(select(meta.c.config_version).where(meta.c.id == META_ROW)).scalar_one())
+
+
+def key_ranges(entries: Iterable[str]) -> tuple[str, ...]:
+    """The ranges in their normal form, each once; raises ``ValueError`` naming a bad one."""
+    ranges: dict[str, None] = {}
+    for entry in entries:
+        ranges[str(checked_network(entry, MSG_ALL_ADDRESSES))] = None
+    if len(ranges) > MAX_KEY_RANGES:
+        raise ValueError(MSG_TOO_MANY_RANGES)
+    return tuple(ranges)
 
 
 def create_virtual_key(
@@ -70,12 +87,16 @@ def create_virtual_key(
     owner: str | None = None,
     alias: str | None = None,
     expires_at: datetime | None = None,
+    allowed_cidrs: tuple[str, ...] = (),
 ) -> NewKey:
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
+    ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
     Given a ``Connection``, the key is written in the caller's open transaction.
     """
-    return _create(engine, Plane.DATA, {"team": team, "owner": owner, "alias": alias}, expires_at)
+    ranges = " ".join(key_ranges(allowed_cidrs)) or None
+    owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
+    return _create(engine, Plane.DATA, owned, expires_at)
 
 
 def create_admin_key(

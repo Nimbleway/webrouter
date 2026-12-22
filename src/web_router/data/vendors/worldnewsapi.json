@@ -1,0 +1,287 @@
+{
+  "vendor": "worldnewsapi",
+  "name": "World News API",
+  "category": "search",
+  "summary": "News search across 210+ countries and 86+ languages with entity, sentiment, location and source filters, plus top headlines by country, articles by id and newspaper front pages.",
+  "docs_url": "https://worldnewsapi.com/docs/",
+  "pricing_url": "https://worldnewsapi.com/pricing/",
+  "base_url": "https://api.worldnewsapi.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "WORLDNEWSAPI_API_KEY"
+        ],
+        "description": "A World News API key (worldnewsapi.com console; free plan available). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every call costs points from a daily budget (Free: 50 a day, 1 request a second). Search costs 1 point plus 0.01 per result.",
+    "Article extraction from a URL, news-link extraction, website-to-RSS and suggesting a source are not in this entry."
+  ],
+  "sources": [
+    "https://worldnewsapi.com/llms.txt",
+    "https://worldnewsapi.com/downloads/world-news-api-openapi-3.json",
+    "https://worldnewsapi.com/docs/authentication/",
+    "https://worldnewsapi.com/docs/quotas-and-rate-limiting/",
+    "https://worldnewsapi.com/docs/search-news/",
+    "https://worldnewsapi.com/docs/top-news/",
+    "https://worldnewsapi.com/docs/retrieve-news/",
+    "https://worldnewsapi.com/docs/newspaper-front-pages/",
+    "https://worldnewsapi.com/docs/search-news-sources/",
+    "https://worldnewsapi.com/docs/get-geo-coordinates/"
+  ],
+  "endpoints": [
+    {
+      "id": "worldnewsapi.news.search",
+      "name": "Search news",
+      "summary": "Articles matching text, entities, location, source country, language, sentiment, category, source, author and publish dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search-news",
+      "params": {
+        "text": {
+          "in": "query",
+          "description": "The text to match in the news content (at least 3, at most 100 characters).",
+          "example": "tesla"
+        },
+        "text_match_indexes": {
+          "in": "query",
+          "description": "If a \"text\" is given to search for, you can specify where this text is searched for. Possible values are title, content, or both separated by a comma. By default, both title and content are searched.",
+          "wire_name": "text-match-indexes"
+        },
+        "source_country": {
+          "in": "query",
+          "description": "The ISO 3166 country code from which the news should originate.",
+          "wire_name": "source-country"
+        },
+        "language": {
+          "in": "query",
+          "description": "The ISO 6391 language code of the news."
+        },
+        "min_sentiment": {
+          "in": "query",
+          "type": "number",
+          "description": "The minimal sentiment of the news in range [-1,1].",
+          "wire_name": "min-sentiment"
+        },
+        "max_sentiment": {
+          "in": "query",
+          "type": "number",
+          "description": "The maximal sentiment of the news in range [-1,1].",
+          "wire_name": "max-sentiment"
+        },
+        "earliest_publish_date": {
+          "in": "query",
+          "description": "The news must have been published after this date.",
+          "wire_name": "earliest-publish-date"
+        },
+        "latest_publish_date": {
+          "in": "query",
+          "description": "The news must have been published before this date.",
+          "wire_name": "latest-publish-date"
+        },
+        "news_sources": {
+          "in": "query",
+          "description": "A comma-separated list of news sources from which the news should originate.",
+          "wire_name": "news-sources"
+        },
+        "authors": {
+          "in": "query",
+          "description": "A comma-separated list of author names. Only news from any of the given authors will be returned."
+        },
+        "categories": {
+          "in": "query",
+          "description": "A comma-separated list of categories. Only news from any of the given categories will be returned."
+        },
+        "entities": {
+          "in": "query",
+          "description": "Filter news by entities (see semantic types)."
+        },
+        "location_filter": {
+          "in": "query",
+          "description": "Filter news by radius around a certain location. Format is \"latitude,longitude,radius in kilometers\". Radius must be between 1 and 100 kilometers.",
+          "wire_name": "location-filter"
+        },
+        "sort": {
+          "in": "query",
+          "description": "The sorting criteria (publish-time)."
+        },
+        "sort_direction": {
+          "in": "query",
+          "description": "Whether to sort ascending or descending (ASC or DESC).",
+          "wire_name": "sort-direction"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of news to skip in range [0,100000]"
+        },
+        "number": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of news to return in range [1,100]"
+        }
+      },
+      "notes": [
+        "Costs 1 point plus 0.01 per result returned. Up to 100 per call; offset up to 100,000.",
+        "History starts 2022-01-01; Free and Starter plans see the last month."
+      ],
+      "job": "news.search",
+      "docs_url": "https://worldnewsapi.com/docs/search-news/",
+      "verified": {
+        "docs": "https://worldnewsapi.com/docs/search-news/"
+      }
+    },
+    {
+      "id": "worldnewsapi.news.top",
+      "name": "Get top news",
+      "summary": "A country's top headlines in a language for a day, clustered by story.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/top-news",
+      "params": {
+        "source_country": {
+          "in": "query",
+          "required": true,
+          "description": "The ISO 3166 country code of the country for which top news should be retrieved.",
+          "example": "us",
+          "wire_name": "source-country"
+        },
+        "language": {
+          "in": "query",
+          "required": true,
+          "description": "The ISO 6391 language code of the top news. The language must be one spoken in the source-country.",
+          "example": "en"
+        },
+        "date": {
+          "in": "query",
+          "description": "The date for which the top news should be retrieved. If no date is given, the current day is assumed."
+        },
+        "headlines_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to only return basic information such as id, title, and url of the news.",
+          "wire_name": "headlines-only"
+        }
+      },
+      "notes": [
+        "Costs 1 point."
+      ],
+      "job": "news.top_headlines",
+      "docs_url": "https://worldnewsapi.com/docs/top-news/",
+      "verified": {
+        "docs": "https://worldnewsapi.com/docs/top-news/"
+      }
+    },
+    {
+      "id": "worldnewsapi.news.retrieve",
+      "name": "Retrieve articles by id",
+      "summary": "Full articles for up to a list of news ids from search or top news.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/retrieve-news",
+      "params": {
+        "ids": {
+          "in": "query",
+          "required": true,
+          "description": "A comma separated list of news ids.",
+          "example": "2352,2354"
+        }
+      },
+      "notes": [
+        "Costs 0.1 point per article returned."
+      ],
+      "docs_url": "https://worldnewsapi.com/docs/retrieve-news/",
+      "verified": {
+        "docs": "https://worldnewsapi.com/docs/retrieve-news/"
+      }
+    },
+    {
+      "id": "worldnewsapi.frontpages.get",
+      "name": "Get a newspaper front page",
+      "summary": "The front-page image of a newspaper by country, publication and date (6,000+ publications).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/retrieve-front-page",
+      "params": {
+        "source_country": {
+          "in": "query",
+          "description": "The ISO 3166 country code of the newspaper publication.",
+          "wire_name": "source-country"
+        },
+        "source_name": {
+          "in": "query",
+          "description": "The identifier of the publication see attached list.",
+          "wire_name": "source-name"
+        },
+        "date": {
+          "in": "query",
+          "description": "The date for which the front page should be retrieved. You can also go into the past, the earliest date is 2024-07-09."
+        }
+      },
+      "notes": [
+        "Costs 1 point. Not on the Free plan."
+      ],
+      "docs_url": "https://worldnewsapi.com/docs/newspaper-front-pages/",
+      "verified": {
+        "docs": "https://worldnewsapi.com/docs/newspaper-front-pages/"
+      }
+    },
+    {
+      "id": "worldnewsapi.sources.search",
+      "name": "Search news sources",
+      "summary": "Whether a news source is indexed, by (partial) name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search-news-sources",
+      "params": {
+        "name": {
+          "in": "query",
+          "required": true,
+          "description": "The (partial) name of the source.",
+          "example": "bbc"
+        }
+      },
+      "notes": [
+        "Costs 1 point."
+      ],
+      "docs_url": "https://worldnewsapi.com/docs/search-news-sources/",
+      "verified": {
+        "docs": "https://worldnewsapi.com/docs/search-news-sources/"
+      }
+    },
+    {
+      "id": "worldnewsapi.geo.coordinates",
+      "name": "Get geo coordinates",
+      "summary": "Latitude and longitude of a place name, for the location filter of search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/geo-coordinates",
+      "params": {
+        "location": {
+          "in": "query",
+          "required": true,
+          "description": "The address or name of the location.",
+          "example": "Tokyo, Japan"
+        }
+      },
+      "notes": [
+        "Costs 1 point."
+      ],
+      "docs_url": "https://worldnewsapi.com/docs/get-geo-coordinates/",
+      "verified": {
+        "docs": "https://worldnewsapi.com/docs/get-geo-coordinates/"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}
