@@ -32,9 +32,13 @@ def webhook(url: str, name: str = "ops") -> OpenDestination:
 
 
 def alert_round(
-    db: Db, *destinations: OpenDestination, since_ms: int = 0, stopping: Callable[[], bool] = lambda: False
+    db: Db,
+    *destinations: OpenDestination,
+    since_ms: int = 0,
+    opened_since: str | None = None,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> None:
-    raise_alerts(db.connection, PERCENTS, [d.id for d in destinations], since_ms)
+    raise_alerts(db.connection, PERCENTS, [d.id for d in destinations], since_ms, opened_since)
     with httpx.HTTPTransport() as transport:
         for destination in destinations:
             deliver(db.connection, destination, partial(send, transport), stopping)

@@ -92,14 +92,15 @@ notifications:
     - { id: billing, kind: webhook, url: env:BILLING_WEBHOOK_URL }
 ```
 
-- Each percentage is alerted once per budget, period and destination. Every budget with a limit is covered.
+- Each percentage is alerted once per budget, period and destination. When several are waiting, only the
+  highest is sent. Every budget with a limit is covered.
 - Alerts are sent about once a minute from committed spend, by a thread no call waits for.
 - A destination that cannot be reached, or answers with an error, is tried again every minute. When the
   result is unknown, such as a timeout after the request was sent, the alert is logged and not sent
   again: a missed alert is possible.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every retry.
-- After a restart, only budgets charged in the last 24 hours are checked. A destination given a new `id` counts as new.
+- A start checks each budget's latest period, and any period charged in the last 24 hours. A destination given a new `id` counts as new.
 
 ## Reuse boundary
 

@@ -9,7 +9,7 @@ from tests.gateway.accounting.concurrency import contend
 from tests.gateway.accounting.db import Db, Store
 from tests.gateway.accounting.schema import ensure_window
 from tests.gateway.accounting.settlement import release
-from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, alert_round, spend, states, webhook
+from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, PERCENTS, alert_round, spend, states, webhook
 from tests.gateway.notifications.sink import Sink
 
 
@@ -20,6 +20,15 @@ def test_each_percentage_is_alerted_when_spend_reaches_it(store: Store, sink: Si
         spend(store.db, window, micros)
         alert_round(store.db, webhook(sink.url))
         assert sink.percents == percents
+    assert states(store.db) == [(percent, "ops", "sent") for percent in PERCENTS]
+
+
+def test_only_the_highest_percentage_of_one_round_is_sent(store: Store, sink: Sink) -> None:
+    spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), LIMIT)
+    for _ in range(2):
+        alert_round(store.db, webhook(sink.url))
+    assert sink.percents == [100]
+    assert states(store.db) == [(50, "ops", "covered"), (80, "ops", "covered"), (100, "ops", "sent")]
 
 
 def test_later_rounds_and_more_spend_never_repeat_an_alert(store: Store, sink: Sink) -> None:
@@ -40,8 +49,8 @@ def test_workers_running_at_once_send_each_alert_once(store: Store, sink: Sink) 
 
     contend(store.connect, 4, work)
     ids = [body["id"] for body in sink.received]
-    assert len(ids) == 15
-    assert len(set(ids)) == 15
+    assert len(ids) == 5
+    assert len(set(ids)) == 5
 
 
 def test_a_new_period_alerts_again(store: Store, sink: Sink) -> None:
@@ -58,6 +67,14 @@ def test_spend_before_the_lookback_is_not_alerted(store: Store, sink: Sink) -> N
     spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), LIMIT)
     alert_round(store.db, webhook(sink.url), since_ms=time.time_ns() // 1_000_000 + 60_000)
     assert states(store.db) == []
+
+
+def test_a_start_after_a_long_stop_checks_only_the_latest_period(store: Store, sink: Sink) -> None:
+    for period in ("2026-11-01", "2026-12-01"):
+        spend(store.db, ensure_window(store.db, BUDGET, period, LIMIT), 5_000_000)
+    spend(store.db, ensure_window(store.db, "team:old:month", "2026-10-01", LIMIT), LIMIT)
+    alert_round(store.db, webhook(sink.url), since_ms=2**52, opened_since="2026-10-31")
+    assert [body["period_start"] for body in sink.received] == ["2026-12-01"]
 
 
 def test_a_release_is_not_a_charge(store: Store, sink: Sink) -> None:

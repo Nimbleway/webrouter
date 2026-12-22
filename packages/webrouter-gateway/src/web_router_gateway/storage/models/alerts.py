@@ -14,7 +14,9 @@ PENDING = "pending"
 # Handed to the destination. It stays here when the result is unknown, and is never sent again.
 SENDING = "sending"
 SENT = "sent"
-ALERT_STATES = (PENDING, SENDING, SENT)
+# Never sent: a higher percentage of the same window was raised before this one went out.
+COVERED = "covered"
+ALERT_STATES = (PENDING, SENDING, SENT, COVERED)
 
 budget_alerts = Table(
     "budget_alerts",

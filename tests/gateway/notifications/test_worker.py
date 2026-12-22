@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -36,6 +37,20 @@ def test_the_worker_alerts_spend_made_while_it_runs_and_then_stops(store: Store,
             spend(store.db, window, micros)
             _wait_for(lambda expected=percents: sink.percents == expected)
     assert _alert_threads() == []
+
+
+def test_a_start_catches_up_on_old_and_recent_charges(store: Store, sink: Sink) -> None:
+    today = datetime.now(UTC).date()
+    spend(store.db, ensure_window(store.db, BUDGET, today.isoformat(), LIMIT), 5_000_000)
+    ended = (today - timedelta(days=1)).isoformat()
+    store.db.execute("UPDATE spend_events SET occurred_at_ms = 0")
+    store.db.commit()
+    spend(store.db, ensure_window(store.db, BUDGET, ended, LIMIT), 5_000_000)
+    store.db.execute("UPDATE spend_events SET occurred_at_ms = occurred_at_ms - 3600000 WHERE occurred_at_ms > 0")
+    store.db.commit()
+    with alert_worker(store.engine, PERCENTS, (webhook(sink.url),), interval=0.01):
+        _wait_for(lambda: len(sink.received) == 2)
+    assert {body["period_start"] for body in sink.received} == {today.isoformat(), ended}
 
 
 def test_a_failed_round_is_logged_and_the_next_one_runs(caplog: pytest.LogCaptureFixture) -> None:

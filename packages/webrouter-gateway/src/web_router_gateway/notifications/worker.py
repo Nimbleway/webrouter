@@ -11,6 +11,7 @@ import logging
 import threading
 import time
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from functools import partial
 
 import httpx
@@ -22,8 +23,10 @@ from web_router_gateway.notifications.destinations import OpenDestination, send
 log = logging.getLogger(__name__)
 
 INTERVAL_SECONDS = 60.0
-# At startup: catches what was spent just before a restart, without alerting on long-ended periods.
+# At startup: every window charged in the last day, and each budget's latest one, however long the Gateway
+# was down. A month is the longest period, so an open window started at most this many days ago.
 LOOKBACK_MS = 24 * 60 * 60 * 1000
+LONGEST_PERIOD_DAYS = 32
 # An event is timed before its transaction commits, and replicas' clocks differ a little.
 OVERLAP_MS = 5 * 60 * 1000
 STOP_SECONDS = 10.0
@@ -61,12 +64,13 @@ def _run(
     stop: threading.Event,
 ) -> None:
     since = _now_ms() - LOOKBACK_MS
+    opened_since: str | None = (datetime.now(UTC) - timedelta(days=LONGEST_PERIOD_DAYS)).date().isoformat()
     while not stop.is_set():
         started = _now_ms()
         try:
             with engine.connect() as connection, httpx.HTTPTransport() as transport:
-                raise_alerts(connection, percents, [d.id for d in destinations], since)
-                since = started - OVERLAP_MS
+                raise_alerts(connection, percents, [d.id for d in destinations], since, opened_since)
+                since, opened_since = started - OVERLAP_MS, None
                 for destination in destinations:
                     deliver(connection, destination, partial(send, transport), stop.is_set)
         except Exception as exc:  # the thread outlives any one round; the text could quote a row or an address

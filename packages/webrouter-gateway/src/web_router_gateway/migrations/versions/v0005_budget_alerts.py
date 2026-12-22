@@ -29,7 +29,9 @@ def upgrade() -> None:
         sa.Column("percent", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("destination", sa.String(length=63), nullable=False),
         sa.Column("state", sa.String(length=16), nullable=False),
-        sa.CheckConstraint("state IN ('pending', 'sending', 'sent')", name=op.f("ck_budget_alerts_known_state")),
+        sa.CheckConstraint(
+            "state IN ('pending', 'sending', 'sent', 'covered')", name=op.f("ck_budget_alerts_known_state")
+        ),
         sa.ForeignKeyConstraint(
             ["window_id"], ["budget_windows.id"], name=op.f("fk_budget_alerts_window_id_budget_windows")
         ),
