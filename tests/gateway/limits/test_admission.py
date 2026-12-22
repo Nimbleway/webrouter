@@ -115,3 +115,4 @@ async def test_a_second_failed_return_is_logged(caplog: pytest.LogCaptureFixture
     with pytest.raises(OSError):
         await _release([Permit(Scope("team", "t"), give_back), Permit(Scope("key", "k"), give_back)])
     assert [r.getMessage() for r in caplog.records] == ["a team permit did not go back: OSError('store unreachable')"]
+    assert caplog.records[0].exc_info is not None  # the swallowed failure keeps its traceback

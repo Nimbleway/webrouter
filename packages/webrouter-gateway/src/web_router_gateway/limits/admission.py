@@ -77,6 +77,6 @@ async def _release(permits: Sequence[Permit], *, refund: bool = False) -> None:
             if failure is None:
                 failure = exc
             else:
-                log.warning("a %s permit did not go back: %r", permit.scope.kind, exc)
+                log.warning("a %s permit did not go back: %r", permit.scope.kind, exc, exc_info=exc)
     if failure is not None:
         raise failure
