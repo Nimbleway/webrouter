@@ -78,14 +78,27 @@ class KeyCache:
         self._store((plane, kid), Entry(record, now + self._ttl), generation)
         return record
 
-    def fresh(self, plane: Plane, kid: str) -> Entry | None:
-        """The cached entry when it answers without SQL: unexpired, and the version check not yet due."""
+    def fresh(self, plane: Plane, kid: str, *, checked: bool = False) -> Entry | None:
+        """The cached entry when it answers without SQL: unexpired, and the version check not yet due.
+
+        ``checked`` skips the due test, for a caller that has just waited on the check.
+        """
         now = self._clock()
         with self._lock:
-            if now - self._checked_at >= self._version_check:
+            if not checked and self._due(now):
                 return None
             entry = self._entries.get((plane, kid)) or self._misses.get((plane, kid))
         return entry if entry is not None and now < entry.expires else None
+
+    def version_due(self) -> bool:
+        """Whether the next answer needs the version check first, so :meth:`fresh` answers nothing."""
+        now = self._clock()
+        with self._lock:
+            return self._due(now)
+
+    def check_version(self) -> None:
+        """Run the version check if it is due. Reads SQL, so it blocks: call it off the event loop."""
+        self._watch_version(self._clock())
 
     def clear(self) -> None:
         with self._lock:
@@ -109,7 +122,7 @@ class KeyCache:
 
     def _watch_version(self, now: float) -> None:
         with self._lock:
-            if now - self._checked_at < self._version_check:
+            if not self._due(now):
                 return
             self._checked_at = now  # a failing check is retried a second later, not on every request
         try:
@@ -122,3 +135,6 @@ class KeyCache:
             if version != self._version:
                 self._clear()
                 self._version = version
+
+    def _due(self, now: float) -> bool:
+        return now - self._checked_at >= self._version_check  # the caller holds the lock
