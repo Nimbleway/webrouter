@@ -84,8 +84,9 @@ def test_the_cli_shows_and_changes_the_zone(cli: Cli) -> None:
     assert cli("admin", "timezone")[1] == "UTC\n"
     code, out, err = cli("admin", "timezone", "Asia/Tokyo")
     assert (code, out) == (0, "Asia/Tokyo\n") and "already running" in err
-    code, _, err = cli("admin", "timezone", "Mars/Olympus")
-    assert code == EXIT_REFUSED and "Mars/Olympus is not a known time zone" in err
+    for unknown in ("Mars/Olympus", "utc", "europe/berlin"):  # a Mac loads the last two, a Linux host does not
+        code, _, err = cli("admin", "timezone", unknown)
+        assert code == EXIT_REFUSED and f"{unknown} is not a known time zone" in err
     assert cli("admin", "timezone")[1] == "Asia/Tokyo\n"
     code, _, err = cli("admin", "keys", "create", "ci-bot", "--limit", "5", "--period", "day")
     assert code == 0 and "T00:00:00+09:00" in err

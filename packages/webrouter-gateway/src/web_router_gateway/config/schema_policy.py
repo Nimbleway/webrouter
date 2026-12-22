@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import available_timezones
 
 from pydantic import Field, field_validator
 
@@ -52,10 +52,9 @@ class Policy(Section):
 
 
 def check_timezone(zone: str) -> str:
-    try:
-        ZoneInfo(zone)
-    except (ZoneInfoNotFoundError, ValueError, OSError):  # a tz directory such as `Europe` is an OSError
-        raise ValueError(MSG_BAD_TIMEZONE.format(zone=zone)) from None
+    # Not ZoneInfo(zone): a case-insensitive file system loads `utc`, which other hosts then cannot.
+    if zone not in available_timezones():
+        raise ValueError(MSG_BAD_TIMEZONE.format(zone=zone))
     return zone
 
 
