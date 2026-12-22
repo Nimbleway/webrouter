@@ -1,7 +1,7 @@
 [project]
 name = "webrouter"
 dynamic = ["version"]
-description = "Search, read and browse the web from your agent through one interface, across about 30 providers. Free to start, no key."
+description = "Search, read and browse the web from your agent through one interface, across 35+ providers, plus a catalog of 3,500+ API endpoints from 475+ vendors. Free to start, no key."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "src/web_router/evals/prompts/LICENSE-simple-evals"]
@@ -52,6 +52,9 @@ dependencies = [
     "pydantic>=2.0.0,<3",
     "typing-extensions>=4.10",
     "httpx>=0.27",
+    # The data-driven router, released on its own and pinned exactly: a scheduled
+    # workflow opens a pull request for each new version (.github/workflows/data-driven-bump.yml).
+    "webrouter-data-driven==0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -192,7 +195,8 @@ packages = ["src/web_router"]
 
 [tool.hatch.build.targets.sdist]
 # Member packages ship in their own sdists; tests/gateway needs one installed, so it stays out too.
-exclude = ["tests/gateway", "/packages"]
+# The shape test measures the whole repository against its baseline, so it runs only in a checkout.
+exclude = ["tests/gateway", "tests/test_shape.py", "/packages"]
 include = ["src/web_router", "tests", "scripts", "contracts", "README.md", "CHANGELOG.md", "VENDORS.md", "server.json", "/plugin.json", "/mcp.json", "/skills"]
 
 [tool.uv]

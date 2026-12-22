@@ -53,7 +53,7 @@ def test_a_crash_while_reserving_holds_nothing_and_the_retry_holds_once(store: S
         reserve(store.db, "r", [team], 30 * CENT, lease_until=LEASE, fault=_crash_at(point))
 
     assert window(store.db, team)["reserved"] == 0
-    assert store.db.rows("SELECT id FROM reservations") == []
+    assert store.db.rows("SELECT id FROM budget_reservations") == []
     assert reserve(store.db, "r", [team], 30 * CENT, lease_until=LEASE) is Outcome.ADMITTED
     assert window(store.db, team)["reserved"] == 30 * CENT
     assert audit(store.db) == []
@@ -68,7 +68,7 @@ def test_a_crash_while_settling_keeps_the_hold_and_the_retry_settles_once(store:
         settle(store.db, "r", 45 * CENT, fault=_crash_at(point))
 
     assert window(store.db, team) == {"spent": 0, "reserved": 30 * CENT, "overage": 0}
-    assert store.db.rows("SELECT state FROM reservations") == [("held",)]
+    assert store.db.rows("SELECT state FROM budget_reservations") == [("held",)]
     assert settle(store.db, "r", 45 * CENT)
     assert not settle(store.db, "r", 45 * CENT)
     assert window(store.db, team) == {"spent": 45 * CENT, "reserved": 0, "overage": 15 * CENT}

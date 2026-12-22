@@ -80,6 +80,7 @@
   "requires": [
     "httpx",
     "pydantic",
-    "typing-extensions"
+    "typing-extensions",
+    "webrouter-data-driven"
   ]
 }

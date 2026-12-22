@@ -40,6 +40,12 @@ def plugin_names() -> set[str]:
     return {entry.name for entry in _entry_points()}
 
 
+def plugin_dist(name: str) -> str | None:
+    """The normalized name of the package that registers ``name``, read from metadata alone; ``None`` when none does."""
+    found = {_dist_name(entry) for entry in _entry_points() if entry.name == name}
+    return found.pop().lower().replace("_", "-") if len(found) == 1 else None
+
+
 def _dist_name(entry: metadata.EntryPoint) -> str:
     """The package that registered ``entry``, or its value when its metadata names none."""
     found = getattr(entry, "dist", None)

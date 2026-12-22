@@ -38,7 +38,7 @@ def _windows(store: Store) -> list[list[int]]:
 
 
 def _step(db: Db, rng: random.Random, chains: list[list[int]], name: str) -> None:
-    held = [str(row[0]) for row in db.rows("SELECT id FROM reservations WHERE state = 'held'")]
+    held = [str(row[0]) for row in db.rows("SELECT id FROM budget_reservations WHERE state = 'held'")]
     action = rng.choice(["reserve", "reserve", "settle", "settle", "release", "crash", "recover"])
     hold = rng.randint(1, 40) * CENT
     try:

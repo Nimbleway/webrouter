@@ -1,4 +1,4 @@
-"""The conformance kit plugins run in their own tests, and the data-driven router passing it behind the wire."""
+"""The conformance kit plugins run in their own tests."""
 
 from __future__ import annotations
 
@@ -6,12 +6,8 @@ from typing import Any
 
 import pytest
 
-from tests.routing_plugin_helpers import Tiny, WireDataDriven, entry, installed_fixture  # noqa: F401  (fixture)
-from web_router import WebRouter
-from web_router.routing.data_driven import DataDrivenRouter
-from web_router.routing.plugin_router import PluginRouter
-from web_router.routing.plugin_testing import _cases, check_router_plugin, sample_requests
-from web_router.routing.wire import decision_from_wire, decision_to_wire
+from tests.routing_plugin_helpers import Tiny
+from web_router.routing.plugin_testing import check_router_plugin, sample_requests
 
 
 def test_a_conforming_plugin_answers_every_case() -> None:
@@ -68,38 +64,3 @@ def test_a_plugin_that_raises_fails_naming_the_case() -> None:
 
     with pytest.raises(AssertionError, match=r"a plain question.*raised KeyError"):
         check_router_plugin(Raises)
-
-
-@pytest.mark.parametrize("config", [{}, {"browse": True}, {"prefer": "cheap"}])
-def test_the_data_driven_router_decides_the_same_behind_the_wire(config: dict[str, Any]) -> None:
-    """Everything the data-driven router reads is on the wire: as a plugin it decides as it does in process."""
-    through_wire = check_router_plugin(WireDataDriven, config)
-    in_process = DataDrivenRouter(**config)
-    for case, req in _cases().items():
-        assert through_wire[case] == _as_read(in_process.route(req)), case
-
-
-def _as_read(decision: Any) -> Any:
-    """``decision`` as web-router reads it back from the wire: its sequences as lists."""
-    return decision_from_wire(decision_to_wire(decision))
-
-
-def test_the_data_driven_router_describes_its_measured_costs_as_it_declares_them() -> None:
-    adapted = PluginRouter("data-driven", WireDataDriven())
-    native = DataDrivenRouter()
-    assert dict(adapted.measured_costs) == native.measured_costs  # type: ignore[attr-defined]
-    assert {k: tuple(v) for k, v in adapted.extra_modes.items()} == {  # type: ignore[attr-defined]
-        k: tuple(v) for k, v in native.extra_modes.items()
-    }
-
-
-def test_a_plan_is_the_same_from_the_built_in_and_the_plugin(installed: list[Any]) -> None:
-    installed.append(entry("data-driven-plugin", "tests.routing_plugin_helpers:WireDataDriven"))
-    prompt = "who won the 2022 world cup"
-    with WebRouter(router="data-driven") as built_in, WebRouter(router="data-driven-plugin") as plugin:
-        ours, theirs = built_in.plan(prompt), plugin.plan(prompt)
-    assert (theirs.tool, theirs.decision.merged, theirs.decision.reason) == (
-        ours.tool,
-        ours.decision.merged,
-        ours.decision.reason,
-    )

@@ -70,7 +70,8 @@ from web_router.exceptions import ConfigurationError
 from web_router.mcp.routing_named import display_name, hosts_in, read_config
 from web_router.routing.contract import Budget
 from web_router.routing.invoke import RouterLike
-from web_router.routing.registry import available_routers, is_builtin, is_plugin
+from web_router.routing.registry import available_routers, is_plugin
+from web_router.routing.router_methods import is_shipped
 
 
 @dataclass(frozen=True)
@@ -159,7 +160,7 @@ class McpRouting:
 
     def _runs(self) -> dict[str, str]:
         """Where the router runs, and for one that is not the library's own, a note on what it may send."""
-        ours = isinstance(self.router, str) and is_builtin(self.router)
+        ours = isinstance(self.router, str) and is_shipped(self.router)
         if (ours and self.router in (DATA_DRIVEN_ROUTER_NAME, RULES_ROUTER_NAME)) or self.router_name == MCP_ROUTER_OFF:
             return {"router_runs": MCP_ROUTER_IN_PROCESS}
         if not isinstance(self.router, str) or is_plugin(self.router):  # code the operator installed

@@ -17,27 +17,22 @@ import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
+
+from sqlalchemy import Engine
 
 from tests.gateway import postgres as server
-from tests.gateway.accounting import postgres
 from tests.gateway.accounting.admission import Outcome, reserve
 from tests.gateway.accounting.concurrency import contend
-from tests.gateway.accounting.db import Db, Store, connect_postgres, connect_sqlite
+from tests.gateway.accounting.db import Db, Store, sqlite_engine
 from tests.gateway.accounting.schema import create_schema, ensure_window
 from tests.gateway.accounting.settlement import settle
 
 PAIRS_PER_WORKER = 300
 
 
-def _create(db: Db) -> None:
-    try:
-        create_schema(db)
-    finally:
-        db.close()
-
-
-def _run(dialect: str, connect: Callable[[], Db], workers: int) -> str:
-    store = Store(dialect, connect)
+def _run(dialect: Literal["sqlite", "postgres"], engine: Engine, workers: int) -> str:
+    store = Store(dialect, engine)
     try:
         return _measure(store.connect, workers)
     finally:
@@ -68,17 +63,18 @@ def _measure(connect: Callable[[], Db], workers: int) -> str:
 
 def _sqlite() -> None:
     with tempfile.TemporaryDirectory() as folder:
-        path = str(Path(folder) / "bench.sqlite3")
-        _create(connect_sqlite(path))
+        engine = sqlite_engine(str(Path(folder) / "bench.sqlite3"))
+        create_schema(engine)
         for workers in (1, 4, 16):
-            print("sqlite    ", _run("sqlite", lambda: connect_sqlite(path), workers))
+            print("sqlite    ", _run("sqlite", engine, workers))
 
 
 def _postgres(url: str) -> None:
-    with postgres.scratch_schema(url, "bench") as schema:
-        _create(connect_postgres(url, schema))
+    with server.scratch_database(url, "bench") as database:
+        engine = server.engine(database)
+        create_schema(engine)
         for workers in (1, 4, 16):
-            print("postgres  ", _run("postgres", lambda: connect_postgres(url, schema), workers))
+            print("postgres  ", _run("postgres", engine, workers))
 
 
 def main() -> None:

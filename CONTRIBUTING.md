@@ -218,6 +218,11 @@ make requirements   # regenerates requirements*.txt from uv.lock
 Commit `uv.lock` and the regenerated requirements files together. Never edit
 `requirements.txt` by hand — it is generated.
 
+The data-driven router is a dependency too: the `webrouter-data-driven` package,
+released on its own and pinned exactly. A scheduled workflow opens a pull request
+for each new release; see "Upgrading the data-driven router" in
+[AGENTS.md](AGENTS.md).
+
 ## Promoting a provider option
 
 **This is the contribution we most want**, and the fastest way to make
