@@ -1,0 +1,54 @@
+---
+title: "Raycast"
+description: "Search the web and read pages as Markdown from Raycast on macOS, with no API key."
+---
+
+The [WebRouter extension for Raycast](https://www.raycast.com/yogev-nimble/webrouter) adds two
+commands: one searches the web and one reads a page as Markdown. It uses WebRouter's keyless
+backends only, so there is no key to add.
+
+## Prerequisites
+
+- Raycast on macOS.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or later. The
+  extension never downloads Python for you.
+- No WebRouter account or provider key.
+
+With Homebrew, install both at once:
+
+```bash
+brew install uv python
+```
+
+## Install
+
+Open the [store page](https://www.raycast.com/yogev-nimble/webrouter) and choose **Install
+Extension**. The first command you run also installs WebRouter 0.18.0 into the extension's own
+folder, which takes a few seconds once.
+
+If your `uv` is not in `~/.local/bin`, `/opt/homebrew/bin` or `/usr/local/bin`, set its full path
+in the extension's **uv Path** preference.
+
+## Search the web
+
+Run **Search Web** and type a query. To limit results to one site, fill in the **Domain** argument.
+The list header names the backend that answered. From a result you can:
+
+- read the page inside Raycast;
+- open it in your browser;
+- copy its URL, or copy it as a Markdown link.
+
+## Read a page
+
+Run **Read Page** with a URL. Raycast shows the page as Markdown, and one action copies it for your
+notes or an AI chat.
+
+## Credentials and data
+
+- Your query, or the URL you read, goes to the backend that serves the call. See
+  [Free web access](/free-web-access) for the list.
+- API keys in your shell or in a `.env` file never reach WebRouter, so nothing is billed.
+- WebRouter and its dependencies install from PyPI at fixed versions, and each file is checked
+  against a stored hash.
+
+[Back to Integrations](/integrations/overview).
