@@ -33,7 +33,7 @@ from web_router_gateway.constants_providers import (
 from web_router_gateway.errors import GatewayConfigError
 from web_router_gateway.providers.errors import CredentialError
 from web_router_gateway.secrets import SecretsError, unlock
-from web_router_gateway.secrets.constants import MSG_NO_VAULT
+from web_router_gateway.secrets.constants import MSG_NO_ENGINE, MSG_NO_VAULT
 
 Values = dict[str, dict[str, str]]
 """``{vendor: {name: secret}}``: what a router takes as ``provider_config`` or ``data_api_credentials``."""
@@ -75,7 +75,7 @@ class CredentialResolver:
         stored = any(credential.stored for credential in config.credentials)
         self._vault = unlock(engine, config, environ) if stored and engine is not None else None
         if stored and self._vault is None:
-            raise SecretsError(MSG_NO_VAULT)
+            raise SecretsError(MSG_NO_ENGINE if engine is None else MSG_NO_VAULT)
         self._salt = os.urandom(32)
         self._backends = frozenset(every_provider_name()) - {PROFILE_AUTO}  # a router, not a vendor
         self._catalog = get_catalog()  # the catalog the routers call data APIs from

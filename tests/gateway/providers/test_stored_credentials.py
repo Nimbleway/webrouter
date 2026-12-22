@@ -67,6 +67,6 @@ def test_a_wrong_or_missing_key_stops_the_pool_from_being_built(
 
 
 def test_a_pool_is_not_built_while_the_database_holds_no_credential(config: GatewayConfig, engine: Engine) -> None:
-    for given in (engine, None):
-        with pytest.raises(SecretsError, match="the database holds none"):
+    for given, expected in ((engine, "the database holds none"), (None, "given no database")):
+        with pytest.raises(SecretsError, match=expected):
             gateway_pool(config, KEY, engine=given)

@@ -23,6 +23,7 @@ MSG_NO_VAULT = (
     "gateway.yaml marks a credential `stored: true`, but the database holds none; "
     f"store it with `{PROG} set-credential`"
 )
+MSG_NO_ENGINE = "gateway.yaml marks a credential `stored: true`, but the pool was given no database to read it from"
 MSG_NOT_STORED = f"no secret is stored for this credential; store it with `{PROG} set-credential`"
 MSG_DAMAGED = f"the stored credential does not decrypt; store it again with `{PROG} set-credential`"
 MSG_DATABASE = "the database refused the encrypted credentials ({kind})"
