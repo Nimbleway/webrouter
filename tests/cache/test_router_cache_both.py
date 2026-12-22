@@ -237,3 +237,23 @@ async def test_the_event_loop_warning_names_the_callers_line(
         router.extract(A)
 
     assert [warning.filename for warning in warned] == [__file__, __file__]
+
+
+@pytest.mark.parametrize("stored_with", [True, False])
+async def test_a_hit_names_the_data_apis_this_call_asked_for(
+    fake_provider: Any, fake_extract_provider: Any, build: Build, stored_with: bool
+) -> None:
+    query, page = "datadog metrics api", "https://github.com/psf/requests"
+    live, router = build("fake"), build("fake")
+    await _of(router.search(query, data_apis=stored_with))
+    await _of(router.extract(page, data_apis=stored_with))
+
+    for asked in ({"data_apis": True}, {"data_apis": False}, {"configured_only": True}):
+        hit, wanted = await _of(router.search(query, **asked)), await _of(live.search(query, max_age=0, **asked))
+        found, expected = await _of(router.extract(page, **asked)), await _of(live.extract(page, max_age=0, **asked))
+
+        assert hit.cache.status == found.documents[0].cache.status == "hit"
+        assert hit.data_apis == wanted.data_apis
+        assert found.documents[0].data_apis == expected.documents[0].data_apis
+        if asked == {"data_apis": True}:
+            assert hit.data_apis and found.documents[0].data_apis
