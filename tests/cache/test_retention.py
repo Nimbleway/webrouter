@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -146,6 +147,7 @@ def test_sqlite_runs_in_write_ahead_logging(tmp_path: Path) -> None:
 
     assert store._db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert store._db.execute("PRAGMA auto_vacuum").fetchone()[0] == 2  # incremental
+    assert store._db.execute("PRAGMA synchronous").fetchone()[0] == 1  # normal: no fsync on every read and write
 
 
 def test_a_file_created_empty_beforehand_still_vacuums(tmp_path: Path) -> None:
@@ -267,7 +269,11 @@ def test_a_closed_memory_store_counts_from_zero() -> None:
 
 
 @pytest.mark.parametrize("kind", ["memory", "sqlite"])
-def test_threads_sharing_a_store_keep_its_count_and_its_cap(tmp_path: Path, kind: str) -> None:
+def test_threads_sharing_a_store_keep_its_count_and_its_cap(
+    tmp_path: Path, kind: str, request: pytest.FixtureRequest
+) -> None:
+    request.addfinalizer(partial(sys.setswitchinterval, sys.getswitchinterval()))
+    sys.setswitchinterval(1e-6)  # threads take turns often enough to meet inside a write
     store: MemoryCacheStore | SqliteCacheStore
     store = MemoryCacheStore(max_bytes=CAP) if kind == "memory" else SqliteCacheStore(tmp_path / "c.db", max_bytes=CAP)
 
