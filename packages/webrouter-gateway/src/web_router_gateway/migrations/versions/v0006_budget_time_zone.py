@@ -6,6 +6,9 @@ Revises: 0005
 
 from __future__ import annotations
 
+from calendar import monthrange
+from datetime import datetime, timedelta
+
 import sqlalchemy as sa
 from alembic import op
 
@@ -48,9 +51,30 @@ def _allow_periods(periods: str) -> None:
         pass
 
 
+def _end(budget_id: str, period_start: str) -> int:
+    """When a window opened before this revision ends; its budget id ends in its period, or it covers a day.
+
+    The zone was never stored, only its offset at the start, so where the clocks change before the window
+    ends this is up to an hour off.
+    """
+    start = datetime.fromisoformat(period_start)
+    days = {"week": 7, "month": monthrange(start.year, start.month)[1]}.get(budget_id.rpartition(":")[2], 1)
+    return int((start + timedelta(days=days)).timestamp())
+
+
+def _fill_in_ends() -> None:
+    """Every window so far has an end: empty means never, which only a lifetime window may say."""
+    windows = sa.table("budget_windows", sa.column("id"), sa.column("budget_id"), sa.column("period_start"))
+    rows = op.get_bind().execute(sa.select(windows)).all()
+    if rows:
+        ends = [{"window": row.id, "end": _end(row.budget_id, row.period_start)} for row in rows]
+        op.get_bind().execute(sa.text("UPDATE budget_windows SET ends_at = :end WHERE id = :window"), ends)
+
+
 def upgrade() -> None:
     op.add_column("meta", sa.Column("budget_timezone", sa.String(length=64), nullable=True))
     op.add_column("budget_windows", sa.Column("ends_at", sa.BigInteger(), nullable=True))
+    _fill_in_ends()
     _allow_periods("'day', 'week', 'month', 'lifetime'")
     stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)
 

@@ -3,23 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, text
 from sqlalchemy.exc import DBAPIError
 from tests.gateway.storage.conftest import Target
 
+from web_router_gateway.admin import budgets, operations
 from web_router_gateway.admin.keys import find_key
 from web_router_gateway.auth import Plane, records
 from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
-from web_router_gateway.storage.models import key_budgets, metadata
+from web_router_gateway.storage.models import budget_windows, key_budgets, metadata
 from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 
@@ -88,3 +89,44 @@ def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine
     for bad in ({"period": "year"}, {"period": "week", "limit_micros": 0}):
         with pytest.raises(DBAPIError), bare.begin() as connection:
             connection.execute(key_budgets.insert().values({**row, **bad}))
+
+
+@pytest.mark.parametrize(
+    ("budget", "start", "end"),
+    [
+        ("key:abc:day", "2026-12-17T00:00:00+00:00", "2026-12-18T00:00Z"),
+        ("key:abc:week", "2026-12-14T00:00:00+09:00", "2026-12-20T15:00Z"),
+        ("team:ml:month", "2028-02-01T00:00:00-05:00", "2028-03-01T05:00Z"),
+        ("key:abc", "2026-12-17T00:00:00+00:00", "2026-12-18T00:00Z"),  # no period in the id: a day
+    ],
+)
+def test_the_upgrade_gives_a_window_already_open_its_end(bare: Engine, budget: str, start: str, end: str) -> None:
+    _migrate_to(bare, "0005")
+    _open_before(bare, budget, start)
+    migrate.upgrade(bare)
+    with bare.connect() as connection:
+        ends_at = connection.execute(select(budget_windows.c.ends_at)).scalar_one()
+    assert ends_at == datetime.fromisoformat(end).timestamp()
+
+
+def test_a_zone_change_after_the_upgrade_waits_for_a_window_opened_before_it(bare: Engine) -> None:
+    _migrate_to(bare, "0005")
+    kid = records.create_virtual_key(bare, team="default", alias="ci").kid
+    _open_before(bare, budgets.budget_id(kid, "day"), "2026-12-17T00:00:00+00:00")
+    migrate.upgrade(bare)
+    budgets.set_budget(bare, kid, "day", 5)
+    operations.set_timezone(bare, "Asia/Tokyo", None)
+    boundary = datetime(2026, 12, 18, tzinfo=UTC)
+    with bare.connect() as connection:
+        before = budgets.open_windows(connection, kid, now=boundary - timedelta(seconds=1))
+        after = budgets.open_windows(connection, kid, now=boundary)
+    assert before == [1] and after != before
+
+
+def _open_before(engine: Engine, budget: str, start: str) -> None:
+    """A window as the schema before this one stored it."""
+    insert = (
+        "INSERT INTO budget_windows (budget_id, period_start, limit_micros, hard) VALUES (:budget, :start, 5, :hard)"
+    )
+    with engine.begin() as connection:
+        connection.execute(text(insert), {"budget": budget, "start": start, "hard": True})
