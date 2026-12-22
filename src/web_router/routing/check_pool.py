@@ -15,10 +15,11 @@ from __future__ import annotations
 import asyncio
 import inspect
 import threading
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from concurrent.futures import Future, wait
 from contextvars import Context
 from copy import deepcopy
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 from web_router.constants_checks import (
@@ -90,9 +91,9 @@ def ask(check: Check, attempt: Attempt) -> Any:
     Raises:
         GovernanceUnavailable: when it gave none in time, or no place was free to run it.
     """
-    seconds = _allowed()
+    seconds, asked = _allowed(), monotonic()
     future = _ENFORCING.start(check, attempt, seconds)
-    if not wait([future], timeout=seconds).done:
+    if not wait([future], timeout=max(0.0, seconds - (monotonic() - asked))).done:  # copying the attempt took some
         raise unavailable(attempt, CHECK_TIMED_OUT.format(seconds=seconds))
     return future.result()
 
@@ -112,8 +113,4 @@ def _allowed() -> float:
 
 def _answer(check: Check, attempt: Attempt, seconds: float) -> Any:
     answer = check(attempt)
-    return asyncio.run(_within(answer, seconds)) if inspect.isawaitable(answer) else answer
-
-
-async def _within(answer: Awaitable[Any], seconds: float) -> Any:
-    return await asyncio.wait_for(answer, seconds)
+    return asyncio.run(asyncio.wait_for(answer, seconds)) if inspect.isawaitable(answer) else answer
