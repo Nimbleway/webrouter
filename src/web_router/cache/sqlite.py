@@ -92,7 +92,7 @@ class SqliteCacheStore:
         self._reader = self._db if shared else connected(self.path, self.max_bytes)
         self._read_lock = self._lock if shared else threading.Lock()
         with self._lock:
-            self._sweep(self._clock())
+            sweep(self._db, self._clock())
             shrink(self._db, self.max_bytes)
 
     @property
@@ -120,7 +120,7 @@ class SqliteCacheStore:
         with self._lock:
             self._writes += 1
             if self._writes % CACHE_SWEEP_EVERY == 0:
-                self._sweep(now)
+                sweep(self._db, now)
             with transaction(self._db):
                 self._db.execute(UPSERT, (key, blob, len(blob), expires_at, now))
                 evicts = used_bytes(self._db) > self.max_bytes
@@ -157,13 +157,11 @@ class SqliteCacheStore:
         finally:
             self._reader.execute(BUSY_TIMEOUT.format(milliseconds=int(CACHE_SQLITE_BUSY_TIMEOUT_S * 1000)))
 
-    def _sweep(self, now: float) -> None:
-        sweep(self._db, now)
-
 
 class AsyncSqliteCacheStore:
     """:class:`SqliteCacheStore` for :class:`~web_router.AsyncWebRouter`: each call runs on a worker thread, so a
-    write that is cancelled may still finish."""
+    write that is cancelled may still finish. Building one opens the file, sweeps it and brings it under its cap on
+    the calling thread: build it before the event loop is busy."""
 
     def __init__(
         self,

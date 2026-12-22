@@ -15,6 +15,7 @@ import pytest
 from tests.cache._stores import Clock, page_entry, search_entry
 from web_router import ConfigurationError
 from web_router.cache import SqliteCacheStore
+from web_router.cache._sqlite_bounds import sweep
 
 CAP = 400_000
 
@@ -43,7 +44,7 @@ def test_a_sweep_deletes_more_than_one_batch(tmp_path: Path) -> None:
     for n in range(1_100):
         store.set(f"k{n}", search_entry(results=1), 10_000)
     clock.now += 10_001
-    store._sweep(clock())
+    sweep(store._db, clock())
 
     assert store._db.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == 0
 
