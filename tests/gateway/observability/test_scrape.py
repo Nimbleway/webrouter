@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import threading
 from pathlib import Path
 
 import pytest
 
-from tests.gateway.observability.conftest import Inner, Reply, Switch, call
+from tests.gateway.observability.conftest import Inner, Reply, Switch, call, stall
 from web_router_gateway.auth import Plane, generate
 from web_router_gateway.observability import (
     GatewayMetrics,
     MetricsEndpoint,
     Readiness,
     ScrapeAuth,
+    scrape,
     with_metrics,
 )
 from web_router_gateway.observability.metrics import Registry
@@ -167,24 +167,22 @@ async def test_a_websocket_on_the_metrics_path_reaches_the_listener_app() -> Non
     assert seen == ["websocket"]
 
 
-async def test_a_stalled_read_refuses_the_next_scrape_at_once_and_never_blocks_exit() -> None:
-    auth, started, release, daemon = (
-        ScrapeAuth(("env:SCRAPE",), environ=ENVIRON),
-        threading.Event(),
-        threading.Event(),
-        [],
-    )
-    allows = auth.allows
-
-    def stalled(authorization: str | None) -> bool:
-        daemon.append(threading.current_thread().daemon)
-        started.set()
-        release.wait(5)
-        return allows(authorization)
-
-    auth.allows = stalled  # type: ignore[method-assign]
+async def test_scrapes_during_a_read_share_it_and_a_valid_token_is_never_refused() -> None:
+    auth = ScrapeAuth(("env:SCRAPE",), environ=ENVIRON)
+    started, release, daemon = stall(auth)
     first = asyncio.ensure_future(auth.check(f"Bearer {TOKEN}"))
     await asyncio.to_thread(started.wait, 5)
-    assert await auth.check(f"Bearer {TOKEN}") is False
+    second = asyncio.ensure_future(auth.check(f"Bearer {TOKEN}"))
+    wrong = asyncio.ensure_future(auth.check("Bearer wrong"))
+    await asyncio.sleep(0)
     release.set()
-    assert (await first, daemon) == (True, [True])
+    assert (await first, await second, await wrong, daemon) == (True, True, False, [True])
+
+
+async def test_a_stalled_token_read_answers_503_not_401(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(scrape, "TOKEN_READ_TIMEOUT_SECONDS", 0.05)
+    endpoint = _endpoint()
+    _, release, _ = stall(endpoint.scrape)
+    reply = await call(with_metrics(Inner(), endpoint), "/metrics", headers=(("Authorization", f"Bearer {TOKEN}"),))
+    release.set()
+    assert (reply.status, reply.json()["error"]["code"], reply.headers["retry-after"]) == (503, "not_ready", "1")

@@ -26,6 +26,9 @@ SCRAPE_REALM = 'Bearer realm="webrouter-gateway-metrics"'
 
 UNAUTHORIZED_CODE = "unauthorized"
 MSG_UNAUTHORIZED = "send this Gateway's metrics scrape token as Authorization: Bearer <token>"
+NOT_READY_CODE = "not_ready"
+MSG_TOKEN_READING = "the metrics scrape token is still being read; retry shortly"
+TOKEN_READ_TIMEOUT_SECONDS = 1.0  # a scrape waits this long on a token read already in flight
 NOT_FOUND_CODE = "not_found"
 MSG_METRICS_OFF = "metrics are not served: telemetry.prometheus is off or no scrape token is configured"
 

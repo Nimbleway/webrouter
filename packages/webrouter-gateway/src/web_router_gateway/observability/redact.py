@@ -3,8 +3,9 @@
 Two layers: a metric may not declare a label whose name could only carry such a thing
 (:data:`FORBIDDEN_LABELS`), and every value is scrubbed as it is recorded. A value that looks like a
 Gateway key, a URL, an email address or a long random token becomes ``redacted``, whole; anything else
-is cut to :data:`LABEL_MAX_CHARS`. A label is a name such as a method or a provider, so a real one
-never trips these rules.
+is cut to :data:`LABEL_MAX_CHARS`. Labels come only from the Gateway's own code (a phase, a dependency, a
+failure reason), so a real one never trips these rules; the scrub is a backstop, and a short secret such as
+a password is not recognised by its shape.
 """
 
 from __future__ import annotations
