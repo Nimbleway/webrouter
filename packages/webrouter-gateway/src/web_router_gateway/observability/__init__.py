@@ -17,7 +17,7 @@ from web_router_gateway.config import GatewayConfig
 from web_router_gateway.observability.asgi import MetricsEndpoint, with_metrics, with_probes
 from web_router_gateway.observability.checks import sql_dependency
 from web_router_gateway.observability.gateway_metrics import GatewayMetrics
-from web_router_gateway.observability.metrics import Aggregation, Registry
+from web_router_gateway.observability.metrics import Registry
 from web_router_gateway.observability.readiness import Dependency, Phase, Readiness
 from web_router_gateway.observability.scrape import ScrapeAuth
 
@@ -39,14 +39,12 @@ def observability(config: GatewayConfig, engine: Engine, *, environ: Mapping[str
 
 
 __all__ = [
-    "Aggregation",
     "Dependency",
     "GatewayMetrics",
     "MetricsEndpoint",
     "Observability",
     "Phase",
     "Readiness",
-    "Registry",
     "ScrapeAuth",
     "observability",
     "sql_dependency",

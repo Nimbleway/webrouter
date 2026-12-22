@@ -13,11 +13,12 @@ import asyncio
 import hashlib
 import logging
 from collections.abc import Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 from web_router_gateway.auth.keys import same_hash
 from web_router_gateway.config.refs import resolve
 from web_router_gateway.errors import GatewayConfigError
+from web_router_gateway.observability.threads import in_daemon_thread
 
 BEARER = "bearer "
 log = logging.getLogger(__name__)
@@ -27,8 +28,7 @@ class ScrapeAuth:
     def __init__(self, references: Sequence[str], *, environ: Mapping[str, str] | None = None) -> None:
         self.references = tuple(references)
         self.environ = environ
-        # Its own worker: a stalled secrets mount slows scrapes, never the readiness checks' thread pool.
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="scrape-auth")
+        self._reading: asyncio.Future[bool] | None = None
         self._unreadable: set[str] = set()
 
     @property
@@ -36,8 +36,15 @@ class ScrapeAuth:
         return bool(self.references)
 
     async def check(self, authorization: str | None) -> bool:
-        """:meth:`allows`, run off the event loop, since a ``file:`` reference reads the disk."""
-        return await asyncio.get_running_loop().run_in_executor(self._executor, self.allows, authorization)
+        """:meth:`allows`, run off the event loop, since a ``file:`` reference reads the disk.
+
+        One read at a time: while one is in flight, say on a stalled secrets mount, the next is refused at once
+        instead of queuing, and the read's daemon thread never holds up the process's exit.
+        """
+        if self._reading is not None and not self._reading.done():
+            return False
+        self._reading = in_daemon_thread(partial(self.allows, authorization), "scrape-auth")
+        return await asyncio.shield(self._reading)
 
     def allows(self, authorization: str | None) -> bool:
         """Whether ``Authorization: Bearer <token>`` names a configured scrape token, compared in constant time.

@@ -54,7 +54,7 @@ def with_probes(app: App, readiness: Readiness) -> App:
         path = scope.get("path") if scope["type"] == "http" else None
         if path not in (HEALTH_PATH, READY_PATH):
             await app(scope, receive, send)
-        elif not _readable(scope):
+        elif scope.get("method", "GET") not in READ_METHODS:
             await _not_allowed(send)
         elif path == HEALTH_PATH:
             await _word(scope, send, 200, STATUS_OK)
@@ -74,17 +74,13 @@ def with_metrics(app: App, endpoint: MetricsEndpoint) -> App:
         elif not await endpoint.scrape.check(_authorization(scope)):
             challenge = [(b"www-authenticate", SCRAPE_REALM.encode())]
             await _refuse(scope, send, 401, UNAUTHORIZED_CODE, MSG_UNAUTHORIZED, challenge)
-        elif not _readable(scope):
+        elif scope.get("method", "GET") not in READ_METHODS:
             await _not_allowed(send)
         else:
             await endpoint.readiness.refresh()
             await _send(scope, send, 200, render(endpoint.registry).encode(), METRICS_CONTENT_TYPE)
 
     return metrics
-
-
-def _readable(scope: Scope) -> bool:
-    return scope.get("method", "GET") in READ_METHODS
 
 
 async def _refuse(scope: Scope, send: Send, status: int, code: str, message: str, extra: Headers = ()) -> None:
