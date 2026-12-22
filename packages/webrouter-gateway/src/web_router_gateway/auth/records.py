@@ -15,8 +15,9 @@ from web_router_gateway.auth.keys import NewKey, Plane, generate
 from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
 
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
-# The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked.
+# The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked for good.
 OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at"}
+MSG_REVOKE_IS_FINAL = "a revoked admin key cannot be switched back on; mint a new one instead"
 
 
 @dataclass(frozen=True)
@@ -102,7 +103,9 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
 
 
 def set_off(engine: Engine, plane: Plane, kid: str, off: bool) -> bool:
-    """Disable (or revoke) a key, or switch it back on; ``False`` if no such key."""
+    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key."""
+    if plane is Plane.ADMIN and not off:
+        raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
     with engine.begin() as connection:
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}

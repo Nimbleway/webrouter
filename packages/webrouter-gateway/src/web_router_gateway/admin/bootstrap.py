@@ -16,10 +16,7 @@ from web_router_gateway.auth import NewKey, create_admin_key
 from web_router_gateway.storage.models import META_ROW, admin_key, meta
 
 DEFAULT_ACTOR = "operator"
-MSG_EXISTS = (
-    "an admin key already exists (key id {kid}); use it, or pass --recover to mint another "
-    "if it is lost, then revoke the lost one"
-)
+MSG_EXISTS = "an admin key already exists (key id {kid}); use it, or pass --recover to mint another if it is lost"
 
 
 def bootstrap(
