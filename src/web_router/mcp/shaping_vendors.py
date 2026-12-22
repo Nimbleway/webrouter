@@ -147,6 +147,8 @@ def shape_endpoint(
     }
     if endpoint.required_any:
         payload["required_any"] = endpoint.required_any
+    if endpoint.required_one:
+        payload["required_one"] = endpoint.required_one
     if endpoint.example_response is not None:
         payload["example_response"] = endpoint.example_response
         if len(render(payload)) > budget:

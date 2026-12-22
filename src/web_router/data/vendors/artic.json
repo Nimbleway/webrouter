@@ -1,0 +1,903 @@
+{
+  "vendor": "artic",
+  "name": "Art Institute of Chicago",
+  "category": "media",
+  "summary": "Keyless public API of the Art Institute of Chicago: artworks, artists, places, galleries, exhibitions, images, sounds, videos, texts, tours, events, publications, shop products, website pages and opening hours, with listing, detail and Elasticsearch-backed search.",
+  "docs_url": "https://api.artic.edu/docs/",
+  "base_url": "https://api.artic.edu/api/v1",
+  "settings": {
+    "user_agent": {
+      "env": [
+        "ARTIC_USER_AGENT"
+      ],
+      "default": "WebRouter (+https://github.com/Nimbleway/webrouter)",
+      "description": "Sent as the AIC-User-Agent header the museum asks for: your project name and a contact email, e.g. 'my-app (you@example.com)'; the default names WebRouter, so set your own for heavy use."
+    }
+  },
+  "headers": {
+    "AIC-User-Agent": "{user_agent}"
+  },
+  "notes": [
+    "Keyless; anonymous callers are throttled to 60 requests a minute. The museum asks scrapers to keep to one request a second, single-threaded, and to use the weekly data dumps (github.com/art-institute-of-chicago/api-data) for bulk work.",
+    "Listing and search are paged with page (1-based) and limit (default 12, at most 100); a search cannot reach past 1,000 records whatever the paging. limit=0 returns only pagination.total.",
+    "The API holds no image files. Build an image URL from a record's image_id and config.iiif_url: https://www.artic.edu/iiif/2/{image_id}/full/843,/0/default.jpg. Allowed widths are 112, 200, 400, 600, 800 and 843; public-domain works also allow 1200 and 1686.",
+    "Batch detail reads with ids= on a listing call, and ask only for the fields you need with fields=.",
+    "Search accepts a POST with the same JSON body too; this entry sends searches as GET, passing complex queries in params as minified JSON, as the docs recommend.",
+    "Artwork descriptions are CC BY 4.0; all other data is CC0."
+  ],
+  "sites": [
+    "artic.edu"
+  ],
+  "sources": [
+    "https://api.artic.edu/docs/",
+    "https://api.artic.edu/docs/#endpoints",
+    "https://api.artic.edu/docs/#iiif-image-api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "artic.artworks.list",
+      "name": "List artworks",
+      "summary": "Artworks in the collection, most recently updated first, paged; or several by id. Records carry image_id for IIIF image URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/artworks",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        },
+        "include": {
+          "in": "query",
+          "description": "Comma-separated subresources to embed: artist_pivots, dates, place_pivots, sites."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.artworks.search",
+      "name": "Search artworks",
+      "summary": "Artworks matching a full-text query or an Elasticsearch query, with optional facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/artworks/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Full-text search query.",
+          "example": "monet"
+        },
+        "params": {
+          "in": "query",
+          "type": "object",
+          "style": "json",
+          "description": "The whole search as one JSON object: q, query (Elasticsearch query DSL, e.g. {\"term\": {\"is_public_domain\": true}}), sort, from, size, fields, limit, page, facets."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting offset of results (Elasticsearch-style paging)."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return (Elasticsearch-style paging)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to return 'count' aggregation facets for."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 10, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        }
+      },
+      "notes": [
+        "Artworks in the essentials group are boosted to the top. Filter with params, e.g. {\"q\":\"cats\",\"query\":{\"term\":{\"is_public_domain\":true}}}."
+      ],
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.artworks.get",
+      "name": "Get one of the artworks",
+      "summary": "One record from artworks by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/artworks/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "4"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.artworks.manifest",
+      "name": "Get an artwork's IIIF manifest",
+      "summary": "The artwork as a IIIF Presentation API manifest, with its images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/artworks/{id}/manifest.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Artwork id.",
+          "example": "4"
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.artworks.changes",
+      "name": "Get an artwork's change log",
+      "summary": "The log of changes made to one artwork's record.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/artworks/{id}/changes",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Artwork id.",
+          "example": "111281"
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.agents.list",
+      "name": "List agents",
+      "summary": "All agents, most recently updated first, paged; or several by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/agents",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.agents.search",
+      "name": "Search agents",
+      "summary": "Agents matching a full-text query or an Elasticsearch query, with optional facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/agents/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Full-text search query."
+        },
+        "params": {
+          "in": "query",
+          "type": "object",
+          "style": "json",
+          "description": "The whole search as one JSON object: q, query (Elasticsearch query DSL, e.g. {\"term\": {\"is_public_domain\": true}}), sort, from, size, fields, limit, page, facets."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting offset of results (Elasticsearch-style paging)."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return (Elasticsearch-style paging)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to return 'count' aggregation facets for."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 10, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.agents.get",
+      "name": "Get one of the agents",
+      "summary": "One record from agents by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/agents/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "2"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.places.list",
+      "name": "List places",
+      "summary": "All places, most recently updated first, paged; or several by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/places",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.places.search",
+      "name": "Search places",
+      "summary": "Places matching a full-text query or an Elasticsearch query, with optional facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/places/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Full-text search query."
+        },
+        "params": {
+          "in": "query",
+          "type": "object",
+          "style": "json",
+          "description": "The whole search as one JSON object: q, query (Elasticsearch query DSL, e.g. {\"term\": {\"is_public_domain\": true}}), sort, from, size, fields, limit, page, facets."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting offset of results (Elasticsearch-style paging)."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return (Elasticsearch-style paging)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to return 'count' aggregation facets for."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 10, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.places.get",
+      "name": "Get one of the places",
+      "summary": "One record from places by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/places/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "-2147483613"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.galleries.list",
+      "name": "List galleries",
+      "summary": "All galleries, most recently updated first, paged; or several by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/galleries",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.galleries.search",
+      "name": "Search galleries",
+      "summary": "Galleries matching a full-text query or an Elasticsearch query, with optional facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/galleries/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Full-text search query."
+        },
+        "params": {
+          "in": "query",
+          "type": "object",
+          "style": "json",
+          "description": "The whole search as one JSON object: q, query (Elasticsearch query DSL, e.g. {\"term\": {\"is_public_domain\": true}}), sort, from, size, fields, limit, page, facets."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting offset of results (Elasticsearch-style paging)."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return (Elasticsearch-style paging)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to return 'count' aggregation facets for."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 10, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.galleries.get",
+      "name": "Get one of the galleries",
+      "summary": "One record from galleries by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/galleries/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "2"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.exhibitions.list",
+      "name": "List exhibitions",
+      "summary": "All exhibitions, most recently updated first, paged; or several by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exhibitions",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        },
+        "include": {
+          "in": "query",
+          "description": "Comma-separated subresources to embed: artworks, sites."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.exhibitions.search",
+      "name": "Search exhibitions",
+      "summary": "Exhibitions matching a full-text query or an Elasticsearch query, with optional facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exhibitions/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Full-text search query."
+        },
+        "params": {
+          "in": "query",
+          "type": "object",
+          "style": "json",
+          "description": "The whole search as one JSON object: q, query (Elasticsearch query DSL, e.g. {\"term\": {\"is_public_domain\": true}}), sort, from, size, fields, limit, page, facets."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting offset of results (Elasticsearch-style paging)."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return (Elasticsearch-style paging)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to return 'count' aggregation facets for."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 10, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.exhibitions.get",
+      "name": "Get one of the exhibitions",
+      "summary": "One record from exhibitions by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exhibitions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "5"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.artwork_types.list",
+      "name": "List artwork types",
+      "summary": "All artwork types, most recently updated first, paged; or several by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/artwork-types",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.artwork_types.get",
+      "name": "Get one of the artwork types",
+      "summary": "One record from artwork types by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/artwork-types/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "1"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.category_terms.list",
+      "name": "List category terms",
+      "summary": "All category terms, most recently updated first, paged; or several by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/category-terms",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.category_terms.search",
+      "name": "Search category terms",
+      "summary": "Category terms matching a full-text query or an Elasticsearch query, with optional facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/category-terms/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Full-text search query."
+        },
+        "params": {
+          "in": "query",
+          "type": "object",
+          "style": "json",
+          "description": "The whole search as one JSON object: q, query (Elasticsearch query DSL, e.g. {\"term\": {\"is_public_domain\": true}}), sort, from, size, fields, limit, page, facets."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting offset of results (Elasticsearch-style paging)."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return (Elasticsearch-style paging)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to return 'count' aggregation facets for."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 10, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.category_terms.get",
+      "name": "Get one of the category terms",
+      "summary": "One record from category terms by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/category-terms/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "PC-1"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.images.list",
+      "name": "List images",
+      "summary": "All images, most recently updated first, paged; or several by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/images",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated ids to fetch in one call."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 12, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record; use it, records are large."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.images.search",
+      "name": "Search images",
+      "summary": "Images matching a full-text query or an Elasticsearch query, with optional facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/images/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Full-text search query."
+        },
+        "params": {
+          "in": "query",
+          "type": "object",
+          "style": "json",
+          "description": "The whole search as one JSON object: q, query (Elasticsearch query DSL, e.g. {\"term\": {\"is_public_domain\": true}}), sort, from, size, fields, limit, page, facets."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting offset of results (Elasticsearch-style paging)."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return (Elasticsearch-style paging)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to return 'count' aggregation facets for."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return per record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, default 10, at most 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    },
+    {
+      "id": "artic.images.get",
+      "name": "Get one of the images",
+      "summary": "One record from images by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/images/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "The record id.",
+          "example": "0691a394-853c-20f5-4237-d07270e130a5"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "docs_url": "https://api.artic.edu/docs/#endpoints",
+      "verified": {
+        "docs": "https://api.artic.edu/docs/"
+      }
+    }
+  ]
+}
