@@ -9,13 +9,26 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+import httpx
+
 from web_router._environment import reads_environment
 from web_router.constants_dotenv import MSG_DATA_API_CREDENTIAL_UNREAD
-from web_router.constants_vendors import MSG_VENDOR_MISSING_CREDENTIAL, MSG_VENDOR_SETTING_CHOICE
+from web_router.constants_vendors import (
+    MSG_VENDOR_HOST_ESCAPE,
+    MSG_VENDOR_MISSING_CREDENTIAL,
+    MSG_VENDOR_SETTING_CHOICE,
+)
 from web_router.exceptions import ConfigurationError
 from web_router.vendors.credentials import CredentialSource, required_credentials
 from web_router.vendors.plan import _Plan
 from web_router.vendors.schema import ACCESS_TOKEN, Vendor, VendorInjection, placeholders
+
+
+def needed(plan: _Plan) -> set[str]:
+    """Return the declared credentials, before applying settings and path conditions."""
+    if plan.credentials is not None:
+        return set(plan.credentials)
+    return {name for name, spec in plan.vendor.auth.credentials.items() if spec.required}
 
 
 def wants_token(plan: _Plan) -> bool:
@@ -63,6 +76,13 @@ def resolve_credentials(
             raise missing_error(vendor, name)
 
 
+def resolve(plan: _Plan, credentials: CredentialSource) -> dict[str, str]:
+    """Resolve settings and credentials for callers using the original combined helper."""
+    values = resolve_settings(plan.vendor, credentials)
+    resolve_credentials(plan, credentials, values, _injection_path(plan, values))
+    return values
+
+
 def missing_error(vendor: Vendor, name: str) -> ConfigurationError:
     spec = vendor.auth.credentials.get(name)
     setting = vendor.settings.get(name)
@@ -82,6 +102,28 @@ def render(vendor: Vendor, template: str, values: Mapping[str, str]) -> str:
         if name not in values:
             raise missing_error(vendor, name)
     return template.format_map(values)
+
+
+def request_url(plan: _Plan, values: Mapping[str, str]) -> httpx.URL:
+    """Build the request URL without allowing it to leave the vendor's configured base."""
+    vendor = plan.vendor
+    base = render(vendor, vendor.base_for(plan.host), values).rstrip("/")
+    expected, actual = httpx.URL(base), httpx.URL(base + plan.path)
+    if actual.scheme != "https" or actual.host != expected.host or actual.port != expected.port:
+        raise ConfigurationError(
+            MSG_VENDOR_HOST_ESCAPE.format(vendor=vendor.vendor, host=actual.host, expected=expected.host)
+        )
+    return actual
+
+
+def raw_request_path(plan: _Plan, url: httpx.URL) -> str | None:
+    return url.raw_path.partition(b"?")[0].decode("ascii") if plan.endpoint is None else None
+
+
+def _injection_path(plan: _Plan, values: Mapping[str, str]) -> str | None:
+    if plan.endpoint is None and any(injection.raw_path_prefixes for injection in plan.vendor.auth.inject):
+        return raw_request_path(plan, request_url(plan, values))
+    return None
 
 
 def excluded_credentials(plan: _Plan) -> set[str]:
@@ -110,7 +152,7 @@ def basic_auth(plan: _Plan, values: Mapping[str, str]) -> tuple[str, str] | None
     return render(plan.vendor, basic.username, values), render(plan.vendor, basic.password, values)
 
 
-def applied(plan: _Plan, values: Mapping[str, str], raw_path: str | None) -> list[VendorInjection]:
+def applied(plan: _Plan, values: Mapping[str, str], raw_path: str | None = None) -> list[VendorInjection]:
     """The injections this call carries.
 
     Left off: one naming a credential the endpoint's own list excludes (even when configured), an optional
@@ -118,6 +160,8 @@ def applied(plan: _Plan, values: Mapping[str, str], raw_path: str | None) -> lis
     when this call mints none.
     """
     vendor = plan.vendor
+    if raw_path is None:
+        raw_path = _injection_path(plan, values)
     required = required_credentials(vendor, plan.credentials, values, host=plan.host, raw_path=raw_path)
     excluded = excluded_credentials(plan)
     skippable = set(vendor.auth.credentials) | (set() if wants_token(plan) else {ACCESS_TOKEN})

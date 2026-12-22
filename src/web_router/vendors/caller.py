@@ -25,7 +25,6 @@ import httpx
 from web_router._environment import environment
 from web_router.constants_user_agent import USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
 from web_router.constants_vendors import (
-    MSG_VENDOR_HOST_ESCAPE,
     MSG_VENDOR_WRITE_REFUSED,
     VENDOR_HTTP_TIMEOUT,
     VENDOR_READ_METHODS,
@@ -43,7 +42,9 @@ from web_router.vendors.types import VendorResponse
 from web_router.vendors.values import (
     applied,
     basic_auth,
+    raw_request_path,
     render,
+    request_url,
     resolve_credentials,
     resolve_settings,
     vendor_headers,
@@ -52,10 +53,6 @@ from web_router.vendors.values import (
 
 _IDENTITY = {USER_AGENT_HEADER: WEB_ROUTER_USER_AGENT}
 """Set on the clients, not each call, so token requests carry it too and a vendor's own ``User-Agent`` replaces it."""
-
-
-def _raw_path(plan: _Plan, url: httpx.URL) -> str | None:
-    return url.raw_path.partition(b"?")[0].decode("ascii") if plan.endpoint is None else None
 
 
 class VendorCaller:
@@ -98,17 +95,6 @@ class VendorCaller:
             vendor = plan.vendor.vendor
             raise VendorWriteRefusedError(vendor, target, MSG_VENDOR_WRITE_REFUSED.format(target=target, vendor=vendor))
 
-    def _request_url(self, plan: _Plan, values: dict[str, str]) -> httpx.URL:
-        vendor = plan.vendor
-        base = render(vendor, vendor.base_for(plan.host), values).rstrip("/")
-        url = base + plan.path
-        expected, actual = httpx.URL(base), httpx.URL(url)
-        if actual.scheme != "https" or actual.host != expected.host or actual.port != expected.port:
-            raise ConfigurationError(
-                MSG_VENDOR_HOST_ESCAPE.format(vendor=vendor.vendor, host=actual.host, expected=expected.host)
-            )
-        return actual
-
     def _prepare(self, plan: _Plan, values: dict[str, str], url: httpx.URL) -> Prepared:
         with environment(self.use_environment):
             return self._build(plan, values, url)
@@ -121,7 +107,7 @@ class VendorCaller:
         query = list(plan.query)
         body = plan.body
         masked: set[str] = set()
-        for injection in applied(plan, values, _raw_path(plan, url)):
+        for injection in applied(plan, values, raw_request_path(plan, url)):
             rendered = render(vendor, injection.value, values)
             if injection.location == "header":
                 headers[injection.name] = rendered
@@ -178,8 +164,8 @@ class VendorCaller:
         self._check_write(plan, allow_writes=allow_writes)
         with environment(self.use_environment):
             values = resolve_settings(plan.vendor, self.credentials)
-            url = self._request_url(plan, values)
-            resolve_credentials(plan, self.credentials, values, _raw_path(plan, url))
+            url = request_url(plan, values)
+            resolve_credentials(plan, self.credentials, values, raw_request_path(plan, url))
             return values, url, self._token_request(plan, values)
 
     def _send_kwargs(self, prepared: Prepared) -> dict[str, Any]:

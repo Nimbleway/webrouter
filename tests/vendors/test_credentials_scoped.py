@@ -18,6 +18,7 @@ from web_router.vendors.catalog import VendorCatalog, builtin_catalog
 from web_router.vendors.credentials import MappingCredentials, missing_credentials, summarize
 from web_router.vendors.plan import plan_endpoint, plan_raw
 from web_router.vendors.schema import Vendor
+from web_router.vendors.values import applied, needed, resolve
 
 _KEY_ONLY = _endpoint("acme.auth.validate", "GET", "/v1/validate", credentials=["api_key"])
 _EVERY_KEY = _endpoint("acme.status.get", "GET", "/v1/status")
@@ -201,11 +202,17 @@ def test_raw_injection_requires_matching_host_path_and_setting(
     credentials = MappingCredentials({"acme": supplied})
     recorder = Recorder()
     plan = plan_raw(vendor, "GET", path, query=None, body=None, headers=None, host=host)
+    assert "api_key" not in needed(plan)
     with closing(VendorCaller(credentials, transport=httpx.MockTransport(recorder))) as caller:
         if required and key is None:
             with pytest.raises(ConfigurationError, match="ACME_API_KEY"):
                 caller.send(plan)
+            with pytest.raises(ConfigurationError, match="ACME_API_KEY"):
+                resolve(plan, credentials)
             assert not recorder.requests
         else:
             caller.send(plan)
             assert recorder.last.headers.get("X-Api-Key") == (key if required else None)
+            assert any(injection.name == "X-Api-Key" for injection in applied(plan, resolve(plan, credentials))) == (
+                required and key is not None
+            )
