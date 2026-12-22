@@ -19,10 +19,10 @@ import pytest
 from tests._live_data_fake import FakeLiveDataProvider
 from tests.attempts_helpers import CHAIN, fake_backends
 from tests.max_extract.conftest import URL, _member, _Recorder
-from web_router import AsyncWebRouter, GovernanceUnavailable, WebRouter
+from web_router import AsyncWebRouter, GovernanceUnavailable, GovernanceViolation, WebRouter
 from web_router.providers.exa import ExaProvider
 from web_router.registry import unregister_extract_provider
-from web_router.routing import Attempt, AttemptResult, attempt_hooks
+from web_router.routing import Attempt, AttemptResult, Deny, attempt_hooks
 
 
 @dataclass(frozen=True)
@@ -75,17 +75,17 @@ def path(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, fake_l
 
 
 class AsyncAdmit:
-    """An ``async def`` admit that would refuse everything, keeping each coroutine it made."""
+    """An ``async def`` admit that denies everything, keeping each coroutine it made."""
 
     def __init__(self) -> None:
         self.made: list[Any] = []
 
     def __call__(self, attempt: Attempt) -> Any:
-        self.made.append(self._refuse())
+        self.made.append(self._deny())
         return self.made[-1]
 
-    async def _refuse(self) -> bool:
-        return False
+    async def _deny(self) -> Deny:
+        return Deny("not for this caller")
 
     def closed(self) -> bool:
         """Whether it was asked, and every coroutine it made was closed rather than left for the collector."""
@@ -122,17 +122,17 @@ def _as_raised(exc: BaseException, *, cause: BaseException | None = Failing.CAUS
     )
 
 
-def test_an_async_admit_sends_nothing(path: Path) -> None:
+def test_an_async_admit_can_deny(path: Path) -> None:
     admit = AsyncAdmit()
-    with WebRouter(provider_config=path.config) as wr, attempt_hooks(admit=admit), pytest.raises(TypeError):
+    with WebRouter(provider_config=path.config) as wr, attempt_hooks(admit=admit), pytest.raises(GovernanceViolation):
         getattr(wr, path.method)(*path.args, **path.kwargs)
     assert path.sent() == [] and admit.closed()
 
 
-async def test_an_async_admit_sends_nothing_from_the_async_router(path: Path) -> None:
+async def test_an_async_admit_can_deny_from_the_async_router(path: Path) -> None:
     async with AsyncWebRouter(provider_config=path.config) as wr:
         admit = AsyncAdmit()
-        with attempt_hooks(admit=admit), pytest.raises(TypeError):
+        with attempt_hooks(admit=admit), pytest.raises(GovernanceViolation):
             await getattr(wr, path.method)(*path.args, **path.kwargs)
     assert path.sent() == [] and admit.closed()
 

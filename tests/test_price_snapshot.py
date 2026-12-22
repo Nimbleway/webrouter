@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import math
 from contextlib import ExitStack
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from tests.attempts_helpers import CHAIN, fake_backends
 from web_router import Budget, InvalidParameterError, Plan, SearchRequest, WebRouter, prices
+from web_router.providers.exa import ExaProvider
 from web_router.routing import Attempt, AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
 from web_router.routing.ledger import Ledger
 from web_router.routing.price_snapshot import list_version, snapshot_in_force
@@ -59,20 +61,21 @@ def test_a_dearer_override_skips_a_backend_the_list_would_fit(monkeypatch: pytes
 @pytest.mark.parametrize("planned", [False, True], ids=["search", "run"])
 def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPatch, planned: bool) -> None:
     fake_backends(monkeypatch, 500)  # Exa fails, so Tavily is admitted after the edit
+    answer = ExaProvider(api_key="k")._client.request
     approved = {EXA: 0.002, ("search", "tavily", None): 0.003}
     edited = ExitStack()
 
-    def edit(attempt: Attempt) -> bool:  # an operator puts new prices in force while the call runs
-        if attempt.provider == "exa":
-            approved[("search", "tavily", None)] = 0.9
-            edited.enter_context(price_snapshot(PriceSnapshot(version="v2", overrides=approved)))
-        return True
+    def edit(*args: Any, **kwargs: Any) -> Any:  # an operator puts new prices in force while the call runs
+        approved[("search", "tavily", None)] = 0.9
+        edited.enter_context(price_snapshot(PriceSnapshot(version="v2", overrides=approved)))
+        return answer(*args, **kwargs)
 
+    monkeypatch.setattr(ExaProvider, "_client", property(lambda self: SimpleNamespace(request=edit)))
     router = WebRouter(provider_config=CHAIN)
     results: list[AttemptResult] = []
     with (
         price_snapshot(PriceSnapshot(version="v1", overrides=approved)),
-        attempt_hooks(admit=edit, on_result=results.append),
+        attempt_hooks(on_result=results.append),
     ):
         response = router.run(Plan(prompt="q", tool="search", params={"query": "q"})) if planned else router.search("q")
         assert snapshot_in_force().version == "v2", "the edit is in force for what follows"

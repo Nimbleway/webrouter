@@ -25,8 +25,9 @@ budget sets, :mod:`.effort_table` the research effort table they read,
 :mod:`.pricing` what an attempt costs and takes, :mod:`.decide` the merged
 decision a call runs with, :mod:`.url_policy` the URLs a call may send,
 :mod:`.attempts` the seam in ``auto``'s fallback loops, :mod:`.attempt_hooks`
-the optional hooks on every attempt a call makes, :mod:`.price_snapshot` the
-frozen prices a call is estimated and charged by, :mod:`.registry`
+the optional hooks on every attempt a call makes, :mod:`.check_pool` how one
+runs apart from its call, :mod:`.checks` several composed in two passes,
+:mod:`.price_snapshot` the frozen prices a call is estimated and charged by, :mod:`.registry`
 routers by name, :mod:`.wire` the JSON wire format, :mod:`.remote` the
 built-in router that speaks it over HTTP, :mod:`.decider_router` a router
 made of a decider, which the built-in ``llm``, ``systemone`` and

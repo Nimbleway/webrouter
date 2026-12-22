@@ -23,6 +23,7 @@ class GovernanceViolation(GovernanceError):
 
 
 class GovernanceUnavailable(GovernanceError):
-    """An ``admit`` hook raised, or answered something other than ``True``, ``False`` or a ``Deny``: the call stops."""
+    """An ``admit`` hook raised, gave no answer in time, or answered something other than ``True``, ``False`` or a
+    ``Deny``: the call stops."""
 
     code: ClassVar[str] = "governance_unavailable"

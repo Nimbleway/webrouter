@@ -1,0 +1,1 @@
+An `attempt_hooks` `admit` hook now runs apart from its call: on a copy of the attempt, on another thread, without the caller's context variables, for at most two seconds or what is left of the call's deadline. It may be `async def`. One that answers too late, or finds too many others running, fails closed with `GovernanceUnavailable`.

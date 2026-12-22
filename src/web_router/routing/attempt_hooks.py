@@ -35,9 +35,14 @@ where the call settled one, else the attempt's estimate at the call's price
 snapshot (:mod:`.price_snapshot`), whose version it names; a job's later bill is
 not included.
 
-Both hooks are plain functions, never ``async def``: an ``admit`` that returns an
-awaitable raises :class:`TypeError`, and nothing is sent. Both are called
-synchronously on the calling thread or event loop, so neither should block. A
+``admit`` runs apart from the call (:mod:`.check_pool`): on a copy of the
+attempt, on another thread, seeing none of the caller's context variables, for
+at most two seconds or what is left of the call's deadline. It may be ``async
+def``; it then runs on an event loop of its own. One that answers too late, or
+finds too many others still running, fails closed as
+:class:`~web_router.GovernanceUnavailable`. The call waits for it, and so does
+an async caller's event loop, so it should be quick. ``on_result`` is a plain
+function, called on the calling thread or event loop, and should not block. A
 call handed to ``run_in_executor`` or a thread pool runs with no hooks unless it
 is submitted through ``contextvars.copy_context().run``, as ``asyncio.to_thread``
 does. A failed attempt may report its estimate as its charge: a meter that bills
@@ -55,7 +60,7 @@ as it does without them.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -94,7 +99,7 @@ class AttemptResult:
     Every result a call reports names it; ``None`` only on a result built by hand without one."""
 
 
-AdmitHook = Callable[["Attempt"], "bool | Deny"]
+AdmitHook = Callable[["Attempt"], "bool | Deny | Awaitable[bool | Deny]"]
 """Asked whether a candidate may be offered or an attempt sent; ``False`` passes it over, a :class:`Deny` stops the
 call."""
 
@@ -146,8 +151,7 @@ def _admits(admit: AdmitHook, attempt: Attempt) -> bool:
     Inside :func:`surfacing`, an exception it raises is carried to the block's edge, never read as a backend's failure.
     """
     try:
-        with unpinned():  # a call the hook makes is priced as its own
-            return decided(admit, attempt)
+        return decided(admit, attempt)
     except Exception as exc:
         if _SURFACING.get():
             raise _AdmitFailed(exc) from None
