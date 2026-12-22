@@ -68,11 +68,18 @@ def resolved(path: str | os.PathLike[str]) -> str:
 
 
 def connected(path: str, max_bytes: int) -> sqlite3.Connection:
-    """The open file, its write-ahead log held to a share of ``max_bytes``."""
-    db = _opened(path)
-    wal = min(CACHE_SQLITE_WAL_BYTES, max_bytes // 10)
-    db.execute(WAL_LIMIT.format(size=wal))
-    db.execute(WAL_CHECKPOINT.format(pages=max(1, wal // db.execute(PAGE_SIZE).fetchone()[0])))
+    """The open file, its write-ahead log held to a share of ``max_bytes``; closed again if setting it up fails."""
+    import sqlite3  # here, so a Python built without SQLite can still import the package
+
+    db = sqlite3.connect(path, timeout=CACHE_SQLITE_BUSY_TIMEOUT_S, isolation_level=None, check_same_thread=False)
+    try:
+        _set_up(db)
+        wal = min(CACHE_SQLITE_WAL_BYTES, max_bytes // 10)
+        db.execute(WAL_LIMIT.format(size=wal))
+        db.execute(WAL_CHECKPOINT.format(pages=max(1, wal // db.execute(PAGE_SIZE).fetchone()[0])))
+    except BaseException:
+        db.close()
+        raise
     return db
 
 
@@ -89,11 +96,10 @@ def transaction(db: sqlite3.Connection) -> Iterator[None]:
         raise
 
 
-def _opened(path: str) -> sqlite3.Connection:
-    """The open file, its pragmas and schema set, waiting out another process setting up the same new file."""
-    import sqlite3  # here, so a Python built without SQLite can still import the package
+def _set_up(db: sqlite3.Connection) -> None:
+    """Set the pragmas and schema, waiting out another process setting up the same new file."""
+    import sqlite3
 
-    db = sqlite3.connect(path, timeout=CACHE_SQLITE_BUSY_TIMEOUT_S, isolation_level=None, check_same_thread=False)
     # Switching to WAL does not wait on the busy timeout, so two processes opening a new file together can see
     # "database is locked" at once: retry until the same timeout has passed.
     deadline = time.monotonic() + CACHE_SQLITE_BUSY_TIMEOUT_S
@@ -101,10 +107,9 @@ def _opened(path: str) -> sqlite3.Connection:
         try:
             for statement in (*PRAGMAS, *SCHEMA):
                 db.execute(statement)
-            return db
+            return
         except sqlite3.OperationalError as exc:
             if not busy(exc) or time.monotonic() >= deadline:
-                db.close()
                 raise
             time.sleep(CACHE_SQLITE_OPEN_RETRY_S)
 
