@@ -55,3 +55,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("admin_key")
     op.drop_table("virtual_key")
+    stamp(op.get_bind(), SCHEMA_VERSION - 1, MIN_APP_VERSION)

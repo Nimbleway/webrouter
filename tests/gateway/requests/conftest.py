@@ -10,12 +10,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import Engine
 
-from tests.gateway.auth.conftest import engine, principal
+from tests.gateway.auth.conftest import engine
 from tests.gateway.storage.conftest import postgres_database, target
-from web_router_gateway.auth import Principal
+from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.requests import ClaimError, ClaimStore, RequestDigester, Timing, paid_call
 
-__all__ = ["engine", "postgres_database", "principal", "target"]
+__all__ = ["engine", "postgres_database", "target"]
 
 MASTER = b"test-master-key-one"
 LEASE = timedelta(minutes=5)
@@ -72,6 +72,11 @@ def store(make_store: Callable[..., ClaimStore]) -> ClaimStore:
 @pytest.fixture
 def provider() -> Provider:
     return Provider()
+
+
+def principal(kid: str = "kidaaaaaaaaa", team: str = "research") -> Principal:
+    """A data-plane caller as the key middleware hands it on."""
+    return Principal(Plane.DATA, kid, team, None, None, frozenset())
 
 
 def new_id() -> str:
