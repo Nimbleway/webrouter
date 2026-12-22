@@ -43,7 +43,10 @@ USD_PER_MICRO_EXPONENT = -6
 
 MSG_BAD_JSON = "send a JSON object with the fields this route documents"
 MSG_BODY_TOO_LARGE = "the request body is larger than this route accepts"
-MSG_BAD_PROVIDER = "provider is not a backend of this route, spelled [method:]backend[:mode] with a mode it has"
+MSG_BAD_VALUE = (
+    "a value is one the backend does not take: a provider spelled [method:]backend[:mode] with a mode it has, "
+    "or a field such as query within the backend's limits"
+)
 MSG_BAD_FIELDS = "the request body does not match this route's schema; see details.errors"
 MSG_UNSUPPORTED = "the request sets a field the Gateway does not support; see details.fields"
 MSG_BACKEND_UNSUPPORTED = "the backend chosen for this call does not support a field the request sets"
