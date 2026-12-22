@@ -1,22 +1,19 @@
 """The data-driven router web-router depends on: ``webrouter-data-driven``, served by its entry point.
 
 Its own repository tests what it decides; here it must meet the plugin contract, resolve as ``router="data-driven"``
-and be the version ``uv.lock`` holds, inside the range ``pyproject.toml`` allows, so a bump pull request that moves
-the lock moves what CI runs.
+and be the version ``uv.lock`` holds, so a bump pull request that moves the lock moves what CI runs.
 """
 
 from __future__ import annotations
 
 import importlib.util
-import re
-import tomllib
 from importlib import metadata
-from pathlib import Path
 from typing import Any
 
 import pytest
 from webrouter_data_driven import DataDrivenRouter
 
+from scripts import data_driven_bump
 from web_router import WebRouter
 from web_router.constants_data_driven import DATA_DRIVEN_DIST, DATA_DRIVEN_ROUTER_NAME
 from web_router.routing import registry
@@ -25,16 +22,10 @@ from web_router.routing.plugin_testing import check_router_plugin
 from web_router.routing.registry import available_routers, is_builtin, is_plugin
 from web_router.routing.router_methods import is_shipped, router_methods
 
-ROOT = Path(__file__).parents[1]
-
 
 def _locked() -> str:
-    dependencies = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
-    ranges = [d for d in dependencies if re.fullmatch(rf"{DATA_DRIVEN_DIST}>=\S+,<\S+", d)]
-    assert len(ranges) == 1, f"pyproject.toml allows a range of {DATA_DRIVEN_DIST}, once, in the base dependencies"
-    packages = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]
-    (version,) = [p["version"] for p in packages if p["name"] == DATA_DRIVEN_DIST]
-    return str(version)
+    data_driven_bump.ceiling(data_driven_bump.PYPROJECT.read_text(encoding="utf-8"))
+    return data_driven_bump.locked(data_driven_bump.LOCK.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("config", [{}, {"browse": True}])

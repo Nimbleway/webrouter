@@ -1392,7 +1392,7 @@ range or the lock by hand without `make lock` and `make requirements`. A new rel
 `.github/workflows/data-driven-bump.yml` (daily; `scripts/data_driven_bump.py`), which moves `uv.lock`, the
 requirements files and adds a changelog fragment. Review it like any dependency bump:
 `tests/test_data_driven_plugin.py` runs the plugin conformance kit on it and checks that the installed version is
-the locked one, inside the range. `router_methods.is_shipped` counts it as web-router's own router, so MCP reports it as running in
+the locked one. `router_methods.is_shipped` counts it as web-router's own router, so MCP reports it as running in
 process and `web_run` lists only the methods it can pick.
 
 ## Adding a live data provider
