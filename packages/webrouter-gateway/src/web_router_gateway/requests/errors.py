@@ -47,17 +47,24 @@ MESSAGES = {
 }
 # Codes a client may wait out and retry with the same key.
 RETRY_AFTER = frozenset({ClaimCode.IN_PROGRESS, ClaimCode.STORE_UNAVAILABLE})
+# What a refusal marked final says instead, since waiting will not change it.
+FINAL_MESSAGES = {
+    ClaimCode.STORE_UNAVAILABLE: (
+        "the inputs first sent with this Idempotency-Key can no longer be checked; nothing was sent, "
+        "and retrying with this key will not succeed"
+    ),
+}
 
 
 class ClaimError(Exception):
     """A refusal before dispatch. ``original_id`` names the request that holds the retry key."""
 
     def __init__(self, code: ClaimCode, original_id: str | None = None, *, retryable: bool = True) -> None:
-        super().__init__(MESSAGES[code])
+        self.message = MESSAGES[code] if retryable else FINAL_MESSAGES.get(code, MESSAGES[code])
+        super().__init__(self.message)
         self.code = code
         self.retryable = retryable
         self.status = STATUS[code]
-        self.message = MESSAGES[code]
         self.original_id = original_id
 
     def body(self, request_id: str) -> dict[str, object]:

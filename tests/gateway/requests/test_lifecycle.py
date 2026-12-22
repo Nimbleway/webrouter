@@ -119,6 +119,7 @@ def test_an_unknown_signing_key_is_not_retryable(make_store: Callable[..., Claim
     make_store(b"retired-master-key").claim(principal(), OP, "retry-1", BODY, new_id())
     refusal = refused(make_store())
     assert refusal.code is ClaimCode.STORE_UNAVAILABLE and refusal.headers() == []
+    assert "retry shortly" not in refusal.message and "will not succeed" in refusal.body("r")["error"]["message"]  # type: ignore[index]
 
 
 def test_a_body_that_is_not_plain_json_is_refused(store: ClaimStore) -> None:

@@ -19,7 +19,7 @@ from web_router_gateway.requests.states import Claim
 from web_router_gateway.requests.store import ClaimStore
 
 T = TypeVar("T")
-# Renew when a third of the lease has passed, so two missed renewals still leave it held.
+# Renew every third of the lease, so one missed renewal still leaves it held.
 RENEW_FRACTION = 3
 
 log = logging.getLogger(__name__)

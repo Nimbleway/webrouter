@@ -101,7 +101,7 @@ def test_a_store_outage_refuses_before_dispatch(
     with pytest.raises(ClaimError) as caught:
         _run(store, provider)
     assert (caught.value.code, caught.value.status) == (ClaimCode.STORE_UNAVAILABLE, 503)
-    assert provider.calls == []
+    assert "retry shortly" in caught.value.message and provider.calls == []
 
 
 def test_only_a_virtual_key_may_claim(store: ClaimStore) -> None:
