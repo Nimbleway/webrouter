@@ -188,9 +188,8 @@ def _keep(walk: Walk, tried: Tried) -> None:
 
 
 def _cut_off(walk: Walk, entry: str) -> None:
-    """Tell the call's failure hook that the deadline cut ``entry`` off, when the call returns the answer it holds."""
-    flight, deadline = in_flight(), current_deadline()
-    if flight is not None and flight.held is not None and deadline is not None and deadline.left() <= 0:
+    """Tell the call's failure hook that the deadline cut ``entry`` off. A caller's own cancellation is no failure."""
+    if (deadline := current_deadline()) is not None and deadline.left() <= 0:
         noted(walk.tool, entry, DeadlineExceededError(entry, deadline.seconds))
 
 

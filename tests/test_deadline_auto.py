@@ -21,6 +21,7 @@ from web_router.registry import (
     unregister_provider,
 )
 from web_router.registry_answer import register_answer_provider, unregister_answer_provider
+from web_router.routing import AttemptResult, attempt_hooks
 from web_router.types import (
     ExtractedDocument,
     ExtractRequest,
@@ -179,6 +180,18 @@ async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_
     assert (response.provider, response.results) == ("empty", [])
     assert response.decision is not None
     assert [(hop.id, hop.error) for hop in response.decision.hops] == [("search:never", "DeadlineExceededError")]
+
+
+async def test_async_auto_reports_the_member_cut_off_with_nothing_held_as_failed(calls: _Calls) -> None:
+    _never_member(calls, "never")
+    results: list[AttemptResult] = []
+    config = {"auto": {"chain": {"search": ["never"]}}}
+
+    async with AsyncWebRouter(provider_config=config) as router:
+        with attempt_hooks(on_result=results.append), call_deadline(TINY), pytest.raises(DeadlineExceededError):
+            await router.search("q", data_apis=False)
+
+    assert [(result.provider, result.error) for result in results] == [("never", "DeadlineExceededError")]
 
 
 async def test_a_caller_cancelling_an_async_call_that_holds_an_empty_answer_still_cancels_it(calls: _Calls) -> None:
