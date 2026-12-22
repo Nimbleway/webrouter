@@ -33,6 +33,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Any, Generic, TypeVar
 
 from web_router.constants import AUTO_AGGREGATE_FAILURE
@@ -188,9 +189,10 @@ def _keep(walk: Walk, tried: Tried) -> None:
 
 
 def _cut_off(walk: Walk, entry: str) -> None:
-    """Tell the call's failure hook that the deadline cut ``entry`` off. A caller's own cancellation is no failure."""
-    if (deadline := current_deadline()) is not None and deadline.left() <= 0:
-        noted(walk.tool, entry, DeadlineExceededError(entry, deadline.seconds))
+    """Leave how to report ``entry`` as cut off at the deadline. Only the deadline's own handler can tell whether it
+    cancelled the attempt or the caller did, so that handler reports it."""
+    if (flight := in_flight()) is not None and (deadline := current_deadline()) is not None:
+        flight.cut_off = partial(noted, walk.tool, entry, DeadlineExceededError(entry, deadline.seconds))
 
 
 def _last(walk: Walk, tried: Tried, index: int) -> bool:

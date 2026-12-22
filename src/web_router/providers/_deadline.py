@@ -199,6 +199,8 @@ async def _within(deadline: Deadline, awaitable: Awaitable[_ResultT]) -> _Result
         if deadline.left() > 0:
             raise
         flight = in_flight()
+        if flight is not None and flight.cut_off is not None:
+            flight.cut_off()
         if flight is not None and flight.held is not None:
             return flight.held  # type: ignore[no-any-return]
         raise _DeadlineReached from exc

@@ -10,7 +10,7 @@ rather than raise, as the sync path does.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -27,6 +27,8 @@ class InFlight:
     failures: dict[str, BaseException] = field(default_factory=dict)
     held: Any = None
     """The first empty answer of a search or answer walk: what the call returns when the deadline cuts it off."""
+    cut_off: Callable[[], None] | None = None
+    """Reports the attempt a cancellation ended as cut off: called only when the deadline did the cancelling."""
 
     def tried(self, seconds: float) -> str | None:
         """Each member's reason, the one in flight last as cut off at the deadline; ``None`` when nothing ran."""

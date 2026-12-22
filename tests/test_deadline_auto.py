@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import pytest
@@ -11,7 +12,7 @@ from tests.conftest import FakeAnswerProvider, FakeExtractProvider, FakeProvider
 from tests.deadline_helpers import DEADLINE, TINY, _Clock
 from web_router import AsyncWebRouter
 from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
-from web_router.providers._deadline import call_deadline, job_budget
+from web_router.providers._deadline import call_deadline, current_deadline, job_budget
 from web_router.providers.auto import AutoExtractProvider, AutoProvider
 from web_router.providers.auto_answer import AutoAnswerProvider
 from web_router.registry import (
@@ -206,6 +207,26 @@ async def test_a_caller_cancelling_an_async_call_that_holds_an_empty_answer_stil
         call.cancel()
         with pytest.raises(asyncio.CancelledError):
             await call
+
+
+async def test_a_caller_cancel_that_lands_after_the_deadline_is_not_reported_as_the_deadline(calls: _Calls) -> None:
+    waiting = asyncio.Event()
+    _never_member(calls, "never", waiting)
+    results: list[AttemptResult] = []
+    config = {"auto": {"chain": {"search": ["never"]}}}
+
+    async with AsyncWebRouter(provider_config=config) as router:
+        with attempt_hooks(on_result=results.append), call_deadline(0.5):
+            call = asyncio.create_task(router.search("q", data_apis=False))
+            await asyncio.wait_for(waiting.wait(), 2)
+            deadline = current_deadline()
+            assert deadline is not None and deadline.left() > 0
+            call.cancel()
+            time.sleep(deadline.left() + 0.01)  # hold the event loop, so the cancellation lands late
+            with pytest.raises(asyncio.CancelledError):
+                await call
+
+    assert [(result.provider, result.error) for result in results] == [("never", "CancelledError")]
 
 
 async def test_an_async_answer_returns_the_empty_answer_it_holds_at_the_deadline() -> None:
