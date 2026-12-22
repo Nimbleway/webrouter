@@ -8,12 +8,9 @@ parallel calls in :mod:`tests.budget.test_shared_parallel`.
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 
-from tests.budget.conftest import ARGS, Chain, Table, scoped
-from tests.conftest import FakeProvider
+from tests.budget.conftest import ARGS, Chain, Nesting, Table, scoped
 from web_router import (
     AsyncWebRouter,
     Budget,
@@ -25,7 +22,6 @@ from web_router import (
 from web_router.constants_budget import SKIP_OVER_COST, SKIP_ROUTE_REFUSED
 from web_router.exceptions import ProviderError
 from web_router.routing.attempts import CallRoute, call_route
-from web_router.types import SearchRequest
 
 SHARED = Budget(max_cost_usd=0.10)
 
@@ -141,13 +137,8 @@ def test_a_call_whose_own_budget_is_looser_is_held_to_what_is_left_in_the_scope(
     assert shared.status().spent_usd == 0.085
 
 
-def test_a_call_nested_on_another_router_is_held_to_the_shared_budgets_strict_flag(registered: Any) -> None:
-    def wrapper(self: Any, search: SearchRequest) -> Any:
-        WebRouter().search("inner", provider="inner", budget=Budget(time_limit_s=30))  # no measured p90
-        return FakeProvider._respond(self, search)
-
-    registered("wrapper", _search=wrapper)
-    registered("inner")
+def test_a_call_nested_on_another_router_is_held_to_the_shared_budgets_strict_flag(nesting: Nesting) -> None:
+    nesting(Budget(time_limit_s=30))
     router = WebRouter()
     with router.budget(Budget(strict=True)), pytest.raises(BudgetExceededError, match="p90"):
         router.search("q", provider="wrapper")

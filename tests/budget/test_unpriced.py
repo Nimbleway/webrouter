@@ -7,8 +7,7 @@ from typing import Any
 import jsonschema
 import pytest
 
-from tests.budget.conftest import Chain, Table, acall, call
-from tests.conftest import FakeProvider
+from tests.budget.conftest import Chain, Nesting, Table, acall, call
 from web_router import Budget, BudgetExceededError, DecisionHop, SharedBudget, WebRouter
 from web_router.constants_budget import SKIP_OVER_COST, SKIP_PRICE_DENIED, SKIP_PRICE_UNKNOWN
 from web_router.constants_candidates import MSG_DROPPED_DENIED
@@ -150,13 +149,8 @@ def test_an_uncapped_shared_budget_keeps_the_calls_flat_estimate(chain: Chain, p
     assert chain.called == ["first"]
 
 
-def test_a_nested_call_on_another_router_reserves_the_shared_flat_estimate(registered: Any, priced: Table) -> None:
-    def wrapper(self: Any, search: SearchRequest) -> Any:
-        WebRouter().search("inner", provider="inner")  # unpriced, made on the wrapper's behalf
-        return FakeProvider._respond(self, search)
-
-    registered("wrapper", _search=wrapper)
-    registered("inner")
+def test_a_nested_call_on_another_router_reserves_the_shared_flat_estimate(nesting: Nesting, priced: Table) -> None:
+    nesting(None)
     priced.update(wrapper=(0.02, None))
     router = WebRouter()
     with router.budget(Budget(max_cost_usd=1.0, unpriced=0.01)) as shared:
