@@ -140,6 +140,16 @@ def test_tripadvisor_nearby_sends_one_complete_area(endpoint: str, params: dict[
     assert dict(request.url.params) == {**{key: str(value) for key, value in params.items()}, "category": "HOTEL"}
 
 
+@pytest.mark.parametrize("empty_selector", [None, "", [], (), {}])
+def test_tripadvisor_nearby_omits_empty_selectors(empty_selector: Any) -> None:
+    request = _send(
+        {"tripadvisor": {"api_key": "fake-key"}},
+        "tripadvisor.locations.nearby",
+        {"lat": 0, "lon": 0, "radius": 1, "location_id": empty_selector},
+    )
+    assert dict(request.url.params) == {"lat": "0", "lon": "0", "radius": "1"}
+
+
 @pytest.mark.parametrize("endpoint", ["tripadvisor.locations.nearby", "tripadvisor.catalog.nearby"])
 @pytest.mark.parametrize(
     ("params", "error"),

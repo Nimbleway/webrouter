@@ -56,8 +56,8 @@ def test_particle_timeseries_requires_exactly_one_selector() -> None:
     with pytest.raises(UnsupportedParameterError, match="accepts only one") as exc:
         plan_endpoint(vendor, endpoint, _PARTICLE_IDS)
     assert exc.value.parameters == sorted(_PARTICLE_IDS)
-    with pytest.raises(UnsupportedParameterError, match="accepts only one"):
-        plan_endpoint(vendor, endpoint, {"company_id": "example.com", "sponsor_id": ""})
+    plan = plan_endpoint(vendor, endpoint, {"company_id": "example.com", "sponsor_id": ""})
+    assert dict(plan.query) == {"company_id": "example.com"}
 
     for name, value in _PARTICLE_IDS.items():
         params = {name: value, "interval": "week"}

@@ -94,7 +94,8 @@ the failure. A successful answer is the caller's data, so a short value there
 replacing every "user" inside every string would corrupt the answer.
 """
 
-VENDOR_REQUEST_HEADERS: Final = {"Accept": "application/json"}
+VENDOR_ACCEPT_HEADER: Final = "Accept"
+VENDOR_REQUEST_HEADERS: Final = {VENDOR_ACCEPT_HEADER: "application/json"}
 """Sent on every vendor call, before the vendor's own headers, which may override them."""
 
 VENDOR_CONTENT_TYPE_HEADER: Final = "content-type"
