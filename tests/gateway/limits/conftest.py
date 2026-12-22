@@ -9,7 +9,7 @@ import pytest
 from tests.gateway.auth.conftest import Clock
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config.schema_limits import Limit, Limits
-from web_router_gateway.limits import Admission, LimitPolicy, LocalPermitStore, Scope
+from web_router_gateway.limits import Admission, LimitError, LimitPolicy, LocalPermitStore, Permit, Scope
 
 __all__ = ["Clock"]
 
@@ -37,6 +37,17 @@ class Provider:
             await self.gate.wait()
         finally:
             self.running -= 1
+
+
+async def take(store: LocalPermitStore, scope: Scope, limit: Limit, wait: float = 0.0) -> Permit:
+    """A permit whose call has started, as admission hands it on; a refused start holds nothing."""
+    permit = await store.acquire(scope, limit, wait)
+    try:
+        store.start([permit])
+    except LimitError:
+        store.release(permit)
+        raise
+    return permit
 
 
 def in_flight(store: LocalPermitStore, scope: Scope) -> int:

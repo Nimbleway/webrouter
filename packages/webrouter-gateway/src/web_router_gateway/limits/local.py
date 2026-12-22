@@ -1,11 +1,11 @@
 """Permits counted in this process's memory, for a single-node Gateway on one event loop.
 
 Concurrency counts permits in flight; a caller at the cap waits up to ``wait`` seconds for one to
-come back. ``rpm`` counts calls started in the last 60 seconds, from each permit's grant until
-:meth:`Permit.start` moves it to the call's start, and refuses at once when full, saying when the
-oldest leaves the window. Nothing between a check and its count awaits, so two
-callers cannot both take the last slot, and giving a permit back never awaits, so a cancelled
-caller cannot leave one behind.
+come back. ``rpm`` counts calls started in the last 60 seconds: :meth:`check` refuses a call already
+over a rate before it waits, and :meth:`start` checks every rate again, then counts the call in each,
+saying when the oldest start leaves the window if one is full. Nothing between a check and its count
+awaits, so two callers cannot both take the last slot or the last start, and giving a permit back
+never awaits, so a cancelled caller cannot leave one behind.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from web_router_gateway.config.schema_limits import Limit
@@ -39,42 +39,58 @@ class LocalPermitStore:
         self._counters: dict[str, _Counter] = {}
         self._swept = clock()
 
-    async def acquire(self, scope: Scope, limit: Limit, wait: float) -> Permit:
-        """A permit for ``scope``, waiting up to ``wait`` seconds for a concurrency slot.
+    def check(self, scopes: Sequence[tuple[Scope, Limit]]) -> None:
+        """Refuse a call that one of its rates would refuse now, before it waits for any slot.
 
         Raises:
-            LimitError: the scope is at its rate limit, or no slot came free in time.
+            LimitError: a scope already started ``rpm`` calls in the last minute.
+        """
+        self._sweep()
+        for scope, limit in scopes:
+            counter = self._counters.get(scope.id)
+            if counter is not None:
+                self._check_rate(scope, counter, limit.rpm)
+
+    async def acquire(self, scope: Scope, limit: Limit, wait: float) -> Permit:
+        """A concurrency slot in ``scope``, waiting up to ``wait`` seconds for one to come free.
+
+        Raises:
+            LimitError: no slot came free in time.
         """
         self._sweep()
         counter = self._counters.setdefault(scope.id, _Counter())
         try:
-            self._check_rate(scope, counter, limit.rpm)  # already over the rate: refuse without waiting
             await self._slot(scope, counter, limit.max_concurrency, wait)
-            self._check_rate(scope, counter, limit.rpm)  # the rate may have filled while this call waited
         except BaseException:  # refused, timed out or cancelled: nothing was counted
             self._forget_if_idle(scope.id, counter)
             raise
         counter.in_flight += 1
-        start = self._clock() if limit.rpm is not None else None
-        if start is not None:
-            counter.starts.append(start)
+        return Permit(scope, limit.rpm)
 
-        def restart() -> None:  # a later start never lets more calls into any window than the rate
-            nonlocal start
-            if start is None:
-                return
-            if start in counter.starts:
-                counter.starts.remove(start)
-            self._check_rate(scope, counter, limit.rpm)  # refuses only once the earlier start expired
-            start = self._clock()
-            counter.starts.append(start)
+    def start(self, permits: Sequence[Permit]) -> None:
+        """Count the call in the rate of every permit it holds, or in none of them.
 
-        async def give_back(refund: bool) -> None:
-            if refund and start is not None and start in counter.starts:
-                counter.starts.remove(start)
-            self._give_back(scope.id, counter)
+        Raises:
+            LimitError: one of the rates filled since :meth:`check`; nothing was counted.
+        """
+        rated = [(permit, self._counters[permit.scope.id]) for permit in permits if permit.rpm is not None]
+        for permit, counter in rated:
+            self._check_rate(permit.scope, counter, permit.rpm)
+        now = self._clock()
+        for _, counter in rated:
+            counter.starts.append(now)
 
-        return Permit(scope, give_back, restart)
+    def release(self, permit: Permit) -> None:
+        """Give the slot back the first time; the call's start, if any, still counts toward the rate."""
+        if permit.released:
+            return
+        permit.released = True
+        counter = self._counters[permit.scope.id]
+        counter.in_flight -= 1
+        for waiter in counter.waiters:  # every waiter looks again; those still over the cap wait on
+            if not waiter.done():
+                waiter.set_result(None)
+        self._forget_if_idle(permit.scope.id, counter)
 
     async def _slot(self, scope: Scope, counter: _Counter, cap: int | None, wait: float) -> None:
         if cap is None:
@@ -104,13 +120,6 @@ class LocalPermitStore:
         if len(counter.starts) >= rpm:
             retry = counter.starts[0] + WINDOW_SECONDS - now
             raise LimitError(LimitCode.RATE_LIMITED, scope.kind, retry)
-
-    def _give_back(self, scope_id: str, counter: _Counter) -> None:
-        counter.in_flight -= 1
-        for waiter in counter.waiters:  # every waiter looks again; those still over the cap wait on
-            if not waiter.done():
-                waiter.set_result(None)
-        self._forget_if_idle(scope_id, counter)
 
     def _sweep(self) -> None:
         """Once a window, forget scopes whose starts all expired, though nothing touched them since."""

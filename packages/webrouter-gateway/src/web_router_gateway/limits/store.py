@@ -1,14 +1,12 @@
 """What a permit counts against, and the permit a store hands out for it.
 
-A store counts a permit only once it is granted, so a caller cancelled or timed out while waiting
-holds nothing, and takes each permit back exactly once, however many times :meth:`Permit.release`
-is called. A permit given back with :meth:`Permit.refund` was never used, so it no longer counts
-toward the rate either.
+A store counts a permit's slot only once it is granted, so a caller cancelled or timed out while
+waiting holds nothing, and gives each slot back exactly once, however many times it is released.
+A call counts toward a rate only once it starts, after every slot it needs is held.
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 
@@ -24,36 +22,10 @@ class Scope:
         return f"{self.kind}:{self.name}"
 
 
+@dataclass(eq=False)
 class Permit:
-    """One granted slot; :meth:`release` or :meth:`refund` gives it back the first time, then nothing."""
+    """One granted concurrency slot in ``scope``; ``rpm`` is the rate its call counts toward once started."""
 
-    def __init__(
-        self, scope: Scope, give_back: Callable[[bool], Awaitable[None]], restart: Callable[[], None] = lambda: None
-    ) -> None:
-        self.scope = scope
-        self._give_back = give_back
-        self._restart = restart
-        self._released = False
-
-    def start(self) -> None:
-        """The call starts now: its start in the rate window moves to this moment.
-
-        Raises:
-            LimitError: the start granted earlier left the window while the call waited, and the
-                rate filled since.
-        """
-        self._restart()
-
-    async def release(self) -> None:
-        """Give the slot back after the call ran; its start still counts toward the rate."""
-        await self._return(refund=False)
-
-    async def refund(self) -> None:
-        """Give the slot back for a call that never started; its start no longer counts."""
-        await self._return(refund=True)
-
-    async def _return(self, *, refund: bool) -> None:
-        if self._released:
-            return
-        self._released = True
-        await self._give_back(refund)
+    scope: Scope
+    rpm: int | None
+    released: bool = False

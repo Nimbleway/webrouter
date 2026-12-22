@@ -1,13 +1,13 @@
 """Take a caller's key and team permits before any provider work, and give each back exactly once.
 
 Permits are always taken key first, then team, so two callers never wait on each other in a cycle.
-If the team refuses, the key permit already taken goes back before the refusal reaches the caller.
+If the team refuses, the key permit already taken goes back before the refusal reaches the caller,
+and a refused call never counts toward any rate.
 """
 
 from __future__ import annotations
 
-import logging
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 
 from web_router_gateway.auth import Principal
@@ -15,8 +15,6 @@ from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.config.schema_limits import Limit, Limits
 from web_router_gateway.limits.local import LocalPermitStore
 from web_router_gateway.limits.store import Permit, Scope
-
-log = logging.getLogger(__name__)
 
 
 class LimitPolicy:
@@ -54,31 +52,14 @@ class Admission:
         Raises:
             LimitError: a limit refused the call; no permit is held and no provider was called.
         """
+        scopes = self.policy.scopes(principal)
+        self.store.check(scopes)  # a call already over any of its rates is refused before it waits
         held: list[Permit] = []
         try:
-            for scope, limit in self.policy.scopes(principal):
+            for scope, limit in scopes:
                 held.append(await self.store.acquire(scope, limit, self.wait))
-            for permit in held:  # a permit granted before a later wait counts from the call's start
-                permit.start()
-        except BaseException:  # refused or cancelled: the call never started, so its rate is refunded too
-            await _release(held, refund=True)
-            raise
-        try:
+            self.store.start(held)  # every slot is held: the call starts and counts toward its rates
             yield tuple(held)
-        finally:
-            await _release(held)
-
-
-async def _release(permits: Sequence[Permit], *, refund: bool = False) -> None:
-    """Give back every permit, newest first, even when one of them fails to go back."""
-    failure: BaseException | None = None
-    for permit in reversed(permits):
-        try:
-            await (permit.refund() if refund else permit.release())
-        except BaseException as exc:  # the rest still go back; the first failure is raised, the others logged
-            if failure is None:
-                failure = exc
-            else:
-                log.warning("a %s permit did not go back: %r", permit.scope.kind, exc, exc_info=exc)
-    if failure is not None:
-        raise failure
+        finally:  # done, failed, refused or cancelled: every slot taken goes back
+            for permit in reversed(held):
+                self.store.release(permit)

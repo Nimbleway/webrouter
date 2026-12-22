@@ -1,4 +1,4 @@
-"""A key's rate counts a call from when it starts, not from when its key permit was granted."""
+"""A call counts toward its key's rate only once it starts, after every slot it needs is held."""
 
 from __future__ import annotations
 
@@ -36,21 +36,21 @@ async def test_a_call_that_waited_for_its_team_counts_from_its_start(
     assert provider.calls == 2
 
 
-async def test_a_start_that_left_the_window_while_waiting_is_refused(
+async def test_two_waiting_calls_on_a_one_per_minute_key_start_once(
     store: LocalPermitStore, provider: Provider, clock: Clock
 ) -> None:
     gate = admission(store, key=Limit(rpm=1), team=Limit(max_concurrency=1), wait=60)
     provider.gate.clear()
     busy = asyncio.create_task(_call(gate, provider, "kid000000009"))
     await asyncio.sleep(0)
-    early = asyncio.create_task(_call(gate, provider, "kid000000001"))  # key start at 0
+    early = asyncio.create_task(_call(gate, provider, "kid000000001"))  # waits for the team, counted nowhere
     await asyncio.sleep(0)
     clock.now += 60.5
-    later = asyncio.create_task(_call(gate, provider, "kid000000001"))  # start 0 expired: key start at 60.5
+    later = asyncio.create_task(_call(gate, provider, "kid000000001"))
     await asyncio.sleep(0)
     provider.gate.set()
     results = await asyncio.gather(busy, early, later, return_exceptions=True)
-    assert isinstance(results[1], LimitError) and results[1].code is LimitCode.RATE_LIMITED
-    assert results[2] is None
+    refused = [result for result in results if isinstance(result, LimitError)]
+    assert [(exc.code, exc.kind) for exc in refused] == [(LimitCode.RATE_LIMITED, "key")]  # waited, then refused
     assert provider.calls == 2
-    assert store._counters.keys() <= {"key:kid000000001"}  # only the start of the call that ran is left
+    assert store._counters.keys() <= {"key:kid000000001", "key:kid000000009"}  # only starts of calls that ran

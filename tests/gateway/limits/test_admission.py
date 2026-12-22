@@ -8,8 +8,7 @@ import pytest
 
 from tests.gateway.limits.conftest import Provider, admission, in_flight, principal
 from web_router_gateway.config.schema_limits import Limit
-from web_router_gateway.limits import Admission, LimitError, LocalPermitStore, Permit, Scope
-from web_router_gateway.limits.admission import _release
+from web_router_gateway.limits import Admission, LimitError, LocalPermitStore, Scope
 
 TEAM = Scope("team", "research")
 
@@ -47,7 +46,7 @@ async def test_a_team_refusal_gives_back_the_key_permit(store: LocalPermitStore,
     assert store._counters == {}
 
 
-async def test_a_team_refusal_refunds_the_key_rate(store: LocalPermitStore, provider: Provider) -> None:
+async def test_a_team_refusal_leaves_the_key_rate_unused(store: LocalPermitStore, provider: Provider) -> None:
     gate = admission(store, key=Limit(rpm=1), team=Limit(max_concurrency=1))
     provider.gate.clear()
     busy = asyncio.create_task(_call(gate, provider, "kid000000001"))
@@ -90,29 +89,3 @@ async def test_a_failed_or_cancelled_call_gives_its_permits_back(store: LocalPer
     with pytest.raises(asyncio.CancelledError):
         await running
     assert store._counters == {}
-
-
-async def test_every_permit_goes_back_even_when_one_fails() -> None:
-    returned: list[str] = []
-
-    def permit(name: str, fails: bool = False) -> Permit:
-        async def give_back(refund: bool) -> None:
-            returned.append(name)
-            if fails:
-                raise OSError("store unreachable")
-
-        return Permit(Scope("key", name), give_back)
-
-    with pytest.raises(OSError):
-        await _release([permit("a"), permit("b", fails=True), permit("c")])
-    assert returned == ["c", "b", "a"]
-
-
-async def test_a_second_failed_return_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    async def give_back(refund: bool) -> None:
-        raise OSError("store unreachable")
-
-    with pytest.raises(OSError):
-        await _release([Permit(Scope("team", "t"), give_back), Permit(Scope("key", "k"), give_back)])
-    assert [r.getMessage() for r in caplog.records] == ["a team permit did not go back: OSError('store unreachable')"]
-    assert caplog.records[0].exc_info is not None  # the swallowed failure keeps its traceback
