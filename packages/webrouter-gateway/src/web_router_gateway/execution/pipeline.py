@@ -29,9 +29,9 @@ from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispat
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
 from web_router_gateway.execution.hold import plan_hold, reserve_hold
-from web_router_gateway.execution.settlement import charged_micros, give_back_crashed, release_quietly
+from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
-from web_router_gateway.requests import ClaimStore, paid_call
+from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call
 
 log = logging.getLogger(__name__)
 
@@ -85,10 +85,16 @@ class Executor:
                 done: Dispatched = await paid_call(
                     self._claims, principal, call.method, retry_key, body, request_id, send
                 )
+            except NotSent as error:  # failed before sending: the claim is freed, and the cause is the answer
+                await self._give_back(request_id)
+                raise cast(BaseException, error.__cause__) from None
             except BaseException:
                 if not sent.started:
-                    await asyncio.shield(asyncio.to_thread(release_quietly, self._engine, request_id))
+                    await self._give_back(request_id)
                 raise
+        if sent.refused is not None:
+            await self._give_back(request_id)
+            raise sent.refused
         if done.response is None:
             raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
         return Executed(done.response, charged_micros(done.settled.results, holds.hold.flat_micros))
@@ -102,6 +108,10 @@ class Executor:
         except asyncio.CancelledError:
             await asyncio.shield(self._release_after(reserving, request_id))
             raise
+
+    async def _give_back(self, request_id: str) -> None:
+        """Give back the hold of a call that sent nothing, even if the request is cancelled meanwhile."""
+        await asyncio.shield(asyncio.to_thread(release_quietly, self._engine, request_id))
 
     async def _release_after(self, reserving: asyncio.Future[None], request_id: str) -> None:
         try:
@@ -123,9 +133,19 @@ class Executor:
         request_id: str,
         claimed: str,
     ) -> tuple[Dispatched, int]:
-        """Settle this call's own hold; a resumed claim's earlier request never sent, so its hold is given back."""
+        """Settle this call's own hold; a resumed claim's earlier request never sent, so its hold is given back.
+
+        If that request was billed after all, the claim completes and nothing is sent; if the store cannot say,
+        :class:`NotSent` frees the retry key.
+        """
         if claimed != request_id:
-            await asyncio.shield(asyncio.to_thread(give_back_crashed, self._engine, claimed))
+            try:
+                await asyncio.shield(asyncio.to_thread(give_back_crashed, self._engine, claimed))
+            except ClaimError as error:
+                sent.refused = error
+                return Dispatched(None, Settled(call.method, None, (), 0, 0)), error.status
+            except ExecutionError as error:
+                raise NotSent from error
         return await dispatch(self._engine, principal, router, call, holds, sent, request_id)
 
     @contextmanager

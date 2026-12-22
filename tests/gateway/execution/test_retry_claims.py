@@ -167,11 +167,15 @@ async def test_a_resumed_claim_whose_crashed_hold_was_verified_is_not_sent_again
     with pytest.raises(ClaimError) as refused:
         await executor.run(WIDE, search("call"), request_id=retried, retry_key="retry-6")
 
+    second = new_id()
+    with pytest.raises(ClaimError) as again:
+        await executor.run(WIDE, search("call"), request_id=second, retry_key="retry-6")
+
     assert (refused.value.code, refused.value.status) == (ClaimCode.ALREADY_COMPLETED, 409)
-    assert not vendor.ledger.calls
+    assert again.value.code is ClaimCode.ALREADY_COMPLETED and not vendor.ledger.calls
     with rig.engine.connect() as connection, connection.begin():
         states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
-    assert states == {dead: "settled", retried: "released"}
+    assert states == {dead: "settled", retried: "released", second: "released"}
 
 
 async def test_a_resumed_claim_whose_crashed_hold_cannot_be_read_is_not_sent(
@@ -188,3 +192,6 @@ async def test_a_resumed_claim_whose_crashed_hold_cannot_be_read_is_not_sent(
 
     assert (refused.value.status, refused.value.code) == (503, ExecutionCode.BUDGET_STORE_UNAVAILABLE)
     assert not vendor.ledger.calls
+    monkeypatch.undo()
+    await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-5")
+    assert len(vendor.ledger.calls) == 1

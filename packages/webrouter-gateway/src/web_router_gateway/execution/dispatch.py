@@ -18,6 +18,7 @@ from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.constants import MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, settle_call
+from web_router_gateway.requests import ClaimError
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
 
@@ -42,9 +43,13 @@ class Dispatched:
 
 
 class Sent:
-    """Set once a call is handed to its router: a call never handed over gives its hold back."""
+    """Set once a call is handed to its router: a call never handed over gives its hold back.
+
+    ``refused`` is set instead when a resumed claim's crashed call was billed, so this call sends nothing.
+    """
 
     started = False
+    refused: ClaimError | None = None
 
 
 async def dispatch(
