@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import replace
 
 import pytest
@@ -10,8 +9,6 @@ import pytest
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
 from web_router import AsyncWebRouter, ProviderError
 from web_router.providers._deadline import call_deadline
-from web_router.providers.exa import ExaProvider
-from web_router.types import SearchRequest, SearchResponse
 
 
 def test_auto_searches_the_general_web_when_every_index_member_fails(sent: Sent) -> None:
@@ -104,17 +101,9 @@ def test_the_last_index_member_after_an_empty_answer_runs_despite_a_cooldown_aft
     assert (response.provider, response.index) == ("exa", "news")
 
 
-async def test_the_last_index_member_after_an_empty_answer_has_no_hop_cap(
-    sent: Sent, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    answers = ExaProvider._asearch
-
-    async def _slow(self: ExaProvider, request: SearchRequest) -> SearchResponse:
-        await asyncio.sleep(0.7)
-        return await answers(self, request)
-
-    monkeypatch.setattr(ExaProvider, "_asearch", _slow)
+async def test_the_last_index_member_after_an_empty_answer_has_no_hop_cap(sent: Sent) -> None:
     sent.empty = {"nimble"}
+    sent.late = {"exa": 0.7}
     config = {"auto": {"chain": ["nimble", "exa"]}}
 
     async with AsyncWebRouter("auto", provider_config=config, hop_timeout=0.5) as router:
@@ -125,14 +114,10 @@ async def test_the_last_index_member_after_an_empty_answer_has_no_hop_cap(
 
 
 async def test_async_auto_returns_the_empty_index_answer_it_holds_when_the_deadline_cuts_the_next_member_off(
-    sent: Sent, monkeypatch: pytest.MonkeyPatch
+    sent: Sent,
 ) -> None:
-    async def _hangs(self: ExaProvider, request: SearchRequest) -> SearchResponse:
-        await asyncio.sleep(30)
-        raise AssertionError("cut off before this")
-
-    monkeypatch.setattr(ExaProvider, "_asearch", _hangs)
     sent.empty = {"nimble"}
+    sent.late = {"exa": 30}
     config = {"auto": {"chain": ["nimble", "exa"]}}
 
     async with AsyncWebRouter("auto", provider_config=config, hop_timeout=False) as router:
