@@ -1,4 +1,4 @@
-"""Read daily usage, limited to the team of whoever is asking."""
+"""Read one team's daily usage from the stored totals."""
 
 from __future__ import annotations
 
@@ -7,10 +7,7 @@ from datetime import date
 
 from sqlalchemy import Connection, and_, func, select
 
-from web_router_gateway.auth import Principal
 from web_router_gateway.storage.models import usage_daily, virtual_key
-
-MSG_NO_TEAM = "usage is read with a key that belongs to a team"
 
 
 @dataclass(frozen=True)
@@ -33,18 +30,12 @@ class DailyUsage:
     """What the budget was charged for them: their estimates, not a reported cost."""
 
 
-def team_usage(connection: Connection, caller: Principal, first: date, last: date) -> list[DailyUsage]:
-    """The caller's team's usage from ``first`` to ``last``, both included, oldest day first.
-
-    The team comes from the authenticated key alone. ``connection`` must have no transaction open.
-    """
-    if not caller.team:  # an admin key has no team, and usage nobody could attribute is stored without one
-        raise ValueError(MSG_NO_TEAM)
-    return usage_of(connection, caller.team, first, last)
-
-
 def usage_of(connection: Connection, team_id: str, first: date, last: date) -> list[DailyUsage]:
-    """:func:`team_usage` for an operator on the host, who may name any team; never pass a caller's input."""
+    """``team_id``'s usage from ``first`` to ``last``, both included, oldest day first.
+
+    It checks no permission: it is for an operator on the host, who may name any team, so never pass a
+    caller's input. ``connection`` must have no transaction open.
+    """
     daily = usage_daily.c
     groups = (daily.day, virtual_key.c.owner, daily.provider, daily.method, daily.outcome)
     totals = (daily.charges, daily.spent_micros, daily.assumed_charges, daily.assumed_micros)
