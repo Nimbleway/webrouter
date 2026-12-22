@@ -165,10 +165,7 @@ EXTRACT_LOGIN_URL_PARTS: Final = ("/authwall",)
 """How the path a login wall redirects to begins, whatever the page's length: LinkedIn's is ``/authwall``."""
 
 HTML_NON_TEXT: Final = re.compile(r"<(script|style)\b.*?</\1>|<[^>]*>", re.IGNORECASE | re.DOTALL)
-"""Legacy regex kept for public API compatibility; HTML wall screening now uses :data:`HTML_NON_TEXT_TAGS`."""
-
-HTML_NON_TEXT_TAGS: Final = frozenset({"script", "style", "template"})
-"""HTML elements whose bodies are not visible text, dropped alongside comments and tags before page text is measured."""
+"""Unused, and kept because it shipped in 0.19.0: what an HTML body holds besides its text, as a pattern."""
 
 # The SDK accepts raw profile names. MCP browser_open offers only operator-configured aliases.
 # MCP extract does not expose saved identities.
