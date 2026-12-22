@@ -6,8 +6,10 @@ handle failures uniformly regardless of which backend served the request:
     WebRouterError
     ├── ConfigurationError          bad or missing configuration
     │   └── LiveDataBackendChoiceError  a bare live data source could be on several backends
-    ├── ProviderNotFoundError       no provider registered under that name
-    │   └── NoAnswerProviderError       answer() named no backend and none could be chosen
+    ├── VendorNotFoundError         no vendor goes by that name; raised as one of these two
+    │   ├── ProviderNotFoundError       no backend registered under that name
+    │   │   └── NoAnswerProviderError       answer() named no backend and none could be chosen
+    │   └── DataApiNotFoundError        no vendor, or no endpoint, under that name in the data API catalog
     ├── ProviderNotInstalledError   provider known, optional dependency missing
     ├── UnsupportedParameterError   provider does not map a requested parameter
     ├── UnsupportedFormatError      provider cannot return a requested format
@@ -19,7 +21,6 @@ handle failures uniformly regardless of which backend served the request:
     ├── DeadlineExceededError       a call outlasted its per-call deadline
     ├── RouterError                 an attached router failed, under fail_on_router_error=True
     ├── ProviderError               the backend itself failed
-    ├── VendorNotFoundError         no vendor, or no endpoint, under that name in the vendor catalog
     ├── VendorWriteRefusedError     a vendor call would change data and allow_writes was not given
     ├── GovernanceError             an attempt hook stopped the call before its attempt was sent
     │   ├── GovernanceViolation         the hook denied the attempt
@@ -369,3 +370,4 @@ def _named(parameter: str, values: Mapping[str, Any]) -> str:
 from web_router.exceptions_provider import LiveDataBackendChoiceError as LiveDataBackendChoiceError  # noqa: E402
 from web_router.exceptions_provider import NoAnswerProviderError as NoAnswerProviderError  # noqa: E402
 from web_router.exceptions_provider import ProviderNotFoundError as ProviderNotFoundError  # noqa: E402
+from web_router.exceptions_provider import VendorNotFoundError as VendorNotFoundError  # noqa: E402

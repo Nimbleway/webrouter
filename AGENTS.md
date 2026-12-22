@@ -392,7 +392,7 @@ src/web_router/
 ├── registry_methods.py which backends each method can use here, one table
 │                       for the command line and the MCP server
 ├── exceptions.py       WebRouterError and subclasses
-├── exceptions_vendors.py VendorNotFoundError and VendorWriteRefusedError, apart on the
+├── exceptions_vendors.py DataApiNotFoundError and VendorWriteRefusedError, apart on the
 │                       terms exceptions_budget.py is
 ├── vendors/            call_data_api's vendor-blind code: schema.py (the catalog file's
 │                       models, with schema_base.py, schema_auth.py and
