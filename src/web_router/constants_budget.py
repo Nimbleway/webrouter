@@ -5,7 +5,10 @@ Kept apart from :mod:`web_router.constants`, so that file stops growing.
 
 from __future__ import annotations
 
+from typing import Final
+
 SKIP_PRICE_UNKNOWN = "price unknown under a cost cap"
+SKIP_PRICE_DENIED = "price unknown, and the budget denies unpriced attempts"
 SKIP_OVER_COST = "est. {cost} > {left} left"
 SKIP_OVER_SHARED = "est. {cost} > {left} left in the shared budget"
 SKIP_NO_TIME = "no time left"
@@ -19,6 +22,9 @@ MSG_BUDGET_EXCEEDED = "Nothing fits the budget: {skipped}."
 MSG_BUDGET_SKIPPED_REST = "The budget skipped the rest: {skipped}."
 
 UNKNOWN_PRICE = "unknown_price"
+UNPRICED_DENIED = "unpriced_denied"
+UNPRICED_DENY: Final = "deny"
+UNPRICED_UNMETERED: Final = "unmetered"
 OVER_COST = "over_cost"
 UNKNOWN_P90 = "unknown_p90"
 OVER_TIME = "over_time"
@@ -27,6 +33,7 @@ caller words the code its own way."""
 
 FIT_REASONS = {
     UNKNOWN_PRICE: "{what} has no known price, so it never fits a cost cap",
+    UNPRICED_DENIED: "{what} has no known price, and the budget denies unpriced requests",
     OVER_COST: "{what} is estimated at ${cost:g}, over the ${cap:g} cost cap",
     UNKNOWN_P90: "{what} has no measured p90, and the budget is strict",
     OVER_TIME: "{what} has a p90 of {p90:g}s, over the {cap:g}s time limit",
@@ -34,6 +41,13 @@ FIT_REASONS = {
 """Why a priced request does not fit a budget, in words: ``what`` names it, as ``research:nimble at effort high``.
 
 The one wording for the effort mapping's misfits and the merge rule's refused router options."""
+
+SKIP_REASONS = {
+    UNKNOWN_PRICE: SKIP_PRICE_UNKNOWN,
+    UNKNOWN_P90: SKIP_LATENCY_UNKNOWN,
+    UNPRICED_DENIED: SKIP_PRICE_DENIED,
+}
+"""The ledger's wording for each code with no figures in it."""
 
 COST_TOLERANCE_USD = 1e-9
 """An estimate this close to what is left still fits: sums of list prices are not exact in binary."""

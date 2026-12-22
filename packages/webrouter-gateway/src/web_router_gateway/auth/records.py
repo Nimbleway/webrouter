@@ -17,8 +17,9 @@ from web_router_gateway.config.networks import checked_network
 from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
 
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
-# The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked.
+# The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked for good.
 OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at"}
+MSG_REVOKE_IS_FINAL = "a revoked admin key cannot be switched back on; mint a new one instead"
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 MAX_KEY_RANGES = 100  # every call re-reads a key's ranges, so a key holds only this many
 MSG_TOO_MANY_RANGES = f"a key holds at most {MAX_KEY_RANGES} address ranges"
@@ -80,7 +81,7 @@ def key_ranges(entries: Iterable[str]) -> tuple[str, ...]:
 
 
 def create_virtual_key(
-    engine: Engine,
+    engine: Engine | Connection,
     *,
     team: str,
     owner: str | None = None,
@@ -91,6 +92,7 @@ def create_virtual_key(
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
     ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
+    Given a ``Connection``, the key is written in the caller's open transaction.
     """
     ranges = " ".join(key_ranges(allowed_cidrs)) or None
     owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
@@ -98,9 +100,12 @@ def create_virtual_key(
 
 
 def create_admin_key(
-    engine: Engine, *, actor: str, scopes: tuple[str, ...] = (), expires_at: datetime | None = None
+    engine: Engine | Connection, *, actor: str, scopes: tuple[str, ...] = (), expires_at: datetime | None = None
 ) -> NewKey:
-    """Mint a ``wra_`` key for ``actor``; it opens the admin listener only."""
+    """Mint a ``wra_`` key for ``actor``; it opens the admin listener only.
+
+    Given a ``Connection``, the key is written in the caller's open transaction.
+    """
     return _create(engine, Plane.ADMIN, {"actor": actor, "scopes": " ".join(scopes)}, expires_at)
 
 
@@ -119,7 +124,9 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
 
 
 def set_off(engine: Engine, plane: Plane, kid: str, off: bool) -> bool:
-    """Disable (or revoke) a key, or switch it back on; ``False`` if no such key."""
+    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key."""
+    if plane is Plane.ADMIN and not off:
+        raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
     with engine.begin() as connection:
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
@@ -136,17 +143,26 @@ def utc(moment: datetime | None) -> datetime | None:
     return moment.replace(tzinfo=UTC)
 
 
-def _create(engine: Engine, plane: Plane, owner: dict[str, str | None], expires_at: datetime | None) -> NewKey:
+def _create(
+    engine: Engine | Connection, plane: Plane, owner: dict[str, str | None], expires_at: datetime | None
+) -> NewKey:
     if expires_at is not None:
         if expires_at.tzinfo is None:
             raise ValueError("expires_at needs a timezone")
         expires_at = expires_at.astimezone(UTC)  # SQLite drops the zone without converting the time
     new = generate(plane)
     row = {"kid": new.kid, "secret_hash": new.secret_hash, "expires_at": expires_at, "created_at": datetime.now(UTC)}
-    with engine.begin() as connection:
-        connection.execute(insert(TABLES[plane]).values(**row, **owner))
-        _bump(connection)  # caches remember unknown kids too; this tells them to look again
+    if isinstance(engine, Connection):
+        _insert(engine, plane, {**row, **owner})
+    else:
+        with engine.begin() as connection:
+            _insert(connection, plane, {**row, **owner})
     return new
+
+
+def _insert(connection: Connection, plane: Plane, row: dict[str, object]) -> None:
+    connection.execute(insert(TABLES[plane]).values(**row))
+    _bump(connection)  # caches remember unknown kids too; this tells them to look again
 
 
 def _bump(connection: Connection) -> None:
