@@ -14,6 +14,7 @@ from web_router.constants import (
     PROVIDER_OBSCURA,
     RESEARCH_ENV_BY_PROVIDER,
 )
+from web_router.constants_lightpanda import PROVIDER_LIGHTPANDA
 from web_router.constants_live_data import EXTRACT_ALT_ENV_BY_PROVIDER, LIVE_DATA_CREDENTIAL_SETS
 from web_router.constants_search_settings import SEARCH_SETTINGS_BY_PROVIDER as SEARCH_SETTINGS
 from web_router.types import Provider
@@ -91,10 +92,15 @@ def configured_browser_providers() -> list[str]:
     """Every builtin browser provider you currently have credentials for.
 
     The same caveats as :func:`configured_providers`. A cloud browser bills for every minute it is open; ``local`` needs
-    no key and is always listed, whether or not a browser is installed for it to launch.
+    no key and is always listed, whether or not a browser is installed for it to launch. ``lightpanda`` is listed only
+    when its binary is found, as the local extract providers are.
     """
+    from web_router.providers.lightpanda import lightpanda_installed  # its module imports the provider base classes
+
     return sorted(
-        name for name, env_vars in BROWSER_ENV_BY_PROVIDER.items() if all(is_set(env_var) for env_var in env_vars)
+        name
+        for name, env_vars in BROWSER_ENV_BY_PROVIDER.items()
+        if all(is_set(env_var) for env_var in env_vars) and (name != PROVIDER_LIGHTPANDA or lightpanda_installed())
     )
 
 

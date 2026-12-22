@@ -158,12 +158,6 @@ many a short post, so they are not here.
 EXTRACT_LOGIN_URL_PARTS: Final = ("/authwall",)
 """How the path a login wall redirects to begins, whatever the page's length: LinkedIn's is ``/authwall``."""
 
-HTML_TITLE: Final = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
-"""An HTML body's ``<title>``, read when a backend returns HTML with no title of its own.
-
-Markers in the body are not read on a long HTML page: a protected site's own pages carry the challenge scripts too.
-"""
-
 HTML_NON_TEXT: Final = re.compile(r"<(script|style)\b.*?</\1>|<[^>]*>", re.IGNORECASE | re.DOTALL)
 """What an HTML body holds besides its text: scripts, styles and tags, dropped before its text is measured."""
 

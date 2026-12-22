@@ -156,8 +156,8 @@ class ExaLiteLLMProvider(LiteLLMSearchMixin, ExaProvider):
     """Exa search through a LiteLLM proxy, mapped as :class:`ExaProvider` maps it."""
 
     name: ClassVar[str] = PROVIDER_EXA_LITELLM
-    # An index is asked of Exa's own API alone: what a proxy does with `category` is not checked.
-    supported_parameters: ClassVar[frozenset[str]] = ExaProvider.supported_parameters - {"index"}
+    # An index or a filter is asked of Exa's own API alone: what a proxy does with them is not checked.
+    supported_parameters: ClassVar[frozenset[str]] = ExaProvider.supported_parameters - {"index", "safe_search"}
     search_path: ClassVar[str] = LITELLM_SEARCH_PATH.format(tool=LITELLM_SEARCH_TOOL_BY_PROVIDER[PROVIDER_EXA_LITELLM])
 
 
@@ -180,10 +180,10 @@ class TavilyLiteLLMProvider(LiteLLMSearchMixin, HttpSearchProvider):
     search_path: ClassVar[str] = LITELLM_SEARCH_PATH.format(
         tool=LITELLM_SEARCH_TOOL_BY_PROVIDER[PROVIDER_TAVILY_LITELLM]
     )
-    supported_parameters: ClassVar[frozenset[str]] = TAVILY_SEARCH_PARAMETERS
+    supported_parameters: ClassVar[frozenset[str]] = TAVILY_SEARCH_PARAMETERS - {"safe_search"}  # not checked live
     refusal_reasons: ClassVar[dict[str, str]] = TavilyProvider.refusal_reasons
 
     refused_options = TavilyProvider.refused_options
 
     def _vendor_payload(self, request: SearchRequest) -> dict[str, Any]:
-        return search_fields(request)
+        return search_fields(request, route=self.name)

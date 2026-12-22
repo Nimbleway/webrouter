@@ -78,8 +78,8 @@ class TavilyHttp(_HttpProvider):
     """The longest a call waits, whatever its timeout; ``None`` for no cap."""
     timeout_in_body: ClassVar[bool] = False
     """Whether the timeout is also a field of the body."""
-    list_fields: ClassVar[tuple[str, ...]] = ("results",)
-    """The answer's lists, set empty when Tavily leaves one out."""
+    list_fields: ClassVar[tuple[str, ...]] = ()
+    """Fields an endpoint needs filled in when Tavily omits them."""
 
     def __init__(
         self,
@@ -128,7 +128,7 @@ class TavilyHttp(_HttpProvider):
         return {"json": body, "timeout": timeout, **({"headers": headers} if headers else {})}
 
     def _payload(self, response: httpx.Response) -> dict[str, Any]:
-        """The answer, each of its lists present; a keyless tier's refusal or an HTTP error raised as its kind."""
+        """Decode the answer, fill configured list fields, and classify HTTP errors."""
         if not response.is_success and self.api_key is None and (limit := _keyless_refusal(response)) is not None:
             cause = httpx.HTTPStatusError(str(response.status_code), request=response.request, response=response)
             raise _keyless_error(self.name, limit, cause) from cause
