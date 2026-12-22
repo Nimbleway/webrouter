@@ -412,15 +412,17 @@ the fallbacks. A backend you hold a key for needs its own host:
 
 | Backend | Host |
 | --- | --- |
-| `apify` | `api.apify.com` |
+| `apify` | `apify--web-search.apify.actor` for search, `apify--web-fetch.apify.actor` for extract, `api.apify.com` for live data |
 | `brave` | `api.search.brave.com` |
 | `brightdata` | `api.brightdata.com` |
 | `browserbase` | `api.browserbase.com` |
 | `context` | `api.context.dev` |
 | `deepseek` | `api.deepseek.com` |
 | `exa` | `api.exa.ai` |
+| `jina` | `s.jina.ai` for search |
 | `keirolabs` | `api.keirolabs.cloud` |
 | `linkup` | `api.linkup.so` |
+| `llamaparse` | `api.cloud.llamaindex.ai` |
 | `octen` | `api.octen.ai` |
 | `oxylabs` | `realtime.oxylabs.io`, and `webapi.oxylabs.io` for live data |
 | `parallel` | `api.parallel.ai` |
@@ -436,8 +438,10 @@ The browser backends need their API host (`api.anchorbrowser.io`,
 `api.skyvern.com`, `api.steel.dev`) and the host of the browser connection URL
 that API hands back, such as `connect.steel.dev`. The `local`
 browser reaches the pages it opens directly, so those hosts must be allowed
-instead. A backend whose base URL you set yourself, such as `NIMBLE_BASE_URL`,
-needs that host.
+instead. The `merchant` live data backend needs `shopping.nimbleway.com` and
+the host of each store's endpoint, which can be the store's own or its
+platform's. A backend whose base URL you set yourself, such as
+`NIMBLE_BASE_URL`, needs that host.
 
 ## Keyless tiers
 

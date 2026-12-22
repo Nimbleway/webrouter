@@ -28,6 +28,12 @@ BACKEND_LOOKUPS = (
 )
 """The router methods every call resolves a backend name through, one per method."""
 
+PROXY_VARIABLES = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy")
+"""Every variable the vendors' HTTP clients read a proxy from."""
+CA_FILE_VARIABLE = "SSL_CERT_FILE"
+CA_DIR_VARIABLE = "SSL_CERT_DIR"
+"""Where those clients read the CAs to trust; a file wins over a directory."""
+
 MSG_UNKNOWN_SET = "the requested credential set is not defined in gateway.yaml"
 MSG_UNKNOWN_LANE = "the requested lane is not defined in gateway.yaml"
 MSG_UNKNOWN_PROFILE = "the requested routing profile is not defined in gateway.yaml"
@@ -40,3 +46,10 @@ MSG_BACKEND_NOT_HELD = "the call names a backend the credential set does not hol
 MSG_POOL_FULL = "all {cap} pooled routers are in use; retry once a call ends"
 MSG_POOL_CLOSED = "the router pool is closed; the Gateway is shutting down"
 MSG_CLOSE_FAILED = "a retired router failed to close"
+MSG_PROXY_INVALID = (
+    "{name} is not a proxy URL the Gateway can use; write http://host:port, "
+    "and percent-encode special characters in a user name or password"
+)
+MSG_NO_PROXY_INVALID = "NO_PROXY has an entry that is not a host name or an IP address"
+MSG_CA_FILE_INVALID = f"{CA_FILE_VARIABLE} does not name a readable PEM file of CA certificates"
+MSG_CA_DIR_INVALID = f"{CA_DIR_VARIABLE} does not name a directory"

@@ -68,6 +68,26 @@ A variable fills only what the file leaves out. One that disagrees with the file
 than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
 gives a reference for `database.url`, the file's reference is used and the variable is ignored.
 
+### Outbound proxy and CA
+
+Calls to vendors follow the standard variables of the Gateway's process:
+
+| Variable | Sets |
+| --- | --- |
+| `HTTPS_PROXY` | The proxy vendor calls go through, as `http://host:port` or `http://user:password@host:port` |
+| `NO_PROXY` | Hosts called directly, comma-separated |
+| `SSL_CERT_FILE` | A PEM file of the CAs to trust, in place of the built-in public ones |
+
+- Certificates are always verified. Behind a proxy that re-signs TLS, `SSL_CERT_FILE` needs the proxy's
+  CA, and the public ones too if any host is called directly.
+- In `NO_PROXY`, `corp.example` covers the host and its subdomains, and `.corp.example` only the
+  subdomains. `*.corp.example` and ranges such as `10.0.0.0/8` match nothing.
+- A value no HTTP client can be built from is refused when the router pool is created, by the variable's name and
+  never its value. When the proxy stops or refuses, the call fails; it is never sent directly.
+
+[Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
+backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`.
+
 ## Reuse boundary
 
 The Gateway is a consumer of WebRouter, never a part of it:
