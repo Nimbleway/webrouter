@@ -180,6 +180,9 @@ separately from the database.
 To restore, put the database and the key on the new host and run `check-credentials` before sending
 traffic. It fails unless the key opens every `stored: true` credential.
 
+If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
+other key.
+
 ## Reuse boundary
 
 The Gateway is a consumer of WebRouter, never a part of it:

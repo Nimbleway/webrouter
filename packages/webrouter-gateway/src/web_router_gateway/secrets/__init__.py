@@ -1,4 +1,4 @@
-"""Vendor credentials the Gateway stores itself: encrypted in its database under a master key kept elsewhere."""
+"""Vendor credentials the Gateway stores itself: encrypted under a master key its database does not hold."""
 
 from __future__ import annotations
 
