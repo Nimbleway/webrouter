@@ -43,6 +43,13 @@ If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints an
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Data calls
 do not open budget windows yet, so `keys usage` shows $0 spent until they do.
 
+## Usage
+
+`webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
+team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
+stderr, with settled and unconfirmed amounts apart.
+
 ## Configuration
 
 Everything is optional. With no file, the Gateway uses its defaults and the `WEB_ROUTER_GATEWAY_*`

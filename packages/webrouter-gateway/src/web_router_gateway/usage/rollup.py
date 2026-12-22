@@ -33,7 +33,7 @@ _DIMENSIONS = {
     "method": "method",
     "outcome": "outcome",
 }
-"""Each dimension of a daily total, and the spend event column it comes from."""
+"""Each dimension of a daily total and its spend event column; see also :func:`_recorded`."""
 
 Bucket = tuple[date | str, ...]
 """A day, then its dimensions in order."""
@@ -109,7 +109,8 @@ def _changes(row: Row[Any]) -> Iterator[tuple[Bucket, tuple[int, int, int, int]]
     """What one entry adds to each bucket, as ``_TOTALS``. A release adds nothing: its hold was never sent.
 
     A correction takes the assumed charge out of its bucket and counts the confirmed one on the same
-    day. Recovery knows no team or key, so the two buckets differ when a late settlement names them.
+    day, still as one charge when the confirmed amount is 0. Recovery knows no team or key, so the two
+    buckets differ when a late settlement names them.
     """
     if row.kind == SpendKind.RELEASE.value:
         return
