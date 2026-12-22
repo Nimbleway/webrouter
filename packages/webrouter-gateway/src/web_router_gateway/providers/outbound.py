@@ -29,12 +29,12 @@ def check_outbound() -> None:
         GatewayConfigError: naming the variable, never its value.
     """
     _check_ca()
-    for name in PROXY_VARIABLES:
-        _check_proxy(name)
     try:
-        httpx.Client().close()  # the CA and the proxies passed, so what is left to fail is the bypass list
+        httpx.Client().close()  # reads the variables exactly as the vendors' clients do
     except Exception:
-        raise GatewayConfigError(MSG_NO_PROXY_INVALID) from None
+        name = next((name for name in PROXY_VARIABLES if not _usable(os.environ.get(name))), None)
+        message = MSG_PROXY_INVALID.format(name=name) if name else MSG_NO_PROXY_INVALID
+        raise GatewayConfigError(message) from None
 
 
 def _check_ca() -> None:
@@ -49,11 +49,11 @@ def _check_ca() -> None:
         raise GatewayConfigError(MSG_CA_FILE_INVALID) from None
 
 
-def _check_proxy(name: str) -> None:
-    value = os.environ.get(name)
-    if not value:
-        return
+def _usable(proxy: str | None) -> bool:
+    if not proxy:
+        return True
     try:
-        httpx.Client(proxy=value if "://" in value else f"http://{value}", trust_env=False).close()
+        httpx.Client(proxy=proxy if "://" in proxy else f"http://{proxy}", trust_env=False).close()
     except Exception:  # a bad port, an unknown scheme, or SOCKS without its package
-        raise GatewayConfigError(MSG_PROXY_INVALID.format(name=name)) from None
+        return False
+    return True

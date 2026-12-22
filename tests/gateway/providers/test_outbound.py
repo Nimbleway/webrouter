@@ -7,6 +7,7 @@ import logging
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import certifi
 import pytest
 
 from tests.gateway.providers.proxy_net import ProxyNet, block_egress, proxy_net
@@ -129,6 +130,7 @@ async def test_a_stopped_or_refusing_proxy_fails_the_call(
     [
         ("HTTPS_PROXY", "http://user:pasted/word@proxy.test:3128"),
         ("https_proxy", "user:pasted#word@proxy.test:3128"),
+        ("HTTP_PROXY", "http://proxy.test:pasted"),
         ("ALL_PROXY", "ftp://pasted@proxy.test"),
         ("NO_PROXY", "proxy.test:pasted"),
         ("SSL_CERT_FILE", "/no/pasted.pem"),
@@ -146,9 +148,30 @@ def test_an_unusable_value_is_refused_by_name_only(
     assert "pasted" not in str(raised.value)
 
 
-def test_a_proxy_without_a_scheme_is_accepted_as_the_clients_do(
+@pytest.mark.parametrize(
+    "variables",
+    [
+        {"HTTPS_PROXY": "user:word@proxy.test:3128", "NO_PROXY": "corp.test"},
+        {"HTTPS_PROXY": "ftp://proxy.test", "https_proxy": "http://proxy.test:3128"},
+        {"HTTPS_PROXY": "ftp://proxy.test", "NO_PROXY": "*"},
+        {"SSL_CERT_DIR": "/no/such/folder", "SSL_CERT_FILE": certifi.where()},
+    ],
+    ids=["no scheme", "lower case wins", "every host bypassed", "CA file wins"],
+)
+def test_a_setup_the_clients_accept_is_accepted(
+    config: GatewayConfig, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch, variables: dict[str, str]
+) -> None:
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
+
+    gateway_pool(config, environ)
+
+
+def test_a_proxy_without_a_scheme_is_not_blamed_for_a_bad_bypass(
     config: GatewayConfig, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("HTTPS_PROXY", "user:word@proxy.test:3128")
+    monkeypatch.setenv("NO_PROXY", "proxy.test:pasted")
 
-    gateway_pool(config, environ)
+    with pytest.raises(GatewayConfigError, match=r"^NO_PROXY "):
+        gateway_pool(config, environ)

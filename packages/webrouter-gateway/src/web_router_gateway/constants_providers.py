@@ -28,8 +28,8 @@ BACKEND_LOOKUPS = (
 )
 """The router methods every call resolves a backend name through, one per method."""
 
-PROXY_VARIABLES = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy")
-"""Every variable the vendors' HTTP clients read a proxy from."""
+PROXY_VARIABLES = ("https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY")
+"""Every variable the vendors' HTTP clients read a proxy from; a lower-case name wins over its upper-case one."""
 CA_FILE_VARIABLE = "SSL_CERT_FILE"
 CA_DIR_VARIABLE = "SSL_CERT_DIR"
 """Where those clients read the CAs to trust; a file wins over a directory."""
