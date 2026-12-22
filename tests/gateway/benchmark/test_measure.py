@@ -17,7 +17,7 @@ from sqlalchemy.exc import OperationalError
 
 from tests.gateway.accounting.admission import reserve
 from tests.gateway.accounting.db import sqlite_engine
-from tests.gateway.accounting.schema import create_schema, ensure_window, fresh_store
+from tests.gateway.accounting.schema import ensure_window, fresh_store
 from tests.gateway.accounting.settlement import settle
 
 
@@ -52,7 +52,8 @@ def test_a_fresh_store_closes_its_connections_and_engine_whatever_fails(
     path = str(tmp_path / "ledger.sqlite3")
     if tables_exist:
         setup = sqlite_engine(path)
-        create_schema(setup)
+        with setup.begin() as connection:  # a table the migrations create, already there
+            connection.exec_driver_sql("CREATE TABLE spend_events (id INTEGER PRIMARY KEY)")
         setup.dispose()
     engine, opened, closed, disposed = sqlite_engine(path), list[Any](), list[Any](), list[bool]()
     event.listen(engine, "connect", lambda dbapi, _: opened.append(dbapi))

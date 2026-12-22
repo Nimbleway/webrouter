@@ -42,8 +42,6 @@ def _at_lock(barrier: threading.Barrier) -> budgets.outcomes.Checkpoint:
 def test_undoing_the_budget_migration_stamps_the_schema_back(store: Store) -> None:
     store.db.close()
     with store.engine.begin() as connection:
-        connection.exec_driver_sql("DROP TABLE outbox")  # the test event tables point at the budget tables
-        connection.exec_driver_sql("DROP TABLE spend_events")
         command.downgrade(alembic_config(connection), "0001")
     with store.engine.connect() as connection:
         version = connection.exec_driver_sql("SELECT schema_version FROM meta").scalar_one()

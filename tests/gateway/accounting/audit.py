@@ -27,7 +27,7 @@ def _sums(db: Db) -> tuple[dict[int, int], dict[int, int], dict[int, int]]:
         " FROM budget_reservation_windows rw JOIN budget_reservations r ON r.id = rw.reservation_id"
     )
     events: dict[str, int] = defaultdict(int)
-    for reservation_id, kind, amount in db.rows("SELECT reservation_id, kind, amount FROM spend_events"):
+    for reservation_id, kind, amount in db.rows("SELECT reservation_id, kind, amount_micros FROM spend_events"):
         if kind in ("settle", "verify"):
             events[str(reservation_id)] += int(amount)
     for window_id, reservation_id, state, amount, actual in links:
@@ -41,7 +41,12 @@ def _sums(db: Db) -> tuple[dict[int, int], dict[int, int], dict[int, int]]:
 
 def _outbox_problems(db: Db) -> list[str]:
     events = Counter((str(r), str(k)) for r, k in db.rows("SELECT reservation_id, kind FROM spend_events"))
-    outbox = Counter((str(r), str(k)) for r, k in db.rows("SELECT reservation_id, kind FROM outbox"))
+    outbox = Counter(
+        (str(r), str(k))
+        for r, k in db.rows(
+            "SELECT e.reservation_id, e.kind FROM event_outbox o JOIN spend_events e ON e.id = o.event_id"
+        )
+    )
     return [
         f"{key[1]} of {key[0]}: {events[key]} spend events but {outbox[key]} outbox rows"
         for key in sorted(events.keys() | outbox.keys())
