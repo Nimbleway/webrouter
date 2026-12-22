@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from web_router.constants import MSG_EXTRACT_BAD_STATUS
 from web_router.constants_extract import (
+    EXTRACT_CHALLENGE_HTML_MARKERS,
     EXTRACT_CHALLENGE_MARKERS,
     EXTRACT_CHALLENGE_TITLE,
     EXTRACT_COUNTRY_SECOND_LEVELS,
@@ -138,17 +139,21 @@ def not_the_page(document: ExtractedDocument) -> str | None:
         return MSG_EXTRACT_BAD_STATUS.format(status=status)
     if _is_login_path(urlsplit(document.url).path):
         return MSG_EXTRACT_LOGIN_WALL
-    if len(document.content) >= EXTRACT_WALL_MAX_CHARS:
+    # Measured on the text a reader sees: a challenge page's inline scripts alone can run its HTML past the limit.
+    visible = _text(document)
+    if len(visible) >= EXTRACT_WALL_MAX_CHARS:
         return None
     title = document.title or html_title(document)
     if EXTRACT_CHALLENGE_TITLE.search(title):
         return MSG_EXTRACT_CHALLENGE
     if EXTRACT_LOGIN_TITLE.search(title):
         return MSG_EXTRACT_LOGIN_WALL
-    text = document.content.casefold()
-    if any(marker in text for marker in EXTRACT_CHALLENGE_MARKERS):
+    visible_lower = visible.casefold()
+    if any(marker in visible_lower for marker in EXTRACT_CHALLENGE_MARKERS) or any(
+        marker in document.content.casefold() for marker in EXTRACT_CHALLENGE_HTML_MARKERS
+    ):
         return MSG_EXTRACT_CHALLENGE
-    if any(marker in text for marker in EXTRACT_LOGIN_MARKERS):
+    if any(marker in visible_lower for marker in EXTRACT_LOGIN_MARKERS):
         return MSG_EXTRACT_LOGIN_WALL
     return None
 
