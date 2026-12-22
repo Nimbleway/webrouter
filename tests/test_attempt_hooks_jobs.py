@@ -8,8 +8,10 @@ from __future__ import annotations
 import pytest
 
 from tests.candidates_helpers import clear_keys, set_keys
+from tests.governance.events_helpers import told
 from tests.providers._nimble_research_stub import research_run, stub_client
 from web_router import GovernanceViolation, WebRouter
+from web_router.governance import GovernanceEvent, governance_events
 from web_router.providers.nimble import NimbleResearchProvider
 from web_router.routing import AttemptResult, attempt_hooks
 
@@ -41,3 +43,13 @@ def test_an_admitted_start_is_reported_and_its_record_is_unchanged(wr: WebRouter
     assert [r.id for r in results] == ["research:nimble"]
     drop = {"decision_id", "created_at"}
     assert (hooked and hooked.model_dump(exclude=drop)) == (plain and plain.model_dump(exclude=drop))
+
+
+def test_a_start_is_told_to_the_event_sinks_and_its_record_is_unchanged(wr: WebRouter) -> None:
+    plain = wr.submit_research("q", provider="nimble", effort="low").decision
+    events: list[GovernanceEvent] = []
+    with governance_events(events.append):
+        heard = wr.submit_research("q", provider="nimble", effort="low").decision
+    assert told(events) == [("admitted", "nimble"), ("completed", None)]
+    drop = {"decision_id", "created_at"}
+    assert (heard and heard.model_dump(exclude=drop)) == (plain and plain.model_dump(exclude=drop))

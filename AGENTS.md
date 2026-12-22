@@ -395,6 +395,8 @@ src/web_router/
 │                       each calling the public method (commands.py), JSON on
 │                       stdout, a JSON error and an exit status on stderr
 │                       (output.py); its strings live in constants_cli.py
+├── governance/         what the attempt boundary decided, as events for an audit (experimental)
+│   └── events.py       GovernanceEvent, an allowlist of ids, codes and counts; governance_events(sink)
 ├── mcp/                the stdio MCP server — a thin projection of the methods
 │                       for an agent to call, installed by [mcp]
 │   ├── methods.py      the library method behind each provider-picking tool: its

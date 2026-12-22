@@ -10,7 +10,7 @@ route-eval ranks none of.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 
 from web_router._chains import chains
@@ -22,7 +22,7 @@ from web_router.constants_candidates import (
     MSG_DROPPED_UNKNOWN_LATENCY,
     RANKED_METHODS,
 )
-from web_router.routing.attempt_hooks import screened
+from web_router.governance.events import screened, settled
 from web_router.routing.attempts import Attempt
 from web_router.routing.candidate_modes import ModeEntry
 from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id
@@ -104,6 +104,7 @@ def _place(
     cost, p90 = attempt_cost(attempt), attempt_p90(attempt)
     if (why := over_budget(cost, p90, budget)) is not None:
         found.dropped[cid] = why
+        settled(replace(attempt, mode=mode), False)
         return
     own = keyless or bool(at.provider_options)  # not the backend a measured score describes
     found.kept.append(

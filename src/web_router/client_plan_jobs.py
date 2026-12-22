@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack
+from dataclasses import replace
 from functools import partial
 from time import monotonic
 from typing import Any
@@ -27,7 +28,6 @@ from web_router.routing.routed import AsyncRouted
 from web_router.routing.router_setup import RouterSetup
 from web_router.routing.submitted import answered_job, charged
 from web_router.types import BrowseResponse, NormalizedRequest, ResearchResponse
-from web_router.types_decision import DecisionRecord
 
 
 class PlanRun(RouterSetup):
@@ -37,20 +37,21 @@ class PlanRun(RouterSetup):
         """The ``auto`` the plan runs on, its request, and the budget's scope, entered with the plan's order."""
         chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
         request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
-        scope = stack.enter_context(
-            recorded(stack.enter_context(budget_scope(budget, plan.tool, chain, request, self)))
-        )
+        budgeted = budget_scope(budget, plan.tool, chain, request, self, plan.decision.decision_id)
+        scope = stack.enter_context(recorded(stack.enter_context(budgeted)))
         _ordered(stack, plan)
         return chain, request, scope
 
     @staticmethod
-    def _record(plan: Plan) -> DecisionRecord:
-        """The plan's record; a plan made by hand, whose record has no id, is stamped here."""
-        return plan.decision if plan.decision.decision_id else plan.decision.model_copy(update=stamp(plan.prompt))
+    def _stamped(plan: Plan) -> Plan:
+        """``plan``, its record given an id when it has none, as one made by hand may not."""
+        if plan.decision.decision_id:
+            return plan
+        return replace(plan, decision=plan.decision.model_copy(update=stamp(plan.prompt)))
 
     def _settled(self, response: Any, plan: Plan) -> Any:
         """``response`` with the plan's record."""
-        return response.model_copy(update={"decision": self._record(plan)})
+        return response.model_copy(update={"decision": plan.decision})
 
 
 class AsyncPlanJobs(PlanRun, AsyncRouted):
@@ -68,12 +69,12 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
         logged once when first seen.
         """
-        started = monotonic()
+        started, plan = monotonic(), self._stamped(plan)
         # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
         with self._priced(), self._spending(plan.tool), ExitStack() as stack:
             chain, request, scope = self._run_scope(stack, plan, budget)
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
-            job.decision = charged(scope, self._record(plan), job.provider)
+            job.decision = charged(scope, plan.decision, job.provider)
             costs = measured_costs_in_force()  # its start's pricing, not that of whichever call first polls it
             job.meter(
                 partial(

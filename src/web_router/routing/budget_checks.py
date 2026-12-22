@@ -9,8 +9,8 @@ from web_router.constants_errors import MSG_GOVERNANCE_REFUSED_NAMED
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_governance import GovernanceViolation
+from web_router.governance.events import screened, settled
 from web_router.providers._deadline import Deadline, current_deadline
-from web_router.routing.attempt_hooks import screened
 from web_router.routing.attempts import Attempt, CallRoute, current_route, route_admits
 from web_router.routing.budget_hooks import answered, check_own, refunds
 from web_router.routing.contract import ToolName, candidate_id
@@ -42,7 +42,7 @@ def admitted_named(tool: ToolName, name: str, request: NormalizedRequest) -> boo
     attempt = Attempt(tool=tool, provider=name, request=request)
     if not screened(attempt):
         raise GovernanceViolation(MSG_GOVERNANCE_REFUSED_NAMED.format(attempt=attempt.id))
-    return route_admits(attempt)
+    return settled(attempt, route_admits(attempt))
 
 
 def ledger_route(ledger: Ledger, held: tuple[Ledger, ...] = ()) -> CallRoute:
