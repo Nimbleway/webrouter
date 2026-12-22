@@ -116,7 +116,7 @@ def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
         if injection.hosts is not None and plan.host not in injection.hosts:
             continue
         names = placeholders(injection.value)
-        if names & excluded or any(values.get(name) != value for name, value in (injection.when or {}).items()):
+        if names & excluded or not injection.matches_settings(values):
             continue
         absent = {name for name in names if name not in values}
         if absent and (injection.optional or not (absent & required or absent - skippable)):

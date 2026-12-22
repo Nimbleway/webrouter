@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 from web_router.vendors.schema import Vendor, VendorEndpoint, placeholders
+from web_router.vendors.schema_auth import condition_setting
 from web_router.vendors.types import VendorSummary
 
 
@@ -88,7 +89,7 @@ def required_credentials(
             continue
         if injection.hosts is not None and host not in injection.hosts:
             continue
-        if all(settings.get(name) == value for name, value in (injection.when or {}).items()):
+        if injection.matches_settings(settings):
             required.update(placeholders(injection.value) & vendor.auth.credentials.keys())
     return required
 
@@ -99,7 +100,12 @@ def missing_credentials(
     """The first-choice variable of each required credential that the source does not hold."""
     selected = endpoint.credentials if endpoint is not None else None
     condition_names = {
-        name for injection in vendor.auth.inject if not injection.optional for name in (injection.when or ())
+        setting_name
+        for injection in vendor.auth.inject
+        if not injection.optional
+        for name, value in (injection.when or {}).items()
+        for setting_name in (name, condition_setting(value))
+        if setting_name is not None
     }
     settings = {}
     if selected is None:

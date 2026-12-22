@@ -7,6 +7,7 @@ here, so the file format's top-level models stay small.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -24,6 +25,11 @@ def _env_names(value: list[str]) -> list[str]:
         if not re.match(VENDOR_ENV_PATTERN, name):
             raise ValueError(f"{name!r} is not an environment variable name")
     return value
+
+
+def condition_setting(value: str) -> str | None:
+    """The setting named by a brace-wrapped injection condition, or None for a literal."""
+    return value[1:-1] if value.startswith("{") and value.endswith("}") else None
 
 
 class VendorSetting(_Strict):
@@ -101,8 +107,17 @@ class VendorInjection(_Strict):
     )
     when: dict[str, str] | None = Field(
         default=None,
-        description="Carried only when each named setting has this value, e.g. a key header that belongs to one host.",
+        description="Carried only when each named setting matches the literal value or {other_setting}.",
     )
+
+    def matches_settings(self, settings: Mapping[str, str]) -> bool:
+        """Whether all injection conditions match settings with known values."""
+        for name, value in (self.when or {}).items():
+            other = condition_setting(value)
+            expected = settings.get(other) if other is not None else value
+            if expected is None or settings.get(name) != expected:
+                return False
+        return True
 
 
 class VendorBasicAuth(_Strict):

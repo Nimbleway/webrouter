@@ -114,3 +114,60 @@ def test_a_when_must_name_a_setting_choice() -> None:
     vendor["auth"]["inject"][0]["when"] = {"region": "mars"}
     with pytest.raises(ValidationError, match="names no choice"):
         Vendor.model_validate(vendor)
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [{"region": "{unknown}"}, {"unknown": "{region}"}, {"region": "{api_key}"}],
+)
+def test_a_when_setting_reference_must_name_a_declared_setting(condition: dict[str, str]) -> None:
+    vendor = _acme()
+    vendor["auth"]["inject"][0]["when"] = condition
+    with pytest.raises(ValidationError, match="names no choice"):
+        Vendor.model_validate(vendor)
+
+
+def test_a_brace_wrapped_when_value_is_a_reference_even_if_it_is_a_choice() -> None:
+    vendor = _acme(settings={"region": {"env": ["ACME_REGION"], "choices": ["{unknown}"]}})
+    vendor["auth"]["inject"][0]["when"] = {"region": "{unknown}"}
+    with pytest.raises(ValidationError, match="names no choice"):
+        Vendor.model_validate(vendor)
+
+
+@pytest.mark.parametrize(
+    ("issuer", "key", "missing", "sent"),
+    [
+        ("us", None, ["ACME_API_KEY"], None),
+        ("us", "fake-api-key", [], "fake-api-key"),
+        ("eu", "fake-api-key", [], None),
+        (None, "fake-api-key", [], None),
+    ],
+)
+def test_setting_references_agree_in_preflight_and_dispatch(
+    issuer: str | None, key: str | None, missing: list[str], sent: str | None
+) -> None:
+    spec = _acme()
+    spec["settings"]["issuer"] = {"env": ["ACME_ISSUER"]}
+    spec["auth"]["credentials"]["api_key"]["required"] = False
+    spec["auth"]["inject"][0]["when"] = {"region": "{issuer}"}
+    vendor = Vendor.model_validate(spec)
+    endpoint = vendor.endpoints[1]
+    supplied = {"app_key": "fake-app-key"}
+    if issuer is not None:
+        supplied["issuer"] = issuer
+    if key is not None:
+        supplied["api_key"] = key
+    credentials = MappingCredentials({"acme": supplied})
+    assert missing_credentials(vendor, credentials, endpoint) == missing
+    assert summarize(vendor, credentials).configured == (not missing)
+    recorder = Recorder()
+    plan = plan_endpoint(vendor, endpoint, {})
+    catalog = VendorCatalog([vendor])
+    with closing(VendorCaller(credentials, catalog=catalog, transport=httpx.MockTransport(recorder))) as caller:
+        if missing:
+            with pytest.raises(ConfigurationError, match="ACME_API_KEY"):
+                caller.send(plan)
+            assert not recorder.requests
+        else:
+            caller.send(plan)
+            assert recorder.last.headers.get("X-Api-Key") == sent
