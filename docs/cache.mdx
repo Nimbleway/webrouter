@@ -203,6 +203,9 @@ else:
 `looked.info`. `store` keeps the response without the fetching call's `request_id`, `raw` payload or `decision`.
 `alookup` and `astore` take an async store.
 
+The payload of a hit is as stored: its query is spelled as the call that fetched it spelled it, and it carries no
+cost. A router replaces both on its own hits; your service does so itself.
+
 The `search`, `extract` and `answer` tools store a `SearchResponse`, an `ExtractedDocument` (one page) and an
 `AnswerResponse`; `store` raises pydantic's `ValidationError` for anything else. To cache another shape,
 [register your own tool](/cache-key-spec#register-a-tool): an unregistered name is never cached.
