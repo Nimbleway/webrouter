@@ -27,7 +27,7 @@ data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. Neither serves a route y
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
-exit code 1. A stop waits up to 10 seconds for open requests; a second signal stops at once.
+exit code 1. SIGTERM closes both listeners and exits 0.
 
 Its container image is built from `packages/webrouter-gateway/Dockerfile`.
 
