@@ -47,16 +47,16 @@ def test_a_setting_beside_the_key_and_a_blank_key_are_left_alone() -> None:
     ("data_api", "shown"),
     [
         ({"apple-ads": {"org_id": "4242", "client_secret": KEY}}, "4242"),  # the catalog marks org_id no secret
+        ({"datadog": {"api_key": KEY, "site": "us5"}}, "us5"),  # a vendor setting, read from the same mapping
         ({"no-such-vendor": {"org_id": KEY}}, None),  # a vendor the catalog lacks: every value is masked
+        ({"datadog": "not-a-mapping", "zefix": {"password": KEY}}, None),  # a malformed entry breaks no call
     ],
-    ids=["catalog_setting_shown", "unknown_vendor_masked"],
+    ids=["catalog_credential_shown", "vendor_setting_shown", "unknown_vendor_masked", "malformed_entry_skipped"],
 )
-def test_a_callers_data_api_credentials_are_masked_as_the_catalog_marks_them(
-    data_api: dict[str, dict[str, str]], shown: str | None
-) -> None:
+def test_a_callers_data_api_credentials_are_masked_as_the_catalog_marks_them(data_api: Any, shown: str | None) -> None:
     with masking_too({}, data_api):
         assert KEY not in mask_configured_text(f"401 for {KEY}")
-        assert shown is None or mask_configured_text(f"org {shown}") == f"org {shown}"
+        assert shown is None or mask_configured_text(f"at {shown}") == f"at {shown}"
 
 
 def test_every_provider_setting_read_from_a_credential_variable_is_masked() -> None:

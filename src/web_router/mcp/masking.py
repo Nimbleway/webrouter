@@ -74,25 +74,26 @@ def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
 
 
 def _data_api_secrets(credentials: object) -> Iterator[str]:
-    """Each value a ``{vendor: {name: value}}`` mapping holds, but one the catalog marks no secret, such as a region.
+    """Each secret credential in a ``{vendor: {name: value}}`` mapping, as the catalog marks it, not its settings.
 
-    A credential source object is not listed: the vendor call masks what it reads from one, as written.
+    A vendor the catalog lacks has every value masked. A credential source object is not listed: the vendor call
+    masks what it reads from one, as written.
     """
     if not isinstance(credentials, Mapping):
         return
     for vendor, values in credentials.items():
-        settings = _not_secret(str(vendor))
-        for name, value in values.items():
-            if name not in settings and isinstance(value, str) and value.strip():
+        secret = _secret_names(str(vendor))
+        for name, value in values.items() if isinstance(values, Mapping) else ():
+            if (secret is None or name in secret) and isinstance(value, str) and value.strip():
                 yield value
 
 
-def _not_secret(vendor: str) -> set[str]:
-    """The credentials a catalog vendor marks no secret; none for a vendor the catalog lacks, so all are masked."""
+def _secret_names(vendor: str) -> set[str] | None:
+    """The credentials the catalog's ``vendor`` masks, or ``None`` for a vendor it lacks."""
     try:
-        return {name for name, spec in get_catalog().vendor(vendor).auth.credentials.items() if not spec.secret}
+        return get_catalog().vendor(vendor).auth.secret_names()
     except WebRouterError:  # an unknown vendor, or a catalog that cannot load
-        return set()
+        return None
 
 
 def mask_configured_text(text: str) -> str:
