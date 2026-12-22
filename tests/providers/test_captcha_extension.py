@@ -100,13 +100,14 @@ def test_a_path_that_is_no_folder_or_zip_names_where_it_came_from(name: str, tmp
 
 
 @pytest.mark.parametrize("packed", [False, True], ids=["folder", "zip"])
-def test_only_the_key_changes_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
+def test_only_the_key_and_the_v3_setting_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
 
     staged = stage_extension(_resolved(source), tmp_path)
 
     assert staged == tmp_path / "extensions" / "capsolver"
-    assert (staged / CAPSOLVER.config_file).read_text() == CONFIG.replace("apiKey: ''", f'apiKey: "{KEY}"')
+    changed = CONFIG.replace("apiKey: ''", f'apiKey: "{KEY}"').replace("RecaptchaV3: true", "RecaptchaV3: false")
+    assert (staged / CAPSOLVER.config_file).read_text() == changed
     assert (staged / "manifest.json").read_bytes() == (extension / "manifest.json").read_bytes()
     assert (extension / CAPSOLVER.config_file).read_text() == CONFIG, "the caller's own copy was written to"
 
@@ -157,9 +158,14 @@ def test_a_missing_file_is_an_unsupported_layout(missing: str, extension: Path, 
         stage_extension(_resolved(extension), tmp_path)
 
 
-def test_a_config_without_the_key_setting_is_an_unsupported_layout(extension: Path, tmp_path: Path) -> None:
-    (extension / CAPSOLVER.config_file).write_text(CONFIG.replace("apiKey", "token"))
-    with pytest.raises(ConfigurationError, match=r"unsupported extension layout.*API key setting") as raised:
+@pytest.mark.parametrize(
+    ("setting", "named"), [("apiKey", "API key setting"), ("enabledForRecaptchaV3", "reCAPTCHA v3 setting")]
+)
+def test_a_config_without_a_setting_it_changes_is_an_unsupported_layout(
+    setting: str, named: str, extension: Path, tmp_path: Path
+) -> None:
+    (extension / CAPSOLVER.config_file).write_text(CONFIG.replace(setting, "renamed"))
+    with pytest.raises(ConfigurationError, match=rf"unsupported extension layout.*{named}") as raised:
         stage_extension(_resolved(extension), tmp_path)
     assert KEY not in str(raised.value)
 
