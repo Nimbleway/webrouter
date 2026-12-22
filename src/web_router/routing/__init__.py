@@ -24,6 +24,7 @@ calling a router, :mod:`.merge` turning its decision into an order,
 budget sets, :mod:`.effort_table` the research effort table they read,
 :mod:`.pricing` what an attempt costs and takes, :mod:`.decide` the merged
 decision a call runs with, :mod:`.url_policy` the URLs a call may send,
+:mod:`.url_targets` how a URL handed in directly is checked before a fetch,
 :mod:`.attempts` the seam in ``auto``'s fallback loops, :mod:`.attempt_hooks`
 the optional hooks on every attempt a call makes, :mod:`.price_snapshot` the
 frozen prices a call is estimated and charged by, :mod:`.registry`
