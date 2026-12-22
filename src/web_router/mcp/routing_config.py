@@ -10,7 +10,7 @@ set or change them, since :mod:`web_router.mcp.env` loads credentials only:
   with the bearer key ``WEB_ROUTER_REMOTE_ROUTER_API_KEY``, both read from the
   same environment; any other built-in router by name, such as ``fallback``,
   configured by ``WEB_ROUTER_MCP_ROUTER_CONFIG`` (:mod:`.routing_named`);
-  ``off`` for none, as when unset: ``web_run`` then searches.
+  ``off`` for none: ``web_run`` then searches. Unset, the ``data-driven`` router.
 - ``WEB_ROUTER_MCP_MAX_COST_USD`` and ``WEB_ROUTER_MCP_TIME_LIMIT_S``: the
   ceiling on one connection, held by :mod:`web_router.mcp.budget`.
 
@@ -78,7 +78,8 @@ from web_router.routing.router_methods import is_shipped
 class McpRouting:
     """The server's routing as the operator set it: the router ``web_run`` plans with, and the ceiling.
 
-    The default is no router, as with the clients' ``router=None``: ``web_run`` searches every prompt."""
+    Built directly, no router, as with the clients' ``router=None``: ``web_run`` searches every prompt. The server
+    builds it with :meth:`from_environ`, whose default is the ``data-driven`` router."""
 
     router: RouterLike | str | None = None
     router_name: str = MCP_ROUTER_OFF
@@ -100,13 +101,11 @@ class McpRouting:
         ceiling = Budget(
             max_cost_usd=_positive(env, ENV_MCP_MAX_COST_USD), time_limit_s=_positive(env, ENV_MCP_TIME_LIMIT_S)
         )
-        spec = (env.get(ENV_MCP_ROUTER) or "").strip() if ENV_MCP_ROUTER in env else None
+        spec = env.get(ENV_MCP_ROUTER, DATA_DRIVEN_ROUTER_NAME).strip()
         config = read_config(env, spec)
         if config is not None and spec not in available_routers():
             message = MCP_MSG_CONFIG_UNNAMED.format(env_var=ENV_MCP_ROUTER_CONFIG, router_var=ENV_MCP_ROUTER, spec=spec)
             raise ConfigurationError(message)
-        if spec is None:
-            return cls(ceiling=ceiling)
         if spec == MCP_ROUTER_OFF:
             return cls(router=None, router_name=MCP_ROUTER_OFF, ceiling=ceiling)
         if spec == REMOTE_ROUTER_NAME and config is None:

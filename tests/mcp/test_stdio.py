@@ -126,8 +126,14 @@ async def test_a_fresh_keyless_server_offers_only_the_slim_tools_that_can_run() 
     async with _session(defaults=True) as session:
         listed = await session.list_tools()
 
-    slim = [MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_WEB_RUN]
-    assert [tool.name for tool in listed.tools] == [*slim, MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS]
+    assert [tool.name for tool in listed.tools] == [MCP_TOOL_FETCH_RAW, MCP_TOOL_WEB_RUN]
+
+
+async def test_a_fresh_server_still_runs_a_slim_tool_it_does_not_list() -> None:
+    async with _session(defaults=True) as session:
+        result = await session.call_tool(MCP_TOOL_BUDGET_STATUS, {})
+
+    assert not result.is_error
 
 
 async def test_the_schemas_describe_an_install_with_no_credentials(tmp_path: Path) -> None:

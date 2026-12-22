@@ -9,6 +9,7 @@ import pytest
 
 from tests.mcp.conftest import ok_on, outcome, routed
 from tests.routing_remote_helpers import KEY, Recorder, running
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_WEB_RUN
 from web_router.constants_remote import ENV_REMOTE_ROUTER_API_KEY, ENV_REMOTE_ROUTER_URL
 from web_router.exceptions import ConfigurationError
@@ -114,5 +115,5 @@ async def test_load_env_never_sets_the_service_url_or_key(
         f"{ENV_REMOTE_ROUTER_API_KEY}=k\nTAVILY_API_KEY=t\n"
     )
     await outcome(tools, "load_env", path=str(env_file))
-    assert tools.capabilities()["routing"]["router"] == "off", "no router, as when the variable is unset"
+    assert tools.capabilities()["routing"]["router"] == DATA_DRIVEN_ROUTER_NAME, "the default, as when unset"
     assert ENV_REMOTE_ROUTER_URL not in os.environ and ENV_REMOTE_ROUTER_API_KEY not in os.environ

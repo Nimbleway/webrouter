@@ -86,7 +86,7 @@ Work up this ladder and stop at the first rung that serves the task:
 
 Beside the ladder:
 
-- **`web_run`** plans a search with no router. With a router, its description
+- **`web_run`** plans a search with the router off. With a router, its description
   lists eligible methods. Ask for one fact, page or compiled list per call.
   Browse can run without a research backend if the router enables it and
   this server serves browse with a configured backend.

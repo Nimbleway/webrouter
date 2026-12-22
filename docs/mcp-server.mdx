@@ -368,8 +368,11 @@ the client's `env` block or a file the server already read takes a restart.
 
 <Warning>
 **Changed: a new server serves fewer tools.** By default the server runs the
-`slim` profile: `search`, `extract`, `answer`, `research` and
-`research_status`, `fetch_raw`, `web_run` and the budget tools. The browser
+`slim` profile, which lists `web_run`, `fetch_raw` and `research_status`: the
+`data-driven` router, attached by default, picks the method for each `web_run`
+call. `search`, `extract`, `answer`, `research` and the budget tools are served
+but not listed. They stay callable by name, and are listed with
+`WEB_ROUTER_MCP_ROUTER=off` or `WEB_ROUTER_MCP_PROFILE=full`. The browser
 tools, `browse`, the live data tools and the data API tools, `call_data_api`
 among them, are off until you set `WEB_ROUTER_MCP_PROFILE=full` or name them in
 `WEB_ROUTER_MCP_TOOLS`; `load_env` is off until you set
@@ -400,7 +403,7 @@ in `WEB_ROUTER_MCP_TOOLS` to keep those tools visible in that setup.
 | `browse_status` | Poll a handle from `browse` (or a routed `web_run` that started browse): waits up to 25 seconds for the task to finish, then its state, or the answer and the agent's steps once it has one. | up to 25 seconds, and free |
 | `fetch_raw` | The backend's full, unshaped payload for a handle from any of the above. | instant — nothing is called again |
 | `load_env` | Load provider keys from a `.env` file the user names, by path; see [above](#loading-keys-mid-conversation-load_env). | instant |
-| `web_run` | Hand a request in words to web-router, which plans and runs it. With no router it plans a search. With a router it lists eligible methods and asks for one fact, page or compiled list per call. `dry_run` returns the plan only. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). | as the method it picks |
+| `web_run` | Hand a request in words to web-router, which plans and runs it. With the router off it plans a search. With a router, `data-driven` by default, it lists eligible methods and asks for one fact, page or compiled list per call. `dry_run` returns the plan only. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). | as the method it picks |
 | `budget_start` | Open a task budget, in dollars and seconds, that every billed tool then spends from. | instant |
 | `budget_status` | What the budget has spent, reserved and left. | instant, and free |
 | `data_apis` | Find a data API to call with the user's own account: with `query` ("google ads spend by campaign"), matching endpoints best first; without, the vendors in the catalog. Each row says whether its credentials are set here, and which variables to set when not. | instant, and free |
@@ -468,7 +471,7 @@ Experimental, as routing is in the library.
 `AsyncWebRouter.run` over MCP: the router plans the prompt -- the method, its
 options and the backend order -- and the server runs it. Its description, its
 `prompt` argument and the server instructions depend on what the router can do.
-With no router, `web_run` plans a search. With a router, ask for one fact,
+With the router off, `web_run` plans a search. With a router, ask for one fact,
 page or compiled list per call. Its description lists eligible methods: those
 the server serves, with a backend, that the router can pick. A router that
 only orders search backends (`cheapest_first`, `preferred`) is described as a
@@ -500,7 +503,7 @@ unchanged: `search`, `extract` and the rest never ask the router.
 The router is set by the operator -- whoever starts the server and sets its
 environment -- once, when the server starts:
 
-- `WEB_ROUTER_MCP_ROUTER=data-driven`, the
+- unset, or `WEB_ROUTER_MCP_ROUTER=data-driven`, the default: the
   [data-driven router](https://docs.webrouter.net/smart-routing#the-data-driven-router), which web-router installs
   as the `webrouter-data-driven` package: it ranks web methods and search providers from measured
   data without a routing model call, picking `search`, `extract` or `research`
@@ -509,9 +512,9 @@ environment -- once, when the server starts:
   the router can still choose among other served methods. It
   needs no key and sends the prompt nowhere. Search backend ordering follows its measured provider table;
   `WEB_ROUTER_MCP_ROUTER_CONFIG='{"prefer": "cheap"}'` selects its cost line, cheapest by the benchmark's prices.
-  To let it pick `browse` too, set that together with
-  `WEB_ROUTER_MCP_ROUTER_CONFIG='{"browse": true}'`: a config with no router
-  named stops the server;
+  To let it pick `browse` too, set
+  `WEB_ROUTER_MCP_ROUTER_CONFIG='{"browse": true}'`; a config with no router
+  named configures this one;
 - `WEB_ROUTER_MCP_ROUTER=rules` keeps the old rules behavior for one release and emits a
   deprecation warning when built. It is removed in the following release. Use `data-driven`,
   `off` for a plain search plan, or start a custom router from `examples/router_rules.py`;
@@ -579,7 +582,7 @@ environment -- once, when the server starts:
   preset's host too, as the record does: `llm(api.openai.com)`,
   `systemone(api.typesafe.ai)`, `gemini(generativelanguage.googleapis.com)`. A value that is not
   a JSON object, or one set beside no built-in router, stops the server;
-- unset, or `WEB_ROUTER_MCP_ROUTER=off`, no router, the default: `web_run` plans the static
+- `WEB_ROUTER_MCP_ROUTER=off`, no router: `web_run` plans the static
   order, which is `search`.
 
 `WEB_ROUTER_MCP_ROUTER` imports and runs your code when the server starts, so
@@ -1013,10 +1016,10 @@ are about 27 KB (some 6.6k tokens with a router that can pick research). So the 
 
 | Profile | Serves | With every key |
 | --- | --- | --- |
-| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.1 KB without a router, 11.5 KB with the data-driven router |
+| `slim` (default) | `web_run`, `fetch_raw`, `research_status`, and `load_env` when its switch is on. Also `search`, `extract`, `answer`, `research`, `budget_start` and `budget_status`: callable by name, and listed only when `web_run` has no router that picks between methods | about 2.3 KB with the data-driven router, 11.1 KB without a router |
 | `full` | every tool: also the `browser_*` tools, `browse`, the live data tools and the data API tools, `call_data_api` among them | about 27 KB |
 
-With no key at all, the slim profile lists six tools: the ones that need a key
+With no key at all, the slim profile lists `web_run` and `fetch_raw`: the tools that need a key
 wait until one is set. At startup the server says on stderr that the slim
 profile is serving and which switch serves the rest, and the capabilities
 resource's `tools` names the profile, the tools it left off and the switch.
@@ -1140,7 +1143,7 @@ the cloud browsers are.
 | `WEB_ROUTER_MCP_ALLOWED_ORIGINS` | unset | Under `--transport http`, extra browser origins the server accepts, comma-separated: an exact origin such as `chrome-extension://<id>`, or `chrome-extension://*`, `moz-extension://*` or `safari-web-extension://*` for every extension of that browser. Any other wildcard, or a value that is not an origin, stops the server from starting. Never replaces `WEB_ROUTER_MCP_TOKEN`. See [Serve over HTTP for a team](#serve-over-http-for-a-team). Read from the real environment only. |
 | `WEB_ROUTER_MCP_MAX_CHARS` | `8000` | How large one shaped tool result may be; a finished research run's may be five times as large. An unreadable value, or one of zero or less, falls back to the default rather than stopping the server. |
 | `WEB_ROUTER_MCP_ALLOW_FILE_URLS` | unset | `1` lets the browser tools open `file:` URLs. Off by default; see [Where the browser may go](#where-the-browser-may-go). |
-| `WEB_ROUTER_MCP_ROUTER` | none: `web_run` searches | The router `web_run` plans with: `<module>:<attribute>`, `remote`, another built-in router such as `fallback`, an installed [router plugin](/router-plugins)'s name, or `off`. With a router set, `web_run` lists eligible methods and asks for one fact, page or compiled list per call. An empty value stops the server from starting. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). |
+| `WEB_ROUTER_MCP_ROUTER` | `data-driven` | The router `web_run` plans with: `<module>:<attribute>`, `remote`, another built-in router such as `fallback`, an installed [router plugin](/router-plugins)'s name, or `off` for none, when `web_run` searches. With a router set, `web_run` lists eligible methods and asks for one fact, page or compiled list per call. An empty value stops the server from starting. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). |
 | `WEB_ROUTER_MCP_ROUTER_CONFIG` | unset | With `WEB_ROUTER_MCP_ROUTER` naming a built-in router (or any name registered with `register_router` in the server's process, an override of a built-in name included, or an installed router plugin), its `router_config` as a JSON object; each `api_key_env` in it is read once at startup and handed to the router as `api_key`, so a router's factory gets `api_key`, never `api_key_env`. Anything but a JSON object, or a value set beside no such router, stops the server from starting. Read from the real environment only. |
 | `WEB_ROUTER_REMOTE_ROUTER_URL` | unset | With `WEB_ROUTER_MCP_ROUTER=remote`, your router service's URL: `https`, or `http` to a loopback host. Missing, or any other URL, stops the server from starting. Read from the real environment only. |
 | `WEB_ROUTER_REMOTE_ROUTER_API_KEY` | unset | The bearer key sent to that service, never logged or shown. Read from the real environment only -- no `.env` file and no `load_env` call sets it. |

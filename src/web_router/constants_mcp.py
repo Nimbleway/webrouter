@@ -17,7 +17,7 @@ ENV_MCP_TIME_LIMIT_S = "WEB_ROUTER_MCP_TIME_LIMIT_S"
 ENV_MCP_ROUTER = "WEB_ROUTER_MCP_ROUTER"
 """``<module>:<attribute>``, the router ``web_run`` plans with; ``remote`` for a router service at
 ``WEB_ROUTER_REMOTE_ROUTER_URL``; another built-in router by name, configured by
-``WEB_ROUTER_MCP_ROUTER_CONFIG``; ``off`` for none, as when unset.
+``WEB_ROUTER_MCP_ROUTER_CONFIG``; ``off`` for none. Unset, the ``data-driven`` router.
 
 The three are read once, when the server starts, from the process environment
 only: no ``.env`` file and no ``load_env`` call can set or change them.
@@ -130,6 +130,7 @@ MCP_DESC_WEB_RUN_UNAVAILABLE = "No method this router can run is served here."
 MCP_WEB_RUN_PROMPT_ROUTED = "One request in plain words, with any URL to start from."
 MCP_WEB_RUN_VERIFY = " Check a draft research report's key facts and entity against the pages it cites."
 MCP_WEB_RUN_EXTRACT = " Read cited pages with `extract`."
+MCP_WEB_RUN_READ = " Read cited pages with `web_run`."
 MCP_WEB_RUN_NO_EXTRACT = " Use another page reader to verify citations."
 MCP_WEB_RUN_JOB = " {method} is billed and takes minutes. Poll `{status}` if it is still running."
 

@@ -50,6 +50,21 @@ MCP_PROFILE_SLIM_TOOLS = frozenset(
 ``load_env`` is in it, but is served only when its own switch turns it on.
 """
 
+MCP_ROUTED_UNLISTED_TOOLS = frozenset(
+    {
+        MCP_TOOL_SEARCH,
+        MCP_TOOL_EXTRACT,
+        MCP_TOOL_ANSWER,
+        MCP_TOOL_RESEARCH,
+        MCP_TOOL_BUDGET_START,
+        MCP_TOOL_BUDGET_STATUS,
+    }
+)
+"""Slim tools served but not listed while ``web_run`` chooses between methods: the router picks, not the model.
+
+They stay callable by name, and ``web_run`` can still plan them. ``full`` or an allowlist lists them.
+"""
+
 MCP_KEYLESS_TOOLS = frozenset({MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT})
 """Tools whose ``auto`` chain ends in a keyless backend, so they run with no key and are always listed."""
 

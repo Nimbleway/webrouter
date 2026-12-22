@@ -1,11 +1,10 @@
 """The MCP tools, and the session state they share.
 
 Everything here is a thin projection of :class:`~web_router.AsyncWebRouter`:
-each tool's arguments are the library's own keyword names, passed through
-untranslated, and a failure is the library's own message. The two things this
-layer decides for itself are which providers a tool will admit -- generated per
-install from what is actually configured -- and how much of a response fits in
-a context window, which is :mod:`web_router.mcp.shaping`'s job. The one tool
+each tool's arguments are the library's own keyword names, passed through untranslated, and a failure is the
+library's own message. The two things this layer decides for itself are which providers a tool will admit -- generated
+per install from what is configured -- and how much of a response fits in a context window, which is
+:mod:`web_router.mcp.shaping`'s job. The one tool
 that is not a method, ``load_env``, changes what is configured: it loads keys
 from a file the user names, through :mod:`web_router.mcp.env`.
 
@@ -13,8 +12,7 @@ The router is asynchronous so that ``research`` and ``browse`` can wait out
 their budgets without holding up the pipe the client is pinging on, and so the
 ``browser_*`` tools drive :class:`~web_router.AsyncBrowserHandle` s -- Playwright's
 sync API refuses to run inside the server's event loop. Those tools keep their
-sessions in :mod:`web_router.mcp.browsers`, and address them by an id minted
-there.
+sessions in :mod:`web_router.mcp.browsers`, addressed by an id minted there.
 """
 
 from __future__ import annotations
@@ -191,7 +189,7 @@ class WebRouterTools:
             MCP_TOOL_BROWSER_CLOSE: self._browser_close,
         }
         self._handlers = allowlist.allowed(every)
-        self.served = frozenset(self._handlers)  # the tools listed and callable here: the allowlist's or profile's
+        self.served = frozenset(self._handlers)  # the tools callable here: the allowlist's or profile's
         self._every = tuple(every)
 
     def list_tools(self) -> list[Tool]:
@@ -200,9 +198,11 @@ class WebRouterTools:
         The ``provider`` enum names only backends that have their credentials
         here, so the model cannot pick one that is certain to throw, and a user
         holding one key is not shown thirteen they do not have. For the same
-        reason a tool with no backend here is left out -- the ``browser_*`` tools without Playwright too.
+        reason a tool with no backend here is left out -- the ``browser_*`` tools without Playwright too --
+        and so is one ``web_run`` stands in for (:func:`.web_run_text.unlisted`).
         """
-        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed())
+        unlisted = web_run_text.unlisted(self.routing, self.served)
+        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed()) | unlisted
         return [
             Tool(
                 name=name,
