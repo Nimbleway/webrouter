@@ -3,6 +3,7 @@
 Extract ``auto`` merges the pages several members read into one response that names only the first of them as its
 ``provider``. Each member's answer is noted here as it arrives, and a page of the merged response is told by the
 URL and content its member gave it, which the merge never changes.
+The document parser's needs no note: when it read a page, the response is named after it.
 """
 
 from __future__ import annotations
