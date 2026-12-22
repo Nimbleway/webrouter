@@ -58,7 +58,7 @@
       "params": {
         "term": {
           "in": "query",
-          "description": "Search term, up to 8 words; fuzzy, so result order can vary. A term or productId is required.",
+          "description": "Optional search term, up to 8 words. With no filters, the request lists products across the catalog.",
           "example": "milk",
           "wire_name": "filter.term"
         },

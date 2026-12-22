@@ -8,12 +8,14 @@ from urllib.parse import parse_qs
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from tests.vendors.conftest import Recorder
-from web_router import WebRouter
+from web_router import MissingParameterError, UnsupportedParameterError, WebRouter
 from web_router.vendors.caller import VendorCaller
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.plan import plan_endpoint
+from web_router.vendors.schema import VendorEndpoint
 
 
 def _send(credentials: dict[str, dict[str, str]], endpoint: str, params: dict[str, Any]) -> httpx.Request:
@@ -108,3 +110,53 @@ def test_tripadvisor_batch_ids_use_one_comma_separated_parameter(endpoint: str, 
     request = _send({"tripadvisor": {"api_key": "test-key"}}, endpoint, {"id": ids, "locale": ["en-US", "fr-FR"]})
     assert request.url.params.get_list("id") == [ids]
     assert request.url.params.get_list("locale") == ["en-US", "fr-FR"]
+
+
+def test_kroger_lists_products_without_filters() -> None:
+    request = _send(
+        {"kroger": {"client_id": "fake-client", "client_secret": "fake-secret"}}, "kroger.products.search", {}
+    )
+    assert request.url.path == "/v1/products"
+    assert not request.url.params
+
+
+def test_endpoint_oauth_scope_rejects_placeholders() -> None:
+    endpoint = get_catalog().endpoint("kroger.locations.search")
+    with pytest.raises(ValidationError, match="oauth_scope"):
+        VendorEndpoint.model_validate({**endpoint.model_dump(), "oauth_scope": "{placeholder}"})
+
+
+@pytest.mark.parametrize("endpoint", ["tripadvisor.locations.nearby", "tripadvisor.catalog.nearby"])
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"lat": 0, "lon": 0, "radius": 1, "unit": "KM"},
+        {"location_id": "188151", "radius": 1},
+        {"sw_lat": 0, "sw_lon": 0, "ne_lat": 1, "ne_lon": 1},
+    ],
+)
+def test_tripadvisor_nearby_sends_one_complete_area(endpoint: str, params: dict[str, Any]) -> None:
+    request = _send({"tripadvisor": {"api_key": "fake-key"}}, endpoint, {**params, "category": "HOTEL"})
+    assert dict(request.url.params) == {**{key: str(value) for key, value in params.items()}, "category": "HOTEL"}
+
+
+@pytest.mark.parametrize("endpoint", ["tripadvisor.locations.nearby", "tripadvisor.catalog.nearby"])
+@pytest.mark.parametrize(
+    ("params", "error"),
+    [
+        ({}, MissingParameterError),
+        ({"lat": 0, "radius": 1}, MissingParameterError),
+        ({"sw_lat": 0, "sw_lon": 0, "ne_lat": 1}, MissingParameterError),
+        ({"location_id": "188151", "lat": 0, "lon": 0, "radius": 1}, UnsupportedParameterError),
+        ({"sw_lat": 0, "sw_lon": 0, "ne_lat": 1, "ne_lon": 1, "radius": 1}, UnsupportedParameterError),
+    ],
+)
+def test_tripadvisor_nearby_refuses_invalid_areas(
+    endpoint: str, params: dict[str, Any], error: type[Exception]
+) -> None:
+    recorder = Recorder()
+    with WebRouter(data_api_credentials={"tripadvisor": {"api_key": "fake-key"}}) as router:
+        router._vendor_caller = VendorCaller(router.vendor_credential_source(), transport=httpx.MockTransport(recorder))
+        with pytest.raises(error, match="one complete group"):
+            router.call_data_api(endpoint, params)
+    assert not recorder.requests

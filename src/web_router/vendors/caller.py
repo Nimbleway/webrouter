@@ -39,10 +39,22 @@ from web_router.vendors.response import Prepared, response, send_kwargs, transpo
 from web_router.vendors.schema import ACCESS_TOKEN
 from web_router.vendors.tokens import TokenCache, TokenRequest, token_request
 from web_router.vendors.types import VendorResponse
-from web_router.vendors.values import applied, basic_auth, render, resolve, vendor_headers, wants_token
+from web_router.vendors.values import (
+    applied,
+    basic_auth,
+    render,
+    resolve_credentials,
+    resolve_settings,
+    vendor_headers,
+    wants_token,
+)
 
 _IDENTITY = {USER_AGENT_HEADER: WEB_ROUTER_USER_AGENT}
 """Set on the clients, not each call, so token requests carry it too and a vendor's own ``User-Agent`` replaces it."""
+
+
+def _raw_path(plan: _Plan, url: httpx.URL) -> str | None:
+    return url.raw_path.partition(b"?")[0].decode("ascii") if plan.endpoint is None else None
 
 
 class VendorCaller:
@@ -83,7 +95,7 @@ class VendorCaller:
             vendor = plan.vendor.vendor
             raise VendorWriteRefusedError(vendor, target, MSG_VENDOR_WRITE_REFUSED.format(target=target, vendor=vendor))
 
-    def _prepare(self, plan: _Plan, values: dict[str, str]) -> Prepared:
+    def _request_url(self, plan: _Plan, values: dict[str, str]) -> httpx.URL:
         vendor = plan.vendor
         base = render(vendor, vendor.base_for(plan.host), values).rstrip("/")
         url = base + plan.path
@@ -92,14 +104,17 @@ class VendorCaller:
             raise ConfigurationError(
                 MSG_VENDOR_HOST_ESCAPE.format(vendor=vendor.vendor, host=actual.host, expected=expected.host)
             )
+        return actual
+
+    def _prepare(self, plan: _Plan, values: dict[str, str], url: httpx.URL) -> Prepared:
+        vendor = plan.vendor
         headers = dict(VENDOR_REQUEST_HEADERS)
         headers.update(vendor_headers(plan, values))
         headers.update(plan.headers)
         query = list(plan.query)
         body = plan.body
         masked: set[str] = set()
-        path = actual.raw_path.partition(b"?")[0].decode("ascii")
-        for injection in applied(plan, values, path):
+        for injection in applied(plan, values, _raw_path(plan, url)):
             rendered = render(vendor, injection.value, values)
             if injection.location == "header":
                 headers[injection.name] = rendered
@@ -117,7 +132,7 @@ class VendorCaller:
         auth = basic_auth(plan, values)
         secret_names = {name for name, spec in vendor.auth.credentials.items() if spec.secret} | {ACCESS_TOKEN}
         secrets = [value for name, value in values.items() if name in secret_names]
-        return Prepared(plan, url, query, headers, auth, secrets, masked, body)
+        return Prepared(plan, str(url), query, headers, auth, secrets, masked, body)
 
     def _token_request(self, plan: _Plan, values: dict[str, str]) -> TokenRequest | None:
         vendor = plan.vendor
@@ -150,12 +165,14 @@ class VendorCaller:
                 )
         return self._async
 
-    def _begin(self, plan: _Plan, *, allow_writes: bool) -> tuple[dict[str, str], TokenRequest | None]:
+    def _begin(self, plan: _Plan, *, allow_writes: bool) -> tuple[dict[str, str], httpx.URL, TokenRequest | None]:
         """Everything before the network, shared by both paths: the write check, the values, the token to mint."""
         # Checked before anything else: a refused write should cost nothing, not even a token.
         self._check_write(plan, allow_writes=allow_writes)
-        values = resolve(plan, self.credentials)
-        return values, self._token_request(plan, values)
+        values = resolve_settings(plan.vendor, self.credentials)
+        url = self._request_url(plan, values)
+        resolve_credentials(plan, self.credentials, values, _raw_path(plan, url))
+        return values, url, self._token_request(plan, values)
 
     def _send_kwargs(self, prepared: Prepared) -> dict[str, Any]:
         """The request's keyword arguments, with the endpoint's own timeout when it is longer than the router's."""
@@ -166,10 +183,10 @@ class VendorCaller:
         return kwargs
 
     def send(self, plan: _Plan, *, allow_writes: bool = False) -> VendorResponse:
-        values, token = self._begin(plan, allow_writes=allow_writes)
+        values, url, token = self._begin(plan, allow_writes=allow_writes)
         if token is not None:
             values[ACCESS_TOKEN] = self._tokens.get(token, self._client())
-        prepared = self._prepare(plan, values)
+        prepared = self._prepare(plan, values, url)
         try:
             answer = self._client().request(plan.method, prepared.url, **self._send_kwargs(prepared))
         except httpx.HTTPError as exc:
@@ -177,10 +194,10 @@ class VendorCaller:
         return response(prepared, answer)
 
     async def asend(self, plan: _Plan, *, allow_writes: bool = False) -> VendorResponse:
-        values, token = self._begin(plan, allow_writes=allow_writes)
+        values, url, token = self._begin(plan, allow_writes=allow_writes)
         if token is not None:
             values[ACCESS_TOKEN] = await self._tokens.aget(token, self._aclient())
-        prepared = self._prepare(plan, values)
+        prepared = self._prepare(plan, values, url)
         try:
             answer = await self._aclient().request(plan.method, prepared.url, **self._send_kwargs(prepared))
         except httpx.HTTPError as exc:

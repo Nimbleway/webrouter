@@ -174,26 +174,38 @@ def test_setting_references_agree_in_preflight_and_dispatch(
 
 
 @pytest.mark.parametrize(
-    ("host", "path", "issuer", "expected"),
+    ("host", "path", "issuer", "key", "required"),
     [
-        ("merchant", "/private/orders", "us", "fake-api-key"),
-        (None, "/private/orders", "us", None),
-        ("merchant", "/public/orders", "us", None),
-        ("merchant", "/private/orders", "eu", None),
+        ("merchant", "/private/orders", "us", "fake-api-key", True),
+        ("merchant", "/private/orders", "us", None, True),
+        (None, "/private/orders", "us", "fake-api-key", False),
+        ("merchant", "/public/orders", "us", "fake-api-key", False),
+        ("merchant", "/public/orders", "us", None, False),
+        ("merchant", "/private/orders", "eu", None, False),
+        ("merchant", "/private/orders", "eu", "fake-api-key", False),
     ],
 )
 def test_raw_injection_requires_matching_host_path_and_setting(
-    host: str | None, path: str, issuer: str, expected: str | None
+    host: str | None, path: str, issuer: str, key: str | None, required: bool
 ) -> None:
-    spec = _acme(hosts={"merchant": "https://merchant.acme.test"})
+    spec = _acme(hosts={"merchant": "https://merchant.acme.test/api"})
     spec["settings"]["issuer"] = {"env": ["ACME_ISSUER"]}
+    spec["auth"]["credentials"]["api_key"]["required"] = False
     spec["auth"]["inject"][0].update(
-        hosts=["merchant"], raw_path_prefixes=["/private"], when={"region": "{issuer}"}, optional=True
+        hosts=["merchant"], raw_path_prefixes=["/api/private"], when={"region": "{issuer}"}
     )
     vendor = Vendor.model_validate(spec)
-    credentials = MappingCredentials({"acme": {"issuer": issuer, "api_key": "fake-api-key", "app_key": "fake-app-key"}})
+    supplied = {"issuer": issuer, "app_key": "fake-app-key"}
+    if key is not None:
+        supplied["api_key"] = key
+    credentials = MappingCredentials({"acme": supplied})
     recorder = Recorder()
     plan = plan_raw(vendor, "GET", path, query=None, body=None, headers=None, host=host)
     with closing(VendorCaller(credentials, transport=httpx.MockTransport(recorder))) as caller:
-        caller.send(plan)
-    assert recorder.last.headers.get("X-Api-Key") == expected
+        if required and key is None:
+            with pytest.raises(ConfigurationError, match="ACME_API_KEY"):
+                caller.send(plan)
+            assert not recorder.requests
+        else:
+            caller.send(plan)
+            assert recorder.last.headers.get("X-Api-Key") == (key if required else None)

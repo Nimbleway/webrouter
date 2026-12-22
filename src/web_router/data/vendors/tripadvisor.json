@@ -133,22 +133,35 @@
       "kind": "read",
       "method": "GET",
       "path": "/locations/nearby",
+      "input_groups": [
+        {
+          "required": ["lat", "lon", "radius"],
+          "optional": ["unit"]
+        },
+        {
+          "required": ["location_id", "radius"],
+          "optional": ["unit"]
+        },
+        {
+          "required": ["sw_lat", "sw_lon", "ne_lat", "ne_lon"]
+        }
+      ],
       "params": {
         "location_id": {
           "in": "query",
           "type": "string",
-          "description": "A Location id to search around; required unless lat and lon are given."
+          "description": "Center Location ID for a radius search."
         },
         "lat": {
           "in": "query",
           "type": "number",
-          "description": "Centre latitude; required unless location_id is given.",
+          "description": "Center latitude for a coordinate radius search.",
           "example": 48.8584
         },
         "lon": {
           "in": "query",
           "type": "number",
-          "description": "Centre longitude; required unless location_id is given.",
+          "description": "Center longitude for a coordinate radius search.",
           "example": 2.2945
         },
         "radius": {
@@ -165,7 +178,7 @@
         "sw_lat": {
           "in": "query",
           "type": "string",
-          "description": "Bounding box south-west latitude; required unless radius is given."
+          "description": "Bounding box south-west latitude."
         },
         "sw_lon": {
           "in": "query",
@@ -224,7 +237,8 @@
         }
       },
       "notes": [
-        "Billed per Location id returned."
+        "Billed per Location id returned.",
+        "Use one area: lat, lon and radius, a location_id and radius, or all four bounding-box coordinates."
       ],
       "job": "places.nearby",
       "docs_url": "https://docs.terra.tripadvisor.com/reference/locationsnearbyget",
@@ -477,22 +491,35 @@
       "kind": "read",
       "method": "GET",
       "path": "/catalog/locations/nearby",
+      "input_groups": [
+        {
+          "required": ["lat", "lon", "radius"],
+          "optional": ["unit"]
+        },
+        {
+          "required": ["location_id", "radius"],
+          "optional": ["unit"]
+        },
+        {
+          "required": ["sw_lat", "sw_lon", "ne_lat", "ne_lon"]
+        }
+      ],
       "params": {
         "location_id": {
           "in": "query",
           "type": "string",
-          "description": "A Location id to search around; required unless lat and lon are given."
+          "description": "Center Location ID for a radius search."
         },
         "lat": {
           "in": "query",
           "type": "number",
-          "description": "Centre latitude; required unless location_id is given.",
+          "description": "Center latitude for a coordinate radius search.",
           "example": 48.8584
         },
         "lon": {
           "in": "query",
           "type": "number",
-          "description": "Centre longitude; required unless location_id is given.",
+          "description": "Center longitude for a coordinate radius search.",
           "example": 2.2945
         },
         "radius": {
@@ -509,7 +536,7 @@
         "sw_lat": {
           "in": "query",
           "type": "string",
-          "description": "Bounding box south-west latitude; required unless radius is given."
+          "description": "Bounding box south-west latitude."
         },
         "sw_lon": {
           "in": "query",
@@ -563,7 +590,8 @@
         }
       },
       "notes": [
-        "Billed per Location id returned."
+        "Billed per Location id returned.",
+        "Use one area: lat, lon and radius, a location_id and radius, or all four bounding-box coordinates."
       ],
       "job": "places.nearby",
       "docs_url": "https://docs.terra.tripadvisor.com/reference/cataloglocationsnearbyget",

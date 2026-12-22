@@ -32,6 +32,13 @@ def condition_setting(value: str) -> str | None:
     return value[1:-1] if value.startswith("{") and value.endswith("}") else None
 
 
+def oauth_literal(value: str | None, field: str) -> str | None:
+    """Validate a token URL or scope sent as a literal."""
+    if value is not None and ("{" in value or "}" in value):
+        raise ValueError(MSG_VENDOR_OAUTH_LITERAL.format(field=field, value=value))
+    return value
+
+
 class VendorSetting(_Strict):
     """A non-secret value a vendor's calls need: a region, an account id, an API version."""
 
@@ -79,9 +86,8 @@ class VendorOAuth2(_Strict):
             raise ValueError("the refresh_token grant needs a refresh_token template")
         if not self.token_url.startswith("https://"):
             raise ValueError(MSG_VENDOR_CATALOG_SCHEME.format(url=self.token_url))
-        for name, value in (("token_url", self.token_url), ("scope", self.scope or "")):
-            if "{" in value or "}" in value:
-                raise ValueError(MSG_VENDOR_OAUTH_LITERAL.format(field=name, value=value))
+        oauth_literal(self.token_url, "token_url")
+        oauth_literal(self.scope, "scope")
         return self
 
     def templates(self) -> list[str]:
@@ -122,6 +128,16 @@ class VendorInjection(_Strict):
             if not prefix.startswith("/") or prefix.endswith("/"):
                 raise ValueError(f"invalid raw path prefix {prefix!r}")
         return prefixes
+
+    def matches_target(self, host: str | None, raw_path: str | None) -> bool:
+        """Match the named base and, for raw requests, the final URL path."""
+        if self.hosts is not None and host not in self.hosts:
+            return False
+        return (
+            raw_path is None
+            or self.raw_path_prefixes is None
+            or any(raw_path == prefix or raw_path.startswith(prefix + "/") for prefix in self.raw_path_prefixes)
+        )
 
     def matches_settings(self, settings: Mapping[str, str]) -> bool:
         """Whether all injection conditions match settings with known values."""
