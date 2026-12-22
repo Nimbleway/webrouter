@@ -219,8 +219,9 @@ Commit `uv.lock` and the regenerated requirements files together. Never edit
 `requirements.txt` by hand — it is generated.
 
 The data-driven router is a dependency too: the `webrouter-data-driven` package,
-released on its own and pinned exactly. A scheduled workflow opens a pull request
-for each new release; see "Upgrading the data-driven router" in
+released on its own and allowed by a range, so a fresh install takes its newest
+release. A scheduled workflow opens a pull request that moves `uv.lock` for each
+new release; see "Upgrading the data-driven router" in
 [AGENTS.md](AGENTS.md).
 
 ## Promoting a provider option

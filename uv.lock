@@ -3795,7 +3795,7 @@ requires-dist = [
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'langchain'", specifier = ">=311" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'mcp'", specifier = ">=311" },
     { name = "typing-extensions", specifier = ">=4.10" },
-    { name = "webrouter-data-driven", specifier = "==0.2.0" },
+    { name = "webrouter-data-driven", specifier = ">=0.2.0,<1" },
 ]
 provides-extras = ["all", "answer", "aws", "browser", "evals", "evals-litellm", "extract", "langchain", "mcp", "remote", "research", "search", "vendors"]
 

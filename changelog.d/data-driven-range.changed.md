@@ -1,0 +1,1 @@
+web-router now accepts any `webrouter-data-driven` release from 0.2.0 below 1.0 instead of one exact version, so a fresh install takes the newest data-driven router tables without a new web-router release. Pin `webrouter-data-driven` yourself to hold one version.

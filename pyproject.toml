@@ -52,9 +52,10 @@ dependencies = [
     "pydantic>=2.0.0,<3",
     "typing-extensions>=4.10",
     "httpx>=0.27",
-    # The data-driven router, released on its own and pinned exactly: a scheduled
-    # workflow opens a pull request for each new version (.github/workflows/data-driven-bump.yml).
-    "webrouter-data-driven==0.2.0",
+    # The data-driven router, released on its own: a range, so a fresh install takes its newest
+    # release. uv.lock holds the one CI tests, and a scheduled workflow moves it for each new
+    # version (.github/workflows/data-driven-bump.yml).
+    "webrouter-data-driven>=0.2.0,<1",
 ]
 
 [project.optional-dependencies]

@@ -1,7 +1,8 @@
 """The data-driven router web-router depends on: ``webrouter-data-driven``, served by its entry point.
 
 Its own repository tests what it decides; here it must meet the plugin contract, resolve as ``router="data-driven"``
-and be the version ``pyproject.toml`` pins, so a bump pull request that moves the pin moves what runs.
+and be the version ``uv.lock`` holds, inside the range ``pyproject.toml`` allows, so a bump pull request that moves
+the lock moves what CI runs.
 """
 
 from __future__ import annotations
@@ -24,14 +25,16 @@ from web_router.routing.plugin_testing import check_router_plugin
 from web_router.routing.registry import available_routers, is_builtin, is_plugin
 from web_router.routing.router_methods import is_shipped, router_methods
 
-PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
+ROOT = Path(__file__).parents[1]
 
 
-def _pinned() -> str:
-    dependencies = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["dependencies"]
-    found = [m.group(1) for d in dependencies if (m := re.fullmatch(rf"{DATA_DRIVEN_DIST}==(\S+)", d))]
-    assert len(found) == 1, f"pyproject.toml pins {DATA_DRIVEN_DIST} exactly, once, in the base dependencies"
-    return found[0]
+def _locked() -> str:
+    dependencies = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    ranges = [d for d in dependencies if re.fullmatch(rf"{DATA_DRIVEN_DIST}>=\S+,<\S+", d)]
+    assert len(ranges) == 1, f"pyproject.toml allows a range of {DATA_DRIVEN_DIST}, once, in the base dependencies"
+    packages = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]
+    (version,) = [p["version"] for p in packages if p["name"] == DATA_DRIVEN_DIST]
+    return str(version)
 
 
 @pytest.mark.parametrize("config", [{}, {"browse": True}])
@@ -47,8 +50,8 @@ def test_data_driven_resolves_through_the_entry_point() -> None:
         assert isinstance(router._owned_router, PluginRouter)
         plan = router.plan("who won the 2022 world cup")
     assert plan.decision.router == DATA_DRIVEN_ROUTER_NAME
-    assert plan.decision.reason is not None and plan.decision.reason.startswith(f"data-driven {_pinned()}: ")
-    assert metadata.version(DATA_DRIVEN_DIST) == _pinned() == DataDrivenRouter().describe()["version"]
+    assert plan.decision.reason is not None and plan.decision.reason.startswith(f"data-driven {_locked()}: ")
+    assert metadata.version(DATA_DRIVEN_DIST) == _locked() == DataDrivenRouter().describe()["version"]
 
 
 def test_it_counts_as_web_routers_own_router() -> None:

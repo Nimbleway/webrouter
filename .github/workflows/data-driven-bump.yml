@@ -1,9 +1,10 @@
 name: Data-driven router bump
 
-# The data-driven router ships as its own package, webrouter-data-driven, pinned
-# exactly in pyproject.toml. Each day this checks PyPI for a newer release and, when
-# there is one, opens a pull request that moves the pin, refreshes uv.lock and the
-# requirements files, and adds a changelog fragment. CI then runs on it as on any
+# The data-driven router ships as its own package, webrouter-data-driven. pyproject.toml
+# allows a range of its releases, so a fresh install takes the newest; uv.lock holds the
+# one CI tests. Each day this checks PyPI for a newer release inside the range and, when
+# there is one, opens a pull request that moves uv.lock and the requirements files and
+# adds a changelog fragment. CI then runs on it as on any
 # pull request, and a person reviews and merges it.
 #
 # The pull request is opened with the repository's App token, not GITHUB_TOKEN,
@@ -36,7 +37,7 @@ jobs:
         with:
           enable-cache: false
 
-      - name: Move the pin when PyPI has a newer release
+      - name: Find a newer release on PyPI
         id: bump
         run: uv run --no-project python -m scripts.data_driven_bump
 
@@ -72,10 +73,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add pyproject.toml uv.lock requirements.txt requirements-dev.txt changelog.d
+          git add uv.lock requirements.txt requirements-dev.txt changelog.d
           git commit -m "build(deps): bump webrouter-data-driven from $WAS to $VERSION"
           gh auth setup-git
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "build(deps): bump webrouter-data-driven from $WAS to $VERSION" \
-            --body "Moves the data-driven router from \`webrouter-data-driven\` $WAS to $VERSION, the newest release on PyPI: https://pypi.org/project/webrouter-data-driven/$VERSION/. The pin, \`uv.lock\` and the requirements files move together, with a changelog fragment. CI checks that the installed router meets the plugin contract and is the pinned version."
+            --body "Moves the data-driven router from \`webrouter-data-driven\` $WAS to $VERSION, the newest release on PyPI: https://pypi.org/project/webrouter-data-driven/$VERSION/. \`pyproject.toml\` already allows it, so fresh installs take it today; this moves \`uv.lock\` and the requirements files, with a changelog fragment, so CI tests it. CI checks that the installed router meets the plugin contract and is the locked version."
