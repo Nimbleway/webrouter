@@ -105,8 +105,8 @@ async def test_wording_and_dry_run_use_the_served_methods(
         assert (status in description) == (method in choices)
         if status in listed:
             assert ("web_run" in listed[status].description) == (method in choices)
-    reader = "web_run" if profile == "slim" else "extract"
-    assert (f"Read cited pages with `{reader}`" in description) == ("research" in choices)
+    reader = "Read a cited page with `web_run`" if profile == "slim" else "Read cited pages with `extract`"
+    assert (reader in description) == ("research" in choices)
     plan = await ok_on(tools, "web_run", prompt=prompt, dry_run=True)
     assert plan["tool"] == expected
     assert all(cid.split(":")[0] in tools.served for cid in plan["decision"]["offered"])
@@ -212,3 +212,13 @@ def test_max_cost_usd_is_described_as_an_estimate_based_admission(
     field = web_run.input_schema["properties"]["max_cost_usd"]["description"]
     for text in (web_run.description, field):
         assert "estimated cost" in text and "can exceed" in text and "cap this call" not in text.lower()
+
+
+@pytest.mark.parametrize("url", ["https://en.wikipedia.org/wiki/Paris", "https://example.com/report.pdf"])
+async def test_the_wording_the_description_gives_for_a_cited_page_plans_a_read(
+    monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
+    tools = WebRouterTools(routing=McpRouting.from_environ({}))
+    plan = await ok_on(tools, "web_run", prompt=f"Read {url}", dry_run=True)
+    assert plan["tool"] == "extract"
