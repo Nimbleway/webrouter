@@ -1,0 +1,121 @@
+"""Errors for a caller name only the caller's own configuration; a stdio server's still name its own."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import anyio
+import pytest
+
+from tests.conftest import FakeProvider
+from web_router._environment import reads_environment
+from web_router.client import AsyncWebRouter
+from web_router.constants import (
+    ENV_EXA_API_KEY,
+    MCP_ARG_PROVIDER,
+    MCP_TOOL_EXTRACT,
+    MCP_TOOL_SEARCH,
+    PROVIDER_EXA,
+    PROVIDER_FIRECRAWL,
+)
+from web_router.constants_dotenv import MSG_DOTENV_PREFIX
+from web_router.constants_live_data import MCP_TOOL_LIVE_DATA, MCP_TOOL_LIVE_DATA_SOURCES
+from web_router.constants_mcp_context import ENV_MCP_TOOLS
+from web_router.constants_mcp_instructions import MCP_MSG_KEY_HINT_CALLER
+from web_router.mcp.env_credentials import credential_variables
+from web_router.mcp.identity import LOCAL, Principal
+from web_router.mcp.server import call_tool
+from web_router.mcp.tools import WebRouterTools
+from web_router.registry import register_provider, unregister_provider
+
+CALLS: list[tuple[str, dict[str, Any]]] = [
+    (MCP_TOOL_SEARCH, {"query": "q", MCP_ARG_PROVIDER: PROVIDER_EXA}),
+    (MCP_TOOL_EXTRACT, {"urls": ["https://example.com"], MCP_ARG_PROVIDER: PROVIDER_FIRECRAWL}),
+    (MCP_TOOL_LIVE_DATA, {"source": "books_pdp", "inputs": {"url": "https://example.com"}}),
+    (MCP_TOOL_LIVE_DATA_SOURCES, {}),
+]
+CALLER = Principal("caller", frozenset(tool for tool, _ in CALLS))
+PROBE = "env-probe"
+
+
+@pytest.fixture(autouse=True)
+def server_dotenv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The server's own ``.env`` beside it, setting every variable, and none of them in its environment."""
+    for name in credential_variables():
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / ".env").write_text("".join(f"{name}=test-dotenv-value\n" for name in credential_variables()))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv(ENV_MCP_TOOLS, ",".join(CALLER.tools))
+    return tmp_path
+
+
+async def _error(tools: WebRouterTools, tool: str, arguments: dict[str, Any], principal: Principal) -> str:
+    result = await call_tool(tools, tool, arguments, principal)
+    assert result.is_error
+    return str(result.content)
+
+
+@pytest.mark.parametrize(("tool", "arguments"), CALLS, ids=[tool for tool, _ in CALLS])
+async def test_errors_for_a_caller_name_only_the_callers_own_configuration(
+    tool: str, arguments: dict[str, Any], server_dotenv: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tools = WebRouterTools(AsyncWebRouter(use_environment=False))
+    shown = await _error(tools, tool, arguments, CALLER)
+    (server_dotenv / ".env").unlink()
+    monkeypatch.setenv(ENV_EXA_API_KEY, "test-search-key-server")
+
+    assert MSG_DOTENV_PREFIX not in shown and str(server_dotenv) not in shown
+    assert await _error(tools, tool, arguments, CALLER) == shown
+
+
+async def test_a_callers_missing_key_points_to_their_own_configuration() -> None:
+    tools = WebRouterTools(AsyncWebRouter(use_environment=False))
+
+    assert MCP_MSG_KEY_HINT_CALLER in await _error(tools, *CALLS[0], CALLER)
+
+
+async def test_a_stdio_servers_missing_key_still_names_its_own_dotenv(server_dotenv: Path) -> None:
+    shown = await _error(WebRouterTools(), *CALLS[0], LOCAL)
+
+    assert MSG_DOTENV_PREFIX in shown and str(server_dotenv) in shown
+    assert MCP_MSG_KEY_HINT_CALLER not in shown
+
+
+class _EnvProbe(FakeProvider):
+    """Records, per query, whether the environment was read once every call had started."""
+
+    name = PROBE
+    started: list[str] = []  # noqa: RUF012
+    reads: dict[str, bool] = {}  # noqa: RUF012
+    all_started: anyio.Event
+
+    async def _asearch(self, request: Any) -> Any:
+        self.started.append(request.query)
+        if len(self.started) == 3:
+            self.all_started.set()
+        await self.all_started.wait()
+        self.reads[request.query] = reads_environment()
+        return self._respond(request)
+
+
+async def test_parallel_calls_from_two_callers_and_a_stdio_server_each_keep_their_own_environment_setting() -> None:
+    register_provider(PROBE, _EnvProbe)
+    _EnvProbe.started, _EnvProbe.reads, _EnvProbe.all_started = [], {}, anyio.Event()
+    config = {PROBE: {"api_key": "test-probe-key"}}
+    runs = [
+        (WebRouterTools(AsyncWebRouter(PROBE, provider_config=config, use_environment=False)), CALLER, "alice"),
+        (WebRouterTools(AsyncWebRouter(PROBE, provider_config=config)), LOCAL, "stdio"),
+        (WebRouterTools(AsyncWebRouter(PROBE, provider_config=config, use_environment=False)), CALLER, "bob"),
+    ]
+    try:
+        with anyio.fail_after(5):
+            async with anyio.create_task_group() as group:
+                for tools, principal, query in runs:
+                    arguments = {"query": query, MCP_ARG_PROVIDER: PROBE}
+                    group.start_soon(call_tool, tools, MCP_TOOL_SEARCH, arguments, principal)
+    finally:
+        unregister_provider(PROBE)
+
+    assert _EnvProbe.reads == {"alice": False, "stdio": True, "bob": False}
+    assert reads_environment()
