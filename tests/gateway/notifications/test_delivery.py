@@ -16,6 +16,8 @@ from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, alert_round,
 from tests.gateway.notifications.sink import HANG_UP, SECRET, Sink
 from web_router_gateway.notifications import destinations
 
+OTHER = "team:sales:month"
+
 
 def _half_spent(store: Store) -> int:
     window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
@@ -24,7 +26,7 @@ def _half_spent(store: Store) -> int:
 
 
 def _two_half_spent(store: Store) -> None:
-    for budget in (BUDGET, "team:sales:month"):
+    for budget in (BUDGET, OTHER):
         spend(store.db, ensure_window(store.db, budget, "2026-12-01", LIMIT), 5_000_000)
 
 
@@ -65,11 +67,26 @@ def test_a_waiting_alert_gives_way_to_a_higher_one(store: Store, sink: Sink) -> 
     assert states(store.db) == [(50, "ops", "covered"), (80, "ops", "sent")]
 
 
-def test_a_refusal_ends_the_round_for_that_destination(store: Store, sink: Sink) -> None:
+@pytest.mark.parametrize("status", [503, 429, 302])
+def test_a_destination_that_takes_no_alert_gets_one_request_a_round(store: Store, sink: Sink, status: int) -> None:
     _two_half_spent(store)
-    sink.status = 503
+    sink.status = status
     alert_round(store.db, webhook(sink.url))
     assert len(sink.received) == 1
+
+
+@pytest.mark.parametrize("status", [400, 404])
+def test_a_rejected_alert_does_not_hold_up_another_budget(store: Store, sink: Sink, status: int) -> None:
+    _half_spent(store)
+    spend(store.db, ensure_window(store.db, OTHER, "2026-12-01", LIMIT), LIMIT)
+    sink.status_for[BUDGET] = status
+    for _ in range(2):
+        alert_round(store.db, webhook(sink.url))
+    assert [(body["budget_id"], body["percent"]) for body in sink.received] == [
+        (BUDGET, 50),
+        (OTHER, 100),
+        (BUDGET, 50),
+    ]
 
 
 def test_an_unknown_result_is_never_sent_again(store: Store, sink: Sink, caplog: pytest.LogCaptureFixture) -> None:

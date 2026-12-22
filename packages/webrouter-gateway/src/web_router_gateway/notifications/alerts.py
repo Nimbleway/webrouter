@@ -78,18 +78,18 @@ def _cover_lower() -> Update:
 
 
 def deliver(connection: Connection, destination: OpenDestination, send: Send, stopping: Callable[[], bool]) -> None:
-    """Send this destination's pending alerts; the first failure ends the round, so a round loses one at most."""
+    """Send this destination's pending alerts; one it rejects waits for the next round, and the rest go on."""
     for alert in _pending(connection, destination.id):
         if stopping():
             return
         if not _move(connection, alert, destination.id, PENDING, SENDING):
             continue  # another replica took it
         delivery = send(destination, alert)
-        if delivery is Delivery.REFUSED:
-            _move(connection, alert, destination.id, SENDING, PENDING)
-        if delivery is not Delivery.SENT:
+        if delivery is Delivery.UNKNOWN:
             return
-        _move(connection, alert, destination.id, SENDING, SENT)
+        _move(connection, alert, destination.id, SENDING, SENT if delivery is Delivery.SENT else PENDING)
+        if delivery is Delivery.UNAVAILABLE:
+            return
 
 
 def _pending(connection: Connection, destination: str) -> list[Alert]:

@@ -1,4 +1,4 @@
-"""Post one alert to Slack or a webhook, and tell a refusal from a result nobody knows.
+"""Post one alert to Slack or a webhook, and tell a rejected alert from a destination that is down.
 
 The address can hold a secret. It stays in a ``SecretStr``, no message names it, and requests go through
 httpx's transport because ``httpx.Client`` logs every URL it calls. Redirects are not followed.
@@ -36,8 +36,10 @@ MSG_UNKNOWN = "budget alert %s to %s may not have arrived (%s); it will not be s
 
 class Delivery(Enum):
     SENT = "sent"
-    REFUSED = "refused"
-    """The destination never got it, or answered with an error: safe to send again."""
+    REJECTED = "rejected"
+    """The destination is up and refuses this alert: the others may still go through."""
+    UNAVAILABLE = "unavailable"
+    """The destination cannot take any alert now."""
     UNKNOWN = "unknown"
     """It may have arrived: sending again could show the alert twice."""
 
@@ -88,7 +90,7 @@ def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Al
         response = transport.handle_request(request)
     except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
         log.warning(MSG_REFUSED, destination.id, type(exc).__name__)
-        return Delivery.REFUSED
+        return Delivery.UNAVAILABLE
     except httpx.TransportError as exc:
         log.warning(MSG_UNKNOWN, alert.id, destination.id, type(exc).__name__)
         return Delivery.UNKNOWN
@@ -96,7 +98,8 @@ def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Al
     if response.is_success:
         return Delivery.SENT
     log.warning(MSG_REFUSED, destination.id, f"HTTP {response.status_code}")
-    return Delivery.REFUSED
+    rejected = response.is_client_error and response.status_code != httpx.codes.TOO_MANY_REQUESTS
+    return Delivery.REJECTED if rejected else Delivery.UNAVAILABLE
 
 
 def _webhook(alert: Alert) -> dict[str, object]:
