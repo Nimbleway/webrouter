@@ -12,7 +12,7 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
-from web_router.client_cache import AsyncCaching, SyncCaching
+from web_router.client_cache import AsyncCaching, SyncCaching, checked_max_age
 from web_router.client_requests import build_search_request, with_timeout
 from web_router.constants_cache import CACHE_BYPASS_DATA_APIS_ONLY
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
@@ -121,6 +121,7 @@ class SyncSearch(_SearchPlan, SyncCaching):
         ``cache=``; ``0`` goes live and still stores the response. A hit calls no vendor and costs nothing.
         """
         budget = with_timeout(budget, timeout)
+        checked_max_age(max_age)  # here too, since a data_apis_only search never reaches the cache
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
         options |= {"safe_search": safe_search, "provider_options": provider_options}
         plan = self._search_plan(
@@ -169,6 +170,7 @@ class AsyncSearch(_SearchPlan, AsyncCaching):
         ``timeout`` to wrapping the call in :func:`asyncio.wait_for`: it cuts each vendor call off cleanly.
         """
         budget = with_timeout(budget, timeout)
+        checked_max_age(max_age)  # here too, since a data_apis_only search never reaches the cache
         await asyncio.to_thread(warm_catalog, data_apis or data_apis_only)  # the first read is file IO
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
         options |= {"safe_search": safe_search, "provider_options": provider_options}

@@ -32,6 +32,7 @@ from web_router.constants import PROVIDER_LITEPARSE
 from web_router.constants_liteparse import DOCUMENT_EXTENSIONS
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._chain import RECOVERABLE, _member_options
+from web_router.providers._page_vendors import note_answer
 from web_router.providers.base import ExtractProvider, _Collected
 from web_router.routing.attempts import admitted, noted
 from web_router.routing.contract import ToolName
@@ -74,6 +75,7 @@ class DocumentsFirst:
         parser, sent = plan
         try:
             parsed = parser.extract(sent)
+            note_answer(parsed)
         except RECOVERABLE as exc:
             parsed = _unread(parser.name, sent.urls, exc)
         merge = _Merge(self.name, urls, sent.urls, parsed)
@@ -91,6 +93,7 @@ class DocumentsFirst:
         parser, sent = plan
         try:
             parsed = await parser.aextract(sent)
+            note_answer(parsed)
         except RECOVERABLE as exc:
             parsed = _unread(parser.name, sent.urls, exc)
         merge = _Merge(self.name, urls, sent.urls, parsed)
