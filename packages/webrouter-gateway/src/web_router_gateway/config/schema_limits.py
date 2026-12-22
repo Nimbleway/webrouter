@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from pydantic import Field
 
-from web_router_gateway.config.base import Section
+from web_router_gateway.config.base import NotBool, Section
+
+Cap = Annotated[int, NotBool, Field(ge=1)]
 
 
 class Limit(Section):
     """Calls in flight at once, and calls started per rolling minute; ``None`` leaves that side open."""
 
-    max_concurrency: int | None = Field(default=None, ge=1)
-    rpm: int | None = Field(default=None, ge=1)
+    max_concurrency: Cap | None = None
+    rpm: Cap | None = None
 
 
 class Limits(Section):
@@ -20,4 +24,4 @@ class Limits(Section):
     key: Limit = Limit()
     team: Limit = Limit()
     # How long a call waits for a concurrency slot before it is refused; 0 refuses at once.
-    wait_seconds: float = Field(default=0.0, ge=0, le=60, allow_inf_nan=False)
+    wait_seconds: Annotated[float, NotBool, Field(ge=0, le=60, allow_inf_nan=False)] = 0.0

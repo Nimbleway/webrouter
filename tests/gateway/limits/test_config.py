@@ -42,6 +42,9 @@ def test_config_names_key_team_and_per_team_limits() -> None:
         {"wait_seconds": 61},
         {"wait_seconds": float("nan")},
         {"wait_seconds": float("inf")},
+        {"key": {"max_concurrency": True}},
+        {"team": {"rpm": True}},
+        {"wait_seconds": True},
         {"key": {"burst": 3}},
     ],
 )
