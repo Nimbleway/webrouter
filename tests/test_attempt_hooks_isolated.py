@@ -15,11 +15,20 @@ import pytest
 
 from tests.attempts_helpers import CHAIN, Calls, fake_backends
 from web_router import AsyncWebRouter, GovernanceUnavailable, GovernanceViolation, WebRouter
+from web_router.constants_checks import CHECK_THREAD_NAME
 from web_router.providers._deadline import call_deadline
 from web_router.routing import Attempt, Deny, attempt_hooks, isolated, isolated_check
 from web_router.types import SearchRequest
 
 CALLER: ContextVar[str] = ContextVar("test_caller", default="nobody")
+
+
+@pytest.fixture(autouse=True)
+def _no_check_left_over() -> None:
+    """A late check of an earlier test gives its place back first, not to the places this test swaps in."""
+    for thread in threading.enumerate():
+        if thread.name == CHECK_THREAD_NAME:
+            thread.join(5)
 
 
 @pytest.fixture
