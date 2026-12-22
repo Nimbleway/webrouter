@@ -758,11 +758,12 @@ value of one it cannot serve, rather than ignoring it — an option sent anyway
 reaches the library and its error, never a silent drop.
 
 With both `provider` and `profile_alias` unset, `auto` picks a backend, and `stealth` at any level (`"off"`
-included), `proxy_country` or `solve_captchas` pass over `local`. A cloud vendor
+included) or `proxy_country` pass over `local`. A cloud vendor
 then serves them, and every cloud vendor **bills for the session**. The
-`browser_open` description says so to the model; leave those three unset to stay
-free. With `provider="local"`, `solve_captchas` works too, on
-[your CapSolver key](/browser#captcha-solving-on-local), and CapSolver bills
+`browser_open` description says so to the model; leave those two and
+`solve_captchas` unset to stay free. `solve_captchas` goes to a cloud vendor
+configured here first, and otherwise to `local`, on
+[your CapSolver key](/browser#captcha-solving-on-local), where CapSolver bills
 each solve. Set `CAPSOLVER_API_KEY` in the server's own environment for it: a
 file the server loads does not carry it.
 

@@ -75,15 +75,6 @@ CapSolver answers an unknown key with ``ERROR_KEY_DOES_NOT_EXIST`` (checked live
 are from its documentation.
 """
 
-AUTO_BROWSER_NAMED_ONLY: dict[str, frozenset[str]] = {"local": frozenset({"solve_captchas"})}
-"""Options a browser backend serves only when it is named, so ``auto`` passes over it for one of them.
-
-``local`` solves CAPTCHAs with a third party's extension, billed to a second key: a caller who never named it has
-not asked for either.
-"""
-
-MSG_AUTO_BROWSER_NAMED_ONLY = "serves {names} only when it is named"
-
 GOOGLE_CHROME_MARKERS: tuple[str, ...] = ("Google Chrome.app/", "google-chrome", "Google/Chrome/")
 """What the path of an installed Google Chrome holds, and Chromium's or Chrome for Testing's does not."""
 

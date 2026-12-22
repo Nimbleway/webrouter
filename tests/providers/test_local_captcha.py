@@ -19,8 +19,9 @@ from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, MANIFEST, 
 from tests.providers.fake_devtools import FakeDevTools
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router import CaptchaSolver, WebRouter
-from web_router.constants import ENV_LOCAL_BROWSER_PATH
-from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
+from web_router.constants import ENV_LOCAL_BROWSER_PATH, ENV_STEEL_API_KEY
+from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.exceptions_typed import AllProvidersFailedError
 from web_router.providers import _local_captcha, _local_cdp, _local_find
 from web_router.providers._local_find import find_chromium
 from web_router.providers.auto_browser import AutoBrowserProvider
@@ -322,16 +323,26 @@ def test_chromium_is_taken_and_google_chrome_never(tmp_path: Path, monkeypatch: 
     assert find_chromium(chrome) == chrome, "a path the caller names is theirs to choose"
 
 
-# -- Only when named ---------------------------------------------------------
+# -- `auto` ------------------------------------------------------------------
 
 
-def test_auto_does_not_choose_local_to_solve_captchas(
+def test_auto_falls_through_to_local_to_solve_captchas(
     launch: Any, extension: Path, balance: Balance, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.delenv(ENV_STEEL_API_KEY, raising=False)
     monkeypatch.setenv(CAPSOLVER.env_key, KEY)
     monkeypatch.setenv(CAPSOLVER.env_path, str(extension))
-    with pytest.raises(UnsupportedParameterError, match="local serves 'solve_captchas' only when it is named"):
-        AutoBrowserProvider(chain=["local"]).open(SOLVE)
+    launch["port"] = _devtools(MANIFEST).port
+    with AutoBrowserProvider(chain=["steel", "local"]).open(SOLVE) as browser:
+        assert browser.provider == "local"
+
+
+def test_auto_names_the_solver_key_when_nothing_can_open(
+    launch: Any, extension: Path, balance: Balance, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(ENV_STEEL_API_KEY, raising=False)
+    with pytest.raises(AllProvidersFailedError, match=CAPSOLVER.env_key):
+        AutoBrowserProvider(chain=["steel", "local"]).open(SOLVE)
     assert FakeProcess.instances == []
 
 

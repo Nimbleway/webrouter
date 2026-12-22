@@ -62,8 +62,7 @@ environment says which backend you want, so `local` is the fallback, never a
 substitute for a vendor you are paying for. Each member is checked against the
 request on its class before anything opens, so a member that does not map an
 option you set is passed over: `idle_timeout` skips Browserbase, Hyperbrowser
-and `local`, `timeout` skips Kernel, and `headless` every vendor but Kernel.
-`solve_captchas` skips `local` too, which solves CAPTCHAs only when you name it. The ten-minute default does not count as an
+and `local`, `timeout` skips Kernel, and `headless` every vendor but Kernel. The ten-minute default does not count as an
 option you set. `provider_options` is refused, because it is one backend's own
 fields and `local` would read it as Chrome switches. Name the backend you
 wrote it for. `profile` and `persist_profile` are refused for the same reason:
@@ -205,8 +204,10 @@ with WebRouter("local").open_browser(solve_captchas=True) as browser, sync_playw
     page.click("#recaptcha-demo-submit")
 ```
 
-Without a named backend, `auto` passes over `local` for `solve_captchas`: the
-option brings in a second vendor and its bill, so you ask for it by name.
+With no backend named, `auto` tries `local` last for `solve_captchas`, as for
+any option: a cloud browser whose key is set opens first and uses its own
+solver. If nothing else opens and `CAPSOLVER_API_KEY` is not set, the error names
+that variable, or Chromium first if none is installed.
 
 ### The key
 

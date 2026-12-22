@@ -1,0 +1,1 @@
+`open_browser(solve_captchas=True)` with no backend named can now open a `local` browser, tried last, when `CAPSOLVER_API_KEY` is set. CapSolver bills your account for its solves. Name a cloud browser to keep the old behaviour.
