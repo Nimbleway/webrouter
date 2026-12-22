@@ -195,6 +195,14 @@ def test_hidden_challenge_tokens_titles_and_self_closing_scripts_do_not_reject_a
     assert kept[0].warnings == []
 
 
+def test_a_self_closing_script_before_a_normal_script_leaves_later_text_visible() -> None:
+    """`<script>` does not nest, so `<script/>` followed by `<script>...</script>` does not hide later visible text."""
+    page = '<html><body><script src="a.js"/><script>ok()</script><p>Sign in to continue.</p></body></html>'
+    kept, errors = _screened(format="html", content=page)
+
+    assert (kept, errors) == ([], [MSG_EXTRACT_LOGIN_WALL])
+
+
 def test_a_long_html_article_with_a_login_title_is_kept() -> None:
     kept, errors = _screened(format="html", content=f"<html><title>Login - Wikipedia</title><p>{ARTICLE}</p></html>")
 

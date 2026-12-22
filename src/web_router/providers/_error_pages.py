@@ -218,6 +218,9 @@ class _VisibleHTMLText(HTMLParser):
         return (self._line_starts[idx] if 0 <= idx < len(self._line_starts) else 0) + col
 
     def _push_ignored(self, tag: str) -> None:
+        # Only `<template>` nests in HTML; avoid double-pushing `<script>` / `<style>` after a `<script/>`.
+        if tag != "template" and self._ignored and self._ignored[-1] == tag:
+            return
         self._ignored.append(tag)
         if tag == "template":
             self._template_depth += 1
