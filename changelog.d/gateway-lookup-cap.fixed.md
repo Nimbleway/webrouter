@@ -1,0 +1,1 @@
+Gateway: a flood of unknown keys no longer slows callers whose key is cached, including when the once-a-second revocation check is due, and key lookups beyond 64 waiting are refused at once with 503 `not_ready` and `Retry-After: 1` instead of queueing.

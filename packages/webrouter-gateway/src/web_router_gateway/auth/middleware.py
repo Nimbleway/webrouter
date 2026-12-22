@@ -16,7 +16,7 @@ from collections.abc import Awaitable, Callable, MutableMapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from web_router_gateway.auth.authenticate import Authenticator
+from web_router_gateway.auth.authenticate import Authenticator, Principal
 from web_router_gateway.auth.errors import AuthCode, AuthError
 from web_router_gateway.auth.source import admit
 
@@ -31,6 +31,7 @@ OPEN_PATHS = frozenset({"/healthz", "/readyz"})
 REQUEST_ID_HEADER = b"x-webrouter-request-id"
 POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
 LOOKUP_WORKERS = 8
+MAX_PENDING_LOOKUPS = 8 * LOOKUP_WORKERS  # beyond this, a cold lookup is refused at once, not queued
 CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
 
 
@@ -41,6 +42,10 @@ class KeyAuthMiddleware:
         self.open_paths = open_paths
         # SQL reads get their own threads, so a burst of unknown keys never queues the app's to_thread work.
         self._lookups = ThreadPoolExecutor(LOOKUP_WORKERS, thread_name_prefix="webrouter-key-lookup")
+        self._pending = 0  # lookups waiting for or holding a lookup thread; only the event loop touches it
+        # The version check has a thread of its own, so a cached caller never waits behind cold lookups.
+        # It runs when the cache says it is due, and once started it is not due again for a second.
+        self._checks = ThreadPoolExecutor(1, thread_name_prefix="webrouter-key-version")
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket") or scope.get("path") in self.open_paths:
@@ -48,11 +53,7 @@ class KeyAuthMiddleware:
             return
         authorization = _authorization(scope)
         try:
-            # Answer on the loop when no SQL is needed; a cache miss reads SQL, which blocks, so it goes to a thread.
-            principal = self.authenticator.authenticate_cached(authorization)
-            if principal is None:
-                loop = asyncio.get_running_loop()
-                principal = await loop.run_in_executor(self._lookups, self.authenticator.authenticate, authorization)
+            principal = await self._principal(authorization)
             state = dict(scope.get("state") or {})
             # Without the client-ip layer in front there is no resolved client: a restricted key is refused.
             admit(principal, state.get(CLIENT_IP_STATE))
@@ -61,6 +62,24 @@ class KeyAuthMiddleware:
             return
         state["principal"] = principal
         await self.app({**scope, "state": state}, receive, send)
+
+    async def _principal(self, authorization: str | None) -> Principal:
+        # Answer on the loop when no SQL is needed; a cache miss reads SQL, which blocks, so it goes to a thread.
+        principal = self.authenticator.authenticate_cached(authorization)
+        if principal is None and self.authenticator.version_due():
+            await asyncio.get_running_loop().run_in_executor(self._checks, self.authenticator.check_version)
+            principal = self.authenticator.authenticate_cached(authorization)
+        return principal if principal is not None else await self._lookup(authorization)
+
+    async def _lookup(self, authorization: str | None) -> Principal:
+        if self._pending >= MAX_PENDING_LOOKUPS:
+            raise AuthError(AuthCode.NOT_READY)
+        self._pending += 1
+        try:
+            loop = asyncio.get_running_loop()
+            return await loop.run_in_executor(self._lookups, self.authenticator.authenticate, authorization)
+        finally:
+            self._pending -= 1
 
 
 def _authorization(scope: Scope) -> str | None:

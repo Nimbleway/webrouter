@@ -56,6 +56,14 @@ class Authenticator:
         entry = self._cache.fresh(self.plane, key.kid)
         return None if entry is None else self._check(key, entry.record)
 
+    def version_due(self) -> bool:
+        """Whether :meth:`authenticate_cached` waits on the version check, which :meth:`check_version` runs."""
+        return self._cache.version_due()
+
+    def check_version(self) -> None:
+        """Run the cache's version check if it is due. May read SQL, so it blocks: call it off the event loop."""
+        self._cache.check_version()
+
     def _parse(self, authorization: str | None) -> ParsedKey:
         key = _bearer_key(authorization)
         if key is None or key.plane is not self.plane:
