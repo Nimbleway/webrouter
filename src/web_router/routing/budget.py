@@ -48,8 +48,8 @@ from web_router.exceptions import WebRouterError
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import call_deadline, current_deadline, job_deadline
 from web_router.routing.attempt_hooks import hooked, surfacing
-from web_router.routing.attempts import admitted, call_route
-from web_router.routing.budget_checks import ledger_route, name_skips, refuse_late
+from web_router.routing.attempts import call_route
+from web_router.routing.budget_checks import admitted_named, ledger_route, name_skips, refuse_late
 from web_router.routing.budget_hooks import LEDGERS
 from web_router.routing.contract import Budget, ToolName, candidate_id
 from web_router.routing.ledger import Ledger
@@ -149,7 +149,7 @@ def _held(
     with call_deadline(ledger.budget.time_limit_s), job_deadline(expires), call_route(ledger_route(ledger, held)):
         name = getattr(backend, "name", PROVIDER_AUTO)
         refuse_late(ledger, candidate_id(tool, name), name, outside)
-        if name != PROVIDER_AUTO and not admitted(tool, name, request):
+        if name != PROVIDER_AUTO and not admitted_named(tool, name, request):
             # Through the same hook auto's members pass, so a route in force can refuse it too;
             # the ledger's admit, last in that hook, reserves it in a shared budget.
             ledger.skipped.setdefault(candidate_id(tool, name), SKIP_ROUTE_REFUSED)

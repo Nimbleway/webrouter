@@ -14,7 +14,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.config.schema_limits import Limit, Limits
 from web_router_gateway.limits.local import LocalPermitStore
-from web_router_gateway.limits.store import Permit, PermitStore, Scope
+from web_router_gateway.limits.store import Permit, Scope
 
 log = logging.getLogger(__name__)
 
@@ -34,19 +34,18 @@ class LimitPolicy:
         found = [(Scope("key", principal.kid), self.limits.key)]
         if principal.team is not None:
             found.append((Scope("team", principal.team), self.teams.get(principal.team, self.limits.team)))
-        return [(scope, limit) for scope, limit in found if not _open(limit)]
+        return [(scope, limit) for scope, limit in found if limit.max_concurrency is not None or limit.rpm is not None]
 
 
 class Admission:
-    def __init__(self, store: PermitStore, policy: LimitPolicy, *, wait: float = 0.0) -> None:
+    def __init__(self, store: LocalPermitStore, policy: LimitPolicy, *, wait: float = 0.0) -> None:
         self.store = store
         self.policy = policy
         self.wait = wait
 
     @classmethod
-    def from_config(cls, config: GatewayConfig, store: PermitStore | None = None) -> Admission:
-        policy = LimitPolicy.from_config(config)
-        return cls(store or LocalPermitStore(), policy, wait=config.limits.wait_seconds)
+    def from_config(cls, config: GatewayConfig) -> Admission:
+        return cls(LocalPermitStore(), LimitPolicy.from_config(config), wait=config.limits.wait_seconds)
 
     @asynccontextmanager
     async def admit(self, principal: Principal) -> AsyncIterator[tuple[Permit, ...]]:
@@ -81,7 +80,3 @@ async def _release(permits: Sequence[Permit], *, refund: bool = False) -> None:
                 log.warning("a %s permit did not go back: %r", permit.scope.kind, exc)
     if failure is not None:
         raise failure
-
-
-def _open(limit: Limit) -> bool:
-    return limit.max_concurrency is None and limit.rpm is None

@@ -6,11 +6,17 @@ import asyncio
 
 import pytest
 
-from tests.gateway.auth.conftest import Clock, principal
+from tests.gateway.auth.conftest import Clock
+from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config.schema_limits import Limit, Limits
 from web_router_gateway.limits import Admission, LimitPolicy, LocalPermitStore, Scope
 
-__all__ = ["Clock", "principal"]
+__all__ = ["Clock"]
+
+
+def principal(kid: str = "kid000000001", team: str | None = "research") -> Principal:
+    """A data-plane caller, as authentication would hand it on."""
+    return Principal(Plane.DATA, kid, team, None, None, frozenset())
 
 
 class Provider:

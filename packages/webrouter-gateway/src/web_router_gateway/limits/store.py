@@ -1,18 +1,15 @@
-"""The permit interface every counter store offers: this process's memory now, a shared store later.
+"""What a permit counts against, and the permit a store hands out for it.
 
-A store hands out a :class:`Permit` per scope or raises :class:`LimitError`. It must count a permit
-only once it is granted, so a caller cancelled or timed out while waiting holds nothing, and it must
-take each permit back exactly once, however many times :meth:`Permit.release` is called. A permit
-given back with :meth:`Permit.refund` was never used, so it no longer counts toward the rate either.
+A store counts a permit only once it is granted, so a caller cancelled or timed out while waiting
+holds nothing, and takes each permit back exactly once, however many times :meth:`Permit.release`
+is called. A permit given back with :meth:`Permit.refund` was never used, so it no longer counts
+toward the rate either.
 """
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Protocol
-
-from web_router_gateway.config.schema_limits import Limit
 
 
 @dataclass(frozen=True)
@@ -48,13 +45,3 @@ class Permit:
             return
         self._released = True
         await self._give_back(refund)
-
-
-class PermitStore(Protocol):
-    async def acquire(self, scope: Scope, limit: Limit, wait: float) -> Permit:
-        """A permit for ``scope``, waiting up to ``wait`` seconds for a concurrency slot.
-
-        Raises:
-            LimitError: the scope is at its rate limit, or no slot came free in time.
-        """
-        ...

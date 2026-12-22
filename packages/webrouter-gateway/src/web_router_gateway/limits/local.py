@@ -39,6 +39,11 @@ class LocalPermitStore:
         self._swept = clock()
 
     async def acquire(self, scope: Scope, limit: Limit, wait: float) -> Permit:
+        """A permit for ``scope``, waiting up to ``wait`` seconds for a concurrency slot.
+
+        Raises:
+            LimitError: the scope is at its rate limit, or no slot came free in time.
+        """
         self._sweep()
         counter = self._counters.setdefault(scope.id, _Counter())
         try:

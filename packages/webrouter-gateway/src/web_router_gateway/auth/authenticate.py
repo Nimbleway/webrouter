@@ -42,11 +42,26 @@ class Authenticator:
         self._now = now or (lambda: datetime.now(UTC))
 
     def authenticate(self, authorization: str | None) -> Principal:
-        """The caller's principal; raises :class:`AuthError` for anything this listener must refuse."""
+        """The caller's principal; raises :class:`AuthError` for anything this listener must refuse.
+
+        May read SQL, so it blocks: call it off the event loop.
+        """
+        key = self._parse(authorization)
+        return self._check(key, self._cache.get(self.plane, key.kid))
+
+    def authenticate_cached(self, authorization: str | None) -> Principal | None:
+        """The same answer when no SQL read is needed (a malformed key, a fresh cache entry); else ``None``."""
+        key = self._parse(authorization)
+        entry = self._cache.fresh(self.plane, key.kid)
+        return None if entry is None else self._check(key, entry.record)
+
+    def _parse(self, authorization: str | None) -> ParsedKey:
         key = _bearer_key(authorization)
         if key is None or key.plane is not self.plane:
             raise self._refuse(AuthCode.INVALID_KEY, None)
-        record = self._cache.get(self.plane, key.kid)
+        return key
+
+    def _check(self, key: ParsedKey, record: KeyRecord | None) -> Principal:
         if record is None or record.deleted_at is not None or not self._secret_matches(record, key):
             raise self._refuse(AuthCode.INVALID_KEY, key.kid)
         if record.off_at is not None:
