@@ -757,14 +757,24 @@ key at all that is `local`, so the schema offers `headless`, `timeout`,
 value of one it cannot serve, rather than ignoring it — an option sent anyway
 reaches the library and its error, never a silent drop.
 
-With both `provider` and `profile_alias` unset, `auto` picks a backend, and `stealth` at any level (`"off"`
-included), `proxy_country` or `solve_captchas` pass over `local`. A cloud vendor
-then serves them, and every cloud vendor **bills for the session**. The
-`browser_open` description says so to the model; leave those three unset to stay
-free. With `provider="local"`, `solve_captchas` works too, on
-[your CapSolver key](/browser#captcha-solving-on-local), and CapSolver bills
-each solve. Set `CAPSOLVER_API_KEY` in the server's own environment for it: a
-file the server loads does not carry it.
+With both `provider` and `profile_alias` unset, `auto` picks a backend: the
+first cloud vendor configured here that can serve the options, and `local` after
+them. Every cloud vendor **bills for the session**, so with one configured a call
+that sets no options at all can be billed. Pass `provider="local"` for a free
+browser. `stealth` at any level (`"off"` included), `proxy_country` and
+`solve_captchas` pass over `local`, so with no cloud vendor that serves them the
+call fails. The `browser_open` description tells the model that a configured cloud
+vendor opens first and bills.
+
+`solve_captchas` needs the user's explicit consent, and the description asks the
+model to get it. With `provider="local"` it runs CapSolver's third-party
+extension on every page the session opens, shares
+[your CapSolver key](/browser#captcha-solving-on-local) with those pages, and
+CapSolver bills your account for its solves. It works in a temporary session
+only: with `profile_alias` it is refused. Its price is unknown on every backend,
+so an active cost cap refuses it before a browser starts. Set
+`CAPSOLVER_API_KEY` in the server's own environment for it: a file the server
+loads does not carry it.
 
 The SDK handles raw profile names, the persistence flag, and browser
 command-line switches. MCP offers only the configured aliases below.

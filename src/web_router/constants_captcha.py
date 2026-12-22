@@ -155,7 +155,7 @@ MSG_CAPTCHA_LOADED = "Loaded %s's extension %s in a local browser."
 MSG_CAPTCHA_SAVED_PROFILE = (
     "solve_captchas=True on provider 'local' does not work with a saved profile: the solver's extension is third-party "
     "code that would run on the signed-in pages, and its key would stay on disk. Leave 'profile' and 'persist_profile' "
-    "unset for a temporary session."
+    "(over MCP, 'profile_alias') unset for a temporary session."
 )
 
 EXTENSION_CACHE_ROOT_BY_PLATFORM: dict[str, tuple[str, str]] = {

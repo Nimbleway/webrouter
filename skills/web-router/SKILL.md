@@ -135,8 +135,13 @@ Beside the ladder:
   read it in pages: `max_chars`, then `offset` from each page's `next_offset`.
 - Close every browser session with `browser_close` the moment you are done.
   Prefer `provider="local"` unless the task needs stealth or a proxy country,
-  which only billed cloud vendors serve. For CAPTCHA solving, `local` needs the
-  user's own CapSolver key, and CapSolver bills each solve.
+  which only billed cloud vendors serve. With `provider` unset, a configured
+  cloud vendor opens first and bills, even when you set no options.
+- Set `solve_captchas` only after the user explicitly agrees to it. On `local`
+  it runs CapSolver's third-party extension on every page: it can read those
+  pages, exposes the user's CapSolver key to them, and bills that account for
+  its solves. Use a temporary session with no `profile_alias`, and do not sign
+  in to anything there. Under a cost cap the call is refused.
 - Leave `provider` unset (`auto`) unless you have a reason: it prefers the
   backends configured here and, for `search` and `extract`, falls back to the
   keyless tier.
