@@ -10,7 +10,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from web_router.constants import DELEGATING_PROVIDERS
+from web_router.constants_modes import ID_SEP, TOOLS
 from web_router.routing import Attempt
+from web_router.types import provider_name
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import estimate_micros
 from web_router_gateway.config.schema import GatewayConfig
@@ -29,9 +31,9 @@ class Grant:
     max_cost_micros: int | None = None
 
     def allows(self, method: str, provider: str) -> bool:
-        """Whether this key may send ``method`` to ``provider``."""
+        """Whether this key may send ``method`` to ``provider``, by the backend it names however it is spelled."""
         method_ok = self.methods is None or method in self.methods
-        return method_ok and (self.providers is None or provider in self.providers)
+        return method_ok and (self.providers is None or backend(provider) in self.providers)
 
     def admit(self, attempt: Attempt) -> bool:
         """The ``admit`` hook: refuse every candidate and attempt outside the grant."""
@@ -44,10 +46,18 @@ class Grant:
         """
         if method not in OPERATIONS or (self.methods is not None and method not in self.methods):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
-        if provider.lower() in DELEGATING_PROVIDERS - {PROFILE_AUTO} or (
-            provider != PROFILE_AUTO and not self.allows(method, provider)
-        ):
+        name = backend(provider)
+        if name in DELEGATING_PROVIDERS - {PROFILE_AUTO} or (name != PROFILE_AUTO and not self.allows(method, name)):
             raise ExecutionError(ExecutionCode.VENDOR_NOT_ALLOWED)
+
+
+def backend(provider: str) -> str:
+    """The backend a provider argument names, read as the library reads a pinned id (any case, ``[tool:]name[:mode]``).
+
+    ``EXA``, ``exa:exa-instant`` and ``search:exa:exa-instant`` are all ``exa``.
+    """
+    parts: list[str] = provider_name(provider).split(ID_SEP)
+    return parts[1] if len(parts) > 1 and parts[0] in TOOLS else parts[0]
 
 
 def grant_for(config: GatewayConfig, principal: Principal) -> Grant:
