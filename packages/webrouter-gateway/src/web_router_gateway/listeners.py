@@ -9,23 +9,17 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import Engine
 from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
 from starlette.routing import BaseRoute, Host, Mount
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from web_router_gateway.admin.app import ADMIN_PREFIX, build_admin_app
+from web_router_gateway.admin.app import ADMIN_PREFIX
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
 MAX_DEPTH = 16
 MSG_TOO_DEEP = " (nested too deep to inspect)"
 MSG_ADMIN_ON_DATA = "{path} serves admin routes; the data listener never serves the admin prefix " + ADMIN_PREFIX
-
-
-def admin_listener(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -> KeyAuthMiddleware:
-    """The admin port's application: admin routes behind ``wra_`` keys (the app checks them itself)."""
-    return build_admin_app(engine, cache, timezone=timezone)
 
 
 def data_listener(cache: KeyCache, routes: Sequence[BaseRoute] = ()) -> KeyAuthMiddleware:

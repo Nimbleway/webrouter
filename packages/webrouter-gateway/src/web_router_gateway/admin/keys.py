@@ -42,7 +42,7 @@ def check_name(name: str) -> str:
     return name
 
 
-def create_key(engine: Engine | Connection, name: str, *, owner: str | None = None, team: str = DEFAULT_TEAM) -> NewKey:
+def create_key(engine: Engine | Connection, name: str, *, owner: str | None = None) -> NewKey:
     """Mint a named ``wrk_`` key; the returned token is the only copy of its secret.
 
     Given a ``Connection``, the key is written in the caller's open transaction.
@@ -51,27 +51,27 @@ def create_key(engine: Engine | Connection, name: str, *, owner: str | None = No
     if owner is not None and len(owner) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
     try:
-        return create_virtual_key(engine, team=team, owner=owner, alias=name)
+        return create_virtual_key(engine, team=DEFAULT_TEAM, owner=owner, alias=name)
     except IntegrityError:  # the unique (team, alias) index: the name is taken
-        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=team)) from None
+        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=DEFAULT_TEAM)) from None
 
 
-def find_key(engine: Engine, name: str, team: str = DEFAULT_TEAM) -> KeyInfo:
-    row = _row(engine, name, team)
+def find_key(engine: Engine, name: str) -> KeyInfo:
+    row = _row(engine, name)
     if row is None or row["deleted_at"] is not None:
-        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(name=name, team=team))
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(name=name, team=DEFAULT_TEAM))
     return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled=row["disabled_at"] is None)
 
 
-def set_enabled(engine: Engine, name: str, enabled: bool, team: str = DEFAULT_TEAM) -> KeyInfo:
+def set_enabled(engine: Engine, name: str, enabled: bool) -> KeyInfo:
     """Disable or re-enable a key by name; every process stops (or resumes) honouring it within a second."""
-    key = find_key(engine, name, team)
+    key = find_key(engine, name)
     if not set_off(engine, Plane.DATA, key.kid, off=not enabled):
-        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(name=name, team=team))
-    return find_key(engine, name, team)
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(name=name, team=DEFAULT_TEAM))
+    return find_key(engine, name)
 
 
-def _row(engine: Engine, name: str, team: str) -> RowMapping | None:
-    query = select(virtual_key).where(virtual_key.c.team == team, virtual_key.c.alias == name)
+def _row(engine: Engine, name: str) -> RowMapping | None:
+    query = select(virtual_key).where(virtual_key.c.team == DEFAULT_TEAM, virtual_key.c.alias == name)
     with engine.connect() as connection:
         return connection.execute(query).mappings().one_or_none()

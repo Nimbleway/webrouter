@@ -34,13 +34,8 @@ def bootstrap(
         return create_admin_key(connection, actor=actor)
 
 
-def usable_admin_kid(engine: Engine, now: datetime | None = None) -> str | None:
-    """The kid of an admin key that is neither revoked nor expired, if any."""
-    with engine.connect() as connection:
-        return _usable(connection, now)
-
-
 def _usable(connection: Connection, now: datetime | None) -> str | None:
+    """The kid of an admin key that is neither revoked nor expired, if any."""
     moment = (now or datetime.now(UTC)).astimezone(UTC)  # SQLite compares the stored UTC text
     query = (
         select(admin_key.c.kid)

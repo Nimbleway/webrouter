@@ -10,15 +10,14 @@ from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
 from web_router_gateway.admin import budgets
-from web_router_gateway.admin.app import KEYS, MAX_BODY_BYTES
+from web_router_gateway.admin.app import KEYS, MAX_BODY_BYTES, build_admin_app
 from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, parse
-from web_router_gateway.listeners import admin_listener
 
 
 @pytest.fixture
 def admin(engine: Engine, cache: KeyCache) -> Iterator[TestClient]:
     token = create_admin_key(engine, actor="operator").token
-    with TestClient(admin_listener(engine, cache), headers={"Authorization": bearer(token)}) as client:
+    with TestClient(build_admin_app(engine, cache), headers={"Authorization": bearer(token)}) as client:
         yield client
 
 
@@ -89,7 +88,7 @@ def test_unknown_and_taken_names(admin: TestClient) -> None:
 
 def test_only_admin_keys_open_the_admin_listener(engine: Engine, cache: KeyCache) -> None:
     data_token = create_virtual_key(engine, team="default").token
-    client = TestClient(admin_listener(engine, cache))
+    client = TestClient(build_admin_app(engine, cache))
     for headers in ({}, {"Authorization": bearer(data_token)}, {"Authorization": "Bearer wra_nonsense"}):
         refused = client.post(KEYS, json={"name": "ci-bot"}, headers=headers)
         assert refused.status_code == 401 and refused.json()["error"]["code"] == "invalid_key"

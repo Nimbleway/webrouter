@@ -36,7 +36,7 @@ def test_good_names_are_accepted(engine: Engine, name: str) -> None:
 def test_a_name_is_unique_in_its_team(engine: Engine) -> None:
     keys.create_key(engine, "ci-bot")
     assert _code(keys.create_key, engine, "ci-bot") is AdminCode.NAME_TAKEN
-    assert keys.create_key(engine, "ci-bot", team="other").plane is Plane.DATA
+    assert create_virtual_key(engine, team="other", alias="ci-bot").plane is Plane.DATA
 
 
 def test_an_unknown_or_unnamed_key_is_not_found(engine: Engine) -> None:
