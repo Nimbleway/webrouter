@@ -9,21 +9,24 @@ assertions rather than in prices.json. ``tool`` is every method in turn.
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
 
+from tests.conftest import FakeProvider
 from tests.routing_helpers import MEMBERS, Table
 from tests.routing_helpers import Tool as _Tool
 from web_router import AsyncWebRouter, Budget, BudgetScope, WebRouter
+from web_router.registry import register_provider, unregister_provider
 from web_router.routing.pool import BudgetPool, chain_in_force
+from web_router.types import SearchRequest
 
 ARGS = {"search": "q", "extract": "https://a.test", "answer": "q", "research": "q", "browse": "t"}
 """What each tool is called with: its query, URL or task."""
 
-__all__ = ["ARGS", "Chain", "Table", "acall", "call"]
+__all__ = ["ARGS", "Chain", "Nesting", "Table", "acall", "call"]
 
 
 @dataclass
@@ -90,3 +93,37 @@ def pool_in_force(router: object) -> BudgetPool | None:
     """The innermost pool ``router``'s calls spend from in this context, or ``None``."""
     chain = chain_in_force(router)
     return None if chain is None else chain.pools[0]
+
+
+@pytest.fixture
+def registered(fake_provider: object) -> Any:
+    """Registers a search backend by name for the test, and unregisters it after."""
+    names: list[str] = []
+
+    def register(name: str, **entries: Any) -> None:
+        register_provider(name, type(name.title(), (FakeProvider,), {"name": name, **entries}))
+        names.append(name)
+
+    yield register
+    for name in names:
+        unregister_provider(name)
+
+
+Nesting = Callable[[Budget | None], None]
+"""Registers ``wrapper`` and ``inner``: a search on ``wrapper`` first searches ``inner`` on a new router, under the
+budget given."""
+
+
+@pytest.fixture
+def nesting(registered: Any) -> Nesting:
+    """:data:`Nesting`, for a call nested on another router inside one that spends from a budget."""
+
+    def register(inner: Budget | None) -> None:
+        def wrapper(self: Any, search: SearchRequest) -> Any:
+            WebRouter().search("inner", provider="inner", budget=inner)  # unpriced, with no measured p90
+            return FakeProvider._respond(self, search)
+
+        registered("wrapper", _search=wrapper)
+        registered("inner")
+
+    return register
