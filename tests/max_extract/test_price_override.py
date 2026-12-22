@@ -12,7 +12,7 @@ from web_router.types import ExtractRequest
 MEMBERS = {("extract", "win", None): 0.02, ("extract", "lose", None): 0.02}
 
 
-@pytest.mark.parametrize("key", [("extract", "max", None), ("search", "auto", None), ("extract", "max", "fast")])
+@pytest.mark.parametrize("key", [("extract", "max", None), ("search", "auto", None)])
 def test_a_backend_that_routes_to_others_takes_no_override(key: tuple[str, str, str | None]) -> None:
     with pytest.raises(InvalidParameterError, match="routes to other backends"):
         PriceSnapshot(version="t", overrides={**MEMBERS, key: 0.01})

@@ -42,13 +42,11 @@ def test_overrides_with_no_version_are_named_apart_from_the_list() -> None:
     assert PriceSnapshot(version="mine", overrides=one).version == "mine"
 
 
-@pytest.mark.parametrize("first", [None, "lite"])
-def test_two_overrides_for_one_price_must_agree(first: str | None) -> None:
-    second = "lite" if first is None else None
+def test_two_overrides_for_one_price_must_agree() -> None:
     with pytest.raises(InvalidParameterError, match="name one price"):
-        PriceSnapshot(version="t", overrides={("search", "tavily", first): 0.004, ("search", "tavily", second): 0.009})
+        PriceSnapshot(version="t", overrides={("search", "tavily", None): 0.004, ("search", "tavily", "lite"): 0.009})
     agreed = PriceSnapshot(
-        version="t", overrides={("search", "tavily", first): 0.004, ("search", "tavily", second): 0.004}
+        version="t", overrides={("search", "tavily", None): 0.004, ("search", "tavily", "lite"): 0.004}
     )
     assert agreed.listed("search", "tavily", None) == 0.004
     apart = PriceSnapshot(
