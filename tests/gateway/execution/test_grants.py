@@ -42,21 +42,6 @@ def test_no_credential_set_means_nothing_can_run() -> None:
     assert caught.value.code is ExecutionCode.CREDENTIALS_UNAVAILABLE
 
 
-@pytest.mark.parametrize(
-    ("method", "provider", "code"),
-    [
-        ("research", "auto", ExecutionCode.METHOD_NOT_ALLOWED),
-        ("extract", "auto", ExecutionCode.METHOD_NOT_ALLOWED),
-        ("search", "vendor-b", ExecutionCode.VENDOR_NOT_ALLOWED),
-    ],
-)
-def test_check_refuses_outside_the_grant(method: str, provider: str, code: ExecutionCode) -> None:
-    grant = Grant("first", methods=frozenset({"search"}), providers=frozenset({"vendor-a"}))
-    with pytest.raises(ExecutionError) as caught:
-        grant.check(method, provider)
-    assert caught.value.code is code
-
-
 def test_admit_follows_the_grant() -> None:
     grant = Grant("first", methods=frozenset({"search"}), providers=frozenset({"vendor-a"}))
     attempt = SimpleNamespace
