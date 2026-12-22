@@ -84,7 +84,9 @@ router.answer("who won the 2022 world cup final", timeout=15)
   the deadline lands in `failures` with `kind` `timeout`; see
   [Extract](/extract#under-a-timeout).
 - Running out with nothing to return raises `DeadlineExceededError`, naming
-  each backend tried and the one in flight when time ran out.
+  each backend tried and the one in flight when time ran out. An empty search
+  or answer that `auto` already holds is returned. A blank page held by an async
+  `auto` extract is not, and the call raises.
 
 `timeout=5` is the shortcut for `budget=Budget(time_limit_s=5)`. Given both, the
 tighter time cap holds, and the response's `decision` records each attempt.
@@ -115,7 +117,8 @@ router.extract(url, timeout=20)  # a backend still in flight after 4 s fails as 
 A backend cut off this way fails with `kind` `timeout`, as any other timeout,
 and `auto` moves on to the next one. The last backend left is never capped, and
 the call's own `timeout=` still bounds the whole call: when it runs out with
-nothing to return, the call raises `DeadlineExceededError`. The cap applies only to the backends
+nothing to return, the call raises `DeadlineExceededError`
+([Timeouts](#timeouts)). The cap applies only to the backends
 `auto` tries for `search`, `extract` and `answer`, not to a call with
 `provider=`, and not to `research` or `browse`, whose runs are billed once
 started.
