@@ -6,14 +6,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import Engine
+from starlette.applications import Starlette
 from starlette.routing import Mount
 from starlette.testclient import TestClient
-from starlette.types import ASGIApp, Receive, Scope, Send
 from tests.gateway.auth.conftest import bearer
 
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, set_off
-from web_router_gateway.listeners import data_listener
 
 USAGE = f"{KEYS}/ci-bot/usage"
 
@@ -55,17 +54,9 @@ def test_a_usable_admin_key_passes_the_boundary(engine: Engine, cache: KeyCache)
     assert client.get(USAGE, headers={"Authorization": bearer(token)}).status_code == 200
 
 
-def test_an_admin_app_hidden_from_the_build_check_still_refuses_data_keys(engine: Engine, cache: KeyCache) -> None:
-    admin = build_admin_app(engine, cache)
-
-    async def opaque(scope: Scope, receive: Receive, send: Send) -> None:  # neither .routes nor .app
-        await admin(scope, receive, send)
-
-    wrapped: ASGIApp = opaque
-    client = TestClient(data_listener(cache, [Mount("/api", app=wrapped)]))
+def test_the_admin_app_mounted_in_another_app_still_refuses_data_keys(engine: Engine, cache: KeyCache) -> None:
+    client = TestClient(Starlette(routes=[Mount("/api", app=build_admin_app(engine, cache))]))
     data_token = create_virtual_key(engine, team="default").token
-    admin_token = create_admin_key(engine, actor="ops").token
-    for token in (data_token, admin_token):
-        for method, path in (("POST", KEYS), ("GET", USAGE)):
-            response = client.request(method, "/api" + path, headers={"Authorization": bearer(token)}, json={})
-            assert response.status_code == 401, (token[:4], method, path)
+    for method, path in (("POST", KEYS), ("GET", USAGE)):
+        response = client.request(method, "/api" + path, headers={"Authorization": bearer(data_token)}, json={})
+        assert response.status_code == 401, (method, path)

@@ -1,9 +1,7 @@
 """The admin REST API, ``/admin/v1/keys``: served by the admin listener only, behind ``wra_`` keys.
 
 The app checks the ``wra_`` key itself, so wherever it ends up mounted only a usable admin key gets
-through. Every route lives under :data:`ADMIN_PREFIX` as well, and
-:func:`web_router_gateway.listeners.data_listener` refuses to mount anything there.
-Database work runs in a thread so the event loop keeps serving.
+through. Database work runs in a thread so the event loop keeps serving.
 """
 
 from __future__ import annotations
