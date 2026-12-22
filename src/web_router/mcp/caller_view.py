@@ -3,9 +3,9 @@
 A router built with ``use_environment=False`` never uses the server's keys, so its tool list and capabilities
 report are built with the environment unread: a backend only the server has a key for is not offered, and the
 report leaves out the sections that describe the server's variables. Every tool is listed whatever keys the
-server holds, and one no keyless backend serves says it runs on the caller's own keys. Backends the caller
-holds a key for in ``provider_config`` are not named yet, but naming one works, and so does automatic routing
-over them: only what is listed changes. A router that reads the environment -- the stdio server's -- is shown as before.
+server holds, and every ``provider`` is a plain string: any backend that needs no key, or that the caller holds a
+key for in ``provider_config``, can be named, and an unknown name is refused when called. The report does not
+name the caller's own backends yet. A router that reads the environment -- the stdio server's -- is shown as before.
 """
 
 from __future__ import annotations
@@ -31,15 +31,15 @@ def listed_tools(tools: WebRouterTools) -> list[Tool]:
 
 
 def _for_caller(tool: Tool) -> Tool:
-    """A tool no keyless backend serves, told as running on the caller's own keys: never as having none."""
+    """A tool that takes a backend, its ``provider`` a plain string: the server cannot list the caller's keys."""
     description = tool.description or ""
-    if MCP_MSG_NO_BACKEND not in description:
+    properties = tool.input_schema["properties"]
+    if MCP_ARG_PROVIDER not in properties and MCP_MSG_NO_BACKEND not in description:
         return tool
-    properties = {MCP_ARG_PROVIDER: {"type": "string"}, **tool.input_schema["properties"]}
     return tool.model_copy(
         update={
             "description": description.split(MCP_MSG_NO_BACKEND)[0] + MCP_MSG_CALLER_BACKENDS,
-            "input_schema": {**tool.input_schema, "properties": properties},
+            "input_schema": {**tool.input_schema, "properties": {**properties, MCP_ARG_PROVIDER: {"type": "string"}}},
         }
     )
 

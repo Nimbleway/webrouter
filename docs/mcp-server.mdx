@@ -1149,10 +1149,11 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   capabilities resource are built with the environment unread, cut to the
   tools that caller may use: a backend only the server holds a key for is not
   offered, and the resource has no `env`, `unlock` or `raise_limits`. Every
-  tool is listed whatever keys the server holds; one no keyless backend serves
-  says it runs on the caller's own keys and takes any `provider` name. Backends
-  a caller holds a key for in `provider_config` are not named yet, but naming
-  one in `provider` runs it, and automatic routing uses it too.
+  tool is listed whatever keys the server holds, and every `provider` is a
+  plain string: a backend that needs no key, or one the caller holds a key for
+  in `provider_config`, can be named, and an unknown name is refused when
+  called. Omit it and automatic routing uses the caller's backends too. The
+  resource does not name the caller's own backends yet.
 
 ### In Docker
 

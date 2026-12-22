@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 import pytest
+from jsonschema import validate
 
 from tests.mcp.identity_helpers import ALICE, CALLS, KEY, KEYED, factory, keyed_fixture  # noqa: F401
 from web_router.client import AsyncWebRouter
@@ -39,9 +40,13 @@ def server_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(ENV_EXA_API_KEY, "test-search-key-server")
 
 
-def _search_providers(tools: WebRouterTools) -> list[str]:
+def _search(tools: WebRouterTools) -> dict[str, Any]:
     search = next(tool for tool in list_tools(tools, ALICE).tools if tool.name == MCP_TOOL_SEARCH)
-    return list(search.input_schema["properties"]["provider"]["enum"])
+    return dict(search.input_schema)
+
+
+def _listing(tools: WebRouterTools) -> str:
+    return json.dumps([tool.model_dump() for tool in list_tools(tools).tools])
 
 
 def _report(tools: WebRouterTools) -> dict[str, Any]:
@@ -52,14 +57,19 @@ def test_the_stdio_listing_and_report_are_built_from_the_servers_environment_as_
     tools = WebRouterTools(AsyncWebRouter())
 
     assert {tool.name for tool in list_tools(tools).tools} == {tool.name for tool in tools.list_tools()}
-    assert PROVIDER_EXA in _search_providers(tools)
+    assert PROVIDER_EXA in _search(tools)["properties"][MCP_ARG_PROVIDER]["enum"]
     assert _report(tools).keys() == tools.capabilities().keys() >= set(SERVER_SECTIONS)
 
 
-def test_a_caller_is_offered_no_backend_only_the_server_has_a_key_for(keyed: None) -> None:
+def test_a_callers_listing_is_the_same_whatever_keys_the_server_holds(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tools = factory(ALICE)
+    with_key = _listing(tools)
+    monkeypatch.delenv(ENV_EXA_API_KEY)
 
-    assert PROVIDER_EXA not in _search_providers(tools)
+    assert _listing(tools) == with_key
+    assert _search(tools)["properties"][MCP_ARG_PROVIDER] == {"type": "string"}
     report = _report(tools)
     assert not report.keys() & set(SERVER_SECTIONS)
     assert ENV_EXA_API_KEY not in json.dumps(report) and PROVIDER_EXA not in report[MCP_TOOL_SEARCH]
@@ -69,9 +79,8 @@ def test_a_caller_is_offered_no_backend_only_the_server_has_a_key_for(keyed: Non
 async def test_a_callers_own_unlisted_backend_still_serves_them_with_their_key(keyed: None, named: bool) -> None:
     config: dict[str, Any] = {KEYED: {"api_key": KEY[ALICE.id]}, "auto": {"chain": [KEYED]}}
     tools = WebRouterTools(AsyncWebRouter("auto", provider_config=config, use_environment=False))
-    assert KEYED not in _search_providers(tools)
-
     arguments = {"query": "q", **({"provider": KEYED} if named else {})}
+    validate(arguments, _search(tools))  # a client that checks arguments against the schema sends the call
     result = await call_tool(tools, MCP_TOOL_SEARCH, arguments, ALICE)
 
     assert not result.is_error
@@ -113,3 +122,20 @@ def test_a_callers_listing_and_report_name_no_server_variable_or_keyed_backend(
     variables = {variable for each in maps for names in each.values() for variable in names}
     assert not {name for name in backends if f'"{name}"' in shown}  # as an enum or report entry
     assert not {variable for variable in variables if re.search(rf"\b{variable}\b", shown)}
+
+
+async def test_a_caller_naming_a_backend_they_hold_no_key_for_is_refused_alike_whatever_the_server_holds(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tools = factory(ALICE)
+
+    async def refusals() -> list[str]:
+        calls = [call_tool(tools, MCP_TOOL_SEARCH, {"query": "q", MCP_ARG_PROVIDER: name}, ALICE) for name in names]
+        return [str((await each).content) for each in calls]
+
+    names = [PROVIDER_EXA, "no-such-backend"]
+    with_key = await refusals()
+    monkeypatch.delenv(ENV_EXA_API_KEY)
+
+    assert await refusals() == with_key
+    assert "no-such-backend" in with_key[1] and not CALLS
