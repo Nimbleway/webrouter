@@ -93,6 +93,20 @@ async def test_a_failed_or_cancelled_call_gives_its_permits_back(store: LocalPer
     assert store._counters == {}
 
 
+async def test_a_call_cancelled_while_waiting_for_its_team_gives_the_key_slot_back(
+    store: LocalPermitStore, provider: Provider
+) -> None:
+    gate = admission(store, key=ONE, team=ONE, wait=10)
+    await store.acquire(TEAM, ONE, 0)  # a busy call holds the team's only slot
+    waiting = asyncio.create_task(_call(gate, provider, "kid000000002"))
+    await asyncio.sleep(0.01)
+    waiting.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await waiting
+    assert in_flight(store, Scope("key", "kid000000002")) == 0
+    assert in_flight(store, TEAM) == 1  # the busy call still holds its own
+
+
 async def test_one_wait_covers_the_key_and_the_team(store: LocalPermitStore, provider: Provider) -> None:
     gate = admission(store, key=ONE, team=ONE, wait=0.2)
     key, _ = await store.acquire(KEY, ONE, 0), await store.acquire(TEAM, ONE, 0)

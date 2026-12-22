@@ -45,10 +45,11 @@ async def test_rpm_refuses_until_the_oldest_start_leaves_the_window(store: Local
     for _ in range(3):
         store.release(await take(store, KEY, limit))  # giving a permit back does not refund the rate
         clock.now += 10
+    clock.now += 0.5  # 29.5 s left: a client told 29 would retry before the window frees
     with pytest.raises(LimitError) as refused:
         await take(store, KEY, limit)
     assert (refused.value.code, refused.value.retry_after) == (LimitCode.RATE_LIMITED, 30)
-    clock.now += 30
+    clock.now += 29.5
     await take(store, KEY, limit)
 
 
