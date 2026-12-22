@@ -75,3 +75,10 @@ def test_a_time_zone_the_os_cannot_open_is_a_config_error(
 
     monkeypatch.setattr(schema_policy, "ZoneInfo", refuse)
     assert "Europe is not a known time zone" in config_error(write_config, "budgets: {timezone: Europe}\n")
+
+
+def test_a_team_has_one_budget_per_period(write_config: WriteConfig) -> None:
+    budgets = "teams: [{{id: t, budgets: [{{limit_usd: 5, period: day}}, {{limit_usd: 1, period: {0}}}]}}]\n"
+    assert "teams.t.budgets: two budgets for one period 'day'" in config_error(write_config, budgets.format("day"))
+    loaded = load_config(write_config(budgets.format("month")), environ={}).config
+    assert [budget.period for budget in loaded.teams[0].budgets] == ["day", "month"]
