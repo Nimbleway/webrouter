@@ -12,7 +12,10 @@ from typing import Any
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import budgets, keys, views
+from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.periods import Period
+
+MSG_REPEATED_PERIOD = "a key holds one budget per period: list each period once"
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,8 @@ def create(
 
     One transaction: if any step fails, no key, budget or name is left behind, so a retry can reuse the name.
     """
+    if len({spec.period for spec in limits}) != len(limits):  # the second would silently replace the first
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_REPEATED_PERIOD)
     with engine.begin() as connection:
         ranges = keys.check_ranges(allowed_cidrs)
         new = keys.create_key(connection, name, owner=owner, allowed_cidrs=ranges)

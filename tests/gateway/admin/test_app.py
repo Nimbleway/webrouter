@@ -80,6 +80,9 @@ def test_disable_enable_and_budget_routes(admin: TestClient) -> None:
         {"name": "ci-bot", "owner": "o" * 129},
         {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": "1e20"}]},
         {"name": "ci-bot", "allowed_cidrs": "10.0.0.0/8"},
+        {"name": "ci-bot", "budget": [{"period": "day", "limit_usd": 5}]},
+        {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": 5, "hrad": False}]},
+        {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": 5}, {"period": "day", "limit_usd": 500}]},
         {"name": "ci-bot", "allowed_cidrs": ["not-a-range"]},
         {"name": "ci-bot", "allowed_cidrs": ["0.0.0.0/0"]},
         {"name": "ci-bot", "allowed_cidrs": [f"10.0.{i}.0/24" for i in range(MAX_KEY_RANGES + 1)]},
@@ -113,10 +116,18 @@ def test_a_body_nested_too_deep_to_parse_is_422_without_echoing_it(admin: TestCl
     assert "[[" not in refused.text
 
 
-@pytest.mark.parametrize("body", [{"limit_usd": None}, {"limit_usd": 5, "hard": 1}, {"limit_usd": "0"}])
+@pytest.mark.parametrize(
+    "body", [{"limit_usd": None}, {"limit_usd": 5, "hard": 1}, {"limit_usd": "0"}, {"limit_usd": 5, "soft": True}]
+)
 def test_a_bad_budget_body_is_422(admin: TestClient, body: object) -> None:
     admin.post(KEYS, json={"name": "ci-bot"})
     assert admin.put(f"{KEYS}/ci-bot/budgets/day", json=body).status_code == 422
+    assert admin.get(f"{KEYS}/ci-bot/usage").json()["budgets"] == []
+
+
+def test_an_unknown_field_is_refused_without_repeating_its_name(admin: TestClient) -> None:
+    refused = admin.post(KEYS, json={"name": "ci-bot", "wrk_pasted-secret": 1}).json()["error"]
+    assert "wrk_pasted-secret" not in refused["message"] and "allowed_cidrs" in refused["message"]
 
 
 def test_unknown_and_taken_names(admin: TestClient) -> None:
