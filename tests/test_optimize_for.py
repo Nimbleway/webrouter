@@ -88,3 +88,9 @@ def test_a_named_router_that_takes_only_prefer_gets_the_goal(goal: str, prefer: 
 @pytest.mark.parametrize(("goal", "prefer"), GOALS)
 def test_the_record_names_the_goal(goal: str, prefer: Any) -> None:
     assert DecisionRecord(prefer=prefer).optimize_for == (None if prefer is None else goal)
+
+
+@pytest.mark.parametrize("name", ["preferred", "data-driven"])
+def test_an_unset_goal_leaves_the_older_name_in_force(name: str) -> None:
+    router, _ = resolve_router(name, {"prefer": "cheap", "optimize_for": None})
+    assert getattr(getattr(router, "plugin", router), "prefer", "unset") == "cheap"
