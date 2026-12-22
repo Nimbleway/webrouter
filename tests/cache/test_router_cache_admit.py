@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 import pytest
 
 from tests.cache._routers import AUTO, PDF, A, B, Build, Q, of
@@ -112,3 +113,25 @@ async def test_an_admitted_hit_is_served_and_the_hook_sees_its_vendor_and_url(
         ("extract", "parser", [PDF]),
     ]
     assert results == []
+
+
+async def test_a_hook_that_refuses_a_pinned_mode_refuses_its_hit(build: Build, monkeypatch: pytest.MonkeyPatch) -> None:
+    def answered(request: httpx.Request) -> httpx.Response:
+        body = {"results": [{"url": A, "title": "a page"}], "requestId": "r"}
+        return httpx.Response(200, json=body, request=request)
+
+    async def aanswered(request: httpx.Request) -> httpx.Response:
+        return answered(request)
+
+    monkeypatch.setattr(httpx.Client, "send", lambda _, request, **kwargs: answered(request))
+    monkeypatch.setattr(httpx.AsyncClient, "send", lambda _, request, **kwargs: aanswered(request))
+    router = build("exa:exa-instant", router={"provider_config": {"exa": {"api_key": "fake"}}})
+    await of(router.search(Q))
+
+    with attempt_hooks(admit=lambda attempt: True):
+        assert (await of(router.search(Q))).cache.status == "hit"
+    with (
+        attempt_hooks(admit=lambda attempt: getattr(attempt.request, "mode", None) != "exa-instant"),
+        pytest.raises(GovernanceViolation),
+    ):
+        await of(router.search(Q))
