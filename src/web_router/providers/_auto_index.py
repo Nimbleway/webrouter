@@ -5,8 +5,7 @@ over, as it does for any option a member does not map. When none is eligible or 
 again without the index, exactly as a search that never named one: the caller asked for a kind of result, not for
 a failure, and :attr:`~web_router.SearchResponse.index` says the general web answered. An empty answer moves on
 to the index's next member, but never to the general web: when every member that answered was empty, the index has
-nothing to show. A search that names no
-index walks once, as it always did.
+nothing to show. A search that names no index walks once, as it always did.
 """
 
 from __future__ import annotations
@@ -60,9 +59,8 @@ class IndexFirst:
 
     def _first(self, request: SearchRequest) -> Walk:
         """The call's one walk, or with an index the walk of its members: one its index refuses beside the call's
-        options (a pinned ``nimble:fast``, Nimble's ``include_answer``) is passed over, and none is the last, as the
-        general web follows. An empty answer moves on to the index's next member, as in any walk; when none has
-        more, the first empty one is the answer, and the general web is not searched."""
+        options (a pinned ``nimble:fast``, Nimble's ``include_answer``) is passed over, and none is the last while
+        the general web may follow. An empty answer moves on, as in any walk."""
         walk = self._walk(request)
         if request.index is None:
             return walk
