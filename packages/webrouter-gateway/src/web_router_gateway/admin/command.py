@@ -54,7 +54,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     gone = _leaf(actions, "revoke", "Revoke an admin key for good; it cannot be switched back on.", _revoke)
     gone.add_argument("kid", metavar="KEY_ID", help="the admin key's id, as bootstrap printed it")
 
-    keys = actions.add_parser("keys", help="Manage named virtual (wrk_) keys in the default team.")
+    keys = actions.add_parser("keys", help="Manage named virtual (wrk_) keys in the default team.", allow_abbrev=False)
     verbs = keys.add_subparsers(dest="keys_command", metavar="ACTION", required=True)
     create = _named(verbs, "create", "Create a key and print its secret once.", _create)
     create.add_argument("--owner", help="who the key belongs to, for your records")
@@ -71,7 +71,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
 
 
 def _leaf(actions: Any, name: str, help_text: str, action: Action) -> argparse.ArgumentParser:
-    leaf: argparse.ArgumentParser = actions.add_parser(name, help=help_text, description=help_text)
+    leaf: argparse.ArgumentParser = actions.add_parser(name, help=help_text, description=help_text, allow_abbrev=False)
     leaf.set_defaults(admin_action=action)
     return leaf
 

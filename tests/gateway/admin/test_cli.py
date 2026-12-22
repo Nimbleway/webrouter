@@ -161,6 +161,13 @@ def test_refusals_exit_one_with_the_reason(cli: Cli, argv: tuple[str, ...], mess
     assert (code, out) == (EXIT_REFUSED, "") and message in err
 
 
+@pytest.mark.parametrize("argv", [("keys", "create", "x", "--lim", "5", "--period", "day"), ("bootstrap", "--rec")])
+def test_a_shortened_option_is_not_guessed(cli: Cli, argv: tuple[str, ...]) -> None:
+    with pytest.raises(SystemExit) as refused:
+        cli("admin", *argv)
+    assert refused.value.code == 2
+
+
 def test_a_store_without_the_schema_is_refused_with_the_fix(cli: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
     def no_schema(*_args: object, **_kwargs: object) -> None:
         raise GatewayStoreError(MSG_EMPTY)
