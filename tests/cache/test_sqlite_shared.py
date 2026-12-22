@@ -149,3 +149,42 @@ def test_every_kind_of_lock_conflict_counts_as_busy(tmp_path: Path) -> None:
 
     assert raised.value.sqlite_errorcode == sqlite3.SQLITE_BUSY_SNAPSHOT  # not SQLITE_BUSY itself
     assert _busy(raised.value)
+
+
+class _Locked(sqlite3.Connection):
+    """A connection to a file another process is setting up: its first ``refusals`` pragmas find it locked."""
+
+    refusals = 0
+    closed = False
+
+    def execute(self, sql: str, *args: Any) -> sqlite3.Cursor:
+        if sql.startswith("PRAGMA journal_mode") and type(self).refusals:
+            type(self).refusals -= 1
+            error = sqlite3.OperationalError("database is locked")
+            error.sqlite_errorcode = sqlite3.SQLITE_BUSY
+            raise error
+        return super().execute(sql, *args)
+
+    def close(self) -> None:
+        type(self).closed = True
+        super().close()
+
+
+@pytest.mark.parametrize(("refusals", "waits_s", "opens"), [(1, 5, True), (1_000, 0.05, False)])
+def test_opening_a_locked_new_file_retries_then_gives_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, refusals: int, waits_s: float, opens: bool
+) -> None:
+    connect = sqlite3.connect
+    monkeypatch.setattr(_Locked, "refusals", refusals)
+    monkeypatch.setattr(_Locked, "closed", False)
+    monkeypatch.setattr(sqlite3, "connect", lambda *args, **kwargs: connect(*args, factory=_Locked, **kwargs))
+    monkeypatch.setattr("web_router.cache._sqlite_db.CACHE_SQLITE_BUSY_TIMEOUT_S", waits_s)
+    monkeypatch.setattr("web_router.cache._sqlite_db.CACHE_SQLITE_OPEN_RETRY_S", 0.001)
+
+    if opens:
+        SqliteCacheStore(tmp_path / "c.db").set("k", search_entry(), 60)
+    else:
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            SqliteCacheStore(tmp_path / "c.db")
+
+    assert _Locked.closed is not opens
