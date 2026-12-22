@@ -8,10 +8,11 @@ recently used idle one is retired, and a pool whose every router is leased refus
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from typing import Generic, TypeVar
 
 from web_router_gateway.constants_providers import MSG_CLOSE_FAILED, MSG_POOL_CLOSED, MSG_POOL_FULL, POOL_CAP
@@ -27,8 +28,8 @@ class RouterPool(Generic[R, S]):
     """Leases routers built by ``build`` for credential sets read by ``resolve``; see the module docstring.
 
     ``check`` refuses a route before any secret is read. Safe to share between threads and asyncio tasks: one lock is
-    held across a lease's secret read and router build, a fraction of a millisecond the Gateway's one event loop never
-    waits on elsewhere, and released before any router is closed. ``resolve`` and ``build`` must not use the pool.
+    held across a router build, a fraction of a millisecond, and never while a secret is read, which may query a
+    database, or a router is closed. ``build`` must not use the pool.
     """
 
     def __init__(
@@ -57,27 +58,38 @@ class RouterPool(Generic[R, S]):
         Raises:
             CredentialError: when the route or its credential set cannot be resolved; nothing is built or sent.
             PoolFullError: when the pool is at its cap and every router in it is leased.
+            PoolClosedError: once the pool is closed.
         """
         if self._check is not None:
             self._check(route)
-        dead: list[R] = []
+        while (leased := self._lease(route, *self._read(route.set_id))) is None:
+            pass
         try:
-            with self._lock:
-                key, entry = self._acquire(route, dead)
+            yield leased[1].router
         finally:
-            self._close(dead)
+            self._release(*leased)
+
+    @asynccontextmanager
+    async def lease_async(self, route: Route) -> AsyncIterator[R]:
+        """:meth:`lease` for the event loop: secrets are read on a worker thread, and the router is built here."""
+        if self._check is not None:
+            self._check(route)
+        while (leased := self._lease(route, *await asyncio.to_thread(self._read, route.set_id))) is None:
+            pass
         try:
-            yield entry.router
+            yield leased[1].router
         finally:
-            self._release(key, entry)
+            self._release(*leased)
 
     def refresh(self, set_id: str) -> threading.Event:
         """Read ``set_id`` now. The event is set once no lease holds a router of an older version than this one."""
         dead: list[R] = []
         try:
-            with self._lock:
-                self._read(set_id, dead)
-                return self._drains[set_id]  # every read set settles a drain event
+            while True:
+                resolved, seen = self._read(set_id)
+                with self._lock:
+                    if self._update(set_id, resolved, seen, dead) is not None:
+                        return self._drains[set_id]  # every read set settles a drain event
         finally:
             self._close(dead)
 
@@ -92,28 +104,47 @@ class RouterPool(Generic[R, S]):
         with self._lock:
             return len(self._entries)
 
-    def _acquire(self, route: Route, dead: list[R]) -> tuple[PoolKey, PoolEntry[R]]:
-        """Lease the route's router, building it when the set's current version has none. Under the lock."""
-        if self._closed:
-            raise PoolClosedError(MSG_POOL_CLOSED)
-        resolved, version = self._read(route.set_id, dead)
-        key = PoolKey(route.set_id, route.lane, route.profile, version)
-        entry = self._entries.get(key)
-        if entry is None:
-            self._make_room(dead)
-            entry = self._entries[key] = PoolEntry(self._build(key, resolved))
-        entry.leases += 1
-        self._clock += 1
-        entry.used = self._clock
-        return key, entry
+    def _read(self, set_id: str) -> tuple[S, int | None]:
+        """The set's secrets as they are now, and the version it had before the read. The lock is free meanwhile."""
+        with self._lock:
+            if self._closed:
+                raise PoolClosedError(MSG_POOL_CLOSED)
+            seen = self._versions.get(set_id)
+        return self._resolve(set_id), None if seen is None else seen[1]
 
-    def _read(self, set_id: str, dead: list[R]) -> tuple[S, int]:
-        """The set and its version; a changed fingerprint bumps it and retires every older router. Under the lock."""
-        resolved = self._resolve(set_id)
-        seen = self._versions.get(set_id)
-        if seen is not None and seen[0] == resolved.fingerprint:
-            return resolved, seen[1]
-        version = 0 if seen is None else seen[1] + 1
+    def _lease(self, route: Route, resolved: S, seen: int | None) -> tuple[PoolKey, PoolEntry[R]] | None:
+        """Lease the route's router, built if the set's version has none; None when ``resolved`` must be read again."""
+        dead: list[R] = []
+        try:
+            with self._lock:
+                if self._closed:
+                    raise PoolClosedError(MSG_POOL_CLOSED)
+                version = self._update(route.set_id, resolved, seen, dead)
+                if version is None:
+                    return None
+                key = PoolKey(route.set_id, route.lane, route.profile, version)
+                entry = self._entries.get(key)
+                if entry is None:
+                    self._make_room(dead)
+                    entry = self._entries[key] = PoolEntry(self._build(key, resolved))
+                entry.leases += 1
+                self._clock += 1
+                entry.used = self._clock
+                return key, entry
+        finally:
+            self._close(dead)
+
+    def _update(self, set_id: str, resolved: S, seen: int | None, dead: list[R]) -> int | None:
+        """The set's version; a changed fingerprint bumps it and retires every older router. Under the lock.
+
+        None when another lease moved the version past ``seen`` during the read: which secrets are newer is unknown.
+        """
+        current = self._versions.get(set_id)
+        if current is not None and current[0] == resolved.fingerprint:
+            return current[1]
+        if current is not None and current[1] != seen:
+            return None
+        version = 0 if current is None else current[1] + 1
         self._versions[set_id] = (resolved.fingerprint, version)
         drain = self._drains.get(set_id)
         if drain is None or drain.is_set():  # an unset one already waits for every older version: keep it
@@ -121,7 +152,7 @@ class RouterPool(Generic[R, S]):
         stale = [key for key in self._entries if key.set_id == set_id]
         dead.extend(router for key in stale if (router := self._retire_locked(key)) is not None)
         self._settle(set_id)
-        return resolved, version
+        return version
 
     def _release(self, key: PoolKey, entry: PoolEntry[R]) -> None:
         with self._lock:
