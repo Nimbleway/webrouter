@@ -144,6 +144,8 @@ def _by_vendor(rules: tuple[DataApiRule, ...] | None) -> tuple[DataApiRule, ...]
     """``rules`` sorted by vendor; a vendor named twice is refused rather than one rule silently winning."""
     if rules is None:
         return None
+    if not rules:
+        raise ValueError(MSG_EMPTY_ALLOW)
     seen: set[str] = set()
     for rule in rules:
         if rule.vendor in seen:

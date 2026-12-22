@@ -85,6 +85,7 @@ def test_a_refusal_names_the_field_and_reason_but_never_the_rejected_value(build
         lambda: DomainRule(allow=()),
         lambda: ProviderRule(allow=()),
         lambda: DataApiRule(vendor="github", endpoints=()),
+        lambda: Policy(data_apis=()),
     ],
 )
 def test_an_empty_allow_list_is_refused(build: object) -> None:
