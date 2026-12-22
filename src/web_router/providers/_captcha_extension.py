@@ -86,7 +86,8 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path | None:
 
 
 def stage_extension(solver: ResolvedSolver, source: Path, root: Path) -> Path:
-    """Copy the extension at ``source`` under ``root``, write the key into the copy, and return the copy's folder.
+    """Copy the extension at ``source`` under ``root``, set the key and turn reCAPTCHA v3 off
+    there, and return its folder.
 
     A copy already there, as in a saved profile, is replaced.
 
