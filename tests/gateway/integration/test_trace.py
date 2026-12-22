@@ -34,6 +34,10 @@ def test_a_clean_trace_has_no_violation() -> None:
         (_trace((_call(1, alias="s2@v1"),), (_held("r1"),)), "forbidden call"),
         (_trace((_call(1), _call(2, fate="lost")), (_held("r1", charged=2000),)), "accepted it more than once"),
         (_trace((_call(1),), (_held("r1"), _held("r2", charged=0))), "billed from more than one dispatch"),
+        (
+            _trace((_call(1), _call(2, provider="vendor-b")), (_held("r1", assumed=True), _held("r2"))),
+            "billed from more than one dispatch",
+        ),
         (_trace((_call(1),), (_held("r1", charged=0),)), "charged 0 < confirmed 1000"),
         (
             _trace((_call(1),), (Held("r1", "settled", 1000, 2000, False, ("settle", "settle")),)),

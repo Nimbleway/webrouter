@@ -139,10 +139,10 @@ async def test_an_admin_key_is_refused(rig: Rig, vendor: FakeVendor) -> None:
 async def test_a_pool_that_cannot_give_a_router_refuses_with_503(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, failure: Exception, code: ExecutionCode
 ) -> None:
-    def lease(_: object) -> None:
+    def fail(_: object) -> None:
         raise failure
 
-    monkeypatch.setattr(rig.pool, "lease", lease)
+    monkeypatch.setattr(rig.pool, "_resolve", fail)
     error = await refused(rig.executor(), WIDE, search("call"))
     assert (error.status, error.code) == (503, code)
     assert not vendor.ledger.calls and held(rig) == []

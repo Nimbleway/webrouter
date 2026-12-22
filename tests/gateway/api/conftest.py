@@ -30,13 +30,18 @@ from web_router_gateway.api.routes import METHODS
 from web_router_gateway.auth import KeyCache, create_virtual_key
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import Grant
-from web_router_gateway.providers import RouterPool
+from web_router_gateway.providers import RouterPool, gateway_pool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.storage.store import open_store
 
 PRICES: dict[PriceKey, float] = {
     (method, name, None): cost for method in METHODS for name, cost in zip(CHAIN, (0.001, 0.002), strict=True)
 }
+HOLDS_A: dict[str, Any] = {
+    "credentials": [{"id": "a", "vendor": CHAIN[0], "values": {"api_key": "env:VENDOR_A_KEY"}}],
+    "credential_sets": [{"id": SET, "members": ["a"]}],
+}
+"""gateway.yaml's credentials for a ``shared`` set that holds ``vendor-a`` alone."""
 PUBLIC_IP = "93.184.215.14"
 PRIVATE_NAME = "intranet.example"
 
@@ -57,13 +62,16 @@ class Rig:
     pool: RouterPool[AsyncWebRouter, Any]
     token: str
 
-    def app(self, gateway: GatewayConfig | None = None, *, engine: Engine | None = None, **options: Any) -> Any:
+    def app(
+        self, gateway: GatewayConfig | None = None, *, engine: Engine | None = None, pool: Any = None, **options: Any
+    ) -> Any:
         options.setdefault("grants", lambda _: Grant(SET))
-        options.setdefault("held", lambda _: frozenset(CHAIN))
         options.setdefault("prices", prices)
         target = engine or self.engine
         claims = ClaimStore(target, RequestDigester((MASTER,)))
-        return build_data_app(gateway or config(), self.pool, target, claims, KeyCache(self.engine), **options)
+        return build_data_app(
+            gateway or config(), self.pool if pool is None else pool, target, claims, KeyCache(self.engine), **options
+        )
 
     def client(self, app: Any, token: str | None = None) -> httpx.AsyncClient:
         headers = {"Authorization": f"Bearer {token or self.token}"}
@@ -100,6 +108,16 @@ def rig(vendor: FakeVendor, dns: list[str], tmp_path: Path) -> Iterator[Rig]:
     finally:
         pool.close()
         store.close()
+
+
+@pytest.fixture
+def held_pool(vendor: FakeVendor) -> Iterator[RouterPool[AsyncWebRouter, Any]]:
+    """The production pool over :data:`HOLDS_A`: with keyless off, it refuses any backend the set does not hold."""
+    pool = gateway_pool(config(**HOLDS_A), {"VENDOR_A_KEY": keys(SET, 1)[CHAIN[0]]})
+    try:
+        yield pool
+    finally:
+        pool.close()
 
 
 @pytest.fixture

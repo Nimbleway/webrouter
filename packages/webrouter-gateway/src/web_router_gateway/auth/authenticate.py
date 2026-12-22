@@ -50,11 +50,22 @@ class Authenticator:
         key = self._parse(authorization)
         return self._check(key, self._cache.get(self.plane, key.kid))
 
-    def authenticate_cached(self, authorization: str | None) -> Principal | None:
-        """The same answer when no SQL read is needed (a malformed key, a fresh cache entry); else ``None``."""
+    def authenticate_cached(self, authorization: str | None, *, checked: bool = False) -> Principal | None:
+        """The same answer when no SQL read is needed (a malformed key, a fresh cache entry); else ``None``.
+
+        ``checked``: the caller has just waited on the version check, so any unexpired entry answers.
+        """
         key = self._parse(authorization)
-        entry = self._cache.fresh(self.plane, key.kid)
+        entry = self._cache.fresh(self.plane, key.kid, checked=checked)
         return None if entry is None else self._check(key, entry.record)
+
+    def version_due(self) -> bool:
+        """Whether :meth:`authenticate_cached` waits on the version check, which :meth:`check_version` runs."""
+        return self._cache.version_due()
+
+    def check_version(self) -> None:
+        """Run the cache's version check if it is due. May read SQL, so it blocks: call it off the event loop."""
+        self._cache.check_version()
 
     def _parse(self, authorization: str | None) -> ParsedKey:
         key = _bearer_key(authorization)

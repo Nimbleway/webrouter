@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import cast
 
 import httpx
 import pytest
 from starlette.requests import Request
 
 from tests.fixtures.fake_provider import FakeVendor, Step
+from tests.fixtures.fake_provider.providers import FakeExtract
+from tests.gateway.api.test_refusals import refusal
+from web_router import ExtractFailure, ExtractResponse
+from web_router.types import ExtractedDocument, ExtractRequest
+from web_router.types_errors import ProviderErrorKind
+from web_router_gateway.api.constants import MSG_FAILURE
 from web_router_gateway.api.routes import _principal, usd
 from web_router_gateway.auth import AuthCode, AuthError
 
@@ -59,3 +66,51 @@ def test_a_request_the_middleware_did_not_authenticate_is_refused() -> None:
     with pytest.raises(AuthError) as caught:
         _principal(Request({"type": "http", "state": {}}))
     assert caught.value.code is AuthCode.INVALID_KEY
+
+
+BACKEND_TEXT = "backend-text-0f3c"
+"""Words only the fake backend wrote, to look for in the answer."""
+
+
+@pytest.mark.parametrize("include_raw", [False, True], ids=["shaped", "raw"])
+@pytest.mark.parametrize("kind", ["auth", "upstream"])
+async def test_a_failed_urls_backend_text_never_reaches_the_caller(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, kind: str, include_raw: bool
+) -> None:
+    """A response with a failed URL leaves out the raw payload."""
+    alone = {"urls": ["https://docs.example/a"], "provider": "vendor-a", "include_raw": True}
+    served = await client.post("/v1/extract", json=alone)
+    assert served.json()["raw"], "a response with no failed URL keeps its raw payload"
+    page = served.json()["documents"][0]
+    failure = ExtractFailure(url="https://docs.example/b", error=BACKEND_TEXT, kind=cast(ProviderErrorKind, kind))
+    failure.status_code = 403
+
+    async def one_failed(self: FakeExtract, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+        documents = [ExtractedDocument(**page) for url in urls if url == page["url"]]
+        failures = [failure for url in urls if url == failure.url]  # the library sends each URL on its own
+        raw = [{"url": f.url, "error": BACKEND_TEXT} for f in failures] or [{"url": page["url"]}]
+        return ExtractResponse(provider="vendor-a", documents=documents, failures=failures, raw=raw)
+
+    monkeypatch.setattr(FakeExtract, "_aextract", one_failed)
+    body = {"urls": ["https://docs.example/a", "https://docs.example/b"], "provider": "vendor-a"}
+    body["include_raw"] = include_raw
+    retry = {"Idempotency-Key": f"failed-url-{kind}"}
+    response = await client.post("/v1/extract", json=body, headers=retry)
+    assert response.status_code == 200 and BACKEND_TEXT not in response.text
+    again = await client.post("/v1/extract", json=body, headers=retry)
+    assert again.status_code == 409 and BACKEND_TEXT not in again.text, "a retry carries no response body"
+    sent = response.json()
+    assert "raw" not in sent
+    assert sent["documents"] == [page], "the page that came back is untouched"
+    assert sent["failures"] == [
+        {"url": "https://docs.example/b", "error": MSG_FAILURE.format(kind=kind), "kind": kind, "status_code": 403}
+    ]
+
+
+async def test_a_call_every_backend_fails_is_a_502(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
+    for name in ("vendor-a", "vendor-b"):
+        vendor.script(name, "search", Step.fail(503))
+    response = await client.post("/v1/search", json={"query": "q"})
+    refusal(response, 502, "provider_error")
+    assert "vendor-a" not in response.text and "vendor-b" not in response.text
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-a", "vendor-b"]

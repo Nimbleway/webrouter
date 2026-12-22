@@ -2,9 +2,9 @@
 
 A child process (:mod:`.kill_child`) runs one call under a retry key and dies by SIGKILL before it claims the key,
 after marking it sent but before sending, after the vendor billed but before settling, or after the bill committed.
-The parent then restarts on the same store: a retry with that key, recovery of every abandoned hold at its estimate,
-and a verified correction to what the vendor's books say the dead call cost. Only a call that never reached its
-claim may run again; after reconciliation every charge is a vendor-confirmed one.
+The parent then restarts on the same store: recovery of every abandoned hold at its estimate, a verified correction
+to what the vendor's books say the dead call cost, then a retry with that key. Only a call that never reached its
+claim may run again; every charge is then a vendor-confirmed one.
 """
 
 from __future__ import annotations
@@ -92,8 +92,8 @@ async def test_a_killed_call_is_billed_what_the_vendor_confirmed_once(
     vendor.script("vendor-a", "search", Step.ok(CHARGE_USD))  # what a retry that is sent would be billed
     clock = datetime.now(UTC) + timedelta(hours=1)  # past the dead call's claim lease
 
+    swept = _reconcile(rig, clock, confirmed)  # recovery runs first, so a resend after it would be billed twice
     outcome = await _retry(rig, clock)
-    swept = _reconcile(rig, clock, confirmed)
 
     (trace,) = traces(vendor.ledger.calls, rig.engine, {SUBJECT: (WIDE.kid, [CRASHED, RETRIED])})
     assert (outcome, swept) == (retried, recovered)

@@ -51,7 +51,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -70,7 +70,7 @@
           },
           "provider": {
             "default": "auto",
-            "description": "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose.",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
             "minLength": 1,
             "title": "Provider",
             "type": "string"
@@ -944,13 +944,13 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
             "title": "Include Raw",
             "type": "boolean"
           },
           "provider": {
             "default": "auto",
-            "description": "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose.",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
             "minLength": 1,
             "title": "Provider",
             "type": "string"
@@ -1402,7 +1402,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -1459,7 +1459,7 @@
           },
           "provider": {
             "default": "auto",
-            "description": "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose.",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
             "minLength": 1,
             "title": "Provider",
             "type": "string"

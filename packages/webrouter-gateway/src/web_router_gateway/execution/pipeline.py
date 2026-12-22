@@ -10,8 +10,8 @@ import asyncio
 import contextlib
 import functools
 import logging
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -28,7 +28,7 @@ from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
-from web_router_gateway.execution.hold import plan_hold, reserve_hold
+from web_router_gateway.execution.hold import estimate_call, plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
 from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call
@@ -71,8 +71,8 @@ class Executor:
         grant = self._grants(principal)
         grant.check(call.method, call.provider)
         request = REQUEST_OF[cast(ToolName, call.method)](**call.params)
-        with self._lease(grant) as router, price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
-            estimate = router.estimate(request, provider=call.provider)
+        async with self._lease(grant) as router:
+            estimate = estimate_call(router, request, call.provider)
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
             await self._reserve(principal, request_id, hold.micros)
             holds = AttemptHolds(
@@ -80,7 +80,7 @@ class Executor:
             )
             sent = Sent()
             send = functools.partial(self._send, principal, router, call, holds, sent, request_id)
-            body = {"method": call.method, "provider": call.provider, "params": call.params}
+            body = call.inputs()
             try:
                 done: Dispatched = await paid_call(
                     self._claims, principal, call.method, retry_key, body, request_id, send
@@ -148,14 +148,15 @@ class Executor:
                 raise NotSent from error
         return await dispatch(self._engine, principal, router, call, holds, sent, request_id)
 
-    @contextmanager
-    def _lease(self, grant: Grant) -> Iterator[AsyncWebRouter]:
-        """A router for the grant's credential set; a pool that cannot give one refuses with 503."""
-        with contextlib.ExitStack() as stack:
+    @asynccontextmanager
+    async def _lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:
+        """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
+        async with contextlib.AsyncExitStack() as stack:
             try:
-                router = stack.enter_context(self._pool.lease(Route(grant.credential_set)))
+                router = await stack.enter_async_context(self._pool.lease_async(Route(grant.credential_set)))
             except CredentialError as error:
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
-            yield router
+            with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
+                yield router
