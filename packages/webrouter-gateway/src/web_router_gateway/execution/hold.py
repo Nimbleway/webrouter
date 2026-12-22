@@ -37,6 +37,8 @@ class Hold:
     cap: Budget | None
     prices: dict[str, int] = field(default_factory=dict)
     cap_micros: int | None = None
+    flat_micros: int = 0
+    """What an attempt to an unpriced backend is billed when its answer states no cost: the flat policy's price."""
 
     def price(self, candidate_id: str) -> int:
         """``candidate_id``'s price, an unpriced one as the policy prices it; an unknown one, the dearest."""
@@ -59,11 +61,16 @@ def chain_micros(estimate: CostEstimate, unpriced: str) -> list[int]:
             found.append(estimate_micros(Decimal(str(candidate.est_cost_usd))))
         elif unpriced == UNPRICED_DENY:
             raise ExecutionError(ExecutionCode.UNPRICED_DENIED)
-        elif unpriced.startswith(UNPRICED_FLAT):
-            found.append(estimate_micros(Decimal(unpriced.removeprefix(UNPRICED_FLAT))))
         else:
-            found.append(0)  # unmetered
+            found.append(flat_price(unpriced))
     return found
+
+
+def flat_price(unpriced: str) -> int:
+    """The flat price ``unpriced`` gives a backend with no known price; ``0`` when it runs unmetered."""
+    if not unpriced.startswith(UNPRICED_FLAT):
+        return 0
+    return estimate_micros(Decimal(unpriced.removeprefix(UNPRICED_FLAT)))
 
 
 def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
@@ -77,7 +84,7 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
     prices = {candidate.id: micros for candidate, micros in zip(estimate.candidates, chain, strict=True)}
     dollars = None if cap_micros is None else float(Decimal(cap_micros) / MICROS_PER_DOLLAR)
     cap = None if estimate.unpriced or dollars is None else Budget(max_cost_usd=dollars)
-    first = Hold(0, cap, prices, cap_micros)
+    first = Hold(0, cap, prices, cap_micros, flat_price(unpriced))
     within = next(candidate.id for candidate in estimate.candidates if not first.over_cap(candidate.id))
     return replace(first, micros=first.attempt_micros(within))
 

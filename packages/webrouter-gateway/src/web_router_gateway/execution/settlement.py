@@ -39,9 +39,17 @@ class Settled:
     total_ms: int
 
 
-def charged_micros(results: Sequence[AttemptResult]) -> int:
-    """The call's charge: every attempt's charge, each rounded to the nearest micro-dollar."""
-    return sum(settled_micros(Decimal(str(result.charged_usd))) for result in results)
+def charged_micros(results: Sequence[AttemptResult], flat: int = 0) -> int:
+    """The call's charge: every attempt's charge, each rounded to the nearest micro-dollar.
+
+    An attempt to a backend with no known price whose answer stated no cost is billed ``flat``, the policy's price.
+    """
+    return sum(_charged(result, flat) for result in results)
+
+
+def _charged(result: AttemptResult, flat: int) -> int:
+    charged = settled_micros(Decimal(str(result.charged_usd)))
+    return flat if result.est_cost_usd is None and charged == 0 else charged
 
 
 def call_record(principal: Principal, request_id: str, settled: Settled) -> CallRecord:
@@ -82,7 +90,9 @@ def settle_call(engine: Engine, principal: Principal, request_id: str, settled: 
     try:
         with engine.connect() as connection:
             for taken, results in holds.split(settled.results):
-                _settle_hold(connection, principal, request_id, _part(settled, taken, results), taken)
+                _settle_hold(
+                    connection, principal, request_id, _part(settled, taken, results), taken, holds.hold.flat_micros
+                )
     except SQLAlchemyError as error:
         raise ExecutionError(ExecutionCode.SETTLEMENT_UNAVAILABLE) from error
 
@@ -93,10 +103,12 @@ def _part(settled: Settled, taken: Taken, results: tuple[AttemptResult, ...]) ->
     return replace(settled, selected=settled.selected if answered else None, results=results, held_micros=taken.micros)
 
 
-def _settle_hold(connection: Connection, principal: Principal, request_id: str, part: Settled, taken: Taken) -> None:
+def _settle_hold(
+    connection: Connection, principal: Principal, request_id: str, part: Settled, taken: Taken, flat: int
+) -> None:
     sink = sink_for(call_record(principal, request_id, part))
     if part.results:
-        settle(connection, taken.id, charged_micros(part.results), sink=sink)
+        settle(connection, taken.id, charged_micros(part.results, flat), sink=sink)
     else:
         release(connection, taken.id, sink=sink)
 

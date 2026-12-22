@@ -10,13 +10,14 @@ from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.conftest import WIDE, Rig, config, new_id, search
 
 from web_router import AsyncWebRouter
-from web_router.routing import CostEstimate
+from web_router.routing import CostEstimate, PriceSnapshot
+from web_router.routing import settlement as library_settlement
 from web_router.routing.contract import Candidate
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.hold import Hold, plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import Settled, settle_call
-from web_router_gateway.storage.models import budget_reservations, spend_events
+from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
 
 NOW = datetime(2026, 3, 4, 12, tzinfo=UTC)
 
@@ -102,3 +103,23 @@ async def test_a_call_that_breaks_after_sending_is_still_billed(
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
     assert len(vendor.ledger.calls) == 1 and state == "settled"
+
+
+@pytest.mark.parametrize("overrides", [{}, {("search", "vendor-a", None): 0.005}], ids=["flat", "priced"])
+async def test_a_flat_priced_backend_whose_answer_states_no_cost_is_billed_the_flat_price(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, overrides: dict[object, float]
+) -> None:
+    monkeypatch.setattr(library_settlement, "_stated", lambda _: None)
+    team = [{"id": "research", "budgets": [{"limit_usd": 0.01, "period": "day"}]}]
+    gateway = config(teams=team, policy={"default": {"unpriced": "flat:0.005"}})
+    executor = rig.executor(gateway, prices=lambda: PriceSnapshot(version="v", overrides=overrides))
+    outcomes = []
+    for _ in range(5):
+        try:
+            await executor.run(WIDE, search("call", provider="vendor-a"), request_id=new_id())
+            outcomes.append(200)
+        except ExecutionError as error:
+            outcomes.append(error.status)
+    with rig.engine.connect() as connection, connection.begin():
+        spent = connection.execute(select(budget_windows.c.spent_micros).where(budget_windows.c.hard)).scalar_one()
+    assert (outcomes, spent, len(vendor.ledger.calls)) == ([200, 200, 402, 402, 402], 10_000, 2)

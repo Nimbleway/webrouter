@@ -91,7 +91,7 @@ class Executor:
                 raise
         if done.response is None:
             raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
-        return Executed(done.response, charged_micros(done.settled.results))
+        return Executed(done.response, charged_micros(done.settled.results, holds.hold.flat_micros))
 
     async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
         """Hold ``micros``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""
