@@ -1,0 +1,114 @@
+"""Post one alert to Slack or a webhook, and tell a refusal from a result nobody knows.
+
+The address can hold a secret. It stays in a ``SecretStr``, no message names it, and requests go through
+httpx's transport because ``httpx.Client`` logs every URL it calls. Redirects are not followed.
+"""
+
+from __future__ import annotations
+
+import html
+import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import Enum
+
+import httpx
+from pydantic import SecretStr
+
+from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
+from web_router_gateway.config.refs import resolve
+from web_router_gateway.config.schema_notifications import Notifications
+from web_router_gateway.errors import GatewayConfigError
+
+log = logging.getLogger(__name__)
+
+TIMEOUT = httpx.Timeout(5.0)
+MSG_BAD_ADDRESS = "notifications.destinations.{id}.url must hold an http or https address"
+MSG_REFUSED = "budget alerts to %s failed (%s) and will be retried"
+MSG_UNKNOWN = "budget alert %s to %s may not have arrived (%s); it will not be sent again"
+
+
+class Delivery(Enum):
+    SENT = "sent"
+    REFUSED = "refused"
+    """The destination never got it, or answered with an error: safe to send again."""
+    UNKNOWN = "unknown"
+    """It may have arrived: sending again could show the alert twice."""
+
+
+@dataclass(frozen=True)
+class Alert:
+    window_id: int
+    budget_id: str
+    period_start: str
+    percent: int
+    spent_micros: int
+    limit_micros: int
+
+    @property
+    def id(self) -> str:
+        return f"{self.window_id}-{self.percent}"
+
+
+@dataclass(frozen=True)
+class OpenDestination:
+    id: str
+    kind: str
+    url: SecretStr
+
+
+def open_destinations(settings: Notifications, environ: Mapping[str, str] | None = None) -> tuple[OpenDestination, ...]:
+    """Read every address, or raise :class:`GatewayConfigError` naming the destination, never the address."""
+    opened = tuple(OpenDestination(d.id, d.kind, resolve(d.url, environ)) for d in settings.destinations)
+    for destination in opened:
+        if not _is_http(destination.url.get_secret_value()):
+            raise GatewayConfigError(MSG_BAD_ADDRESS.format(id=destination.id))
+    return opened
+
+
+def _is_http(address: str) -> bool:
+    try:
+        url = httpx.URL(address)
+    except httpx.InvalidURL:
+        return False
+    return url.scheme in ("http", "https") and bool(url.host)
+
+
+def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Alert) -> Delivery:
+    body = _slack(alert) if destination.kind == "slack" else _webhook(alert)
+    extensions = {"timeout": TIMEOUT.as_dict()}
+    request = httpx.Request("POST", destination.url.get_secret_value(), json=body, extensions=extensions)
+    try:
+        response = transport.handle_request(request)
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        log.warning(MSG_REFUSED, destination.id, type(exc).__name__)
+        return Delivery.REFUSED
+    except httpx.TransportError as exc:
+        log.warning(MSG_UNKNOWN, alert.id, destination.id, type(exc).__name__)
+        return Delivery.UNKNOWN
+    response.close()
+    if response.is_success:
+        return Delivery.SENT
+    log.warning(MSG_REFUSED, destination.id, f"HTTP {response.status_code}")
+    return Delivery.REFUSED
+
+
+def _webhook(alert: Alert) -> dict[str, object]:
+    return {
+        "id": alert.id,
+        "event": "budget.threshold_reached",
+        "budget_id": alert.budget_id,
+        "period_start": alert.period_start,
+        "percent": alert.percent,
+        "spent_usd": float(alert.spent_micros / MICROS_PER_DOLLAR),
+        "limit_usd": float(alert.limit_micros / MICROS_PER_DOLLAR),
+    }
+
+
+def _slack(alert: Alert) -> dict[str, object]:
+    spent, limit = alert.spent_micros / MICROS_PER_DOLLAR, alert.limit_micros / MICROS_PER_DOLLAR
+    text = (
+        f"WebRouter Gateway: budget {alert.budget_id} reached {alert.percent}% of ${limit:.2f} "
+        f"in the period that started {alert.period_start} (${spent:.2f} spent)"
+    )
+    return {"text": html.escape(text, quote=False)}  # an unescaped <!channel> would notify everyone

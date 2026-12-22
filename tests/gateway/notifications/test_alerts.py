@@ -1,0 +1,64 @@
+"""When an alert is raised: once per percentage, destination and period, and only for recent spend."""
+
+from __future__ import annotations
+
+import time
+
+from tests.gateway.accounting.concurrency import contend
+from tests.gateway.accounting.db import Db, Store
+from tests.gateway.accounting.schema import ensure_window
+from tests.gateway.notifications.helpers import BUDGET, LIMIT, alert_round, spend, states, webhook
+from tests.gateway.notifications.sink import Sink
+
+
+def test_each_percentage_is_alerted_when_spend_reaches_it(store: Store, sink: Sink) -> None:
+    window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
+    expected = {4_999_999: [], 1: [50], 3_500_000: [50, 80], 2_000_000: [50, 80, 100]}
+    for micros, percents in expected.items():
+        spend(store.db, window, micros)
+        alert_round(store.db, webhook(sink.url))
+        assert sink.percents == percents
+
+
+def test_later_rounds_and_more_spend_never_repeat_an_alert(store: Store, sink: Sink) -> None:
+    window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
+    for _ in range(3):
+        spend(store.db, window, 1_000_000)
+        spend(store.db, window, 1_000_000)
+        alert_round(store.db, webhook(sink.url))
+    assert sink.percents == [50]
+
+
+def test_workers_running_at_once_send_each_alert_once(store: Store, sink: Sink) -> None:
+    for number in range(5):
+        spend(store.db, ensure_window(store.db, f"team:{number}:month", "2026-12-01", LIMIT), LIMIT)
+
+    def work(db: Db, _: int) -> None:
+        alert_round(db, webhook(sink.url))
+
+    contend(store.connect, 4, work)
+    ids = [body["id"] for body in sink.received]
+    assert len(ids) == 15
+    assert len(set(ids)) == 15
+
+
+def test_a_new_period_alerts_again(store: Store, sink: Sink) -> None:
+    for period in ("2026-11-01", "2026-12-01"):
+        spend(store.db, ensure_window(store.db, BUDGET, period, LIMIT), 5_000_000)
+        alert_round(store.db, webhook(sink.url))
+    assert [(body["period_start"], body["percent"]) for body in sink.received] == [
+        ("2026-11-01", 50),
+        ("2026-12-01", 50),
+    ]
+
+
+def test_spend_before_the_lookback_is_not_alerted(store: Store, sink: Sink) -> None:
+    spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), LIMIT)
+    alert_round(store.db, webhook(sink.url), since_ms=time.time_ns() // 1_000_000 + 60_000)
+    assert states(store.db) == []
+
+
+def test_a_window_with_no_limit_is_not_alerted(store: Store, sink: Sink) -> None:
+    spend(store.db, ensure_window(store.db, "key:abc", "2026-12-01", 0, hard=False), LIMIT)
+    alert_round(store.db, webhook(sink.url))
+    assert states(store.db) == []

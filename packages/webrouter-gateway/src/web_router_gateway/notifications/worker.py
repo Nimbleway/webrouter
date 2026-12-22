@@ -1,0 +1,78 @@
+"""The thread that raises and sends budget alerts beside the listeners.
+
+It reads what settlements committed and shares nothing else with them, so a destination that is down
+delays alerts, never a call. Each round looks at the windows recent spend events were charged to.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import logging
+import threading
+import time
+from collections.abc import Iterator
+from functools import partial
+
+import httpx
+from sqlalchemy import Engine
+
+from web_router_gateway.notifications.alerts import deliver, raise_alerts
+from web_router_gateway.notifications.destinations import OpenDestination, send
+
+log = logging.getLogger(__name__)
+
+INTERVAL_SECONDS = 60.0
+# At startup: catches what was spent just before a restart, without alerting on long-ended periods.
+LOOKBACK_MS = 24 * 60 * 60 * 1000
+# An event is timed before its transaction commits, and replicas' clocks differ a little.
+OVERLAP_MS = 5 * 60 * 1000
+STOP_SECONDS = 10.0
+MSG_ROUND_FAILED = "budget alerts could not be processed (%s); trying again in %.0f seconds"
+
+
+@contextlib.contextmanager
+def alert_worker(
+    engine: Engine,
+    percents: tuple[int, ...],
+    destinations: tuple[OpenDestination, ...],
+    *,
+    interval: float = INTERVAL_SECONDS,
+) -> Iterator[None]:
+    """Send alerts from a thread for as long as the block runs; without a destination, do nothing."""
+    if not destinations:
+        yield
+        return
+    stop = threading.Event()
+    args = (engine, percents, destinations, interval, stop)
+    thread = threading.Thread(target=_run, args=args, name="budget-alerts", daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join(STOP_SECONDS)
+
+
+def _run(
+    engine: Engine,
+    percents: tuple[int, ...],
+    destinations: tuple[OpenDestination, ...],
+    interval: float,
+    stop: threading.Event,
+) -> None:
+    since = _now_ms() - LOOKBACK_MS
+    while not stop.is_set():
+        started = _now_ms()
+        try:
+            with engine.connect() as connection, httpx.HTTPTransport() as transport:
+                raise_alerts(connection, percents, [d.id for d in destinations], since)
+                since = started - OVERLAP_MS
+                for destination in destinations:
+                    deliver(connection, destination, partial(send, transport), stop.is_set)
+        except Exception as exc:  # the thread outlives any one round; the text could quote a row or an address
+            log.warning(MSG_ROUND_FAILED, type(exc).__name__, interval)
+        stop.wait(interval)
+
+
+def _now_ms() -> int:
+    return time.time_ns() // 1_000_000

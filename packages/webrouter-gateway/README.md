@@ -49,8 +49,8 @@ credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL and every credential value
-  is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
+- **Secrets are references, never values.** The database URL, every credential value and every
+  notification address is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed.
@@ -79,6 +79,27 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
 than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
 gives a reference for `database.url`, the file's reference is used and the variable is ignored.
+
+## Budget alerts
+
+`up` can post an alert when a budget's spend reaches a percentage of its limit:
+
+```yaml
+notifications:
+  percents: [50, 80, 100]   # the default
+  destinations:
+    - { id: ops-slack, kind: slack, url: env:SLACK_WEBHOOK_URL }
+    - { id: billing, kind: webhook, url: env:BILLING_WEBHOOK_URL }
+```
+
+- Each percentage is alerted once per budget, period and destination. Every budget with a limit is covered.
+- Alerts are sent about once a minute from committed spend, by a thread no call waits for.
+- A destination that cannot be reached, or answers with an error, is tried again every minute. When the
+  result is unknown, such as a timeout after the request was sent, the alert is logged and not sent
+  again: a missed alert is possible.
+- `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
+  `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every retry.
+- After a restart, only budgets charged in the last 24 hours are checked. A destination given a new `id` counts as new.
 
 ## Reuse boundary
 

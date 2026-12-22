@@ -21,6 +21,7 @@ from starlette.applications import Starlette
 
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.constants import PROG
+from web_router_gateway.notifications import alert_worker, open_destinations
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import (
     EXIT_LISTENER,
@@ -51,6 +52,7 @@ class _Listener(uvicorn.Server):
 def run_up(args: argparse.Namespace) -> int:
     config = load_config(args.config).config
     check_binds(config)
+    destinations = open_destinations(config.notifications)
     try:
         store = open_store(config, migrate_schema=is_sqlite(database_url(config)))
     except GatewayStoreError as exc:
@@ -65,7 +67,8 @@ def run_up(args: argparse.Namespace) -> int:
         except ListenerBindError as exc:
             print(f"{PROG}: {exc}", file=sys.stderr)
             return EXIT_LISTENER
-        return asyncio.run(_serve(config, store, sockets))
+        with alert_worker(store.engine, config.notifications.percents, destinations):
+            return asyncio.run(_serve(config, store, sockets))
 
 
 def _bind(field: str, host: str, port: int) -> socket.socket:

@@ -1,0 +1,58 @@
+"""A webhook receiver on loopback that records what it is sent and answers as a test tells it to."""
+
+from __future__ import annotations
+
+import json
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+SECRET = "T000-secret-path"
+"""Stands for the secret part of an address; no log, error or ``repr`` may show it."""
+HANG_UP = 0
+"""As a status: take the request, then close the connection without an answer."""
+
+
+class Sink:
+    def __init__(self, port: int) -> None:
+        self.url = f"http://127.0.0.1:{port}/{SECRET}"
+        self.status = 200
+        self.received: list[dict[str, Any]] = []
+        self.arrived = threading.Event()
+        self.answer = threading.Event()
+        self.answer.set()
+
+    @property
+    def percents(self) -> list[int]:
+        return [body["percent"] for body in self.received]
+
+
+@contextmanager
+def serving() -> Iterator[Sink]:
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            sink.received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            sink.arrived.set()
+            sink.answer.wait(10)
+            if sink.status == HANG_UP:
+                return
+            self.send_response(sink.status)
+            self.send_header("Location", "/elsewhere")
+            self.end_headers()
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    sink = Sink(server.server_port)
+    thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+    thread.start()
+    try:
+        yield sink
+    finally:
+        sink.answer.set()
+        server.shutdown()
+        thread.join()
+        server.server_close()
