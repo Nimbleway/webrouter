@@ -7,7 +7,8 @@ icon: "robot"
 
 You are an agent setting up WebRouter (https://docs.webrouter.net) for a user.
 WebRouter gives you web search and page reading through one interface, across
-about 30 providers. Search and page reading work free, with no API key.
+35+ providers, plus a catalog of 3,500+ API endpoints from 475+ vendors, called with
+your own keys where needed. Search and page reading work free, with no API key.
 
 Follow the steps in order. Never ask the user for an API key or to paste one
 into the chat.
@@ -90,7 +91,8 @@ print(hits.provider, hits.cost_usd, pages.provider, pages.cost_usd)
 
 End with the next step that fits the user:
 
-- keep using it free;
+- keep using it free (what a month costs, keyless or with keys:
+  https://docs.webrouter.net/monthly-cost);
 - add keys only if they need a method that has no free backend: name the
   variables from `"needs_key"` that would add it. The user adds them to a
   `.env` file themselves and never pastes a key into the chat;

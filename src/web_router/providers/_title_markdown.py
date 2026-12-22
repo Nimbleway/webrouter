@@ -1,4 +1,4 @@
-"""A markdown H1, excluding fenced code and retaining literal punctuation."""
+"""A markdown H1, excluding fenced code and HTML comment blocks."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Final
 
 _FENCE: Final = re.compile(r"^ {0,3}(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*(`{3,}|~{3,})(.*)$")
 _CLOSING_FENCE: Final = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+_ITEM: Final = re.compile(r"(?:[-+*]|[0-9]{1,9}[.)])( +|$)")
 _MAX_TITLE: Final = 1_000
 _H1: Final = re.compile(r"^ {0,3}#[ \t]+(.*)$")
 _ATX: Final = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
@@ -19,10 +20,14 @@ _TOKEN: Final = re.compile(
 
 
 def page_title(content: str) -> str:
-    """The first H1 outside a code fence, with inline formatting removed."""
+    """The first H1 outside code fences and comment blocks, with inline formatting removed."""
     fence = ""
+    comments = _Comments()
     previous = ""
     for line in content.splitlines():
+        if not fence and comments.skips(line):
+            previous = ""
+            continue
         marker = (_CLOSING_FENCE if fence else _FENCE).fullmatch(line)
         if fence:
             if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
@@ -34,10 +39,7 @@ def page_title(content: str) -> str:
             continue
         heading = _H1.fullmatch(line)
         if heading:
-            text = heading[1].strip()
-            unmarked = text.rstrip("#")
-            if unmarked != text and (not unmarked or unmarked.endswith((" ", "\t"))):
-                text = unmarked.rstrip()
+            text = _atx_text(heading[1])
             if len(text) <= _MAX_TITLE and (title := _inline(text).strip()):
                 return title
             previous = ""
@@ -50,6 +52,52 @@ def page_title(content: str) -> str:
             continue
         previous = "" if _ATX.match(line) else line
     return ""
+
+
+class _Comments:
+    """HTML comments, including those on list markers and continuation lines."""
+
+    def __init__(self) -> None:
+        self._items: list[int] = []
+        self._indent: int | None = None
+
+    def skips(self, line: str) -> bool:
+        """Whether the line belongs to a comment block."""
+        self._indent = self._opened(line)
+        if self._indent is None:
+            return False
+        if "-->" in line:
+            self._indent = None
+        return True
+
+    def _opened(self, line: str) -> int | None:
+        if self._indent == 0 or not line.strip(" \t"):
+            return self._indent
+        line = line.expandtabs(4)
+        pos = len(line) - len(line.lstrip(" "))
+        if self._indent is not None and pos >= self._indent:
+            return self._indent
+
+        while self._items and pos < self._items[-1]:
+            self._items.pop()
+        if pos - (self._items[-1] if self._items else 0) > 3:
+            return None  # Indented code.
+        while marker := _ITEM.match(line, pos):
+            # Empty items and markers followed by indented code take one space of padding.
+            one_space = marker.end() == len(line) or len(marker[1]) > 4
+            pos = marker.start(1) + 1 if one_space else marker.end()
+            self._items.append(pos)
+        if not line.startswith("<!--", pos):
+            return None
+        return self._items[-1] if self._items else 0
+
+
+def _atx_text(text: str) -> str:
+    text = text.strip()
+    unmarked = text.rstrip("#")
+    if unmarked != text and (not unmarked or unmarked.endswith((" ", "\t"))):
+        text = unmarked.rstrip()
+    return text
 
 
 def _inline(text: str) -> str:

@@ -14,7 +14,7 @@ NOW = 1_000_000
 
 
 def _flags(store: Store, reservation_id: str) -> tuple[str, int, int]:
-    (row,) = store.db.rows("SELECT state, assumed, verified FROM reservations WHERE id = ?", (reservation_id,))
+    (row,) = store.db.rows("SELECT state, assumed, verified FROM budget_reservations WHERE id = ?", (reservation_id,))
     return str(row[0]), int(row[1]), int(row[2])
 
 

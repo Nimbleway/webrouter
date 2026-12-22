@@ -22,6 +22,7 @@ from typing import Any
 
 import httpx
 
+from web_router._environment import environment
 from web_router.constants_user_agent import USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
 from web_router.constants_vendors import (
     MSG_VENDOR_HOST_ESCAPE,
@@ -68,8 +69,10 @@ class VendorCaller:
         timeout: float = VENDOR_HTTP_TIMEOUT,
         transport: httpx.BaseTransport | None = None,
         async_transport: httpx.AsyncBaseTransport | None = None,
+        use_environment: bool = True,
     ) -> None:
-        self.credentials = credential_source(credentials)
+        self.credentials = credential_source(credentials, use_environment=use_environment)
+        self.use_environment = use_environment
         self._catalog = catalog
         self._timeout = timeout
         self._transport = transport
@@ -107,6 +110,10 @@ class VendorCaller:
         return actual
 
     def _prepare(self, plan: _Plan, values: dict[str, str], url: httpx.URL) -> Prepared:
+        with environment(self.use_environment):
+            return self._build(plan, values, url)
+
+    def _build(self, plan: _Plan, values: dict[str, str], url: httpx.URL) -> Prepared:
         vendor = plan.vendor
         headers = dict(VENDOR_REQUEST_HEADERS)
         headers.update(vendor_headers(plan, values))
@@ -169,10 +176,11 @@ class VendorCaller:
         """Everything before the network, shared by both paths: the write check, the values, the token to mint."""
         # Checked before anything else: a refused write should cost nothing, not even a token.
         self._check_write(plan, allow_writes=allow_writes)
-        values = resolve_settings(plan.vendor, self.credentials)
-        url = self._request_url(plan, values)
-        resolve_credentials(plan, self.credentials, values, _raw_path(plan, url))
-        return values, url, self._token_request(plan, values)
+        with environment(self.use_environment):
+            values = resolve_settings(plan.vendor, self.credentials)
+            url = self._request_url(plan, values)
+            resolve_credentials(plan, self.credentials, values, _raw_path(plan, url))
+            return values, url, self._token_request(plan, values)
 
     def _send_kwargs(self, prepared: Prepared) -> dict[str, Any]:
         """The request's keyword arguments, with the endpoint's own timeout when it is longer than the router's."""

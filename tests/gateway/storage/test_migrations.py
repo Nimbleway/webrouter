@@ -1,0 +1,61 @@
+"""The revision chain: one head, one straight line, numbered files, and models that match the migrations."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+
+from tests.gateway.storage.conftest import Target
+from web_router_gateway.storage import SCHEMA_VERSION, open_store
+from web_router_gateway.storage.migrate import script_directory
+from web_router_gateway.storage.models import metadata
+
+
+def _revisions() -> list[tuple[str, str | None, Path]]:
+    """(revision, down_revision, file) from base to head."""
+    script = script_directory()
+    walk = reversed(list(script.walk_revisions()))
+    return [(rev.revision, rev.down_revision, Path(rev.path)) for rev in walk]
+
+
+def test_there_is_exactly_one_head() -> None:
+    heads = script_directory().get_heads()
+    assert len(heads) == 1, f"several Alembic heads {heads}: rebase your revision onto the latest head"
+
+
+def test_the_chain_is_one_straight_numbered_line() -> None:
+    previous: str | None = None
+    for number, (revision, down, path) in enumerate(_revisions(), start=1):
+        assert revision == f"{number:04d}", f"{path.name}: revisions are numbered 0001, 0002, ... in order"
+        assert down == previous, f"{path.name}: down_revision must be the revision before it"
+        assert path.name.startswith(f"v{revision}_"), f"{path.name}: name the file v{revision}_<what>.py"
+        previous = revision
+
+
+def test_schema_version_is_the_head_revision() -> None:
+    head, _, path = _revisions()[-1]
+    stamped = _module_constant(path, "SCHEMA_VERSION")
+    assert stamped == int(head) == SCHEMA_VERSION, "set SCHEMA_VERSION in storage/compat.py to the head's number"
+
+
+def test_every_revision_stamps_its_own_number() -> None:
+    for revision, _, path in _revisions():
+        assert _module_constant(path, "SCHEMA_VERSION") == int(revision), path.name
+        assert "stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)" in path.read_text(encoding="utf-8")
+
+
+def test_the_models_match_the_migrated_schema(target: Target) -> None:
+    store = open_store(target.config, migrate_schema=True, environ=target.environ)
+    with store, store.engine.connect() as connection:
+        differences = compare_metadata(MigrationContext.configure(connection), metadata)
+    assert differences == []
+
+
+def _module_constant(path: Path, name: str) -> object:
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"{path.name} does not set {name}")

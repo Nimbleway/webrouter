@@ -37,6 +37,7 @@ def test_types_imports_nothing_of_ours() -> None:
     import web_router.types_decision as decision_module
     import web_router.types_errors as errors_module
     import web_router.types_errors_network as errors_network_module
+    import web_router.types_job as job_module
     import web_router.types_options as options_module
     import web_router.types_page as page_module
     import web_router.types_provider as provider_module
@@ -50,6 +51,7 @@ def test_types_imports_nothing_of_ours() -> None:
         "web_router.types_cost",
         "web_router.types_data_api",
         "web_router.types_provider",
+        "web_router.types_job",
     }
     assert set(_ours(types_module)) == leaves
     assert set(_ours(errors_module)) == {"web_router.types_errors_network"}, "the one leaf below the error kinds"
@@ -63,6 +65,7 @@ def test_types_imports_nothing_of_ours() -> None:
         cost_module,
         data_api_module,
         provider_module,
+        job_module,
     )
     assert all(_ours(module) == [] for module in leaf_modules)
 

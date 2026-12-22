@@ -527,6 +527,7 @@ Billed by the browser-hour while a session is open, plus proxy traffic. The
 | anchor | $0.05 an hour; plus $0.01 per browser created; proxy $8 per GB (Anchor's proxy), $0.20 per GB own or none; plans Free ($5 credit) to Growth ($2,000/mo); stealth and captcha are plan features. The pricing page's worked example shows $0.09 an hour and no creation fee: recheck before quoting | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-10-07 |
 | kernel | no price recorded here yet | — | — |
 | local | free; the caller's own Chromium | — | — |
+| lightpanda | free; runs on your own machine: an open-source (AGPL-3.0) binary, no account and no per-minute charge | [github.com](https://github.com/lightpanda-io/browser) | 2026-12-20 |
 <!-- /prices -->
 
 ## Browse tasks (hosted browser agents)

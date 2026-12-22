@@ -14,6 +14,7 @@ handle failures uniformly regardless of which backend served the request:
     ├── MissingParameterError       provider needs a parameter the request left unset
     ├── ResearchTimeoutError        a research run outlasted the time allowed for it
     ├── BrowseTimeoutError          a browse task outlasted the time allowed for it
+    ├── ReattachUnsupportedError    a backend cannot pick up a run started earlier by its job id
     ├── BenchmarkTimeoutError       one benchmark row outlasted the comparison's timeout
     ├── DeadlineExceededError       a call outlasted its per-call deadline
     ├── RouterError                 an attached router failed, under fail_on_router_error=True
@@ -290,6 +291,10 @@ class ProviderError(WebRouterError):
 
     call_errors: tuple[BaseException, ...] = ()
     """Each call's own error, when this one sums up several (an extract whose every URL failed)."""
+
+    billed: float | None = None
+    """The cost a backend stated for an answer withheld for breaking a setting the call carried: a budget charges it
+    in place of the estimate. The answer itself is not kept."""
 
     def __init__(
         self, provider: str, message: str, *, original: BaseException | None = None, kind: str | None = None

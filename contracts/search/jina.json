@@ -44,7 +44,8 @@
     "include_domains",
     "index",
     "locale",
-    "recency"
+    "recency",
+    "safe_search"
   ],
   "source": [
     "https://s.jina.ai/openapi.json",
