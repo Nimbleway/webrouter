@@ -112,7 +112,7 @@ def test_a_callers_instructions_are_the_same_whatever_keys_the_server_holds_and_
 async def test_a_callers_own_unlisted_backend_still_serves_them_with_their_key(keyed: None, named: bool) -> None:
     config: dict[str, Any] = {KEYED: {"api_key": KEY[ALICE.id]}, "auto": {"chain": [KEYED]}}
     tools = WebRouterTools(AsyncWebRouter("auto", provider_config=config, use_environment=False))
-    arguments = {"query": "q", **({"provider": KEYED} if named else {})}
+    arguments = {"query": "q", **({MCP_ARG_VENDOR: KEYED} if named else {})}
     validate(arguments, _search(tools))  # a client that checks arguments against the schema sends the call
     result = await call_tool(tools, MCP_TOOL_SEARCH, arguments, ALICE)
 

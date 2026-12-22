@@ -146,7 +146,7 @@ def test_a_method_with_only_delegating_providers_configured_is_not_usable() -> N
 
 def test_the_extract_tool_says_what_max_costs(tools: WebRouterTools) -> None:
     description = _tool(tools, MCP_TOOL_EXTRACT).description
-    assert "provider='max'" in description and "one fetch each" in description
+    assert "vendor='max'" in description and "one fetch each" in description
 
 
 def test_a_key_appears_in_the_enum_for_every_method_it_serves(
@@ -166,10 +166,10 @@ def test_an_option_no_configured_route_maps_is_not_advertised(
     search = set(_tool(tools, MCP_TOOL_SEARCH).input_schema["properties"])
     research = set(_tool(tools, MCP_TOOL_RESEARCH).input_schema["properties"])
     keyless = set().union(*(get_provider_class(name).supported_parameters for name, _ in AUTO_KEYLESS))
-    assert search == {"query", "provider", "data_apis", "data_apis_only", "configured_only", *keyless}
+    assert search == {"query", "vendor", "data_apis", "data_apis_only", "configured_only", *keyless}
     assert {"include_domains", "exclude_domains", "records"}.isdisjoint(research)
 
-    # A backend that maps it brings it back, for the model to name through `provider`.
+    # A backend that maps it brings it back, for the model to name through `vendor`.
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "x")
     assert {"include_domains", "locale"} <= set(_tool(tools, MCP_TOOL_SEARCH).input_schema["properties"])
     assert "include_domains" in _tool(tools, MCP_TOOL_RESEARCH).input_schema["properties"]
@@ -721,7 +721,7 @@ def test_the_server_steers_an_interactive_page_to_a_browser_the_user_agrees_to(t
     """A login-gated answer: suggest a browser, ask first, and keep the user's credentials out of the conversation."""
     instructions = tools.instructions()
     assert "ask before opening one" in instructions
-    assert "provider='local' and headless=false" in instructions
+    assert "vendor='local' and headless=false" in instructions
     assert "never ask for a password" in instructions.lower()
     described = {tool.name: tool.description for tool in tools.list_tools()}
     assert "browser_open" in described["extract"]

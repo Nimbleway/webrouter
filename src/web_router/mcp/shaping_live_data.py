@@ -36,6 +36,7 @@ def shape_live_data_sources(page: LiveDataSourcePage, handle: str, *, budget: in
         **({"query": page.query, "search": page.search} if page.query else {}),
         **({"failures": failures} if failures else {}),
         "sources": templates,
+        "source_count": len(templates),  # here so the fit leaves room for it; corrected below
     }
     # A recorded input is copied whole or not at all, so one larger than its
     # row's share of the budget is left out rather than crowding out the rows.
