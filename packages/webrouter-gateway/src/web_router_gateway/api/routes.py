@@ -84,7 +84,7 @@ def error_response(error: BaseException, request_id: str) -> JSONResponse:
 
 def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONResponse:
     response = executed.response
-    exclude = None if parsed.include_raw else {c.RAW_FIELD}
+    exclude = None if parsed.include_raw and not getattr(response, c.FAILURES_FIELD, None) else {c.RAW_FIELD}
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
     for failure in body.get(c.FAILURES_FIELD) or ():
         failure[c.ERROR_FIELD] = c.MSG_FAILURE.format(kind=failure[c.KIND_FIELD])
