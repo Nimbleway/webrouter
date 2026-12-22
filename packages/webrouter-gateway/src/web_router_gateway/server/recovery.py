@@ -1,6 +1,7 @@
 """Charge the budget holds a crashed call left behind: once as ``up`` starts, then at a fixed interval.
 
-A running call renews its holds, so only a hold whose call is gone, or whose renewals the store missed, expires;
+A running call renews its holds, so only a hold whose call is gone, whose end the store could not record, or whose
+renewals the store missed or a clock jump overtook, expires;
 recovery charges it at its estimate and marks it assumed (see :mod:`web_router_gateway.budgets.recovery`), and a call
 still running is corrected to its actual cost when it settles. The passes run in the background, each in a worker
 thread, so neither startup nor readiness waits for one. One that fails is logged and the next pass tries again, so a

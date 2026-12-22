@@ -5,7 +5,8 @@ test can stop the Gateway while it runs; :data:`GRACE_VARIABLE`, when set, short
 the call is cut off, and :data:`SETTLE_VARIABLE` how long ``up`` then waits for it to settle. With
 :data:`STALL_VARIABLE` set, a call's hold lands only after the stop cancels the call, once the listeners have stopped.
 The file :data:`STARTED_VARIABLE` names is created once a call is in flight. With :data:`GATE_VARIABLE` set, each
-recovery pass waits for the file it names to exist. An extract of :data:`FAILED_URL` fails
+recovery pass waits for the file it names to exist; with :data:`PASSED_VARIABLE` set, each pass creates the file it
+names once it ends. An extract of :data:`FAILED_URL` fails
 with :data:`BACKEND_TEXT`, and ``docs.example`` resolves to a public address. The vendor's keys come from the
 environment variables gateway.yaml names.
 """
@@ -35,6 +36,7 @@ SLOW, SLOW_SECONDS = "slow", 2.0
 FAILED_URL, BACKEND_TEXT = "https://docs.example/failed", "backend-text-up-5d1a"
 GRACE_VARIABLE, SETTLE_VARIABLE = "GW_TEST_GRACE_SECONDS", "GW_TEST_SETTLE_SECONDS"
 STALL_VARIABLE, STARTED_VARIABLE, GATE_VARIABLE = "GW_TEST_STALL", "GW_TEST_STARTED", "GW_TEST_RECOVERY_GATE"
+PASSED_VARIABLE = "GW_TEST_RECOVERY_PASSED"
 LAND_SECONDS = 0.5
 KEYS = {name: f"test-up-{name}" for name in CHAIN}
 """The made-up key each backend holds, by the variable gateway.yaml reads it from."""
@@ -78,10 +80,13 @@ async def _failing(self: FakeExtract, request: ExtractRequest, urls: list[str]) 
     return ExtractResponse(provider=self.name, failures=[failure], raw=[{"url": FAILED_URL, "error": BACKEND_TEXT}])
 
 
-def _gated(*args: Any) -> int:
-    while not Path(os.environ[GATE_VARIABLE]).exists():
+def _watched(*args: Any) -> int:
+    while GATE_VARIABLE in os.environ and not Path(os.environ[GATE_VARIABLE]).exists():
         time.sleep(0.05)
-    return _recover(*args)
+    recovered = _recover(*args)
+    if PASSED_VARIABLE in os.environ:
+        Path(os.environ[PASSED_VARIABLE]).touch()
+    return recovered
 
 
 def _public(host: str, port: Any, *args: Any, **kwargs: Any) -> Any:
@@ -97,8 +102,7 @@ if __name__ == "__main__":
         up.GRACEFUL_SHUTDOWN_SECONDS = float(os.environ[GRACE_VARIABLE])  # type: ignore[assignment]
     if SETTLE_VARIABLE in os.environ:
         up.CUT_OFF_SETTLE_SECONDS = float(os.environ[SETTLE_VARIABLE])  # type: ignore[attr-defined]
-    if GATE_VARIABLE in os.environ:
-        recovery._recover = _gated  # type: ignore[assignment]
+    recovery._recover = _watched  # type: ignore[assignment]
     if STALL_VARIABLE in os.environ:
         pipeline.reserve_hold = _stalled  # type: ignore[attr-defined,assignment]
         pipeline.Executor._release_after = _noting_cut_off  # type: ignore[method-assign]

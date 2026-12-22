@@ -78,7 +78,8 @@ def renew_holds(engine: Engine, holds: AttemptHolds) -> None:
     """Push the expiry of each of the call's holds still held :data:`HOLD_SECONDS` out.
 
     Only a hold still held moves, so one already settled, given back or charged by recovery stays as it is, and a
-    fallback taken later is still renewed. If the store misses renewals past a hold's expiry, or the clock jumps,
+    fallback taken later is still renewed. Each hold is its own write: if one fails, the rest wait for the next
+    renewal. If the store misses renewals past a hold's expiry, or the clock jumps,
     recovery may charge the running call its estimate, which its own settlement then corrects to the actual cost.
     """
     expires_at = int(datetime.now(UTC).timestamp()) + HOLD_SECONDS

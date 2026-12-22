@@ -6,9 +6,10 @@ import asyncio
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import pytest
-from sqlalchemy import Connection, select
+from sqlalchemy import Connection, select, update
 from sqlalchemy.exc import OperationalError
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import WIDE, Rig, new_id, search
@@ -25,7 +26,7 @@ SHORT_HOLD = 2
 """A hold's life in these tests, so a call outlives it in seconds."""
 RENEWED_SECONDS, FALLBACK_SECONDS = 3600, 1.0
 """How far a renewal pushes a hold out in the fallback test, past the reserve's own life, and how long ``vendor-b``
-takes, so the call's renewal runs while both its holds are held."""
+takes, so the call's renewal runs while it holds both."""
 BILLED_USD, BILLED_MICROS = 0.0042, 4200
 """What the vendor bills, above the 0.001 list price the call holds, so recovery's charge is wrong until corrected."""
 
@@ -138,20 +139,27 @@ async def test_a_call_on_its_fallback_renews_every_hold_it_still_holds(
 ) -> None:
     monkeypatch.setattr(attempt_holds, "HOLD_SECONDS", RENEWED_SECONDS)
     monkeypatch.setattr(pipeline, "HOLD_RENEW_SECONDS", 0.05)
-    vendor.script("vendor-a", "search", Step.fail(503, delay_s=FALLBACK_SECONDS / 2))
+    vendor.script("vendor-a", "search", Step.fail(503))
     vendor.script("vendor-b", "search", Step.ok(delay_s=FALLBACK_SECONDS))
-    request_id = new_id()
-    call = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=request_id))
-    async with asyncio.timeout(5):
-        while _expiries(rig) != [True]:  # the first hold is renewed while vendor-a has the call
-            await asyncio.sleep(0.01)
-    if recovered:
-        assert _recover(rig, int(time.time()) + RENEWED_SECONDS + ORPHAN_GRACE_SECONDS + 1) == [request_id]
-    await call
+    request_id, before = new_id(), attempt_holds.AttemptHolds.before
+
+    def falling_back(self: attempt_holds.AttemptHolds, attempt: Any) -> bool:
+        """Just before the fallback's hold: recovery may charge the first; then its expiry is reset, to see it move."""
+        fallback = self.taken[0].attempt is not None and len(self.taken) == 1
+        if fallback and recovered:
+            assert _recover(rig, int(time.time()) + RENEWED_SECONDS + ORPHAN_GRACE_SECONDS + 1) == [request_id]
+        allowed = before(self, attempt)
+        if fallback:
+            with rig.engine.begin() as connection:
+                connection.execute(update(holds).where(holds.c.id == request_id).values(expires_at=0))
+        return allowed
+
+    monkeypatch.setattr(attempt_holds.AttemptHolds, "before", falling_back)
+    await rig.executor().run(WIDE, search("call"), request_id=request_id)
     with rig.engine.connect() as connection:
         rows = connection.execute(select(holds.c.id, holds.c.assumed).order_by(holds.c.id)).all()
     assert [tuple(row) for row in rows] == [(request_id, recovered), (f"{request_id}:1", False)]
-    assert _expiries(rig) == [True, True]  # the fallback's hold too, even once recovery charged the first
+    assert _expiries(rig) == [not recovered, True]  # the fallback's hold too, even once recovery charged the first
 
 
 def _expiries(rig: Rig) -> list[bool]:
