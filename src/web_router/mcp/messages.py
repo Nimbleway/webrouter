@@ -13,6 +13,7 @@ from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CON
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
 from web_router.constants_mcp_instructions import (
     MCP_CALLER_ADVICE,
+    MCP_CALLER_ASIDE,
     MCP_MSG_KEY_HINT_CALLER,
     MCP_UNTRUSTED_MARK,
 )
@@ -97,8 +98,9 @@ def _in_entry(text: str, after: int, name: str, old: str, new: str) -> tuple[str
 
 def _without_advice(message: str) -> tuple[str, bool]:
     """A library message without its advice to set a variable or pass ``provider_config``, and whether it had any."""
+    message, asides = re.subn(MCP_CALLER_ASIDE, "", message)
     message, count = re.subn(MCP_CALLER_ADVICE, ".", message)
-    return message, bool(count)
+    return message, bool(asides or count)
 
 
 def _for_mcp(message: str) -> str:
