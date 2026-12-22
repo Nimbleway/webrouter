@@ -124,6 +124,7 @@ async def test_async_auto_returns_the_empty_index_answer_it_holds_when_the_deadl
         with call_deadline(0.5):
             response = await router.search("ai labs", data_apis=False, index="news")
 
+    assert sent.names == ["nimble", "exa"]
     assert (response.provider, response.index, response.results) == ("nimble", "news", [])
 
 

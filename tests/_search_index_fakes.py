@@ -59,9 +59,10 @@ class Sent:
         return httpx.Response(200, json={"results": results})
 
     async def answer_late(self, request: httpx.Request) -> httpx.Response:
-        """Async: :meth:`answer`, after the seconds ``late`` gives the backend."""
+        """Async: :meth:`answer`, held back for the seconds ``late`` gives the backend."""
+        response = self.answer(request)
         await asyncio.sleep(self.late.get(HOSTS[request.url.host], 0))
-        return self.answer(request)
+        return response
 
 
 @pytest.fixture(name="sent")
