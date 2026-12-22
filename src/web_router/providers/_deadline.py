@@ -23,7 +23,7 @@ from web_router.constants import (
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.providers._deadline_slots import aslotted, slotted
-from web_router.providers._in_flight import InFlight, MembersDeadlineError
+from web_router.providers._in_flight import InFlight, members_deadline_error
 
 if TYPE_CHECKING:
     from web_router.types import ExtractRequest, ExtractResponse
@@ -293,7 +293,7 @@ class _DeadlineMixin:
         """
         if isinstance(exc, _DeadlineReached):
             tried = {} if flight is None else flight.tried(deadline.seconds)
-            late = MembersDeadlineError(self.name, deadline.seconds, tried)
+            late = members_deadline_error(self.name, deadline.seconds, tried)
             late.__cause__ = exc.__cause__
             return late
         if isinstance(exc, WebRouterError) and not isinstance(exc, ProviderError):

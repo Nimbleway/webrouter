@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.providers._chain import _Answer
 from web_router.providers._deadline import current_deadline
-from web_router.providers._in_flight import MembersDeadlineError
+from web_router.providers._in_flight import members_deadline_error
 from web_router.routing.attempts import noted
 from web_router.routing.contract import ToolName
 
@@ -75,4 +75,4 @@ def _deadline_error(
         tried[member] = late
     deadline = current_deadline()
     seconds = late.seconds if late is not None else deadline.seconds if deadline is not None else 0.0
-    return MembersDeadlineError(provider, seconds, tried)
+    return members_deadline_error(provider, seconds, tried)
