@@ -33,11 +33,10 @@ def test_only_the_highest_percentage_of_one_round_is_sent(store: Store, sink: Si
 
 def test_later_rounds_and_more_spend_never_repeat_an_alert(store: Store, sink: Sink) -> None:
     window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
-    for _ in range(3):
-        spend(store.db, window, 1_000_000)
-        spend(store.db, window, 1_000_000)
+    for micros, percents in ((4_000_000, []), (2_000_000, [50]), (1_000_000, [50]), (500_000, [50])):
+        spend(store.db, window, micros)
         alert_round(store.db, webhook(sink.url))
-    assert sink.percents == [50]
+        assert sink.percents == percents
 
 
 def test_workers_running_at_once_send_each_alert_once(store: Store, sink: Sink) -> None:

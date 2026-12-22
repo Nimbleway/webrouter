@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from sqlalchemy import create_engine
@@ -14,7 +15,8 @@ from tests.gateway.accounting.schema import ensure_window, fresh_store
 from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, spend, wait_for, webhook
 from tests.gateway.notifications.sink import Sink
 from tests.gateway.server.test_up import running_up
-from web_router_gateway.notifications import alert_worker
+from web_router_gateway.notifications import alert_worker, worker
+from web_router_gateway.notifications.alerts import raise_alerts
 
 
 def _alert_threads() -> list[threading.Thread]:
@@ -49,6 +51,25 @@ def test_a_failed_round_is_logged_and_the_next_one_runs(caplog: pytest.LogCaptur
     with alert_worker(empty, PERCENTS, (webhook("http://127.0.0.1:1/"),), interval=0.01):
         wait_for(lambda: len(caplog.records) >= 2)
     assert "budget alerts could not be processed (OperationalError)" in caplog.text
+
+
+def test_a_failed_first_round_keeps_the_startup_catch_up(
+    store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    spend(store.db, ensure_window(store.db, BUDGET, datetime.now(UTC).date().isoformat(), LIMIT), 5_000_000)
+    store.db.execute("UPDATE spend_events SET occurred_at_ms = occurred_at_ms - 3600000")
+    store.db.commit()
+    rounds = iter([RuntimeError("the first round fails")])
+
+    def fail_once(*args: Any) -> None:
+        for error in rounds:
+            raise error
+        raise_alerts(*args)
+
+    monkeypatch.setattr(worker, "raise_alerts", fail_once)
+    with alert_worker(store.engine, PERCENTS, (webhook(sink.url),), interval=0.01):
+        wait_for(lambda: sink.percents == [50])
+    assert "budget alerts could not be processed (RuntimeError)" in caplog.text
 
 
 def test_no_destination_means_no_thread() -> None:
