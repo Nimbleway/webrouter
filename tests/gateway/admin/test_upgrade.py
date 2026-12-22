@@ -1,4 +1,4 @@
-"""A store migrated by an earlier release upgrades to this one with its keys intact and usable."""
+"""A store migrated by an earlier release upgrades to this one with its keys and recorded spend intact."""
 
 from __future__ import annotations
 
@@ -9,7 +9,9 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine
+from tests.gateway.accounting.db import Store
 from tests.gateway.storage.conftest import Target
+from tests.gateway.usage.helpers import DAY, catch_up, charge, on, recover, totals
 
 from web_router_gateway.admin.keys import find_key
 from web_router_gateway.auth import Plane, records
@@ -49,6 +51,19 @@ def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine) -> None:
         assert records.load(connection, Plane.DATA, data.kid) is not None
         assert records.load(connection, Plane.ADMIN, admin.kid) is not None
     assert find_key(bare, "ci").kid == data.kid
+
+
+def test_spend_recorded_before_the_upgrade_counts_as_usage(bare: Engine, target: Target) -> None:
+    _migrate_to(bare, "0007")
+    earlier = Store("postgres" if target.dialect == "postgres" else "sqlite", bare)
+    charge(earlier, "settled", 700, on(DAY))
+    recover(earlier, "orphan", on(DAY))
+    earlier.close()
+    migrate.upgrade(bare)
+    upgraded = Store(earlier.dialect, bare)
+    assert catch_up(upgraded) == 2
+    assert totals(upgraded) == [(str(DAY), "red", 2, 700, 1, 10_000)]
+    upgraded.close()
 
 
 def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None:
