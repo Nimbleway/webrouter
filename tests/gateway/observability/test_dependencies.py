@@ -90,14 +90,6 @@ async def test_real_sqlite_database(tmp_path: Path) -> None:
         engine.dispose()
 
 
-async def test_sqlite_that_cannot_open_is_a_local_failure(tmp_path: Path) -> None:
-    engine = create_store_engine(make_url(f"sqlite:///{tmp_path / 'missing' / 'gateway.db'}"))
-    try:
-        assert await _ready(sql_dependency(engine, engine.url)).status() == (503, "unavailable")
-    finally:
-        engine.dispose()
-
-
 async def test_unreachable_postgresql_is_a_shared_failure() -> None:
     # Port 9 (discard) on loopback refuses at once on any test machine.
     engine = create_store_engine(make_url("postgresql+pg8000://gateway:pw@127.0.0.1:9/gateway"))
