@@ -187,14 +187,6 @@ async def afan_out(
     """The async twin of :func:`fan_out`: the rows gathered on the loop under one deadline, late ones cancelled."""
     deadline = None if timeout is None else time.perf_counter() + timeout
 
-    async def attempt(name: str, member: _MemberT) -> _AnswerT | WebRouterError:
-        # A provider can raise TimeoutError itself. Keep its failure inside
-        # wait_for so only the comparison's deadline times out the row.
-        try:
-            return await call(member)
-        except Exception as exc:
-            return _failure(name, exc)
-
     async def row(name: str, member: _MemberT | WebRouterError) -> _RunT:
         if isinstance(member, WebRouterError):
             return row_of(name, None, member)
@@ -202,10 +194,18 @@ async def afan_out(
         # One deadline for the whole comparison: a row that starts late
         # gets what is left of it, not a fresh timeout of its own.
         remaining = None if deadline is None else max(0.0, deadline - own)
+        if remaining == 0:
+            return row_of(name, own, BenchmarkTimeoutError(name, timeout or 0.0))
+        budget = asyncio.timeout(remaining)
         try:
-            outcome = await asyncio.wait_for(attempt(name, member), remaining)
-        except TimeoutError:
-            outcome = BenchmarkTimeoutError(name, timeout or 0.0)
+            async with budget:
+                outcome: _AnswerT | WebRouterError = await call(member)
+        except TimeoutError as exc:
+            # A provider can time out on its own or while handling cancellation.
+            # Only the comparison's timer knows whether its deadline expired.
+            outcome = BenchmarkTimeoutError(name, timeout or 0.0) if budget.expired() else _failure(name, exc)
+        except Exception as exc:
+            outcome = _failure(name, exc)
         return row_of(name, own, outcome)
 
     return list(await asyncio.gather(*(row(name, member) for name, member in members)))

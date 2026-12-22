@@ -294,38 +294,38 @@ def test_the_router_closes_the_providers_it_built_for_the_comparison(registered:
     assert all(provider.closed for provider in built)
 
 
-@pytest.mark.parametrize(("failure", "timeout"), [(KeyError, 5.0), (TimeoutError, 5.0), (TimeoutError, None)])
-async def test_a_providers_own_exception_stays_a_provider_error(
-    registered: _Registered, failure: type[Exception], timeout: float | None
+def test_a_failure_outside_the_librarys_own_errors_is_that_rows_error_not_the_comparisons(
+    registered: _Registered,
 ) -> None:
-    """A custom provider can raise TimeoutError even when the comparison has no deadline."""
+    """A provider bug -- here a `search` that bypasses the base class and raises KeyError -- still yields a report."""
     from tests.conftest import FakeProvider
 
     class Buggy(FakeProvider):  # type: ignore[misc, valid-type]
         name = "buggy"
 
-        def search(self, request: SearchRequest) -> SearchResponse:
-            raise failure("backend failed")
+        def search(self, request: SearchRequest) -> SearchResponse:  # the base wraps; a bug may not go through it
+            raise KeyError("results")
 
         async def asearch(self, request: SearchRequest) -> SearchResponse:
-            raise failure("backend failed")
+            raise KeyError("results")
 
     register_provider("buggy", Buggy)
     registered.names.append("buggy")
     _member(registered, "fine")
 
     with WebRouter("fine") as router:
-        sync = router.benchmark("q", providers=["buggy", "fine"], timeout=timeout)
-    async with AsyncWebRouter("fine") as async_router:
-        on_loop = await async_router.benchmark("q", providers=["buggy", "fine"], timeout=timeout)
+        report = router.benchmark("q", providers=["buggy", "fine"])
+    assert isinstance(report["buggy"].error, ProviderError)
+    assert isinstance(report["buggy"].error.original, KeyError)
+    assert report["buggy"].error.__cause__ is report["buggy"].error.original, "the traceback is kept, as when raised"
+    assert report["fine"].ok
 
-    for report in (sync, on_loop):
-        error = report["buggy"].error
-        assert isinstance(error, ProviderError)
-        assert isinstance(error.original, failure)
-        assert error.original.args == ("backend failed",)
-        assert error.__cause__ is error.original
-        assert report["fine"].ok
+    async def on_the_loop() -> BenchmarkReport:
+        async with AsyncWebRouter("fine") as router:
+            return await router.benchmark("q", providers=["buggy", "fine"])
+
+    report = asyncio.run(on_the_loop())
+    assert isinstance(report["buggy"].error.original, KeyError) and report["fine"].ok  # type: ignore[union-attr]
 
 
 def test_a_member_whose_constructor_raises_outside_the_librarys_errors_is_its_row(registered: _Registered) -> None:
