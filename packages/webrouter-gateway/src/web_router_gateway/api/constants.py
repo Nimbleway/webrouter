@@ -12,8 +12,6 @@ HEADER_COST_USD = "X-WebRouter-Cost-Usd"
 HEADER_COST_SOURCE = "X-WebRouter-Cost-Source"
 HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
 HEADER_RETRY_AFTER = "Retry-After"
-HEADER_CACHE_CONTROL = "Cache-Control"
-NO_STORE = "no-store"
 
 DEFAULT_RETRY_AFTER_SECONDS = 1
 """Sent with a retryable refusal that names no delay of its own."""
