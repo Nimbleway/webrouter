@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from typing import Any
 
 import pytest
@@ -82,11 +83,13 @@ async def test_a_cached_key_skips_the_queue_when_the_version_check_is_due(
     cold = _cold(middleware, HELD)
     await asyncio.sleep(0.05)
     clock.now += 1  # the version check is due
+    started = time.monotonic()
     try:
         sent = await asyncio.wait_for(_call(middleware, headers=[bearer(warm.token)]), timeout=2)
+        waited = time.monotonic() - started
     finally:
         gate.set()
-    assert sent[0]["status"] == 200
+    assert sent[0]["status"] == 200 and waited < 0.5  # well under the one-second wait for the check
     await asyncio.gather(*cold)
 
 
