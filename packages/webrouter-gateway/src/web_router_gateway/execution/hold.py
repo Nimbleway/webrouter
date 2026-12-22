@@ -16,6 +16,7 @@ from decimal import Decimal
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from web_router.exceptions import ConfigurationError
 from web_router.routing import CostEstimate
 from web_router.routing.contract import Budget
 from web_router_gateway.auth import Principal
@@ -76,9 +77,13 @@ def flat_price(unpriced: str) -> int:
 
 
 def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
-    """The first hold for a call whose candidates ``estimate`` lists; a call with none is refused as unservable."""
+    """The first hold for a call whose candidates ``estimate`` lists.
+
+    Raises:
+        ConfigurationError: no backend in the credential set serves the call, so nothing could run.
+    """
     if not estimate.candidates:
-        raise ExecutionError(ExecutionCode.PROVIDER_ERROR)
+        raise ConfigurationError("no backend in this credential set serves the call")
     prices = chain_micros(estimate, unpriced)
     if not prices:
         raise ExecutionError(ExecutionCode.UNPRICED_DENIED)

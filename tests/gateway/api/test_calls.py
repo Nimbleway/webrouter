@@ -11,6 +11,7 @@ from starlette.requests import Request
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider.providers import FakeExtract
+from tests.gateway.api.test_refusals import refusal
 from web_router import ExtractFailure, ExtractResponse
 from web_router.types import ExtractedDocument, ExtractRequest
 from web_router.types_errors import ProviderErrorKind
@@ -94,3 +95,12 @@ async def test_a_failed_urls_backend_text_never_reaches_the_caller(
     assert sent["failures"] == [
         {"url": "https://docs.example/b", "error": MSG_FAILURE.format(kind=kind), "kind": kind, "status_code": 403}
     ]
+
+
+async def test_a_call_every_backend_fails_is_a_502(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
+    for name in ("vendor-a", "vendor-b"):
+        vendor.script(name, "search", Step.fail(503))
+    response = await client.post("/v1/search", json={"query": "q"})
+    refusal(response, 502, "provider_error")
+    assert "vendor-a" not in response.text and "vendor-b" not in response.text
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-a", "vendor-b"]
