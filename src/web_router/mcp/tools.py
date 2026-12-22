@@ -138,21 +138,21 @@ class WebRouterTools:
             router: The router to serve calls with. Built by ``router_factory`` when omitted, which
                 is what reads the user's own environment for their own keys.
             store: Where handles are kept. Bounded; a fresh one per session.
-            research_wait: Seconds ``research`` waits before handing back a
-                handle instead of an answer.
+            research_wait: Seconds ``research`` waits before handing back a handle instead of an answer.
             browse_wait: The same, for ``browse``.
-            browsers: The session table the ``browser_*`` tools share. A fresh
-                one per session, with the idle limit and cap from constants.
-            env: Where the process's credentials came from, reported by the
-                capabilities resource and added to by ``load_env``. The entry
-                point passes what its startup lookup found.
-            router_factory: Builds the router that takes over once
-                ``load_env`` has configured a backend. The package defaults, with
-                ``routing``'s router attached, unless given.
-            routing: The operator's router and ceiling (:mod:`web_router.mcp.routing_config`), read
-                from the process environment when omitted. The ceiling bounds :attr:`budget`.
+            browsers: The session table the ``browser_*`` tools share. A fresh one per session, with the idle
+                limit and cap from constants.
+            env: Where the process's credentials came from, reported by the capabilities resource and added to by
+                ``load_env``. The entry point passes what its startup lookup found.
+            router_factory: Builds the router that takes over once ``load_env`` has configured a backend. The
+                package defaults, with ``routing``'s router attached, unless given.
+            routing: The operator's router and ceiling (:mod:`web_router.mcp.routing_config`), read from the
+                process environment when omitted: only the ceiling for a ``router`` that does not read it, which
+                plans with no router. The ceiling bounds :attr:`budget`.
         """
         self.routing = routing if routing is not None else McpRouting.from_environ()
+        if routing is None and router is not None and not router.use_environment:  # a caller's: the ceiling only
+            self.routing = McpRouting(ceiling=self.routing.ceiling)
         self.budget = ConnectionBudget(self.routing.ceiling)
         self._router_factory = router_factory or self.routing.build
         self.router = router if router is not None else self._router_factory()
