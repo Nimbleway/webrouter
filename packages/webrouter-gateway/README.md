@@ -81,6 +81,8 @@ credential_sets:
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
 references, or every problem it found, by where it is and why: never by the offending value. A key
 or alias that does not read like a gateway.yaml key, such as a pasted secret, shows as `(hidden)`.
+It shows only what the file and the environment set, never what the database stores:
+`webrouter-gateway admin timezone` prints the budget time zone in use.
 
 | Variable | Sets |
 | --- | --- |
