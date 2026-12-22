@@ -80,6 +80,31 @@ A variable fills only what the file leaves out. One that disagrees with the file
 than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
 gives a reference for `database.url`, the file's reference is used and the variable is ignored.
 
+### Limits
+
+The `limits` section caps how many calls each virtual key and each team may run at once
+(`max_concurrency`) and start per rolling minute (`rpm`). The Gateway loads and validates it, but no
+request path applies it yet, so no call is refused over a limit today.
+
+```yaml
+limits:
+  key:  { max_concurrency: 4, rpm: 60 }
+  team: { max_concurrency: 16 }
+  wait_seconds: 2
+teams:
+  - { id: research, limits: { max_concurrency: 32, rpm: 600 } }
+```
+
+- **Each process counts alone.** Counts live in one Gateway process's memory, so N replicas allow up
+  to N times each limit, and a restart clears every count.
+- **A team's own `limits` replace the whole team default.** A team that sets only `max_concurrency`
+  has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
+- **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
+  60, default 0) for its key and team slots together. A call already over a rate is refused at once,
+  and one whose rate filled while it waited is refused when its slots come free.
+- **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
+  (`key` or `team`) and `retry_after` in whole seconds.
+
 ## Reuse boundary
 
 The Gateway is a consumer of WebRouter, never a part of it:
