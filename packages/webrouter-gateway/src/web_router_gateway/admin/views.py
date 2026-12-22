@@ -12,6 +12,8 @@ from web_router_gateway.admin.budgets import BudgetUsage
 from web_router_gateway.admin.keys import KeyInfo
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 
+MSG_NO_BUDGET = "no budget set: spend is counted against a key's budgets, so set one to track it"
+
 
 def usd(micros: int) -> str:
     """``$0.25``, ``$5.00``, ``$0.000125``: at least cents, never a rounded-away micro-dollar."""
@@ -58,7 +60,7 @@ def usage_text(view: dict[str, Any]) -> str:
     if view["allowed_cidrs"]:
         lines.append("allowed from: " + ", ".join(view["allowed_cidrs"]))
     if not view["budgets"]:
-        lines.append("no budget set: spend is counted against a key's budgets, so set one to track it")
+        lines.append(MSG_NO_BUDGET)
     for budget in view["budgets"]:
         kind = "hard" if budget["window_hard"] else "soft"
         lines.append(
