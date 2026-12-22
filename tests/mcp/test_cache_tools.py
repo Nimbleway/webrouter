@@ -9,7 +9,9 @@ import pytest
 
 from web_router import AsyncWebRouter
 from web_router.cache import AsyncMemoryCacheStore
-from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_SEARCH
+from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
+from web_router.constants_cache import CACHE_ENV
+from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
 
@@ -31,12 +33,12 @@ def _payload(result: Any) -> dict[str, Any]:
     return dict(json.loads(result.content[0].text))
 
 
-def test_max_age_is_offered_only_where_the_router_has_a_cache(tools: WebRouterTools, cached: WebRouterTools) -> None:
+def test_max_age_is_offered_only_where_the_router_has_a_cache(
+    tools: WebRouterTools, cached: WebRouterTools, all_runnable: None
+) -> None:
     without, with_cache = _offered(tools), _offered(cached)
 
-    listed = [name for name in CACHED_TOOLS if name in without and name in with_cache]
-    assert MCP_TOOL_SEARCH in listed and MCP_TOOL_EXTRACT in listed
-    for name in listed:
+    for name in CACHED_TOOLS:
         assert "max_age" not in without[name]
         assert "max_age" in with_cache[name]
 
@@ -72,3 +74,47 @@ async def test_without_a_cache_a_result_carries_no_cache_block(tools: WebRouterT
     payload = _payload(await call_tool(tools, MCP_TOOL_SEARCH, {"query": "hello"}))
 
     assert "cache" not in payload
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "kept"),
+    [
+        (MCP_TOOL_SEARCH, {"query": "hello"}, "results"),
+        (MCP_TOOL_EXTRACT, {"urls": ["https://example.com/a"]}, "documents"),
+        (MCP_TOOL_ANSWER, {"query": "who won"}, "answer"),
+    ],
+)
+async def test_fetch_raw_returns_the_whole_of_a_cached_result(
+    cached: WebRouterTools, tool: str, arguments: dict[str, Any], kept: str
+) -> None:
+    await call_tool(cached, tool, arguments)
+    hit = _payload(await call_tool(cached, tool, arguments))
+    whole = _payload(await call_tool(cached, MCP_TOOL_FETCH_RAW, {"handle": hit["handle"]}))
+
+    assert whole["raw"][kept]
+
+
+async def test_fetch_raw_returns_the_cached_pages_of_a_partly_live_extract(cached: WebRouterTools) -> None:
+    urls = ["https://example.com/a", "https://example.com/b"]
+    await call_tool(cached, MCP_TOOL_EXTRACT, {"urls": urls[:1]})
+    mixed = _payload(await call_tool(cached, MCP_TOOL_EXTRACT, {"urls": urls}))
+    whole = _payload(await call_tool(cached, MCP_TOOL_FETCH_RAW, {"handle": mixed["handle"]}))
+
+    assert [page["url"] for page in whole["raw"]["documents"]] == urls
+
+
+async def test_fetch_raw_still_returns_the_vendors_payload_on_a_miss(cached: WebRouterTools) -> None:
+    url = "https://example.com/a"
+    live = _payload(await call_tool(cached, MCP_TOOL_EXTRACT, {"urls": [url]}))
+    whole = _payload(await call_tool(cached, MCP_TOOL_FETCH_RAW, {"handle": live["handle"]}))
+
+    assert whole["raw"] == [{"urls": [url]}]
+
+
+async def test_the_server_reads_the_cache_from_its_environment(
+    fake_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(CACHE_ENV, "memory")
+
+    assert WebRouterTools().router.cache is not None
+    assert CACHE_ENV not in credential_variables()  # so no .env file can turn a cache on

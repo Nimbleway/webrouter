@@ -981,7 +981,9 @@ So a shaped result:
 
 Every result carries a `handle`. `fetch_raw` takes it and returns the backend's
 untouched payload, uncapped — nothing is lost, it is just not spent on the
-context window unless you ask for it. The session keeps the 64 most recent
+context window unless you ask for it. A [cache](/cache) keeps no backend payload,
+so for a result it served, in whole or in part, `fetch_raw` returns WebRouter's
+full response instead. The session keeps the 64 most recent
 handles and evicts the oldest, so a long conversation stays bounded.
 
 Some clients cut a long tool result before the model sees it: Codex CLI 0.167

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from web_router.cli import run
-from web_router.constants_cli import EXIT_OK, EXIT_USAGE
+from web_router.constants_cli import EXIT_FAILED, EXIT_OK, EXIT_USAGE
 
 
 def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, Any]:
@@ -63,3 +63,39 @@ def test_a_max_age_that_is_not_seconds_is_refused(value: str, capsys: pytest.Cap
     status, out = _run(capsys, "search", "hello", "--max-age", value)
 
     assert (status, out) == (EXIT_USAGE, None)
+
+
+@pytest.mark.parametrize("command", [("search", "hello"), ("extract", "https://example.com/a"), ("answer", "who")])
+def test_every_cached_command_passes_its_max_age_on(
+    fake_provider: Any,
+    fake_extract_provider: Any,
+    fake_answer_provider: Any,
+    cache_file: Path,
+    capsys: pytest.CaptureFixture[str],
+    command: tuple[str, str],
+) -> None:
+    _run(capsys, *command, "-p", "fake")
+    _, fresh = _run(capsys, *command, "-p", "fake", "--max-age", "0")
+
+    block = fresh["documents"][0]["cache"] if "documents" in fresh else fresh["cache"]
+    assert (block["status"], block["reason"]) == ("miss", "max_age_0")
+
+
+def test_a_cache_that_cannot_open_is_the_error_envelope(
+    fake_provider: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("WEB_ROUTER_CACHE", str(tmp_path))  # a directory, not a file
+
+    status = run(["search", "hello", "-p", "fake"])
+    out, err = capsys.readouterr()
+
+    assert (status, out) == (EXIT_FAILED, "")
+    assert json.loads(err)["error"]["message"]
+
+
+def test_a_command_the_cache_never_serves_does_not_open_it(
+    cache_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status, _ = _run(capsys, "providers")
+
+    assert status == EXIT_OK and not cache_file.exists()

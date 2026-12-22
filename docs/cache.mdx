@@ -89,6 +89,8 @@ A router with a cache puts a `cache` block on each `SearchResponse` and `AnswerR
 | `provider_options` | The call set vendor options, which are one vendor's own fields |
 | `profile` | An extract used a saved profile's cookies |
 | `unkeyed_param` | The call set a param the [key spec](/cache-key-spec) does not know |
+| `unkeyable` | The call has no key: an extract URL that is not `http` or `https`, for example |
+| `tool` | A direct `lookup` named a tool that is not registered; see [Without a router](#without-a-router) |
 | `too_large` | The response was larger than the store keeps |
 | `store_error` | The store failed; the call went live, as with no cache |
 | `data_apis_only` | A search listed data APIs alone and called no vendor |
@@ -120,7 +122,7 @@ in the query fold together, and the order of domain filters does not matter; the
 - **Checked on every hit.** A stored response is served only if it passes the cache's checks; see
   [Checks on every hit](#checks-on-every-hit).
 
-A store that fails is logged, and the call goes live. Caching never fails a call.
+A store that fails is logged, and the call goes live. Caching never fails a router's call.
 
 ## Checks on every hit
 
@@ -182,7 +184,11 @@ A router built with `cache=` is the way to cache WebRouter calls. A service that
 caches it with `lookup` and `store` around that call:
 
 ```python
+from web_router import SearchResponse
 from web_router.cache import Cache, MemoryCacheStore
+
+def my_search(query):
+    return SearchResponse(provider="my-vendor", query=query, results=[])  # your own vendor call
 
 cache = Cache(MemoryCacheStore(), scope="team-7")
 looked = cache.lookup("search", {"query": "nvidia q3 earnings"})
@@ -197,6 +203,10 @@ else:
 `looked.info`. `store` keeps the response without the fetching call's `request_id`, `raw` payload or `decision`.
 `alookup` and `astore` take an async store.
 
+The `search`, `extract` and `answer` tools store a `SearchResponse`, an `ExtractedDocument` (one page) and an
+`AnswerResponse`; `store` raises pydantic's `ValidationError` for anything else. To cache another shape,
+[register your own tool](/cache-key-spec#register-a-tool): an unregistered name is never cached.
+
 ## Command line and MCP server
 
 The [command line](/cli) and the [MCP server](/mcp-server) use the cache `WEB_ROUTER_CACHE` names. Set it in the
@@ -206,4 +216,5 @@ from a `.env` file.
 - **Command line:** `search`, `extract` and `answer` take `--max-age SECONDS`, and `--no-cache` to leave the
   cache unused for one command.
 - **MCP server:** with a cache, the `search`, `extract` and `answer` tools take `max_age`, and each result
-  carries its `cache` status. Without one, `max_age` is not offered.
+  carries its `cache` status. Without one, `max_age` is not offered. `fetch_raw` on a result the cache served
+  returns WebRouter's full response, since a cache keeps no vendor payload.

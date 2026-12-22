@@ -46,13 +46,13 @@ def run(argv: Sequence[str] | None = None) -> int:
         args = build_parser().parse_args(argv)
     except UsageError as exc:
         return write_error(exc, sys.stderr)
-    router = WebRouter(cache=None) if getattr(args, "no_cache", False) else WebRouter()
+    # Only the commands a cache serves have the flag; the rest never open the file or server WEB_ROUTER_CACHE names.
+    uncached = getattr(args, "no_cache", True)
     try:
-        response = HANDLERS[args.command](router, args)
+        with WebRouter(cache=None) if uncached else WebRouter() as router:  # one that fails to open is enveloped too
+            response = HANDLERS[args.command](router, args)
     except (Exception, KeyboardInterrupt) as exc:  # every failure, Ctrl-C too, is the JSON envelope, never a traceback
         return write_error(exc, sys.stderr)
-    finally:
-        router.close()
     try:
         print(to_json(response, raw=args.raw, pretty=args.pretty), flush=True)
     except BrokenPipeError:

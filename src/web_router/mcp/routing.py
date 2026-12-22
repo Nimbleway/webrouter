@@ -35,6 +35,7 @@ from web_router.mcp.shaping import (
     shape_pending,
     shape_research,
     shape_search,
+    whole_of,
 )
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.providers._deadline import call_deadline
@@ -135,7 +136,7 @@ def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
     """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``."""
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
-    raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
+    raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else whole_of(response)
     handle = tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle
     return {
         "tool": tool,

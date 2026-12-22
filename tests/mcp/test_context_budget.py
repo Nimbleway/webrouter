@@ -19,6 +19,7 @@ from tests.mcp.conftest import URL, data_driven, ok_on
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_answer import MCP_DESC_ANSWER
+from web_router.constants_cache import CACHE_ENV
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_OUTPUT_SCHEMAS
 from web_router.mcp import allowlist
@@ -61,6 +62,13 @@ Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661,
 With ``index``, Jina and Oxylabs bring it to 2,841, and ``safe_search`` to 2,976.
 """
 
+CACHED_TOOL_LIST_BUDGET = 28_060
+"""The whole list's bytes where the server has a cache: ``max_age`` on ``search``, ``extract`` and ``answer`` takes
+the data-driven router's list to 28,046. A server without a cache never sends them."""
+
+CACHED_TOOL_BUDGET = 3_110
+"""The largest tool's bytes where the server has a cache: ``search`` with ``max_age`` is 3,095."""
+
 
 def _size(value: Any) -> int:
     return len(json.dumps(value, separators=(",", ":")))
@@ -89,6 +97,20 @@ def test_the_default_tool_list_stays_inside_its_budget(every_key: None, router: 
     sizes = {tool["name"]: _size(tool) for tool in listed}
     assert _size(listed) <= TOOL_LIST_BUDGET, f"{_size(listed)} bytes; per tool: {sizes}"
     assert max(sizes.values()) <= TOOL_BUDGET, sizes
+
+
+@pytest.mark.parametrize("router", [None, "data-driven"])
+def test_a_cache_adds_only_max_age_to_the_tool_list(
+    every_key: None, router: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(CACHE_ENV, "memory")
+    listed = _listed(
+        WebRouterTools(routing=McpRouting(router=router, router_config={"browse": True} if router else None))
+    )
+
+    sizes = {tool["name"]: _size(tool) for tool in listed}
+    assert _size(listed) <= CACHED_TOOL_LIST_BUDGET, f"{_size(listed)} bytes; per tool: {sizes}"
+    assert max(sizes.values()) <= CACHED_TOOL_BUDGET, sizes
 
 
 def test_the_provider_sentence_is_said_once_not_per_tool(every_key: None) -> None:

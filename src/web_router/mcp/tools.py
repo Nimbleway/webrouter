@@ -287,14 +287,14 @@ class WebRouterTools:
 
     async def _search(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         response = await self.router.search(**self.arguments(MCP_TOOL_SEARCH, arguments))
-        record = self.store.add(MCP_TOOL_SEARCH, raw=response.raw)
+        record = self.store.keep(MCP_TOOL_SEARCH, response)
         return shape_search(response, record.handle, budget=result_budget(MCP_TOOL_SEARCH))
 
     async def _extract(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         kwargs = self.arguments(MCP_TOOL_EXTRACT, arguments)
         kwargs["urls"] = await ascreen(MCP_TOOL_EXTRACT, kwargs["urls"])
         response = await self.router.extract(**kwargs)
-        record = self.store.add(MCP_TOOL_EXTRACT, raw=response.raw)
+        record = self.store.keep(MCP_TOOL_EXTRACT, response)
         return shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
 
     async def _research(self, arguments: Mapping[str, Any]) -> dict[str, Any]:

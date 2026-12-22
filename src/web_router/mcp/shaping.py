@@ -125,12 +125,25 @@ class HandleStore:
             self._records.popitem(last=False)
         return record
 
+    def keep(self, tool: str, response: Any) -> Record:
+        """:meth:`add` for a finished response: what :func:`whole_of` says ``fetch_raw`` returns for it."""
+        return self.add(tool, raw=whole_of(response))
+
     def get(self, handle: str) -> Record | None:
         """The record under ``handle``, or ``None`` once it has been evicted."""
         return self._records.get(handle)
 
     def __len__(self) -> int:
         return len(self._records)
+
+
+def whole_of(response: Any) -> Any:
+    """What ``fetch_raw`` returns for ``response``: the vendor's payload, or the response itself where a cache served
+    any of it, since a cache keeps no vendor payload and the part it served would be out of reach."""
+    blocks = [getattr(part, "cache", None) for part in (response, *getattr(response, "documents", ()))]
+    if not any(block is not None and block.status == "hit" for block in blocks):
+        return response.raw
+    return response.model_dump(mode="json", exclude_none=True)
 
 
 def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[str, Any]:
