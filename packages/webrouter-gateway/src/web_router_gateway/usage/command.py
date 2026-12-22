@@ -24,6 +24,8 @@ HELP = (
     "On SQLite, stop the Gateway first: one process owns the database."
 )
 COLUMNS = ("day", "owner", "provider", "method", "outcome", "calls", "spent_usd", "assumed_calls", "assumed_usd")
+MSG_READ_FAILED = "cannot read usage from the database: {reason}"
+MSG_NO_TEAM_RECORDED = "not in any team's usage: {calls} call(s), {charged} USD"
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -45,7 +47,7 @@ def run_team_usage(args: argparse.Namespace) -> int:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return EXIT_STORE
     except DBAPIError as exc:  # the database failed after it was opened; the exception itself holds the SQL
-        print(f"{PROG}: cannot read usage from the database: {driver_reason(exc)}", file=sys.stderr)
+        print(f"{PROG}: {MSG_READ_FAILED.format(reason=driver_reason(exc))}", file=sys.stderr)
         return EXIT_STORE
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(COLUMNS)
@@ -54,7 +56,7 @@ def run_team_usage(args: argparse.Namespace) -> int:
         out.writerow((*labels, row.calls, _usd(row.spent_micros), row.assumed_calls, _usd(row.assumed_micros)))
     if calls := sum(row.calls for row in nobodys):
         charged = _usd(sum(row.spent_micros + row.assumed_micros for row in nobodys))
-        print(f"{PROG}: not in any team's usage: {calls} call(s), {charged} USD", file=sys.stderr)
+        print(f"{PROG}: {MSG_NO_TEAM_RECORDED.format(calls=calls, charged=charged)}", file=sys.stderr)
     return 0
 
 
