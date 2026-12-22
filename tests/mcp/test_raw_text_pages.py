@@ -16,7 +16,7 @@ from web_router.constants import (
     MCP_TOOL_FETCH_RAW,
     MCP_TOOL_SEARCH,
 )
-from web_router.constants_fetch_raw import MCP_TEXT_PAGE_HEADER, MCP_TEXT_PAGE_MAX_CHARS
+from web_router.constants_fetch_raw import MCP_TEXT_PAGE_MAX_CHARS
 from web_router.constants_vendors import VENDOR_MASK
 from web_router.mcp import raw_tool
 from web_router.mcp.page_read import shape_read
@@ -83,7 +83,7 @@ async def test_a_cut_read_of_several_pages_pages_their_text_joined_under_their_u
     shaped = await _cut(tools, "https://example.com/a", "https://example.com/b")
     assert "text=true" in shaped["note"] and "offset=" not in shaped["note"]
     page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True)
-    assert page["page"].startswith(MCP_TEXT_PAGE_HEADER.format(url="https://example.com/a", content=""))
+    assert page["page"].startswith("# https://example.com/a\n\n")
 
 
 async def test_text_on_a_handle_that_read_no_page_is_refused_with_a_reason(tools: WebRouterTools) -> None:
@@ -146,3 +146,30 @@ async def test_a_cut_browser_read_continues_as_text_too(tools: WebRouterTools) -
     tools.store, shaped = _read(PAGE, MCP_TOOL_BROWSER_READ)
     page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=_offset(shaped))
     assert PAGE[_offset(shaped) :].startswith(page["page"])
+
+
+async def test_a_credential_in_a_page_url_is_never_split_across_text_pages(
+    no_keys: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_TAVILY_API_KEY, KEY)
+    tools = WebRouterTools(AsyncWebRouter("auto"))
+    documents = [ExtractedDocument(url=f"https://example.com/{KEY}/{n}", content=PAGE) for n in range(2)]
+    shaped = shape_read(tools.store, MCP_TOOL_EXTRACT, ExtractResponse(provider="fake", documents=documents, raw=RAW))
+    text = tools.store.get(shaped["handle"]).text  # type: ignore[union-attr]
+    assert text is not None and KEY not in text and text.count(VENDOR_MASK) == 2
+
+
+async def test_a_browser_reads_text_pages_carry_no_session_url(
+    tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session_url = "wss://browser.example.com/devtools/browser/abc"
+
+    async def run(*_: Any) -> ExtractedDocument:
+        return ExtractedDocument(url="https://example.com/a", content=f"{session_url} {PAGE}")
+
+    monkeypatch.setattr(tools.browsers, "run", run)
+    monkeypatch.setattr(tools.browsers, "provider_of", lambda _: "fake")
+    monkeypatch.setattr(tools, "_session_kwargs", lambda *_: ("s-1", {}, []))
+    shaped = await tools._browser_read({})
+    page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True)
+    assert session_url not in page["page"] and "w1 " in page["page"]

@@ -1,7 +1,7 @@
 """A read of pages, stored and shaped so the offsets it gives match the text ``fetch_raw(text=true)`` pages.
 
-Credentials are masked in the page text first, once: a mask can be shorter or longer than what it covers, so an offset
-counted before masking would point at another place in the masked text.
+Credentials are masked in each page's text and URL first, once: a mask can be shorter or longer than what it covers,
+so an offset counted before masking would point at another place in the masked text.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ def shape_read(
     With ``request``, one long page shows its opening and the parts that match it rather than only its start.
     """
     documents = [
-        document.model_copy(update={"content": mask_configured(document.content)}) for document in response.documents
+        document.model_copy(update={"url": mask_configured(document.url), "content": mask_configured(document.content)})
+        for document in response.documents
     ]
     masked = response.model_copy(update={"documents": documents})
     record = store.add(tool, raw=response.raw if raw is None else raw, text=document_text(masked))
