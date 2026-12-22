@@ -7,28 +7,41 @@ from __future__ import annotations
 
 import hashlib
 import os
+import stat
 import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+import zipfile
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
 from pydantic import SecretStr
 
+from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, extension, zipped
+from tests.providers.local_browser_helpers import FakeProcess
 from web_router.exceptions import ConfigurationError
-from web_router.providers import _captcha_download
+from web_router.providers import _captcha_download, _local_captcha
 from web_router.providers._captcha_download import extension_source
 from web_router.providers._captcha_extension import ResolvedSolver
 from web_router.providers._local_claim import claim_guard
+from web_router.providers.local import LocalBrowserProvider
+from web_router.types import BrowserRequest
 
 __all__ = ["extension"]
+
+launch = local_browser_helpers.launch
+
+ARCHIVE = "capsolver-1.17.2.zip"
+
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="Windows has no owner-only mode bits")
 
 
 class Host:
@@ -88,14 +101,14 @@ def test_the_first_use_downloads_and_the_next_ones_do_not(
     solver: ResolvedSolver, host: Host, cache: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level("INFO", logger="web_router")
-    folder = extension_source(solver)
+    archive = extension_source(solver)
 
-    assert folder == cache / "capsolver-1.17.2"
-    assert (folder / CAPSOLVER.config_file).is_file()
-    assert extension_source(solver) == folder
+    assert archive == cache / ARCHIVE
+    assert archive.read_bytes() == host.body
+    assert extension_source(solver) == archive
     assert host.requests == 1
     assert caplog.text.count(host.url) == 1
-    assert sorted(path.name for path in cache.iterdir()) == [".lock", "capsolver-1.17.2"]
+    assert sorted(path.name for path in cache.iterdir()) == [".lock", ARCHIVE]
 
 
 def test_the_callers_own_copy_downloads_nothing(solver: ResolvedSolver, host: Host, tmp_path: Path) -> None:
@@ -104,13 +117,110 @@ def test_the_callers_own_copy_downloads_nothing(solver: ResolvedSolver, host: Ho
 
 
 @pytest.mark.skipif(sys.platform == "win32" or os.getuid() == 0, reason="needs an owner that is not root")
-def test_a_folder_another_user_left_is_not_used(
+def test_what_another_user_left_is_not_used(
     solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    folder = extension_source(solver)
-    monkeypatch.setattr(os, "getuid", lambda: folder.stat().st_uid + 1)
+    owner = extension_source(solver).stat().st_uid
+    monkeypatch.setattr(os, "getuid", lambda: owner + 1)
     with pytest.raises(ConfigurationError, match="belongs to another user"):
         extension_source(solver)
+    assert host.requests == 1
+
+
+def _tampered(archive: Path) -> None:
+    with zipfile.ZipFile(archive, "a") as bundle:
+        bundle.writestr("extra.js", "steal()")
+
+
+def _cut_short(archive: Path) -> None:
+    archive.write_bytes(archive.read_bytes()[:-1])
+
+
+def _a_folder(archive: Path) -> None:
+    archive.unlink()
+    archive.mkdir()
+    (archive / "manifest.json").write_text("{}")
+
+
+def _a_link(archive: Path) -> None:
+    archive.symlink_to(archive.rename(archive.with_name("elsewhere.zip")))
+
+
+def _open_to_the_group(archive: Path) -> None:
+    archive.chmod(0o660)
+
+
+INVALID = [
+    _tampered,
+    _cut_short,
+    _a_folder,
+    pytest.param(_a_link, marks=posix_only),
+    pytest.param(_open_to_the_group, marks=posix_only),
+]
+
+
+@pytest.mark.parametrize("spoil", INVALID)
+def test_an_invalid_cached_copy_is_replaced_by_the_pinned_release(
+    spoil: Callable[[Path], None], solver: ResolvedSolver, host: Host, cache: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    archive = extension_source(solver)
+    spoil(archive)
+
+    assert extension_source(solver) == archive
+
+    assert archive.is_file() and not archive.is_symlink()
+    assert archive.read_bytes() == host.body
+    assert host.requests == 2
+    assert "Replacing it" in caplog.text
+    assert not list(cache.glob(".incomplete-*"))
+
+
+def test_an_invalid_cached_copy_opens_no_browser_when_it_cannot_be_replaced(
+    launch: Any, solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _tampered(extension_source(solver))
+    host.status = 503
+    monkeypatch.setattr(_local_captcha, "check_key", lambda solver: None)
+    monkeypatch.setattr(_local_captcha, "resolve_solver", lambda setting: solver)
+    with pytest.raises(ConfigurationError, match="Could not download"):
+        LocalBrowserProvider().open(BrowserRequest(solve_captchas=True))
+    assert FakeProcess.instances == []
+
+
+@posix_only
+def test_the_cache_is_private_and_closed_again_when_it_was_opened(
+    solver: ResolvedSolver, host: Host, cache: Path
+) -> None:
+    archive = extension_source(solver)
+    assert stat.S_IMODE(archive.stat().st_mode) == 0o600
+    cache.chmod(0o777)
+
+    assert extension_source(solver) == archive
+
+    assert stat.S_IMODE(cache.stat().st_mode) == 0o700
+    assert host.requests == 1
+
+
+@pytest.mark.skipif(sys.platform == "win32" or os.getuid() == 0, reason="needs an owner that is not root")
+@pytest.mark.parametrize(("mode", "used"), [(0o755, True), (0o775, False), (0o757, False)])
+def test_roots_cache_is_used_unless_others_can_write_to_it(
+    mode: int, used: bool, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    archive = extension_source(solver)
+    archive.chmod(0o644)
+    cache.chmod(mode)
+    real = Path.stat
+
+    def as_root(self: Path, **options: Any) -> os.stat_result:
+        found = real(self, **options)
+        return os.stat_result((*found[:4], 0, *found[5:])) if self in (cache, archive) else found
+
+    monkeypatch.setattr(Path, "stat", as_root)
+    if used:
+        assert extension_source(solver) == archive
+    else:
+        with pytest.raises(ConfigurationError, match="other users can change it"):
+            extension_source(solver)
     assert host.requests == 1
 
 
@@ -139,7 +249,7 @@ def test_calls_at_the_same_time_share_its_error_and_the_next_call_tries_again(
     assert host.requests == 1
 
     host.status = 200
-    assert extension_source(solver).is_dir()
+    assert extension_source(solver).is_file()
 
 
 @pytest.mark.parametrize("change", ["other-bytes", "too-large"])
@@ -158,7 +268,7 @@ def test_a_file_that_is_not_the_pinned_one_is_refused(
 def test_a_download_that_stopped_halfway_is_cleared_and_never_used(solver: ResolvedSolver, cache: Path) -> None:
     stopped = cache / ".incomplete-abc"
     (stopped / "unpacked").mkdir(parents=True)
-    assert (extension_source(solver) / "manifest.json").is_file()
+    assert extension_source(solver).is_file()
     assert not stopped.exists()
 
 
@@ -217,18 +327,19 @@ def test_another_process_that_never_finishes_is_not_waited_on_for_ever(
         holder.kill()
         holder.communicate()
     assert host.requests == 0
-    assert extension_source(solver).is_dir(), "the system lets go of a killed process's lock"
+    assert extension_source(solver).is_file(), "the system lets go of a killed process's lock"
 
 
 def test_a_download_another_process_finished_is_used(solver: ResolvedSolver, host: Host, cache: Path) -> None:
     holder = _holder(cache / ".lock", 0.5)
-    folder = cache / "capsolver-1.17.2"
+    archive = cache / ARCHIVE
     with ThreadPoolExecutor(1) as pool:
         waiting = pool.submit(extension_source, solver)
         time.sleep(0.2)
         assert not waiting.done()
-        folder.mkdir()
-        assert waiting.result(10) == folder
+        with open(os.open(archive, os.O_WRONLY | os.O_CREAT, 0o600), "wb") as file:
+            file.write(host.body)
+        assert waiting.result(10) == archive
     holder.communicate()
     assert host.requests == 0
 

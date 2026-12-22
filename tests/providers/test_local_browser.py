@@ -36,7 +36,7 @@ from web_router.constants import (
     LOCAL_BROWSER_RESERVED_SWITCHES,
 )
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
-from web_router.providers import _local_find, local
+from web_router.providers import _local_find, _local_temp_profile, local
 from web_router.providers.local import LocalBrowserProvider, find_browser
 from web_router.types import BrowserRequest, Viewport
 
@@ -360,7 +360,7 @@ def test_the_profile_is_removed_even_when_the_browser_survives_kill(launch: Any)
 def _rmtree_failing(monkeypatch: pytest.MonkeyPatch, times: int) -> list[Path]:
     """Make removing a profile fail ``times`` times, as a file held open on Windows would, then work."""
     attempts: list[Path] = []
-    real = local.shutil.rmtree
+    real = _local_temp_profile.shutil.rmtree
 
     def rmtree(path: Any, *args: Any, **kwargs: Any) -> None:
         attempts.append(Path(path))
@@ -368,7 +368,7 @@ def _rmtree_failing(monkeypatch: pytest.MonkeyPatch, times: int) -> list[Path]:
             raise PermissionError(13, "Permission denied", str(path))
         real(path, *args, **kwargs)
 
-    monkeypatch.setattr(local.shutil, "rmtree", rmtree)
+    monkeypatch.setattr(_local_temp_profile.shutil, "rmtree", rmtree)
     return attempts
 
 
