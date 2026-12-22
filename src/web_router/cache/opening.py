@@ -6,6 +6,7 @@ import os
 from typing import Any
 
 from web_router.constants_cache import (
+    CACHE_ARG_SHOWN,
     CACHE_ENV,
     CACHE_ENV_MEMORY,
     CACHE_REDIS_SCHEMES,
@@ -28,7 +29,7 @@ def opened(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
     except (OSError, ValueError, sqlite3.Error) as exc:
         url = "://" in str(cache)
         error = type(exc).__name__ if url else f"{type(exc).__name__}: {exc}"
-        source = CACHE_ENV if allow_redis else "cache="
+        source = CACHE_ENV if allow_redis else CACHE_ARG_SHOWN
         raise ConfigurationError(MSG_CACHE_NOT_OPENED.format(source=source, error=error)) from (None if url else exc)
 
 

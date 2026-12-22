@@ -35,28 +35,30 @@ def pinned_vendor(chain: Any) -> str | None:
     return None if name is None or name in DELEGATING_PROVIDERS else str(name)
 
 
-def permitted(looked: CacheLookup, tool: Any, request: NormalizedRequest) -> CacheLookup:
+def permitted(looked: CacheLookup, tool: Any, chain: Any, request: NormalizedRequest) -> CacheLookup:
     """``looked``, or a miss when an ``admit`` hook in force passes over the vendor its entry came from, or the one
     the call names.
 
     A stored response is still its vendor's, so a caller refused the vendor is refused it: the call goes live, to
     the vendors the caller may use, and a call that names a refused one fails there as it does with no cache. A hook
-    that stops the call stops it here, as it would a live attempt.
+    that stops the call stops it here, as it would a live attempt. It is shown the request in the vendor mode a
+    pinned id sets, as a live call shows it; an entry does not say which mode a router chose for it.
     """
     if looked.entry is None or not hooked():
         return looked
+    asked = pinned_for(chain, request)
     vendors = {looked.vendor or looked.entry.vendor, looked.entry.vendor}
-    if all(screened(Attempt(tool=tool, provider=vendor, request=request)) for vendor in sorted(vendors)):
+    if all(screened(Attempt(tool=tool, provider=vendor, request=asked)) for vendor in sorted(vendors)):
         return looked
     return replace(looked, entry=None, info=CacheInfo(status="miss", reason=CACHE_REASON_GOVERNANCE))
 
 
-def permitted_pages(looked: list[CacheLookup], request: ExtractRequest) -> list[CacheLookup]:
+def permitted_pages(looked: list[CacheLookup], chain: Any, request: ExtractRequest) -> list[CacheLookup]:
     """:func:`permitted` for each page, asked about its own URL alone."""
     if not hooked():
         return looked
     asked = [request.model_copy(update={"urls": [url]}) for url in request.urls]
-    return [permitted(one, "extract", alone) for one, alone in zip(looked, asked, strict=True)]
+    return [permitted(one, "extract", chain, alone) for one, alone in zip(looked, asked, strict=True)]
 
 
 def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:

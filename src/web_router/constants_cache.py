@@ -213,6 +213,8 @@ MSG_CACHE_WANTS_SYNC: Final = (
     "{router} needs a sync cache store, and {store} is not one: pass a CacheStore, or use AsyncWebRouter."
 )
 MSG_CACHE_NOT_OPENED: Final = "The cache that {source} names could not be opened: {error}"
+CACHE_ARG_SHOWN: Final = "cache="
+"""How an error names the argument, where the environment did not name the cache."""
 CACHE_REDIS_URL_SHOWN: Final = "<a Redis URL, which only WEB_ROUTER_CACHE takes>"
 CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
 MSG_CACHE_BAD_ARG: Final = (
