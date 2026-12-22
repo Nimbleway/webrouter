@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from tests.hop_helpers import _Hangs, hop_members, hop_router
+from tests.hop_helpers import _Hangs, hop_clock, hop_members, hop_router
 from tests.routing_helpers import Table
 from web_router import Budget
 from web_router.constants_production import TIMEOUT_COOLDOWN_AFTER
 
-pytestmark = pytest.mark.usefixtures(hop_members.__name__)
+pytestmark = pytest.mark.usefixtures(hop_members.__name__, hop_clock.__name__)
 
 
 def test_a_backend_passed_over_while_it_cools_down_is_charged_nothing(priced: Table) -> None:
