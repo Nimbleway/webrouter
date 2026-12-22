@@ -42,6 +42,13 @@ FIT_REASONS = {
 
 The one wording for the effort mapping's misfits and the merge rule's refused router options."""
 
+SKIP_REASONS = {
+    UNKNOWN_PRICE: SKIP_PRICE_UNKNOWN,
+    UNKNOWN_P90: SKIP_LATENCY_UNKNOWN,
+    UNPRICED_DENIED: SKIP_PRICE_DENIED,
+}
+"""The ledger's wording for each code with no figures in it."""
+
 COST_TOLERANCE_USD = 1e-9
 """An estimate this close to what is left still fits: sums of list prices are not exact in binary."""
 

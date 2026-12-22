@@ -45,8 +45,6 @@ from web_router.constants_budget import (
     SECONDS_PER_MINUTE,
     UNKNOWN_P90,
     UNKNOWN_PRICE,
-    UNPRICED_DENIED,
-    UNPRICED_DENY,
 )
 from web_router.constants_modes import PART_SEP
 from web_router.exceptions_typed import InvalidParameterError
@@ -54,6 +52,7 @@ from web_router.modes import split_mode
 from web_router.prices_modes import declared
 from web_router.providers._pinning import pinned_mode, split_pin
 from web_router.routing.attempts import Attempt
+from web_router.routing.budget_rules import charged, refused
 from web_router.routing.contract import Budget
 from web_router.routing.effort_table import RESEARCH, effort_p90
 from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
@@ -71,21 +70,13 @@ def over_cost(cost: float, left: float) -> bool:
 
 
 def misfit(
-    cost: float | None,
-    p90: float | None,
-    cost_left: float | None,
-    time_left: float | None,
-    strict: bool,
-    deny: bool = False,
+    cost: float | None, p90: float | None, cost_left: float | None, time_left: float | None, strict: bool
 ) -> str | None:
     """Why an estimate of ``cost`` dollars and ``p90`` seconds does not fit what is left, as a code; ``None`` fits.
 
-    The one fit rule: an unknown price never fits when ``deny``; ``cost_left`` of ``None`` caps no cost, and under a
-    cap an unknown price never fits; ``time_left`` of ``None`` caps no time, and under a cap an unknown p90 fits
-    unless ``strict``. ``cost`` is :func:`charged`: the budget's ``unpriced`` estimate applied.
+    The one fit rule: ``cost_left`` of ``None`` caps no cost, and under a cap an unknown price never fits;
+    ``time_left`` of ``None`` caps no time, and under a cap an unknown p90 fits unless ``strict``.
     """
-    if cost is None and deny:
-        return UNPRICED_DENIED
     if cost_left is not None:
         if cost is None:
             return UNKNOWN_PRICE
@@ -99,26 +90,17 @@ def misfit(
     return None
 
 
-def charged(cost: float | None, budget: Budget) -> float | None:
-    """``cost``, or for an unknown one the flat estimate ``budget.unpriced`` sets; else it stays unknown."""
-    flat = budget.unpriced
-    return float(flat) if cost is None and isinstance(flat, int | float) else cost
-
-
 def fit_reason(attempt: Attempt, budget: Budget, what: str) -> str | None:
     """Why ``attempt`` does not fit ``budget``, worded with ``what`` naming it; ``None`` when it fits.
 
     Priced by the attempt rule -- the whole request, its effort, depth, result count and URLs -- and judged
     by :func:`misfit`: the one check a router's option and a mapped effort are held to.
     """
-    deny = budget.unpriced == UNPRICED_DENY
-    cost = None if budget.max_cost_usd is None and not deny else charged(attempt_cost(attempt), budget)  # under a cap
+    cost = None if budget.max_cost_usd is None and budget.unpriced is None else charged(attempt_cost(attempt), budget)
     p90 = None if budget.time_limit_s is None else attempt_p90(attempt)
-    code = misfit(cost, p90, budget.max_cost_usd, budget.time_limit_s, budget.strict, deny)
-    if code is None:
-        return None
+    code = refused(cost, budget) or misfit(cost, p90, budget.max_cost_usd, budget.time_limit_s, budget.strict)
     cap = budget.time_limit_s if code == OVER_TIME else budget.max_cost_usd  # each wording names its own cap
-    return FIT_REASONS[code].format(what=what, cost=cost, cap=cap, p90=p90)
+    return None if code is None else FIT_REASONS[code].format(what=what, cost=cost, cap=cap, p90=p90)
 
 
 def mode_p90(provider: str, tool: str, mode: str | None) -> float | None:

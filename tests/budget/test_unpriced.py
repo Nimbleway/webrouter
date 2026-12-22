@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from tests.budget.conftest import Chain, Table, call
+from tests.budget.conftest import Chain, Table, acall, call
 from web_router import Budget, BudgetExceededError, DecisionHop, SharedBudget
 from web_router.constants_budget import SKIP_OVER_COST, SKIP_PRICE_DENIED, SKIP_PRICE_UNKNOWN
 from web_router.constants_candidates import MSG_DROPPED_DENIED
@@ -79,6 +79,11 @@ def test_a_denied_unknown_price_is_skipped_and_the_next_priced_member_runs(chain
     response = call(chain, Budget(unpriced="deny"))
     assert chain.called == ["second"]
     assert response.decision.hops == [DecisionHop(id=f"{chain.tool.name}:first", error=SKIP_PRICE_DENIED)]
+
+
+async def test_an_async_call_skips_a_denied_unknown_price_as_a_sync_one_does(chain: Chain, priced: Table) -> None:
+    priced.update(second=(0.001, None))
+    assert (await acall(chain, Budget(unpriced="deny"))).provider == "second"
 
 
 def test_under_a_cost_cap_a_flat_estimate_runs_an_unknown_price_and_is_charged(chain: Chain, priced: Table) -> None:
