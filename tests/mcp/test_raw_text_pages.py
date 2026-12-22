@@ -24,7 +24,7 @@ from web_router.mcp.shaping import HandleStore, max_response_chars, render
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ExtractedDocument, ExtractResponse
 
-KEY = "tvly-0123456789abcdefghijklmnopqrstuvwxyz-not-a-real-key"
+KEY = "a-made-up-tavily-key-that-is-much-longer-than-its-mask"
 PAGE = " ".join(f"w{i}" for i in range(12_000))
 RAW = [{"url": "https://example.com/a", "html": "<p>page</p>"}]
 
