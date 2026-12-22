@@ -13,6 +13,7 @@ import pytest
 
 from tests.cache._stores import Clock, page_entry, search_entry
 from web_router.cache import SqliteCacheStore
+from web_router.cache.sqlite import _busy
 
 CAP = 400_000
 
@@ -144,3 +145,18 @@ def test_a_store_in_memory_reads_what_it_wrote() -> None:
 
     assert store.get_many(["k"]) == [search_entry()]
     store.close()
+
+
+def test_every_kind_of_lock_conflict_counts_as_busy(tmp_path: Path) -> None:
+    SqliteCacheStore(tmp_path / "c.db").close()
+    reader = sqlite3.connect(tmp_path / "c.db", timeout=0, isolation_level=None)
+    writer = sqlite3.connect(tmp_path / "c.db", timeout=0, isolation_level=None)
+    reader.execute("BEGIN")
+    reader.execute("SELECT * FROM entries").fetchall()
+    writer.execute("INSERT INTO entries VALUES ('k', x'00', 1, 1, 1)")
+
+    with pytest.raises(sqlite3.OperationalError) as raised:
+        reader.execute("DELETE FROM entries")
+
+    assert raised.value.sqlite_errorcode == sqlite3.SQLITE_BUSY_SNAPSHOT  # not SQLITE_BUSY itself
+    assert _busy(raised.value)

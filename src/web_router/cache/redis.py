@@ -16,11 +16,11 @@ from typing import Any
 from web_router.cache._codec import checked_ttl, decode_many, encode, positive_bytes
 from web_router.constants_cache import (
     CACHE_MAX_ENTRY_BYTES,
+    CACHE_REDIS_TIMEOUT_S,
     MSG_CACHE_NO_REDIS,
     MSG_CACHE_REDIS_ARGS,
     MSG_CACHE_REDIS_DECODES,
     REDIS_CACHE_PREFIX,
-    REDIS_CLAIM_PREFIX,
     REDIS_REQUIREMENT,
 )
 from web_router.exceptions import ConfigurationError
@@ -35,7 +35,7 @@ class _RedisBase:
         self.max_entry_bytes = positive_bytes("max_entry_bytes", max_entry_bytes)
         # A client built here from the URL is this store's to close; one passed in stays the caller's.
         self._owned = client is None
-        self.client: Any = client if client is not None else _redis_module(asyncio=asyncio).from_url(url)
+        self.client: Any = client if client is not None else _built(url, asyncio=asyncio)
         # Entries are compressed bytes: a client that decodes replies to text fails inside every read.
         if _pool_setting(self.client, "decode_responses"):
             raise ConfigurationError(MSG_CACHE_REDIS_DECODES)
@@ -46,14 +46,13 @@ class _RedisBase:
     def _write(self, entry: CacheEntry[Any], ttl_s: float) -> tuple[bytes, int]:
         return encode(entry, self.max_entry_bytes), _milliseconds(ttl_s)
 
-    def _claim_key(self, key: str) -> str:
-        return self.prefix + REDIS_CLAIM_PREFIX + key
-
 
 class RedisCacheStore(_RedisBase):
-    """A :class:`~web_router.cache.CacheStore` on Redis or Valkey; also :class:`~web_router.cache.CacheClaims`.
+    """A :class:`~web_router.cache.CacheStore` on Redis or Valkey.
 
-    Give it a ``url`` (``redis://`` or ``rediss://``) or a ready ``redis.Redis`` as ``client``.
+    Give it a ``url`` (``redis://`` or ``rediss://``) or a ready ``redis.Redis`` as ``client``. A client built from
+    the URL gives up on a server that does not answer within a second, so the call goes live; ``socket_timeout``
+    and ``socket_connect_timeout`` in the URL change that. A client passed in keeps its own timeouts.
     """
 
     def __init__(
@@ -78,9 +77,6 @@ class RedisCacheStore(_RedisBase):
     def delete(self, keys: list[str]) -> None:
         if keys:
             self.client.delete(*self._keys(keys))
-
-    def claim(self, key: str, ttl_s: float) -> bool:
-        return bool(self.client.set(self._claim_key(key), b"", px=_milliseconds(ttl_s), nx=True))
 
     def close(self) -> None:
         """Close the connection pool when this store built it from a URL."""
@@ -116,13 +112,15 @@ class AsyncRedisCacheStore(_RedisBase):
         if keys:
             await self.client.delete(*self._keys(keys))
 
-    async def claim(self, key: str, ttl_s: float) -> bool:
-        return bool(await self.client.set(self._claim_key(key), b"", px=_milliseconds(ttl_s), nx=True))
-
     async def aclose(self) -> None:
         """Close the connection pool when this store built it from a URL."""
         if self._owned:
             await self.client.aclose()
+
+
+def _built(url: str | None, *, asyncio: bool) -> Any:
+    timeouts = {"socket_timeout": CACHE_REDIS_TIMEOUT_S, "socket_connect_timeout": CACHE_REDIS_TIMEOUT_S}
+    return _redis_module(asyncio=asyncio).from_url(url, **timeouts)
 
 
 def _pool_setting(client: Any, name: str) -> Any:
