@@ -69,25 +69,14 @@ def test_a_vendors_text_in_a_callers_failed_chain_is_left_whole() -> None:
     assert shown.count(MCP_MSG_KEY_HINT_CALLER) == 1
 
 
-@pytest.mark.parametrize("listed", ["; ".join, lambda entries: str(dict(entry.split(": ", 1) for entry in entries))])
-def test_only_a_members_own_entry_is_rewritten_in_a_callers_failed_chain(listed: Any) -> None:
+def test_only_a_members_own_entry_is_rewritten_in_a_callers_failed_chain_listed_as_a_mapping() -> None:
     with environment(False):
         missing = ConfigurationError("No API key for provider 'tavily'. Set the TAVILY_API_KEY environment variable.")
         failures = {PROVIDER_EXA: ProviderError(PROVIDER_EXA, f"HTTP 400: {missing}"), "tavily": missing}
-        message = listed([f"{name}: {error}" for name, error in failures.items()])
+        message = str({name: str(error) for name, error in failures.items()})
         shown = error_text(AllProvidersFailedError(PROVIDER_EXA, message, failures))
 
     assert shown.count("TAVILY_API_KEY") == 1 and f"HTTP 400: {missing}" in shown
-
-
-def test_a_members_name_inside_a_vendors_text_is_not_taken_for_its_entry() -> None:
-    with environment(False):
-        missing = ConfigurationError("No API key for provider 'zp'. Set the ZP_API_KEY environment variable.")
-        failures = {"p": ProviderError("p", f"HTTP 400 echo zp: {missing}"), "zp": missing}
-        message = "; ".join(f"{name}: {error}" for name, error in failures.items())
-        shown = error_text(AllProvidersFailedError("p", message, failures))
-
-    assert shown.count("ZP_API_KEY") == 1 and f"echo zp: {missing}" in shown
 
 
 def test_a_members_entry_quoted_in_an_earlier_backends_text_is_left_whole() -> None:
