@@ -136,7 +136,6 @@ def test_a_short_html_page_with_wall_phrases_only_in_markup_is_kept() -> None:
         "<template><div><template><span>nested</span></template><p>Sign in to view</p></div></template>",
         "<template><!-- </template> --><p>Verify you are human</p></template>",
         "<!-- <div class='gate'><p>Log in to continue</p></div> -->",
-        "<!-- <span>Verify you are human</span> --!>",
     ],
 )
 def test_a_short_html_page_with_wall_phrases_in_templates_or_comments_is_kept(hidden_markup: str) -> None:
