@@ -8,9 +8,9 @@ from __future__ import annotations
 REQUEST_ID_HEADER = b"x-webrouter-request-id"  # carries the same id as the body's ``request_id``
 
 
-def error_body(code: str, message: str, request_id: str) -> dict[str, object]:
+def error_body(code: str, message: str, request_id: str, details: dict[str, object] | None = None) -> dict[str, object]:
     """The JSON every refusal sends; ``request_id`` also goes out in :data:`REQUEST_ID_HEADER`."""
-    return {"error": {"code": code, "message": message, "request_id": request_id, "details": {}}}
+    return {"error": {"code": code, "message": message, "request_id": request_id, "details": details or {}}}
 
 
 class GatewayConfigError(Exception):
