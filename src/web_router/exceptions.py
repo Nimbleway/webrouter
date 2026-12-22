@@ -259,13 +259,13 @@ class DeadlineExceededError(WebRouterError):
     ``__cause__``.
     """
 
-    def __init__(self, provider: str, seconds: float, *, tried: str | None = None) -> None:
-        self.provider = provider
-        self.seconds = seconds
+    def __init__(self, provider: str, seconds: float, *, tried: str | Mapping[str, Any] | None = None) -> None:
+        self.provider, self.seconds = provider, seconds
         self.kind = ERROR_KIND_TIMEOUT  # as a ProviderError's, so an extract's late URL is a `timeout` failure
-        message = MSG_DEADLINE_EXCEEDED.format(provider=provider, seconds=seconds)
-        # A failure's own text may end in a period already; the message adds its own.
-        super().__init__(message + (MSG_DEADLINE_TRIED.format(failures=tried.rstrip(".")) if tried else ""))
+        self.tried_errors = dict(tried) if isinstance(tried, Mapping) else {}  # each member named; not a `failures` sum
+        text = tried if isinstance(tried, str) else "; ".join(f"{n}: {e}" for n, e in self.tried_errors.items())
+        tail = MSG_DEADLINE_TRIED.format(failures=text.rstrip(".")) if text else ""  # it ends in its own period
+        super().__init__(MSG_DEADLINE_EXCEEDED.format(provider=provider, seconds=seconds) + tail)
 
 
 class RouterError(WebRouterError):

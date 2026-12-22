@@ -75,7 +75,7 @@ def _for_caller(exc: Exception) -> str:
         text, advised = _without_advice(str(exc))
         return text + MCP_MSG_KEY_HINT_CALLER if advised else text
     text, advised, after = str(exc), False, 0
-    for name, member in getattr(exc, "failures", {}).items():
+    for name, member in (getattr(exc, "failures", None) or getattr(exc, "tried_errors", {})).items():
         rewritten, cut = str(member), False
         if isinstance(member, Exception) and not isinstance(member, ProviderError | DeadlineExceededError):
             rewritten, cut = _without_advice(rewritten)

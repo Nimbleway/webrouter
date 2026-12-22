@@ -74,5 +74,4 @@ def _deadline_error(
         tried[member] = late
     deadline = current_deadline()
     seconds = late.seconds if late is not None else deadline.seconds if deadline is not None else 0.0
-    detail = "; ".join(f"{name}: {exc}" for name, exc in tried.items()) or None
-    return DeadlineExceededError(provider, seconds, tried=detail)
+    return DeadlineExceededError(provider, seconds, tried=tried)
