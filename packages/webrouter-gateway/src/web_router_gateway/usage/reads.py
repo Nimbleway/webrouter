@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
 
-from sqlalchemy import Connection, Row, func, select
+from sqlalchemy import Connection, func, select
 
 from web_router_gateway.auth import Principal
 from web_router_gateway.storage.models import usage_daily, virtual_key
@@ -52,18 +51,17 @@ def team_usage(connection: Connection, caller: Principal, first: date, last: dat
     )
     with connection.begin():
         rows = connection.execute(query).all()
-    return [_usage(row) for row in rows]
-
-
-def _usage(row: Row[Any]) -> DailyUsage:
-    return DailyUsage(
-        day=row.day,
-        owner=row.owner,
-        provider=row.provider or None,
-        method=row.method or None,
-        outcome=row.outcome or None,
-        calls=int(row.calls),
-        spent_micros=int(row.spent_micros),
-        assumed_calls=int(row.assumed_calls),
-        assumed_micros=int(row.assumed_micros),
-    )
+    return [
+        DailyUsage(
+            day=row.day,
+            owner=row.owner,
+            provider=row.provider or None,
+            method=row.method or None,
+            outcome=row.outcome or None,
+            calls=int(row.calls),
+            spent_micros=int(row.spent_micros),
+            assumed_calls=int(row.assumed_calls),
+            assumed_micros=int(row.assumed_micros),
+        )
+        for row in rows
+    ]

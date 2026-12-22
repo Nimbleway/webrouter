@@ -93,3 +93,9 @@ def test_a_correction_whose_first_charge_was_not_recorded_is_still_counted(store
     assert budgets.settle(store.db.connection, "r", HOLD + 5, sink=on(DAY, CALL))
     assert catch_up(store) == 1
     assert totals(store) == [(str(DAY), "red", 1, 5, 0, 0)]
+
+
+def test_a_batch_that_could_never_finish_is_refused(store: Store) -> None:
+    charge(store, "r", 100, on(DAY))
+    with pytest.raises(ValueError, match="at least 1"):
+        roll_up(store.db.connection, 0)

@@ -43,6 +43,8 @@ def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
 
     ``connection`` must have no transaction open. Concurrent runs take turns on the cursor's row.
     """
+    if limit < 1:  # an empty batch would read as "up to date"
+        raise ValueError("limit must be at least 1")
     cursor = usage_cursor.c.name == CONSUMER
     with connection.begin():
         after = connection.execute(select(usage_cursor.c.position).where(cursor).with_for_update()).scalar_one()
