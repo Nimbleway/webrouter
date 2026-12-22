@@ -106,11 +106,12 @@ class _Strict(BaseModel):
 
     @classmethod
     def model_validate_json(cls, json_data: str | bytes | bytearray, **kwargs: Any) -> Self:
-        """As pydantic's, but a file that is not JSON at all is refused without echoing the file either."""
+        """As pydantic's, but a file that is not JSON at all is refused without keeping the file, even as a cause."""
         try:
             return super().model_validate_json(json_data, **kwargs)
         except ValidationError as error:
-            raise _redacted(error) from None
+            redacted = _redacted(error)
+        raise redacted
 
 
 Host = Annotated[str, AfterValidator(_host)]

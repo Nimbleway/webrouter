@@ -76,7 +76,7 @@ def test_a_refusal_names_the_field_and_reason_but_never_the_rejected_value(build
         build()  # type: ignore[operator]
     error = refused.value
     shown = [str(error), repr(error.errors()), error.json()] if isinstance(error, ValidationError) else [str(error)]
-    assert not [text for text in shown if value in text]
+    assert error.__context__ is None and not [text for text in shown if value in text]
 
 
 @pytest.mark.parametrize(
