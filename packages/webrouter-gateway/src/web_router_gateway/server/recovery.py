@@ -1,8 +1,11 @@
-"""Charge the budget holds a crashed call left behind: once before ``up`` serves, then at a fixed interval.
+"""Charge the budget holds a crashed call left behind: once as ``up`` starts, then at a fixed interval.
 
-A running call renews its holds, so only a hold whose call is gone expires; recovery charges it at its estimate and
-marks it assumed (see :mod:`web_router_gateway.budgets.recovery`). Each pass runs in a worker thread. One that fails
-is logged and the next pass tries again, so a store that is down never stops ``up``.
+A running call renews its holds, so only a hold whose call is gone, or whose renewals the store missed, expires;
+recovery charges it at its estimate and marks it assumed (see :mod:`web_router_gateway.budgets.recovery`), and a call
+still running is corrected to its actual cost when it settles. The passes run in the background, each in a worker
+thread, so neither startup nor readiness waits for one. One that fails is logged and the next pass tries again, so a
+store that is down never stops ``up``. A pass cannot be cut short once its thread runs: if the store keeps it waiting,
+on a lock for instance, a stop waits for that pass to end before ``up`` exits.
 """
 
 from __future__ import annotations
@@ -20,16 +23,11 @@ from web_router_gateway.storage.events import record
 log = logging.getLogger(__name__)
 
 
-async def start_recovery(engine: Engine) -> asyncio.Task[None]:
-    """Run one pass now, then return the task that runs one every :data:`RECOVERY_INTERVAL_SECONDS` until cancelled."""
-    await _pass(engine)
-    return asyncio.create_task(_every_interval(engine))
-
-
-async def _every_interval(engine: Engine) -> None:
+async def recover_every_interval(engine: Engine) -> None:
+    """Run a pass now, then one every :data:`RECOVERY_INTERVAL_SECONDS`, until cancelled."""
     while True:
-        await asyncio.sleep(RECOVERY_INTERVAL_SECONDS)
         await _pass(engine)
+        await asyncio.sleep(RECOVERY_INTERVAL_SECONDS)
 
 
 async def _pass(engine: Engine) -> None:

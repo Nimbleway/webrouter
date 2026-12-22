@@ -52,9 +52,11 @@ the key and create a new key under a new name.
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent.
-A running call keeps its hold. A hold left behind when the process dies, as in a crash, is charged at its
-estimate and marked assumed. `up` looks for such holds at startup and then every minute, and charges one 11
-minutes after its call last renewed it.
+A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
+hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
+failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes
+after its call last renewed it. A call still running that is charged this way, because the store missed its
+renewals or the clock jumped, is corrected to its actual cost when it settles.
 
 ## Configuration
 

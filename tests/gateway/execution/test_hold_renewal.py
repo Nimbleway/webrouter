@@ -16,12 +16,16 @@ from tests.gateway.execution.conftest import WIDE, Rig, new_id, search
 from web_router import AsyncWebRouter
 from web_router_gateway.budgets import ORPHAN_GRACE_SECONDS, recover_orphans
 from web_router_gateway.execution import Executed, attempt_holds, hold, pipeline
+from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS, HOLD_SECONDS
 from web_router_gateway.storage.events import record
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import budget_windows, spend_events
 
 SHORT_HOLD = 2
 """A hold's life in these tests, so a call outlives it in seconds."""
+RENEWED_SECONDS, FALLBACK_SECONDS = 3600, 1.0
+"""How far a renewal pushes a hold out in the fallback test, past the reserve's own life, and how long ``vendor-b``
+takes, so the call's renewal runs while both its holds are held."""
 BILLED_USD, BILLED_MICROS = 0.0042, 4200
 """What the vendor bills, above the 0.001 list price the call holds, so recovery's charge is wrong until corrected."""
 
@@ -122,3 +126,36 @@ async def test_a_failing_renewal_is_tried_again_and_never_fails_the_call(
             while len(tries) < 2:
                 await asyncio.sleep(0.01)
     assert call.result().response is not None
+
+
+def test_a_call_renews_its_holds_well_before_they_expire() -> None:
+    assert HOLD_RENEW_SECONDS <= HOLD_SECONDS / 3
+
+
+@pytest.mark.parametrize("recovered", [False, True], ids=["both-held", "first-charged-by-recovery"])
+async def test_a_call_on_its_fallback_renews_every_hold_it_still_holds(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, recovered: bool
+) -> None:
+    monkeypatch.setattr(attempt_holds, "HOLD_SECONDS", RENEWED_SECONDS)
+    monkeypatch.setattr(pipeline, "HOLD_RENEW_SECONDS", 0.05)
+    vendor.script("vendor-a", "search", Step.fail(503, delay_s=FALLBACK_SECONDS / 2))
+    vendor.script("vendor-b", "search", Step.ok(delay_s=FALLBACK_SECONDS))
+    request_id = new_id()
+    call = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=request_id))
+    async with asyncio.timeout(5):
+        while _expiries(rig) != [True]:  # the first hold is renewed while vendor-a has the call
+            await asyncio.sleep(0.01)
+    if recovered:
+        assert _recover(rig, int(time.time()) + RENEWED_SECONDS + ORPHAN_GRACE_SECONDS + 1) == [request_id]
+    await call
+    with rig.engine.connect() as connection:
+        rows = connection.execute(select(holds.c.id, holds.c.assumed).order_by(holds.c.id)).all()
+    assert [tuple(row) for row in rows] == [(request_id, recovered), (f"{request_id}:1", False)]
+    assert _expiries(rig) == [True, True]  # the fallback's hold too, even once recovery charged the first
+
+
+def _expiries(rig: Rig) -> list[bool]:
+    """Whether each of the call's holds, in id order, was last renewed in the fallback test."""
+    renewed = int(time.time()) + RENEWED_SECONDS - 10
+    with rig.engine.connect() as connection:
+        return [int(e) > renewed for e in connection.execute(select(holds.c.expires_at).order_by(holds.c.id)).scalars()]

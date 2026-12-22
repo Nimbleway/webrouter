@@ -4,7 +4,8 @@
 test can stop the Gateway while it runs; :data:`GRACE_VARIABLE`, when set, shortens how long a stop waits for it, so
 the call is cut off, and :data:`SETTLE_VARIABLE` how long ``up`` then waits for it to settle. With
 :data:`STALL_VARIABLE` set, a call's hold lands only after the stop cancels the call, once the listeners have stopped.
-The file :data:`STARTED_VARIABLE` names is created once a call is in flight. An extract of :data:`FAILED_URL` fails
+The file :data:`STARTED_VARIABLE` names is created once a call is in flight. With :data:`GATE_VARIABLE` set, each
+recovery pass waits for the file it names to exist. An extract of :data:`FAILED_URL` fails
 with :data:`BACKEND_TEXT`, and ``docs.example`` resolves to a public address. The vendor's keys come from the
 environment variables gateway.yaml names.
 """
@@ -28,12 +29,12 @@ from web_router import ExtractFailure, ExtractResponse
 from web_router.types import ExtractRequest
 from web_router_gateway.cli import main
 from web_router_gateway.execution import pipeline
-from web_router_gateway.server import up
+from web_router_gateway.server import recovery, up
 
 SLOW, SLOW_SECONDS = "slow", 2.0
 FAILED_URL, BACKEND_TEXT = "https://docs.example/failed", "backend-text-up-5d1a"
 GRACE_VARIABLE, SETTLE_VARIABLE = "GW_TEST_GRACE_SECONDS", "GW_TEST_SETTLE_SECONDS"
-STALL_VARIABLE, STARTED_VARIABLE = "GW_TEST_STALL", "GW_TEST_STARTED"
+STALL_VARIABLE, STARTED_VARIABLE, GATE_VARIABLE = "GW_TEST_STALL", "GW_TEST_STARTED", "GW_TEST_RECOVERY_GATE"
 LAND_SECONDS = 0.5
 KEYS = {name: f"test-up-{name}" for name in CHAIN}
 """The made-up key each backend holds, by the variable gateway.yaml reads it from."""
@@ -50,7 +51,7 @@ class _SlowVendor(FakeVendor):
 
 
 _extract, _resolve = FakeExtract._aextract, socket.getaddrinfo
-_reserve, _release_after = pipeline.reserve_hold, pipeline.Executor._release_after
+_reserve, _release_after, _recover = pipeline.reserve_hold, pipeline.Executor._release_after, recovery._recover
 _cut_off = threading.Event()
 
 
@@ -77,6 +78,12 @@ async def _failing(self: FakeExtract, request: ExtractRequest, urls: list[str]) 
     return ExtractResponse(provider=self.name, failures=[failure], raw=[{"url": FAILED_URL, "error": BACKEND_TEXT}])
 
 
+def _gated(*args: Any) -> int:
+    while not Path(os.environ[GATE_VARIABLE]).exists():
+        time.sleep(0.05)
+    return _recover(*args)
+
+
 def _public(host: str, port: Any, *args: Any, **kwargs: Any) -> Any:
     if host == "docs.example":
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (PUBLIC_IP, port or 0))]
@@ -90,6 +97,8 @@ if __name__ == "__main__":
         up.GRACEFUL_SHUTDOWN_SECONDS = float(os.environ[GRACE_VARIABLE])  # type: ignore[assignment]
     if SETTLE_VARIABLE in os.environ:
         up.CUT_OFF_SETTLE_SECONDS = float(os.environ[SETTLE_VARIABLE])  # type: ignore[attr-defined]
+    if GATE_VARIABLE in os.environ:
+        recovery._recover = _gated  # type: ignore[assignment]
     if STALL_VARIABLE in os.environ:
         pipeline.reserve_hold = _stalled  # type: ignore[attr-defined,assignment]
         pipeline.Executor._release_after = _noting_cut_off  # type: ignore[method-assign]

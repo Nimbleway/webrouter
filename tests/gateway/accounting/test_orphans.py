@@ -27,7 +27,6 @@ def test_only_holds_past_their_lease_and_grace_are_recovered(store: Store) -> No
 
     assert recover_orphans(store.db, NOW) == ["orphan"]
 
-    assert not renew(store.db, "orphan", NOW + 3600)  # a late renewal never brings a recovered hold back
     assert _flags(store, "orphan") == ("settled", 1, 0)
     assert window(store.db, team) == {"spent": 30 * CENT, "reserved": 30 * CENT, "overage": 0}
     assert recover_orphans(store.db, NOW) == []

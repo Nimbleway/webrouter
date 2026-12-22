@@ -1,21 +1,25 @@
-"""``up`` charges the holds a killed process left behind before it serves, and goes on when its store fails."""
+"""``up`` charges the holds a killed process left behind, without holding up its start, and goes on when its store
+fails."""
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import signal
+import sqlite3
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 
 from tests.gateway.server.conftest import Up, _launch, _search, _try, _wait_for
-from tests.gateway.server.fake_up import SLOW, STARTED_VARIABLE
+from tests.gateway.server.fake_up import GATE_VARIABLE, SLOW, STARTED_VARIABLE
 from tests.gateway.server.test_up import STARTUP_SECONDS, _wait_ready
 from web_router_gateway.budgets import ORPHAN_GRACE_SECONDS
 from web_router_gateway.config import GatewayConfig
@@ -52,13 +56,39 @@ def test_a_restart_charges_a_killed_calls_expired_hold_once(
             connection.execute(update(holds).values(expires_at=int(time.time()) - ORPHAN_GRACE_SECONDS - 1))
     for _ in range(RESTARTS):
         restarted = _launch(env, tmp_path / "gateway.yaml")
-        _wait_ready(env, restarted)  # recovery's first pass ends before anything listens
+        _wait_ready(env, restarted)
+        _wait_for_state(env, after[0])  # the first pass runs in the background
         restarted.send_signal(signal.SIGTERM)
         assert restarted.wait(timeout=STARTUP_SECONDS) == 0
     with _store(env) as store, store.engine.connect() as connection:
         state, assumed = connection.execute(select(holds.c.state, holds.c.assumed)).one()
         charges = connection.execute(select(spend_events.c.assumed)).scalars().all()
     assert (state, assumed, len(charges)) == after and all(charges)
+
+
+def _wait_for_state(env: dict[str, str], state: str) -> None:
+    """Wait for the hold to reach ``state``, reading the file itself, since ``up`` owns the store while it runs."""
+    database = Path(env["WEB_ROUTER_GATEWAY_DATA_DIR"]) / "gateway.sqlite3"
+    deadline = time.monotonic() + STARTUP_SECONDS
+    while time.monotonic() < deadline:
+        with contextlib.closing(sqlite3.connect(database)) as connection:
+            if connection.execute(f"SELECT state FROM {holds.name}").fetchone() == (state,):
+                return
+        time.sleep(0.1)
+    raise AssertionError(f"the hold never became {state}")
+
+
+def test_up_serves_and_is_ready_while_a_recovery_pass_is_still_running(running: Up, tmp_path: Path) -> None:
+    env, process, _token = running
+    process.send_signal(signal.SIGTERM)
+    assert process.wait(timeout=STARTUP_SECONDS) == 0
+    gate = tmp_path / "gate"
+    restarted = _launch({**env, GATE_VARIABLE: str(gate)}, tmp_path / "gateway.yaml")
+    _wait_ready(env, restarted)
+    ready = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/readyz")
+    gate.touch()  # lets the pass end, so the stop is not held up by it
+    restarted.send_signal(signal.SIGTERM)
+    assert (ready.status_code, restarted.wait(timeout=STARTUP_SECONDS)) == (200, 0)
 
 
 async def test_a_failing_store_is_logged_and_tried_again_at_the_next_interval(
@@ -73,7 +103,7 @@ async def test_a_failing_store_is_logged_and_tried_again_at_the_next_interval(
 
     monkeypatch.setattr(recovery, "RECOVERY_INTERVAL_SECONDS", 0.01)
     with caplog.at_level(logging.WARNING, logger=recovery.__name__):
-        recovering = await recovery.start_recovery(Down())  # type: ignore[arg-type]
+        recovering = asyncio.create_task(recovery.recover_every_interval(Down()))  # type: ignore[arg-type]
         async with asyncio.timeout(5):
             while len(tries) < 2:  # the pass at start, then the one after an interval
                 await asyncio.sleep(0.01)

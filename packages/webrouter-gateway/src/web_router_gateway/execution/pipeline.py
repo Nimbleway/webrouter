@@ -98,7 +98,7 @@ class Executor:
                     await self._give_back(request_id)
                 raise
             finally:
-                renewing.cancel()  # a late renewal moves only a hold still held
+                renewing.cancel()  # renewal runs until here; a late one moves only a hold still held
         if sent.refused is not None:
             await self._give_back(request_id)
             raise sent.refused
@@ -126,7 +126,7 @@ class Executor:
         except Exception as error:
             if isinstance(error, ExecutionError) and error.code is not ExecutionCode.BUDGET_STORE_UNAVAILABLE:
                 return  # refused or a duplicate id: this call holds nothing, and another call's hold stays
-            log.exception("a cancelled call's hold may have landed; orphan recovery gives it back")
+            log.exception("a cancelled call's hold may have landed; orphan recovery charges it at its estimate")
             return
         await asyncio.to_thread(release_quietly, self._engine, request_id)
 

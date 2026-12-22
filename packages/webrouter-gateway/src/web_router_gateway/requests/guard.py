@@ -99,15 +99,15 @@ async def _release_when_claimed(store: ClaimStore, claiming: asyncio.Future[Clai
     await _quietly(store.release, claim)
 
 
-async def renew_every(seconds: float, renew: Callable[..., bool], *args: object, what: str) -> None:
-    """Every ``seconds``, run ``renew(*args)`` in a worker thread until it returns ``False``.
+async def renew_every(seconds: float, renew: Callable[..., bool | None], *args: object, what: str) -> None:
+    """Every ``seconds``, run ``renew(*args)`` in a worker thread until it returns ``False`` or is cancelled.
 
     A failed renewal is logged and tried again next time; nothing is written before the first interval passes.
     """
     while True:
         await asyncio.sleep(seconds)
         try:
-            if not await asyncio.to_thread(renew, *args):
+            if await asyncio.to_thread(renew, *args) is False:
                 return  # taken over or finished: nothing left to hold
         except Exception:
             log.warning("could not renew %s", what, exc_info=True)
