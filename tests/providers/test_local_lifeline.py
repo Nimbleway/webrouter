@@ -27,7 +27,7 @@ from web_router import WebRouter
 from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_BROWSER_TEMP_PREFIX
 from web_router.constants_local import LOCAL_BROWSER_OWNER_FILE
 from web_router.exceptions import ProviderError
-from web_router.providers import _local_lifeline, _local_profile, local
+from web_router.providers import _local_lifeline, _local_temp_profile, local
 from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
 
@@ -113,7 +113,7 @@ def test_a_browser_stops_when_its_owner_is_killed_outright(stand_in: str, holdin
 def _left_behind(profiles: Path, owner: int, browser: int, namespace: str | None = None) -> Path:
     root = profiles / f"{LOCAL_BROWSER_TEMP_PREFIX}left"
     (root / LOCAL_BROWSER_PROFILE_DIR).mkdir(parents=True)
-    namespace = _local_profile._pid_namespace() if namespace is None else namespace
+    namespace = _local_temp_profile._pid_namespace() if namespace is None else namespace
     (root / LOCAL_BROWSER_OWNER_FILE).write_text(json.dumps([owner, browser, namespace]))
     return root
 
@@ -152,7 +152,7 @@ def test_a_launch_records_its_owner_and_browser(launch: Any) -> None:
     raw: dict[str, Any] = browser.session.raw  # type: ignore[assignment]
     try:
         recorded = json.loads((Path(raw["user_data_dir"]).parent / LOCAL_BROWSER_OWNER_FILE).read_text())
-        assert recorded == [os.getpid(), raw["pid"], _local_profile._pid_namespace()]
+        assert recorded == [os.getpid(), raw["pid"], _local_temp_profile._pid_namespace()]
     finally:
         browser.release()
 
@@ -194,7 +194,7 @@ def test_a_profile_from_another_pid_namespace_is_kept(launch: Any, tmp_path: Pat
 @posix_only
 def test_another_users_profile_is_kept(launch: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     kept = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
-    monkeypatch.setattr(_local_profile.os, "getuid", lambda: os.stat(kept).st_uid + 1)
+    monkeypatch.setattr(_local_temp_profile.os, "getuid", lambda: os.stat(kept).st_uid + 1)
 
     LocalBrowserProvider().open(BrowserRequest()).release()
 
@@ -208,7 +208,7 @@ def test_a_profile_whose_owner_could_not_be_recorded_is_logged(
     def refuse(*args: Any, **kwargs: Any) -> int:
         raise OSError(28, "No space left on device")
 
-    with monkeypatch.context() as patched, caplog.at_level(logging.WARNING, logger=_local_profile.__name__):
+    with monkeypatch.context() as patched, caplog.at_level(logging.WARNING, logger=_local_temp_profile.__name__):
         patched.setattr(Path, "replace", refuse)
         browser = LocalBrowserProvider().open(BrowserRequest())
     browser.release()
@@ -288,7 +288,7 @@ def test_a_profile_removed_only_partway_can_still_be_swept(
     browser = provider.open(BrowserRequest())
     root = Path(browser.session.raw["user_data_dir"]).parent  # type: ignore[index]
     with monkeypatch.context() as patched, pytest.warns(RuntimeWarning):
-        patched.setattr(_local_profile.shutil, "rmtree", helper_still_writing)
+        patched.setattr(_local_temp_profile.shutil, "rmtree", helper_still_writing)
         browser.release()
 
     assert (root / LOCAL_BROWSER_OWNER_FILE).exists()
@@ -305,7 +305,7 @@ def test_the_sweep_removes_the_owner_record_last(launch: Any, monkeypatch: pytes
             raise OSError(39, "Directory not empty")
         rmtree(path, *args, **kwargs)
 
-    monkeypatch.setattr(_local_profile.shutil, "rmtree", helper_still_writing)
+    monkeypatch.setattr(_local_temp_profile.shutil, "rmtree", helper_still_writing)
     LocalBrowserProvider().open(BrowserRequest()).release()
     writing.clear()
 

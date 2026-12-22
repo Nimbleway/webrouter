@@ -16,7 +16,7 @@ from pathlib import Path
 
 from web_router.constants import LOCAL_BROWSER_LOG_FILE
 from web_router.constants_local import LOCAL_BROWSER_PIPE_ARG, LOCAL_BROWSER_PIPE_SCRIPT, LOCAL_BROWSER_PIPE_SHELL
-from web_router.providers._local_profile import record_owner, sweep_abandoned
+from web_router.providers._local_temp_profile import record_owner, sweep_abandoned
 
 
 def launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen[bytes]:
