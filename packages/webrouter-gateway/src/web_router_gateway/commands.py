@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import yaml
 
 from web_router_gateway.config import load_config
+from web_router_gateway.server.constants import UP_HELP
+from web_router_gateway.server.up import run_up
 from web_router_gateway.storage.command import HELP as MIGRATE_HELP
 from web_router_gateway.storage.command import run_migrate
 from web_router_gateway.usage.command import HELP as TEAM_USAGE_HELP
@@ -45,4 +47,5 @@ COMMANDS: tuple[Command, ...] = (
     ),
     Command(name="migrate", help=MIGRATE_HELP, run=run_migrate),
     Command(name="team-usage", help=TEAM_USAGE_HELP, run=run_team_usage, configure=configure_team_usage),
+    Command(name="up", help=UP_HELP, run=run_up),
 )
