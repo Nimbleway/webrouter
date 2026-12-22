@@ -44,6 +44,7 @@ from web_router.routing.contract import Budget, candidate_id
 from web_router.routing.ledger_record import written
 from web_router.routing.ledger_settle import Settling, _Raced, _Tried
 from web_router.routing.pool import PoolChain
+from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
 from web_router.routing.pricing import attempt_cost, attempt_p90, misfit, usd
 from web_router.routing.record import error_code
 from web_router.routing.trail import HopTrail
@@ -83,6 +84,8 @@ class Ledger(Settling):
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
     raced: dict[int, list[_Raced]] = field(default_factory=dict)  # by attempt: the requests a race started
     aborted: str | None = None  # how the call ended when no backend's failure recorded it: its last attempt's end
+    snapshot: PriceSnapshot = field(default_factory=snapshot_in_force)
+    """The prices in force when the call started (:mod:`.price_snapshot`): every attempt is charged by them."""
 
     def admit(self, attempt: Attempt, *, reserve: bool = True) -> bool:
         """Whether ``attempt`` fits what is left; if it does, charge it, and if not, record why.
@@ -92,7 +95,7 @@ class Ledger(Settling):
         counts only toward the cap, and leaves the call's own attempt open.
         """
         name = attempt.id
-        cost, p90 = attempt_cost(attempt), attempt_p90(attempt)
+        cost, p90 = attempt_cost(attempt, self.snapshot), attempt_p90(attempt)
         with self._lock:
             if self.closed:
                 return True

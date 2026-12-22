@@ -50,7 +50,6 @@ MSG_ENV_CONFLICT = "{name} disagrees with {field} in gateway.yaml; remove one of
 MSG_DUPLICATE_ID = "duplicate id {id!r}"
 MSG_UNKNOWN_ID = "{field} names {id!r}, which {section} does not define"
 MSG_TRUST_ALL = "{proxy} trusts every address; list the proxies themselves"
-MSG_SHARED_LISTENER = "server.data and server.admin both use port {port}; give the admin listener its own port"
 MSG_FORWARDED_NEEDS_PROXIES = "forwarded mode needs at least one trusted proxy"
 MSG_BAD_PROXY = "{proxy} is not an IP address or CIDR range"
 MSG_NOT_A_NUMBER = "must be a number, not true or false"
