@@ -20,6 +20,8 @@ TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
 # The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked.
 OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at"}
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
+MAX_KEY_RANGES = 100  # every call re-reads a key's ranges, so a key holds only this many
+MSG_TOO_MANY_RANGES = f"a key holds at most {MAX_KEY_RANGES} address ranges"
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,8 @@ def key_ranges(entries: Iterable[str]) -> tuple[str, ...]:
     ranges: dict[str, None] = {}
     for entry in entries:
         ranges[str(checked_network(entry, MSG_ALL_ADDRESSES))] = None
+    if len(ranges) > MAX_KEY_RANGES:
+        raise ValueError(MSG_TOO_MANY_RANGES)
     return tuple(ranges)
 
 

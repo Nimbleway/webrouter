@@ -9,7 +9,6 @@ malformed hop, only trusted hops) is refused too: the proxy's own address is nev
 from __future__ import annotations
 
 import logging
-from functools import lru_cache
 
 from web_router_gateway.auth.authenticate import Principal
 from web_router_gateway.auth.errors import AuthCode, AuthError
@@ -18,7 +17,6 @@ from web_router_gateway.config.networks import ClientAddress, IpNetwork, contain
 # Refusal reasons in the log, beside the resolver's own Unresolved values.
 REASON_NO_CLIENT = "not_resolved"  # no client-ip layer ran in front of the key check
 REASON_OUTSIDE = "outside_ranges"
-PARSED_RANGE_SETS = 1024  # distinct allowlists kept parsed, so a call never re-parses its key's ranges
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +32,6 @@ def admit(principal: Principal, client: ClientAddress | None) -> None:
         raise _refuse(principal, REASON_OUTSIDE)
 
 
-@lru_cache(maxsize=PARSED_RANGE_SETS)
 def _stored(entries: tuple[str, ...]) -> tuple[IpNetwork, ...]:
     """A range that no longer parses admits no one; the key's other ranges still apply."""
     networks: list[IpNetwork] = []

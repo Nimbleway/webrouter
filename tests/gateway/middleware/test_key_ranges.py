@@ -83,14 +83,6 @@ def test_a_refused_client_is_logged_with_its_reason(
     assert f"call: {reason} (key id kid)" in caplog.text
 
 
-def test_a_keys_ranges_are_parsed_once_across_calls(monkeypatch: pytest.MonkeyPatch) -> None:
-    parsed: list[str] = []
-    monkeypatch.setattr(source, "parse_network", lambda entry: parsed.append(entry) or ipaddress.ip_network(entry))
-    for _ in range(3):
-        admit(_principal("192.0.2.128/25"), _at("192.0.2.200"))
-    assert parsed == ["192.0.2.128/25"]
-
-
 def test_an_ipv4_mapped_range_is_stored_as_ipv4_and_matches() -> None:
     assert key_ranges(["::ffff:203.0.113.0/120"]) == ("203.0.113.0/24",)
     admit(_principal("::ffff:203.0.113.0/120"), _at("203.0.113.7"))
@@ -99,3 +91,10 @@ def test_an_ipv4_mapped_range_is_stored_as_ipv4_and_matches() -> None:
 def test_a_mapped_range_covering_every_ipv4_address_is_refused() -> None:
     with pytest.raises(ValueError, match="every address"):
         key_ranges(["::ffff:0:0/96"])
+
+
+def test_a_key_holds_at_most_the_range_limit() -> None:
+    ranges = [f"10.0.{i}.0/24" for i in range(records.MAX_KEY_RANGES + 1)]
+    assert len(key_ranges(ranges[:-1])) == records.MAX_KEY_RANGES
+    with pytest.raises(ValueError, match="at most"):
+        key_ranges(ranges)
