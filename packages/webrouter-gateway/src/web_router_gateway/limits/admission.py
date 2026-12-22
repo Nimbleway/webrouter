@@ -7,6 +7,7 @@ and a refused call never counts toward any rate.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 
@@ -54,10 +55,12 @@ class Admission:
         """
         scopes = self.policy.scopes(principal)
         self.store.check(scopes)  # a call already over any of its rates is refused before it waits
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.wait  # one wait covers the key and the team together
         held: list[Permit] = []
         try:
             for scope, limit in scopes:
-                held.append(await self.store.acquire(scope, limit, self.wait))
+                held.append(await self.store.acquire(scope, limit, deadline - loop.time()))
             self.store.start(held)  # every slot is held: the call starts and counts toward its rates
             yield tuple(held)
         finally:  # done, failed, refused or cancelled: every slot taken goes back

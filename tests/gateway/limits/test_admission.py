@@ -6,11 +6,13 @@ import asyncio
 
 import pytest
 
-from tests.gateway.limits.conftest import Provider, admission, in_flight, principal
+from tests.gateway.limits.conftest import Provider, admission, in_flight, principal, take
 from web_router_gateway.config.schema_limits import Limit
-from web_router_gateway.limits import Admission, LimitError, LocalPermitStore, Scope
+from web_router_gateway.limits import Admission, LimitCode, LimitError, LocalPermitStore, Scope
 
 TEAM = Scope("team", "research")
+KEY = Scope("key", "kid000000001")
+ONE = Limit(max_concurrency=1)
 
 
 async def _call(gate: Admission, provider: Provider, kid: str = "kid000000001") -> None:
@@ -89,3 +91,26 @@ async def test_a_failed_or_cancelled_call_gives_its_permits_back(store: LocalPer
     with pytest.raises(asyncio.CancelledError):
         await running
     assert store._counters == {}
+
+
+async def test_one_wait_covers_the_key_and_the_team(store: LocalPermitStore, provider: Provider) -> None:
+    gate = admission(store, key=ONE, team=ONE, wait=0.2)
+    key, _ = await store.acquire(KEY, ONE, 0), await store.acquire(TEAM, ONE, 0)
+    loop = asyncio.get_running_loop()
+    loop.call_later(0.15, store.release, key)  # the key comes free near the end of the wait
+    began = loop.time()
+    with pytest.raises(LimitError) as refused:
+        await _call(gate, provider)
+    assert refused.value.kind == "team"
+    assert loop.time() - began < 0.3  # not a fresh wait for the team after the key's
+
+
+async def test_a_team_over_its_rate_is_refused_before_waiting_for_the_key(
+    store: LocalPermitStore, provider: Provider
+) -> None:
+    gate = admission(store, key=ONE, team=Limit(rpm=1), wait=1)
+    store.release(await take(store, TEAM, Limit(rpm=1)))
+    await store.acquire(KEY, ONE, 0)  # the key's slot is busy
+    with pytest.raises(LimitError) as refused:
+        await asyncio.wait_for(_call(gate, provider), 0.5)
+    assert (refused.value.code, refused.value.kind, refused.value.retry_after) == (LimitCode.RATE_LIMITED, "team", 60)
