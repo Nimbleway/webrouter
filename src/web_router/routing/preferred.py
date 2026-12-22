@@ -71,7 +71,7 @@ class PreferredRouter:
             raise ConfigurationError(MSG_PREFER_NEEDED.format(got=prefer))
         self.prefer = prefer = preference(prefer, optimize_for)
         if accuracy is not None and prefer != "accurate":
-            raise ConfigurationError(MSG_SCORES_UNUSED.format(prefer=prefer))
+            raise ConfigurationError(MSG_SCORES_UNUSED)
         self.router_name = PREFERRED_ROUTER_NAME
         self._accuracy = accuracy_scores(accuracy)
         if prefer == "accurate" and not self.scores:
