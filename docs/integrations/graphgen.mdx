@@ -1,0 +1,101 @@
+---
+title: "GraphGen"
+description: "Collect web search results as source text for GraphGen's synthetic training data, with no API key."
+---
+
+[GraphGen](https://github.com/InternScience/GraphGen) builds synthetic training data for language
+models from a knowledge graph. Its search step can use WebRouter to look up each query on the web
+and save the results as text. It works with no key, or with one provider you have a key for.
+WebRouter runs in GraphGen's process. If you use a key, that provider bills you directly.
+
+## Prerequisites
+
+- GraphGen v20261217 or later.
+- Python 3.11 or later. GraphGen itself also runs on 3.10, but WebRouter does not.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git.
+- About 1.5 GB of free disk space for GraphGen's Python packages.
+- No WebRouter account or provider key.
+
+## Install
+
+The search example is in the GraphGen repository, so start from a clone:
+
+```bash
+git clone --depth=1 --branch v20261217 https://github.com/InternScience/GraphGen
+cd GraphGen
+uv venv --python 3.11
+source .venv/bin/activate
+uv pip install -r requirements.txt "webrouter>=0.17"
+```
+
+We tested this guide with GraphGen v20261217, WebRouter 0.19.0 and Python 3.11 on macOS.
+
+## Run the example
+
+```bash
+bash examples/search/search_web/search_web.sh
+```
+
+It searches for the two queries in `examples/input_examples/search_web_demo.jsonl` and asks for five
+results each. The first run can take a minute. It ends with `GraphGen completed successfully` and
+the output folder. Print the results:
+
+```bash
+cat cache/output/*/search_step/*.jsonl
+```
+
+Each line is one result. `content` holds the title and the snippet, and `link` holds the page URL.
+The full page is not downloaded.
+
+The example only searches, so it needs no language model or model key.
+
+## Use your own queries
+
+Save a JSONL file in the `GraphGen` folder, with one query per line in the `content` field:
+
+```json my_queries.jsonl
+{"type": "text", "content": "how do vaccines work"}
+```
+
+Then edit `examples/search/search_web/search_web_config.yaml`:
+
+1. Under `read_step`, replace the path in `input_path` with `my_queries.jsonl`.
+2. Under `search_step`, set the search options:
+
+   ```yaml
+   data_source: webrouter
+   webrouter_params:
+     provider: auto
+     num_results: 3
+   ```
+
+3. Run the example again. Each run saves to a new folder under `cache/output/`.
+
+With `auto`, WebRouter tries its free providers in order.
+
+## Use a provider key
+
+To send every query to one provider, name it and add its key if it needs one:
+
+```yaml
+data_source: webrouter
+webrouter_params:
+  provider: tavily
+  api_key: your-key
+  num_results: 5
+```
+
+GraphGen rejects an `api_key` together with `auto`. Git tracks this config file in your clone, so do
+not commit it with your key in it.
+
+If the provider rejects the key, the run still ends with `GraphGen completed successfully`. Look for
+`Search engine error` in the log when results are missing.
+
+## Credentials and data
+
+- Your queries go to third-party search providers. With `auto`, that is the first
+  [free provider](/free-web-access) that answers.
+- GraphGen does not read provider keys from your environment. A search is billed only when you set
+  `api_key` in the config.
+
+[Back to Integrations](/integrations/overview).

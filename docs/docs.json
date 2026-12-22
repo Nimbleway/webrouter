@@ -123,6 +123,7 @@
               "integrations/langchain",
               "integrations/haystack",
               "integrations/opik",
+              "integrations/graphgen",
               "integrations/links/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
