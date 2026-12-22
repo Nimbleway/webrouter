@@ -10,25 +10,27 @@ from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import SET, TEAM, Rig, config, new_id, search
 
 from web_router_gateway.admin.budgets import set_budget
-from web_router_gateway.admin.keys import create_key
+from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
 from web_router_gateway.auth import Plane, Principal
+from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 from web_router_gateway.storage.models import budget_reservations, budget_windows
 
 
-def keyed(rig: Rig, micros: int, *, hard: bool) -> Principal:
-    """A new key with its own day budget of ``micros``."""
+def keyed(rig: Rig, micros: int, *, hard: bool, team: str = TEAM) -> Principal:
+    """A new key on ``team`` with its own day budget of ``micros``."""
     kid = create_key(rig.engine, "agent").kid
     set_budget(rig.engine, kid, "day", micros, hard=hard)
-    return Principal(Plane.DATA, kid, TEAM, None, None, frozenset())
+    return Principal(Plane.DATA, kid, team, None, None, frozenset())
 
 
-async def calls(rig: Rig, vendor: FakeVendor, principal: Principal, count: int) -> list[int]:
-    """Run ``count`` searches as ``principal`` under a $1 team day budget; each status, 402 when refused."""
+async def calls(
+    rig: Rig, vendor: FakeVendor, principal: Principal, count: int, gateway: GatewayConfig | None = None
+) -> list[int]:
+    """Run ``count`` searches as ``principal``, by default under a $1 team day budget; each status, 402 when refused."""
     vendor.script("vendor-a", "search", *[Step.ok(0.001)] * count)
-    executor = rig.executor(
-        config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}]), grants=lambda _: Grant(SET)
-    )
+    gateway = gateway or config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}])
+    executor = rig.executor(gateway, grants=lambda _: Grant(SET))
     statuses = []
     for n in range(count):
         try:
@@ -68,3 +70,8 @@ async def test_a_call_one_budget_refuses_holds_nothing_on_the_others(rig: Rig, v
     assert all(held == 0 for _, held in windows(rig).values())
     with rig.engine.connect() as connection, connection.begin():
         assert "held" not in connection.execute(select(budget_reservations.c.state)).scalars().all()
+
+
+async def test_a_key_on_a_team_the_config_does_not_name_is_held_to_its_own_budget(rig: Rig, vendor: FakeVendor) -> None:
+    key = keyed(rig, 1500, hard=True, team=DEFAULT_TEAM)  # every admin-made key's team; no config names it
+    assert await calls(rig, vendor, key, 2, config(teams=[])) == [200, 402]
