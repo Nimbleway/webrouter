@@ -28,15 +28,20 @@ def claim_guard(path: Path, timeout: float | None = None) -> Iterator[None]:
         guard.seek(0)
         if timeout is not None:
             _wait(guard, time.monotonic() + timeout)
-        elif sys.platform == "win32":
-            import msvcrt
-
-            msvcrt.locking(guard.fileno(), msvcrt.LK_LOCK, 1)
         else:
-            import fcntl
-
-            fcntl.flock(guard.fileno(), fcntl.LOCK_EX)
+            _lock(guard, wait=True)
         yield
+
+
+def _lock(guard: IO[bytes], *, wait: bool) -> None:
+    if sys.platform == "win32":
+        import msvcrt
+
+        msvcrt.locking(guard.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(guard.fileno(), fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
 def _wait(guard: IO[bytes], deadline: float) -> None:
@@ -49,14 +54,7 @@ def _wait(guard: IO[bytes], deadline: float) -> None:
 def _taken(guard: IO[bytes]) -> bool:
     """Take the lock if nobody holds it."""
     try:
-        if sys.platform == "win32":
-            import msvcrt
-
-            msvcrt.locking(guard.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(guard.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _lock(guard, wait=False)
     except (BlockingIOError, PermissionError):
         return False
     return True
