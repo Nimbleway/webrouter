@@ -145,8 +145,9 @@ class DeciderRouter:
             raise ConfigurationError(MSG_DECIDER_FORM.format(kind=type(decider).__name__))
         self.decider, self._owns = decider, owns_decider
         self.timeout_s, self.router_name = _declared_timeout(decider), _decider_name(decider)
-        declared = (getattr(decider, name, None) for name in ("route_tools", "route_modes", "extra_modes"))
-        self.route_tools, self.route_modes, self.extra_modes = declared
+        names = ("route_tools", "route_modes", "extra_modes", "measured_costs")
+        declared = (getattr(decider, name, None) for name in names)
+        self.route_tools, self.route_modes, self.extra_modes, self.measured_costs = declared
         if callable(self._decide) and not inspect.iscoroutinefunction(self._decide):
             self.route = self._route
 

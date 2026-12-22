@@ -13,7 +13,7 @@
     "Accounts are named by handle (bsky.app) or DID (did:plc:...); posts, feeds, lists and starter packs by AT-URI, e.g. at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l. A post's web URL bsky.app/profile/<handle>/post/<rkey> maps to at://<did>/app.bsky.feed.post/<rkey>.",
     "Lists page by cursor: pass the cursor from the previous answer; limit is the page size. Array inputs repeat the key (actors=a&actors=b).",
     "public.api.bsky.app is cached, so very fresh data can lag; Bluesky asks developers to use it for public-web reads. A call over a limit gets HTTP 429; the rate-limit headers say when to retry.",
-    "The sync calls go to the Bluesky relay (bsky.network), which lists repositories and hosts across the network; per-account blobs and records live on each account's own PDS and are not in this entry."
+    "Sync calls use the Bluesky relay (bsky.network) for repository and host listings and status. Full repository exports, along with per-account blobs, are served by the account's own PDS and are outside this catalog."
   ],
   "sites": [
     "bsky.app"
@@ -23,7 +23,9 @@
     "https://endpoints.bsky.app/",
     "https://endpoints.bsky.app/openapi.bluesky-app.json",
     "https://docs.bsky.app/docs/advanced-guides/api-directory",
-    "https://docs.bsky.app/docs/advanced-guides/rate-limits"
+    "https://docs.bsky.app/docs/advanced-guides/rate-limits",
+    "https://atproto.com/specs/sync#repository-exports",
+    "https://atproto.com/blog/relay-updates-sync-v1-1"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -1072,36 +1074,6 @@
       "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listRepos",
       "verified": {
         "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listRepos"
-      }
-    },
-    {
-      "id": "bluesky.sync.get_repo",
-      "name": "Download a repository as a CAR file",
-      "summary": "Download a repository export as CAR file. Optionally only a 'diff' since a previous revision.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/xrpc/com.atproto.sync.getRepo",
-      "params": {
-        "did": {
-          "in": "query",
-          "type": "string",
-          "required": true,
-          "description": "The DID of the repo. Did.",
-          "example": "did:plc:z72i7hdynmk6r22z27h6tvur"
-        },
-        "since": {
-          "in": "query",
-          "type": "string",
-          "description": "The revision ('rev') of the repo to create a diff from. Tid."
-        }
-      },
-      "notes": [
-        "Answers a binary CAR file, not JSON; the relay may redirect to the account's PDS."
-      ],
-      "host": "relay",
-      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getRepo",
-      "verified": {
-        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getRepo"
       }
     },
     {

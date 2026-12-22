@@ -243,80 +243,10 @@
     {
       "id": "htx.spot.tickers",
       "name": "Get Latest Tickers for All Pairs",
-      "summary": "This endpoint retrieves the latest tickers for all supported pairs.",
+      "summary": "Returns the latest spot tickers for all supported pairs in one request. Filter the response by symbol locally.",
       "kind": "read",
       "method": "GET",
       "path": "/market/tickers",
-      "params": {
-        "status": {
-          "in": "query",
-          "description": "Request Processing Result \"ok\",\"error\""
-        },
-        "ts": {
-          "in": "query",
-          "type": "integer",
-          "description": "Time of Respond Generation, Unit: Millisecond"
-        },
-        "amount": {
-          "in": "query",
-          "type": "number",
-          "description": "The aggregated trading volume in last 24 hours (rotating 24h)"
-        },
-        "count": {
-          "in": "query",
-          "type": "integer",
-          "description": "The number of completed trades of last 24 hours (rotating 24h)"
-        },
-        "open": {
-          "in": "query",
-          "type": "number",
-          "description": "The opening price of a nature day (Singapore time)"
-        },
-        "close": {
-          "in": "query",
-          "type": "number",
-          "description": "The closing price of a nature day (Singapore time)"
-        },
-        "low": {
-          "in": "query",
-          "type": "number",
-          "description": "The lowest price of a nature day (Singapore time)"
-        },
-        "high": {
-          "in": "query",
-          "type": "number",
-          "description": "The highest price of a nature day (Singapore time)"
-        },
-        "vol": {
-          "in": "query",
-          "type": "number",
-          "description": "The aggregated trading value in last 24 hours (rotating 24h)"
-        },
-        "symbol": {
-          "in": "query",
-          "description": "The trading symbol of this object, e.g. btcusdt, bccbtc"
-        },
-        "bid": {
-          "in": "query",
-          "type": "number",
-          "description": "Best bid price"
-        },
-        "bidSize": {
-          "in": "query",
-          "type": "number",
-          "description": "Best bid size"
-        },
-        "ask": {
-          "in": "query",
-          "type": "number",
-          "description": "Best ask price"
-        },
-        "askSize": {
-          "in": "query",
-          "type": "number",
-          "description": "Best ask size"
-        }
-      },
       "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-latest-tickers-for-all-pairs",
       "verified": {
         "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-latest-tickers-for-all-pairs"

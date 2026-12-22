@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "web-router": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--python",
+        ">=3.11",
+        "--from",
+        "webrouter[mcp]",
+        "web-router-mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+The `data-driven` router now prices research runs the price list cannot, Perplexity's (billed by token) and You.com's (no listed price), at its measured cost for the backend and effort. Under a cost cap they were dropped as unpriced, so the cheapest research left (Linkup) could be over a small budget and the router switched research to search.

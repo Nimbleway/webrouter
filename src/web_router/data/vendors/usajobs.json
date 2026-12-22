@@ -51,6 +51,7 @@
     "https://developer.usajobs.gov/api-reference/get-api-historicjoa",
     "https://developer.usajobs.gov/api-reference/get-api-AnnouncementText",
     "https://developer.usajobs.gov/api-reference/code-lists",
+    "https://developer.usajobs.gov/tutorials/code-list",
     "https://developer.usajobs.gov/guides/authentication",
     "https://developer.usajobs.gov/guides/rate-limiting"
   ],
@@ -382,7 +383,7 @@
       "summary": "One of the reference code lists behind the search filters: occupational series, agencies, pay plans, hiring paths, countries and the rest.",
       "kind": "read",
       "method": "GET",
-      "path": "/codelist/{list}",
+      "path": "/api/codelist/{list}",
       "params": {
         "list": {
           "in": "path",
@@ -439,9 +440,9 @@
         "Keyless."
       ],
       "credentials": [],
-      "docs_url": "https://developer.usajobs.gov/api-reference/code-lists",
+      "docs_url": "https://developer.usajobs.gov/tutorials/code-list",
       "verified": {
-        "docs": "https://developer.usajobs.gov/api-reference/code-lists"
+        "docs": "https://developer.usajobs.gov/tutorials/code-list"
       }
     }
   ]

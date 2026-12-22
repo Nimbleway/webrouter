@@ -1645,7 +1645,6 @@
           "description": "Filter by change status. For address tags only 'new', 'deleted', and 'all' are valid (no 'updated').",
           "enum": [
             "new",
-            "updated",
             "deleted",
             "all"
           ]
