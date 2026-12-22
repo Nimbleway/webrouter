@@ -27,6 +27,7 @@ from tests.gateway.storage.conftest import Target, postgres_target, sqlite_targe
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
 from web_router.routing.price_snapshot import PriceKey
+from web_router.vendors.catalog import get_catalog
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import Executor, Grant
@@ -104,6 +105,7 @@ def target(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Target]:
 
 @pytest.fixture
 def rig(vendor: FakeVendor, target: Target) -> Iterator[Rig]:
+    get_catalog()  # loaded once here: concurrent first calls would each read it, past a test's wait
     store = open_store(target.config, migrate_schema=True, environ=target.environ)
     built = Rig(target, store, GatewayPool(FIRST, async_router))
     try:
