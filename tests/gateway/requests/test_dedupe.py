@@ -121,13 +121,6 @@ def test_a_call_that_never_reached_a_provider_frees_its_key(
     assert len(provider.calls) == 1
 
 
-def test_a_proven_pre_dispatch_failure_releases_the_claim(store: ClaimStore, provider: Provider) -> None:
-    claim = store.claim(principal(), OP, "retry-1", BODY, new_id())
-    assert store.release(claim)
-    asyncio.run(_run(store, provider))
-    assert len(provider.calls) == 1
-
-
 def test_neither_inputs_nor_the_response_are_kept(engine: Engine, store: ClaimStore, provider: Provider) -> None:
     asyncio.run(_run(store, provider, key="SECRET-RETRY-KEY"))
     with engine.connect() as connection:

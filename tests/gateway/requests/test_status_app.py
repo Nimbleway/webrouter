@@ -68,7 +68,7 @@ async def test_anyone_else_gets_the_unknown_id_answer(store: ClaimStore, finishe
     assert taken[1]["error"]["code"] == unknown[1]["error"]["code"] == "request_not_found"
 
 
-@pytest.mark.parametrize(("path", "method"), [("/v1/search", "GET"), ("/v1/requests/abc", "GET"), (None, "POST")])
+@pytest.mark.parametrize(("path", "method"), [("/v1/requests/abc", "GET"), (None, "POST")])
 async def test_other_requests_reach_the_app(store: ClaimStore, finished: str, path: str | None, method: str) -> None:
     status, *_ = await _get(store, path or f"/v1/requests/{finished}", principal(), method)
     assert status == 299

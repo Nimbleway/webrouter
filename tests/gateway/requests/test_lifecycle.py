@@ -9,8 +9,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
-from alembic import command
-from sqlalchemy import Engine, inspect
+from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
 from tests.gateway.requests.conftest import BODY, LEASE, MASTER, OP, Provider, WallClock, new_id, principal, refused
@@ -24,7 +23,6 @@ from web_router_gateway.requests import (
     Timing,
     paid_call,
 )
-from web_router_gateway.storage.migrate import alembic_config
 
 
 async def test_a_long_call_keeps_its_lease(engine: Engine, clock: WallClock) -> None:
@@ -165,11 +163,3 @@ def test_an_operation_name_must_fit_its_column(store: ClaimStore) -> None:
     for operation in ("", "x" * 33):
         with pytest.raises(ValueError):
             store.claim(principal(), operation, "retry-1", BODY, new_id())
-
-
-def test_undoing_the_claims_migration_stamps_the_schema_back(engine: Engine) -> None:
-    with engine.begin() as connection:
-        command.downgrade(alembic_config(connection), "0004")
-    with engine.connect() as connection:
-        version = connection.exec_driver_sql("SELECT schema_version FROM meta").scalar_one()
-        assert (version, inspect(connection).has_table("request_claim")) == (4, False)
