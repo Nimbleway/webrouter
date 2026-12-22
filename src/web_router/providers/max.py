@@ -192,7 +192,7 @@ class MaxExtractProvider(AutoExtractProvider):
             runners.append((provider_name, member))
         if self.hedge is None:
             return runners, []
-        return runners[:1], Hedged(runners[1:], delegated)
+        return runners[:1], Hedged(runners[1:], delegated, failures)
 
     def _start(
         self,
