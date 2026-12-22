@@ -91,7 +91,7 @@ def test_an_unknown_charge_stays_apart_until_it_is_confirmed(
 @pytest.mark.parametrize("confirmed", [HOLD // 2, HOLD + 5])
 def test_a_correction_whose_first_charge_was_not_recorded_counts_in_full(store: Store, confirmed: int) -> None:
     budget = hold(store, "r")
-    assert budgets.recover_orphans(store.db.connection, 10**6) == ["r"]
+    assert budgets.recover_orphans(store.db.connection, 10**6, sink=budgets.events.discard) == ["r"]
     assert budgets.settle(store.db.connection, "r", confirmed, sink=on(DAY, CALL))
     assert catch_up(store) == 1
     assert totals(store) == [(str(DAY), "red", 1, confirmed, 0, 0)]
