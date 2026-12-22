@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import subprocess
 import tempfile
 import threading
@@ -120,6 +121,14 @@ def eventually(condition: Any, within: float = 2.0) -> bool:
             return True
         time.sleep(0.01)
     return bool(condition())
+
+
+def gone(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
 
 
 def installed_browser() -> str | None:

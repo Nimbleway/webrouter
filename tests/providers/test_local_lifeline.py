@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from tests.providers import local_browser_helpers
-from tests.providers.local_browser_helpers import eventually, needs_browser
+from tests.providers.local_browser_helpers import eventually, gone, needs_browser
 from web_router import WebRouter
 from web_router.exceptions import ProviderError
 from web_router.providers import _local_lifeline, local
@@ -63,14 +63,6 @@ _OWNER = textwrap.dedent(
 )
 
 
-def _gone(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
-    return False
-
-
 @pytest.fixture
 def stand_in(tmp_path: Path) -> str:
     browser = tmp_path / "chrome"
@@ -87,15 +79,15 @@ def test_a_browser_stops_when_its_owner_is_killed_outright(stand_in: str, holdin
     assert owner.stdout is not None
     raw = json.loads(owner.stdout.readline())
     try:
-        assert not _gone(raw["pid"])
+        assert not gone(raw["pid"])
 
         owner.send_signal(signal.SIGKILL)  # runs no Python cleanup at all
         owner.wait()
 
-        assert eventually(lambda: _gone(raw["pid"]), within=10)
+        assert eventually(lambda: gone(raw["pid"]), within=10)
     finally:
         owner.kill()
-        if not _gone(raw["pid"]):
+        if not gone(raw["pid"]):
             os.kill(raw["pid"], signal.SIGKILL)
         shutil.rmtree(Path(raw["user_data_dir"]).parent, ignore_errors=True)
 
@@ -119,7 +111,7 @@ def test_a_browser_whose_owner_is_killed_stops_and_the_next_launch_removes_its_p
     owner.kill()  # SIGKILL: no atexit, no finalizer
     owner.wait()
 
-    assert eventually(lambda: _gone(raw["pid"]), within=15)
+    assert eventually(lambda: gone(raw["pid"]), within=15)
     with WebRouter("local").open_browser():
         assert not Path(raw["user_data_dir"]).parent.exists()
 
