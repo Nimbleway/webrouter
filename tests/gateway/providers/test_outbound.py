@@ -12,6 +12,7 @@ from pathlib import Path
 import certifi
 import pytest
 
+pytest.importorskip("cryptography")
 from tests.gateway.providers.proxy_net import ProxyNet, block_egress, proxy_net
 from web_router import AllProvidersFailedError, AsyncWebRouter, ProviderError, WebRouterError
 from web_router_gateway.config import GatewayConfig
