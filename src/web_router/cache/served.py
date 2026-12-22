@@ -7,13 +7,18 @@ old it is. A stored response never carries those either, so nothing of one calle
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from web_router.cache.cache import CacheLookup
 from web_router.cache.caller import as_callers
 from web_router.constants import DELEGATING_PROVIDERS
+from web_router.constants_cache import CACHE_REASON_GOVERNANCE
 from web_router.providers._pinning import pinned_for
-from web_router.types import ExtractedDocument, NormalizedRequest
+from web_router.routing.attempt_hooks import hooked, screened
+from web_router.routing.attempts import Attempt
+from web_router.types import ExtractedDocument, ExtractRequest, NormalizedRequest
+from web_router.types_cache_info import CacheInfo
 
 
 def request_params(chain: Any, request: NormalizedRequest) -> dict[str, Any]:
@@ -28,6 +33,27 @@ def pinned_vendor(chain: Any) -> str | None:
     """The vendor a call is pinned to, or None when Auto (or max) chooses."""
     name = getattr(chain, "name", None)
     return None if name is None or name in DELEGATING_PROVIDERS else str(name)
+
+
+def permitted(looked: CacheLookup, tool: Any, request: NormalizedRequest) -> CacheLookup:
+    """``looked``, or a miss when an ``admit`` hook in force passes over the vendor its entry came from.
+
+    A stored response is still that vendor's, so a caller refused the vendor is refused it: the call goes live, to
+    the vendors the caller may use. A hook that stops the call stops it here, as it would a live attempt.
+    """
+    if looked.entry is None or not hooked():
+        return looked
+    if screened(Attempt(tool=tool, provider=looked.entry.vendor, request=request)):
+        return looked
+    return replace(looked, entry=None, info=CacheInfo(status="miss", reason=CACHE_REASON_GOVERNANCE))
+
+
+def permitted_pages(looked: list[CacheLookup], request: ExtractRequest) -> list[CacheLookup]:
+    """:func:`permitted` for each page, asked about its own URL alone."""
+    if not hooked():
+        return looked
+    asked = [request.model_copy(update={"urls": [url]}) for url in request.urls]
+    return [permitted(one, "extract", alone) for one, alone in zip(looked, asked, strict=True)]
 
 
 def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:

@@ -23,7 +23,14 @@ from web_router.cache.caller import marked
 from web_router.cache.key_specs import normalized_url
 from web_router.cache.opening import opened
 from web_router.cache.rules import seconds
-from web_router.cache.served import pinned_vendor, request_params, served, served_page
+from web_router.cache.served import (
+    permitted,
+    permitted_pages,
+    pinned_vendor,
+    request_params,
+    served,
+    served_page,
+)
 from web_router.constants_cache import (
     CACHE_ENV,
     CACHE_PROVIDER,
@@ -130,6 +137,7 @@ class SyncCaching(RouterCache):
         looked = self._cache.lookup(
             tool, request_params(chain, request), max_age=max_age, vendor=pinned_vendor(chain), requested=requested
         )
+        looked = permitted(looked, tool, request)
         hit = _hit(looked, request, started)
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
@@ -145,6 +153,7 @@ class SyncCaching(RouterCache):
             return run(request)
         started, (params, resolved) = monotonic(), _page_params(chain, request)
         looked = self._cache.lookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
+        looked = permitted_pages(looked, request)
         misses = [index for index, one in enumerate(looked) if not one.hit]
         missed = request.model_copy(update={"urls": [request.urls[i] for i in misses]})
         try:
@@ -187,6 +196,7 @@ class AsyncCaching(RouterCache):
         looked = await self._cache.alookup(
             tool, request_params(chain, request), max_age=max_age, vendor=pinned_vendor(chain), requested=requested
         )
+        looked = permitted(looked, tool, request)
         hit = _hit(looked, request, started)
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
@@ -202,6 +212,7 @@ class AsyncCaching(RouterCache):
             return await run(request)
         started, (params, resolved) = monotonic(), _page_params(chain, request)
         looked = await self._cache.alookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
+        looked = permitted_pages(looked, request)
         misses = [index for index, one in enumerate(looked) if not one.hit]
         missed = request.model_copy(update={"urls": [request.urls[i] for i in misses]})
         try:

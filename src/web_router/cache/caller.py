@@ -3,7 +3,7 @@
 A stored response never carries what belonged to the call that fetched it -- its request id, raw payload or
 routing decision -- and a router hands a hit back with the caller's own query, a zero cost from the ``cached``
 source and its ``cache`` block.
-Fields a payload does not have are left alone, so a registered tool's own model passes through untouched.
+Only WebRouter's own response types are cleared: a registered tool's own model is stored as it is.
 """
 
 from __future__ import annotations
@@ -13,9 +13,16 @@ from typing import Any, TypeVar, cast
 from pydantic import BaseModel
 
 from web_router.constants_cost import COST_CACHED
-from web_router.types import ExtractedDocument
+from web_router.types import (
+    BrowseResponse,
+    ExtractedDocument,
+    ExtractResponse,
+    ResearchResponse,
+    SearchResponse,
+)
 from web_router.types_answer import AnswerResponse
 from web_router.types_cache_info import CacheInfo
+from web_router.types_live_data import LiveDataResponse
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 
@@ -25,11 +32,27 @@ _PER_CALLER = {"request_id": None, "raw": None, "decision": None}
 _PER_CALL = {"elapsed_s": None, "cost_usd": None, "cost_source": None, "cache": None}
 """What the router measures on each call, set again on every hit."""
 
+_OURS = (
+    SearchResponse,
+    ExtractedDocument,
+    ExtractResponse,
+    AnswerResponse,
+    ResearchResponse,
+    BrowseResponse,
+    LiveDataResponse,
+)
+"""The models whose fields mean what the names above say. Another service's ``raw`` or ``cost_usd`` is its own."""
+
 
 def held(response: Any) -> Any:
-    """``response`` as it is stored: without what belongs to the call that fetched it. Not a model: as it is."""
+    """``response`` as it is stored: without what belongs to the call that fetched it.
+
+    A model that is not WebRouter's is copied whole, and anything else is returned as it is.
+    """
     if not isinstance(response, BaseModel):
         return response
+    if not isinstance(response, _OURS):
+        return response.model_copy(deep=True)
     fields = type(response).model_fields
     blank: dict[str, Any] = {name: None for name in (*_PER_CALLER, *_PER_CALL) if name in fields}
     if "data_apis" in fields:

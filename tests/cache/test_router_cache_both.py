@@ -17,6 +17,8 @@ from web_router import (
     ExtractedDocument,
     ExtractFailure,
     ExtractResponse,
+    GovernanceUnavailable,
+    GovernanceViolation,
     InvalidParameterError,
     WebRouter,
 )
@@ -31,6 +33,7 @@ from web_router.registry import (
     unregister_extract_provider,
     unregister_provider,
 )
+from web_router.routing import Attempt, Deny, attempt_hooks
 
 A, B, C = "https://example.com/a", "https://example.com/b", "https://example.com/c"
 PDF = "https://example.com/report.pdf"
@@ -319,3 +322,70 @@ def test_a_bad_redis_url_is_refused_without_showing_its_password(
         router_type()
 
     assert "hunter2" not in str(caught.value) and caught.value.__suppress_context__
+
+
+async def test_a_page_from_a_refused_vendor_is_fetched_from_one_the_caller_may_use(
+    members: None,
+    build: Build,
+) -> None:
+    router = build("auto", router=AUTO)
+    await _of(router.extract([A, B]))  # A is read by first, B by second
+
+    with attempt_hooks(admit=lambda attempt: attempt.provider != "first"):
+        response = await _of(router.extract([A, B]))
+
+    assert [(page.cache.status, page.cache.reason) for page in response.documents] == [
+        ("miss", "governance"),
+        ("hit", None),
+    ]
+    assert response.documents[0].content.startswith("second")
+
+
+async def test_a_pinned_call_to_a_refused_vendor_is_refused_as_with_no_cache(
+    fake_provider: Any,
+    build: Build,
+) -> None:
+    router = build("fake")
+    await _of(router.search(Q))
+
+    with attempt_hooks(admit=lambda attempt: False), pytest.raises(GovernanceViolation):
+        await _of(router.search(Q))
+
+
+@pytest.mark.parametrize(("answer", "error"), [(Deny("no"), GovernanceViolation), (None, GovernanceUnavailable)])
+async def test_a_hook_that_stops_the_call_stops_a_hit(
+    fake_provider: Any,
+    fake_extract_provider: Any,
+    build: Build,
+    answer: Any,
+    error: type[Exception],
+) -> None:
+    router = build("fake")
+    await _of(router.search(Q))
+    await _of(router.extract(A))
+
+    with attempt_hooks(admit=lambda attempt: answer):
+        with pytest.raises(error):
+            await _of(router.search(Q))
+        with pytest.raises(error):
+            await _of(router.extract(A))
+
+
+async def test_an_admitted_hit_is_served_and_the_hook_sees_its_vendor_and_url(
+    members: None,
+    build: Build,
+) -> None:
+    router = build("auto", router=AUTO)
+    await _of(router.extract([A, PDF]))
+    asked: list[Attempt] = []
+    results: list[Any] = []
+
+    with attempt_hooks(admit=lambda attempt: asked.append(attempt) is None, on_result=results.append):
+        response = await _of(router.extract([A, PDF]))
+
+    assert [page.cache.status for page in response.documents] == ["hit", "hit"]
+    assert [(a.tool, a.provider, a.request.urls) for a in asked] == [
+        ("extract", "first", [A]),
+        ("extract", "parser", [PDF]),
+    ]
+    assert results == []
