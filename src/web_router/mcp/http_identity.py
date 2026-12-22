@@ -7,6 +7,7 @@ stateless client anything, and a caller's tools are kept until shutdown: bound v
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -123,6 +124,7 @@ class PrincipalTools:
             except ConfigurationError:
                 self._refused.append(tools)  # released at shutdown with the rest
                 raise
+            tools.store.tag = f"{secrets.token_hex(4)}-"  # a handle from another replica's store never matches
             self._tools[principal.id] = tools
             if self._group is not None:
                 self._group.start_soon(tools.browsers.run_reaper)

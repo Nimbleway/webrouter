@@ -72,6 +72,7 @@ async def test_a_handle_needs_the_replica_that_issued_it() -> None:
     """The affinity exception: handles, jobs and browsers live where they were made."""
     async with running(replica(), replica()) as (first, second):
         _, searched = await call(client := first, ALICE, MCP_TOOL_SEARCH, query="here")
+        await call(second, ALICE, MCP_TOOL_SEARCH, query="there")  # the second replica's store has issued one too
         elsewhere, text = await call(second, ALICE, MCP_TOOL_FETCH_RAW, handle=searched["handle"])
         here, _ = await call(client, ALICE, MCP_TOOL_FETCH_RAW, handle=searched["handle"])
 
