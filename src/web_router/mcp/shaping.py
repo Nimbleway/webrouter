@@ -143,7 +143,7 @@ def whole_of(response: Any) -> Any:
     blocks = [getattr(part, "cache", None) for part in (response, *getattr(response, "documents", ()))]
     if not any(block is not None and block.status == "hit" for block in blocks):
         return response.raw
-    return response.model_dump(mode="json", exclude_none=True)
+    return response.model_dump(exclude_none=True)  # not as JSON: a live page's payload may hold what JSON cannot
 
 
 def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[str, Any]:

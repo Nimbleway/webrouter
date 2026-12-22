@@ -118,3 +118,21 @@ async def test_the_server_reads_the_cache_from_its_environment(
 
     assert WebRouterTools().router.cache is not None
     assert CACHE_ENV not in credential_variables()  # so no .env file can turn a cache on
+
+
+async def test_a_partly_cached_extract_takes_a_live_payload_json_cannot_hold(
+    cached: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    urls = ["https://example.com/a", "https://example.com/b"]
+    await call_tool(cached, MCP_TOOL_EXTRACT, {"urls": urls[:1]})
+    extract = cached.router.extract
+
+    async def with_objects(*args: Any, **kwargs: Any) -> Any:
+        return (await extract(*args, **kwargs)).model_copy(update={"raw": [{"blob": b"\xff", "sdk": object()}]})
+
+    monkeypatch.setattr(cached.router, "extract", with_objects)
+    mixed = _payload(await call_tool(cached, MCP_TOOL_EXTRACT, {"urls": urls}))
+    whole = _payload(await call_tool(cached, MCP_TOOL_FETCH_RAW, {"handle": mixed["handle"]}))
+
+    assert [page["cache"]["status"] for page in whole["raw"]["documents"]] == ["hit", "miss"]
+    assert "object at" in whole["raw"]["raw"][0]["sdk"]

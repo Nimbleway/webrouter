@@ -89,7 +89,7 @@ A router with a cache puts a `cache` block on each `SearchResponse` and `AnswerR
 | `provider_options` | The call set vendor options, which are one vendor's own fields |
 | `profile` | An extract used a saved profile's cookies |
 | `unkeyed_param` | The call set a param the [key spec](/cache-key-spec) does not know |
-| `unkeyable` | The call has no key: an extract URL that is not `http` or `https`, for example |
+| `unkeyable` | The call has no key: for example, an extract URL with no scheme, such as `example.com/a` |
 | `tool` | A direct `lookup` named a tool that is not registered; see [Without a router](#without-a-router) |
 | `too_large` | The response was larger than the store keeps |
 | `store_error` | The store failed; the call went live, as with no cache |
