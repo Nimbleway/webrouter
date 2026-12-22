@@ -4,7 +4,7 @@ from __future__ import annotations
 
 EXIT_LISTENER = 1
 
-# How long a stop waits for open requests before closing them; a second signal stops at once.
+# How long a stop, or a second one, waits for open requests before cancelling them.
 GRACEFUL_SHUTDOWN_SECONDS = 10
 CUT_OFF_SETTLE_SECONDS = 10
 """How long ``up`` waits, once its listeners stop, for each cut-off call to settle or give back its hold."""
