@@ -45,8 +45,9 @@ def _as_set(variable: str) -> str:
 
 def _check_ca() -> None:
     if not os.environ.get(CA_FILE_VARIABLE):
-        directory = os.environ.get(CA_DIR_VARIABLE)
-        if directory and not os.path.isdir(directory):  # OpenSSL accepts a missing one, then trusts nothing
+        directories = os.environ.get(CA_DIR_VARIABLE)
+        # OpenSSL reads a list of directories and skips the missing ones; with none left it trusts nothing.
+        if directories and not any(map(os.path.isdir, directories.split(os.pathsep))):
             raise GatewayConfigError(MSG_CA_DIR_INVALID)
         return
     try:

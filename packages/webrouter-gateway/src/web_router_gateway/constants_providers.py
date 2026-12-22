@@ -53,4 +53,4 @@ MSG_PROXY_INVALID = (
 )
 MSG_NO_PROXY_INVALID = "{name} has an entry that is not a host name or an IP address"
 MSG_CA_FILE_INVALID = f"{CA_FILE_VARIABLE} does not name a readable PEM file of CA certificates"
-MSG_CA_DIR_INVALID = f"{CA_DIR_VARIABLE} does not name a directory"
+MSG_CA_DIR_INVALID = f"{CA_DIR_VARIABLE} does not name an existing directory"

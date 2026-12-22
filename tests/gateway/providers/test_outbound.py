@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -156,8 +157,9 @@ def test_an_unusable_value_is_refused_by_name_only(
         {"HTTPS_PROXY": "ftp://proxy.test", "https_proxy": "http://proxy.test:3128"},
         {"HTTPS_PROXY": "ftp://proxy.test", "NO_PROXY": "*"},
         {"SSL_CERT_DIR": "/no/such/folder", "SSL_CERT_FILE": certifi.where()},
+        {"SSL_CERT_DIR": os.pathsep.join(["/no/such/folder", str(Path(certifi.where()).parent), "/no/other"])},
     ],
-    ids=["no scheme", "lower case wins", "every host bypassed", "CA file wins"],
+    ids=["no scheme", "lower case wins", "every host bypassed", "CA file wins", "one CA folder of a list exists"],
 )
 def test_a_setup_the_clients_accept_is_accepted(
     config: GatewayConfig, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch, variables: dict[str, str]
