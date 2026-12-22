@@ -16,7 +16,7 @@ from web_router.exceptions import ConfigurationError
 from web_router.vendors.caller import VendorCaller
 from web_router.vendors.catalog import VendorCatalog, builtin_catalog
 from web_router.vendors.credentials import MappingCredentials, missing_credentials, summarize
-from web_router.vendors.plan import plan_endpoint
+from web_router.vendors.plan import plan_endpoint, plan_raw
 from web_router.vendors.schema import Vendor
 
 _KEY_ONLY = _endpoint("acme.auth.validate", "GET", "/v1/validate", credentials=["api_key"])
@@ -171,3 +171,41 @@ def test_setting_references_agree_in_preflight_and_dispatch(
         else:
             caller.send(plan)
             assert recorder.last.headers.get("X-Api-Key") == sent
+
+
+@pytest.mark.parametrize(
+    ("host", "path", "issuer", "key", "required"),
+    [
+        ("merchant", "/private/orders", "us", "fake-api-key", True),
+        ("merchant", "/private/orders", "us", None, True),
+        (None, "/private/orders", "us", "fake-api-key", False),
+        ("merchant", "/public/orders", "us", "fake-api-key", False),
+        ("merchant", "/public/orders", "us", None, False),
+        ("merchant", "/private/orders", "eu", None, False),
+        ("merchant", "/private/orders", "eu", "fake-api-key", False),
+    ],
+)
+def test_raw_injection_requires_matching_host_path_and_setting(
+    host: str | None, path: str, issuer: str, key: str | None, required: bool
+) -> None:
+    spec = _acme(hosts={"merchant": "https://merchant.acme.test/api"})
+    spec["settings"]["issuer"] = {"env": ["ACME_ISSUER"]}
+    spec["auth"]["credentials"]["api_key"]["required"] = False
+    spec["auth"]["inject"][0].update(
+        hosts=["merchant"], raw_path_prefixes=["/api/private"], when={"region": "{issuer}"}
+    )
+    vendor = Vendor.model_validate(spec)
+    supplied = {"issuer": issuer, "app_key": "fake-app-key"}
+    if key is not None:
+        supplied["api_key"] = key
+    credentials = MappingCredentials({"acme": supplied})
+    recorder = Recorder()
+    plan = plan_raw(vendor, "GET", path, query=None, body=None, headers=None, host=host)
+    with closing(VendorCaller(credentials, transport=httpx.MockTransport(recorder))) as caller:
+        if required and key is None:
+            with pytest.raises(ConfigurationError, match="ACME_API_KEY"):
+                caller.send(plan)
+            assert not recorder.requests
+        else:
+            caller.send(plan)
+            assert recorder.last.headers.get("X-Api-Key") == (key if required else None)

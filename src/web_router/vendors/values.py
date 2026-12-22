@@ -28,9 +28,8 @@ def wants_token(plan: _Plan) -> bool:
     return bool(set(plan.credentials) & minted_from)
 
 
-def resolve(plan: _Plan, credentials: CredentialSource) -> dict[str, str]:
-    """The call's settings and credentials, read from ``credentials``; a needed credential left unset raises."""
-    vendor = plan.vendor
+def resolve_settings(vendor: Vendor, credentials: CredentialSource) -> dict[str, str]:
+    """Read the settings used to build the target and select credentials."""
     resolved: dict[str, str] = {}
     for name, setting in vendor.settings.items():
         found = credentials.get(vendor.vendor, name, setting.env)
@@ -45,14 +44,21 @@ def resolve(plan: _Plan, credentials: CredentialSource) -> dict[str, str]:
                 )
             )
         resolved[name] = value
-    required = required_credentials(vendor, plan.credentials, resolved, host=plan.host)
+    return resolved
+
+
+def resolve_credentials(
+    plan: _Plan, credentials: CredentialSource, resolved: dict[str, str], raw_path: str | None
+) -> None:
+    """Add the credentials to the resolved settings, rejecting missing required values."""
+    vendor = plan.vendor
+    required = required_credentials(vendor, plan.credentials, resolved, host=plan.host, raw_path=raw_path)
     for name, cred in vendor.auth.credentials.items():
         value = credentials.get(vendor.vendor, name, cred.env)
         if value:
             resolved[name] = value
         elif name in required:
             raise missing_error(vendor, name)
-    return resolved
 
 
 def missing_error(vendor: Vendor, name: str) -> ConfigurationError:
@@ -100,7 +106,7 @@ def basic_auth(plan: _Plan, values: Mapping[str, str]) -> tuple[str, str] | None
     return render(plan.vendor, basic.username, values), render(plan.vendor, basic.password, values)
 
 
-def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
+def applied(plan: _Plan, values: Mapping[str, str], raw_path: str | None) -> list[VendorInjection]:
     """The injections this call carries.
 
     Left off: one naming a credential the endpoint's own list excludes (even when configured), an optional
@@ -108,12 +114,12 @@ def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
     when this call mints none.
     """
     vendor = plan.vendor
-    required = required_credentials(vendor, plan.credentials, values, host=plan.host)
+    required = required_credentials(vendor, plan.credentials, values, host=plan.host, raw_path=raw_path)
     excluded = excluded_credentials(plan)
     skippable = set(vendor.auth.credentials) | (set() if wants_token(plan) else {ACCESS_TOKEN})
     carried = []
     for injection in vendor.auth.inject:
-        if injection.hosts is not None and plan.host not in injection.hosts:
+        if not injection.matches_target(plan.host, raw_path):
             continue
         names = placeholders(injection.value)
         if names & excluded or not injection.matches_settings(values):

@@ -78,18 +78,22 @@ def credential_source(
 
 
 def required_credentials(
-    vendor: Vendor, selected: Sequence[str] | None, settings: Mapping[str, str], *, host: str | None = None
+    vendor: Vendor,
+    selected: Sequence[str] | None,
+    settings: Mapping[str, str],
+    *,
+    host: str | None = None,
+    raw_path: str | None = None,
 ) -> set[str]:
     """The explicit endpoint list, or the vendor's unconditional and active conditional credentials."""
     if selected is not None:
         return set(selected)
     required = {name for name, spec in vendor.auth.credentials.items() if spec.required}
     for injection in vendor.auth.inject:
-        if injection.optional or (injection.hosts is None and not injection.when):
+        conditional = injection.hosts is not None or injection.raw_path_prefixes is not None or injection.when
+        if injection.optional or not conditional:
             continue
-        if injection.hosts is not None and host not in injection.hosts:
-            continue
-        if injection.matches_settings(settings):
+        if injection.matches_target(host, raw_path) and injection.matches_settings(settings):
             required.update(placeholders(injection.value) & vendor.auth.credentials.keys())
     return required
 

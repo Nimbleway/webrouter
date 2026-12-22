@@ -34,6 +34,7 @@ class _Plan:
     host: str | None = None
     credentials: list[str] | None = None
     """The credentials this call needs; ``None`` for every one the vendor requires."""
+    oauth_scope: str | None = None
     timeout: float | None = None
     """The endpoint's own timeout, when its vendor answers slower than the router's default allows."""
 
@@ -78,6 +79,22 @@ def _off_constant(endpoint: VendorEndpoint, params: Mapping[str, Any]) -> dict[s
     return off
 
 
+def _check_input_groups(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str, Any]) -> None:
+    groups = endpoint.input_groups or ()
+    grouped_names = {name for group in groups for name in (*group.required, *group.optional)}
+    provided = {name for name in grouped_names if params.get(name) is not None}
+    supplied = {name for name in provided if params[name] not in ("", [], (), {})}
+    possible = [group for group in groups if provided <= set(group.required + group.optional)]
+    if any(set(group.required) <= supplied for group in possible):
+        return
+    choices = " or ".join(", ".join(group.required) for group in groups)
+    detail = f"{endpoint.id} requires one complete group: {choices}."
+    if not possible:
+        raise UnsupportedParameterError(vendor.vendor, provided, detail=detail)
+    missing = {name for group in possible for name in group.required if name not in supplied}
+    raise MissingParameterError(vendor.vendor, missing, detail=detail)
+
+
 def _refuse_bad_inputs(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str, Any]) -> None:
     """Undeclared, missing, callback-carrying and off-constant inputs, each refused before anything is sent."""
     unknown = set(params) - set(endpoint.params)
@@ -100,6 +117,8 @@ def _refuse_bad_inputs(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping
         supplied = [name for name in endpoint.required_one if params.get(name) is not None]
         if len(supplied) > 1:
             raise UnsupportedParameterError(vendor.vendor, supplied, detail=f"{endpoint.id} accepts only one of them.")
+    if endpoint.input_groups:
+        _check_input_groups(vendor, endpoint, params)
     callbacks = [where for name, value in params.items() for where in _callback_keys(value, name)]
     if callbacks:
         raise UnsupportedParameterError(vendor.vendor, callbacks, detail=MSG_VENDOR_CALLBACK_REFUSED)
@@ -117,6 +136,7 @@ def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str,
     plan.body_type = endpoint.body_type
     plan.host = endpoint.host
     plan.credentials = endpoint.credentials
+    plan.oauth_scope = endpoint.oauth_scope
     plan.timeout = endpoint.timeout
     if endpoint.default_accept is not None:
         plan.headers["Accept"] = endpoint.default_accept
