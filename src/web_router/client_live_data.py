@@ -20,6 +20,8 @@ import threading
 from collections.abc import Mapping
 from typing import Any
 
+from typing_extensions import Unpack
+
 from web_router._environment import environment
 from web_router._validation import refused_as_parameter
 from web_router.live_data_any import asearch_every_backend, search_every_backend
@@ -31,6 +33,7 @@ from web_router.providers.base import LiveDataProvider
 from web_router.registry import create_live_data_provider
 from web_router.types import ExtractFormat, Provider, provider_name
 from web_router.types_live_data import LiveDataRequest, LiveDataResponse, LiveDataSource, LiveDataSourcePage
+from web_router.types_vendor import VendorNames, vendor_names
 
 
 class _LiveDataLookup:
@@ -135,6 +138,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted, fetched for this call.
 
@@ -153,6 +157,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         which names its own backend, or a bare name with ``provider`` --
         optional when this router has one live data backend.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
         return run(self, backend_for(self, source, provider)[0], request)  # checked before a backend is looked up
 
@@ -190,8 +195,10 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted. As on the sync router."""
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
         return await arun(self, backend_for(self, source, provider)[0], request)
 

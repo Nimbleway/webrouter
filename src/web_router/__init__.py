@@ -40,10 +40,11 @@ holding it ends:
     ...     tree = browser.snapshot().tree
 """
 
-from web_router import _exports_registry
+from web_router import _exports_registry, _exports_vendor
 from web_router import _logging as _logging  # installs the package logger's NullHandler; see docs/production.mdx
 from web_router import live_data_compat as _live_data_compat
 from web_router._exports_registry import *  # noqa: F403  (the registry's names, in its __all__)
+from web_router._exports_vendor import *  # noqa: F403
 from web_router._version import __version__
 from web_router.client import AsyncWebRouter, WebRouter
 from web_router.client_scope import AsyncBudgetScope, BudgetScope, SharedBudget
@@ -313,6 +314,7 @@ __all__ = [
     "unregister_router",
 ]
 __all__ += _exports_registry.__all__
+__all__ += _exports_vendor.__all__
 
 
 _live_data_compat.install()

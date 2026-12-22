@@ -18,6 +18,8 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
+from typing_extensions import Unpack
+
 from web_router.client_requests import build_extract_request, with_timeout
 from web_router.data_api_discovery import load_catalog, warm_catalog, with_site_matches
 from web_router.providers.base import ExtractProvider
@@ -28,6 +30,7 @@ from web_router.types import (
     ExtractResponse,
     Provider,
 )
+from web_router.types_vendor import VendorNames, vendor_names
 
 if TYPE_CHECKING:
     from web_router.vendors.credentials import CredentialSource
@@ -56,6 +59,7 @@ class SyncCore(_CoreLookup, SyncRouted):
         budget: Budget | None = None,
         data_apis: bool = True,
         configured_only: bool = False,
+        **names: Unpack[VendorNames],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -78,6 +82,7 @@ class SyncCore(_CoreLookup, SyncRouted):
         cost, and never called: run one with :meth:`call_data_api`.
         ``configured_only`` keeps the ones this router holds credentials for.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         prepared = build_extract_request(urls, format=format, profile=profile, provider_options=provider_options)
         chain = self.get_extract_provider(provider)
         catalog = load_catalog(data_apis)
@@ -101,6 +106,7 @@ class AsyncCore(_CoreLookup, AsyncRouted):
         budget: Budget | None = None,
         data_apis: bool = True,
         configured_only: bool = False,
+        **names: Unpack[VendorNames],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -110,6 +116,7 @@ class AsyncCore(_CoreLookup, AsyncRouted):
         whose cookies each fetch carries, ``timeout`` keeps the pages that
         came back in time, and ``data_apis`` lists the data APIs that serve each page's site.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         budget = with_timeout(budget, timeout)
         await asyncio.to_thread(warm_catalog, data_apis)  # the first read is file IO
         prepared = build_extract_request(urls, format=format, profile=profile, provider_options=provider_options)

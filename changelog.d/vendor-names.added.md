@@ -1,0 +1,1 @@
+Vendor names beside the provider ones: every method takes `vendor=` and `vendor_options=`, responses and errors carry `.vendor`, the CLI takes `--vendor`, and `VendorName`, `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError` and `NoAnswerVendorError` name the same classes as before. The `provider` names keep working.

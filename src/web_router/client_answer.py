@@ -9,6 +9,8 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from typing_extensions import Unpack
+
 from web_router._environment import environment
 from web_router._validation import refused_as_parameter
 from web_router.client_requests import with_timeout
@@ -19,6 +21,7 @@ from web_router.routing.routed import AsyncRouted, SyncRouted
 from web_router.types import Provider, provider_name
 from web_router.types_answer import AnswerRequest, AnswerResponse, Recency
 from web_router.types_options import SafeSearch
+from web_router.types_vendor import VendorNames, vendor_names
 
 
 class _AnswerLookup:
@@ -76,6 +79,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted):
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
+        **names: Unpack[VendorNames],
     ) -> AnswerResponse:
         """Ask ``provider`` one question and return its written answer with the sources it rests on.
 
@@ -95,6 +99,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted):
         does (the tighter cap holds beside a ``budget``); running out raises
         :class:`~web_router.DeadlineExceededError`.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = self._answer_request(
             query,
             provider_options,
@@ -125,8 +130,10 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted):
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
+        **names: Unpack[VendorNames],
     ) -> AnswerResponse:
         """Ask ``provider`` one question and await its written answer, as on the sync router, ``timeout`` included."""
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = self._answer_request(
             query,
             provider_options,

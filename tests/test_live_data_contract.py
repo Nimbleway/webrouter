@@ -33,7 +33,7 @@ from web_router.types_live_data import (
     LiveDataRequest,
 )
 
-ROUTER_ONLY_ARGUMENTS = {"self", "source", "inputs", "provider"}
+ROUTER_ONLY_ARGUMENTS = {"self", "names", "source", "inputs", "provider"}
 
 FORMATS: tuple[ExtractFormat, ...] = get_args(ExtractFormat)
 
