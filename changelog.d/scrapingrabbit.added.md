@@ -1,0 +1,1 @@
+Vendor catalog: ScrapingRabbit, with 117 read-only endpoints (YouTube, TikTok, X, Instagram, Threads, Pinterest, Bluesky and Twitch data, Spotify, Amazon, Walmart, Yelp, Airbnb, Google Maps, Flights, Hotels, Yahoo Finance, SEO data and email checks), written from the vendor's docs and not yet called live. The catalog lists 476 vendors and 3,625 endpoints.

@@ -126,6 +126,18 @@ def test_a_line_left_unfinished_is_skipped_and_the_rest_read(tmp_path: Path, cap
     assert "not a whole entry" in caplog.text
 
 
+@pytest.mark.parametrize("separator", ["\u0085", "\u2028", "\u2029"])
+def test_unicode_separators_inside_a_json_line_are_preserved(tmp_path: Path, separator: str) -> None:
+    log = SpendLog(tmp_path / "spend.jsonl")
+    entry = _entry(1, f"custom{separator}provider", "search", 0.01)
+    following = _entry(2, "next", "search", 0.02)
+    log.record(entry)
+    log.record(following)
+
+    assert log.entries() == [entry, following]
+    assert sum(row.cost_usd for row in log.report()) == pytest.approx(0.03)
+
+
 def test_a_naive_time_is_read_as_utc_on_any_host() -> None:
     naive = SpendEntry(at=datetime(2026, 11, 2, 23, 30), method="search", provider="fake")
     assert naive.at.tzinfo is UTC and naive.day == date(2026, 11, 2)

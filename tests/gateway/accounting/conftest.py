@@ -12,39 +12,20 @@ from pathlib import Path
 
 import pytest
 
-from tests.gateway.accounting import postgres
-from tests.gateway.accounting.db import Store, postgres_engine, sqlite_engine
-from tests.gateway.accounting.schema import create_schema
-
-
-@pytest.fixture(scope="session")
-def postgres_url() -> Iterator[str]:
-    try:
-        with postgres.server() as url:
-            yield url
-    except postgres.Unavailable as reason:
-        pytest.skip(f"PostgreSQL accounting tests skipped: {reason}")
+from tests.gateway.accounting.db import Store, sqlite_engine
+from tests.gateway.accounting.schema import fresh_store
+from tests.gateway.postgres import engine as postgres_engine
+from tests.gateway.postgres import scratch_database
 
 
 def _sqlite_store(tmp_path: Path) -> Iterator[Store]:
-    engine = sqlite_engine(str(tmp_path / "ledger.sqlite3"))
-    create_schema(engine)
-    store = Store("sqlite", engine)
-    try:
+    with fresh_store("sqlite", sqlite_engine(str(tmp_path / "ledger.sqlite3"))) as store:
         yield store
-    finally:
-        store.close()
 
 
 def _postgres_store(url: str) -> Iterator[Store]:
-    with postgres.scratch_database(url, "accounting") as database:
-        engine = postgres_engine(database)
-        create_schema(engine)
-        store = Store("postgres", engine)
-        try:
-            yield store
-        finally:
-            store.close()
+    with scratch_database(url, "accounting") as database, fresh_store("postgres", postgres_engine(database)) as store:
+        yield store
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

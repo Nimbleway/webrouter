@@ -13,11 +13,12 @@ import sys
 
 from sqlalchemy import Connection
 
-from tests.gateway.accounting.db import postgres_engine, sqlite_engine
+from tests.gateway.accounting.db import sqlite_engine
 from tests.gateway.events.helpers import CALL
+from tests.gateway.postgres import engine as postgres_engine
 from web_router_gateway import budgets
 from web_router_gateway.budgets import SpendEvent
-from web_router_gateway.storage.events import write
+from web_router_gateway.storage.events import sink_for
 
 SETTLED_MICROS = 9_000
 
@@ -30,7 +31,7 @@ def main(dialect: str, url: str, reservation_id: str, when: str) -> None:
     engine = sqlite_engine(url) if dialect == "sqlite" else postgres_engine(url)
 
     def sink(connection: Connection, event: SpendEvent) -> None:
-        write(connection, event, CALL, 1)
+        sink_for(CALL)(connection, event)
         if when == "before_commit":
             _die()
 

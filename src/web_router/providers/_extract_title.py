@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import html
 
-from web_router.constants_extract import HTML_TITLE
 from web_router.providers import _title_html, _title_markdown
 from web_router.types import ExtractedDocument
 
@@ -34,8 +33,9 @@ def page_title(document: ExtractedDocument) -> str:
 
 def html_title(document: ExtractedDocument) -> str:
     """The ``<title>`` of an HTML body, ``""`` for any other format or a body without one."""
-    found = HTML_TITLE.search(document.content) if document.format == "html" else None
-    return _clean(found.group(1)) if found else ""
+    if document.format != "html" or "<title" not in document.content.lower():
+        return ""
+    return _title_html.page_title(document.content, title_only=True)
 
 
 def _clean(text: str) -> str:  # Entities decoded, runs of whitespace one space

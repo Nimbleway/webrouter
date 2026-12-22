@@ -1,0 +1,75 @@
+{
+  "vendor": "naver-local",
+  "name": "Naver Local Search",
+  "category": "maps",
+  "summary": "Businesses and institutions registered in Naver's local (place) service in South Korea, searched by keyword: name, category, address, road address and map coordinates.",
+  "docs_url": "https://developers.naver.com/docs/serviceapi/search/local/local.md",
+  "base_url": "https://openapi.naver.com/v1",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": ["NAVER_CLIENT_ID"],
+        "description": "The Client ID of an application registered at Naver Developers (developers.naver.com > Application) with the Search API enabled. Sent in the X-Naver-Client-Id header."
+      },
+      "client_secret": {
+        "env": ["NAVER_CLIENT_SECRET"],
+        "description": "That application's Client Secret. Sent in the X-Naver-Client-Secret header."
+      }
+    },
+    "inject": [
+      {"in": "header", "name": "X-Naver-Client-Id", "value": "{client_id}"},
+      {"in": "header", "name": "X-Naver-Client-Secret", "value": "{client_secret}"}
+    ]
+  },
+  "notes": [
+    "The Search API allows 25,000 calls a day per Client ID, shared across all Naver search endpoints.",
+    "A 403 means the application does not have the Search API enabled in its API settings."
+  ],
+  "sites": ["naver.com"],
+  "sources": [
+    "https://developers.naver.com/docs/serviceapi/search/local/local.md"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "naver-local.places.search",
+      "name": "Search local businesses and places",
+      "summary": "Businesses and institutions matching a keyword, with title, link, category, description, lot-number address, road address and mapx/mapy coordinates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/local.json",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Search keyword, UTF-8 (Korean works best).",
+          "example": "갈비집"
+        },
+        "display": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per call; default 1, maximum 5."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start position; default 1, maximum 1, so only the first page is reachable."
+        },
+        "sort": {
+          "in": "query",
+          "enum": ["random", "comment"],
+          "description": "random: by relevance (default); comment: by number of cafe and blog reviews."
+        }
+      },
+      "notes": [
+        "At most 5 results per query and no paging.",
+        "mapx and mapy are integers, not decimal degrees."
+      ],
+      "job": "geo.places",
+      "docs_url": "https://developers.naver.com/docs/serviceapi/search/local/local.md",
+      "verified": {
+        "docs": "https://developers.naver.com/docs/serviceapi/search/local/local.md"
+      }
+    }
+  ]
+}

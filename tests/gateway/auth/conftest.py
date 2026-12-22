@@ -9,12 +9,12 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
-from tests.gateway.storage.conftest import Target, postgres_database, postgres_url, target
+from tests.gateway.storage.conftest import Target, postgres_database, target
 from web_router_gateway.auth import Authenticator, KeyCache, Plane, records
 from web_router_gateway.auth.keys import checksum
 from web_router_gateway.storage import open_store
 
-__all__ = ["postgres_database", "postgres_url", "target"]
+__all__ = ["postgres_database", "target"]
 
 
 class Clock:

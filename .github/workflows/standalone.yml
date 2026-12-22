@@ -4,26 +4,21 @@ name: Standalone
 # clean venvs (the base install, then the `mcp` extra), and use it with no
 # credentials, no network and no server state -- direct sync and async calls,
 # the CLI, keyless routing, framework imports and a stdio MCP session. It fails
-# on any Gateway or server dependency, connection attempt or saved state, and on
-# a public name, parameter, error, tool or extra that a change removed; see
-# tests/standalone/README.md. Every pull request runs it, on the oldest and the
-# newest supported Python; another workflow can reuse it through workflow_call.
-# No secrets are used.
+# on any Gateway or server dependency, network attempt or saved state, on an
+# error type, tool, entry point or extra a change removed, and (griffe check)
+# on a breaking change to the public API; see
+# tests/standalone/README.md. CI calls it on every push and pull request, so a
+# failure here fails the required `CI` check; it runs on the oldest and the
+# newest supported Python. No secrets are used.
 
+# Only called (by ci.yml) or started by hand: its own push and pull_request
+# triggers would run it twice. The caller's concurrency group covers it.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
   workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  # Its own name, not github.workflow: under workflow_call that is the caller's, whose group this would cancel.
-  group: standalone-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   standalone:
@@ -36,12 +31,21 @@ jobs:
         python-version: ["3.11", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # griffe diffs the public API against the base commit
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
-      - name: Build, install and use the wheel in clean venvs
-        run: make standalone ARGS="--python ${{ matrix.python-version }}"
+      - name: Build, install and use the wheel in clean venvs; diff the public API
+        env:
+          # tests/standalone/api_base.py picks the base, or none for a change marked breaking (`feat!:`).
+          EVENT: ${{ github.event_name }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          API_BASE="$(uv run --no-project python -m tests.standalone.api_base)"
+          make standalone ARGS="--python ${{ matrix.python-version }}" API_BASE="$API_BASE"
 
       - name: Keep the report
         if: always()

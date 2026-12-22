@@ -1,0 +1,1 @@
+LiteParse now fetches a URL without looking its name up only when the URL names a private host as written, such as `localhost` or `10.0.0.5`. Any other URL the URL check refuses, such as one with userinfo or trailing whitespace, is refused before anything is fetched.

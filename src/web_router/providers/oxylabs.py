@@ -16,7 +16,7 @@ and password only. The two APIs are on different hosts, so search and live
 data refuse a ``base_url`` set beside both credentials; extract, which picks
 one API, keeps its override.
 
-Slim by design: extract maps only ``format``, search only ``max_results``.
+Slim by design: extract maps only ``format``, search only ``max_results`` and ``safe_search``.
 Rendering, geo-targeting, sessions and Oxylabs' parsing instructions are all
 reachable through ``provider_options``; mapping one properly is a welcome PR --
 see CONTRIBUTING.md.
@@ -48,6 +48,7 @@ from web_router.constants_oxylabs import (
 from web_router.constants_oxylabs_classic import MSG_OXYLABS_EXTRACT_NO_CREDENTIALS
 from web_router.exceptions import ConfigurationError
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider, _HttpProvider
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import named_result
 from web_router.providers._utils import build_payload, credential_given, resolve_setting
 from web_router.providers.base import ExtractProvider
@@ -122,9 +123,8 @@ class OxylabsProvider(_OxylabsRealtime, HttpSearchProvider):
         super().__init__(**kwargs)
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
-        return build_payload(
-            request, OXYLABS_SEARCH_NAMES, source=OXYLABS_SEARCH_SOURCE, query=request.query, parse=True
-        )
+        fields = {"source": OXYLABS_SEARCH_SOURCE, "parse": True, **safe_search_fields(self.name, request)}
+        return build_payload(request, OXYLABS_SEARCH_NAMES, query=request.query, **fields)
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
         organic = google_page(self.name, payload).get(OXYLABS_ORGANIC)

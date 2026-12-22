@@ -1,0 +1,788 @@
+{
+  "vendor": "geckoterminal",
+  "name": "GeckoTerminal",
+  "category": "finance",
+  "summary": "Keyless on-chain DEX data: pools, tokens, prices, OHLCV candles and trades across networks and DEXes.",
+  "docs_url": "https://www.geckoterminal.com/dex-api",
+  "pricing_url": "https://www.coingecko.com/en/api/pricing",
+  "base_url": "https://api.geckoterminal.com/api/v2",
+  "headers": {
+    "Accept": "application/json;version=20230203"
+  },
+  "notes": [
+    "Keyless public API, about 10 calls a minute; responses are cached for 1 minute. Higher limits are on CoinGecko's paid onchain endpoints, not this host.",
+    "Answers follow JSON:API: data[].attributes, with included objects in included[] when include is set.",
+    "Pages stop at 10."
+  ],
+  "sites": [
+    "geckoterminal.com"
+  ],
+  "sources": [
+    "https://www.geckoterminal.com/dex-api",
+    "https://api.geckoterminal.com/docs/index.html",
+    "https://api.geckoterminal.com/docs/v2/swagger.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "geckoterminal.networks.list",
+      "name": "List networks",
+      "summary": "Networks GeckoTerminal covers, with their ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.dexes.list",
+      "name": "List DEXes on a network",
+      "summary": "Decentralized exchanges GeckoTerminal tracks on a network, with their ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/dexes",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.get",
+      "name": "Get a pool",
+      "summary": "Price, liquidity, volume, transactions and price changes of one pool.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/pools/{address}",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "address": {
+          "in": "path",
+          "required": true,
+          "description": "Pool contract address.",
+          "example": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "include_volume_breakdown": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include buy/sell volume breakdown."
+        },
+        "include_composition": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include pool composition."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.multi",
+      "name": "Get several pools",
+      "summary": "Market data of up to 30 pools on one network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/pools/multi/{addresses}",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "addresses": {
+          "in": "path",
+          "required": true,
+          "description": "Pool contract addresses, comma-separated, up to 30.",
+          "example": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2,0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "include_volume_breakdown": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include buy/sell volume breakdown."
+        },
+        "include_composition": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include pool composition."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.top",
+      "name": "List top pools on a network",
+      "summary": "Top pools on a network by volume or transactions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/pools",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "include_gt_community_data": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include GeckoTerminal community data (sentiment votes, suspicious reports)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort order.",
+          "enum": [
+            "h24_volume_usd_desc",
+            "h24_tx_count_desc"
+          ]
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.top_by_dex",
+      "name": "List top pools on a DEX",
+      "summary": "Top pools of one DEX on a network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/dexes/{dex}/pools",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "dex": {
+          "in": "path",
+          "required": true,
+          "description": "DEX id from list DEXes.",
+          "example": "uniswap_v3"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "include_gt_community_data": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include GeckoTerminal community data (sentiment votes, suspicious reports)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort order.",
+          "enum": [
+            "h24_volume_usd_desc",
+            "h24_tx_count_desc"
+          ]
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.trending",
+      "name": "List trending pools",
+      "summary": "Trending pools across all networks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/trending_pools",
+      "params": {
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex, network."
+        },
+        "include_gt_community_data": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include GeckoTerminal community data (sentiment votes, suspicious reports)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        },
+        "duration": {
+          "in": "query",
+          "description": "Window the trend is ranked over.",
+          "enum": [
+            "5m",
+            "1h",
+            "6h",
+            "24h"
+          ]
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.trending_by_network",
+      "name": "List trending pools on a network",
+      "summary": "Trending pools on one network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/trending_pools",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "include_gt_community_data": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include GeckoTerminal community data (sentiment votes, suspicious reports)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        },
+        "duration": {
+          "in": "query",
+          "description": "Window the trend is ranked over.",
+          "enum": [
+            "5m",
+            "1h",
+            "6h",
+            "24h"
+          ]
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.new",
+      "name": "List new pools",
+      "summary": "Latest pools created across all networks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/new_pools",
+      "params": {
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex, network."
+        },
+        "include_gt_community_data": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include GeckoTerminal community data (sentiment votes, suspicious reports)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.new_by_network",
+      "name": "List new pools on a network",
+      "summary": "Latest pools created on one network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/new_pools",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "include_gt_community_data": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include GeckoTerminal community data (sentiment votes, suspicious reports)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.search",
+      "name": "Search pools",
+      "summary": "Pools matching a token name, symbol or address, optionally on one network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/pools",
+      "params": {
+        "query": {
+          "in": "query",
+          "description": "Search text: name, symbol or contract address.",
+          "example": "weth"
+        },
+        "network": {
+          "in": "query",
+          "description": "Network id to search in."
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.info",
+      "name": "Get pool token info",
+      "summary": "Metadata of a pool's base and quote tokens: image, socials, websites, description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/pools/{pool_address}/info",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "pool_address": {
+          "in": "path",
+          "required": true,
+          "description": "Pool contract address.",
+          "example": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: pool."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.ohlcv",
+      "name": "Get pool OHLCV candles",
+      "summary": "Open, high, low, close and volume candles of a pool.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/pools/{pool_address}/ohlcv/{timeframe}",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "pool_address": {
+          "in": "path",
+          "required": true,
+          "description": "Pool contract address.",
+          "example": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+        },
+        "timeframe": {
+          "in": "path",
+          "required": true,
+          "description": "Candle timeframe.",
+          "example": "hour",
+          "enum": [
+            "day",
+            "hour",
+            "minute"
+          ]
+        },
+        "aggregate": {
+          "in": "query",
+          "description": "Candle size in timeframe units: day 1; hour 1, 4, 12; minute 1, 5, 15. Default 1."
+        },
+        "before_timestamp": {
+          "in": "query",
+          "description": "Only candles before this Unix time, in seconds."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Candles; default 100, max 1000."
+        },
+        "currency": {
+          "in": "query",
+          "description": "Prices in USD or in the quote token; default usd.",
+          "enum": [
+            "usd",
+            "token"
+          ]
+        },
+        "include_empty_intervals": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include intervals with no trades."
+        },
+        "token": {
+          "in": "query",
+          "description": "Token the chart is for: base (default), quote, or a token address; quote inverts the chart."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.pools.trades",
+      "name": "Get pool trades",
+      "summary": "The last 300 trades of a pool in the past 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/pools/{pool_address}/trades",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "pool_address": {
+          "in": "path",
+          "required": true,
+          "description": "Pool contract address.",
+          "example": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+        },
+        "trade_volume_in_usd_greater_than": {
+          "in": "query",
+          "type": "number",
+          "description": "Only trades above this USD volume; default 0."
+        },
+        "include_anomalous": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include trades flagged as anomalous; default false."
+        },
+        "token": {
+          "in": "query",
+          "description": "Token the trades are seen from: base (default), quote, or a token address."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.tokens.get",
+      "name": "Get a token",
+      "summary": "Price, market data and top pools of a token on a network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/tokens/{address}",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "address": {
+          "in": "path",
+          "required": true,
+          "description": "Token contract address.",
+          "example": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: top_pools."
+        },
+        "include_composition": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include pool composition."
+        },
+        "include_inactive_source": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include inactive pools when picking the token's top pool."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.tokens.multi",
+      "name": "Get several tokens",
+      "summary": "Market data of up to 30 tokens on one network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/tokens/multi/{addresses}",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "addresses": {
+          "in": "path",
+          "required": true,
+          "description": "Token contract addresses, comma-separated, up to 30.",
+          "example": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2,0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: top_pools."
+        },
+        "include_composition": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include pool composition."
+        },
+        "include_inactive_source": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include inactive pools when picking the token's top pool."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.tokens.info",
+      "name": "Get token info",
+      "summary": "Token metadata: name, symbol, CoinGecko id, image, socials, websites, description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/tokens/{address}/info",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "address": {
+          "in": "path",
+          "required": true,
+          "description": "Token contract address.",
+          "example": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.tokens.pools",
+      "name": "List a token's top pools",
+      "summary": "Top pools trading a token on a network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/networks/{network}/tokens/{token_address}/pools",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "token_address": {
+          "in": "path",
+          "required": true,
+          "description": "Token contract address.",
+          "example": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+        },
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: base_token, quote_token, dex."
+        },
+        "include_inactive_source": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include inactive pools."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, up to 10."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort order.",
+          "enum": [
+            "h24_volume_usd_desc",
+            "h24_tx_count_desc",
+            "h24_volume_usd_liquidity_desc"
+          ]
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.tokens.recently_updated",
+      "name": "List recently updated tokens",
+      "summary": "The 100 tokens whose info was updated most recently, on one network or all.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tokens/info_recently_updated",
+      "params": {
+        "include": {
+          "in": "query",
+          "description": "Related objects to include, comma-separated: network."
+        },
+        "network": {
+          "in": "query",
+          "description": "Network id; all networks when omitted."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    },
+    {
+      "id": "geckoterminal.simple.token_price",
+      "name": "Get token prices",
+      "summary": "USD prices of up to 30 tokens on a network, with optional market cap, volume and change.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/simple/networks/{network}/token_price/{addresses}",
+      "params": {
+        "network": {
+          "in": "path",
+          "required": true,
+          "description": "Network id from list networks (eth, solana, bsc, base...).",
+          "example": "eth"
+        },
+        "addresses": {
+          "in": "path",
+          "required": true,
+          "description": "Token contract addresses, comma-separated, up to 30.",
+          "example": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2,0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+        },
+        "include_market_cap": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include market cap."
+        },
+        "mcap_fdv_fallback": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return FDV when market cap is missing."
+        },
+        "include_24hr_vol": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include 24h volume."
+        },
+        "include_24hr_price_change": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include 24h price change."
+        },
+        "include_total_reserve_in_usd": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include total reserve in USD."
+        },
+        "include_inactive_source": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include inactive pools when picking the token's top pool."
+        }
+      },
+      "docs_url": "https://www.geckoterminal.com/dex-api",
+      "verified": {
+        "docs": "https://www.geckoterminal.com/dex-api"
+      }
+    }
+  ]
+}

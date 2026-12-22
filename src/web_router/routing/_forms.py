@@ -50,7 +50,10 @@ def _declared_cost(router: object) -> float | None:
         return None
     if isinstance(declared, bool) or not isinstance(declared, (int, float)) or not 0 <= declared < math.inf:
         raise ConfigurationError(MSG_ROUTER_COST.format(value=declared))
-    return float(declared)
+    try:
+        return float(declared)
+    except OverflowError:  # an integer too large for a float
+        raise ConfigurationError(MSG_ROUTER_COST.format(value=declared)) from None
 
 
 def _name_of(router: object) -> str:

@@ -5,12 +5,14 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 
 from tests.gateway.storage.conftest import Target
 from web_router_gateway.storage import SCHEMA_VERSION, open_store
-from web_router_gateway.storage.migrate import script_directory
+from web_router_gateway.storage.compat import read_state
+from web_router_gateway.storage.migrate import alembic_config, script_directory
 from web_router_gateway.storage.models import metadata
 
 
@@ -45,6 +47,20 @@ def test_every_revision_stamps_its_own_number() -> None:
     for revision, _, path in _revisions():
         assert _module_constant(path, "SCHEMA_VERSION") == int(revision), path.name
         assert "stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)" in path.read_text(encoding="utf-8")
+
+
+def test_each_downgrade_stamps_the_revision_before_it(target: Target) -> None:
+    store = open_store(target.config, migrate_schema=True, environ=target.environ)
+    with store:
+        with store.engine.begin() as connection:
+            command.downgrade(alembic_config(connection), _revisions()[0][0])
+        for revision, down, _ in _revisions()[1:]:
+            with store.engine.begin() as connection:
+                command.upgrade(alembic_config(connection), revision)
+                command.downgrade(alembic_config(connection), str(down))
+                state = read_state(connection)
+                assert state is not None and state.schema_version == int(str(down)), revision
+                command.upgrade(alembic_config(connection), revision)
 
 
 def test_the_models_match_the_migrated_schema(target: Target) -> None:
