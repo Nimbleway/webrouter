@@ -134,12 +134,17 @@ EXTRACT_CHALLENGE_MARKERS: Final = (
     "verify you are human",
     "verifying you are human",
     "complete the security check",
-    "cf-browser-verification",
-    "cf_chl_",
     "please solve the captcha",
     "press & hold to confirm you are",
 )
-"""Phrases of a challenge page's text, matched case-blind on a page shorter than :data:`EXTRACT_WALL_MAX_CHARS`."""
+"""Phrases of a challenge page's visible text, matched case-blind when shorter than :data:`EXTRACT_WALL_MAX_CHARS`."""
+
+EXTRACT_CHALLENGE_HTML_MARKERS: Final = (
+    "cf-browser-verification",
+    "cf_chl_",
+)
+"""Challenge-page tokens that live in HTML markup or inline scripts, matched when visible text is shorter than
+:data:`EXTRACT_WALL_MAX_CHARS`."""
 
 EXTRACT_LOGIN_MARKERS: Final = (
     "sign in to continue",
