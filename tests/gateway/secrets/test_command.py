@@ -96,6 +96,12 @@ def test_without_a_master_key_the_first_secret_is_refused_and_no_key_is_written(
     assert set(path.parent.rglob("*")) == before
 
 
+@pytest.mark.parametrize("piped", [b"\xef\xbb\xbfsk-123\n", b"sk-123\n"], ids=["byte order mark", "plain"])
+def test_a_byte_order_mark_is_not_part_of_the_secret(path: Path, monkeypatch: pytest.MonkeyPatch, piped: bytes) -> None:
+    assert _set(path, monkeypatch, piped.decode()) == 0
+    assert _stored(path) == {"api_key": "sk-123"}
+
+
 def test_a_terminal_is_prompted_without_echo(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     prompts: list[str] = []
     monkeypatch.setattr("sys.stdin", _Terminal())

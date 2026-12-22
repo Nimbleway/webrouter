@@ -93,7 +93,7 @@ def _opened(config: GatewayConfig) -> Iterator[Store]:
 def _typed(names: list[str]) -> list[str]:
     """One value per name: from a hidden prompt on a terminal, else one line each of standard input."""
     if not sys.stdin.isatty():
-        lines = sys.stdin.read().removesuffix("\n").split("\n")
+        lines = sys.stdin.read().removeprefix("\ufeff").removesuffix("\n").split("\n")  # no byte order mark
         if len(lines) != len(names):
             raise SecretsError(MSG_LINE_COUNT)
         return lines
