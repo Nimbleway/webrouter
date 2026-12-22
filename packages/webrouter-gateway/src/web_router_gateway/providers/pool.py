@@ -85,11 +85,9 @@ class RouterPool(Generic[R, S]):
         """Read ``set_id`` now. The event is set once no lease holds a router of an older version than this one."""
         dead: list[R] = []
         try:
-            while True:
-                resolved, seen = self._read(set_id)
-                with self._lock:
-                    if self._update(set_id, resolved, seen, dead) is not None:
-                        return self._drains[set_id]  # every read set settles a drain event
+            while (drain := self._refreshed(set_id, dead)) is None:
+                pass
+            return drain
         finally:
             self._close(dead)
 
@@ -111,6 +109,13 @@ class RouterPool(Generic[R, S]):
                 raise PoolClosedError(MSG_POOL_CLOSED)
             seen = self._versions.get(set_id)
         return self._resolve(set_id), None if seen is None else seen[1]
+
+    def _refreshed(self, set_id: str, dead: list[R]) -> threading.Event | None:
+        """The set's drain event after one read, or None when the set must be read again."""
+        resolved, seen = self._read(set_id)
+        with self._lock:
+            stale = self._update(set_id, resolved, seen, dead) is None
+            return None if stale else self._drains[set_id]  # every read set settles a drain event
 
     def _lease(self, route: Route, resolved: S, seen: int | None) -> tuple[PoolKey, PoolEntry[R]] | None:
         """Lease the route's router, built if the set's version has none; None when ``resolved`` must be read again."""

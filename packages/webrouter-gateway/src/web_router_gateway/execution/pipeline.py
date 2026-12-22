@@ -72,27 +72,26 @@ class Executor:
         grant.check(call.method, call.provider)
         request = REQUEST_OF[cast(ToolName, call.method)](**call.params)
         async with self._lease(grant) as router:
-            with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
-                estimate = router.estimate(request, provider=call.provider)
-                hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
-                await self._reserve(principal, request_id, hold.micros)
-                holds = AttemptHolds(
-                    hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal)
+            estimate = router.estimate(request, provider=call.provider)
+            hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
+            await self._reserve(principal, request_id, hold.micros)
+            holds = AttemptHolds(
+                hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal)
+            )
+            sent = Sent()
+            send = functools.partial(self._send, principal, router, call, holds, sent, request_id)
+            body = {"method": call.method, "provider": call.provider, "params": call.params}
+            try:
+                done: Dispatched = await paid_call(
+                    self._claims, principal, call.method, retry_key, body, request_id, send
                 )
-                sent = Sent()
-                send = functools.partial(self._send, principal, router, call, holds, sent, request_id)
-                body = {"method": call.method, "provider": call.provider, "params": call.params}
-                try:
-                    done: Dispatched = await paid_call(
-                        self._claims, principal, call.method, retry_key, body, request_id, send
-                    )
-                except NotSent as error:  # failed before sending: the claim is freed, and the cause is the answer
+            except NotSent as error:  # failed before sending: the claim is freed, and the cause is the answer
+                await self._give_back(request_id)
+                raise cast(BaseException, error.__cause__) from None
+            except BaseException:
+                if not sent.started:
                     await self._give_back(request_id)
-                    raise cast(BaseException, error.__cause__) from None
-                except BaseException:
-                    if not sent.started:
-                        await self._give_back(request_id)
-                    raise
+                raise
         if sent.refused is not None:
             await self._give_back(request_id)
             raise sent.refused
@@ -151,7 +150,7 @@ class Executor:
 
     @asynccontextmanager
     async def _lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:
-        """A router for the grant's credential set; a pool that cannot give one refuses with 503."""
+        """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
         async with contextlib.AsyncExitStack() as stack:
             try:
                 router = await stack.enter_async_context(self._pool.lease_async(Route(grant.credential_set)))
@@ -159,4 +158,5 @@ class Executor:
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
-            yield router
+            with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
+                yield router

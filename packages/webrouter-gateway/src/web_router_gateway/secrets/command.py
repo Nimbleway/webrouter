@@ -25,7 +25,7 @@ from web_router_gateway.secrets.constants import (
     MSG_STORED,
     SET_DESCRIPTION,
 )
-from web_router_gateway.secrets.vault import SecretsError, bootstrap, unlock
+from web_router_gateway.secrets.vault import SecretsError, Vault, bootstrap, unlock
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
 
@@ -63,17 +63,24 @@ def run_check(args: argparse.Namespace) -> int:
     with _opened(config) as store:
         vault = unlock(store.engine, config)
         for credential_id in stored:
-            try:
-                if vault is None:
-                    raise SecretsError(MSG_NOT_STORED)
-                vault.read(credential_id)
-            except SecretsError as exc:
+            if reason := _refusal(vault, credential_id):
                 failed += 1
-                print(f"{PROG}: {MSG_FAILED.format(id=credential_id, reason=exc)}", file=sys.stderr)
+                print(f"{PROG}: {MSG_FAILED.format(id=credential_id, reason=reason)}", file=sys.stderr)
     if failed:
         return EXIT_FAILED
     print(f"{PROG}: {MSG_ALL_OPEN.format(count=len(stored))}")
     return 0
+
+
+def _refusal(vault: Vault | None, credential_id: str) -> str | None:
+    """Why the credential does not open, or ``None`` when it does."""
+    if vault is None:
+        return MSG_NOT_STORED
+    try:
+        vault.read(credential_id)
+    except SecretsError as exc:
+        return str(exc)
+    return None
 
 
 def _stored_ids(config: GatewayConfig) -> list[str]:
