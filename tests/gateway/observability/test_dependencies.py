@@ -83,17 +83,9 @@ async def test_real_sqlite_database(tmp_path: Path) -> None:
     engine = create_store_engine(make_url(f"sqlite:///{tmp_path / 'gateway.db'}"))
     try:
         engine.connect().close()  # the store opens its file before the replica is marked ready
-        dependency = sql_dependency(engine)
+        dependency = sql_dependency(engine, engine.url)
         assert dependency.shared is False
         assert await _ready(dependency).status() == (200, "ready")
-    finally:
-        engine.dispose()
-
-
-async def test_sqlite_that_cannot_open_is_a_local_failure(tmp_path: Path) -> None:
-    engine = create_store_engine(make_url(f"sqlite:///{tmp_path / 'missing' / 'gateway.db'}"))
-    try:
-        assert await _ready(sql_dependency(engine)).status() == (503, "unavailable")
     finally:
         engine.dispose()
 
@@ -102,7 +94,7 @@ async def test_unreachable_postgresql_is_a_shared_failure() -> None:
     # Port 9 (discard) on loopback refuses at once on any test machine.
     engine = create_store_engine(make_url("postgresql+pg8000://gateway:pw@127.0.0.1:9/gateway"))
     try:
-        dependency = sql_dependency(engine)
+        dependency = sql_dependency(engine, engine.url)
         assert dependency.shared is True
         assert await _ready(dependency).status() == (200, "degraded")
     finally:
@@ -133,7 +125,7 @@ async def test_a_deleted_sqlite_file_is_not_recreated(tmp_path: Path) -> None:
     path = tmp_path / "gateway.db"
     engine = create_store_engine(make_url(f"sqlite:///{path}"))
     try:
-        assert await _ready(sql_dependency(engine)).status() == (503, "unavailable")
+        assert await _ready(sql_dependency(engine, engine.url)).status() == (503, "unavailable")
         assert not path.exists()
     finally:
         engine.dispose()

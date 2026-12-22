@@ -7,8 +7,11 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Engine
+from sqlalchemy.engine import URL
 
+from web_router_gateway.observability.constants import CHECK_TIMEOUT_SECONDS
 from web_router_gateway.observability.readiness import Dependency
+from web_router_gateway.storage.engine import create_check_engine
 from web_router_gateway.storage.url import is_sqlite
 
 DATABASE = "database"
@@ -16,22 +19,27 @@ DATABASE = "database"
 SQLITE_QUERY = "SELECT count(*) FROM sqlite_master"
 POSTGRES_QUERY = "SELECT 1"
 SQLITE_CHECK_TIMEOUT_SECONDS = 0.25
+# Under the check limit, so a check stuck on a dead connection ends and the next one opens a new one.
+POSTGRES_SOCKET_TIMEOUT_SECONDS = CHECK_TIMEOUT_SECONDS * 0.8
 
 
-def sql_dependency(engine: Engine) -> Dependency:
-    """A read on the store. PostgreSQL is shared by every replica; an SQLite file is local.
+def sql_dependency(engine: Engine, url: URL) -> Dependency:
+    """A read on the store at ``url``. PostgreSQL is shared by every replica; an SQLite file is local.
 
-    SQLite gets its own short-lived connection outside the pool, which never creates the file: a probe queued
-    behind busy budget writers for a pooled connection would take a healthy single replica out of rotation,
-    and a WAL reader never waits on a writer. PostgreSQL uses a raw pooled connection, so SQLAlchemy opens no
-    transaction for it.
+    Each check opens its own short-lived connection outside the store's pool: a probe queued behind busy
+    requests for a pooled connection would report a healthy database as down. The SQLite one never creates
+    the file, and a WAL reader never waits on a writer. The PostgreSQL one has a socket timeout under the
+    check limit, so a dead connection fails its check and the next check connects anew. It is built from
+    ``url``, the store's own, so its ``sslmode`` applies.
     """
     database = engine.url.database
     if is_sqlite(engine.url) and database and database != ":memory:":
         uri = Path(database).resolve().as_uri() + "?mode=rw"  # never creates the file
         return Dependency(DATABASE, lambda: _query(_sqlite(uri), SQLITE_QUERY), shared=False)
-    shared = not is_sqlite(engine.url)
-    return Dependency(DATABASE, lambda: _query(engine.raw_connection(), POSTGRES_QUERY), shared=shared)
+    if is_sqlite(engine.url):  # in memory: only this process can reach it
+        return Dependency(DATABASE, lambda: _query(engine.raw_connection(), POSTGRES_QUERY), shared=False)
+    probe = create_check_engine(url, POSTGRES_SOCKET_TIMEOUT_SECONDS)
+    return Dependency(DATABASE, lambda: _query(probe.raw_connection(), POSTGRES_QUERY), shared=True)
 
 
 def _sqlite(uri: str) -> sqlite3.Connection:

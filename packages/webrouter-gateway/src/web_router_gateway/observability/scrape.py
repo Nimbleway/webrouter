@@ -13,11 +13,11 @@ import asyncio
 import hashlib
 import logging
 from collections.abc import Mapping, Sequence
-from functools import partial
 
 from web_router_gateway.auth.keys import same_hash
 from web_router_gateway.config.refs import resolve
 from web_router_gateway.errors import GatewayConfigError
+from web_router_gateway.observability.constants import TOKEN_READ_TIMEOUT_SECONDS
 from web_router_gateway.observability.threads import in_daemon_thread
 
 BEARER = "bearer "
@@ -28,33 +28,36 @@ class ScrapeAuth:
     def __init__(self, references: Sequence[str], *, environ: Mapping[str, str] | None = None) -> None:
         self.references = tuple(references)
         self.environ = environ
-        self._reading: asyncio.Future[bool] | None = None
+        self._reading: asyncio.Future[tuple[str, ...]] | None = None
         self._unreadable: set[str] = set()
 
     @property
     def configured(self) -> bool:
         return bool(self.references)
 
-    async def check(self, authorization: str | None) -> bool:
-        """:meth:`allows`, run off the event loop, since a ``file:`` reference reads the disk.
-
-        One read at a time: while one is in flight, say on a stalled secrets mount, the next is refused at once
-        instead of queuing, and the read's daemon thread never holds up the process's exit.
-        """
-        if self._reading is not None and not self._reading.done():
-            return False
-        self._reading = in_daemon_thread(partial(self.allows, authorization), "scrape-auth")
-        return await asyncio.shield(self._reading)
-
-    def allows(self, authorization: str | None) -> bool:
+    async def check(self, authorization: str | None) -> bool | None:
         """Whether ``Authorization: Bearer <token>`` names a configured scrape token, compared in constant time.
 
-        A reference that cannot be read (an unset variable, a missing file) matches nothing; the others still do.
+        The tokens are read off the event loop, since a ``file:`` reference reads the disk, on a daemon thread
+        that never holds up the process's exit. Scrapes that arrive during a read wait on that one read, for at
+        most :data:`TOKEN_READ_TIMEOUT_SECONDS`; ``None`` when it takes longer (a stalled secrets mount).
         """
+        if self._reading is None or self._reading.done():
+            self._reading = in_daemon_thread(self.expected, "scrape-auth")
+        try:
+            expected = await asyncio.wait_for(asyncio.shield(self._reading), TOKEN_READ_TIMEOUT_SECONDS)
+        except TimeoutError:
+            return None
         if not authorization or authorization[: len(BEARER)].lower() != BEARER:
             return False
         presented = hash_secret_text(authorization[len(BEARER) :])
-        matched = False
+        # Every token is compared, so timing does not say which one matched.
+        return sum(same_hash(token, presented) for token in expected) > 0
+
+    def expected(self) -> tuple[str, ...]:
+        """The hash of each configured token. One that cannot be read (an unset variable, a missing file) is left
+        out, so it matches nothing; the others still do."""
+        hashes = []
         for reference in self.references:
             try:
                 expected = resolve(reference, self.environ).get_secret_value()
@@ -64,9 +67,8 @@ class ScrapeAuth:
                     log.warning("scrape token reference %s cannot be read; it matches no bearer", reference)
                 continue
             self._unreadable.discard(reference)
-            # Every reference is compared, so timing does not say which one matched.
-            matched = same_hash(hash_secret_text(expected), presented) or matched
-        return matched
+            hashes.append(hash_secret_text(expected))
+        return tuple(hashes)
 
 
 def hash_secret_text(text: str) -> str:

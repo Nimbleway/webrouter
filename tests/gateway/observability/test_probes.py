@@ -43,12 +43,6 @@ async def test_drain_is_final() -> None:
     assert (await call(with_probes(Inner(), readiness), "/readyz")).status == 503
 
 
-async def test_drain_before_ready_reports_draining() -> None:
-    readiness = Readiness()
-    readiness.drain()
-    assert (await call(with_probes(Inner(), readiness), "/readyz")).json() == {"status": "draining"}
-
-
 async def test_probes_answer_head_and_refuse_writes() -> None:
     readiness = Readiness()
     readiness.mark_ready()

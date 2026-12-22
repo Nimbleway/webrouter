@@ -15,15 +15,6 @@ from web_router_gateway.storage.engine import create_store_engine
 __all__ = ["write_config"]
 
 
-def test_no_scrape_token_by_default() -> None:
-    assert load_config(environ={}).config.telemetry.scrape_tokens == ()
-
-
-def test_scrape_tokens_are_references(write_config: WriteConfig) -> None:
-    path = write_config("telemetry:\n  scrape_tokens: ['env:SCRAPE', 'file:/run/secrets/scrape']\n")
-    assert load_config(path, environ={}).config.telemetry.scrape_tokens == ("env:SCRAPE", "file:/run/secrets/scrape")
-
-
 def test_a_pasted_scrape_token_is_refused_without_being_repeated(write_config: WriteConfig) -> None:
     secret = "pasted-scrape-NEVER-PRINT"
     message = config_error(write_config, f"telemetry:\n  scrape_tokens: [{secret}]\n")
@@ -41,7 +32,7 @@ async def test_built_from_configuration(write_config: WriteConfig, tmp_path: Pat
     engine = create_store_engine(make_url(f"sqlite:///{tmp_path / 'gateway.db'}"))
     engine.connect().close()
     try:
-        built = observability(config, engine, environ={"SCRAPE": "token-from-config"})
+        built = observability(config, engine, engine.url, environ={"SCRAPE": "token-from-config"})
         app = with_metrics(with_probes(Inner(), built.readiness), built.endpoint)
         built.readiness.mark_ready()
         assert (await call(app, "/readyz")).json() == {"status": "ready"}

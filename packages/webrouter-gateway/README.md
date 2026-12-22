@@ -160,15 +160,17 @@ a `token_url` also needs that URL's host, and one with a `hosts` map needs each 
 `up` answers two probes on both listeners and serves Prometheus metrics on the admin listener:
 
 - `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
-- `/readyz` is readiness. It answers `200 {"status":"ready"}` once `up` serves, and `503` while
-  starting, after a stop signal (`draining`, final) and when a local SQLite file cannot be used.
+- `/readyz` is readiness. It answers `200 {"status":"ready"}` as soon as `up` answers at all, and
+  `503` when a local SQLite file cannot be used. After a stop signal, new connections are refused; a
+  probe already in flight may see `503 {"status":"draining"}`.
 - When a shared PostgreSQL database fails, `/readyz` answers `200 {"status":"degraded"}`, so the
   replica stays in rotation instead of dropping out with the database.
 - `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
   probe timeout.
 - `/metrics` is Prometheus text, readable only with a scrape token. The token is a separate read-only
   bearer, never an admin key. `/metrics` answers `404` until a token is set or when
-  `telemetry.prometheus` is `false`, and `401` for any other bearer.
+  `telemetry.prometheus` is `false`, `401` for any other bearer, and `503` with `Retry-After: 1`
+  when the token takes more than a second to read.
 
 ```yaml
 telemetry:
@@ -178,8 +180,11 @@ telemetry:
 The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
 references let Prometheus move to a new token before the old one is removed.
 
-Labels never carry keys, credentials, prompts, domains or URLs. Such label names are refused, and
-values that look like a key, a token or a URL are replaced with `redacted`.
+The admin listener binds to loopback only, so run Prometheus or its agent on the same host, or as a
+sidecar that shares the Gateway's network namespace.
+
+Every label value is a fixed word from the Gateway's code: a phase, a dependency name or a failure
+reason.
 
 Every metric's help text names how to combine it across replicas:
 

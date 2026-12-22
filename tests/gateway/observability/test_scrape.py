@@ -4,21 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import threading
 from pathlib import Path
 
 import pytest
 
-from tests.gateway.observability.conftest import Inner, Reply, Switch, call
+from tests.gateway.observability.conftest import Inner, Reply, Switch, call, stall
 from web_router_gateway.auth import Plane, generate
 from web_router_gateway.observability import (
-    GatewayMetrics,
     MetricsEndpoint,
     Readiness,
     ScrapeAuth,
+    scrape,
     with_metrics,
 )
-from web_router_gateway.observability.metrics import Registry
 
 TOKEN = "scrape-token-for-tests-only"
 OTHER = "next-scrape-token-for-tests"
@@ -28,9 +26,7 @@ ENVIRON = {"SCRAPE": TOKEN, "SCRAPE_NEXT": OTHER}
 def _endpoint(references: tuple[str, ...] = ("env:SCRAPE",), *, enabled: bool = True) -> MetricsEndpoint:
     readiness = Readiness([Switch(up=False).dependency()])
     readiness.mark_ready()
-    registry = Registry()
-    GatewayMetrics(registry, readiness)
-    return MetricsEndpoint(registry, readiness, ScrapeAuth(references, environ=ENVIRON), enabled=enabled)
+    return MetricsEndpoint(readiness, ScrapeAuth(references, environ=ENVIRON), enabled=enabled)
 
 
 async def _scrape(endpoint: MetricsEndpoint, *headers: tuple[str, str], inner: Inner | None = None) -> Reply:
@@ -167,24 +163,24 @@ async def test_a_websocket_on_the_metrics_path_reaches_the_listener_app() -> Non
     assert seen == ["websocket"]
 
 
-async def test_a_stalled_read_refuses_the_next_scrape_at_once_and_never_blocks_exit() -> None:
-    auth, started, release, daemon = (
-        ScrapeAuth(("env:SCRAPE",), environ=ENVIRON),
-        threading.Event(),
-        threading.Event(),
-        [],
-    )
-    allows = auth.allows
-
-    def stalled(authorization: str | None) -> bool:
-        daemon.append(threading.current_thread().daemon)
-        started.set()
-        release.wait(5)
-        return allows(authorization)
-
-    auth.allows = stalled  # type: ignore[method-assign]
+async def test_scrapes_during_a_read_share_it_and_a_valid_token_is_never_refused() -> None:
+    auth = ScrapeAuth(("env:SCRAPE",), environ=ENVIRON)
+    started, release, daemon = stall(auth)
     first = asyncio.ensure_future(auth.check(f"Bearer {TOKEN}"))
     await asyncio.to_thread(started.wait, 5)
-    assert await auth.check(f"Bearer {TOKEN}") is False
+    second = asyncio.ensure_future(auth.check(f"Bearer {TOKEN}"))
+    wrong = asyncio.ensure_future(auth.check("Bearer wrong"))
+    await asyncio.sleep(0)
     release.set()
-    assert (await first, daemon) == (True, [True])
+    assert (await first, await second, await wrong, daemon) == (True, True, False, [True])
+
+
+async def test_a_stalled_token_read_answers_503_not_401_on_one_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(scrape, "TOKEN_READ_TIMEOUT_SECONDS", 0.05)
+    endpoint = _endpoint()
+    _, release, daemon = stall(endpoint.scrape)
+    app, bearer = with_metrics(Inner(), endpoint), (("Authorization", f"Bearer {TOKEN}"),)
+    replies = await asyncio.gather(*(call(app, "/metrics", headers=bearer) for _ in range(5)))
+    release.set()
+    answers = {(reply.status, reply.json()["error"]["code"], reply.headers["retry-after"]) for reply in replies}
+    assert (answers, len(daemon)) == ({(503, "not_ready", "1")}, 1)

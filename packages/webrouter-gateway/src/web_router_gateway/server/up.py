@@ -100,7 +100,7 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
 
 
 async def _serve(config: GatewayConfig, store: Store, plane: DataPlane, sockets: tuple[socket.socket, ...]) -> int:
-    obs = observability(config, store.engine)
+    obs = observability(config, store.engine, store.url)
     cache = KeyCache(store.engine)
     admin_api = build_admin_app(store.engine, cache, timezone=config.budgets.timezone)
     admin_app = with_metrics(with_probes(admin_api, obs.readiness), obs.endpoint)

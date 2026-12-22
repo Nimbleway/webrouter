@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import Engine
+from sqlalchemy.engine import URL
 
 from tests.gateway.storage.conftest import sqlite_target
 from web_router_gateway.config import GatewayConfig
@@ -27,8 +28,8 @@ async def test_a_stop_signal_drains_readiness_before_the_listeners_stop(
     built: list[Observability] = []
     seen_at_stop: list[Phase] = []
 
-    def capture(config: GatewayConfig, engine: Engine) -> Observability:
-        built.append(observability(config, engine))
+    def capture(config: GatewayConfig, engine: Engine, url: URL) -> Observability:
+        built.append(observability(config, engine, url))
         return built[0]
 
     async def serve(self: up._Listener, **_: Any) -> None:

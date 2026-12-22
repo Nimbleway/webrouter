@@ -21,15 +21,16 @@ from web_router_gateway.observability.constants import (
     METRICS_CONTENT_TYPE,
     METRICS_PATH,
     MSG_METRICS_OFF,
+    MSG_TOKEN_READING,
     MSG_UNAUTHORIZED,
     NOT_FOUND_CODE,
+    NOT_READY_CODE,
     READY_PATH,
     SCRAPE_REALM,
     STATUS_OK,
     UNAUTHORIZED_CODE,
 )
 from web_router_gateway.observability.exposition import render
-from web_router_gateway.observability.metrics import Registry
 from web_router_gateway.observability.readiness import Readiness
 from web_router_gateway.observability.scrape import ScrapeAuth
 from web_router_gateway.requests.status import NO_STORE
@@ -43,7 +44,6 @@ METHOD_NOT_ALLOWED = 405
 class MetricsEndpoint:
     """What ``/metrics`` serves. ``enabled`` is ``telemetry.prometheus``; with no token, nothing is served."""
 
-    registry: Registry
     readiness: Readiness
     scrape: ScrapeAuth
     enabled: bool = True
@@ -71,16 +71,24 @@ def with_metrics(app: App, endpoint: MetricsEndpoint) -> App:
             await app(scope, receive, send)
         elif not endpoint.enabled or not endpoint.scrape.configured:
             await _refuse(scope, send, 404, NOT_FOUND_CODE, MSG_METRICS_OFF)
-        elif not await endpoint.scrape.check(_authorization(scope)):
-            challenge = [(b"www-authenticate", SCRAPE_REALM.encode())]
-            await _refuse(scope, send, 401, UNAUTHORIZED_CODE, MSG_UNAUTHORIZED, challenge)
-        elif scope.get("method", "GET") not in READ_METHODS:
-            await _not_allowed(send)
         else:
-            await endpoint.readiness.refresh()
-            await _send(scope, send, 200, render(endpoint.registry).encode(), METRICS_CONTENT_TYPE)
+            await _scrape(scope, send, endpoint)
 
     return metrics
+
+
+async def _scrape(scope: Scope, send: Send, endpoint: MetricsEndpoint) -> None:
+    allowed = await endpoint.scrape.check(_authorization(scope))
+    if allowed is None:
+        await _refuse(scope, send, 503, NOT_READY_CODE, MSG_TOKEN_READING, [(b"retry-after", b"1")])
+    elif not allowed:
+        challenge = [(b"www-authenticate", SCRAPE_REALM.encode())]
+        await _refuse(scope, send, 401, UNAUTHORIZED_CODE, MSG_UNAUTHORIZED, challenge)
+    elif scope.get("method", "GET") not in READ_METHODS:
+        await _not_allowed(send)
+    else:
+        await endpoint.readiness.refresh()
+        await _send(scope, send, 200, render(endpoint.readiness).encode(), METRICS_CONTENT_TYPE)
 
 
 async def _refuse(scope: Scope, send: Send, status: int, code: str, message: str, extra: Headers = ()) -> None:

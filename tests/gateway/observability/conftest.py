@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from web_router_gateway.auth.middleware import App, Scope
-from web_router_gateway.observability import Dependency
+from web_router_gateway.observability import Dependency, ScrapeAuth
 
 
 @dataclass
@@ -80,3 +80,18 @@ class Switch:
 
     def dependency(self, name: str = "database", *, shared: bool = True) -> Dependency:
         return Dependency(name, self.check, shared=shared)
+
+
+def stall(auth: ScrapeAuth) -> tuple[threading.Event, threading.Event, list[bool]]:
+    """Hold ``auth``'s token read until the returned release is set; ``daemon`` records its thread."""
+    started, release, daemon = threading.Event(), threading.Event(), []
+    expected = auth.expected
+
+    def stalled() -> tuple[str, ...]:
+        daemon.append(threading.current_thread().daemon)
+        started.set()
+        release.wait(5)
+        return expected()
+
+    auth.expected = stalled  # type: ignore[method-assign]
+    return started, release, daemon

@@ -1,8 +1,10 @@
 """What ``/readyz`` answers: this replica's phase, and the dependencies it checks.
 
 A replica is ``starting`` until its owner calls :meth:`Readiness.mark_ready`, once the store is open and its
-schema accepted; ``draining`` from :meth:`Readiness.drain` on (SIGTERM or a drain request) until it exits.
-Both answer 503, so a load balancer stops sending it work.
+schema accepted; ``draining`` from :meth:`Readiness.drain` on until it exits. Both answer 503, but ``up``
+never serves either to a new probe: it marks the replica ready before its listeners accept, and on a stop
+signal it drains and stops its listeners in the same step, so new connections are refused and only a probe
+already in flight can see ``draining``.
 
 Between the two, the answer depends on who a failed dependency is shared with. A *local* one (an SQLite
 file on this replica's disk) means this replica cannot serve: 503 ``unavailable``. A *shared* one

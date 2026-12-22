@@ -1,45 +1,33 @@
-"""Prometheus' text exposition format (version 0.0.4) for a :class:`Registry`."""
+"""``/metrics``: this replica's phase and dependency checks, in Prometheus' text format (version 0.0.4).
+
+Every label value is a fixed word from the code: a phase, a dependency name or a failure reason. Each HELP
+line says how the series combines across replicas.
+"""
 
 from __future__ import annotations
 
-import math
+from web_router_gateway.observability.constants import PREFIX
+from web_router_gateway.observability.readiness import Phase, Readiness
 
-from web_router_gateway.observability.metrics import LabelKey, Metric, Registry
+PER_REPLICA = "Aggregate: per replica; sum across replicas for a count."
+SUM_RATE = "Aggregate: sum per-replica rates across replicas."
 
 
-def render(registry: Registry) -> str:
-    lines: list[str] = []
-    for metric in registry.collect():
-        help_text = f"{metric.help} Aggregate: {metric.aggregation.value}."
-        lines.append(f"# HELP {metric.name} {_escape_help(help_text)}")
-        lines.append(f"# TYPE {metric.name} {metric.kind.value}")
-        lines.extend(_samples(metric))
+def render(readiness: Readiness) -> str:
+    phases = {f'phase="{phase.value}"': int(readiness.phase is phase) for phase in Phase}
+    up = {f'dependency="{state.name}"': int(state.up) for state in readiness.states}
+    failed = {f'dependency="{name}",reason="{why.value}"': n for (name, why), n in readiness.failures.items()}
+    return (
+        _metric("phase", "gauge", f"1 for this replica's current phase. {PER_REPLICA}", phases)
+        + _metric(
+            "dependency_up", "gauge", f"1 when this replica's last check of a dependency passed. {PER_REPLICA}", up
+        )
+        + _metric("dependency_check_failures_total", "counter", f"Failed dependency checks. {SUM_RATE}", failed)
+    )
+
+
+def _metric(name: str, kind: str, help_text: str, samples: dict[str, int]) -> str:
+    name = PREFIX + name
+    lines = [f"# HELP {name} {help_text}", f"# TYPE {name} {kind}"]
+    lines += [f"{name}{{{labels}}} {value}" for labels, value in sorted(samples.items())]
     return "\n".join(lines) + "\n"
-
-
-def _samples(metric: Metric) -> list[str]:
-    values = metric.snapshot()
-    return [f"{metric.name}{_labels(metric.labels, key)} {_number(value)}" for key, value in sorted(values.items())]
-
-
-def _labels(names: tuple[str, ...], values: LabelKey) -> str:
-    if not names:
-        return ""
-    pairs = ",".join(f'{name}="{_escape_value(value)}"' for name, value in zip(names, values, strict=True))
-    return "{" + pairs + "}"
-
-
-def _number(value: float) -> str:
-    if math.isinf(value):
-        return "+Inf" if value > 0 else "-Inf"
-    if math.isnan(value):
-        return "NaN"
-    return repr(int(value)) if value == int(value) else repr(value)
-
-
-def _escape_value(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-
-
-def _escape_help(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("\n", "\\n")
