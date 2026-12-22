@@ -84,7 +84,8 @@ class AttemptResult:
     charged_usd: float
     """What it was charged: its reported cost where settled, else its estimate; ``0.0`` when that is unknown."""
     est_cost_usd: float | None
-    """Its list-price estimate; ``None`` when its price is unknown."""
+    """Its estimate: its list price, else the flat ``unpriced`` estimate a budget admitted it at; ``None`` when
+    neither is known. A member a raced extract started is never admitted on its own, so it has no flat estimate."""
     seconds: float
     """Wall-clock seconds from its start to the next attempt's start, or to the call's end."""
     error: str | None
