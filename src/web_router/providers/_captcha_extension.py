@@ -128,7 +128,7 @@ def _prepare(solver: ResolvedSolver, source: Path, copy: Path) -> None:
     if source.is_dir():
         shutil.copytree(source, copy)
     else:
-        unpack(source, copy, extension)
+        _unpack(source, copy, extension)
     _restrict_folders(copy)
     version = read_manifest(copy, extension)["version"]
     if version != extension.release.version:
@@ -164,12 +164,7 @@ def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
     raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=f"valid {EXTENSION_MANIFEST}"))
 
 
-def unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
-    """Unpack the extension's ``.zip`` into ``target``.
-
-    Raises:
-        ConfigurationError: if an entry would land outside ``target``.
-    """
+def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
     with zipfile.ZipFile(archive) as bundle:
         # extractall() would quietly move such an entry inside; an archive holding one is not the vendor's.
         if any(map(_escapes, bundle.namelist())):

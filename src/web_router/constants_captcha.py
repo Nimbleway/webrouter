@@ -168,12 +168,13 @@ EXTENSION_CACHE_ROOT_DEFAULT = ("XDG_CACHE_HOME", "~/.cache")
 """Every other platform's root: the XDG base-directory spec's, which has a relative path ignored."""
 
 EXTENSION_CACHE_DIR = "web-router/extensions"
-"""Under that root: one folder per solver and version. A folder there is complete, because it is renamed into place."""
+"""Under that root: one archive per solver and version, as released, so its pinned hash can be checked at each use."""
 
 EXTENSION_CACHE_LOCK = ".lock"
 EXTENSION_CACHE_TEMP_PREFIX = ".incomplete-"
 EXTENSION_CACHE_ARCHIVE = "extension.zip"
-EXTENSION_CACHE_UNPACKED = "unpacked"
+"""In a temporary folder of that prefix: the download, until it is checked and moved to its own name."""
+
 EXTENSION_CACHE_WAIT = 60.0
 """Seconds to wait while another process downloads."""
 
@@ -197,6 +198,12 @@ MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
 MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
 
 MSG_CAPTCHA_CACHE_NOT_OWN = "{path} is there already, and belongs to another user"
+
+MSG_CAPTCHA_CACHE_WRITABLE = "{path} is there already, and other users can change it"
+
+MSG_CAPTCHA_CACHE_INVALID = (
+    "The cached copy of %s's extension at %s is not private or not the pinned release. Replacing it."
+)
 
 MSG_CAPTCHA_DOWNLOAD_STOPPED = "the call downloading it was interrupted"
 
