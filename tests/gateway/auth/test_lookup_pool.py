@@ -11,7 +11,7 @@ import threading
 from typing import Any
 
 import pytest
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Engine
 
 from tests.gateway.auth.conftest import Clock, bearer
 from tests.gateway.auth.test_middleware import App, _call
@@ -30,16 +30,15 @@ from web_router_gateway.auth.middleware import MAX_PENDING_LOOKUPS
 HELD = 64  # more than any default thread pool, so a shared pool would be full too
 
 
-def _hold_lookups(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
-    """Every key-row read now waits for the returned gate; the version check still reads at once."""
-    gate = threading.Event()
-    real = records.load
+def _hold(monkeypatch: pytest.MonkeyPatch, read: str = "load", timeout: float = 10) -> threading.Event:
+    """Every call of ``records.<read>`` now waits for the returned gate; the default holds key-row reads only."""
+    gate, real = threading.Event(), getattr(records, read)
 
-    def slow(connection: Connection, plane: Plane, kid: str) -> Any:
-        gate.wait(timeout=10)
-        return real(connection, plane, kid)
+    def slow(*args: Any) -> Any:
+        gate.wait(timeout=timeout)
+        return real(*args)
 
-    monkeypatch.setattr(records, "load", slow)
+    monkeypatch.setattr(records, read, slow)
     return gate
 
 
@@ -59,7 +58,7 @@ async def test_cached_and_malformed_keys_skip_the_queue(
 ) -> None:
     middleware = KeyAuthMiddleware(App(), data_auth)
     warm = await _warm(middleware, engine)
-    gate = _hold_lookups(monkeypatch)
+    gate = _hold(monkeypatch)
     cold = _cold(middleware, held)
     await asyncio.sleep(0.05)  # let the cold lookups take their threads
     try:
@@ -79,7 +78,7 @@ async def test_a_cached_key_skips_the_queue_when_the_version_check_is_due(
 ) -> None:
     middleware = KeyAuthMiddleware(App(), data_auth)
     warm = await _warm(middleware, engine)
-    gate = _hold_lookups(monkeypatch)
+    gate = _hold(monkeypatch)
     cold = _cold(middleware, HELD)
     await asyncio.sleep(0.05)
     clock.now += 1  # the version check is due
@@ -96,7 +95,7 @@ async def test_cold_lookups_beyond_the_cap_are_refused_at_once(
 ) -> None:
     middleware = KeyAuthMiddleware(App(), data_auth)
     warm = await _warm(middleware, engine)
-    gate = _hold_lookups(monkeypatch)
+    gate = _hold(monkeypatch)
     gone = _cold(middleware, MAX_PENDING_LOOKUPS)
     await asyncio.sleep(0.05)
     try:
@@ -116,7 +115,7 @@ async def test_parallel_calls_with_one_cold_key_share_one_lookup(
 ) -> None:
     middleware = KeyAuthMiddleware(App(), data_auth)
     key = create_virtual_key(engine, team="t")
-    gate = _hold_lookups(monkeypatch)
+    gate = _hold(monkeypatch)
     calls = [asyncio.create_task(_call(middleware, headers=[bearer(key.token)])) for _ in range(100)]
     await asyncio.sleep(0.05)
     calls[0].cancel()  # the caller that started the lookup leaves; the others still get its answer
@@ -144,6 +143,7 @@ async def test_callers_that_find_the_version_check_due_share_one_run(
     clock.now += 1
     calls = [asyncio.create_task(_call(middleware, headers=[bearer(warm.token)])) for _ in range(5)]
     await asyncio.sleep(0.05)
+    calls[0].cancel()  # a caller that leaves does not stop the check the others wait on
     gate.set()
-    assert all(sent[0]["status"] == 200 for sent in await asyncio.gather(*calls))
+    assert all(sent[0]["status"] == 200 for sent in await asyncio.gather(*calls[1:]))
     assert len(runs) == 1

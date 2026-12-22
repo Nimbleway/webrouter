@@ -78,11 +78,14 @@ class KeyCache:
         self._store((plane, kid), Entry(record, now + self._ttl), generation)
         return record
 
-    def fresh(self, plane: Plane, kid: str) -> Entry | None:
-        """The cached entry when it answers without SQL: unexpired, and the version check not yet due."""
+    def fresh(self, plane: Plane, kid: str, *, checked: bool = False) -> Entry | None:
+        """The cached entry when it answers without SQL: unexpired, and the version check not yet due.
+
+        ``checked`` skips the due test, for a caller that has just waited on the check.
+        """
         now = self._clock()
         with self._lock:
-            if self._due(now):
+            if not checked and self._due(now):
                 return None
             entry = self._entries.get((plane, kid)) or self._misses.get((plane, kid))
         return entry if entry is not None and now < entry.expires else None

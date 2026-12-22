@@ -10,6 +10,7 @@ resolved client inside them.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import threading
 import uuid
@@ -18,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from web_router_gateway.auth.authenticate import Authenticator, Principal
+from web_router_gateway.auth.cache import VERSION_CHECK_SECONDS
 from web_router_gateway.auth.errors import AuthCode, AuthError
 from web_router_gateway.auth.source import admit
 
@@ -37,6 +39,8 @@ CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resol
 
 
 class KeyAuthMiddleware:
+    """Serves one event loop: the shared version check and lookups belong to the loop that started them."""
+
     def __init__(self, app: App, authenticator: Authenticator, *, open_paths: frozenset[str] = OPEN_PATHS) -> None:
         self.app = app
         self.authenticator = authenticator
@@ -70,14 +74,18 @@ class KeyAuthMiddleware:
         principal = self.authenticator.authenticate_cached(authorization)
         if principal is None and self.authenticator.version_due():
             await self._check_version()
-            principal = self.authenticator.authenticate_cached(authorization)
+            principal = self.authenticator.authenticate_cached(authorization, checked=True)
         return principal if principal is not None else await self._lookup(authorization)
 
     async def _check_version(self) -> None:
-        """Callers that find the check due share one run, so they never queue up on its thread."""
+        """Callers that find the check due share one run, and wait for it a second at most.
+
+        A check still running after that is treated like a failed one: cached entries expire on schedule.
+        """
         if self._check is None or self._check.done():
             self._check = asyncio.get_running_loop().run_in_executor(self._checks, self.authenticator.check_version)
-        await asyncio.shield(self._check)
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(asyncio.shield(self._check), VERSION_CHECK_SECONDS)
 
     async def _lookup(self, authorization: str | None) -> Principal:
         shared = self._inflight.get(authorization)
