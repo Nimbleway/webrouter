@@ -103,7 +103,7 @@ HTTP calls to vendors follow the standard variables of the Gateway's process:
 
 [Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
 backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
-a `token_url` also needs that URL's host.
+a `token_url` also needs that URL's host, and one with a `hosts` map needs each host in it.
 
 ## Reuse boundary
 
