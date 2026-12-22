@@ -110,7 +110,7 @@ def test_a_public_bind_is_refused_before_the_store_is_touched(tmp_path: Path) ->
     assert not (tmp_path / "data").exists()
 
 
-def test_an_unmigrated_postgres_is_refused(tmp_path: Path) -> None:
+def test_an_unreachable_postgres_is_refused(tmp_path: Path) -> None:
     """``up`` migrates SQLite only; a PostgreSQL URL it cannot reach fails as a store error, not a crash."""
     env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gw@127.0.0.1:1/none")
     process = _start(env)
