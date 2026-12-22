@@ -2,18 +2,26 @@
 
 The router holds exactly the set's credentials and reads nothing from the process environment. Its ``auto`` is the
 library's own order over what the set holds; the keyless tiers of search and extract join it only when gateway.yaml
-says ``keyless: true``, and the local browser never does.
+says ``keyless: true``, and the local browser never does. With keyless off, a call that names a backend the set does
+not hold is refused before anything is sent.
 """
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
 from typing import Any, TypeVar
 
-from web_router import AsyncWebRouter, WebRouter
+from web_router import AsyncWebRouter, ConfigurationError, Provider, WebRouter
+from web_router.constants import DELEGATING_PROVIDERS
+from web_router.constants_modes import ID_SEP, TOOLS
+from web_router.types import provider_name
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import (
+    BACKEND_LOOKUPS,
     BROWSER_METHOD,
     KEYLESS_METHODS,
+    MSG_BACKEND_NOT_HELD,
     MSG_ROUTER_UNSUPPORTED,
     MSG_UNKNOWN_LANE,
     MSG_UNKNOWN_PROFILE,
@@ -76,4 +84,18 @@ def check_key(config: GatewayConfig, key: Route) -> None:
 
 def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet) -> R:
     """A new ``cls`` holding ``resolved``'s credentials only."""
-    return cls(**router_options(resolved, keyless=config.keyless))
+    router = cls(**router_options(resolved, keyless=config.keyless))
+    if not config.keyless:
+        for lookup in BACKEND_LOOKUPS:
+            setattr(router, lookup, functools.partial(_held_only, getattr(router, lookup), resolved.held))
+    return router
+
+
+def _held_only(lookup: Callable[[Any], Any], held: frozenset[str], name: Any = None) -> Any:
+    """``lookup(name)``, refusing a backend named by its name that ``held`` lacks; ``auto`` and ``max`` route on."""
+    if isinstance(name, str | Provider):
+        parts = provider_name(name).split(ID_SEP)  # a pinned id, ``search:exa:exa-instant``, names backend ``exa``
+        backend = parts[1] if len(parts) > 1 and parts[0] in TOOLS else parts[0]
+        if backend not in held and backend not in DELEGATING_PROVIDERS:
+            raise ConfigurationError(MSG_BACKEND_NOT_HELD)
+    return lookup(name)

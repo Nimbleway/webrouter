@@ -17,6 +17,16 @@ KEYLESS_METHODS = ("search", "extract")
 
 BROWSER_METHOD = "browser"
 """The ``auto`` chain whose keyless member is the local browser, which the Gateway never runs."""
+BACKEND_LOOKUPS = (
+    "get_provider",
+    "get_extract_provider",
+    "get_research_provider",
+    "get_answer_provider",
+    "get_live_data_provider",
+    "get_browser_provider",
+    "get_browse_provider",
+)
+"""The router methods every call resolves a backend name through, one per method."""
 
 MSG_UNKNOWN_SET = "the requested credential set is not defined in gateway.yaml"
 MSG_UNKNOWN_LANE = "the requested lane is not defined in gateway.yaml"
@@ -26,6 +36,7 @@ MSG_UNKNOWN_VENDOR = "a credential of the requested set names a vendor that is n
 MSG_UNKNOWN_VALUE = "a credential of the requested set names a value its vendor does not take; {vendor} takes {known}"
 MSG_VENDOR_TWICE = "the requested credential set holds two credentials for one vendor; keep one"
 MSG_ROUTER_UNSUPPORTED = "the requested routing profile uses a router other than auto, the only one this release runs"
+MSG_BACKEND_NOT_HELD = "the call names a backend the credential set does not hold, and gateway.yaml sets keyless off"
 MSG_POOL_FULL = "all {cap} pooled routers are in use; retry once a call ends"
 MSG_POOL_CLOSED = "the router pool is closed; the Gateway is shutting down"
 MSG_CLOSE_FAILED = "a retired router failed to close"

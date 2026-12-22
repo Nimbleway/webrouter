@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -10,10 +11,10 @@ import pytest
 from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.ledger import KEYLESS
 from tests.gateway.providers.conftest import gateway_config
-from web_router import AllProvidersFailedError, WebRouter
+from web_router import AllProvidersFailedError, ConfigurationError, Provider, WebRouter
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import CredentialError, CredentialResolver, ResolvedSet, Route
-from web_router_gateway.providers.routers import build_router, check_key, keyed_chains, router_options
+from web_router_gateway.providers.routers import _held_only, build_router, check_key, keyed_chains, router_options
 
 KEYED = {"test-tavily-1": "tavily@main", "test-exa-1": "exa@main", "test-exa-bulk": "exa@bulk"}
 
@@ -125,3 +126,35 @@ def test_a_route_this_release_cannot_serve_is_refused(config: GatewayConfig, rou
 @pytest.mark.parametrize("route", [Route("main"), Route("main", lane="live", profile="plain")])
 def test_auto_routes_pass(config: GatewayConfig, route: Route) -> None:
     check_key(config, route)
+
+
+@pytest.mark.parametrize("keyless", [False, True])
+def test_a_named_backend_the_set_lacks_runs_only_when_keyless(
+    fake: FakeVendor, tmp_path: Path, environ: dict[str, str], offline: list[object], keyless: bool
+) -> None:
+    router = _router(gateway_config(tmp_path, keyless=keyless), environ, "main")
+    with fake.installed("jina", methods=["extract"]):
+        if keyless:
+            assert router.extract("https://example.com", provider="jina").provider == "jina"
+        else:
+            with pytest.raises(ConfigurationError, match="does not hold"):
+                router.extract("https://example.com", provider="jina")
+
+    assert [row.alias for row in fake.ledger.calls] == ([KEYLESS] if keyless else [])
+    assert offline == []
+
+
+@pytest.mark.parametrize(
+    ("name", "served"),
+    [
+        *[(name, True) for name in ("exa", "search:exa:exa-instant", "exa:fast", "auto", "max", None)],
+        *[(name, False) for name in ("jina", "search:jina:x", "jina:x", Provider.JINA)],
+    ],
+)
+def test_keyless_off_lets_through_only_held_names_and_routers(name: object, served: bool) -> None:
+    lookup = functools.partial(_held_only, lambda name: name, frozenset({"exa"}))
+    if served:
+        assert lookup(name) == name
+    else:
+        with pytest.raises(ConfigurationError):
+            lookup(name)
