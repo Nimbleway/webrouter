@@ -343,6 +343,9 @@ src/web_router/
 │   ├── merge_urls.py   a router's words with every URL cut to its scheme and host
 │   ├── url_policy.py   url_policy: the URLs a plan or a router may send, a hostname
 │   │                   check before dispatch (no DNS, no redirects)
+│   ├── url_targets.py  a URL this machine fetches: one lookup, pinned to its answer
+│   │                   (LiteParse's fetch is its only caller and checks each redirect itself)
+│   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
 │   ├── preferred.py    PreferredRouter: the built-in router ordering every call by cost, p90 or scores
 │   └── cost_order.py   auto's order under a cost cap with no router: cheapest first within each
@@ -1247,7 +1250,9 @@ one-URL-per-call backend behave like a batching one.
 `make check`: at most 50 statements (`PLR0915`) and a cyclomatic complexity of
 at most 10 (`C901`). The few functions over either today carry a
 `# noqa: C901` or `# noqa: PLR0915`; such a `noqa` may be removed once its
-function is split, but never added to new code. Files are limited by the shape
+function is split, but never added to new code. Review, not a check, limits
+nesting in new code: a block sits at most 3 levels deep in its function, tests
+included; return early or split it out. Files are limited by the shape
 test, `tests/test_shape.py`: a Python file under `src/web_router/`,
 `packages/webrouter-gateway/src/`, `scripts/`, `benchmarks/` or `tests/` is at most
 400 lines. Files already longer are grandfathered in
@@ -1267,6 +1272,13 @@ request.
 
 **Reuse before you write.** Before adding a helper, grep for an existing one
 and use it.
+
+**Add no surface without a caller.** A new config key, option, hook, helper or API field needs a
+caller in the same pull request, or in a named pull request of its stack. Every released key is a promise.
+
+**Every claim matches the code.** A statement in the docs, the changelog, a docstring or an error
+message says what the code does today, or is reworded. Behavior a user depends on has a test. An error
+that names a setting names one the code reads.
 
 **No hardcoded literals in logic.** Endpoints, environment variable names,
 timeouts, header names and message templates belong in a constants module,
@@ -1677,6 +1689,11 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 `Fixed in <sha>: <what>` or `Not fixing: <reason>`. Qodo does not review drafts on its own, so a
 `/agentic_review` comment on the draft is a good way to ask for one.
 
+Keep the diff to the change: no docstring rewraps, drive-by cleanups or reformatting of code it
+does not need. If the PR conflicts with its base, merge the base before asking for review, since CI
+does not run on a conflicted PR. Name in the description any open PRs that touch the same code and
+how they fit.
+
 ### Docs writing
 
 Before you write or edit a page under `docs/` or an example README, read
@@ -1717,7 +1734,10 @@ Don't commit drafts, decks, PDFs or images for feedback; open a
 
 ## Secrets
 
-Never commit API keys, write them into tests, or paste them into code. Keys come
+Never commit API keys, write them into tests, or paste them into code. No error or log, in the
+library or over MCP, prints a value that can hold a credential (a key, a DSN, a URL with userinfo or
+a query, a whole config file): name the setting, or print only the parts known to be safe.
+`shaping.redact` is MCP's last guard. Keys come
 from the environment (`NIMBLE_API_KEY`, `TAVILY_API_KEY`, `YOU_API_KEY`,
 `BRAVE_SEARCH_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY`,
 `PERPLEXITY_API_KEY`, `LINKUP_API_KEY`, `WEBIQ_API_KEY`, `KEENABLE_API_KEY`, `DEEPSEEK_API_KEY`, `FIRECRAWL_API_KEY`, `OXYLABS_USERNAME` +
