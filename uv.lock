@@ -3808,6 +3808,7 @@ version = "0.1.0.dev0"
 source = { editable = "packages/webrouter-gateway" }
 dependencies = [
     { name = "alembic" },
+    { name = "httpx" },
     { name = "packaging" },
     { name = "pg8000" },
     { name = "pyyaml" },
@@ -3820,6 +3821,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "packaging", specifier = ">=23.0" },
     { name = "pg8000", specifier = ">=1.31" },
     { name = "pyyaml", specifier = ">=6.0" },

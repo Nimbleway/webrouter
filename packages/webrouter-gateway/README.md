@@ -121,6 +121,31 @@ teams:
 - **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
   (`key` or `team`) and `retry_after` in whole seconds.
 
+### Outbound proxy and CA
+
+HTTP calls to vendors follow the standard variables of the Gateway's process:
+
+| Variable | Sets |
+| --- | --- |
+| `HTTPS_PROXY` | The proxy these calls go through, as `http://host:port` or `http://user:password@host:port` |
+| `NO_PROXY` | Hosts called directly, comma-separated |
+| `SSL_CERT_FILE` | A PEM file of the CAs to trust, in place of the built-in public ones |
+
+- Certificates are always verified. Behind a proxy that re-signs TLS, `SSL_CERT_FILE` needs the proxy's
+  CA, and the public ones too if any host is called directly.
+- In `NO_PROXY`, `corp.example` covers the host and its subdomains, and `.corp.example` only the
+  subdomains. `*.corp.example` and ranges such as `10.0.0.0/8` match nothing.
+- A value no HTTP client can be built from is refused when the router pool is created, by the variable's name and
+  never its value. When the proxy stops or refuses, the HTTP call fails; it is never sent directly.
+- `HTTP_PROXY` and `ALL_PROXY` are read too. A proxy variable's lower-case form, such as `https_proxy`,
+  wins when both are set.
+- The connection that drives a remote browser does not use the proxy. Allow direct access to its host,
+  or leave the browser backends unconfigured.
+
+[Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
+backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
+a `token_url` also needs that URL's host, and one with a `hosts` map needs each host in it.
+
 ## Reuse boundary
 
 The Gateway is a consumer of WebRouter, never a part of it:
