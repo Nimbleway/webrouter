@@ -62,7 +62,8 @@ def run_up(args: argparse.Namespace) -> int:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return EXIT_STORE
     with store, contextlib.ExitStack() as bound:
-        gateway_pool(config, engine=store.engine)  # no route leases from it yet; building it checks the master key
+        # No route leases from it yet; building it checks the outbound proxy, the CA and the master key.
+        gateway_pool(config, engine=store.engine)
         try:
             sockets = tuple(
                 bound.enter_context(_bind(field, listener.host, listener.port))
