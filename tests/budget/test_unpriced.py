@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import jsonschema
@@ -32,7 +33,7 @@ UNPRICED = {
 """Requests to backends the price list prices, each made unpriced by one of its own options."""
 
 
-@pytest.mark.parametrize("value", ["flat", -0.01])
+@pytest.mark.parametrize("value", ["flat", -0.01, math.nan, math.inf])
 def test_a_budget_refuses_an_unpriced_policy_that_is_none_of_its_forms(value: object) -> None:
     with pytest.raises(InvalidParameterError, match="unpriced"):
         Budget(unpriced=value)  # type: ignore[arg-type]
