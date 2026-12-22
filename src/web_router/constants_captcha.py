@@ -109,6 +109,12 @@ An unpacked extension's id comes from its path, so a saved profile keeps the ext
 own storage only while this stays put.
 """
 
+CAPTCHA_STAGING_PREFIX = ".staging-"
+"""Starts the name of the folder a copy is prepared in, beside the one it is then renamed to."""
+
+CAPTCHA_REPLACED_DIR = "replaced"
+"""In that folder: the copy being replaced, until the new one is in place."""
+
 EXTENSION_MANIFEST = "manifest.json"
 
 MSG_CAPTCHA_NO_KEY = (
