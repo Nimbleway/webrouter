@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from tests.cache._stores import Clock
-from web_router import SearchResponse, SearchResult
+from web_router import AnswerResponse, ExtractedDocument, SearchResponse, SearchResult
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore, SearchCacheEntry
 
 Q = {"query": "nvidia q3 earnings"}
@@ -206,7 +206,7 @@ def test_a_stale_pointer_costs_one_read_not_two() -> None:
 
 
 def test_a_stored_response_keeps_no_data_api_matches() -> None:
-    from web_router.cache.served import held
+    from web_router.cache.caller import held
 
     response = _response("brave").model_copy(update={"data_apis": ["a match"]})
 
@@ -249,3 +249,16 @@ def test_a_hit_runs_the_checks() -> None:
     looked = cache.lookup("search", Q)
 
     assert (looked.info.status, looked.info.reason) == ("miss", "governance")
+
+
+def test_an_answer_the_vendor_stopped_early_or_an_error_page_is_never_stored() -> None:
+    cache, _ = _cache()
+    partial = AnswerResponse(provider="you", query="q", answer="half", outcome="partial")
+    blocked = ExtractedDocument(url="https://example.com/", content="Access denied", format="markdown", status_code=403)
+    page = {"url": "https://example.com/", "format": "markdown"}
+
+    cache.store(cache.lookup("answer", Q), partial, "you")
+    cache.store(cache.lookup("extract", page), blocked, "jina")
+
+    assert cache.lookup("answer", Q).info.status == "miss"
+    assert cache.lookup("extract", page).info.status == "miss"

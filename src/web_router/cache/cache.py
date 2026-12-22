@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from web_router.cache.caller import held
+from web_router.cache.caller import held, storable
 from web_router.cache.key import cache_key
 from web_router.cache.rules import fits as _fits
 from web_router.cache.rules import seconds as _seconds
@@ -111,7 +111,11 @@ class Cache:
         self._clock = clock
 
     def lookup(self, tool: str, params: Mapping[str, Any], **call: Any) -> CacheLookup:
-        """The entry a call may be served, if any; ``vendor`` pins one, ``requested`` is a result count."""
+        """The entry a call may be served, if any; ``vendor`` pins one, ``requested`` is a result count.
+
+        Its ``payload`` is as stored: the query as the call that fetched it spelled it, every result it holds and no
+        cost. A router makes a hit its caller's; a service that calls this does so itself.
+        """
         return self.lookup_many(tool, [params], **call)[0]
 
     def lookup_many(
@@ -143,9 +147,10 @@ class Cache:
         """Store ``payload``, which ``vendor`` returned for ``looked``'s call, and say what the response reports.
 
         It is stored without what belonged to the call that fetched it -- its request id, raw payload and routing
-        decision -- so no hit ever carries one caller's identity to another.
+        decision -- so no hit ever carries one caller's identity to another. An answer the vendor stopped early, or a
+        page with an error status, is not stored.
         """
-        writes = self._writes(looked, held(payload), vendor)
+        writes = self._writes(looked, payload, vendor)
         if writes is None:
             return looked.info
         try:
@@ -182,7 +187,7 @@ class Cache:
 
     async def astore(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
         """:meth:`store` on an async store."""
-        writes = self._writes(looked, held(payload), vendor)
+        writes = self._writes(looked, payload, vendor)
         if writes is None:
             return looked.info
         try:
@@ -287,9 +292,9 @@ class Cache:
         return now - entry.fetched_at.timestamp() < plan.allowed_s
 
     def _writes(self, looked: CacheLookup, payload: Any, vendor: str) -> list[tuple[str, CacheEntry[Any]]] | None:
-        if looked.key is None or looked.info.status == "bypass":
+        if looked.key is None or looked.info.status == "bypass" or not storable(payload):
             return None
-        entry = self._entry(looked.tool, payload, vendor, looked.requested)
+        entry = self._entry(looked.tool, held(payload), vendor, looked.requested)
         if not self.per_vendor:
             return [(looked.key, entry)]
         target = f"{looked.key}:{vendor}"

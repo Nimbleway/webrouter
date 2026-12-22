@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.cache.cache import CacheLookup
-from web_router.cache.caller import as_callers, held, marked
+from web_router.cache.caller import as_callers
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.providers._pinning import pinned_for
 from web_router.types import ExtractedDocument, NormalizedRequest
@@ -43,16 +43,3 @@ def served_page(looked: CacheLookup) -> ExtractedDocument:
     """One page the cache served, with its ``cache`` block."""
     page: ExtractedDocument = looked.entry.payload  # type: ignore[union-attr]
     return page.model_copy(update={"cache": looked.info, "data_apis": []}, deep=True)
-
-
-def storable(response: Any) -> bool:
-    """Whether a live response may be stored: an answer the vendor says it stopped early is partial, never."""
-    return getattr(response, "outcome", "complete") != "partial"
-
-
-def page_storable(page: ExtractedDocument) -> bool:
-    """Whether a fetched page may be stored: a page the site answered with an error status never is."""
-    return page.status_code is None or page.status_code < 400
-
-
-__all__ = ["held", "marked", "page_storable", "pinned_vendor", "request_params", "served", "served_page", "storable"]

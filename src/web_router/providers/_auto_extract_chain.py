@@ -27,6 +27,7 @@ from web_router.providers._attempt_loop import Order, Walk, arun, run
 from web_router.providers._auto_extract_pages import Held, _asked, _restored, _screened
 from web_router.providers._chain import _empty_extract
 from web_router.providers._delegated import delegating
+from web_router.providers._page_vendors import note_answer
 from web_router.providers._url_match import asked_for, owners
 from web_router.routing.attempts import contributed
 from web_router.routing.metered import combined_cost
@@ -72,6 +73,7 @@ def _first_answer(walk: Walk, request: ExtractRequest, urls: list[str], held: He
     """The first member's answer for ``urls``, junk pages failed (:func:`_screened`), and the members after it."""
     with delegating():
         ran = run(walk, _for(request, urls))
+    note_answer(ran.response)
     return _screened(ran.response, urls, bool(ran.rest), held), ran.rest
 
 
@@ -81,6 +83,7 @@ async def _afirst_answer(
     """Async counterpart of :func:`_first_answer`."""
     with delegating():
         ran = await arun(walk, _for(request, urls))
+    note_answer(ran.response)
     return _screened(ran.response, urls, bool(ran.rest), held), ran.rest
 
 

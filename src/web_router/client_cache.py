@@ -13,24 +13,17 @@ closed with the router; a store or a cache passed in stays the caller's.
 
 from __future__ import annotations
 
-import math
+import asyncio
 import os
 from time import monotonic
 from typing import TYPE_CHECKING, Any, Final, TypeVar, cast
 
 from web_router._environment import env_value
 from web_router.cache.cache import Cache, CacheLookup
+from web_router.cache.caller import marked
 from web_router.cache.key_specs import normalized_url
-from web_router.cache.served import (
-    held,
-    marked,
-    page_storable,
-    pinned_vendor,
-    request_params,
-    served,
-    served_page,
-    storable,
-)
+from web_router.cache.rules import seconds
+from web_router.cache.served import pinned_vendor, request_params, served, served_page
 from web_router.constants_cache import (
     CACHE_ENV,
     CACHE_ENV_MEMORY,
@@ -39,14 +32,14 @@ from web_router.constants_cache import (
     CACHE_REDIS_SCHEMES,
     CACHE_REDIS_URL_SHOWN,
     MSG_CACHE_BAD_ARG,
-    MSG_CACHE_BAD_MAX_AGE,
     MSG_CACHE_WANTS_ASYNC,
     MSG_CACHE_WANTS_SYNC,
 )
 from web_router.constants_cost import COST_CACHED
-from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError, describe
+from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.providers._page_vendors import noting_vendors
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_cache_info import CacheInfo
 from web_router.types_cost import CostSource
@@ -139,13 +132,7 @@ class SyncCaching(RouterCache):
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
         response: Any = run()
-        return cast("_ResponseT", self._stored(looked, response))
-
-    def _stored(self, looked: CacheLookup, response: Any) -> Any:
-        """``response``, stored when it may be, with the ``cache`` block that says so."""
-        if self._cache is None or not storable(response):
-            return marked(response, looked.info)
-        return marked(response, self._cache.store(looked, held(response), response.provider))
+        return cast("_ResponseT", marked(response, self._cache.store(looked, response, response.provider)))
 
     def _cached_pages(
         self, chain: Any, request: Any, max_age: float | None, run: Callable[[Any], ExtractResponse]
@@ -157,8 +144,10 @@ class SyncCaching(RouterCache):
         started, (params, resolved) = monotonic(), _page_params(chain, request)
         looked = self._cache.lookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         misses = [index for index, one in enumerate(looked) if not one.hit]
+        missed = request.model_copy(update={"urls": [request.urls[i] for i in misses]})
         try:
-            live = run(request.model_copy(update={"urls": [request.urls[i] for i in misses]})) if misses else None
+            with noting_vendors() as vendors:
+                live = run(missed) if misses else None
         except _LIVE_FAILED as exc:
             if len(misses) == len(looked):
                 raise
@@ -168,10 +157,10 @@ class SyncCaching(RouterCache):
         pairs = _paired(request.urls, misses, live)
         stored = {
             index: self._cache.store(
-                _under(self._cache, looked, params, index, page, resolved), held(page), live.provider
+                _under(self._cache, looked, params, index, page, resolved), page, vendors.of(page, live.provider)
             )
             for index, page in pairs.items()
-            if live is not None and page_storable(page)
+            if live is not None
         }
         merged = _merged(request.urls, looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
@@ -200,10 +189,7 @@ class AsyncCaching(RouterCache):
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
         response: Any = await run()
-        if not storable(response):
-            return cast("_ResponseT", marked(response, looked.info))
-        info = await self._cache.astore(looked, held(response), response.provider)
-        return cast("_ResponseT", marked(response, info))
+        return cast("_ResponseT", marked(response, await self._cache.astore(looked, response, response.provider)))
 
     async def _acached_pages(
         self, chain: Any, request: Any, max_age: float | None, run: Callable[[Any], Awaitable[ExtractResponse]]
@@ -215,8 +201,10 @@ class AsyncCaching(RouterCache):
         started, (params, resolved) = monotonic(), _page_params(chain, request)
         looked = await self._cache.alookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         misses = [index for index, one in enumerate(looked) if not one.hit]
+        missed = request.model_copy(update={"urls": [request.urls[i] for i in misses]})
         try:
-            live = await run(request.model_copy(update={"urls": [request.urls[i] for i in misses]})) if misses else None
+            with noting_vendors() as vendors:
+                live = await run(missed) if misses else None
         except _LIVE_FAILED as exc:
             if len(misses) == len(looked):
                 raise
@@ -224,13 +212,14 @@ class AsyncCaching(RouterCache):
                 "ExtractResponse", self._spent(_hits_only(request.urls, looked, misses, exc, started), "extract")
             )
         pairs = _paired(request.urls, misses, live)
-        stored = {
-            index: await self._cache.astore(
-                _under(self._cache, looked, params, index, page, resolved), held(page), live.provider
+        writes = [
+            self._cache.astore(
+                _under(self._cache, looked, params, index, page, resolved), page, vendors.of(page, live.provider)
             )
             for index, page in pairs.items()
-            if live is not None and page_storable(page)
-        }
+            if live is not None
+        ]
+        stored = dict(zip(pairs, await asyncio.gather(*writes), strict=True))
         merged = _merged(request.urls, looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
 
@@ -272,7 +261,7 @@ def _paired(urls: list[str], misses: list[int], live: ExtractResponse | None) ->
         return {}
     pages = list(live.documents)
     pairs: dict[int, ExtractedDocument] = {}
-    for spelled in (_as_sent, _as_keyed):
+    for spelled in (str, _as_keyed):  # as sent, then as the key spells it
         for index in misses:
             if index in pairs:
                 continue
@@ -285,10 +274,6 @@ def _paired(urls: list[str], misses: list[int], live: ExtractResponse | None) ->
     if len(left) == 1 and len(pages) == 1:
         pairs[left[0]] = pages[0]
     return pairs
-
-
-def _as_sent(url: str) -> str | None:
-    return url
 
 
 def _as_keyed(url: str) -> str | None:
@@ -325,7 +310,8 @@ def _hits_only(
     urls: list[str], looked: list[CacheLookup], misses: list[int], exc: Exception, started: float
 ) -> ExtractResponse:
     """The pages the cache held, when fetching the rest failed: each of those a failure, as a live call reports it."""
-    failures = [ExtractFailure(url=urls[index], error=describe(exc)) for index in misses]
+    known = {failure.url: failure for failure in getattr(exc, "url_failures", ())}
+    failures = [known.get(url) or ExtractFailure.from_error(url, exc) for url in (urls[index] for index in misses)]
     return _all_hits([served_page(one) for one in looked if one.hit], failures, started)
 
 
@@ -342,11 +328,11 @@ def _all_hits(documents: list[ExtractedDocument], failures: list[ExtractFailure]
 
 def checked_max_age(max_age: float | None) -> None:
     """Refuse a ``max_age`` that is not a number of seconds, cache or none, as ``timeout`` is refused."""
-    ok = max_age is None or (
-        not isinstance(max_age, bool) and isinstance(max_age, int | float) and 0 <= max_age < math.inf
-    )
-    if not ok:
-        raise InvalidParameterError("max_age", MSG_CACHE_BAD_MAX_AGE.format(value=max_age))
+    try:
+        if max_age is not None:
+            seconds(max_age, allow_zero=True)
+    except ValueError as exc:
+        raise InvalidParameterError("max_age", str(exc)) from None
 
 
 def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
