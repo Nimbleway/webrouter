@@ -71,7 +71,7 @@ def test_a_member_a_hedge_never_started_is_not_reported(members: _Recorder) -> N
     assert members.started == ["win"] and _charges(results) == {"extract:win": 0.01}
 
 
-async def test_a_member_still_held_back_at_the_deadline_is_neither_reported_nor_named(members: _Recorder) -> None:
+async def test_a_member_still_held_back_at_the_deadline_is_not_reported(members: _Recorder) -> None:
     """The first member runs out the call's time: starting the rest then would charge for calls that are never sent."""
     _member(members, "win", raises=TimeoutError("read timed out"), delay=0.3)
     _member(members, "spare")
@@ -90,7 +90,7 @@ async def test_a_member_still_held_back_at_the_deadline_is_neither_reported_nor_
 
     assert members.started == ["win", "win"]
     assert [result.id for result in results] == ["extract:win", "extract:win"]
-    assert "spare" not in str(caught.value) and "spare" not in str(acaught.value)
+    assert str(acaught.value) == str(caught.value)
 
 
 def test_a_refused_member_is_not_reported(members: _Recorder) -> None:

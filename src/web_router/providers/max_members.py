@@ -9,7 +9,6 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from web_router.exceptions import DeadlineExceededError, WebRouterError
-from web_router.providers._chain_deadline import _out_of_time
 from web_router.providers._delegated import delegating
 from web_router.providers.base import ExtractProvider
 from web_router.routing.attempt_hooks import screened
@@ -28,7 +27,7 @@ class Hedged:
     """The members a hedge holds back, each asked of the attempt hooks again as it starts.
 
     One an ``admit`` refuses while the first runs is never sent, so it costs nothing. Its length counts every one held.
-    A deadline that runs out while one is asked about is its failure, and none is started once it has.
+    A deadline that runs out before one is started is its failure, and none is started after it.
     """
 
     runners: list[tuple[str, ExtractProvider]]
@@ -40,9 +39,8 @@ class Hedged:
 
     def __iter__(self) -> Iterator[tuple[str, ExtractProvider]]:
         for name, member in self.runners:
-            if _out_of_time():
-                return
             try:
+                member._refuse_past_deadline()
                 admitted = screened(Attempt(tool="extract", provider=name, request=self.delegated))
             except DeadlineExceededError as exc:
                 self.failures[name] = exc

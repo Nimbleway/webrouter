@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import FakeExtractProvider
-from web_router import AsyncWebRouter, DeadlineExceededError, WebRouter
+from web_router import AllProvidersFailedError, AsyncWebRouter, DeadlineExceededError, ProviderError, WebRouter
 from web_router.providers._deadline import call_budget
 from web_router.registry import register_extract_provider, unregister_extract_provider
 from web_router.types import ExtractFailure, ExtractRequest, ExtractResponse
@@ -79,6 +79,13 @@ class _First(FakeExtractProvider):
         return super()._respond(request, urls[:1]).model_copy(update={"failures": failures})
 
 
+class _Refuses(FakeExtractProvider):
+    name = "refuses"
+
+    def _respond(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+        raise ProviderError(self.name, "HTTP 401", kind="auth")
+
+
 class _Blank(FakeExtractProvider):
     name = "blank"
 
@@ -102,7 +109,7 @@ def warm() -> None:
 
 @pytest.fixture(autouse=True)
 def backends() -> Iterator[None]:
-    members = (_OneByOne, _Hang, _First, _Blank, _AtDeadline)
+    members = (_OneByOne, _Hang, _First, _Blank, _AtDeadline, _Refuses)
     for stalls in _BY_NAME.values():
         stalls.hanging = stalls.cancelled = 0
     _AtDeadline.waiting, _AtDeadline.answer = asyncio.Event(), asyncio.Event()
@@ -196,6 +203,17 @@ async def test_a_call_that_read_nothing_still_raises_the_deadline(provider: str)
 
     assert str(caught.value) == str(sync.value)
     assert _Hang.cancelled == 2, "each request in flight is cut off, not left running"
+
+
+async def test_max_names_a_backend_that_failed_by_itself_beside_one_that_hung() -> None:
+    """Not a call that only ran out of time: the refusal is the caller's to fix, as the sync race says."""
+    with pytest.raises(AllProvidersFailedError) as sync:
+        await asyncio.to_thread(_sync, "max", ["refuses", "hang"], URLS[:1], 0.2)
+    with pytest.raises(AllProvidersFailedError, match=r"HTTP 401.*0\.2s deadline") as caught:
+        async with AsyncWebRouter(**_options(["refuses", "hang"])) as router:
+            await router.extract(URLS[:1], provider="max", timeout=0.2)
+
+    assert str(caught.value) == str(sync.value)
 
 
 @pytest.mark.parametrize("provider", ["auto", "max"])
