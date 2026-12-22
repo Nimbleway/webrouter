@@ -30,7 +30,7 @@ log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class _Entry:
+class Entry:
     record: KeyRecord | None  # None remembers an unknown kid, so retrying one kid reads SQL once
     expires: float
 
@@ -53,9 +53,9 @@ class KeyCache:
         self._max = max_entries
         self._clock = clock
         self._lock = threading.Lock()
-        self._entries: dict[tuple[Plane, str], _Entry] = {}
+        self._entries: dict[tuple[Plane, str], Entry] = {}
         # Unknown kids live apart, so a flood of made-up kids evicts only other misses, never a real key.
-        self._misses: dict[tuple[Plane, str], _Entry] = {}
+        self._misses: dict[tuple[Plane, str], Entry] = {}
         self._version: int | None = None
         self._checked_at = float("-inf")
         self._generation = 0  # raised on every clear, so a read that raced a revocation is not kept
@@ -75,8 +75,17 @@ class KeyCache:
         except SQLAlchemyError:
             log.warning("cannot read the %s key %s from the database", plane.value, kid)
             raise AuthError(AuthCode.NOT_READY) from None
-        self._store((plane, kid), _Entry(record, now + self._ttl), generation)
+        self._store((plane, kid), Entry(record, now + self._ttl), generation)
         return record
+
+    def fresh(self, plane: Plane, kid: str) -> Entry | None:
+        """The cached entry when it answers without SQL: unexpired, and the version check not yet due."""
+        now = self._clock()
+        with self._lock:
+            if now - self._checked_at >= self._version_check:
+                return None
+            entry = self._entries.get((plane, kid)) or self._misses.get((plane, kid))
+        return entry if entry is not None and now < entry.expires else None
 
     def clear(self) -> None:
         with self._lock:
@@ -87,7 +96,7 @@ class KeyCache:
         self._misses.clear()
         self._generation += 1
 
-    def _store(self, key: tuple[Plane, str], entry: _Entry, generation: int) -> None:
+    def _store(self, key: tuple[Plane, str], entry: Entry, generation: int) -> None:
         with self._lock:
             if generation != self._generation:
                 return
