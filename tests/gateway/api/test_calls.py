@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
+from typing import cast
 
 import httpx
 import pytest
 from starlette.requests import Request
 
 from tests.fixtures.fake_provider import FakeVendor, Step
-from web_router_gateway.api.routes import _principal, usd
+from web_router import ExtractFailure, ExtractResponse
+from web_router.types_errors import ProviderErrorKind
+from web_router_gateway.api.bodies import Parsed
+from web_router_gateway.api.constants import MSG_FAILURE
+from web_router_gateway.api.routes import _principal, _success, usd
 from web_router_gateway.auth import AuthCode, AuthError
+from web_router_gateway.execution import Call, Executed
 
 
 async def test_search_answers_with_results_and_usage_headers(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
@@ -59,3 +66,14 @@ def test_a_request_the_middleware_did_not_authenticate_is_refused() -> None:
     with pytest.raises(AuthError) as caught:
         _principal(Request({"type": "http", "state": {}}))
     assert caught.value.code is AuthCode.INVALID_KEY
+
+
+@pytest.mark.parametrize("kind", ["auth", "upstream"])
+def test_a_failed_urls_vendor_text_never_reaches_the_caller(kind: str) -> None:
+    leak = "403 for https://store.example/f?X-Amz-Signature=abc&api_key=sk-live-123"
+    failure = ExtractFailure(url="https://docs.example/a", error=leak, kind=cast(ProviderErrorKind, kind))
+    response = ExtractResponse(provider="vendor-a", failures=[failure])
+    call = Call("extract", {"urls": ["https://docs.example/a"]}, "auto")
+    rendered = _success(Executed(response, 0), Parsed(call, include_raw=False), "r1")
+    sent = json.loads(bytes(rendered.body))["failures"]
+    assert [(item["error"], item["kind"]) for item in sent] == [(MSG_FAILURE.format(kind=kind), kind)]

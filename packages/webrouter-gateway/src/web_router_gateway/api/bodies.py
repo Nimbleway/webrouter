@@ -68,7 +68,8 @@ def parse(method: str, body: dict[str, Any]) -> Parsed:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_FIELDS, {"errors": _errors(error)}) from None
     params = checked.model_dump(exclude_unset=True, exclude={c.PROVIDER_FIELD, c.INCLUDE_RAW_FIELD})
     provider: str = getattr(checked, c.PROVIDER_FIELD)
-    return Parsed(Call(method, params, provider), bool(getattr(checked, c.INCLUDE_RAW_FIELD)))
+    include_raw = bool(getattr(checked, c.INCLUDE_RAW_FIELD))
+    return Parsed(Call(method, params, provider, {c.INCLUDE_RAW_FIELD: include_raw}), include_raw)
 
 
 def _errors(error: ValidationError) -> list[dict[str, str]]:

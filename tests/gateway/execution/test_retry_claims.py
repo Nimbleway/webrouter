@@ -127,8 +127,7 @@ def crashed(rig: Rig, retry_key: str, *, recovered: bool = False) -> tuple[Execu
     """
     call, dead = search("call"), new_id()
     reserve_hold(rig.engine, config(), WIDE, dead, 1000, datetime.now(UTC))
-    body = {"method": call.method, "provider": call.provider, "params": call.params}
-    rig.claims().claim(WIDE, "search", retry_key, body, dead)
+    rig.claims().claim(WIDE, "search", retry_key, call.inputs(), dead)
     if recovered:
         with rig.engine.connect() as connection:
             assert recover_orphans(connection, int(time.time()) + 7200, sink=record) == [dead]

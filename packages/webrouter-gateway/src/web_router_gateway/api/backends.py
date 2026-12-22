@@ -21,6 +21,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Grant, Grants
+from web_router_gateway.execution.grants import backend
 
 KNOWN: dict[str, Callable[[], list[str]]] = {
     "search": available_providers,
@@ -41,7 +42,8 @@ class ServedGrant(Grant):
     refused: frozenset[str] = c.LOCAL_FETCH_BACKENDS
 
     def reachable(self, provider: str) -> bool:
-        return provider not in self.refused and (self.served is None or provider in self.served)
+        name = backend(provider)
+        return name not in self.refused and (self.served is None or name in self.served)
 
     def allows(self, method: str, provider: str) -> bool:
         return self.reachable(provider) and super().allows(method, provider)
@@ -49,7 +51,8 @@ class ServedGrant(Grant):
     def check(self, method: str, provider: str) -> None:
         """The grant's own check first (403), then 422 for a named backend this Gateway does not serve."""
         Grant.check(dataclasses.replace(self, served=None, refused=frozenset()), method, provider)
-        if provider != PROFILE_AUTO and not (self.reachable(provider) and provider in KNOWN[method]()):
+        name = backend(provider)
+        if name != PROFILE_AUTO and not (self.reachable(name) and name in KNOWN[method]()):
             raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_BACKEND)
 
 

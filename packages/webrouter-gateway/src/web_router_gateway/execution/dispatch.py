@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import Engine
@@ -32,6 +32,12 @@ class Call:
     method: str
     params: dict[str, Any]
     provider: str
+    shown: dict[str, Any] = field(default_factory=dict)
+    """Choices that shape the answer but are never sent, such as REST's ``include_raw``: a retry must repeat them."""
+
+    def inputs(self) -> dict[str, Any]:
+        """Everything a retry must repeat, as the request digest signs it."""
+        return {"method": self.method, "provider": self.provider, "params": self.params, "shown": self.shown}
 
 
 @dataclass(frozen=True)

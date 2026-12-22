@@ -80,7 +80,7 @@ class Executor:
             )
             sent = Sent()
             send = functools.partial(self._send, principal, router, call, holds, sent, request_id)
-            body = {"method": call.method, "provider": call.provider, "params": call.params}
+            body = call.inputs()
             try:
                 done: Dispatched = await paid_call(
                     self._claims, principal, call.method, retry_key, body, request_id, send
