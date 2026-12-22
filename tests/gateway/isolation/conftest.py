@@ -13,12 +13,13 @@ import pytest
 
 from tests.fixtures.fake_provider.conftest import offline as offline
 from tests.gateway.isolation.accounts import ALIASES, CHAIN, FIRST, async_router, sync_router
+from tests.gateway.isolation.gateway_adapter import GatewayPool
 from tests.gateway.isolation.pool import Keys, ReferencePool, RouterFactory, RouterPool
 from tests.gateway.isolation.vendor import RotatingVendor
 from web_router import AsyncWebRouter, WebRouter
 
 MakePool = Callable[[Mapping[str, Keys], RouterFactory[Any]], RouterPool[Any]]
-POOLS: list[MakePool] = [ReferencePool]
+POOLS: list[MakePool] = [ReferencePool, GatewayPool]
 """Every pool the contract runs against."""
 
 
