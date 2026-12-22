@@ -1,0 +1,83 @@
+"""The key operations the CLI and the admin REST API share; each returns the JSON view both show.
+
+Inputs are checked before anything is written, so a refused call changes nothing.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import Engine
+
+from web_router_gateway.admin import budgets, keys, views
+from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.budgets.periods import Period
+
+MSG_REPEATED_PERIOD = "a key holds one budget per period: list each period once"
+
+
+@dataclass(frozen=True)
+class BudgetSpec:
+    period: Period
+    limit_micros: int
+    hard: bool = True
+
+
+def budget_spec(period: str, limit_usd: str | float, *, hard: bool = True) -> BudgetSpec:
+    return BudgetSpec(budgets.check_period(period), budgets.limit_micros(limit_usd), hard)
+
+
+def create(
+    engine: Engine,
+    name: str,
+    *,
+    owner: str | None = None,
+    limits: Sequence[BudgetSpec] = (),
+    allowed_cidrs: Sequence[str] = (),
+    timezone: str = "UTC",
+) -> tuple[str, dict[str, Any]]:
+    """Mint a named key with its budgets: the token, shown once, and the key's usage view.
+
+    One transaction: if any step fails, no key, budget or name is left behind, so a retry can reuse the name.
+    """
+    if len({spec.period for spec in limits}) != len(limits):  # the second would silently replace the first
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_REPEATED_PERIOD)
+    with engine.begin() as connection:
+        ranges = keys.check_ranges(allowed_cidrs)
+        new = keys.create_key(connection, name, owner=owner, allowed_cidrs=ranges)
+        for spec in limits:
+            budgets.write_budget(connection, new.kid, spec.period, spec.limit_micros, hard=spec.hard)
+        key = keys.KeyInfo(new.kid, name, keys.DEFAULT_TEAM, owner, enabled=True, allowed_cidrs=ranges)
+        view = views.usage_view(key, budgets.usage_in(connection, new.kid, timezone=timezone))
+    return new.token, view
+
+
+def set_enabled(engine: Engine, name: str, enabled: bool) -> dict[str, Any]:
+    return views.key_view(keys.set_enabled(engine, name, enabled))
+
+
+def set_budget(
+    engine: Engine,
+    name: str,
+    period: str,
+    limit_usd: str | float | None,
+    *,
+    hard: bool | None = None,
+    timezone: str = "UTC",
+) -> dict[str, Any]:
+    """Set (or, with no limit, remove) the key's budget for ``period``; returns its usage view.
+
+    ``hard=None`` keeps the budget's hard/soft setting.
+    """
+    checked = budgets.check_period(period)
+    micros = None if limit_usd is None else budgets.limit_micros(limit_usd)
+    key = keys.find_key(engine, name)
+    budgets.set_budget(engine, key.kid, checked, micros, hard=hard, timezone=timezone)
+    return usage(engine, name, timezone=timezone)
+
+
+def usage(engine: Engine, name: str, *, timezone: str = "UTC") -> dict[str, Any]:
+    key = keys.find_key(engine, name)
+    return views.usage_view(key, budgets.read_usage(engine, key.kid, timezone=timezone))

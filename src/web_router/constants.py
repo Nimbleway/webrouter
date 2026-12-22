@@ -3161,7 +3161,7 @@ MCP_ANSWER_SHARE = 0.5
 MCP_HANDLE_LIMIT = 64
 """How many handles one session keeps. Reaching it evicts the oldest, so a long session stays bounded."""
 
-MCP_HANDLE_TEMPLATE = "{tool}-{number:04d}"
+MCP_HANDLE_TEMPLATE = "{tool}-{tag}{number:04d}"
 
 MCP_TRUNCATION_MARKER = " ... [truncated]"
 

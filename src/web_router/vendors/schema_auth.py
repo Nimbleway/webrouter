@@ -164,6 +164,10 @@ class VendorAuth(_Strict):
     basic: VendorBasicAuth | None = None
     inject: list[VendorInjection] = Field(default_factory=list)
 
+    def secret_names(self) -> set[str]:
+        """The credentials to mask wherever their values could show: all but those marked ``secret: false``."""
+        return {name for name, spec in self.credentials.items() if spec.secret}
+
     def templates(self) -> list[str]:
         found = [injection.value for injection in self.inject]
         if self.basic is not None:

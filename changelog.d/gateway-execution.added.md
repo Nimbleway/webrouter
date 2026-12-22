@@ -1,0 +1,1 @@
+Gateway: paid search, extract and answer calls now run through one pipeline. The key's grant is checked before every attempt; the call is priced under one frozen snapshot; each attempt holds its own price in every budget window before it is sent, so a refusal (402, 429 or 503) sends nothing more; every charge commits before the call answers. `max` is refused.
