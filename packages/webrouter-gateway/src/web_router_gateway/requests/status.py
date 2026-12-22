@@ -35,7 +35,6 @@ class RequestStatus:
     created_at: datetime
     completed_at: datetime | None
     status_code: int | None
-    error_code: str | None
 
     def body(self) -> dict[str, object]:
         completed = self.completed_at.isoformat() if self.completed_at else None
@@ -46,7 +45,6 @@ class RequestStatus:
             "created_at": self.created_at.isoformat(),
             "completed_at": completed,
             "status_code": self.status_code,
-            "error_code": self.error_code,
         }
 
 
@@ -64,9 +62,7 @@ def read_status(store: ClaimStore, principal: Principal, request_id: str) -> Req
     if state is ClaimState.DISPATCHED and lease_until is not None and store.now() >= lease_until:
         state = ClaimState.UNCERTAIN  # the holder is gone; the next retry records it
     created = utc(row["created_at"]) or row["created_at"]
-    return RequestStatus(
-        request_id, row["operation"], state, created, utc(row["completed_at"]), row["status_code"], row["error_code"]
-    )
+    return RequestStatus(request_id, row["operation"], state, created, utc(row["completed_at"]), row["status_code"])
 
 
 class RequestStatusApp:

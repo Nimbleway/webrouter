@@ -56,7 +56,6 @@ async def test_the_owner_reads_metadata_only(store: ClaimStore, finished: str) -
         "created_at",
         "completed_at",
         "status_code",
-        "error_code",
     }
     assert (body["request_id"], body["state"], body["status_code"]) == (finished, "completed", 200)
 

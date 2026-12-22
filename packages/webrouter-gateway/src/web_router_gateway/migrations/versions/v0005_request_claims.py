@@ -36,7 +36,6 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("status_code", sa.Integer(), nullable=True),
-        sa.Column("error_code", sa.String(length=64), nullable=True),
         sa.Column("retain_until", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("request_id", name=op.f("pk_request_claim")),
         sa.UniqueConstraint("kid", "operation", "key_hash", name=op.f("uq_request_claim_scope")),

@@ -17,7 +17,6 @@ REQUEST_ID = 32  # uuid4 hex
 OPERATION = 32
 HMAC_KEY_ID = 16
 STATE = 16
-CODE = 64
 
 request_claim = Table(
     "request_claim",
@@ -37,7 +36,6 @@ request_claim = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("completed_at", DateTime(timezone=True), nullable=True),
     Column("status_code", Integer, nullable=True),
-    Column("error_code", String(CODE), nullable=True),
     # When a finished claim stops answering retries; an unresolved claim blocks its key whatever this says.
     Column("retain_until", DateTime(timezone=True), nullable=False),
     UniqueConstraint("kid", "operation", "key_hash", name="uq_request_claim_scope"),
