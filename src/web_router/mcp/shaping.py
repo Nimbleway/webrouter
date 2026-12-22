@@ -107,11 +107,11 @@ class Record:
 class HandleStore:
     """The session's handles, oldest evicted first: bounded, since a session outlives any one call.
 
-    ``tag`` sets one store's handles apart from another's: a stateless replica's from the next one's."""
+    Its ``tag``, empty until a stateless replica sets one, sets its handles apart from the next replica's."""
 
-    def __init__(self, limit: int = MCP_HANDLE_LIMIT, tag: str = "") -> None:
+    def __init__(self, limit: int = MCP_HANDLE_LIMIT) -> None:
         self.limit = limit
-        self.tag = tag
+        self.tag = ""
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
 
