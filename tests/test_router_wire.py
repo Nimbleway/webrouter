@@ -52,7 +52,7 @@ def test_the_schemas_carry_the_version_and_the_contract_field_names() -> None:
     for schema in (request, response):
         assert schema["properties"]["schema"]["const"] == 1 and "schema" in schema["required"]
     assert {"prompt", "candidates", "deadline_s", "urls", "budget", "pinned_tool"} <= set(request["properties"])
-    assert set(request["$defs"]["Budget"]["properties"]) == {"max_cost_usd", "time_limit_s", "strict"}
+    assert set(request["$defs"]["Budget"]["properties"]) == {"max_cost_usd", "time_limit_s", "strict", "unpriced"}
     assert "answer" in request["$defs"]["Candidate"]["properties"]["tool"]["enum"]
     fields = {"schema", "tools", "providers", "attempts", "exclude", "params", "confidence", "reason", "prefer"}
     assert set(response["properties"]) == fields

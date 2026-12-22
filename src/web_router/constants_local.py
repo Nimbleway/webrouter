@@ -41,3 +41,50 @@ MSG_LOCAL_PROFILE_RECOVERY = (
 )
 LOCAL_PROFILE_DIRECTORY_SWITCH = "profile-directory"
 MSG_LOCAL_PROFILE_VIEWPORT = "Could not set the local browser viewport."
+
+LOCAL_BROWSER_PIPE_ARG = "--remote-debugging-pipe"
+"""Makes Chromium read DevTools commands from fd 3 and answer on fd 4, and exit when fd 3 reaches end of file.
+
+Nothing is ever sent on it: the pipe is held only so the kernel closes it when this process ends, however it ends,
+and the browser follows. A ``SIGKILL`` runs no Python cleanup, but it still closes every descriptor.
+"""
+
+LOCAL_BROWSER_PIPE_SHELL = "/bin/sh"
+LOCAL_BROWSER_PIPE_SCRIPT = 'exec "$0" "$@" 3<&0 4>/dev/null 0</dev/null'
+"""Runs the browser with its stdin pipe as fd 3, and ``exec`` keeps the shell's PID for it.
+
+The shell places the descriptors because Python cannot: naming 3 in ``pass_fds`` fails on macOS when an asyncio
+event loop holds it, since its kqueue is not inherited across a fork, and a ``preexec_fn`` is unsafe with threads.
+Nothing is sent on the pipe, so Chromium never answers and fd 4 can be ``/dev/null``.
+"""
+
+LOCAL_BROWSER_OWNER_FILE = "owner.json"
+"""Who launched a local browser. A saved profile keeps it in its ``.in-use`` claim; a temporary profile in its root:
+the PIDs of the process that launched the browser and of the browser, and the
+PID namespace they are numbered in.
+
+Read by the sweep before each launch, which removes a root once both have exited. A root from another namespace
+(another container sharing the temp directory) is never removed: its PIDs mean nothing here.
+"""
+
+LOCAL_PID_NAMESPACE_LINK = "/proc/self/ns/pid"
+"""Linux's name for this process's PID namespace. Elsewhere the namespace is recorded as empty.
+
+A process that cannot read it on Linux records null and sweeps nothing: it cannot tell whose PIDs a record holds.
+"""
+
+LOCAL_BOOT_ID_FILE = "/proc/sys/kernel/random/boot_id"
+"""Linux's id for this boot, recorded with the namespace: every kernel's first PID namespace has the same name.
+
+A profile left in a temp directory that survives a reboot (``/var/tmp``, a custom ``TMPDIR``) then reads as another
+machine's and is kept: the sweep would rather leave a folder behind than remove one still in use.
+"""
+
+MSG_LOCAL_NOT_SWEPT = (
+    "Could not remove %s, a local browser profile a killed process left (%s). "
+    "It holds that session's cookies and storage; the next local launch tries again."
+)
+MSG_LOCAL_OWNER_NOT_RECORDED = (
+    "Could not record the owner of local browser profile %s (%s). "
+    "If its process is killed, no later launch will remove it."
+)

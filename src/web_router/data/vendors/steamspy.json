@@ -1,0 +1,215 @@
+{
+  "vendor": "steamspy",
+  "name": "SteamSpy",
+  "category": "commerce",
+  "summary": "Keyless estimates of Steam games' owners, players and playtime, with price, tags and genres, per game, by genre or tag, and as top-100 lists.",
+  "docs_url": "https://steamspy.com/api.php",
+  "base_url": "https://steamspy.com",
+  "notes": [
+    "Not affiliated with Valve: owners are a range and every figure is an estimate.",
+    "Data refreshes once a day; poll at most 1 request per second (1 per 60 seconds for apps.all).",
+    "Playtimes are in minutes; prices are US cents."
+  ],
+  "sites": [
+    "steamspy.com"
+  ],
+  "sources": [
+    "https://steamspy.com/api.php"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "steamspy.apps.details",
+      "name": "Get a game's estimates",
+      "summary": "Owner range, average and median playtime, peak players yesterday, price, discount, score rank, tags, languages and genres for one Steam app.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "request": {
+          "in": "query",
+          "required": true,
+          "description": "Must be appdetails.",
+          "example": "appdetails",
+          "enum": [
+            "appdetails"
+          ]
+        },
+        "appid": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Steam application id.",
+          "example": 730
+        }
+      },
+      "notes": [
+        "appid 999999 in the answer means the developer asked for the data to be hidden."
+      ],
+      "job": "games.stats",
+      "docs_url": "https://steamspy.com/api.php",
+      "verified": {
+        "docs": "https://steamspy.com/api.php"
+      }
+    },
+    {
+      "id": "steamspy.apps.by_genre",
+      "name": "List games in a genre",
+      "summary": "Games in one Steam genre with their owner and playtime estimates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "request": {
+          "in": "query",
+          "required": true,
+          "description": "Must be genre.",
+          "example": "genre",
+          "enum": [
+            "genre"
+          ]
+        },
+        "genre": {
+          "in": "query",
+          "required": true,
+          "description": "Genre name as on Steam.",
+          "example": "Early Access"
+        }
+      },
+      "docs_url": "https://steamspy.com/api.php",
+      "verified": {
+        "docs": "https://steamspy.com/api.php"
+      }
+    },
+    {
+      "id": "steamspy.apps.by_tag",
+      "name": "List games with a tag",
+      "summary": "Games with one Steam user tag with their owner and playtime estimates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "request": {
+          "in": "query",
+          "required": true,
+          "description": "Must be tag.",
+          "example": "tag",
+          "enum": [
+            "tag"
+          ]
+        },
+        "tag": {
+          "in": "query",
+          "required": true,
+          "description": "Tag name as on Steam.",
+          "example": "Early Access"
+        }
+      },
+      "docs_url": "https://steamspy.com/api.php",
+      "verified": {
+        "docs": "https://steamspy.com/api.php"
+      }
+    },
+    {
+      "id": "steamspy.top.in_2_weeks",
+      "name": "Top 100 by players in two weeks",
+      "summary": "The 100 games with the most players in the last two weeks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "request": {
+          "in": "query",
+          "required": true,
+          "description": "Must be top100in2weeks.",
+          "example": "top100in2weeks",
+          "enum": [
+            "top100in2weeks"
+          ]
+        }
+      },
+      "docs_url": "https://steamspy.com/api.php",
+      "verified": {
+        "docs": "https://steamspy.com/api.php"
+      }
+    },
+    {
+      "id": "steamspy.top.forever",
+      "name": "Top 100 by players since 2009",
+      "summary": "The 100 games with the most players since March 2009.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "request": {
+          "in": "query",
+          "required": true,
+          "description": "Must be top100forever.",
+          "example": "top100forever",
+          "enum": [
+            "top100forever"
+          ]
+        }
+      },
+      "docs_url": "https://steamspy.com/api.php",
+      "verified": {
+        "docs": "https://steamspy.com/api.php"
+      }
+    },
+    {
+      "id": "steamspy.top.owned",
+      "name": "Top 100 by owners",
+      "summary": "The 100 games with the most owners.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "request": {
+          "in": "query",
+          "required": true,
+          "description": "Must be top100owned.",
+          "example": "top100owned",
+          "enum": [
+            "top100owned"
+          ]
+        }
+      },
+      "docs_url": "https://steamspy.com/api.php",
+      "verified": {
+        "docs": "https://steamspy.com/api.php"
+      }
+    },
+    {
+      "id": "steamspy.apps.all",
+      "name": "List all games by owners",
+      "summary": "All games with owner data, most owned first, 1,000 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "request": {
+          "in": "query",
+          "required": true,
+          "description": "Must be all.",
+          "example": "all",
+          "enum": [
+            "all"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number from 0; 1,000 games a page.",
+          "example": 0
+        }
+      },
+      "notes": [
+        "Limited to 1 request per 60 seconds."
+      ],
+      "docs_url": "https://steamspy.com/api.php",
+      "verified": {
+        "docs": "https://steamspy.com/api.php"
+      }
+    }
+  ]
+}

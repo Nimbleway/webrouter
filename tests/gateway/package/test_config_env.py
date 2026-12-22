@@ -51,6 +51,12 @@ def test_the_database_variable_becomes_a_reference_to_itself() -> None:
     assert "s3cret" not in config.model_dump_json()
 
 
+def test_the_master_key_variable_becomes_a_reference_to_itself() -> None:
+    config = load_config(environ={"WEB_ROUTER_GATEWAY_MASTER_KEY": "s3cret"}).config
+    assert config.secrets.master_key == "env:WEB_ROUTER_GATEWAY_MASTER_KEY"
+    assert "s3cret" not in config.model_dump_json()
+
+
 def test_the_file_reference_wins_over_a_secret_variable(write_config: WriteConfig) -> None:
     path = write_config("database: {url: 'file:/run/secrets/database_url'}\n")
     config = load_config(path, environ={"WEB_ROUTER_GATEWAY_DATABASE_URL": "sqlite:///x"}).config
