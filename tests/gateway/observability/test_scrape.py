@@ -175,10 +175,12 @@ async def test_scrapes_during_a_read_share_it_and_a_valid_token_is_never_refused
     assert (await first, await second, await wrong, daemon) == (True, True, False, [True])
 
 
-async def test_a_stalled_token_read_answers_503_not_401(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_stalled_token_read_answers_503_not_401_on_one_thread(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scrape, "TOKEN_READ_TIMEOUT_SECONDS", 0.05)
     endpoint = _endpoint()
-    _, release, _ = stall(endpoint.scrape)
-    reply = await call(with_metrics(Inner(), endpoint), "/metrics", headers=(("Authorization", f"Bearer {TOKEN}"),))
+    _, release, daemon = stall(endpoint.scrape)
+    app, bearer = with_metrics(Inner(), endpoint), (("Authorization", f"Bearer {TOKEN}"),)
+    replies = await asyncio.gather(*(call(app, "/metrics", headers=bearer) for _ in range(5)))
     release.set()
-    assert (reply.status, reply.json()["error"]["code"], reply.headers["retry-after"]) == (503, "not_ready", "1")
+    answers = {(reply.status, reply.json()["error"]["code"], reply.headers["retry-after"]) for reply in replies}
+    assert (answers, len(daemon)) == ({(503, "not_ready", "1")}, 1)
