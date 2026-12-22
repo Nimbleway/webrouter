@@ -116,14 +116,16 @@ def test_a_profile_still_in_use_is_kept(launch: Any, tmp_path: Path, living: str
     shutil.rmtree(kept)
 
 
-def test_a_profile_without_an_owner_record_is_kept(launch: Any, tmp_path: Path) -> None:
-    unknown = tmp_path / "profiles" / f"{LOCAL_BROWSER_TEMP_PREFIX}unknown"
-    unknown.mkdir()
+@pytest.mark.parametrize("pid", [None, 2**31])
+def test_a_profile_without_a_usable_owner_record_is_kept(launch: Any, tmp_path: Path, pid: int | None) -> None:
+    unknown = _left_behind(tmp_path / "profiles", pid or 1, pid or 1)
+    if pid is None:
+        (unknown / LOCAL_BROWSER_OWNER_FILE).unlink()
 
     LocalBrowserProvider().open(BrowserRequest()).release()
 
     assert unknown.exists()
-    unknown.rmdir()
+    shutil.rmtree(unknown)
 
 
 def test_a_launch_records_its_owner_and_browser(launch: Any) -> None:
@@ -137,16 +139,14 @@ def test_a_launch_records_its_owner_and_browser(launch: Any) -> None:
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="only Linux has PID namespaces")
-@pytest.mark.parametrize("namespace", ["another container's", "unreadable here and there"])
+@pytest.mark.parametrize("namespace", ["pid:[1]", None], ids=["another container's", "unreadable here and there"])
 def test_a_profile_from_an_unknown_pid_namespace_is_kept(
-    launch: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, namespace: str
+    launch: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, namespace: str | None
 ) -> None:
     # Its PIDs are numbered in another process table, so "exited" here says nothing about them there.
-    if namespace == "unreadable here and there":
+    if namespace is None:
         monkeypatch.setattr(_local_temp_profile, "LOCAL_BOOT_ID_FILE", str(tmp_path / "masked"))
-    kept = _left_behind(
-        tmp_path / "profiles", _dead_pid(), _dead_pid(), "pid:[1]" if namespace.startswith("another") else None
-    )
+    kept = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid(), namespace)
 
     LocalBrowserProvider().open(BrowserRequest()).release()
 

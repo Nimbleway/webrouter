@@ -100,7 +100,7 @@ def _abandoned(root: Path) -> bool:
     if namespace is None or not (isinstance(pids, list) and len(pids) == 3 and pids[2] == namespace):
         return False
     owner, browser = pids[:2]
-    if not all(type(pid) is int and pid > 0 for pid in (owner, browser)):
+    if not all(type(pid) is int and 0 < pid <= 2**31 - 1 for pid in (owner, browser)):
         return False
     return process_exited(owner) and process_exited(browser)
 
