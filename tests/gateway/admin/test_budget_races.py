@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import budgets, keys
+from web_router_gateway.budgets import key_windows
 from web_router_gateway.budgets.periods import period_start
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
@@ -29,13 +30,13 @@ def test_a_switch_while_a_call_opens_the_first_window_reaches_that_window(
             time.sleep(0.3)
         return period_start(*args, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(budgets, "period_start", slow_after_the_read)
+    monkeypatch.setattr(key_windows, "period_start", slow_after_the_read)
     failures: list[BaseException] = []
 
     def call() -> None:
         try:
             with engine.connect() as connection:
-                budgets.open_windows(connection, kid, now=NOW)
+                key_windows.open_windows(connection, kid, now=NOW)
         except BaseException as exc:
             failures.append(exc)
 

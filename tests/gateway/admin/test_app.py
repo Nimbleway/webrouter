@@ -13,6 +13,7 @@ from web_router_gateway.admin import budgets
 from web_router_gateway.admin.app import KEYS, MAX_BODY_BYTES, build_admin_app
 from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, parse
 from web_router_gateway.auth.records import MAX_KEY_RANGES, load
+from web_router_gateway.budgets import key_windows
 
 
 @pytest.fixture
@@ -47,7 +48,7 @@ def test_a_key_created_with_ranges_keeps_and_shows_them(engine: Engine, admin: T
 def test_a_put_without_hard_keeps_the_setting(engine: Engine, admin: TestClient) -> None:
     body = {"name": "ci", "budgets": [{"period": "day", "limit_usd": 5, "hard": False}]}
     with engine.connect() as connection:
-        budgets.open_windows(connection, parse(admin.post(KEYS, json=body).json()["key"]).kid)
+        key_windows.open_windows(connection, parse(admin.post(KEYS, json=body).json()["key"]).kid)
     kept = admin.put(f"{KEYS}/ci/budgets/day", json={"limit_usd": 200}).json()["budgets"][0]
     assert (kept["hard"], kept["window_hard"]) == (False, False)
     switched = admin.put(f"{KEYS}/ci/budgets/day", json={"limit_usd": 200, "hard": True}).json()["budgets"][0]

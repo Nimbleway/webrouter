@@ -7,10 +7,10 @@ import json
 import pytest
 from tests.gateway.admin.conftest import Cli
 
-from web_router_gateway.admin.budgets import open_windows
 from web_router_gateway.admin.command import EXIT_REFUSED, SHOWN_ONCE
 from web_router_gateway.auth import AuthCode, Authenticator, AuthError, KeyCache, ParsedKey, Plane, parse
 from web_router_gateway.budgets import Outcome, reserve, settle
+from web_router_gateway.budgets.key_windows import open_windows
 from web_router_gateway.storage import GatewayStoreError
 from web_router_gateway.storage.compat import MSG_EMPTY
 

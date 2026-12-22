@@ -10,7 +10,7 @@ from sqlalchemy import Engine
 from web_router_gateway.admin import budgets, keys
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.views import usage_text, usage_view
-from web_router_gateway.budgets import Outcome, reserve, settle
+from web_router_gateway.budgets import Outcome, key_windows, reserve, settle
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
 
@@ -54,7 +54,7 @@ def test_spend_is_read_from_the_current_window(engine: Engine) -> None:
     kid = keys.create_key(engine, "ci-bot").kid
     budgets.set_budget(engine, kid, "day", 5_000_000)
     with engine.connect() as connection:
-        windows = budgets.open_windows(connection, kid, now=NOW)
+        windows = key_windows.open_windows(connection, kid, now=NOW)
         assert reserve(connection, "call-1", windows, 1_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
         assert settle(connection, "call-1", 1_250_000)
         assert reserve(connection, "call-2", windows, 500_000, expires_at=2**40).outcome is Outcome.ADMITTED
@@ -73,7 +73,7 @@ def test_a_new_limit_leaves_the_open_window_alone(engine: Engine) -> None:
     kid = keys.create_key(engine, "ci-bot").kid
     budgets.set_budget(engine, kid, "week", 5_000_000)
     with engine.connect() as connection:
-        budgets.open_windows(connection, kid, now=NOW)
+        key_windows.open_windows(connection, kid, now=NOW)
     budgets.set_budget(engine, kid, "week", 9_000_000, now=NOW)
     (week,) = budgets.read_usage(engine, kid, now=NOW)
     assert (week.limit_micros, week.window_limit_micros) == (9_000_000, 5_000_000)
@@ -85,7 +85,7 @@ def test_a_switch_between_hard_and_soft_applies_to_the_open_window(engine: Engin
     kid = keys.create_key(engine, "ci-bot").kid
     budgets.set_budget(engine, kid, "day", 1_000_000)
     with engine.connect() as connection:
-        windows = budgets.open_windows(connection, kid, now=NOW)
+        windows = key_windows.open_windows(connection, kid, now=NOW)
         assert reserve(connection, "over", windows, 2_000_000, expires_at=2**40).outcome is Outcome.BUDGET_EXCEEDED
         budgets.set_budget(engine, kid, "day", 1_000_000, hard=False, now=NOW)
         assert reserve(connection, "soft", windows, 2_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
@@ -103,4 +103,4 @@ def test_open_windows_reuses_the_same_window(engine: Engine) -> None:
     kid = keys.create_key(engine, "ci-bot").kid
     budgets.set_budget(engine, kid, "day", 5_000_000)
     with engine.connect() as connection:
-        assert budgets.open_windows(connection, kid, now=NOW) == budgets.open_windows(connection, kid, now=NOW)
+        assert key_windows.open_windows(connection, kid, now=NOW) == key_windows.open_windows(connection, kid, now=NOW)
