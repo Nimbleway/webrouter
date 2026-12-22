@@ -79,6 +79,22 @@ def _empty_member(calls: _Calls, name: str) -> None:
     calls.names.append(name)
 
 
+def _never_member(calls: _Calls, name: str, waiting: asyncio.Event | None = None) -> None:
+    """An async search member that never answers; ``waiting`` is set once it was asked."""
+
+    class Member(FakeProvider):
+        async def _asearch(self, request: SearchRequest) -> SearchResponse:
+            calls.started.append((name, 0.0, 0.0))
+            if waiting is not None:
+                waiting.set()
+            await asyncio.sleep(30)
+            raise AssertionError  # pragma: no cover
+
+    Member.name = name
+    register_provider(name, Member)
+    calls.names.append(name)
+
+
 def test_auto_tries_the_next_member_within_the_deadline_and_names_it_at_the_end(clock: _Clock, calls: _Calls) -> None:
     """A chain of three and a 3s deadline: the first hangs, the second starts before the deadline.
 
@@ -154,16 +170,8 @@ def test_an_empty_answer_that_came_back_in_time_outranks_the_deadline(clock: _Cl
 async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_records_the_member_cut_off(
     calls: _Calls,
 ) -> None:
-    class Never(FakeProvider):
-        name = "never"
-
-        async def _asearch(self, request: SearchRequest) -> SearchResponse:
-            await asyncio.sleep(30)
-            raise AssertionError  # pragma: no cover
-
     _empty_member(calls, "empty")
-    register_provider("never", Never)
-    calls.names.append("never")
+    _never_member(calls, "never")
 
     async with AsyncWebRouter(provider_config={"auto": {"chain": ["empty", "never"]}}, hop_timeout=False) as router:
         response = await router.search("q", data_apis=False, timeout=0.3)
@@ -175,18 +183,8 @@ async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_
 
 async def test_a_caller_cancelling_an_async_call_that_holds_an_empty_answer_still_cancels_it(calls: _Calls) -> None:
     waiting = asyncio.Event()
-
-    class Never(FakeProvider):
-        name = "never"
-
-        async def _asearch(self, request: SearchRequest) -> SearchResponse:
-            waiting.set()
-            await asyncio.sleep(30)
-            raise AssertionError  # pragma: no cover
-
     _empty_member(calls, "empty")
-    register_provider("never", Never)
-    calls.names.append("never")
+    _never_member(calls, "never", waiting)
     provider = AutoProvider(chain=(("empty", {}), ("never", {})))
 
     with call_deadline(DEADLINE):
@@ -256,16 +254,10 @@ async def test_async_auto_moves_on_and_stops_at_the_deadline(calls: _Calls) -> N
             calls.started.append(("refuses", 0.0, 0.0))
             raise ProviderError("refuses", "rate limited")
 
-    class Never(FakeProvider):
-        async def _asearch(self, request: SearchRequest) -> SearchResponse:
-            calls.started.append(("never", 0.0, 0.0))
-            await asyncio.sleep(30)
-            raise AssertionError  # pragma: no cover
-
-    for name, cls in (("refuses", Refuses), ("never", Never)):
-        cls.name = name
-        register_provider(name, cls)
-        calls.names.append(name)
+    Refuses.name = "refuses"
+    register_provider("refuses", Refuses)
+    calls.names.append("refuses")
+    _never_member(calls, "never")
     provider = AutoProvider(chain=(("refuses", {}), ("never", {})))
 
     with call_deadline(TINY), pytest.raises(DeadlineExceededError, match=r"0\.05s deadline"):

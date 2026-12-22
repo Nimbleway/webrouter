@@ -11,7 +11,7 @@ from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # 
 from web_router import AsyncWebRouter, ProviderError
 from web_router.providers._deadline import call_deadline
 from web_router.providers.exa import ExaProvider
-from web_router.types import SearchRequest, SearchResponse, SearchResult
+from web_router.types import SearchRequest, SearchResponse
 
 
 def test_auto_searches_the_general_web_when_every_index_member_fails(sent: Sent) -> None:
@@ -107,9 +107,11 @@ def test_the_last_index_member_after_an_empty_answer_runs_despite_a_cooldown_aft
 async def test_the_last_index_member_after_an_empty_answer_has_no_hop_cap(
     sent: Sent, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    answers = ExaProvider._asearch
+
     async def _slow(self: ExaProvider, request: SearchRequest) -> SearchResponse:
         await asyncio.sleep(0.7)
-        return SearchResponse(provider="exa", query=request.query, results=[SearchResult(url="https://a.com")])
+        return await answers(self, request)
 
     monkeypatch.setattr(ExaProvider, "_asearch", _slow)
     sent.empty = {"nimble"}
@@ -118,7 +120,8 @@ async def test_the_last_index_member_after_an_empty_answer_has_no_hop_cap(
     async with AsyncWebRouter("auto", provider_config=config, hop_timeout=0.5) as router:
         response = await router.search("ai labs", data_apis=False, index="news")
 
-    assert (response.provider, len(response.results)) == ("exa", 1)
+    assert sent.names == ["nimble", "exa"]
+    assert (response.provider, response.index, len(response.results)) == ("exa", "news", 1)
 
 
 async def test_async_auto_returns_the_empty_index_answer_it_holds_when_the_deadline_cuts_the_next_member_off(
