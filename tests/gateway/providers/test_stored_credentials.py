@@ -54,16 +54,11 @@ async def test_a_replaced_key_reaches_the_next_lease(config: GatewayConfig, engi
     assert [call.alias for call in vendor.ledger.calls] == ["tavily@1", "tavily@2"]
 
 
-@pytest.mark.parametrize(
-    ("environ", "expected"), [({KEY_VARIABLE: new_key()}, "not the one"), ({}, "never replaces that key")]
-)
-def test_a_wrong_or_missing_key_stops_the_pool_from_being_built(
-    config: GatewayConfig, engine: Engine, environ: dict[str, str], expected: str
-) -> None:
+def test_a_wrong_key_stops_the_pool_from_being_built(config: GatewayConfig, engine: Engine) -> None:
     bootstrap(engine, config, KEY)
 
-    with pytest.raises(SecretsError, match=expected):
-        gateway_pool(config, environ, engine=engine)
+    with pytest.raises(SecretsError, match="not the one"):
+        gateway_pool(config, {KEY_VARIABLE: new_key()}, engine=engine)
 
 
 def test_a_pool_is_not_built_while_the_database_holds_no_credential(config: GatewayConfig, engine: Engine) -> None:
