@@ -14,8 +14,9 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from tests.gateway.server.fake_up import GRACE_VARIABLE, KEYS, SLOW, SLOW_SECONDS
+from tests.gateway.server.fake_up import BACKEND_TEXT, FAILED_URL, GRACE_VARIABLE, KEYS, SLOW, SLOW_SECONDS
 from tests.gateway.server.test_up import STARTUP_SECONDS, _env, _wait_ready
+from web_router_gateway.api.constants import MSG_FAILURE
 from web_router_gateway.auth import create_virtual_key
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.storage.models import budget_reservations
@@ -86,6 +87,18 @@ def test_a_virtual_key_searches_through_up(running: Up) -> None:
 def test_a_bad_key_is_refused_before_any_route(running: Up) -> None:
     env, _, token = running
     assert _search(env, token[:-2] + "xx").status_code == 401
+
+
+@pytest.mark.parametrize("include_raw", [False, True], ids=["shaped", "raw"])
+def test_a_failed_url_gives_the_caller_only_the_fixed_message(running: Up, include_raw: bool) -> None:
+    env, _, token = running
+    url = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/v1/extract"
+    body = {"urls": ["https://docs.example/ok", FAILED_URL], "provider": "vendor-a", "include_raw": include_raw}
+    reply = httpx.post(url, json=body, headers={"Authorization": f"Bearer {token}"}, timeout=STARTUP_SECONDS)
+    assert reply.status_code == 200 and BACKEND_TEXT not in reply.text, reply.text
+    sent = reply.json()
+    assert "raw" not in sent and [d["url"] for d in sent["documents"]] == ["https://docs.example/ok"]
+    assert [f["error"] for f in sent["failures"]] == [MSG_FAILURE.format(kind="upstream")]
 
 
 @pytest.mark.parametrize("grace", [None, "0.3"], ids=["drained", "cut-off"])
