@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-653 vendors, 8816 endpoints.
+653 vendors, 8815 endpoints.
 
 ### advertising
 
@@ -98,7 +98,7 @@ Social networks and communities: profiles, posts, creators.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [AnyAPI](https://getanyapi.com/docs) `anyapi` | One pay-per-call wallet in front of many data sources: social profiles, posts, comments and search across Facebook, Instagram, LinkedIn, TikTok, X and Google. | 31 read | key in header | `ANYAPI_API_KEY` | docs 2026-11-08 |
-| [Bluesky](https://docs.bsky.app/docs/category/http-reference) `bluesky` | Keyless reads of the Bluesky social network through its public AppView: profiles, posts, threads, author feeds, custom feeds, followers, lists, starter packs, likes, reposts and quotes, plus handle resolution, raw records and the relay's repository listings. | 42 read | none | none | docs 2026-12-09 |
+| [Bluesky](https://docs.bsky.app/docs/category/http-reference) `bluesky` | Keyless reads of the Bluesky social network through its public AppView: profiles, posts, threads, author feeds, custom feeds, followers, lists, starter packs, likes, reposts and quotes, plus handle resolution, raw records and the relay's repository listings. | 41 read | none | none | docs 2026-12-09 |
 | [Buska](https://www.buska.io/docs) `buska` | Live search of public posts on 20 social and community platforms, buying-signal leads from your monitored keywords, and AI lead scoring of a post. | 4 read | key in header | `BUSKA_API_KEY` | docs 2026-12-09 |
 | [DEV Community](https://developers.forem.com/api/v1) `dev-to` | Articles, comments, users, tags and organizations on DEV (dev.to), the developer blogging community, through the Forem API v1. | 9 read | key in header | `DEV_TO_API_KEY` | docs 2026-11-09 |
 | [Edges](https://docs.edges.run/v1/api/introduction) `edges` | LinkedIn and Sales Navigator data over REST: extract people, companies and posts, run searches, and find profile or company URLs. | 8 read | key in header | `EDGES_API_KEY` | docs 2026-11-09 |
