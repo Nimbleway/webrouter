@@ -154,6 +154,20 @@ def test_the_built_in_specs_cannot_be_replaced(tool: str) -> None:
     assert tool in cache_tools()
 
 
+def test_the_name_of_the_cache_s_own_pointer_entry_is_reserved() -> None:
+    # An entry stored under it would be read as a CachePointer, fail, and always be a miss.
+    with pytest.raises(ConfigurationError, match="reserved"):
+        register_cache_tool("pointer", lambda params: {})
+    assert "pointer" not in cache_tools()
+
+
+@pytest.mark.parametrize("url", ["https://user:secretpw@[::g]/", "https://user:secretpw@example.com:secretpw/"])
+def test_a_refused_url_never_shows_in_its_error(url: str) -> None:
+    with pytest.raises(ValueError) as caught:
+        cache_key("extract", {"url": url, "format": "markdown"})
+    assert "secretpw" not in str(caught.value) and "::g" not in str(caught.value)
+
+
 @pytest.mark.parametrize("name", ["Serp.Google", "serp..google", "serp google", "", "1serp"])
 def test_a_tool_name_is_lowercase_words_dotted_by_service(name: str) -> None:
     with pytest.raises(ConfigurationError, match="lowercase"):

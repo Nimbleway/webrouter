@@ -193,7 +193,8 @@ register_cache_tool("serp.google", serp_key)
 ```
 
 A tool name is lowercase words dotted by service. `search`, `extract` and `answer` cannot be replaced, because
-every service shares their keys.
+every service shares their keys. `pointer` cannot be registered, because the cache keeps its own entries
+under that name.
 
 ## Versions
 

@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Collection, Mapping
+from ipaddress import IPv6Address
 from typing import Any
-from urllib.parse import urlsplit
 
 from web_router.constants_cache import (
     ANSWER_KEYED,
@@ -21,6 +21,8 @@ from web_router.constants_cache import (
     CACHE_BYPASS_UNKEYED,
     CACHE_DEFAULT_SEARCH_INDEX,
     CACHE_URL_EDGE,
+    CACHE_URL_MAX_PORT,
+    CACHE_URL_PARTS,
     CACHE_URL_REMOVED,
     CACHE_URL_SCHEMES,
     CACHE_WHITESPACE,
@@ -100,20 +102,39 @@ def normalized_url(url: object) -> str:
     """
     if not isinstance(url, str):
         raise ValueError(MSG_CACHE_URL)
-    parts = urlsplit(CACHE_URL_REMOVED.sub("", url).strip(CACHE_URL_EDGE))
-    scheme = parts.scheme.lower()
-    host = (parts.hostname or "").rstrip(".")
-    if scheme not in CACHE_URL_SCHEMES or not host:
+    parts = CACHE_URL_PARTS.fullmatch(CACHE_URL_REMOVED.sub("", url).strip(CACHE_URL_EDGE))
+    scheme = parts["scheme"].lower() if parts else ""
+    if parts is None or scheme not in CACHE_URL_SCHEMES:
         raise ValueError(MSG_CACHE_URL)
-    if parts.netloc.rpartition("@")[2].startswith("["):
-        if ":" not in host:  # Python reads [v1.x] as a host; the spec reads only an IPv6 address in brackets
+    userinfo = f"{parts['userinfo']}@" if parts["userinfo"] else ""
+    query = f"?{parts['query']}" if parts["query"] else ""
+    host = _host(parts["host"]) + _port(parts["port"], CACHE_URL_SCHEMES[scheme])
+    return f"{scheme}://{userinfo}{host}{parts['path'] or '/'}{query}"
+
+
+def _host(sent: str) -> str:
+    """``sent`` lowercased with no trailing dot; an address in brackets must be IPv6, and its zone keeps its case."""
+    if not sent.startswith("["):
+        host = sent.lower().rstrip(".")
+        if not host:
             raise ValueError(MSG_CACHE_URL)
-        host = f"[{host}]"
-    if parts.port is not None and CACHE_URL_SCHEMES[scheme] != parts.port:
-        host = f"{host}:{parts.port}"
-    userinfo = parts.netloc.rpartition("@")[0]
-    query = f"?{parts.query}" if parts.query else ""
-    return f"{scheme}://{userinfo + '@' if userinfo else ''}{host}{parts.path or '/'}{query}"
+        return host
+    address, percent, zone = sent[1:-1].rstrip(".").partition("%")
+    try:
+        IPv6Address(f"{address}{percent}{zone}")
+    except ValueError:
+        raise ValueError(MSG_CACHE_URL) from None  # its own message shows the host
+    return f"[{address.lower()}{percent}{zone}]"
+
+
+def _port(sent: str | None, default: int) -> str:
+    """``:port`` as a plain decimal, or nothing for none and for the scheme's ``default``."""
+    digits = (sent or "").lstrip("0")
+    if not sent or digits == str(default):
+        return ""
+    if len(digits) > len(str(CACHE_URL_MAX_PORT)) or int(digits or 0) > CACHE_URL_MAX_PORT:
+        raise ValueError(MSG_CACHE_URL)
+    return f":{digits or 0}"
 
 
 def _refuse_unkeyed(params: Mapping[str, Any], keyed: Collection[str], unkeyed: Collection[str]) -> None:

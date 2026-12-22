@@ -26,10 +26,12 @@ from web_router.constants_cache import (
     MSG_CACHE_KEY_DOCUMENT,
     MSG_CACHE_SCOPE,
     MSG_CACHE_TOOL_NAME,
+    MSG_CACHE_TOOL_RESERVED,
     MSG_CACHE_TOOL_TAKEN,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.exceptions_cache import UncacheableCallError
+from web_router.types_cache import KNOWN_TOOLS
 
 KeyParams = Callable[[Mapping[str, Any]], dict[str, Any]]
 """A tool's key spec: the call's params in, the fields its key holds out.
@@ -53,9 +55,12 @@ def register_cache_tool(tool: str, key_params: KeyParams, *, replace: bool = Fal
 
     ``tool`` is lowercase, dotted by service (``serp.google``). A name already registered raises unless
     ``replace`` is set; ``search``, ``extract`` and ``answer`` can never be replaced: every service shares their keys.
+    ``pointer`` is refused too: the cache keeps its own entries under it.
     """
     if not CACHE_TOOL_NAME.fullmatch(tool):
         raise ConfigurationError(MSG_CACHE_TOOL_NAME.format(tool=tool))
+    if tool not in _BUILT_IN and tool in KNOWN_TOOLS:  # the cache reads its entries as its own type, never the tool's
+        raise ConfigurationError(MSG_CACHE_TOOL_RESERVED.format(tool=tool))
     with _lock:
         if tool in _BUILT_IN or (tool in _registered and not replace):
             raise ConfigurationError(MSG_CACHE_TOOL_TAKEN.format(tool=tool))
