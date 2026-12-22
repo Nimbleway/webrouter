@@ -10,7 +10,7 @@ from web_router_gateway.config.base import Section
 from web_router_gateway.config.schema_access import Credential, CredentialSet, Lane, Team
 from web_router_gateway.config.schema_policy import BudgetSettings, Policy, Routing, Telemetry
 from web_router_gateway.config.schema_server import Database, Logging, Server
-from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_UNKNOWN_ID
+from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_DUPLICATE_PERIOD, MSG_UNKNOWN_ID
 
 
 class GatewayConfig(Section):
@@ -44,14 +44,15 @@ class GatewayConfig(Section):
             _known(f"lanes.{lane.id}.sets", (entry.set for entry in lane.sets), "credential_sets", sets)
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
+            _unique(f"teams.{team.id}.budgets", (budget.period for budget in team.budgets), MSG_DUPLICATE_PERIOD)
         return self
 
 
-def _unique(section: str, ids: Iterable[str]) -> set[str]:
+def _unique(section: str, ids: Iterable[str], message: str = MSG_DUPLICATE_ID) -> set[str]:
     seen: set[str] = set()
     for item in ids:
         if item in seen:
-            raise ValueError(f"{section}: " + MSG_DUPLICATE_ID.format(id=item))
+            raise ValueError(f"{section}: " + message.format(id=item))
         seen.add(item)
     return seen
 
