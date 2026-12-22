@@ -92,7 +92,12 @@ def _held(engine: Engine, request_id: str) -> list[Held]:
 
 
 def traces(booked: Sequence[Call], engine: Engine, calls: Mapping[str, tuple[str, Iterable[str]]]) -> list[Trace]:
-    """``booked`` is the vendor's books; ``calls`` maps each subject to its key id and the request ids that held."""
+    """``booked`` is the vendor's books; ``calls`` maps each subject to its key id and the request ids that held.
+
+    A vendor call booked for a subject no test sent fails at once: nothing could account for it.
+    """
+    stray = {call.subject for call in booked} - set(calls)
+    assert not stray, f"vendor calls no test sent: {sorted(stray)}"
     built = []
     for subject, (key_id, request_ids) in calls.items():
         mine = tuple(call for call in booked if call.subject == subject)
