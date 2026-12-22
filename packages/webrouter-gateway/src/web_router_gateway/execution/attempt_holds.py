@@ -38,8 +38,8 @@ class AttemptHolds:
         self._reserve = reserve
 
     def before(self, attempt: Attempt) -> bool:
-        """The route's ``before_attempt``: hold ``attempt``, or pass it and every later one over once refused."""
-        if self.refused is not None:
+        """The route's ``before_attempt``: hold ``attempt``; pass over one above the cap, and every one once refused."""
+        if self.refused is not None or self.hold.over_cap(attempt.id):
             return False
         micros = self.hold.attempt_micros(attempt.id)
         spare = next((one for one in self.taken if one.attempt is None and one.micros >= micros), None)

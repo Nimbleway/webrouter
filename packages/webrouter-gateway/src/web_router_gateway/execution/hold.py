@@ -38,10 +38,17 @@ class Hold:
     prices: dict[str, int] = field(default_factory=dict)
     cap_micros: int | None = None
 
+    def price(self, candidate_id: str) -> int:
+        """``candidate_id``'s price, an unpriced one as the policy prices it; an unknown one, the dearest."""
+        return self.prices.get(candidate_id, max(self.prices.values(), default=0))
+
+    def over_cap(self, candidate_id: str) -> bool:
+        """Whether ``candidate_id`` costs more than the per-call cap, so it must not be sent."""
+        return self.cap_micros is not None and self.price(candidate_id) > self.cap_micros
+
     def attempt_micros(self, candidate_id: str) -> int:
-        """What to hold before ``candidate_id`` runs: its price under the cap; an unknown one, the dearest."""
-        price = self.prices.get(candidate_id, max(self.prices.values(), default=0))
-        return max(MIN_HOLD_MICROS, PerAttemptHold().hold_for([price], [self.cap_micros]))
+        """What to hold before ``candidate_id`` runs: its price under the cap."""
+        return max(MIN_HOLD_MICROS, PerAttemptHold().hold_for([self.price(candidate_id)], [self.cap_micros]))
 
 
 def chain_micros(estimate: CostEstimate, unpriced: str) -> list[int]:
@@ -71,7 +78,8 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
     dollars = None if cap_micros is None else float(Decimal(cap_micros) / MICROS_PER_DOLLAR)
     cap = None if estimate.unpriced or dollars is None else Budget(max_cost_usd=dollars)
     first = Hold(0, cap, prices, cap_micros)
-    return replace(first, micros=first.attempt_micros(estimate.candidates[0].id))
+    within = next(candidate.id for candidate in estimate.candidates if not first.over_cap(candidate.id))
+    return replace(first, micros=first.attempt_micros(within))
 
 
 def reserve_hold(

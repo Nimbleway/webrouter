@@ -34,13 +34,17 @@ def ledger(rig: Rig) -> tuple[list[str], list[int], int]:
     return sorted(states), reserved, events
 
 
-async def cancel_while_reserving(rig: Rig, monkeypatch: pytest.MonkeyPatch, request_id: str) -> None:
-    """Run a call and cancel it while its hold is still being placed, then let the hold land."""
+async def cancel_while_reserving(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch, request_id: str, fail: Exception | None = None
+) -> None:
+    """Run a call and cancel it while its hold is still being placed, then let the hold land, or ``fail``."""
     started, gate = threading.Event(), threading.Event()
 
     def slow_reserve(*args: Any) -> None:
         started.set()
         gate.wait(5)
+        if fail is not None:
+            raise fail
         reserve_hold(*args)
 
     monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
@@ -100,6 +104,16 @@ async def test_a_cancelled_duplicate_leaves_the_first_calls_hold(
     await cancel_while_reserving(rig, monkeypatch, "taken-id")
 
     assert ledger(rig)[:2] == (["held"], [1000])
+
+
+async def test_a_cancelled_hold_that_failed_to_land_is_logged(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    await cancel_while_reserving(rig, monkeypatch, new_id(), fail=OperationalError("reserve", {}, Exception("down")))
+
+    assert [record.exc_info is not None for record in caplog.records if "hold may have landed" in record.message] == [
+        True
+    ]
 
 
 def crashed(rig: Rig, retry_key: str, *, recovered: bool = False) -> tuple[Executor, str]:

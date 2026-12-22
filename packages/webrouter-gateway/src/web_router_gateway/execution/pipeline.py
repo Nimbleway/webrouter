@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import functools
+import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -31,6 +32,8 @@ from web_router_gateway.execution.hold import plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
 from web_router_gateway.requests import ClaimStore, paid_call
+
+log = logging.getLogger(__name__)
 
 Prices = Callable[[], PriceSnapshot]
 """Where each call's frozen prices come from: the list prices by default."""
@@ -103,7 +106,10 @@ class Executor:
     async def _release_after(self, reserving: asyncio.Future[None], request_id: str) -> None:
         try:
             await reserving
-        except Exception:  # refused or a duplicate id: this call holds nothing, and another call's hold stays
+        except ExecutionError:  # refused or a duplicate id: this call holds nothing, and another call's hold stays
+            return
+        except Exception:
+            log.exception("a cancelled call's hold may have landed; orphan recovery gives it back")
             return
         await asyncio.to_thread(release_quietly, self._engine, request_id)
 

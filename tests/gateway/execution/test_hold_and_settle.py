@@ -44,6 +44,11 @@ def test_an_attempt_holds_no_more_than_the_per_call_cap() -> None:
     assert (hold.micros, hold.attempt_micros("search:vendor-1")) == (1000, 4000)
 
 
+def test_the_first_hold_skips_a_backend_above_the_cap() -> None:
+    hold = plan_hold(estimate(0.005, 0.002), Grant("set", max_cost_micros=3000), "deny")
+    assert (hold.micros, hold.over_cap("search:vendor-0"), hold.over_cap("search:vendor-1")) == (2000, True, False)
+
+
 def test_an_attempt_the_estimate_never_listed_holds_the_dearest_price() -> None:
     hold = plan_hold(estimate(0.001, 0.003), Grant("set"), "deny")
     assert hold.attempt_micros("search:other") == 3000

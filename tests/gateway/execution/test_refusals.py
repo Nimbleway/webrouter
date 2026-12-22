@@ -150,3 +150,32 @@ async def test_a_library_timeout_is_a_502_and_completes_the_retry_key(
         await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-t")
     assert (error.status, error.code) == (502, ExecutionCode.PROVIDER_ERROR)
     assert "vendor-a" not in error.message and again.value.code is ClaimCode.ALREADY_COMPLETED
+
+
+DEAR_A: dict[PriceKey, float] = {("search", "vendor-a", None): 0.005}
+
+
+def capped(rig: Rig, unpriced: str) -> Executor:
+    """``vendor-a`` priced above a 0.003 per-call cap, ``vendor-b`` unpriced and run under ``unpriced``."""
+    gateway = config(policy={"default": {"unpriced": unpriced}})
+    snapshot = PriceSnapshot(version="dear-a", overrides=DEAR_A)
+    return rig.executor(gateway, grants=lambda _: Grant(SET, max_cost_micros=3000), prices=lambda: snapshot)
+
+
+@pytest.mark.parametrize("unpriced", ["flat:0.001", "unmetered"])
+async def test_a_fallback_above_the_cap_is_never_sent_beside_an_unpriced_one(
+    rig: Rig, vendor: FakeVendor, unpriced: str
+) -> None:
+    vendor.script("vendor-b", "search", Step.fail(503))
+    await refused(capped(rig, unpriced), WIDE, search("call"))
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-b"]
+    assert "held" not in held(rig)
+
+
+@pytest.mark.parametrize("unpriced", ["flat:0.001", "unmetered"])
+async def test_a_named_backend_above_the_cap_is_refused_beside_an_unpriced_policy(
+    rig: Rig, vendor: FakeVendor, unpriced: str
+) -> None:
+    error = await refused(capped(rig, unpriced), WIDE, search("call", provider="vendor-a"))
+    assert (error.status, error.code) == (402, ExecutionCode.COST_CAP_EXCEEDED)
+    assert not vendor.ledger.calls and held(rig) == []
