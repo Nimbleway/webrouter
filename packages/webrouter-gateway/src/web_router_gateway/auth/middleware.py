@@ -74,15 +74,25 @@ async def _refuse(scope: Scope, send: Send, refusal: AuthError) -> None:
         await send({"type": "websocket.close", "code": POLICY_VIOLATION})
         return
     request_id = uuid.uuid4().hex
-    payload = json.dumps(error_body(refusal.code.value, refusal.message, request_id)).encode()
+    body = error_body(refusal.code.value, refusal.message, request_id)
+    extra: list[tuple[bytes, bytes]] = []
+    if refusal.status == 401:
+        extra.append((b"www-authenticate", b'Bearer realm="webrouter-gateway"'))
+    if refusal.code is AuthCode.NOT_READY:
+        extra.append((b"retry-after", b"1"))
+    await send_json(send, refusal.status, body, request_id, extra)
+
+
+async def send_json(
+    send: Send, status: int, body: dict[str, object], request_id: str, extra: list[tuple[bytes, bytes]] | None = None
+) -> None:
+    """Send one JSON response carrying its request ID in the Gateway's request-ID header."""
+    payload = json.dumps(body).encode()
     headers = [
         (b"content-type", b"application/json"),
         (b"content-length", str(len(payload)).encode()),
         (REQUEST_ID_HEADER, request_id.encode()),
+        *(extra or []),
     ]
-    if refusal.status == 401:
-        headers.append((b"www-authenticate", b'Bearer realm="webrouter-gateway"'))
-    if refusal.code is AuthCode.NOT_READY:
-        headers.append((b"retry-after", b"1"))
-    await send({"type": "http.response.start", "status": refusal.status, "headers": headers})
+    await send({"type": "http.response.start", "status": status, "headers": headers})
     await send({"type": "http.response.body", "body": payload})

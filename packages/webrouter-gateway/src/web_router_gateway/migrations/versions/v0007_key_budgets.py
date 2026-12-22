@@ -1,7 +1,7 @@
 """Named virtual keys and their budgets: a key's name is unique in its team, and each key holds one budget per period.
 
-Revision ID: 0006
-Revises: 0005
+Revision ID: 0007
+Revises: 0006
 """
 
 from __future__ import annotations
@@ -12,12 +12,12 @@ from alembic import op
 from web_router_gateway.storage.compat import stamp
 from web_router_gateway.storage.errors import GatewayStoreError
 
-revision = "0006"
-down_revision: str | None = "0005"
+revision = "0007"
+down_revision: str | None = "0006"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 MIN_APP_VERSION = "0.1.0.dev0"
 
 
