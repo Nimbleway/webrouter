@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import httpx
 import pytest
 from mcp_types import TextContent
 
@@ -19,6 +20,7 @@ from tests.mcp.identity_helpers import (
     rpc,
     running,
 )
+from tests.vendors.conftest import Recorder
 from web_router.client import AsyncWebRouter
 from web_router.constants import (
     MCP_TOOL_EXTRACT,
@@ -28,8 +30,14 @@ from web_router.constants import (
     MCP_TOOL_WEB_RUN,
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
-from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, ENV_MCP_PROFILE, MCP_LOAD_ENV_LOAD, MCP_PROFILE_SLIM
-from web_router.constants_vendors_mcp import MCP_TOOL_VENDORS
+from web_router.constants_mcp_env import (
+    ENV_MCP_LOAD_ENV,
+    ENV_MCP_PROFILE,
+    MCP_LOAD_ENV_LOAD,
+    MCP_PROFILE_FULL,
+    MCP_PROFILE_SLIM,
+)
+from web_router.constants_vendors_mcp import MCP_TOOL_CALL_VENDOR, MCP_TOOL_VENDORS
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.mcp import profile_report
 from web_router.mcp.http_identity import PrincipalTools, build_stateless_app
@@ -39,6 +47,7 @@ from web_router.mcp.tools import WebRouterTools
 
 PLANNER = Principal("planner", frozenset({MCP_TOOL_WEB_RUN}))
 """A caller allowed web_run and no tool it could run a plan with."""
+DATA_API = Principal("data-api", frozenset({MCP_TOOL_CALL_VENDOR}))
 
 
 async def test_web_run_runs_nothing_the_caller_may_not_use(tools: WebRouterTools) -> None:
@@ -150,3 +159,22 @@ async def test_a_backend_error_quoting_a_callers_own_key_reaches_the_model_maske
     message = result.content[0]
     assert result.is_error and isinstance(message, TextContent)
     assert KEYED in message.text and KEY[ALICE.id] not in message.text
+
+
+@pytest.mark.parametrize("given", [None, "test-datadog-key-caller"], ids=["no_key_given", "own_key_given"])
+async def test_a_caller_given_no_data_api_key_never_sends_the_servers(
+    keyed: None, monkeypatch: pytest.MonkeyPatch, given: str | None
+) -> None:
+    monkeypatch.setenv(ENV_MCP_PROFILE, MCP_PROFILE_FULL)  # serves the data API tools
+    monkeypatch.setenv("DD_API_KEY", "test-datadog-key-server")
+    monkeypatch.setenv("DD_APP_KEY", "test-datadog-key-server")
+    credentials = {"datadog": {"api_key": given, "app_key": given}} if given else None
+    router = AsyncWebRouter(KEYED, data_api_credentials=credentials, use_environment=False)
+    recorder = Recorder()
+    router._caller()._async_transport = httpx.MockTransport(recorder)
+
+    await call_tool(WebRouterTools(router), MCP_TOOL_CALL_VENDOR, {"endpoint": "datadog.monitors.list"}, DATA_API)
+
+    sent = [str(request.headers) for request in recorder.requests]
+    assert not any("test-datadog-key-server" in headers for headers in sent)
+    assert all(given in headers for headers in sent) and len(sent) == (1 if given else 0)
