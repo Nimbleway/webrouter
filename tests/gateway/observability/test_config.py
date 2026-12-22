@@ -41,7 +41,7 @@ async def test_built_from_configuration(write_config: WriteConfig, tmp_path: Pat
     engine = create_store_engine(make_url(f"sqlite:///{tmp_path / 'gateway.db'}"))
     engine.connect().close()
     try:
-        built = observability(config, engine, environ={"SCRAPE": "token-from-config"})
+        built = observability(config, engine, engine.url, environ={"SCRAPE": "token-from-config"})
         app = with_metrics(with_probes(Inner(), built.readiness), built.endpoint)
         built.readiness.mark_ready()
         assert (await call(app, "/readyz")).json() == {"status": "ready"}

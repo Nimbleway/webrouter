@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from sqlalchemy import Engine
+from sqlalchemy.engine import URL
 
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.observability.asgi import MetricsEndpoint, with_metrics, with_probes
@@ -26,9 +27,11 @@ class Observability:
     endpoint: MetricsEndpoint
 
 
-def observability(config: GatewayConfig, engine: Engine, *, environ: Mapping[str, str] | None = None) -> Observability:
-    """Probes and metrics for one process: the store's database is the dependency ``/readyz`` checks."""
-    readiness = Readiness([sql_dependency(engine)])
+def observability(
+    config: GatewayConfig, engine: Engine, url: URL, *, environ: Mapping[str, str] | None = None
+) -> Observability:
+    """Probes and metrics for one process: the store's database, at ``url``, is the dependency ``/readyz`` checks."""
+    readiness = Readiness([sql_dependency(engine, url)])
     scrape = ScrapeAuth(config.telemetry.scrape_tokens, environ=environ)
     return Observability(readiness, MetricsEndpoint(readiness, scrape, enabled=config.telemetry.prometheus))
 
