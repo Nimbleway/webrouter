@@ -16,7 +16,7 @@ from web_router.constants_urls import (
     MSG_URL_UNRESOLVED,
 )
 from web_router.routing.url_policy import public_only
-from web_router.routing.url_targets import Target, local_target, target_refusal
+from web_router.routing.url_targets import Target, local_target
 
 PUBLIC_IP = "93.184.215.14"
 PUBLIC_V6 = "2606:4700::1111"
@@ -62,7 +62,6 @@ def test_a_local_target_whose_name_resolves_to_a_non_public_address_is_refused(
     target = local_target("https://name.example/x")
 
     assert (target.refused, target.address) == (why, None)
-    assert target_refusal("https://name.example/x", "local") == why
 
 
 @pytest.mark.parametrize(
@@ -81,8 +80,8 @@ def test_a_non_public_url_is_refused_for_either_fetch_without_a_lookup(
 ) -> None:
     asked = fake_dns(monkeypatch, {})
 
-    assert target_refusal(url, "local") == why
-    assert target_refusal(url, "hosted") == why
+    assert local_target(url).refused == why
+    assert public_only(url) == why
     assert asked == []
 
 
@@ -120,20 +119,8 @@ def test_a_name_that_does_not_resolve_is_refused_locally_but_left_to_a_hosted_ve
 ) -> None:
     fake_dns(monkeypatch, {"gone.example": []})
 
-    assert target_refusal("https://gone.example/", "local") == MSG_URL_UNRESOLVED
-    assert target_refusal("https://gone.example/", "hosted") is None
-
-
-def test_the_hosted_check_is_the_url_policy(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_dns(monkeypatch, {"rebind.example": [["127.0.0.1"]]})
-
-    assert target_refusal("https://rebind.example/", "hosted") == public_only("https://rebind.example/")
-    assert target_refusal("https://rebind.example/", "hosted") == MSG_URL_LOOPBACK
-
-
-def test_an_unknown_kind_is_refused() -> None:
-    with pytest.raises(ValueError, match="'hosted' or 'local'"):
-        target_refusal("https://example.com/", "remote")  # type: ignore[arg-type]
+    assert local_target("https://gone.example/").refused == MSG_URL_UNRESOLVED
+    assert public_only("https://gone.example/") is None
 
 
 def test_a_unicode_name_is_looked_up_as_httpx_connects_to_it(monkeypatch: pytest.MonkeyPatch) -> None:

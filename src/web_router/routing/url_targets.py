@@ -1,32 +1,28 @@
 """Safe targets for direct requests: a check a caller's URL can pass before anything fetches it.
 
-Experimental. ``"hosted"`` (a vendor fetches it) is checked as sent by
-:func:`~web_router.routing.url_policy.public_only`. ``"local"`` (this machine
-fetches it) is looked up once, refused unless every answer is public, and
-pinned to that answer by :meth:`Target.pinned`. LiteParse uses it today.
+Experimental. A URL a vendor fetches needs only
+:func:`~web_router.routing.url_policy.public_only`. A URL this machine fetches
+is looked up once by :func:`local_target`, refused unless every answer is
+public, and pinned to that answer by :meth:`Target.pinned`. LiteParse uses it today.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any
 
 import httpx
 
 from web_router._hosts import host_address
 from web_router.constants_urls import (
-    MSG_TARGET_KIND,
     MSG_URL_UNPARSEABLE,
     MSG_URL_UNRESOLVED,
     PINNED_HOST_HEADER,
     PINNED_TLS_NAME,
 )
 from web_router.routing.url_lookup import answers, answers_refusal
-from web_router.routing.url_policy import public_as_written, public_only
-
-TargetKind = Literal["hosted", "local"]
-"""Who fetches a URL: a vendor from its own network, or this machine."""
+from web_router.routing.url_policy import public_as_written
 
 Pinned = tuple[httpx.URL, dict[str, str], dict[str, Any]]
 """A request as sent to a pinned target: its URL, its headers and its request extensions."""
@@ -85,16 +81,3 @@ def local_target(url: str) -> Target:
     if why := answers_refusal(found):
         return Target(url=url, host=host, refused=why)
     return Target(url=url, host=host, address=next((a for a in found if ":" not in a), found[0]))
-
-
-def target_refusal(url: str, kind: TargetKind) -> str | None:
-    """Why ``url`` may not be fetched by ``kind``, or ``None``; a local fetch then requests :func:`local_target`'s pin.
-
-    Raises:
-        ValueError: for a ``kind`` that is not one of :data:`TargetKind`.
-    """
-    if kind == "hosted":
-        return public_only(url)
-    if kind == "local":
-        return local_target(url).refused
-    raise ValueError(MSG_TARGET_KIND.format(kind=kind))

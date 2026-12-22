@@ -65,7 +65,6 @@ PINNED_HOST_HEADER = "Host"
 """The header a pinned request keeps its name in, once its URL names the checked address."""
 PINNED_TLS_NAME = "sni_hostname"
 """The httpcore request extension a pinned request keeps its name in, for TLS to verify the certificate against."""
-MSG_TARGET_KIND = "a target is fetched 'hosted' or 'local'; got {kind!r}."
 
 AUTHORITY_REFUSED = "\\@%"
 """Characters ``public_only`` refuses in a URL's authority: a browser ends the host at a backslash, ``@`` brings
