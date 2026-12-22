@@ -5,11 +5,8 @@ from __future__ import annotations
 import pytest
 
 from web_router.exceptions import UnsupportedParameterError
-from web_router.types import Recency, SearchDepth, SearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
 from web_router.providers.nimble import NimbleProvider
+from web_router.types import Recency, SearchDepth, SearchRequest
 
 
 @pytest.fixture

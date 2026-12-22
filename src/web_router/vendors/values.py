@@ -11,17 +11,9 @@ from collections.abc import Mapping
 
 from web_router.constants_vendors import MSG_VENDOR_MISSING_CREDENTIAL, MSG_VENDOR_SETTING_CHOICE
 from web_router.exceptions import ConfigurationError
-from web_router.vendors.credentials import CredentialSource
+from web_router.vendors.credentials import CredentialSource, required_credentials
 from web_router.vendors.plan import _Plan
 from web_router.vendors.schema import ACCESS_TOKEN, Vendor, VendorInjection, placeholders
-from web_router.vendors.schema_auth import condition_setting
-
-
-def needed(plan: _Plan) -> set[str]:
-    """The credentials a call cannot be sent without: the endpoint's own list, else the vendor's required ones."""
-    if plan.credentials is not None:
-        return set(plan.credentials)
-    return {name for name, spec in plan.vendor.auth.credentials.items() if spec.required}
 
 
 def wants_token(plan: _Plan) -> bool:
@@ -39,7 +31,6 @@ def wants_token(plan: _Plan) -> bool:
 def resolve(plan: _Plan, credentials: CredentialSource) -> dict[str, str]:
     """The call's settings and credentials, read from ``credentials``; a needed credential left unset raises."""
     vendor = plan.vendor
-    required = needed(plan)
     resolved: dict[str, str] = {}
     for name, setting in vendor.settings.items():
         found = credentials.get(vendor.vendor, name, setting.env)
@@ -54,6 +45,7 @@ def resolve(plan: _Plan, credentials: CredentialSource) -> dict[str, str]:
                 )
             )
         resolved[name] = value
+    required = required_credentials(vendor, plan.credentials, resolved, host=plan.host)
     for name, cred in vendor.auth.credentials.items():
         value = credentials.get(vendor.vendor, name, cred.env)
         if value:
@@ -108,15 +100,6 @@ def basic_auth(plan: _Plan, values: Mapping[str, str]) -> tuple[str, str] | None
     return render(plan.vendor, basic.username, values), render(plan.vendor, basic.password, values)
 
 
-def _matches_settings(injection: VendorInjection, values: Mapping[str, str]) -> bool:
-    for name, value in (injection.when or {}).items():
-        other = condition_setting(value)
-        expected = values.get(other) if other is not None else value
-        if expected is None or values.get(name) != expected:
-            return False
-    return True
-
-
 def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
     """The injections this call carries.
 
@@ -125,13 +108,15 @@ def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
     when this call mints none.
     """
     vendor = plan.vendor
-    required = needed(plan)
+    required = required_credentials(vendor, plan.credentials, values, host=plan.host)
     excluded = excluded_credentials(plan)
     skippable = set(vendor.auth.credentials) | (set() if wants_token(plan) else {ACCESS_TOKEN})
     carried = []
     for injection in vendor.auth.inject:
+        if injection.hosts is not None and plan.host not in injection.hosts:
+            continue
         names = placeholders(injection.value)
-        if names & excluded or not _matches_settings(injection, values):
+        if names & excluded or not injection.matches_settings(values):
             continue
         absent = {name for name in names if name not in values}
         if absent and (injection.optional or not (absent & required or absent - skippable)):

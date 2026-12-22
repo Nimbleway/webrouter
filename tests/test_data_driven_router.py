@@ -48,10 +48,19 @@ def test_it_ranks_the_rows_methods_and_holds_back_browse_and_an_extract_with_no_
 
 
 def test_browse_is_ranked_only_by_a_router_built_to() -> None:
-    prompt = "log in to gamestop and add a PS5 to the cart"
-    opted, held = DataDrivenRouter(browse=True).route(_req(prompt)), DataDrivenRouter().route(_req(prompt))
-    assert (opted.tools, opted.confidence) == (["browse", "search"], pytest.approx(27 / 28))
-    assert (held.tools, held.confidence) == (["search"], pytest.approx(1 / 28)), "the share of the method ranked first"
+    site = "https://www.gamestop.com"
+    prompt = f"log in to {site} and add a PS5 to the cart"
+    opted, held = (DataDrivenRouter(browse=b).route(_req(prompt, (site,))) for b in (True, False))
+    assert (opted.tools, opted.confidence) == (["browse", "extract", "search", "research"], pytest.approx(25 / 29))
+    assert (held.tools, held.confidence) == (["extract", "search", "research"], pytest.approx(3 / 29)), (
+        "the share of the method ranked first"
+    )
+
+
+def test_a_browse_with_no_url_to_start_from_runs_research() -> None:
+    decision = DataDrivenRouter(browse=True).route(_req("log in to gamestop and add a PS5 to the cart"))
+    assert decision.tools == ["research", "search"]
+    assert (decision.reason or "").endswith("research instead of browse, since the call names no URL it may read")
 
 
 @pytest.mark.parametrize("browse", ["false", 1, None])
@@ -60,13 +69,13 @@ def test_browse_takes_a_bool_alone(browse: Any) -> None:
         DataDrivenRouter(browse=browse)
 
 
-def test_a_search_no_training_request_ran_is_named_the_last_resort() -> None:
+def test_an_extract_with_no_url_it_may_read_runs_search() -> None:
     router = DataDrivenRouter()
     decision = router.route(_req(f"extract the table from {URL}"))
     assert (decision.tools, decision.confidence) == (["search"], 0.0)
     assert decision.reason == (
-        f"data-driven {router.version}: search, which no training request with verb=extract, url_target=page, "
-        "plural=no, kw_research=no, ui_action=no ran, as the last resort"
+        f"data-driven {router.version}: extract for verb=extract, url_target=page, plural=no, kw_research=no, "
+        "ui_action=no; search instead of extract, since the call names no URL it may read"
     )
 
 
@@ -145,7 +154,9 @@ def test_the_patterns_stay_fast_on_a_long_prompt() -> None:
         *openers,
     ):
         router.route(_req(prompt))
-    assert time.perf_counter() - start < 1.0
+    # The search-or-research model reads every word, about 5 microseconds each, so these half-megabyte prompts
+    # take a second or two; a pattern that backtracked on one would take minutes.
+    assert time.perf_counter() - start < 5.0
 
 
 def test_by_name_it_is_asked_by_plan_and_run_alone() -> None:
@@ -159,7 +170,7 @@ def test_by_name_it_is_asked_by_plan_and_run_alone() -> None:
     ("prompt", "config", "tool"),
     [
         ("compare A and B across Europe", {}, "research"),
-        ("log in to gamestop and add a PS5 to the cart", {"browse": True}, "browse"),
+        ("log in to https://www.gamestop.com and add a PS5 to the cart", {"browse": True}, "browse"),
     ],
 )
 def test_plan_follows_it(prompt: str, config: dict[str, Any], tool: str) -> None:

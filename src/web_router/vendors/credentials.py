@@ -13,7 +13,8 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
-from web_router.vendors.schema import Vendor, VendorEndpoint
+from web_router.vendors.schema import Vendor, VendorEndpoint, placeholders
+from web_router.vendors.schema_auth import condition_setting
 from web_router.vendors.types import VendorSummary
 
 
@@ -76,16 +77,44 @@ def credential_source(
     return vendor_credentials
 
 
-def missing_credentials(vendor: Vendor, source: CredentialSource, endpoint: VendorEndpoint | None = None) -> list[str]:
-    """The first-choice variable of each credential a call needs that ``source`` does not hold.
+def required_credentials(
+    vendor: Vendor, selected: Sequence[str] | None, settings: Mapping[str, str], *, host: str | None = None
+) -> set[str]:
+    """The explicit endpoint list, or the vendor's unconditional and active conditional credentials."""
+    if selected is not None:
+        return set(selected)
+    required = {name for name, spec in vendor.auth.credentials.items() if spec.required}
+    for injection in vendor.auth.inject:
+        if injection.optional or (injection.hosts is None and not injection.when):
+            continue
+        if injection.hosts is not None and host not in injection.hosts:
+            continue
+        if injection.matches_settings(settings):
+            required.update(placeholders(injection.value) & vendor.auth.credentials.keys())
+    return required
 
-    What a call needs is the caller's rule: the endpoint's own credential list when it has one, else every
-    credential ``vendor`` requires.
-    """
-    if endpoint is not None and endpoint.credentials is not None:
-        needed = set(endpoint.credentials)
-    else:
-        needed = {name for name, spec in vendor.auth.credentials.items() if spec.required}
+
+def missing_credentials(
+    vendor: Vendor, source: CredentialSource, endpoint: VendorEndpoint | None = None, *, host: str | None = None
+) -> list[str]:
+    """The first-choice variable of each required credential that the source does not hold."""
+    selected = endpoint.credentials if endpoint is not None else None
+    condition_names = {
+        setting_name
+        for injection in vendor.auth.inject
+        if not injection.optional
+        for name, value in (injection.when or {}).items()
+        for setting_name in (name, condition_setting(value))
+        if setting_name is not None
+    }
+    settings = {}
+    if selected is None:
+        for name in condition_names:
+            setting = vendor.settings[name]
+            value = source.get(vendor.vendor, name, setting.env) or setting.default
+            if value is not None:
+                settings[name] = value
+    needed = required_credentials(vendor, selected, settings, host=endpoint.host if endpoint is not None else host)
     return [
         spec.env[0]
         for name, spec in vendor.auth.credentials.items()
@@ -94,8 +123,12 @@ def missing_credentials(vendor: Vendor, source: CredentialSource, endpoint: Vend
 
 
 def summarize(vendor: Vendor, source: CredentialSource) -> VendorSummary:
-    """One vendor's listing row, configured or not according to ``source``."""
+    """One vendor's listing row, including the credentials required by its named hosts."""
     missing = missing_credentials(vendor, source)
+    if any(injection.hosts is not None for injection in vendor.auth.inject):
+        for host in vendor.hosts:
+            missing.extend(missing_credentials(vendor, source, host=host))
+        missing = list(dict.fromkeys(missing))
     return VendorSummary(
         vendor=vendor.vendor,
         name=vendor.name,

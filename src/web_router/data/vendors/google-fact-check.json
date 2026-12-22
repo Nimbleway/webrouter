@@ -41,17 +41,22 @@
       "kind": "read",
       "method": "GET",
       "path": "/claims:search",
+      "required_any": [
+        "query",
+        "reviewPublisherSiteFilter"
+      ],
       "params": {
         "query": {
           "in": "query",
           "type": "string",
           "description": "Text query; required unless reviewPublisherSiteFilter is given.",
-          "example": "vaccines cause autism"
+          "example": "moon landing"
         },
         "reviewPublisherSiteFilter": {
           "in": "query",
           "type": "string",
-          "description": "Only reviews by this publisher's site, e.g. politifact.com."
+          "description": "Only reviews by this publisher's site, e.g. politifact.com.",
+          "example": "politifact.com"
         },
         "languageCode": {
           "in": "query",

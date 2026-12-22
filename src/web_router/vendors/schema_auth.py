@@ -7,6 +7,7 @@ here, so the file format's top-level models stay small.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -44,10 +45,11 @@ class VendorSetting(_Strict):
 
 
 class VendorCredential(_Strict):
-    """A secret a vendor's calls need. Never logged, and masked out of every error the vendor returns."""
+    """A credential or account selector a vendor's calls need."""
 
     env: list[str] = Field(min_length=1, description="Variables read in order; the first that is set wins.")
     required: bool = Field(default=True, description="False when only some calls need it.")
+    secret: bool = Field(default=True, description="False for a non-secret account selector used in request headers.")
     description: str = ""
 
     _check_env = field_validator("env")(_env_names)
@@ -97,12 +99,25 @@ class VendorInjection(_Strict):
     name: str = Field(min_length=1)
     value: str = Field(description="A template, e.g. 'Bearer {access_token}' or '{api_key}'.")
     optional: bool = Field(
-        default=False, description="Skip this one, rather than fail, when a value it names is not set."
+        default=False,
+        description="Skip when a value is unset. A matching conditional injection otherwise requires its credentials.",
+    )
+    hosts: list[str | None] | None = Field(
+        default=None, min_length=1, description="Allowed named hosts, with null for the vendor's default API base."
     )
     when: dict[str, str] | None = Field(
         default=None,
         description="Carried only when each named setting matches the literal value or {other_setting}.",
     )
+
+    def matches_settings(self, settings: Mapping[str, str]) -> bool:
+        """Whether all injection conditions match settings with known values."""
+        for name, value in (self.when or {}).items():
+            other = condition_setting(value)
+            expected = settings.get(other) if other is not None else value
+            if expected is None or settings.get(name) != expected:
+                return False
+        return True
 
 
 class VendorBasicAuth(_Strict):

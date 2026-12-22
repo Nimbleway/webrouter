@@ -140,6 +140,11 @@ class Vendor(_Strict):
                 if not self.settings[name].choices:
                     raise ValueError(MSG_VENDOR_CATALOG_SETTING_CHOICES.format(name=name))
 
+        for injection in self.auth.inject:
+            for host in injection.hosts or ():
+                if host is not None and host not in self.hosts:
+                    raise ValueError(f"injection {injection.name!r}: unknown host {host!r}")
+
     def _check_references(self) -> None:
         for injection in self.auth.inject:
             for name, value in (injection.when or {}).items():

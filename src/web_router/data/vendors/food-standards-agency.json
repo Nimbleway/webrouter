@@ -10,7 +10,7 @@
     "Accept": "application/json"
   },
   "notes": [
-    "Free and keyless. Every call needs the x-api-version: 2 header (sent here) or it returns no data; Accept: application/json gets JSON instead of XML. Accept-Language: cy-GB returns Welsh.",
+    "Free and keyless. Every call needs the x-api-version: 2 header (sent here) or it returns no data; Accept: application/json gets JSON instead of XML. Pass language=cy-GB to a named endpoint for Welsh; omit it for English.",
     "Calls are throttled (403/429); page sizes above 200 are rate limited. For whole authorities, the nightly open-data files linked from each authority are the intended route.",
     "Scotland uses FHIS (Pass / Improvement Required); the rest of the UK uses FHRS (0-5)."
   ],
@@ -31,6 +31,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/Regions",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions"
@@ -57,6 +66,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-pageNumber-pageSize",
@@ -71,6 +87,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/Regions/basic",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-basic",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-basic"
@@ -97,6 +122,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-basic-pageNumber-pageSize",
@@ -118,6 +150,13 @@
           "required": true,
           "description": "Id from the list.",
           "example": 1
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-id",
@@ -135,6 +174,15 @@
       "notes": [
         "Each authority carries the URL of its nightly open-data file."
       ],
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities"
@@ -161,6 +209,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "notes": [
@@ -178,6 +233,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/Authorities/basic",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-basic",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-basic"
@@ -204,6 +268,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-basic-pageNumber-pageSize",
@@ -225,6 +296,13 @@
           "required": true,
           "description": "Id from the list.",
           "example": 197
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "notes": [
@@ -242,6 +320,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/BusinessTypes",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes"
@@ -268,6 +355,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-pageNumber-pageSize",
@@ -282,6 +376,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/BusinessTypes/basic",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-basic",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-basic"
@@ -308,6 +411,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-basic-pageNumber-pageSize",
@@ -329,6 +439,13 @@
           "required": true,
           "description": "Id from the list.",
           "example": 7844
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-id",
@@ -343,6 +460,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/Countries",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries"
@@ -369,6 +495,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-pageNumber-pageSize",
@@ -383,6 +516,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/Countries/basic",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-basic",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-basic"
@@ -409,6 +551,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-basic-pageNumber-pageSize",
@@ -430,6 +579,13 @@
           "required": true,
           "description": "Id from the list.",
           "example": 1
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-id",
@@ -526,6 +682,13 @@
           "in": "query",
           "type": "integer",
           "description": "Results per page; the system caps it, and sizes above 200 are rate limited."
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "job": "food.search",
@@ -548,6 +711,13 @@
           "required": true,
           "description": "FHRSID of the establishment.",
           "example": 1034337
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "job": "food.details",
@@ -563,6 +733,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/Establishments/basic",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-basic",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-basic"
@@ -589,6 +768,13 @@
           "required": true,
           "description": "Page size; keep it at 200 or less to avoid throttling.",
           "example": 50
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-basic-pageNumber-pageSize",
@@ -610,6 +796,13 @@
           "required": true,
           "description": "FHRSID of the establishment.",
           "example": 1034337
+        },
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
         }
       },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-ScoreDescriptors_establishmentId",
@@ -624,6 +817,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/SchemeTypes",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-SchemeTypes",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-SchemeTypes"
@@ -636,6 +838,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/SortOptions",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-SortOptions",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-SortOptions"
@@ -648,6 +859,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/Ratings",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Ratings",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Ratings"
@@ -660,6 +880,15 @@
       "kind": "read",
       "method": "GET",
       "path": "/RatingOperators",
+      "params": {
+        "language": {
+          "in": "header",
+          "wire_name": "Accept-Language",
+          "type": "string",
+          "description": "Response language: en-GB for English (the default) or cy-GB for Welsh.",
+          "example": "cy-GB"
+        }
+      },
       "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-RatingOperators",
       "verified": {
         "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-RatingOperators"

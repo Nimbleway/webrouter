@@ -72,6 +72,9 @@ def _part_cost(tool: ToolName, response: BaseModel, request: NormalizedRequest) 
     cost = getattr(response, "cost_usd", None)
     if cost is not None or "cost_usd" in response.model_fields_set:  # a part unpriced in combined_cost
         return cost
+    served = getattr(response, "index", None)
+    if getattr(request, "index", None) != served:  # an auto fallback: the general web answered
+        request = request.model_copy(update={"index": served})
     return estimated_cost(tool, getattr(response, "provider", None), request)
 
 

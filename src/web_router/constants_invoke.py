@@ -28,9 +28,17 @@ shown backends only."""
 
 ROUTER_EXTRA_MODES_ATTR = "extra_modes"
 """The attribute, on a router function or object, that names vendor modes it is shown beyond the ones a backend
-offers: per search backend, mode ids such as ``parallel-turbo+fast``, a tier at a depth. Each becomes a candidate
+offers: per search or browse backend, mode ids such as ``parallel-turbo+fast`` (a tier at a depth) or
+``browser-use-claude-sonnet-5`` (a browse agent's model). Each becomes a candidate
 when the backend accepts it for the call, whatever the router's own ``route_modes`` says; a caller's
 ``route_modes=False`` turns them off too."""
+
+ROUTER_MEASURED_COSTS_ATTR = "measured_costs"
+"""The attribute, on a router function or object, that prices what the price list cannot price before the call (a
+browse agent billed per step, say): a mapping of ``(method, backend, mode)`` to US dollars, in the list's own unit
+(per call; per page for extract). Used only for that router's calls, and only where the list has no price: a list
+price always wins. For per-step billing, give a conservative cost -- a high percentile of the measured cost per
+run -- since a mean under-prices long runs and the budget is held to the estimate."""
 
 ROUTER_THREAD_NAME = "web-router-router"
 """The name of the worker thread a sync router runs on, and of the loop thread an async one runs on from sync code."""
@@ -46,9 +54,14 @@ MSG_ROUTER_ROUTE_TOOLS = "A router's route_tools attribute takes a collection of
 MSG_ROUTE_MODES = "route_modes takes True, False or None; got {got!r}."
 MSG_ROUTER_ROUTE_MODES = "A router's route_modes attribute takes True or False; got {got!r}."
 MSG_ROUTER_EXTRA_MODES = (
-    "A router's extra_modes attribute takes a mapping of search backend to a list of mode ids, "
+    "A router's extra_modes attribute takes a mapping of search or browse backend to a list of mode ids, "
     "such as {{'parallel': ['parallel-turbo+fast']}}; got {got!r}."
 )
+MSG_ROUTER_MEASURED_COSTS = (
+    "A router's measured_costs attribute takes a mapping of (method, backend, mode) to a cost in US dollars of 0 or "
+    "more, such as {{('browse', 'browser-use', None): 0.2}}; got {got!r}."
+)
+MSG_ROUTER_MEASURED_COSTS_TOO_LONG = "a cost with too many digits to show"
 MSG_PREFER = "prefer takes {known} or None; got {got!r}."
 MSG_ROUTER_FAILED = (
     "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than use the static order."

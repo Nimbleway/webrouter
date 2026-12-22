@@ -163,6 +163,7 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
             "provider": response.provider,
             "query": response.query,
             "answer": answer,
+            "index": response.index,
             "result_count": len(response.results),
             "results": results,
             "data_apis": [match.brief() for match in response.data_apis],

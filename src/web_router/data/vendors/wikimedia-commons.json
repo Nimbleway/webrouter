@@ -393,6 +393,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -506,6 +510,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -648,6 +656,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -795,6 +807,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -902,6 +918,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1004,6 +1024,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1101,6 +1125,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1213,6 +1241,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1320,6 +1352,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1403,6 +1439,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1511,6 +1551,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1845,6 +1889,11 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "gscoord",
+        "gspage",
+        "gsbbox"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1885,12 +1934,13 @@
         "gsbbox": {
           "in": "query",
           "type": "string",
-          "description": "Bounding box to search in: pipe (|) separated coordinates of top left and bottom right corners."
+          "description": "Bounding box as north latitude, west longitude, south latitude and east longitude, separated by pipes."
         },
         "gsradius": {
           "in": "query",
           "type": "integer",
-          "description": "Search radius in meters. Default 500."
+          "description": "Search radius in meters. Default 500.",
+          "example": 500
         },
         "gsmaxdim": {
           "in": "query",
@@ -1978,6 +2028,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "cmtitle",
+        "cmpageid"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2007,7 +2061,7 @@
         "cmtitle": {
           "in": "query",
           "type": "string",
-          "description": "Which category to enumerate (required). Must include the Category: prefix. Cannot be used together with cmpageid.",
+          "description": "Category title with the Category: prefix. Supply either this title or cmpageid.",
           "example": "Category:Eiffel Tower"
         },
         "cmpageid": {
@@ -2123,6 +2177,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2201,6 +2259,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2344,6 +2406,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2487,6 +2553,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2590,6 +2660,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2845,6 +2919,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "iutitle",
+        "iupageid"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -3076,6 +3154,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_any": [
+        "ids",
+        "titles"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -3095,13 +3177,13 @@
         "sites": {
           "in": "query",
           "type": "string",
-          "description": "Identifier for the site on which the corresponding page resides. |-separated.",
+          "description": "Pipe-separated site IDs for title lookups. Supply sites whenever you look up titles.",
           "example": "commonswiki"
         },
         "titles": {
           "in": "query",
           "type": "string",
-          "description": "The title of the corresponding page. |-separated.",
+          "description": "Pipe-separated file titles. Send sites=commonswiki with Commons file titles.",
           "example": "File:Albert Einstein Head.jpg"
         },
         "redirects": {
@@ -3162,7 +3244,7 @@
         "docs": "https://commons.wikimedia.org/wiki/Commons:Structured_data/Computer-oriented_FAQ"
       },
       "notes": [
-        "Give ids (M followed by the file's page id) or sites=commonswiki with titles. Property and item ids in statements are Wikidata's (P180, Q243): look their labels up on Wikidata."
+        "Supply MediaInfo ids (M followed by the file's page ID), sites with titles, or both. A title lookup requires both sites and titles. Property and item IDs such as P180 and Q243 come from Wikidata."
       ]
     },
     {
@@ -3172,6 +3254,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_any": [
+        "entity",
+        "claim"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -3192,12 +3278,13 @@
         "property": {
           "in": "query",
           "type": "string",
-          "description": "Optional filter to only return claims with a main snak that has the specified property."
+          "description": "Optional filter to only return claims with a main snak that has the specified property.",
+          "example": "P180"
         },
         "claim": {
           "in": "query",
           "type": "string",
-          "description": "A GUID identifying the claim. Required unless entity is provided. The GUID is the globally unique identifier for a claim, e.g. \"q42$D8404CDA-25E4-4334-AF13-A3290BCD9C0F\"."
+          "description": "Claim GUID. Supply a GUID or an entity ID. If both are supplied, they must identify the same entity."
         },
         "rank": {
           "in": "query",

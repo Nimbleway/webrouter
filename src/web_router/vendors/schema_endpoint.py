@@ -68,6 +68,15 @@ class VendorEndpoint(_Strict):
     method: HttpMethod
     path: str = Field(description="Relative to base_url, with {placeholders} for path parameters.")
     params: dict[str, VendorParam] = Field(default_factory=dict)
+    required_any: list[str] | None = Field(
+        default=None, min_length=2, description="Declared input names, at least one of which must be supplied."
+    )
+    required_one: list[str] | None = Field(
+        default=None, min_length=2, description="Declared input names, exactly one of which must be supplied."
+    )
+    default_accept: str | None = Field(
+        default=None, description="Accept header for this endpoint when the caller does not supply one."
+    )
     body_type: Literal["json", "form"] = "json"
     body_array: bool = Field(
         default=False, description="Send the body fields as a one-item JSON array, for APIs that take a list of tasks."
@@ -96,6 +105,16 @@ class VendorEndpoint(_Strict):
     example_response: Any = None
 
     @model_validator(mode="after")
+    def _selector_group(self) -> VendorEndpoint:
+        if self.required_any and self.required_one:
+            raise ValueError(f"endpoint {self.id!r}: use either required_any or required_one")
+        field = "required_one" if self.required_one else "required_any"
+        alternatives = self.required_one or self.required_any
+        if alternatives and (len(set(alternatives)) != len(alternatives) or set(alternatives) - self.params.keys()):
+            raise ValueError(f"endpoint {self.id!r}: {field} must name distinct declared inputs")
+        return self
+
+    @model_validator(mode="after")
     def _consistent(self) -> VendorEndpoint:
         in_path = placeholders(self.path)
         declared = {self._wire(name, param) for name, param in self.params.items() if param.location == "path"}
@@ -112,6 +131,8 @@ class VendorEndpoint(_Strict):
         for name, param in self.params.items():
             if param.nest and param.location != "body":
                 raise ValueError(f"endpoint {self.id!r}: {name!r} has nest but is not a body input")
+            if param.nest and self.body_type != "json":
+                raise ValueError(f"endpoint {self.id!r}: {name!r} has nest but the body is not JSON")
             if param.location == "body" and not param.nest and self._wire(name, param) in nests:
                 raise ValueError(f"endpoint {self.id!r}: body input {name!r} clashes with a nest of the same name")
         return self
