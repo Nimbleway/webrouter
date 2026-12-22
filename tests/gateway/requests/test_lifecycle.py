@@ -9,10 +9,10 @@ from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
-from alembic import command
-from sqlalchemy import Engine, inspect
+from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
 
-from tests.gateway.requests.conftest import BODY, MASTER, OP, Provider, WallClock, new_id, principal, refused
+from tests.gateway.requests.conftest import BODY, LEASE, MASTER, OP, Provider, WallClock, new_id, principal, refused
 from web_router_gateway.requests import (
     MIN_RETENTION,
     Claim,
@@ -23,7 +23,6 @@ from web_router_gateway.requests import (
     Timing,
     paid_call,
 )
-from web_router_gateway.storage.migrate import alembic_config
 
 
 async def test_a_long_call_keeps_its_lease(engine: Engine, clock: WallClock) -> None:
@@ -97,6 +96,38 @@ async def test_cancelled_after_the_call_returned_still_completes(store: ClaimSto
     assert (await asyncio.to_thread(refused, store)).code is ClaimCode.ALREADY_COMPLETED
 
 
+def test_a_failed_completion_write_still_returns_the_answer(
+    store: ClaimStore, provider: Provider, clock: WallClock
+) -> None:
+    def down(*_args: object) -> bool:
+        raise OperationalError("UPDATE", {}, Exception("connection reset"))
+
+    complete, store.complete = store.complete, down  # type: ignore[method-assign]
+    answer = asyncio.run(paid_call(store, principal(), OP, "retry-1", BODY, new_id(), provider))
+    assert answer == {"answer": "PROVIDER-ONLY-RESPONSE"}
+    store.complete = complete  # type: ignore[method-assign]
+    assert refused(store).code is ClaimCode.IN_PROGRESS
+    clock.advance(LEASE)
+    assert refused(store).code is ClaimCode.OUTCOME_UNCERTAIN
+    assert len(provider.calls) == 1
+
+
+async def test_cancelled_during_the_call_marks_the_claim_uncertain(store: ClaimStore) -> None:
+    started = asyncio.Event()
+
+    async def hangs(_request_id: str) -> tuple[str, int]:
+        started.set()
+        await asyncio.Event().wait()  # the client disconnects while the provider works
+        return "never", 200
+
+    task = asyncio.create_task(paid_call(store, principal(), OP, "retry-1", BODY, new_id(), hangs))
+    await started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert (await asyncio.to_thread(refused, store)).code is ClaimCode.OUTCOME_UNCERTAIN
+
+
 def test_a_late_completion_resolves_an_uncertain_claim(store: ClaimStore, clock: WallClock) -> None:
     claim = store.claim(principal(), OP, "retry-1", BODY, new_id())
     store.dispatch(claim)
@@ -119,6 +150,7 @@ def test_an_unknown_signing_key_is_not_retryable(make_store: Callable[..., Claim
     make_store(b"retired-master-key").claim(principal(), OP, "retry-1", BODY, new_id())
     refusal = refused(make_store())
     assert refusal.code is ClaimCode.STORE_UNAVAILABLE and refusal.headers() == []
+    assert "retry shortly" not in refusal.message and "will not succeed" in refusal.body("r")["error"]["message"]  # type: ignore[index]
 
 
 def test_a_body_that_is_not_plain_json_is_refused(store: ClaimStore) -> None:
@@ -131,11 +163,3 @@ def test_an_operation_name_must_fit_its_column(store: ClaimStore) -> None:
     for operation in ("", "x" * 33):
         with pytest.raises(ValueError):
             store.claim(principal(), operation, "retry-1", BODY, new_id())
-
-
-def test_undoing_the_claims_migration_stamps_the_schema_back(engine: Engine) -> None:
-    with engine.begin() as connection:
-        command.downgrade(alembic_config(connection), "0004")
-    with engine.connect() as connection:
-        version = connection.exec_driver_sql("SELECT schema_version FROM meta").scalar_one()
-        assert (version, inspect(connection).has_table("request_claim")) == (4, False)

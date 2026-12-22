@@ -3,8 +3,8 @@
 ``claimed`` → ``dispatched`` → ``completed``. A claim whose holder vanished before dispatch (a crash,
 a restart) is taken over by the next retry once its lease runs out, under the same request ID. One
 whose holder vanished after dispatch becomes ``uncertain`` and stays blocked: the provider may have
-charged, so the call is never sent again. Only a ``completed`` claim is ever purged, and not before
-its retention (at least 24 hours) has passed.
+charged, so the call is never sent again. A ``completed`` claim answers retries for its retention
+(at least 24 hours); after that its retry key starts a new request.
 """
 
 from __future__ import annotations
@@ -77,7 +77,8 @@ class ClaimStore:
     def dispatch(self, claim: Claim) -> None:
         """Mark the claim as sent to a provider; raises if another worker took it over first."""
         try:
-            moved = self._move(claim, (ClaimState.CLAIMED,), state=ClaimState.DISPATCHED, lease_until=self._lease_end())
+            lease_until = self.now() + self.timing.lease
+            moved = self._move(claim, (ClaimState.CLAIMED,), state=ClaimState.DISPATCHED, lease_until=lease_until)
         except SQLAlchemyError:
             raise ClaimError(ClaimCode.STORE_UNAVAILABLE) from None
         if not moved:
@@ -85,7 +86,8 @@ class ClaimStore:
 
     def renew(self, claim: Claim) -> bool:
         """Extend a long call's lease; ``False`` when the claim is no longer this holder's."""
-        return self._move(claim, (ClaimState.CLAIMED, ClaimState.DISPATCHED), lease_until=self._lease_end())
+        lease_until = self.now() + self.timing.lease
+        return self._move(claim, (ClaimState.CLAIMED, ClaimState.DISPATCHED), lease_until=lease_until)
 
     def complete(self, claim: Claim, status_code: int) -> bool:
         """Record how the call ended; an ``uncertain`` claim resolves too, since the call did end."""
@@ -108,12 +110,6 @@ class ClaimStore:
         with self.engine.begin() as connection:
             statement = delete(rc).where(*where, rc.c.state.in_(states))
             return bool(connection.execute(statement).rowcount)
-
-    def purge(self) -> int:
-        """Delete completed claims past their retention; unresolved claims stay until someone resolves them."""
-        with self.engine.begin() as connection:
-            statement = delete(rc).where(rc.c.state == ClaimState.COMPLETED, rc.c.retain_until < self.now())
-            return int(connection.execute(statement).rowcount)
 
     def _insert(self, scope: Scope, body: object, request_id: str) -> Claim | None:
         signature = self.digester.sign(scope.operation, body)
@@ -141,6 +137,3 @@ class ClaimStore:
         where = (rc.c.request_id == claim.request_id, rc.c.lease_token == claim.token, rc.c.state.in_(sources))
         with self.engine.begin() as connection:
             return bool(connection.execute(update(rc).where(*where).values(**values)).rowcount)
-
-    def _lease_end(self) -> datetime:
-        return self.now() + self.timing.lease

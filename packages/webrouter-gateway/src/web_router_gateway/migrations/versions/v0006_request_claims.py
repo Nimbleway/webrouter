@@ -1,7 +1,7 @@
 """Request claims: one row per idempotent paid call, so a retry never pays twice.
 
-Revision ID: 0005
-Revises: 0004
+Revision ID: 0006
+Revises: 0005
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from alembic import op
 
 from web_router_gateway.storage.compat import stamp
 
-revision = "0005"
-down_revision: str | None = "0004"
+revision = "0006"
+down_revision: str | None = "0005"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 MIN_APP_VERSION = "0.1.0.dev0"
 
 
@@ -36,16 +36,13 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("status_code", sa.Integer(), nullable=True),
-        sa.Column("error_code", sa.String(length=64), nullable=True),
         sa.Column("retain_until", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("request_id", name=op.f("pk_request_claim")),
         sa.UniqueConstraint("kid", "operation", "key_hash", name=op.f("uq_request_claim_scope")),
     )
-    op.create_index(op.f("ix_request_claim_retain_until"), "request_claim", ["retain_until"])
     stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("ix_request_claim_retain_until"), table_name="request_claim")
     op.drop_table("request_claim")
     stamp(op.get_bind(), SCHEMA_VERSION - 1, MIN_APP_VERSION)

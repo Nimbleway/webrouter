@@ -1,0 +1,1431 @@
+{
+  "vendor": "intellizence",
+  "name": "Intellizence",
+  "category": "company-data",
+  "summary": "Company event signals: M&A, startup funding, layoffs, expansion and hiring, C-suite changes, data breaches and settlements, and curated company news by trigger code.",
+  "docs_url": "https://docs.intellizence.com/intellizence-api-documentation",
+  "base_url": "https://connect.intellizence.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "INTELLIZENCE_API_KEY"
+        ],
+        "description": "An Intellizence API key (request a trial key on the Intellizence site). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Dataset and news searches are POSTs with a JSON body and are reads; every filter is optional.",
+    "Use dateType LAST-MODIFIED with a date for daily syncs. The asof calls return the dataset as it stood at a past time.",
+    "Each subscription covers specific datasets; the deprecated Company Tracking API and the configuration writes are not in this entry."
+  ],
+  "sources": [
+    "https://docs.intellizence.com/llms.txt",
+    "https://api-docs.intellizence.com/",
+    "https://connect.intellizence.com/api/docs/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "intellizence.news.search",
+      "name": "Search company news signals",
+      "summary": "Returns curated news articles for the given company domain(s), trigger code(s), and published date range.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/news",
+      "params": {
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "News published start date."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "News published end date (YYYY-MM-DD)."
+        },
+        "companyDomains": {
+          "in": "body",
+          "type": "array",
+          "description": "Website domain of the companies for which news signals are required."
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Restrict news to companies in the given Intellizence industries."
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "description": "Restrict news to companies headquartered in the given location(s)."
+        },
+        "companyTypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Restrict news to companies of the given type(s)."
+        },
+        "stockMarkets": {
+          "in": "body",
+          "type": "array",
+          "description": "Restrict news to companies listed on the given stock exchange(s)."
+        },
+        "triggerCodes": {
+          "in": "body",
+          "type": "array",
+          "description": "Intellizence Trigger Codes used to filter relevant news signals."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records to return."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the 'id' of the last news record from the previous response."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "company.news",
+      "docs_url": "https://api-docs.intellizence.com/#tag/company-news-signal-api/POST/api/news",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/company-news-signal-api/POST/api/news"
+      }
+    },
+    {
+      "id": "intellizence.dataset.business_expansion.search",
+      "name": "Search business expansion and hiring",
+      "summary": "This REST API endpoint provides access to both ongoing and historical business expansion (opening up of offices, factories, headquarters, etc) and investment data from the Intellizence Business Expansion Dataset.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/business-expansion",
+      "params": {
+        "dateType": {
+          "in": "body",
+          "type": "string",
+          "description": "Choose the date type used to filter records (case-sensitive).",
+          "enum": [
+            "ANNOUNCED",
+            "LAST-MODIFIED"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date (YYYY-MM-DD) from which business expansion data is needed."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date (YYYY-MM-DD) up to which business expansion data is needed."
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact date (YYYY-MM-DD) for which the business expansion data is needed."
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name(s) of the company for which business expansion data is needed."
+        },
+        "companyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain(s) of the company for which the business expansion data is needed (exact match; the 'www.' prefix is ignored)."
+        },
+        "companyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The location of the company headquarters for which business expansion data is needed."
+        },
+        "companyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Stock ticker of the company (if public)."
+        },
+        "expansionType": {
+          "in": "body",
+          "type": "string",
+          "description": "Type of expansion for which data is needed.",
+          "enum": [
+            "Store",
+            "Restaurant",
+            "Data Centre",
+            "Factory/Plant",
+            "Country Expansion",
+            "HQ",
+            "Mine",
+            "Branch/Office",
+            "Oil/Gas Well",
+            "Other",
+            "Product/Service Availability",
+            "Research/Lab/Innovation",
+            "Renewables",
+            "Fulfillment/Distribution Centre/Warehouse",
+            "New Business",
+            "Fleet",
+            "Route",
+            "Airport/Airline Hub/Cargo Facility",
+            "Healthcare Facility",
+            "Hotel/Resort",
+            "Delivery/Pickup",
+            "Education",
+            "Lease/Land Purchase"
+          ]
+        },
+        "expansionLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "Location where the expansion is announced (city, state/province or country)."
+        },
+        "investment": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter the records by expansion investment amount."
+        },
+        "currency": {
+          "in": "body",
+          "type": "string"
+        },
+        "jobs": {
+          "in": "body",
+          "type": "string",
+          "description": "Number of jobs created."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of records to be returned."
+        },
+        "lastRecordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Alias of nextId — the id of the last record on the current page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the nextId value from the previous response."
+        },
+        "prevId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the previous page (records before this id in sort order)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/business-expansion",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/business-expansion"
+      }
+    },
+    {
+      "id": "intellizence.dataset.business_expansion.asof",
+      "name": "Get business expansion as of a date",
+      "summary": "Returns the full dataset as it existed at asof — for every record, the latest revision at or before that timestamp.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/business-expansion/asof",
+      "params": {
+        "asof": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot timestamp — every record is returned in the state of its latest revision at or before this time.",
+          "example": "2026-10-15T00:00:00Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records per page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Pagination cursor — pass the id of the last record from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/business-expansion/asof",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/business-expansion/asof"
+      }
+    },
+    {
+      "id": "intellizence.dataset.executive_change.search",
+      "name": "Search C-suite changes",
+      "summary": "This REST API endpoint provides access to both ongoing and historical C-Level changes (appointment, promotion, retirement, resignation & termination) data from the Intellizence C-Suite Changes Dataset.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/executive-change",
+      "params": {
+        "dateType": {
+          "in": "body",
+          "type": "string",
+          "description": "Choose the date type used to filter records (case-sensitive).",
+          "enum": [
+            "ANNOUNCED",
+            "LAST-MODIFIED"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date (YYYY-MM-DD) from which C-Suite changes data is needed."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date (YYYY-MM-DD) up to which C-Suite changes data is needed."
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact date (YYYY-MM-DD) for which the C-Suite changes data is needed."
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name(s) of the company for which C-Suite changes data is needed."
+        },
+        "companyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain(s) of the company for which the C-Suite changes data is needed (exact match; the 'www.' prefix is ignored)."
+        },
+        "companyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The location of the company headquarters for which C-Suite changes data is needed."
+        },
+        "companyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Stock ticker of the company (if public)."
+        },
+        "executiveName": {
+          "in": "body",
+          "type": "string",
+          "description": "Name of the C-Level executive whose role is changed."
+        },
+        "executiveTitle": {
+          "in": "body",
+          "type": "string",
+          "description": "Title of the C-Level executive whose role is changed."
+        },
+        "executiveTitleCategory": {
+          "in": "body",
+          "type": "string",
+          "description": "Title category of the C-Level executive whose role is changed.",
+          "enum": [
+            "Chief Executive Officer (CEO)/President/Managing Director",
+            "Chair/Vice-Chair",
+            "Board of Director",
+            "Chief Operating Officer (COO)",
+            "Chief Financial Officer (CFO) / Head of Finance",
+            "Chief Investment Officer (CIO)",
+            "Chief Information Officer (CIO) / Head of IT",
+            "Chief Technology Officer (CTO)",
+            "Chief Product Officer (CPO) / Head of Product",
+            "Chief Risk Officer (CRO) / Head of Risk",
+            "Chief Information Security Officer (CISO)",
+            "Chief Human Resource / People Officer",
+            "Chief Marketing Officer (CMO)",
+            "Chief Revenue Officer (CRO) / Head of Sales",
+            "Head of Customer Success/Support",
+            "Other"
+          ]
+        },
+        "reason": {
+          "in": "body",
+          "type": "string",
+          "description": "The reason for the executive change.",
+          "enum": [
+            "New Appointment",
+            "Promoted/Role Change",
+            "Retired",
+            "Terminated",
+            "Health",
+            "Resigned",
+            "Demise",
+            "Others"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of records to be returned."
+        },
+        "lastRecordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Alias of nextId — the id of the last record on the current page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the nextId value from the previous response."
+        },
+        "prevId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the previous page (records before this id in sort order)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/executive-change",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/executive-change"
+      }
+    },
+    {
+      "id": "intellizence.dataset.executive_change.asof",
+      "name": "Get C-suite changes as of a date",
+      "summary": "Returns the full dataset as it existed at asof — for every record, the latest revision at or before that timestamp.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/executive-change/asof",
+      "params": {
+        "asof": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot timestamp — every record is returned in the state of its latest revision at or before this time.",
+          "example": "2026-10-15T00:00:00Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records per page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Pagination cursor — pass the id of the last record from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/executive-change/asof",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/executive-change/asof"
+      }
+    },
+    {
+      "id": "intellizence.dataset.data_breach.search",
+      "name": "Search data and security breaches",
+      "summary": "This REST API endpoint provides access to both ongoing and historical data and security breaches data from the Intellizence Data and Security Breaches Dataset.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/data-breach",
+      "params": {
+        "dateType": {
+          "in": "body",
+          "type": "string",
+          "description": "Choose the date type used to filter records (case-sensitive).",
+          "enum": [
+            "ANNOUNCED",
+            "LAST-MODIFIED"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date (YYYY-MM-DD) from which data & security breaches data is needed."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date (YYYY-MM-DD) up to which data & security breaches data is needed."
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact date (YYYY-MM-DD) for which the data & security breaches data is needed."
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name(s) of the company for which data & security breaches data is needed."
+        },
+        "companyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain(s) of the company for which the data & security breaches data is needed (exact match; the 'www.' prefix is ignored)."
+        },
+        "companyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The location of the company headquarters for which data & security breaches data is needed."
+        },
+        "companyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Stock ticker of the company (if public)."
+        },
+        "incidentType": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of cyber security incident.",
+          "enum": [
+            "Data Breach/Theft/Leak",
+            "Security Breach",
+            "Ransomware",
+            "Malware",
+            "DDOS",
+            "POS Attack",
+            "Hack",
+            "Others"
+          ]
+        },
+        "peopleImpacted": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter records by number of people impacted due to the cyber security incident."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of records to be returned."
+        },
+        "lastRecordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Alias of nextId — the id of the last record on the current page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the nextId value from the previous response."
+        },
+        "prevId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the previous page (records before this id in sort order)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach"
+      }
+    },
+    {
+      "id": "intellizence.dataset.data_breach.get",
+      "name": "Get a breach record",
+      "summary": "Returns a single data & security breach record by its unique ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/dataset/data-breach/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Unique ID of the breach record (e.g. 68276f415e482b5fac9f511a).",
+          "example": "68276f415e482b5fac9f511a"
+        }
+      },
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/GET/api/dataset/data-breach/{id}",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/GET/api/dataset/data-breach/{id}"
+      }
+    },
+    {
+      "id": "intellizence.dataset.data_breach.asof",
+      "name": "Get data breaches as of a date",
+      "summary": "Returns the full dataset as it existed at asof — for every record, the latest revision at or before that timestamp.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/data-breach/asof",
+      "params": {
+        "asof": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot timestamp — every record is returned in the state of its latest revision at or before this time.",
+          "example": "2026-10-15T00:00:00Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records per page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Pagination cursor — pass the id of the last record from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach/asof",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach/asof"
+      }
+    },
+    {
+      "id": "intellizence.dataset.data_breach_settlement.search",
+      "name": "Search data breach settlements",
+      "summary": "This REST API endpoint provides access to data breach settlement records from the Intellizence Data Breach Settlement Dataset — class action and regulatory settlements arising from data and security breach incidents.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/data-breach-settlement",
+      "params": {
+        "dateType": {
+          "in": "body",
+          "type": "string",
+          "description": "Choose the date type used to filter records (case-sensitive).",
+          "enum": [
+            "ANNOUNCED",
+            "LAST-MODIFIED"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date (YYYY-MM-DD) from which data breach settlement data is needed."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date (YYYY-MM-DD) up to which data breach settlement data is needed."
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact date (YYYY-MM-DD) for which the data breach settlement data is needed."
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name(s) of the company for which data breach settlement data is needed."
+        },
+        "companyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain(s) of the company for which the data breach settlement data is needed (exact match; the 'www.' prefix is ignored)."
+        },
+        "companyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The location of the company headquarters for which data breach settlement data is needed."
+        },
+        "companyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Stock ticker of the company (if public)."
+        },
+        "settlementAmount": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by settlement amount."
+        },
+        "currency": {
+          "in": "body",
+          "type": "string",
+          "description": "ISO currency code for the settlementAmount filter (e.g. USD, EUR)."
+        },
+        "settlementType": {
+          "in": "body",
+          "type": "string",
+          "description": "Type of settlement.",
+          "enum": [
+            "Class Action",
+            "Regulatory/Government",
+            "Commercial",
+            "Other"
+          ]
+        },
+        "settlementStatus": {
+          "in": "body",
+          "type": "string",
+          "description": "Status of the settlement.",
+          "enum": [
+            "Active",
+            "Closed",
+            "Dismissed"
+          ]
+        },
+        "peopleImpacted": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by number of people impacted by the underlying incident."
+        },
+        "rootCause": {
+          "in": "body",
+          "type": "string",
+          "description": "Root cause of the underlying breach.",
+          "enum": [
+            "Hack",
+            "Malware",
+            "Ransomware",
+            "Insider",
+            "Unauthorized Disclosure",
+            "Other"
+          ]
+        },
+        "dataTypeCompromised": {
+          "in": "body",
+          "type": "string",
+          "description": "Type of data compromised in the underlying breach.",
+          "enum": [
+            "PII",
+            "PHI",
+            "Payment Card",
+            "Other"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of records to be returned."
+        },
+        "lastRecordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Alias of nextId — the id of the last record on the current page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the nextId value from the previous response."
+        },
+        "prevId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the previous page (records before this id in sort order)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach-settlement",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach-settlement"
+      }
+    },
+    {
+      "id": "intellizence.dataset.data_breach_settlement.asof",
+      "name": "Get breach settlements as of a date",
+      "summary": "Returns the full dataset as it existed at asof — for every record, the latest revision at or before that timestamp.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/data-breach-settlement/asof",
+      "params": {
+        "asof": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot timestamp — every record is returned in the state of its latest revision at or before this time.",
+          "example": "2026-10-15T00:00:00Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records per page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Pagination cursor — pass the id of the last record from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach-settlement/asof",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/data-breach-settlement/asof"
+      }
+    },
+    {
+      "id": "intellizence.dataset.layoff.search",
+      "name": "Search layoffs",
+      "summary": "This REST API endpoint provides access to both ongoing and historical layoff data from the Intellizence Layoffs Dataset.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/layoff",
+      "params": {
+        "dateType": {
+          "in": "body",
+          "type": "string",
+          "description": "Choose the date type used to filter records (case-sensitive).",
+          "enum": [
+            "ANNOUNCED",
+            "LAST-MODIFIED"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date (YYYY-MM-DD) from which layoff data is needed."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date (YYYY-MM-DD) up to which layoff data is needed."
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact date (YYYY-MM-DD) for which the layoff data is needed."
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name(s) of the company for which layoff data is needed."
+        },
+        "companyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain(s) of the company for which the layoff data is needed (exact match; the 'www.' prefix is ignored)."
+        },
+        "companyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The location of the company headquarters for which layoff data is needed."
+        },
+        "companyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Stock ticker of the company (if public)."
+        },
+        "layoffType": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of layoff/job cut.",
+          "enum": [
+            "Downsizing/Layoff",
+            "Furlough/Temporary",
+            "Hiring Freeze",
+            "Voluntary Retirement",
+            "Temporary Plant Closure",
+            "Permanent Plant Closure",
+            "Voluntary Separation Program",
+            "Other"
+          ]
+        },
+        "layoffLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The location of the company where layoff was announced (city, state/province or country)."
+        },
+        "layoffReason": {
+          "in": "body",
+          "type": "string",
+          "description": "Layoff reason mentioned in the source.",
+          "enum": [
+            "Economic Crisis",
+            "Pandemic",
+            "Restructuring",
+            "Cost-cutting",
+            "M&A",
+            "Automation",
+            "Outsourcing",
+            "Privatization",
+            "Trade Tariff/Treaty",
+            "Business Closure",
+            "Relocation",
+            "Not Specified",
+            "Divestment",
+            "Contract Loss",
+            "Loss of Funding",
+            "Sales Decline",
+            "Other",
+            "Bankruptcy",
+            "Financial Distress",
+            "Production Cut",
+            "Employee Strike",
+            "IPO",
+            "Staff Redundancies",
+            "Voluntary Dismissal",
+            "Employees Performance Metrics",
+            "Strategic and Business Changes",
+            "Annual Review Process",
+            "AI Automation",
+            "Natural Disaster"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of records to be returned."
+        },
+        "lastRecordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Alias of nextId — the id of the last record on the current page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the nextId value from the previous response."
+        },
+        "prevId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the previous page (records before this id in sort order)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/layoff",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/layoff"
+      }
+    },
+    {
+      "id": "intellizence.dataset.layoff.asof",
+      "name": "Get layoffs as of a date",
+      "summary": "Returns the full dataset as it existed at asof — for every record, the latest revision at or before that timestamp.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/layoff/asof",
+      "params": {
+        "asof": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot timestamp — every record is returned in the state of its latest revision at or before this time.",
+          "example": "2026-10-15T00:00:00Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records per page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Pagination cursor — pass the id of the last record from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/layoff/asof",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/layoff/asof"
+      }
+    },
+    {
+      "id": "intellizence.dataset.mna.search",
+      "name": "Search mergers and acquisitions",
+      "summary": "This REST API endpoint provides access to both ongoing and historical Mergers & Acquisitions (M&A) and Divestment deal data from the Intellizence Mergers & Acquisitions Dataset.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/mna",
+      "params": {
+        "dateType": {
+          "in": "body",
+          "type": "string",
+          "description": "Choose the date type used to filter records (case-sensitive).",
+          "enum": [
+            "ANNOUNCED",
+            "LAST-MODIFIED"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date (YYYY-MM-DD) from which M&A deals data is required."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date (YYYY-MM-DD) up to which M&A deals data is required."
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact date (YYYY-MM-DD) for which the M&A deals data is required."
+        },
+        "acquiringCompanyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name of the acquiring company for which the M&A deals data is required."
+        },
+        "acquiringCompanyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain of the acquiring company (exact match; the 'www.' prefix is ignored)."
+        },
+        "acquiringCompanyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "acquiringCompanyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The HeadQuarters location of the acquiring companies for which M&A deals data is required."
+        },
+        "acquiringCompanyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "acquiringCompanyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Acquiring company stock ticker if it's a public company."
+        },
+        "acquiredCompanyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name of the acquired company for which the M&A deals data is required."
+        },
+        "acquiredCompanyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain of the acquired company (exact match; the 'www.' prefix is ignored)."
+        },
+        "acquiredCompanyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "acquiredCompanyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The HeadQuarters location of the acquired companies for which M&A deals data is required."
+        },
+        "acquiredCompanyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "acquiredCompanyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Acquired company stock ticker if it's a public company."
+        },
+        "sellingCompanyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name of the selling company for which the M&A deals data is required."
+        },
+        "sellingCompanyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain of the selling company (exact match; the 'www.' prefix is ignored)."
+        },
+        "sellingCompanyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "sellingCompanyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The HeadQuarters location of the selling companies for which M&A deals data is required."
+        },
+        "sellingCompanyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "sellingCompanyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Selling company stock ticker if it's a public company."
+        },
+        "dealAmount": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter M&A deals data by deal amount."
+        },
+        "currency": {
+          "in": "body",
+          "type": "string"
+        },
+        "mnaStatus": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter M&A deals data based on M&A status.",
+          "enum": [
+            "Announced",
+            "Completed",
+            "Terminated",
+            "Rumours & Speculation",
+            "Bid/Offer",
+            "In Discussion/Negotiation",
+            "Shareholder Approved",
+            "Shareholder Rejected",
+            "Board Rejected",
+            "Regulator Review",
+            "Regulator Approved",
+            "Regulator Rejected",
+            "Legal Dispute"
+          ]
+        },
+        "mnaType": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter M&A deals data by M&A type (filters the typeOfAcquisition record field).",
+          "enum": [
+            "Acquisition - Total",
+            "Acquisition - Asset / Business Division Sale",
+            "Acquisition - Financial Stake",
+            "Acquisition - Joint Venture Stake",
+            "Merger",
+            "Merger - Business Operations",
+            "Merger - Internal Operations/Subsidiaries",
+            "Reverse Takeover",
+            "Tender Offer",
+            "Acqui-hire",
+            "Other"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of records to be returned."
+        },
+        "lastRecordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Alias of nextId — the id of the last record on the current page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the nextId value from the previous response."
+        },
+        "prevId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the previous page (records before this id in sort order)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/mna",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/mna"
+      }
+    },
+    {
+      "id": "intellizence.dataset.mna.asof",
+      "name": "Get M&A as of a date",
+      "summary": "Returns the full dataset as it existed at asof — for every record, the latest revision at or before that timestamp.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/mna/asof",
+      "params": {
+        "asof": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot timestamp — every record is returned in the state of its latest revision at or before this time.",
+          "example": "2026-10-15T00:00:00Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records per page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Pagination cursor — pass the id of the last record from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/mna/asof",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/mna/asof"
+      }
+    },
+    {
+      "id": "intellizence.dataset.fundraising.search",
+      "name": "Search startup funding deals",
+      "summary": "This REST API endpoint provides access to both ongoing and historical startup funding and Venture Capital (VC) deals from the Intellizence Startup Funding Dataset.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/fundraising",
+      "params": {
+        "dateType": {
+          "in": "body",
+          "type": "string",
+          "description": "Choose the date type used to filter records (case-sensitive).",
+          "enum": [
+            "ANNOUNCED",
+            "LAST-MODIFIED"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date (YYYY-MM-DD) from which funding data is needed."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date (YYYY-MM-DD) up to which funding data is needed."
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact date (YYYY-MM-DD) for which the funding data is needed."
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "The name(s) of the company for which funding data is needed."
+        },
+        "companyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "The website domain(s) of the company for which the funding data is needed (exact match; the 'www.' prefix is ignored)."
+        },
+        "companyIndustry": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyLocation": {
+          "in": "body",
+          "type": "string",
+          "description": "The location of the company headquarters for which funding data is needed."
+        },
+        "companyType": {
+          "in": "body",
+          "type": "string"
+        },
+        "companyTicker": {
+          "in": "body",
+          "type": "string",
+          "description": "Stock ticker of the company (if public)."
+        },
+        "fundingRound": {
+          "in": "body",
+          "type": "string",
+          "description": "The funding round for which data is needed.",
+          "enum": [
+            "Angel",
+            "Crowdfunding",
+            "Pre-Seed",
+            "Seed",
+            "Post-Seed / Pre-Series A",
+            "Series A",
+            "Series B",
+            "Series C",
+            "Series D",
+            "Series E",
+            "Series F",
+            "Series G",
+            "Series H",
+            "Series I",
+            "Series J",
+            "Private Equity",
+            "Secondary Offering",
+            "Venture - Series Unknown",
+            "Debt Financing",
+            "Corporate Round",
+            "Grant"
+          ]
+        },
+        "dealAmount": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter the records by funding deal amount."
+        },
+        "valuation": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter records based on company valuation."
+        },
+        "investor": {
+          "in": "body",
+          "type": "string",
+          "description": "Name of the investor(s) who invested in the round (partial match against the investors list)."
+        },
+        "currency": {
+          "in": "body",
+          "type": "string"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of records to be returned."
+        },
+        "lastRecordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Alias of nextId — the id of the last record on the current page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the next page — pass the nextId value from the previous response."
+        },
+        "prevId": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for the previous page (records before this id in sort order)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "company.funding",
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/fundraising",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/fundraising"
+      }
+    },
+    {
+      "id": "intellizence.dataset.fundraising.asof",
+      "name": "Get startup funding as of a date",
+      "summary": "Returns the full dataset as it existed at asof — for every record, the latest revision at or before that timestamp.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/dataset/fundraising/asof",
+      "params": {
+        "asof": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot timestamp — every record is returned in the state of its latest revision at or before this time.",
+          "example": "2026-10-15T00:00:00Z"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records per page."
+        },
+        "nextId": {
+          "in": "body",
+          "type": "string",
+          "description": "Pagination cursor — pass the id of the last record from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/fundraising/asof",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/dataset-api/POST/api/dataset/fundraising/asof"
+      }
+    },
+    {
+      "id": "intellizence.config.company_domains",
+      "name": "List configured company domains",
+      "summary": "Returns the company domains configured on your subscription for the given resource (e.g. news.companies, dataset.mna).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/company-domains",
+      "params": {
+        "resource": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Subscription resource key (e.g. news.companies, dataset.mna).",
+          "enum": [
+            "dataset.business_expansion",
+            "dataset.cxo_changes",
+            "dataset.data_security_breach",
+            "dataset.fundraising",
+            "dataset.layoff",
+            "dataset.mna",
+            "news.companies"
+          ],
+          "example": "news.companies"
+        }
+      },
+      "docs_url": "https://api-docs.intellizence.com/#tag/company-trigger-configuration/GET/api/company-domains",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/company-trigger-configuration/GET/api/company-domains"
+      }
+    },
+    {
+      "id": "intellizence.config.trigger_codes",
+      "name": "List configured trigger codes",
+      "summary": "Returns the Intellizence trigger codes configured on your subscription for the given resource.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/trigger-codes",
+      "params": {
+        "resource": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "dataset.business_expansion",
+            "dataset.cxo_changes",
+            "dataset.data_security_breach",
+            "dataset.fundraising",
+            "dataset.layoff",
+            "dataset.mna",
+            "news.companies"
+          ],
+          "example": "news.companies"
+        }
+      },
+      "docs_url": "https://api-docs.intellizence.com/#tag/company-trigger-configuration/GET/api/trigger-codes",
+      "verified": {
+        "docs": "https://api-docs.intellizence.com/#tag/company-trigger-configuration/GET/api/trigger-codes"
+      }
+    }
+  ]
+}

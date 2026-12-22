@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.auth.middleware import App, Receive, Scope, Send, send_json
 from web_router_gateway.auth.records import utc
-from web_router_gateway.requests.errors import STATUS_PATH, ClaimCode, ClaimError
+from web_router_gateway.requests.errors import READ_UNAVAILABLE, STATUS_PATH, ClaimCode, ClaimError
 from web_router_gateway.requests.states import ClaimState
 from web_router_gateway.requests.store import ClaimStore
 from web_router_gateway.storage.models import request_claim as rc
@@ -35,7 +35,6 @@ class RequestStatus:
     created_at: datetime
     completed_at: datetime | None
     status_code: int | None
-    error_code: str | None
 
     def body(self) -> dict[str, object]:
         completed = self.completed_at.isoformat() if self.completed_at else None
@@ -46,7 +45,6 @@ class RequestStatus:
             "created_at": self.created_at.isoformat(),
             "completed_at": completed,
             "status_code": self.status_code,
-            "error_code": self.error_code,
         }
 
 
@@ -64,9 +62,7 @@ def read_status(store: ClaimStore, principal: Principal, request_id: str) -> Req
     if state is ClaimState.DISPATCHED and lease_until is not None and store.now() >= lease_until:
         state = ClaimState.UNCERTAIN  # the holder is gone; the next retry records it
     created = utc(row["created_at"]) or row["created_at"]
-    return RequestStatus(
-        request_id, row["operation"], state, created, utc(row["completed_at"]), row["status_code"], row["error_code"]
-    )
+    return RequestStatus(request_id, row["operation"], state, created, utc(row["completed_at"]), row["status_code"])
 
 
 class RequestStatusApp:
@@ -87,7 +83,7 @@ class RequestStatusApp:
             if isinstance(principal, Principal):
                 status = await asyncio.to_thread(read_status, self.store, principal, match["request_id"])
         except SQLAlchemyError:
-            await _send_error(send, ClaimError(ClaimCode.STORE_UNAVAILABLE))
+            await _send_error(send, ClaimError(ClaimCode.STORE_UNAVAILABLE), READ_UNAVAILABLE)
             return
         if status is None:
             await _send_error(send, ClaimError(ClaimCode.NOT_FOUND))
@@ -95,6 +91,9 @@ class RequestStatusApp:
         await send_json(send, 200, status.body(), uuid.uuid4().hex, [NO_STORE])
 
 
-async def _send_error(send: Send, error: ClaimError) -> None:
+async def _send_error(send: Send, error: ClaimError, message: str | None = None) -> None:
     request_id = uuid.uuid4().hex
-    await send_json(send, error.status, error.body(request_id), request_id, [NO_STORE, *error.headers()])
+    body = error.body(request_id)
+    if message is not None:
+        body["error"]["message"] = message  # type: ignore[index]
+    await send_json(send, error.status, body, request_id, [NO_STORE, *error.headers()])

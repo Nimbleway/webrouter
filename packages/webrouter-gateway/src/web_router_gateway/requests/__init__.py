@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 from web_router_gateway.requests.digest import RequestDigester
-from web_router_gateway.requests.errors import ClaimCode, ClaimError
+from web_router_gateway.requests.errors import ClaimCode, ClaimError, NotSent
 from web_router_gateway.requests.guard import paid_call
 from web_router_gateway.requests.states import Claim, ClaimState
 from web_router_gateway.requests.status import RequestStatus, RequestStatusApp, read_status
@@ -23,6 +23,7 @@ __all__ = [
     "ClaimError",
     "ClaimState",
     "ClaimStore",
+    "NotSent",
     "RequestDigester",
     "RequestStatus",
     "RequestStatusApp",

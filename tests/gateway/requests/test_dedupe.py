@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import Engine, select
 
 from tests.gateway.requests.conftest import BODY, LEASE, OP, Provider, WallClock, new_id, principal, refused
-from web_router_gateway.requests import ClaimCode, ClaimError, ClaimState, ClaimStore, paid_call, read_status
+from web_router_gateway.requests import ClaimCode, ClaimError, ClaimState, ClaimStore, NotSent, paid_call, read_status
 from web_router_gateway.storage.models import request_claim
 
 
@@ -27,9 +27,12 @@ async def test_racing_duplicates_reach_the_provider_once(store: ClaimStore) -> N
         return "done", 200
 
     racers = [asyncio.create_task(paid_call(store, principal(), OP, "race", BODY, new_id(), slow)) for _ in range(8)]
-    while not calls:
-        await asyncio.sleep(0.01)
-    await asyncio.sleep(0.2)  # let every loser reach its answer
+
+    async def losers_answered() -> None:
+        while sum(racer.done() for racer in racers) < len(racers) - 1:
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(losers_answered(), timeout=10)  # the winner holds the gate until then
     gate.set()
     results = await asyncio.gather(*racers, return_exceptions=True)
     refusals = [r for r in results if isinstance(r, ClaimError)]
@@ -82,8 +85,7 @@ def test_a_crash_after_dispatch_blocks_every_retry(
     with restarted.engine.connect() as connection:
         query = select(request_claim.c.state).where(request_claim.c.request_id == claim.request_id)
         assert connection.execute(query).scalar_one() == "uncertain"  # stored, not only read as such
-    clock.advance(LEASE * 1000)
-    assert restarted.purge() == 0
+    clock.advance(LEASE * 1000)  # well past retention: only a completed claim frees its key
     assert refused(restarted).code is ClaimCode.OUTCOME_UNCERTAIN
     assert provider.calls == []
 
@@ -108,9 +110,16 @@ def test_a_failed_call_is_uncertain_not_retried(store: ClaimStore) -> None:
     assert refused(store).code is ClaimCode.OUTCOME_UNCERTAIN
 
 
-def test_a_proven_pre_dispatch_failure_releases_the_claim(store: ClaimStore, provider: Provider) -> None:
-    claim = store.claim(principal(), OP, "retry-1", BODY, new_id())
-    assert store.release(claim)
+def test_a_call_that_never_reached_a_provider_frees_its_key(
+    engine: Engine, store: ClaimStore, provider: Provider
+) -> None:
+    async def refused_locally(_request_id: str) -> tuple[str, int]:
+        raise NotSent
+
+    with pytest.raises(NotSent):
+        asyncio.run(paid_call(store, principal(), OP, "retry-1", BODY, new_id(), refused_locally))
+    with engine.connect() as connection:
+        assert connection.execute(select(request_claim)).first() is None
     asyncio.run(_run(store, provider))
     assert len(provider.calls) == 1
 

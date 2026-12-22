@@ -1,0 +1,925 @@
+{
+  "vendor": "insee",
+  "name": "INSEE",
+  "category": "government",
+  "summary": "France's national statistics institute: the Sirene register of companies and establishments (SIREN/SIRET), macroeconomic time series (BDM) and the Melodi statistical datasets.",
+  "docs_url": "https://portail-api.insee.fr/",
+  "base_url": "https://api.insee.fr",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "INSEE_API_KEY"
+        ],
+        "required": false,
+        "description": "An INSEE API key: create a free account on portail-api.insee.fr and subscribe an application to the Sirene API. Sent in the X-INSEE-Api-Key-Integration header; only the Sirene calls need it."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-INSEE-Api-Key-Integration",
+        "value": "{api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Sirene calls need a free INSEE key; the BDM series and Melodi calls are keyless.",
+    "Sirene open-data use is limited to 30 requests per minute.",
+    "Sirene searches take a q query in INSEE's own syntax (e.g. denominationUniteLegale:\"EDF\" AND etatAdministratifUniteLegale:A); page with nombre and debut, or with curseur=* for deep paging. Field names are French.",
+    "BDM answers are SDMX-ML (XML). Series ids (idbank) are 9 digits; several are joined with +."
+  ],
+  "sources": [
+    "https://portail-api.insee.fr/",
+    "https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc",
+    "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+    "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content",
+    "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "insee.sirene.legal_units.search",
+      "name": "Search legal units (SIREN)",
+      "summary": "Companies and other legal units matching a Sirene query: name, legal form, activity code, size band, status and history.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api-sirene/3.11/siren",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Multi-criteria query in Sirene syntax, e.g. denominationUniteLegale:\"EDF\" or periode(activitePrincipaleUniteLegale:62.01Z).",
+          "example": "denominationUniteLegale:\"ELECTRICITE DE FRANCE\""
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "description": "Date, YYYY-MM-DD, to read historised values as of."
+        },
+        "champs": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to return, comma-separated."
+        },
+        "masquerValeursNulles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Leave out attributes with no value."
+        },
+        "facette_champ": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to count values of, comma-separated.",
+          "wire_name": "facette.champ"
+        },
+        "tri": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to sort on, comma-separated (default by number)."
+        },
+        "nombre": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return (default 20)."
+        },
+        "debut": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rank of the first result (default 0)."
+        },
+        "curseur": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for deep paging: * for the first page, then the returned curseurSuivant."
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.sirene.legal_units.search_post",
+      "name": "Search legal units (SIREN) over POST",
+      "summary": "The same search with the query in a form body, for long queries.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api-sirene/3.11/siren",
+      "params": {
+        "q": {
+          "in": "body",
+          "type": "string",
+          "description": "Multi-criteria query in Sirene syntax, e.g. denominationUniteLegale:\"EDF\" or periode(activitePrincipaleUniteLegale:62.01Z).",
+          "example": "denominationUniteLegale:\"ELECTRICITE DE FRANCE\""
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Date, YYYY-MM-DD, to read historised values as of."
+        },
+        "champs": {
+          "in": "body",
+          "type": "string",
+          "description": "Fields to return, comma-separated."
+        },
+        "masquerValeursNulles": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Leave out attributes with no value."
+        },
+        "facette_champ": {
+          "in": "body",
+          "type": "string",
+          "description": "Fields to count values of, comma-separated.",
+          "wire_name": "facette.champ"
+        },
+        "tri": {
+          "in": "body",
+          "type": "string",
+          "description": "Fields to sort on, comma-separated (default by number)."
+        },
+        "nombre": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results to return (default 20)."
+        },
+        "debut": {
+          "in": "body",
+          "type": "integer",
+          "description": "Rank of the first result (default 0)."
+        },
+        "curseur": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for deep paging: * for the first page, then the returned curseurSuivant."
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.sirene.legal_units.get",
+      "name": "Get a legal unit by SIREN",
+      "summary": "One legal unit by its 9-digit SIREN, with its periods of history.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api-sirene/3.11/siren/{siren}",
+      "params": {
+        "siren": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "SIREN number, 9 digits.",
+          "example": "552081317"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "description": "Date, YYYY-MM-DD, to read historised values as of."
+        },
+        "champs": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to return, comma-separated."
+        },
+        "masquerValeursNulles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Leave out attributes with no value."
+        }
+      },
+      "job": "company.registry.get",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.sirene.establishments.search",
+      "name": "Search establishments (SIRET)",
+      "summary": "Establishments matching a Sirene query: address, activity, headcount band, status and their legal unit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api-sirene/3.11/siret",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Multi-criteria query in Sirene syntax, e.g. denominationUniteLegale:\"EDF\" or periode(activitePrincipaleUniteLegale:62.01Z).",
+          "example": "denominationUniteLegale:\"ELECTRICITE DE FRANCE\""
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "description": "Date, YYYY-MM-DD, to read historised values as of."
+        },
+        "champs": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to return, comma-separated."
+        },
+        "masquerValeursNulles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Leave out attributes with no value."
+        },
+        "facette_champ": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to count values of, comma-separated.",
+          "wire_name": "facette.champ"
+        },
+        "tri": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to sort on, comma-separated (default by number)."
+        },
+        "nombre": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return (default 20)."
+        },
+        "debut": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rank of the first result (default 0)."
+        },
+        "curseur": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for deep paging: * for the first page, then the returned curseurSuivant."
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.sirene.establishments.search_post",
+      "name": "Search establishments (SIRET) over POST",
+      "summary": "The same establishment search with the query in a form body.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api-sirene/3.11/siret",
+      "params": {
+        "q": {
+          "in": "body",
+          "type": "string",
+          "description": "Multi-criteria query in Sirene syntax, e.g. denominationUniteLegale:\"EDF\" or periode(activitePrincipaleUniteLegale:62.01Z).",
+          "example": "denominationUniteLegale:\"ELECTRICITE DE FRANCE\""
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Date, YYYY-MM-DD, to read historised values as of."
+        },
+        "champs": {
+          "in": "body",
+          "type": "string",
+          "description": "Fields to return, comma-separated."
+        },
+        "masquerValeursNulles": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Leave out attributes with no value."
+        },
+        "facette_champ": {
+          "in": "body",
+          "type": "string",
+          "description": "Fields to count values of, comma-separated.",
+          "wire_name": "facette.champ"
+        },
+        "tri": {
+          "in": "body",
+          "type": "string",
+          "description": "Fields to sort on, comma-separated (default by number)."
+        },
+        "nombre": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results to return (default 20)."
+        },
+        "debut": {
+          "in": "body",
+          "type": "integer",
+          "description": "Rank of the first result (default 0)."
+        },
+        "curseur": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for deep paging: * for the first page, then the returned curseurSuivant."
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.sirene.establishments.get",
+      "name": "Get an establishment by SIRET",
+      "summary": "One establishment by its 14-digit SIRET.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api-sirene/3.11/siret/{siret}",
+      "params": {
+        "siret": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "SIRET number, 14 digits.",
+          "example": "55208131766522"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "description": "Date, YYYY-MM-DD, to read historised values as of."
+        },
+        "champs": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to return, comma-separated."
+        },
+        "masquerValeursNulles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Leave out attributes with no value."
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.sirene.succession.search",
+      "name": "Search succession links",
+      "summary": "Predecessor and successor links between establishments (moves, takeovers).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api-sirene/3.11/siret/liensSuccession",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Query, e.g. siretEtablissementPredecesseur:55208131766522."
+        },
+        "tri": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort on the successor SIRET instead of the predecessor.",
+          "enum": [
+            "successeur"
+          ]
+        },
+        "nombre": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return (default 20)."
+        },
+        "debut": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rank of the first result (default 0)."
+        },
+        "curseur": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for deep paging."
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.sirene.informations",
+      "name": "Get Sirene service status",
+      "summary": "Service status, data update dates and API version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api-sirene/3.11/informations",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content"
+      },
+      "credentials": [
+        "api_key"
+      ]
+    },
+    {
+      "id": "insee.bdm.series.get",
+      "name": "Get series by idbank",
+      "summary": "One or more BDM time series (prices, production, employment...) with their observations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/series/BDM/data/SERIES_BDM/{idbanks}",
+      "params": {
+        "idbanks": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Series ids, 9 digits each, joined with +.",
+          "example": "001688370"
+        },
+        "startPeriod": {
+          "in": "query",
+          "type": "string",
+          "description": "First period: 2001, 2010-Q3, 1990-09..."
+        },
+        "endPeriod": {
+          "in": "query",
+          "type": "string",
+          "description": "Last period."
+        },
+        "firstNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only the N oldest values."
+        },
+        "lastNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only the N most recent values."
+        },
+        "includeHistory": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include earlier published values."
+        },
+        "updatedAfter": {
+          "in": "query",
+          "type": "string",
+          "description": "Only values updated after this date."
+        }
+      },
+      "job": "economics.series.observations",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content"
+      }
+    },
+    {
+      "id": "insee.bdm.dataflow.data",
+      "name": "Get a dataflow's series",
+      "summary": "Every series of a thematic dataflow (e.g. IPI-2010).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/series/BDM/data/{dataflow}/",
+      "params": {
+        "dataflow": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataflow id, e.g. IPI-2010.",
+          "example": "IPI-2010"
+        },
+        "startPeriod": {
+          "in": "query",
+          "type": "string",
+          "description": "First period: 2001, 2010-Q3, 1990-09..."
+        },
+        "endPeriod": {
+          "in": "query",
+          "type": "string",
+          "description": "Last period."
+        },
+        "firstNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only the N oldest values."
+        },
+        "lastNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only the N most recent values."
+        },
+        "includeHistory": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include earlier published values."
+        },
+        "updatedAfter": {
+          "in": "query",
+          "type": "string",
+          "description": "Only values updated after this date."
+        },
+        "detail": {
+          "in": "query",
+          "type": "string",
+          "description": "What to return.",
+          "enum": [
+            "full",
+            "dataonly",
+            "serieskeysonly",
+            "nodata"
+          ]
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content"
+      }
+    },
+    {
+      "id": "insee.bdm.dataflow.filtered",
+      "name": "Get filtered series of a dataflow",
+      "summary": "Series of a dataflow selected by a dimension key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/series/BDM/data/{dataflow}/{cle}",
+      "params": {
+        "dataflow": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataflow id.",
+          "example": "IPI-2010"
+        },
+        "cle": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dimension key: values in dimension order separated by dots, several values of one dimension joined with +; the datastructure gives the order."
+        },
+        "startPeriod": {
+          "in": "query",
+          "type": "string",
+          "description": "First period: 2001, 2010-Q3, 1990-09..."
+        },
+        "endPeriod": {
+          "in": "query",
+          "type": "string",
+          "description": "Last period."
+        },
+        "firstNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only the N oldest values."
+        },
+        "lastNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only the N most recent values."
+        },
+        "includeHistory": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include earlier published values."
+        },
+        "updatedAfter": {
+          "in": "query",
+          "type": "string",
+          "description": "Only values updated after this date."
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content"
+      }
+    },
+    {
+      "id": "insee.bdm.metadata",
+      "name": "Get structural metadata",
+      "summary": "SDMX structures: the dataflow list, a dataflow's data structure, concept schemes, code lists or category schemes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/series/BDM/{ressource}/FR1/{identifiant}",
+      "params": {
+        "ressource": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Kind of structure.",
+          "example": "dataflow",
+          "enum": [
+            "dataflow",
+            "datastructure",
+            "conceptscheme",
+            "codelist",
+            "categoryscheme"
+          ]
+        },
+        "identifiant": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Id of the structure (all for every dataflow).",
+          "example": "all"
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/eebab65a-9aef-4da5-bab6-5a9aefeda552/pages/dac9f53b-b63d-4710-89f5-3bb63d071056/content"
+      }
+    },
+    {
+      "id": "insee.melodi.data.get",
+      "name": "Get a Melodi dataset's data",
+      "summary": "Observations of a Melodi dataset (census, civil status, tourism...), filtered by geography.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/data/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id.",
+          "example": "DS_POPULATIONS_REFERENCE"
+        },
+        "GEO": {
+          "in": "query",
+          "type": "string",
+          "description": "Geographic filter, e.g. DEP-44."
+        },
+        "maxResult": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum observations to return."
+        }
+      },
+      "job": "statistics.dataset.data",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.data.csv",
+      "name": "Get a Melodi dataset's data as CSV",
+      "summary": "The same filtered data as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/data/{id}/to-csv",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id.",
+          "example": "DS_POPULATIONS_REFERENCE"
+        },
+        "GEO": {
+          "in": "query",
+          "type": "string",
+          "description": "Geographic filter, e.g. DEP-44."
+        },
+        "maxResult": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum observations to return."
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.range.get",
+      "name": "Get a dataset's dimensions",
+      "summary": "Every dimension of a Melodi dataset and the values it takes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/range/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id.",
+          "example": "DS_EC_DECES"
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.file.get",
+      "name": "Download a dataset file",
+      "summary": "A file published with a dataset: the full data as CSV or a table as XLSX.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/file/{idDataset}/{idFichier}",
+      "params": {
+        "idDataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id.",
+          "example": "DS_TOUR_CAP"
+        },
+        "idFichier": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "File name.",
+          "example": "DS_TOUR_CAP_CSV_FR"
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.series.get",
+      "name": "Get Melodi series by idbank",
+      "summary": "Series of Melodi datasets by BDM idbank.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/data/series/{idbanks}",
+      "params": {
+        "idbanks": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Idbanks joined with +.",
+          "example": "010770930"
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.catalog.all",
+      "name": "List Melodi datasets",
+      "summary": "Every dataset in the Melodi catalogue with its metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/catalog/all",
+      "job": "opendata.datasets.search",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.catalog.get",
+      "name": "Get a Melodi dataset's metadata",
+      "summary": "One dataset's metadata: title, description, dimensions, files and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/catalog/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id.",
+          "example": "DS_POPULATIONS_REFERENCE"
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.catalog.ids",
+      "name": "List Melodi dataset ids",
+      "summary": "The ids of every catalogue dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/catalog/ids",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.catalog.dcat",
+      "name": "Get the Melodi catalogue as DCAT",
+      "summary": "The catalogue in DCAT.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/catalog/dcat",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.codelists.list",
+      "name": "List code lists",
+      "summary": "Every code list (legal forms, activities...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/rmes/listesCodes",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.codelists.get",
+      "name": "Get a code list",
+      "summary": "One code list with its codes and labels.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/rmes/listeCode/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Code list id.",
+          "example": "CL_LEGAL_FORM"
+        }
+      },
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.reference.geo_objects",
+      "name": "List geographic object types",
+      "summary": "Types of geographic objects data is published for.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/referentiel/geo_object",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.reference.frequencies",
+      "name": "List frequencies",
+      "summary": "Frequency codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/referentiel/frequences",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.reference.obs_status",
+      "name": "List observation statuses",
+      "summary": "Observation status codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/referentiel/obs_status_fr",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    },
+    {
+      "id": "insee.melodi.reference.dissemination_status",
+      "name": "List confidentiality statuses",
+      "summary": "Dissemination (confidentiality) status codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/melodi/referentiel/statut_diffusion",
+      "docs_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content",
+      "verified": {
+        "docs": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/a890b735-159c-4c91-90b7-35159c7c9126/pages/ee625968-272a-4637-a259-68272aa63766/content"
+      }
+    }
+  ]
+}

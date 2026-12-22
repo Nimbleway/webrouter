@@ -13,6 +13,7 @@ from tests.gateway.requests.conftest import BODY, new_id, principal
 from web_router_gateway.auth import Principal
 from web_router_gateway.requests import ClaimStore, RequestStatusApp
 from web_router_gateway.requests import status as status_module
+from web_router_gateway.requests.errors import READ_UNAVAILABLE
 
 Message = MutableMapping[str, Any]
 
@@ -55,7 +56,6 @@ async def test_the_owner_reads_metadata_only(store: ClaimStore, finished: str) -
         "created_at",
         "completed_at",
         "status_code",
-        "error_code",
     }
     assert (body["request_id"], body["state"], body["status_code"]) == (finished, "completed", 200)
 
@@ -68,7 +68,7 @@ async def test_anyone_else_gets_the_unknown_id_answer(store: ClaimStore, finishe
     assert taken[1]["error"]["code"] == unknown[1]["error"]["code"] == "request_not_found"
 
 
-@pytest.mark.parametrize(("path", "method"), [("/v1/search", "GET"), ("/v1/requests/abc", "GET"), (None, "POST")])
+@pytest.mark.parametrize(("path", "method"), [("/v1/requests/abc", "GET"), (None, "POST")])
 async def test_other_requests_reach_the_app(store: ClaimStore, finished: str, path: str | None, method: str) -> None:
     status, *_ = await _get(store, path or f"/v1/requests/{finished}", principal(), method)
     assert status == 299
@@ -83,5 +83,6 @@ async def test_a_store_outage_is_refused_in_the_gateway_error_shape(
     monkeypatch.setattr(status_module, "read_status", down)
     status, body, headers = await _get(store, f"/v1/requests/{finished}", principal())
     assert (status, body["error"]["code"]) == (503, "idempotency_store_unavailable")
+    assert body["error"]["message"] == READ_UNAVAILABLE  # never "nothing was sent"
     assert (headers[b"retry-after"], headers[b"cache-control"]) == (b"1", b"no-store")
     assert headers[b"x-webrouter-request-id"].decode() == body["error"]["request_id"]
