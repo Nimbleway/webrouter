@@ -11,6 +11,7 @@ import os
 import httpx
 
 from web_router_gateway.constants_providers import (
+    BYPASS_VARIABLE,
     CA_DIR_VARIABLE,
     CA_FILE_VARIABLE,
     MSG_CA_DIR_INVALID,
@@ -32,9 +33,14 @@ def check_outbound() -> None:
     try:
         httpx.Client().close()  # reads the variables exactly as the vendors' clients do
     except Exception:
-        name = next((name for name in PROXY_VARIABLES if not _usable(os.environ.get(name))), None)
-        message = MSG_PROXY_INVALID.format(name=name) if name else MSG_NO_PROXY_INVALID
-        raise GatewayConfigError(message) from None
+        name = next((name for name in map(_as_set, PROXY_VARIABLES) if not _usable(os.environ.get(name))), None)
+        message = MSG_PROXY_INVALID if name else MSG_NO_PROXY_INVALID
+        raise GatewayConfigError(message.format(name=name or _as_set(BYPASS_VARIABLE))) from None
+
+
+def _as_set(variable: str) -> str:
+    """The form of ``variable`` the clients read: the lower-case one when it is set, even to nothing."""
+    return variable if variable in os.environ else variable.upper()
 
 
 def _check_ca() -> None:

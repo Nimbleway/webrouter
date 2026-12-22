@@ -28,8 +28,9 @@ BACKEND_LOOKUPS = (
 )
 """The router methods every call resolves a backend name through, one per method."""
 
-PROXY_VARIABLES = ("https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY")
-"""Every variable the vendors' HTTP clients read a proxy from; a lower-case name wins over its upper-case one."""
+PROXY_VARIABLES = ("https_proxy", "http_proxy", "all_proxy")
+BYPASS_VARIABLE = "no_proxy"
+"""What the vendors' HTTP clients read; each has an upper-case form, read only when this one is not set."""
 CA_FILE_VARIABLE = "SSL_CERT_FILE"
 CA_DIR_VARIABLE = "SSL_CERT_DIR"
 """Where those clients read the CAs to trust; a file wins over a directory."""
@@ -50,6 +51,6 @@ MSG_PROXY_INVALID = (
     "{name} is not a proxy URL the Gateway can use; write http://host:port, "
     "and percent-encode special characters in a user name or password"
 )
-MSG_NO_PROXY_INVALID = "NO_PROXY has an entry that is not a host name or an IP address"
+MSG_NO_PROXY_INVALID = "{name} has an entry that is not a host name or an IP address"
 MSG_CA_FILE_INVALID = f"{CA_FILE_VARIABLE} does not name a readable PEM file of CA certificates"
 MSG_CA_DIR_INVALID = f"{CA_DIR_VARIABLE} does not name a directory"

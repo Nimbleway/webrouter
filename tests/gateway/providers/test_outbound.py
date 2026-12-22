@@ -133,6 +133,7 @@ async def test_a_stopped_or_refusing_proxy_fails_the_call(
         ("HTTP_PROXY", "http://proxy.test:pasted"),
         ("ALL_PROXY", "ftp://pasted@proxy.test"),
         ("NO_PROXY", "proxy.test:pasted"),
+        ("no_proxy", "proxy.test:pasted"),
         ("SSL_CERT_FILE", "/no/pasted.pem"),
         ("SSL_CERT_DIR", "/no/pasted"),
     ],
@@ -167,10 +168,19 @@ def test_a_setup_the_clients_accept_is_accepted(
     gateway_pool(config, environ)
 
 
-def test_a_proxy_without_a_scheme_is_not_blamed_for_a_bad_bypass(
-    config: GatewayConfig, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "proxies",
+    [
+        {"HTTPS_PROXY": "user:word@proxy.test:3128"},
+        {"HTTPS_PROXY": "ftp://proxy.test", "https_proxy": "http://proxy.test:3128"},
+    ],
+    ids=["no scheme", "overridden"],
+)
+def test_a_proxy_the_clients_accept_is_not_blamed_for_a_bad_bypass(
+    config: GatewayConfig, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch, proxies: dict[str, str]
 ) -> None:
-    monkeypatch.setenv("HTTPS_PROXY", "user:word@proxy.test:3128")
+    for name, value in proxies.items():
+        monkeypatch.setenv(name, value)
     monkeypatch.setenv("NO_PROXY", "proxy.test:pasted")
 
     with pytest.raises(GatewayConfigError, match=r"^NO_PROXY "):
