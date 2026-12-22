@@ -508,7 +508,7 @@ request. Each row is the vendor tier web-router's normalized `effort` maps to
 | linkup | `high` (default) | `L`, 5 to 10 minutes | $1.50 per run; Linkup's own default | [docs.linkup.so](https://docs.linkup.so/pages/documentation/endpoints/research/overview.md) | 2026-10-07 |
 | linkup | `max` | `XL`, 10 to 20 minutes | $2.50 per run | [docs.linkup.so](https://docs.linkup.so/pages/documentation/endpoints/research/overview.md) | 2026-10-07 |
 | you | default | — | no price recorded here yet | — | — |
-| diffbot | default | — | free | — | — |
+| diffbot | default | — | free; limited-time research preview; at most 2 concurrent requests | [www.diffbot.com](https://www.diffbot.com/docs/search-agent/) | 2026-12-22 |
 <!-- /prices -->
 
 **Perplexity has no per-run price.** A run costs its tokens plus each tool call:
