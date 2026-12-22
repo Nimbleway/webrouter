@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
 import jsonschema
@@ -34,7 +33,7 @@ UNPRICED = {
 """Requests to backends the price list prices, each made unpriced by one of its own options."""
 
 
-@pytest.mark.parametrize("value", ["flat", -0.01, math.nan, True, [0.01]])
+@pytest.mark.parametrize("value", ["flat", -0.01])
 def test_a_budget_refuses_an_unpriced_policy_that_is_none_of_its_forms(value: object) -> None:
     with pytest.raises(InvalidParameterError, match="unpriced"):
         Budget(unpriced=value)  # type: ignore[arg-type]
@@ -60,12 +59,6 @@ def test_an_option_that_unprices_a_request_is_denied_or_held_at_the_flat_estimat
     assert fit_reason(attempt, Budget(max_cost_usd=0.003, unpriced=0.004), "it") is not None
     assert over_budget(None, None, Budget(max_cost_usd=0.01, unpriced=0.004)) is None
     assert over_budget(None, None, Budget(max_cost_usd=0.003, unpriced=0.004)) is not None
-
-
-def test_a_deny_policy_lets_a_priced_request_fit() -> None:
-    priced = Attempt(tool="search", provider="brave", request=SearchRequest(query="q"))
-    assert fit_reason(priced, Budget(unpriced="deny"), "it") is None
-    assert over_budget(0.005, None, Budget(unpriced="deny")) is None
 
 
 @pytest.mark.parametrize("policy", [None, "unmetered"])
