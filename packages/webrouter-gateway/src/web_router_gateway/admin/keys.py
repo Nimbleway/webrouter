@@ -7,6 +7,7 @@ same when they do. A name is unique in its team; the database enforces it as wel
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import Connection, Engine, RowMapping, select
@@ -14,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
+from web_router_gateway.auth.records import MSG_ALL_ADDRESSES, MSG_TOO_MANY_RANGES, key_ranges
 from web_router_gateway.storage.models import virtual_key
 
 DEFAULT_TEAM = "default"
@@ -24,6 +26,9 @@ MAX_OWNER = 128  # the owner column
 MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
 # The name is not repeated: an operator who pastes a token by mistake must not see it echoed.
 MSG_NOT_FOUND = "no key has that name in team {team!r}"
+# The range parser names the bad entry; these do not, since a mistyped range could be a pasted secret.
+MSG_BAD_RANGE = "each allowed client range is an IP address or CIDR range"
+MSG_EVERY_ADDRESS = "an allowed client range may not cover every address; leave the key without ranges instead"
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,7 @@ class KeyInfo:
     team: str
     owner: str | None
     enabled: bool
+    allowed_cidrs: tuple[str, ...] = ()  # empty: any client address
 
 
 def check_name(name: str) -> str:
@@ -43,16 +49,33 @@ def check_name(name: str) -> str:
     return name
 
 
-def create_key(engine: Engine | Connection, name: str, *, owner: str | None = None) -> NewKey:
+def check_ranges(entries: Sequence[str]) -> tuple[str, ...]:
+    """The key's allowed client ranges in their normal form, refused as an invalid request when one is bad."""
+    try:
+        return key_ranges(entries)
+    except ValueError as exc:
+        reason = str(exc)
+        if reason != MSG_TOO_MANY_RANGES:
+            every = {MSG_ALL_ADDRESSES.format(entry=entry) for entry in entries}
+            reason = MSG_EVERY_ADDRESS if reason in every else MSG_BAD_RANGE
+        raise AdminError(AdminCode.INVALID_REQUEST, reason) from None
+
+
+def create_key(
+    engine: Engine | Connection, name: str, *, owner: str | None = None, allowed_cidrs: Sequence[str] = ()
+) -> NewKey:
     """Mint a named ``wrk_`` key; the returned token is the only copy of its secret.
+
+    A key's ranges cannot be changed later: disable it and create a new key under a new name.
 
     Given a ``Connection``, the key is written in the caller's open transaction.
     """
     check_name(name)
     if owner is not None and len(owner) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
+    ranges = check_ranges(allowed_cidrs)
     try:
-        return create_virtual_key(engine, team=DEFAULT_TEAM, owner=owner, alias=name)
+        return create_virtual_key(engine, team=DEFAULT_TEAM, owner=owner, alias=name, allowed_cidrs=ranges)
     except IntegrityError:  # the unique (team, alias) index: the name is taken
         raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=DEFAULT_TEAM)) from None
 
@@ -61,7 +84,8 @@ def find_key(engine: Engine, name: str) -> KeyInfo:
     row = _row(engine, name)
     if row is None or row["deleted_at"] is not None:
         raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=DEFAULT_TEAM))
-    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled=row["disabled_at"] is None)
+    ranges = tuple(str(row["allowed_cidrs"] or "").split())
+    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], row["disabled_at"] is None, ranges)
 
 
 def set_enabled(engine: Engine, name: str, enabled: bool) -> KeyInfo:

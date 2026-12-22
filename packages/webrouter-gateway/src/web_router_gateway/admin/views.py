@@ -12,6 +12,8 @@ from web_router_gateway.admin.budgets import BudgetUsage
 from web_router_gateway.admin.keys import KeyInfo
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 
+MSG_NO_BUDGET = "no budget set: spend is counted against a key's budgets, so set one to track it"
+
 
 def usd(micros: int) -> str:
     """``$0.25``, ``$5.00``, ``$0.000125``: at least cents, never a rounded-away micro-dollar."""
@@ -22,7 +24,8 @@ def usd(micros: int) -> str:
 
 
 def key_view(key: KeyInfo) -> dict[str, Any]:
-    return {"kid": key.kid, "name": key.name, "team": key.team, "owner": key.owner, "enabled": key.enabled}
+    shown = {"kid": key.kid, "name": key.name, "team": key.team, "owner": key.owner, "enabled": key.enabled}
+    return {**shown, "allowed_cidrs": list(key.allowed_cidrs)}
 
 
 def budget_view(budget: BudgetUsage) -> dict[str, Any]:
@@ -54,8 +57,10 @@ def usage_view(key: KeyInfo, budgets: list[BudgetUsage]) -> dict[str, Any]:
 def usage_text(view: dict[str, Any]) -> str:
     state = "enabled" if view["enabled"] else "disabled"
     lines = [f"key {view['name']!r} (key id {view['kid']}, team {view['team']}): {state}"]
+    if view["allowed_cidrs"]:
+        lines.append("allowed from: " + ", ".join(view["allowed_cidrs"]))
     if not view["budgets"]:
-        lines.append("no budget set: spend is counted against a key's budgets, so set one to track it")
+        lines.append(MSG_NO_BUDGET)
     for budget in view["budgets"]:
         kind = "hard" if budget["window_hard"] else "soft"
         since = "" if budget["period"] == "lifetime" else f", period from {budget['period_start']}"

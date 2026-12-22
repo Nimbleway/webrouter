@@ -2,8 +2,8 @@
 
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
-operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command
-and the `gateway.yaml` loader, and serves no traffic yet.
+operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
+the `gateway.yaml` loader and its storage, and `up` opens its listeners with no routes yet.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -18,6 +18,34 @@ uv sync --all-packages
 uv run webrouter-gateway --help
 uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 ```
+
+## Run
+
+`webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
+PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
+`/admin/v1/keys`; the data listener serves no route yet.
+The admin listener binds loopback only. The data listener binds anything else only when
+`server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
+terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
+exit code 1. SIGTERM closes both listeners and exits 0.
+
+Its container image is built from `packages/webrouter-gateway/Dockerfile`.
+
+## Keys
+
+`webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
+NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
+to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
+the key and create a new key under a new name.
+
+If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
+key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Data calls
+do not open budget windows yet, so `keys usage` shows $0 spent until they do.
+
+A budget's period is a day, an ISO week (from Monday), a month or the key's whole lifetime. Periods start at
+local midnight in `budgets.timezone`. When `gateway.yaml` leaves it out, `webrouter-gateway admin timezone
+Europe/Berlin` sets the zone; the default is UTC. After a change, the running period ends when it was due to.
 
 ## Configuration
 
@@ -67,6 +95,31 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
 than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
 gives a reference for `database.url`, the file's reference is used and the variable is ignored.
+
+### Limits
+
+The `limits` section caps how many calls each virtual key and each team may run at once
+(`max_concurrency`) and start per rolling minute (`rpm`). The Gateway loads and validates it, but no
+request path applies it yet, so no call is refused over a limit today.
+
+```yaml
+limits:
+  key:  { max_concurrency: 4, rpm: 60 }
+  team: { max_concurrency: 16 }
+  wait_seconds: 2
+teams:
+  - { id: research, limits: { max_concurrency: 32, rpm: 600 } }
+```
+
+- **Each process counts alone.** Counts live in one Gateway process's memory, so N replicas allow up
+  to N times each limit, and a restart clears every count.
+- **A team's own `limits` replace the whole team default.** A team that sets only `max_concurrency`
+  has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
+- **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
+  60, default 0) for its key and team slots together. A call already over a rate is refused at once,
+  and one whose rate filled while it waited is refused when its slots come free.
+- **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
+  (`key` or `team`) and `retry_after` in whole seconds.
 
 ## Reuse boundary
 

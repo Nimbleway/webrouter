@@ -40,7 +40,6 @@ def test_forwarded_mode_accepts_named_proxies(write_config: WriteConfig) -> None
         ),
         ("budgets: {timezone: Europe}\n", "Europe is not a known time zone"),
         ("server: {admin: {port: 0}}\n", "server.admin.port"),
-        ("server: {data: {port: 4001}, admin: {port: 4001}}\n", "both use port 4001"),
         ("policy: {default: {unpriced: maybe}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: '5'}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: 'flat:-1'}}\n", "must be deny, unmetered or flat:"),

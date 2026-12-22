@@ -34,6 +34,13 @@ def test_a_second_bootstrap_is_refused_unless_recovering(engine: Engine) -> None
     assert bootstrap(engine, recover=True).kid != first.kid
 
 
+def test_an_actor_longer_than_its_column_is_refused_before_any_write(engine: Engine) -> None:
+    with pytest.raises(AdminError) as refused:
+        bootstrap(engine, actor="a" * 129)
+    assert refused.value.code is AdminCode.INVALID_REQUEST
+    assert bootstrap(engine, actor="a" * 128).kid  # the longest the column holds still works
+
+
 def test_a_revoked_key_does_not_block_a_new_bootstrap(engine: Engine) -> None:
     first = bootstrap(engine)
     set_off(engine, Plane.ADMIN, first.kid, off=True)
@@ -50,14 +57,14 @@ def test_an_expired_key_does_not_block_a_new_bootstrap(engine: Engine) -> None:
 
 
 def test_concurrent_bootstraps_mint_one_key(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
-    read = bootstrap_module._usable
+    read = bootstrap_module.usable_admin_kids
 
-    def slow_read(*args: Any) -> str | None:
+    def slow_read(*args: Any) -> list[str]:
         found = read(*args)
         time.sleep(0.3)  # both would read "none" here if the check did not hold a lock
         return found
 
-    monkeypatch.setattr(bootstrap_module, "_usable", slow_read)
+    monkeypatch.setattr(bootstrap_module, "usable_admin_kids", slow_read)
     outcomes: list[str] = []
 
     def attempt() -> None:

@@ -21,19 +21,25 @@ class Cli:
     def __init__(
         self, target: Target, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ):
-        self.config = tmp_path / "gateway.yaml"
-        self.config.write_text(yaml.safe_dump(target.config.model_dump(mode="json", exclude_defaults=True)))
+        self._config = tmp_path / "gateway.yaml"
+        self._config.write_text(yaml.safe_dump(target.config.model_dump(mode="json", exclude_defaults=True)))
         for name, value in target.environ.items():
             monkeypatch.setenv(name, value)
         self._capsys = capsys
         self.target = target
+
+    def use_timezone(self, zone: str) -> None:
+        """Set ``budgets.timezone`` in the config the next commands read."""
+        config = yaml.safe_load(self._config.read_text())
+        config.setdefault("budgets", {})["timezone"] = zone
+        self._config.write_text(yaml.safe_dump(config))
 
     def store(self) -> Store:
         """Open the store between commands, to look at what they wrote."""
         return open_store(self.target.config, environ=self.target.environ)
 
     def __call__(self, *argv: str) -> tuple[int, str, str]:
-        code = main(["--config", str(self.config), *argv])
+        code = main(["--config", str(self._config), *argv])
         out, err = self._capsys.readouterr()
         return code, out, err
 

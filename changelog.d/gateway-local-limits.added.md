@@ -1,0 +1,1 @@
+The self-hosted Gateway reads a `limits` section in gateway.yaml: calls in flight (`max_concurrency`) and calls per minute (`rpm`) for each virtual key and each team, and a team may set its own. The limits are loaded and validated, but no request path applies them yet, so no call is refused over a limit.

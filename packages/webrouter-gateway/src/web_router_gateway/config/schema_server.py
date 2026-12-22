@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import ipaddress
 from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
 
 from web_router_gateway.config.base import NotBool, Section
+from web_router_gateway.config.networks import checked_network
 from web_router_gateway.config.refs import SecretRef
-from web_router_gateway.constants import MSG_BAD_PROXY, MSG_FORWARDED_NEEDS_PROXIES, MSG_SHARED_LISTENER, MSG_TRUST_ALL
+from web_router_gateway.constants import MSG_FORWARDED_NEEDS_PROXIES, MSG_TRUST_ALL
 
 Port = Annotated[int, NotBool, Field(ge=1, le=65535)]
 
@@ -34,12 +34,7 @@ class ClientIp(Section):
     @classmethod
     def _proxies_are_networks(cls, proxies: tuple[str, ...]) -> tuple[str, ...]:
         for proxy in proxies:
-            try:
-                network = ipaddress.ip_network(proxy, strict=False)
-            except ValueError:
-                raise ValueError(MSG_BAD_PROXY.format(proxy=proxy)) from None
-            if network.prefixlen == 0:
-                raise ValueError(MSG_TRUST_ALL.format(proxy=proxy))
+            checked_network(proxy, MSG_TRUST_ALL)  # converted first: ::ffff:0:0/96 is every IPv4 address
         return proxies
 
     @model_validator(mode="after")
@@ -53,13 +48,6 @@ class Server(Section):
     data: DataListener = DataListener()
     admin: AdminListener = AdminListener()
     client_ip: ClientIp = ClientIp()
-
-    @model_validator(mode="after")
-    def _admin_has_its_own_port(self) -> Server:
-        # One socket would serve both planes, and the data port would reach the admin routes.
-        if self.data.port == self.admin.port:
-            raise ValueError(MSG_SHARED_LISTENER.format(port=self.data.port))
-        return self
 
 
 class Database(Section):

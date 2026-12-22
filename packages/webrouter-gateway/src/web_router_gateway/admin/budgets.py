@@ -3,8 +3,9 @@
 A budget is one limit per period on one key. Its windows (``budget_windows``) open on the key's first
 reservation in each period, under :func:`budget_id`; until then the period shows nothing spent. Changing
 a limit leaves a window already open alone, so the new limit applies from the next period; a switch
-between hard and soft applies to the open window at once, and so does a new lifetime limit, which has no
-next period. ``timezone`` is the zone gateway.yaml sets, or ``None`` for the stored one.
+between hard and soft applies to the open window at once, and a change that does not state it keeps it.
+A new lifetime limit also applies at once, as there is no next period. ``timezone`` is the zone
+gateway.yaml sets, or ``None`` for the stored one.
 """
 
 from __future__ import annotations
@@ -18,8 +19,8 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.money import settled_micros
-from web_router_gateway.budgets.periods import PERIODS, Period, period_end
-from web_router_gateway.budgets.windows import current_window, open_window
+from web_router_gateway.budgets.periods import PERIODS, Period
+from web_router_gateway.budgets.windows import current_window
 from web_router_gateway.budgets.zones import budget_timezone
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
@@ -73,13 +74,14 @@ def set_budget(
     period: Period,
     micros: int | None,
     *,
-    hard: bool = True,
+    hard: bool | None = None,
     timezone: str | None = None,
     now: datetime | None = None,
 ) -> None:
     """Set the key's budget for ``period``, or remove it when ``micros`` is ``None``.
 
-    The current window, if open, takes the new hard/soft setting in the same transaction.
+    ``hard=None`` keeps the budget's setting (hard for a new one). A stated setting reaches the current
+    window, if open, in the same transaction.
     """
     with engine.begin() as connection:
         write_budget(connection, kid, period, micros, hard=hard, timezone=timezone, now=now)
@@ -91,7 +93,7 @@ def write_budget(
     period: Period,
     micros: int | None,
     *,
-    hard: bool = True,
+    hard: bool | None = None,
     timezone: str | None = None,
     now: datetime | None = None,
 ) -> None:
@@ -100,15 +102,21 @@ def write_budget(
     if micros is None:
         connection.execute(delete(key_budgets).where(*where))
         return
-    values = {"limit_micros": micros, "hard": hard, "updated_at": datetime.now(UTC)}
+    values: dict[str, object] = {"limit_micros": micros, "updated_at": datetime.now(UTC)}
+    if hard is not None:  # not stated: an existing budget keeps its setting, a new one is hard
+        values["hard"] = hard
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
-    upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **values)
+    upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **{"hard": True, **values})
     connection.execute(upsert.on_conflict_do_update(index_elements=["kid", "period"], set_=values))
     zone = budget_timezone(connection, timezone)
     _, window = current_window(connection, budget_id(kid, period), period, now or datetime.now(UTC), zone)
-    if window is not None:
-        changed = {"hard": hard, "limit_micros": micros} if period == "lifetime" else {"hard": hard}
-        connection.execute(update(budget_windows).where(budget_windows.c.id == window["id"]).values(**changed))
+    if window is None:
+        return
+    # The stored setting, not ``hard``: a lifetime window has no next period to pick it up in.
+    changed: dict[str, object] = {"hard": select(key_budgets.c.hard).where(*where).scalar_subquery()}
+    if period == "lifetime":
+        changed["limit_micros"] = micros
+    connection.execute(update(budget_windows).where(budget_windows.c.id == window["id"]).values(**changed))
 
 
 def read_usage(
@@ -130,32 +138,6 @@ def usage_in(
         _usage(row, *current_window(connection, budget_id(kid, row["period"]), row["period"], moment, zone))
         for row in sorted(rows, key=lambda r: PERIODS.index(r["period"]))
     ]
-
-
-def open_windows(
-    connection: Connection, kid: str, *, timezone: str | None = None, now: datetime | None = None
-) -> list[int]:
-    """The ids of the key's current windows, opened at each budget's limit if new: what a reservation draws on.
-
-    ``connection`` must have no transaction open. The budget rows stay locked until the windows are open, so
-    a concurrent change to them waits and then applies to those windows instead of being missed, and two calls
-    that disagree on the time zone, one of them having read it before a change, still open one window.
-    """
-    moment = now or datetime.now(UTC)
-    query = select(key_budgets).where(key_budgets.c.kid == kid).order_by(key_budgets.c.period).with_for_update()
-    with connection.begin():
-        rows = connection.execute(query).mappings().all()
-        zone = budget_timezone(connection, timezone)
-        return [_open(connection, row, moment, zone) for row in rows]
-
-
-def _open(connection: Connection, row: RowMapping, moment: datetime, zone: str) -> int:
-    period, budget = row["period"], budget_id(row["kid"], row["period"])
-    start, window = current_window(connection, budget, period, moment, zone)
-    if window is not None:
-        return int(window["id"])
-    limit, ends_at = int(row["limit_micros"]), period_end(period, start, zone)
-    return open_window(connection, budget, start, limit, hard=bool(row["hard"]), ends_at=ends_at)
 
 
 def _usage(row: RowMapping, start: str, window: RowMapping | None) -> BudgetUsage:

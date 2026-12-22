@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import budgets, keys
+from web_router_gateway.budgets import key_windows
 from web_router_gateway.budgets.windows import current_window
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
@@ -32,13 +33,13 @@ def test_a_switch_while_a_call_opens_the_first_window_reaches_that_window(
             time.sleep(0.3)
         return current_window(*args)
 
-    monkeypatch.setattr(budgets, "current_window", slow_after_the_read)
+    monkeypatch.setattr(key_windows, "current_window", slow_after_the_read)
     failures: list[BaseException] = []
 
     def call() -> None:
         try:
             with engine.connect() as connection:
-                budgets.open_windows(connection, kid, now=NOW)
+                key_windows.open_windows(connection, kid, now=NOW)
         except BaseException as exc:
             failures.append(exc)
 
@@ -66,9 +67,9 @@ def test_calls_that_disagree_on_the_time_zone_open_one_window(engine: Engine, mo
 
     def call(zone: str) -> list[int]:
         with engine.connect() as connection:
-            return budgets.open_windows(connection, kid, timezone=zone, now=late)
+            return key_windows.open_windows(connection, kid, timezone=zone, now=late)
 
-    monkeypatch.setattr(budgets, "current_window", both_look_first)
+    monkeypatch.setattr(key_windows, "current_window", both_look_first)
     with ThreadPoolExecutor(2) as pool:
         utc, tokyo = pool.map(call, ["UTC", "Asia/Tokyo"])
     assert utc == tokyo

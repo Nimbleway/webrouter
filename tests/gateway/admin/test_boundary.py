@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
-
 import pytest
 from sqlalchemy import Engine
 from starlette.applications import Starlette
@@ -12,33 +10,17 @@ from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
 from web_router_gateway.admin.app import KEYS, build_admin_app
-from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, set_off
+from web_router_gateway.auth import KeyCache, create_admin_key, create_virtual_key
 
 USAGE = f"{KEYS}/ci-bot/usage"
 
 
-def _denied_headers(engine: Engine) -> dict[str, list[tuple[str, str]]]:
-    revoked = create_admin_key(engine, actor="gone")
-    set_off(engine, Plane.ADMIN, revoked.kid, True)
-    expired = create_admin_key(engine, actor="old", expires_at=datetime.now(UTC) - timedelta(minutes=1))
-    usable = create_admin_key(engine, actor="ops").token
-    return {
-        "missing": [],
-        "data key": [("authorization", bearer(create_virtual_key(engine, team="default").token))],
-        "revoked admin key": [("authorization", bearer(revoked.token))],
-        "expired admin key": [("authorization", bearer(expired.token))],
-        "malformed": [("authorization", "Bearer wra_nonsense")],
-        "not bearer": [("authorization", usable)],
-        "two headers": [("authorization", bearer(usable)), ("authorization", bearer(usable))],
-    }
-
-
-DENIED = ["missing", "data key", "revoked admin key", "expired admin key", "malformed", "not bearer", "two headers"]
-
-
-@pytest.mark.parametrize("who", DENIED)
+# Revoked, expired, malformed, non-Bearer and doubled headers are the shared key check's own tests; these
+# two show the admin app runs that check for the admin plane.
+@pytest.mark.parametrize("who", ["missing", "data key"])
 def test_the_admin_app_refuses_every_identity_but_a_usable_admin_key(engine: Engine, cache: KeyCache, who: str) -> None:
-    headers = _denied_headers(engine)[who]
+    data = [("authorization", bearer(create_virtual_key(engine, team="default").token))]
+    headers = data if who == "data key" else []
     client = TestClient(build_admin_app(engine, cache))
     for method, path in (("POST", KEYS), ("GET", USAGE), ("POST", f"{KEYS}/ci-bot/disable")):
         refused = client.request(method, path, headers=headers, json={"name": "ci-bot"})

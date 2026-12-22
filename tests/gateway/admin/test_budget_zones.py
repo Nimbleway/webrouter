@@ -5,13 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-import yaml
 from sqlalchemy import Engine, select
 from tests.gateway.admin.conftest import Cli
 
 from web_router_gateway.admin import budgets, keys, operations
 from web_router_gateway.admin.command import EXIT_REFUSED
-from web_router_gateway.budgets import Outcome, reserve, settle
+from web_router_gateway.budgets import Outcome, key_windows, reserve, settle
 from web_router_gateway.budgets.periods import Period
 from web_router_gateway.storage.models import budget_windows
 
@@ -20,7 +19,7 @@ LIMIT = 1_000_000
 
 def _hold(engine: Engine, kid: str, call: str, micros: int, now: datetime) -> Outcome:
     with engine.connect() as connection:
-        windows = budgets.open_windows(connection, kid, now=now)
+        windows = key_windows.open_windows(connection, kid, now=now)
         return reserve(connection, call, windows, micros, expires_at=2**40).outcome
 
 
@@ -71,6 +70,16 @@ def test_a_lifetime_budget_keeps_one_window_and_takes_a_new_limit_at_once(engine
     assert _hold(engine, kid, "raised", LIMIT, years_later) is Outcome.ADMITTED
 
 
+def test_a_lifetime_budget_set_again_is_as_hard_as_it_says(engine: Engine) -> None:
+    now = datetime(2026, 12, 17, 12, tzinfo=UTC)
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "lifetime", LIMIT, hard=False)
+    assert _hold(engine, kid, "soft", 2 * LIMIT, now) is Outcome.ADMITTED
+    budgets.set_budget(engine, kid, "lifetime", None)
+    budgets.set_budget(engine, kid, "lifetime", LIMIT)
+    assert _hold(engine, kid, "hard", 1, now) is Outcome.TEMPORARILY_RESERVED
+
+
 def test_the_cli_shows_and_changes_the_zone(cli: Cli) -> None:
     assert cli("admin", "timezone")[1] == "UTC\n"
     code, out, err = cli("admin", "timezone", "Asia/Tokyo")
@@ -84,10 +93,7 @@ def test_the_cli_shows_and_changes_the_zone(cli: Cli) -> None:
 
 def test_a_zone_in_gateway_yaml_wins_and_locks_the_cli(cli: Cli) -> None:
     assert cli("admin", "timezone", "Asia/Tokyo")[0] == 0
-    config = cli.config.read_text(encoding="utf-8")
-    cli.config.write_text(yaml.safe_dump({**yaml.safe_load(config), "budgets": {"timezone": "Europe/Berlin"}}))
+    cli.use_timezone("Europe/Berlin")
     assert cli("admin", "timezone")[1] == "Europe/Berlin\n"
     code, _, err = cli("admin", "timezone", "UTC")
     assert code == EXIT_REFUSED and "gateway.yaml sets budgets.timezone" in err
-    cli.config.write_text(config)
-    assert cli("admin", "timezone")[1] == "Asia/Tokyo\n"

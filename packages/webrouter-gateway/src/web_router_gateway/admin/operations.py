@@ -18,6 +18,7 @@ from web_router_gateway.budgets.zones import budget_timezone, store_timezone
 from web_router_gateway.config.schema_policy import check_timezone
 
 MSG_TIMEZONE_LOCKED = "gateway.yaml sets budgets.timezone, so change it there"
+MSG_REPEATED_PERIOD = "a key holds one budget per period: list each period once"
 
 
 @dataclass(frozen=True)
@@ -37,17 +38,21 @@ def create(
     *,
     owner: str | None = None,
     limits: Sequence[BudgetSpec] = (),
+    allowed_cidrs: Sequence[str] = (),
     timezone: str | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Mint a named key with its budgets: the token, shown once, and the key's usage view.
 
     One transaction: if any step fails, no key, budget or name is left behind, so a retry can reuse the name.
     """
+    if len({spec.period for spec in limits}) != len(limits):  # the second would silently replace the first
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_REPEATED_PERIOD)
     with engine.begin() as connection:
-        new = keys.create_key(connection, name, owner=owner)
+        ranges = keys.check_ranges(allowed_cidrs)
+        new = keys.create_key(connection, name, owner=owner, allowed_cidrs=ranges)
         for spec in limits:
             budgets.write_budget(connection, new.kid, spec.period, spec.limit_micros, hard=spec.hard)
-        key = keys.KeyInfo(new.kid, name, keys.DEFAULT_TEAM, owner, enabled=True)
+        key = keys.KeyInfo(new.kid, name, keys.DEFAULT_TEAM, owner, enabled=True, allowed_cidrs=ranges)
         view = views.usage_view(key, budgets.usage_in(connection, new.kid, timezone=timezone))
     return new.token, view
 
@@ -62,10 +67,13 @@ def set_budget(
     period: str,
     limit_usd: str | float | None,
     *,
-    hard: bool = True,
+    hard: bool | None = None,
     timezone: str | None = None,
 ) -> dict[str, Any]:
-    """Set (or, with no limit, remove) the key's budget for ``period``; returns its usage view."""
+    """Set (or, with no limit, remove) the key's budget for ``period``; returns its usage view.
+
+    ``hard=None`` keeps the budget's hard/soft setting.
+    """
     checked = budgets.check_period(period)
     micros = None if limit_usd is None else budgets.limit_micros(limit_usd)
     key = keys.find_key(engine, name)
