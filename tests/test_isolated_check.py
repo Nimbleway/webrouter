@@ -24,6 +24,12 @@ def test_the_calls_deadline_shortens_the_wait() -> None:
     assert time.monotonic() - started < 1.0, "well before the check's own two seconds"
 
 
+def test_a_longer_deadline_does_not_lengthen_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(isolated_check, "CHECK_TIMEOUT_S", 0.05)
+    with call_deadline(30), pytest.raises(GovernanceUnavailable, match=r"within 0\.05 seconds"):
+        isolated(lambda attempt: time.sleep(1) or True)(ATTEMPT)
+
+
 def test_the_time_a_copy_takes_comes_out_of_a_checks_time(monkeypatch: pytest.MonkeyPatch) -> None:
     copying = [0.0]
 
