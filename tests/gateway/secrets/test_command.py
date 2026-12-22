@@ -5,13 +5,14 @@ from __future__ import annotations
 import getpass
 import io
 import logging
+import os
 import warnings
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from tests.gateway.secrets.helpers import SECRET
+from tests.gateway.secrets.helpers import SECRET, new_key
 from web_router_gateway.cli import main
 from web_router_gateway.config import load_config
 from web_router_gateway.secrets import unlock
@@ -25,6 +26,9 @@ data_dir: {data_dir}
 """
 
 
+KEY_VARIABLE = "WEB_ROUTER_GATEWAY_MASTER_KEY"
+
+
 class _Terminal(io.StringIO):
     def isatty(self) -> bool:
         return True
@@ -34,7 +38,7 @@ class _Terminal(io.StringIO):
 def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "gateway.yaml"
     path.write_text(CONFIG.format(data_dir=tmp_path / "data"))
-    monkeypatch.delenv("WEB_ROUTER_GATEWAY_MASTER_KEY", raising=False)
+    monkeypatch.setenv(KEY_VARIABLE, new_key())
     assert main(["--config", str(path), "migrate"]) == 0
     return path
 
@@ -69,11 +73,27 @@ def test_values_from_stdin_are_stored_and_never_shown(
     assert _run(path, "export-config") == 0
 
     shown = capsys.readouterr()
-    key_file = path.parent / "data" / "master.key"
     assert "opens all 1 stored credentials" in shown.out
     everything = shown.out + shown.err + caplog.text
-    assert SECRET not in everything and key_file.read_text().strip() not in everything
+    assert SECRET not in everything and os.environ[KEY_VARIABLE] not in everything
     assert _stored(path) == {"api_key": SECRET, "app_key": f"{SECRET}-2"}
+
+
+@pytest.mark.parametrize("database", ["data/gateway.sqlite3", "elsewhere/gateway.sqlite3"])
+def test_without_a_master_key_the_first_secret_is_refused_and_no_key_is_written(
+    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], database: str
+) -> None:
+    (path.parent / "elsewhere").mkdir()
+    monkeypatch.setenv("WEB_ROUTER_GATEWAY_DATABASE_URL", f"sqlite:///{path.parent / database}")
+    monkeypatch.delenv(KEY_VARIABLE)
+    assert _run(path, "migrate") == 0
+    before = set(path.parent.rglob("*"))
+
+    assert _set(path, monkeypatch, f"{SECRET}\n") == 2
+
+    err = capsys.readouterr().err
+    assert "set secrets.master_key" in err and "openssl rand -base64 32" in err
+    assert set(path.parent.rglob("*")) == before
 
 
 def test_a_terminal_is_prompted_without_echo(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -134,7 +154,6 @@ def test_bad_input_is_refused_without_repeating_it(
     assert _set(path, monkeypatch, stdin, *args) == 2
     err = capsys.readouterr().err
     assert expected in err and SECRET not in err
-    assert not (path.parent / "data" / "master.key").exists()
 
 
 def test_check_names_a_credential_with_no_secret(path: Path, capsys: pytest.CaptureFixture[str]) -> None:

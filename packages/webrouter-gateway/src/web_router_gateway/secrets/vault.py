@@ -2,7 +2,7 @@
 
 Building a credential pool calls :func:`unlock`: a database that holds encrypted credentials stops it
 when the master key is absent or is another one. Only :func:`bootstrap`, on a database that has never
-held a credential, may create a key.
+held a credential, adopts the configured key as that database's own.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ from web_router_gateway.secrets.constants import (
     MSG_DAMAGED,
     MSG_DATABASE,
     MSG_KEY_LOST,
-    MSG_KEY_UNSET,
     MSG_KEY_WRONG,
     MSG_NO_CHECK,
     MSG_NOT_STORED,
@@ -92,17 +91,9 @@ def unlock(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] | N
 
 
 def bootstrap(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] | None = None) -> Vault:
-    """:func:`unlock`, or on a database that never held a credential, adopt the master key first.
-
-    With no ``secrets.master_key``, SQLite gets a new key file in the data folder unless one is already there.
-    PostgreSQL is refused: its Gateways share no folder, and a container's own would take the key with it.
-    """
+    """:func:`unlock`, or on a database that never held a credential, adopt ``secrets.master_key`` first."""
     if (vault := unlock(engine, config, environ)) is not None:
         return vault
-    if config.secrets.master_key is None:
-        if engine.dialect.name != "sqlite":
-            raise SecretsError(MSG_KEY_UNSET)
-        master_key.create_default(config)
     master = master_key.read(config, environ)
     with _database_errors():
         try:

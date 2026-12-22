@@ -172,12 +172,10 @@ owns the database.
 The master key encrypts every stored credential. Without it they cannot be recovered, so back it up
 separately from the database.
 
-- On PostgreSQL, set `secrets.master_key`.
-- On SQLite with no `secrets.master_key`, the first `set-credential` creates `master.key` in the data
-  folder and prints its path. A copy of that folder then holds both the secrets and the key that opens
-  them: protect it as you would the secrets.
+- Create the key with `openssl rand -base64 32`, and set `secrets.master_key` to a variable or file that
+  holds it. The Gateway never creates one: without it, `set-credential` exits with code 2.
 - With a `stored: true` credential in `gateway.yaml`, `up` exits with code 2 if the key is missing or is
-  not the one that encrypted the database. The Gateway never creates another in its place.
+  not the one that encrypted the database.
 
 To restore, put the database and the key on the new host and run `check-credentials` before sending
 traffic. It fails unless the key opens every `stored: true` credential.

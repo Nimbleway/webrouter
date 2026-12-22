@@ -5,14 +5,12 @@ from __future__ import annotations
 from web_router_gateway.constants import PROG
 
 KEY_BYTES = 32
-KEY_FILE = "master.key"
-"""The master key's file in the data folder, when ``secrets.master_key`` names no other."""
 
 MSG_BAD_KEY = f"the master key must be {KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints"
-MSG_KEY_UNSET = "set secrets.master_key: a Gateway on PostgreSQL never creates a master key itself"
-MSG_KEY_CREATED = "created the master key file {path}; it sits beside the database, so back it up separately"
-MSG_KEY_EXPOSED = "other users can read the master key file {path}; make it private with chmod 600"
-MSG_KEY_NOT_CREATED = "cannot create the master key file {path}: {reason}"
+MSG_KEY_UNSET = (
+    "set secrets.master_key to an env: or file: reference that holds "
+    f"{KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints"
+)
 MSG_KEY_LOST = (
     "the database holds credentials encrypted with a master key that cannot be used: {reason}. "
     "The Gateway never replaces that key; if it is lost, restore it from its backup"

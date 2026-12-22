@@ -70,39 +70,15 @@ def test_a_fresh_host_without_that_key_is_refused(target: Target, tmp_path: Path
     [(vendor_credential, "never replaces that key"), (master_key_check, "no master key check")],
     ids=["only the check left", "only a credential left"],
 )
-def test_no_key_is_created_for_a_database_already_in_use(
-    target: Target, tmp_path: Path, emptied: Table, expected: str
-) -> None:
+def test_a_database_in_use_is_refused_without_its_key_or_check(target: Target, emptied: Table, expected: str) -> None:
     keyed = with_key(target, new_key())
     _seed(keyed)
-    unset = replace(target, config=configured(target, data_dir=str(tmp_path / "data")))
 
-    with open_target(unset) as store:
+    with open_target(target) as store:
         with store.engine.begin() as connection:
             connection.execute(delete(emptied))
         with pytest.raises(SecretsError, match=expected):
-            bootstrap(store.engine, unset.config, unset.environ)
-    assert not (tmp_path / "data" / "master.key").exists()
-
-
-def test_the_first_credential_creates_a_private_key_file_on_sqlite_only(
-    target: Target, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    unset = replace(target, config=configured(target, data_dir=str(tmp_path / "data")))
-    key_file = tmp_path / "data" / "master.key"
-
-    with open_target(unset) as store:
-        assert unlock(store.engine, unset.config, unset.environ) is None
-        if target.dialect == "postgres":
-            with pytest.raises(SecretsError, match=r"set secrets\.master_key"):
-                bootstrap(store.engine, unset.config, unset.environ)
-            assert not key_file.exists()
-            return
-        bootstrap(store.engine, unset.config, unset.environ)
-        assert key_file.stat().st_mode & 0o777 == 0o600
-        notice = capsys.readouterr().err
-        assert notice.count("\n") == 1 and f"created the master key file {key_file}" in notice
-        assert unlock(store.engine, unset.config, unset.environ) is not None
+            bootstrap(store.engine, target.config, target.environ)
 
 
 def test_a_process_that_loses_the_first_use_race_must_hold_the_same_key(
