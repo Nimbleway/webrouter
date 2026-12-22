@@ -62,11 +62,14 @@ def balance(monkeypatch: pytest.MonkeyPatch) -> Balance:
     return answers
 
 
-def _devtools(*manifests: dict[str, Any] | None) -> FakeDevTools:
+def _devtools(*manifests: dict[str, Any] | None, clears_key: bool = True) -> FakeDevTools:
     """A browser running one extension worker per manifest, in that order."""
 
     def evaluate(message: dict[str, Any]) -> dict[str, Any]:
-        value = manifests[int(message["sessionId"])] if "getManifest" in message["params"]["expression"] else None
+        reads_manifest = "getManifest" in message["params"]["expression"]
+        if not reads_manifest and not clears_key:
+            return {"result": {"exceptionDetails": {"text": "Uncaught"}}}
+        value = manifests[int(message["sessionId"])] if reads_manifest else None
         return {"result": {"result": {"value": value}}}
 
     workers = [{"targetId": str(index), "type": "service_worker"} for index in range(len(manifests))]
@@ -164,6 +167,24 @@ def test_a_key_that_cannot_pay_opens_no_browser(
     assert KEY not in str(raised.value)
     assert sent == [{"clientKey": KEY}]
     assert FakeProcess.instances == []
+
+
+def test_a_balance_that_is_no_number_leaves_the_key_unchecked(
+    launch: Any, extension: Path, balance: Balance, caplog: pytest.LogCaptureFixture
+) -> None:
+    balance({"errorId": 0, "balance": "NaN", "packages": []})
+    launch["port"] = _devtools(MANIFEST).port
+    with _provider(extension).open(SOLVE) as browser:
+        assert browser.session_id
+    assert "Could not check the CapSolver key" in caplog.text
+
+
+def test_a_refused_key_says_so_when_the_environment_is_not_read(launch: Any, extension: Path, balance: Balance) -> None:
+    balance({"errorId": 1, "errorCode": "ERROR_KEY_DENIED_ACCESS"}, 400)
+    provider = _provider(extension)
+    provider.reads_environment = False
+    with pytest.raises(ConfigurationError, match="use_environment=False"):
+        provider.open(SOLVE)
 
 
 def test_a_package_pays_when_the_balance_is_zero(launch: Any, extension: Path, balance: Balance) -> None:
@@ -295,6 +316,21 @@ def test_a_saved_profile_forgets_the_old_key_and_is_warned_about(
     assert expressions[-1] == CAPSOLVER.forget_key
     assert "third-party code" in caplog.text
     assert _switch("load-extension") == str(saved_profiles / "work" / "extensions" / "capsolver")
+
+
+def test_a_kept_key_that_cannot_be_cleared_stops_the_browser_and_says_so(
+    launch: Any,
+    saved_profiles: Path,
+    extension: Path,
+    balance: Balance,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv(ENV_LOCAL_BROWSER_PATH, str(tmp_path / "chrome"))
+    launch["port"] = _devtools(MANIFEST, clears_key=False).port
+    with pytest.raises(ProviderError, match="could not be cleared"):
+        _provider(extension).open(BrowserRequest(solve_captchas=True, profile="work", persist_profile=True))
+    assert FakeProcess.instances[-1].terminated
 
 
 # -- Which browser -----------------------------------------------------------

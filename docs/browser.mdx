@@ -205,8 +205,9 @@ with WebRouter("local").open_browser(solve_captchas=True) as browser, sync_playw
 ```
 
 With no backend named, `auto` tries `local` last for `solve_captchas`, as for
-any option: a cloud browser whose key is set opens first and uses its own
-solver. If nothing else opens and `CAPSOLVER_API_KEY` is not set, the error names
+any option: a cloud browser that maps it and whose key is set opens first and
+uses its own solver. Kernel does not map it, so with only a Kernel key set the
+session opens on `local`. If nothing else opens and `CAPSOLVER_API_KEY` is not set, the error names
 that variable, or Chromium first if none is installed.
 
 ### The key

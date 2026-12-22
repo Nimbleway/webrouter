@@ -28,7 +28,9 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_BAD_ZIP,
     MSG_CAPTCHA_LAYOUT,
     MSG_CAPTCHA_LAYOUT_KEY,
+    MSG_CAPTCHA_LAYOUT_READABLE,
     MSG_CAPTCHA_NO_KEY,
+    MSG_CAPTCHA_OVERLAP,
     MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_UNSAFE_ZIP,
     MSG_CAPTCHA_UNTESTED_VERSION,
@@ -88,12 +90,15 @@ def stage_extension(solver: ResolvedSolver, source: Path, root: Path) -> Path:
     A copy already there, as in a saved profile, is replaced.
 
     Raises:
-        ConfigurationError: if the extension cannot be read or copied, or is laid out in a way this does not know.
+        ConfigurationError: if the extension cannot be read or copied, is laid out in a way this does not know, or
+            shares a folder with the copy.
     """
     extension = solver.extension
     target = root / CAPTCHA_EXTENSIONS_DIR / extension.name
     try:
         target.parent.mkdir(mode=_OWNER_ONLY_DIR, exist_ok=True)
+        if _within(source, target) or _within(target, source):
+            raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=source))
         if target.exists() or target.is_symlink():
             shutil.rmtree(target)
         if source.is_dir():
@@ -146,6 +151,12 @@ def _escapes(entry: str) -> bool:
     return bool(windows.anchor) or PurePosixPath(entry).is_absolute() or ".." in windows.parts
 
 
+def _within(path: Path, folder: Path) -> bool:
+    """Whether ``path`` is ``folder`` or lies under it, however either is spelled."""
+    path = path.resolve()
+    return folder.exists() and any(parent.exists() and parent.samefile(folder) for parent in (path, *path.parents))
+
+
 def _restrict_folders(target: Path) -> None:
     for folder, _, _ in os.walk(target):
         os.chmod(folder, _OWNER_ONLY_DIR)
@@ -164,7 +175,7 @@ def _write_key(target: Path, solver: ResolvedSolver) -> None:
     try:
         original = config.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
-        missing = f"readable {extension.config_file}"
+        missing = MSG_CAPTCHA_LAYOUT_READABLE.format(file=extension.config_file)
         raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing)) from exc
     text, written = re.subn(extension.key_pattern, with_key, original, count=1)
     if not written:

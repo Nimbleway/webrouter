@@ -761,8 +761,8 @@ With both `provider` and `profile_alias` unset, `auto` picks a backend, and `ste
 included) or `proxy_country` pass over `local`. A cloud vendor
 then serves them, and every cloud vendor **bills for the session**. The
 `browser_open` description says so to the model; leave those two and
-`solve_captchas` unset to stay free. `solve_captchas` goes to a cloud vendor
-configured here first, and otherwise to `local`, on
+`solve_captchas` unset to stay free. `solve_captchas` goes first to a cloud
+vendor configured here that maps it (Kernel does not), and otherwise to `local`, on
 [your CapSolver key](/browser#captcha-solving-on-local), where CapSolver bills
 each solve. Set `CAPSOLVER_API_KEY` in the server's own environment for it: a
 file the server loads does not carry it.
