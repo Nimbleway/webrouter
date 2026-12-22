@@ -6,6 +6,8 @@ EXIT_LISTENER = 1
 
 # How long a stop waits for open requests before closing them; a second signal stops at once.
 GRACEFUL_SHUTDOWN_SECONDS = 10
+CUT_OFF_SETTLE_SECONDS = 10
+"""How long ``up`` waits, once its listeners stop, for each cut-off call to settle or give back its hold."""
 
 UP_HELP = (
     "Serve the data and admin listeners. SQLite is migrated under its process lock first; "

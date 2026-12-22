@@ -1,8 +1,10 @@
 """The data listener's REST plane for ``up``: a router pool, a claim store and the app over them.
 
-:func:`open_data_plane` runs before any socket is bound, so a proxy, CA or credential gateway.yaml cannot use stops
-the command before anything listens. The app resolves each client's address before key authentication, so a key
-restricted to address ranges is checked against the real client behind a trusted proxy.
+:func:`open_data_plane` runs before any socket is bound, so a proxy or CA the routers cannot use, or stored
+credentials the master key cannot open, stops the command before anything listens. A set's ``env:`` secret is read
+only when a call leases the set, so an unset one fails each call that leases that set, not the command. The app
+resolves each client's address before key authentication, so a key restricted to address ranges is checked against the
+real client behind a trusted proxy.
 """
 
 from __future__ import annotations

@@ -1,10 +1,11 @@
 """``webrouter-gateway up``: open the store, bind both listeners, then serve until SIGTERM or SIGINT.
 
-The store stays open, and a SQLite database owned, for as long as the listeners run. The router pool is
-built, and both sockets bound, before anything is served, so a taken port or an unusable proxy fails the
-command cleanly instead of leaving one listener up. One signal handler, installed here rather than by
-each uvicorn server, stops both; a second signal stops them without waiting for open requests. The admin
-listener serves the admin API and the private metrics; the data listener serves the REST API and the
+The store stays open, and a SQLite database owned, for as long as the listeners run. The router pool is built, and
+both sockets bound, before anything is served, so a taken port or an unusable proxy fails the command cleanly instead
+of leaving one listener up. One signal handler, installed here rather than by each uvicorn server, stops both; a
+second signal changes nothing. Open requests get :data:`GRACEFUL_SHUTDOWN_SECONDS` to finish; then each one still open
+is cancelled, and ``up`` waits up to :data:`CUT_OFF_SETTLE_SECONDS` for it to settle or give back its hold before it
+exits. The admin listener serves the admin API and the private metrics; the data listener serves the REST API and the
 request status reads. Both answer the probes. After both stop, the pool's routers are closed on this loop.
 """
 
@@ -28,6 +29,7 @@ from web_router_gateway.constants import PROG
 from web_router_gateway.observability import observability, with_metrics, with_probes
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import (
+    CUT_OFF_SETTLE_SECONDS,
     EXIT_LISTENER,
     GRACEFUL_SHUTDOWN_SECONDS,
     MSG_CANNOT_BIND,
@@ -109,7 +111,6 @@ async def _serve(config: GatewayConfig, store: Store, plane: DataPlane, sockets:
     def stop() -> None:
         obs.readiness.drain()
         for listener in listeners:
-            listener.force_exit = listener.should_exit
             listener.should_exit = True
 
     loop = asyncio.get_running_loop()
@@ -125,5 +126,13 @@ async def _serve(config: GatewayConfig, store: Store, plane: DataPlane, sockets:
         pairs = zip(listeners, sockets, strict=True)
         await asyncio.gather(*(listener.serve(sockets=[sock]) for listener, sock in pairs))
     finally:
+        await _finish_cut_off_calls(listeners)
         await plane.aclose()
     return 0
+
+
+async def _finish_cut_off_calls(listeners: tuple[_Listener, ...]) -> None:
+    """Wait for the clean-up of each request the grace cut off, which ``asyncio.run`` would otherwise cancel."""
+    open_calls = {task for listener in listeners for task in listener.server_state.tasks}
+    if open_calls:
+        await asyncio.wait(open_calls, timeout=CUT_OFF_SETTLE_SECONDS)

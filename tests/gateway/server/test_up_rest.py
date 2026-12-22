@@ -14,7 +14,17 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from tests.gateway.server.fake_up import BACKEND_TEXT, FAILED_URL, GRACE_VARIABLE, KEYS, SLOW, SLOW_SECONDS
+from tests.gateway.server.fake_up import (
+    BACKEND_TEXT,
+    FAILED_URL,
+    GRACE_VARIABLE,
+    KEYS,
+    SETTLE_VARIABLE,
+    SLOW,
+    SLOW_SECONDS,
+    STALL_VARIABLE,
+    STARTED_VARIABLE,
+)
 from tests.gateway.server.test_up import STARTUP_SECONDS, _env, _wait_ready
 from web_router_gateway.api.constants import MSG_FAILURE
 from web_router_gateway.auth import create_virtual_key
@@ -46,17 +56,16 @@ def _var(backend: str) -> str:
 
 
 @pytest.fixture
-def grace() -> str | None:
-    """How long a stop waits for open calls, in seconds, when a test shortens it."""
-    return None
+def stop_env() -> dict[str, str]:
+    """Variables that change how the process stops (see :mod:`.fake_up`)."""
+    return {}
 
 
 @pytest.fixture
-def running(tmp_path: Path, grace: str | None) -> Iterator[Up]:
+def running(tmp_path: Path, stop_env: dict[str, str]) -> Iterator[Up]:
     path = _config(tmp_path)
-    env = _env(tmp_path / "data", **{_var(n): k for n, k in KEYS.items()})
-    if grace is not None:
-        env[GRACE_VARIABLE] = grace
+    keys = {_var(n): k for n, k in KEYS.items()}
+    env = _env(tmp_path / "data", **keys, **stop_env, **{STARTED_VARIABLE: str(tmp_path / "in-flight")})
     config = load_config(str(path)).config.model_copy(update={"data_dir": str(tmp_path / "data")})
     with open_store(config, migrate_schema=True) as store:
         token = create_virtual_key(store.engine, team=TEAM).token
@@ -101,20 +110,48 @@ def test_a_failed_url_gives_the_caller_only_the_fixed_message(running: Up, inclu
     assert [f["error"] for f in sent["failures"]] == [MSG_FAILURE.format(kind="upstream")]
 
 
-@pytest.mark.parametrize("grace", [None, "0.3"], ids=["drained", "cut-off"])
-def test_a_stop_during_a_call_settles_its_hold_before_the_process_exits(running: Up, grace: str | None) -> None:
-    """A stop lets the call finish, or cancels it once the grace runs out; either way its hold is settled."""
+CUT_OFF = {GRACE_VARIABLE: "0.3"}
+STALLED = {**CUT_OFF, STALL_VARIABLE: "1"}
+
+
+TERM, TWICE = (signal.SIGTERM,), (signal.SIGTERM, signal.SIGINT)
+
+
+@pytest.mark.parametrize(
+    ("stop_env", "stops", "state"),
+    [
+        ({}, TERM, "settled"),
+        ({}, TWICE, "settled"),
+        (CUT_OFF, TERM, "settled"),
+        (STALLED, TERM, "released"),
+        ({**STALLED, SETTLE_VARIABLE: "0.1"}, TERM, "held"),
+    ],
+    ids=["drained", "second-signal", "cut-off", "cut-off-before-its-hold-landed", "hold-landing-past-the-bound"],
+)
+def test_a_stop_during_a_call_settles_its_hold_before_the_process_exits(
+    running: Up, stop_env: dict[str, str], stops: tuple[signal.Signals, ...], state: str
+) -> None:
+    """A stop, even a second one, lets the call finish, or cancels it once the grace runs out: a cancelled call that
+    sent is charged, and one whose hold lands after the cancel gives it back, unless it lands past the bound."""
     env, process, token = running
     replies: list[httpx.Response | Exception] = []
     call = threading.Thread(target=lambda: replies.append(_try(lambda: _search(env, token, SLOW))))
     call.start()
-    time.sleep(SLOW_SECONDS / 4)
-    process.send_signal(signal.SIGTERM)
+    _wait_for(Path(env[STARTED_VARIABLE]))
+    for stop in stops:
+        process.send_signal(stop)
     call.join(timeout=STARTUP_SECONDS)
     assert process.wait(timeout=STARTUP_SECONDS) == 0
     finished = isinstance(replies[0], httpx.Response) and replies[0].status_code == 200
-    assert finished is (grace is None), replies
-    assert _reservation_states(env) == ["settled"]
+    assert finished is (GRACE_VARIABLE not in stop_env), replies
+    assert _reservation_states(env) == [state]
+
+
+def _wait_for(path: Path) -> None:
+    deadline = time.monotonic() + STARTUP_SECONDS
+    while not path.exists():
+        assert time.monotonic() < deadline, "the call never got in flight"
+        time.sleep(0.01)
 
 
 def _try(call: Callable[[], httpx.Response]) -> httpx.Response | Exception:
