@@ -10,7 +10,8 @@ from sqlalchemy import Connection, RowMapping, func, select
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.outcomes import Outcome
-from web_router_gateway.budgets.periods import Period, period_start
+from web_router_gateway.budgets.periods import Period, period_end, period_start
+from web_router_gateway.storage.models import META_ROW, meta
 from web_router_gateway.storage.models import budget_reservation_windows as links
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import budget_windows as windows
@@ -80,6 +81,23 @@ def current_window(
     if running or start[:10] <= latest["period_start"][:10]:
         return str(latest["period_start"]), latest
     return start, None
+
+
+def use_window(
+    connection: Connection, budget_id: str, period: Period, limit_micros: int, *, hard: bool, now: datetime, zone: str
+) -> int:
+    """The id of the budget's current window, opened first if there is none, inside the caller's transaction.
+
+    Opening one takes a lock and looks again, so calls that disagree on the zone still open a single window.
+    """
+    _, window = current_window(connection, budget_id, period, now, zone)
+    if window is None:
+        connection.execute(select(meta.c.id).where(meta.c.id == META_ROW).with_for_update())
+        start, window = current_window(connection, budget_id, period, now, zone)
+    if window is not None:
+        return int(window["id"])
+    ends_at = period_end(period, start, zone)
+    return open_window(connection, budget_id, start, limit_micros, hard=hard, ends_at=ends_at)
 
 
 def lock_windows(connection: Connection, window_ids: Sequence[int]) -> list[Window]:

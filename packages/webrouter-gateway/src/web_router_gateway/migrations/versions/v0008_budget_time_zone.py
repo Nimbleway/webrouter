@@ -7,7 +7,7 @@ Revises: 0007
 from __future__ import annotations
 
 from calendar import monthrange
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import sqlalchemy as sa
 from alembic import op
@@ -55,9 +55,12 @@ def _end(budget_id: str, period_start: str) -> int:
     """When a window opened before this revision ends; its budget id ends in its period, or it covers a day.
 
     The zone was never stored, only its offset at the start, so where the clocks change before the window
-    ends this is up to an hour off.
+    ends this is up to an hour off. A paid call's window stored a bare date: it gets the earliest end any zone
+    gives it, since such a window also stays in use until the date changes in the zone in force.
     """
     start = datetime.fromisoformat(period_start)
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone(timedelta(hours=14)))
     days = {"week": 7, "month": monthrange(start.year, start.month)[1]}.get(budget_id.rpartition(":")[2], 1)
     return int((start + timedelta(days=days)).timestamp())
 
