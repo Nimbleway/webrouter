@@ -27,9 +27,12 @@ async def test_racing_duplicates_reach_the_provider_once(store: ClaimStore) -> N
         return "done", 200
 
     racers = [asyncio.create_task(paid_call(store, principal(), OP, "race", BODY, new_id(), slow)) for _ in range(8)]
-    while not calls:
-        await asyncio.sleep(0.01)
-    await asyncio.sleep(0.2)  # let every loser reach its answer
+
+    async def losers_answered() -> None:
+        while sum(racer.done() for racer in racers) < len(racers) - 1:
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(losers_answered(), timeout=10)  # the winner holds the gate until then
     gate.set()
     results = await asyncio.gather(*racers, return_exceptions=True)
     refusals = [r for r in results if isinstance(r, ClaimError)]
