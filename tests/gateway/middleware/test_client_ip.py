@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from web_router_gateway.config.schema_server import ClientIp
 from web_router_gateway.middleware import ClientIpResolver, Unresolved
-from web_router_gateway.middleware.client_ip import MAX_HOPS
+from web_router_gateway.middleware.client_ip import MAX_TRUSTED_HOPS
 
 PROXY = "10.0.0.5"  # the bundled reverse proxy, as Compose would name it
 INNER_PROXY = "10.0.0.6"
@@ -113,7 +113,9 @@ def test_a_long_header_is_read_only_back_to_the_client() -> None:
 
 
 def test_a_chain_longer_than_any_proxy_chain_is_cut_and_resolves_nothing() -> None:
-    longest = ", ".join([CLIENT, *[PROXY] * (MAX_HOPS - 1)])
+    longest = ", ".join([CLIENT, *[PROXY] * MAX_TRUSTED_HOPS])
     assert _resolve(FORWARDED, PROXY, longest) == (CLIENT, None)
+    one_more = ", ".join([CLIENT, *[PROXY] * (MAX_TRUSTED_HOPS + 1)])
+    assert _resolve(FORWARDED, PROXY, one_more) == (None, Unresolved.TOO_MANY_HOPS)
     endless = ", ".join([PROXY] * 100_000)
     assert _resolve(FORWARDED, PROXY, CLIENT, endless) == (None, Unresolved.TOO_MANY_HOPS)

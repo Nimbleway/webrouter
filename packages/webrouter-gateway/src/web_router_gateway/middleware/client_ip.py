@@ -4,7 +4,7 @@
 mode reads ``X-Forwarded-For`` only when the socket peer is a trusted proxy: it walks the hops right
 to left across repeated fields in wire order, skips trusted proxies and stops at the first untrusted
 address, which is the client. Hops farther left are the client's own claims and are never read, or
-even split out of the header. The walk reads at most ``MAX_HOPS`` hops, whatever the header's size.
+even split out of the header. The walk skips at most ``MAX_TRUSTED_HOPS`` trusted proxies, whatever the header's size.
 
 When no client can be established, the address is ``None`` and ``reason`` says why. The proxy's own
 address is never put in its place, and no other header is consulted.
@@ -23,7 +23,7 @@ from web_router_gateway.config.networks import ClientAddress, IpAddress, Unresol
 from web_router_gateway.config.schema_server import ClientIp
 
 FORWARDED_FOR = b"x-forwarded-for"
-MAX_HOPS = 32  # far beyond any real chain of proxies; past it the client is unresolved, never guessed
+MAX_TRUSTED_HOPS = 32  # far beyond any real chain of proxies; past it the client is unresolved, never guessed
 
 
 def parse_ip(text: str) -> IpAddress | None:
@@ -57,7 +57,7 @@ class ClientIpResolver:
 
     def _walk(self, hops: Iterator[str]) -> ClientAddress:
         for read, hop in enumerate(hops):
-            if read == MAX_HOPS:
+            if read > MAX_TRUSTED_HOPS:  # the client may sit just past the last allowed proxy
                 return ClientAddress(None, Unresolved.TOO_MANY_HOPS)
             address = parse_ip(hop)
             if address is None:
