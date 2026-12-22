@@ -17,7 +17,7 @@ from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.storage.models.usage import UNRECORDED
 from web_router_gateway.storage.store import driver_reason
 from web_router_gateway.usage.reads import usage_of
-from web_router_gateway.usage.rollup import roll_up
+from web_router_gateway.usage.rollup import DEFAULT_BATCH, roll_up
 
 HELP = (
     "Print a team's charges and spend per UTC day, by key owner, provider, method and outcome, as CSV. "
@@ -47,7 +47,7 @@ def run_team_usage(args: argparse.Namespace) -> int:
         return EXIT_USAGE
     try:
         with open_store(load_config(args.config).config) as store, store.engine.connect() as connection:
-            while roll_up(connection):
+            while roll_up(connection, DEFAULT_BATCH) == DEFAULT_BATCH:  # a short batch reached the end of the log
                 pass
             rows = usage_of(connection, args.team, args.first, args.last)
             nobodys = usage_of(connection, UNRECORDED, args.first, args.last)

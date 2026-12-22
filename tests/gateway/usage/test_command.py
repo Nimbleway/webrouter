@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from functools import partial
 
 import pytest
 
@@ -12,7 +11,7 @@ from tests.gateway.usage.helpers import CALL, DAY, NEXT_DAY, charge, on, recover
 from web_router_gateway import budgets
 from web_router_gateway.cli import main
 from web_router_gateway.storage.command import EXIT_STORE
-from web_router_gateway.usage import command, roll_up
+from web_router_gateway.usage import command
 
 HEADER = "day,owner,provider,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
 RED = ("team-usage", "red", "--from", str(DAY), "--to", str(DAY))
@@ -43,7 +42,7 @@ def test_it_counts_new_events_then_prints_one_team_and_what_has_none(
 def test_it_counts_every_batch_and_prints_each_day_of_the_range(
     store: Store, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(command, "roll_up", partial(roll_up, limit=1))
+    monkeypatch.setattr(command, "DEFAULT_BATCH", 1)
     charge(store, "first day", 100, on(DAY))
     charge(store, "last day", 200, on(NEXT_DAY))
 
@@ -53,6 +52,15 @@ def test_it_counts_every_batch_and_prints_each_day_of_the_range(
         f"{day},,exa,search,answered,1,{usd},0,0.000000\n" for day, usd in ((DAY, "0.000100"), (NEXT_DAY, "0.000200"))
     )
     assert capsys.readouterr().out == HEADER + first + last
+
+
+def test_it_stops_at_the_first_short_batch_so_new_events_cannot_keep_it_running(
+    store: Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sizes = iter([command.DEFAULT_BATCH, 3, 3])
+    monkeypatch.setattr(command, "roll_up", lambda _connection, _limit: next(sizes))
+    assert main(RED) == 0
+    assert list(sizes) == [3]
 
 
 def test_a_team_with_no_usage_is_named_instead_of_reading_as_no_spend(
