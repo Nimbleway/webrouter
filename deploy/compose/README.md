@@ -43,20 +43,28 @@ For a real host, point a DNS name at it and set that name. Caddy then gets a cer
 Encrypt on first start, and needs ports 80 and 443 open:
 
 ```bash
-WEB_ROUTER_GATEWAY_DOMAIN=webrouter.example.com docker compose up -d --wait
+export WEB_ROUTER_GATEWAY_DOMAIN=webrouter.example.com
+docker compose up -d --wait
 ```
 
-With the default, `localhost`, Caddy signs the certificate with its own local CA. `WEB_ROUTER_GATEWAY_HTTP_PORT`
-and `WEB_ROUTER_GATEWAY_HTTPS_PORT` change the published ports.
+Export it in every shell that runs `docker compose`, or put it in the `.env` file. Without it, the next
+`up` recreates Caddy for `localhost`. With the default, `localhost`, Caddy signs the certificate with its
+own local CA. `WEB_ROUTER_GATEWAY_HTTP_PORT` and `WEB_ROUTER_GATEWAY_HTTPS_PORT` change the published
+ports. Caddy's redirect from HTTP always points at port 443, so with another HTTPS port, give clients
+the `https://` address and its port.
 
 ## Configure it
 
 - `gateway.yaml` is mounted read-only. What it sets cannot be changed at runtime, so it can stay in git.
   Add credentials, lanes and teams there (see [the Gateway README](../../packages/webrouter-gateway/README.md)).
+  After an edit, run `docker compose restart gateway`: `up -d` does not restart it for a changed file.
+- For a new `stored: true` credential, store its value before that restart. Until the database holds it,
+  the Gateway exits and restarts again and again:
+  `docker compose run --rm -T gateway set-credential exa-main api_key < key.txt`.
 - Vendor keys go in `gateway.env`, one `NAME=value` per line, and gateway.yaml refers to them as
   `env:NAME`. That file and `secrets/` are in `.gitignore`. The image holds no key.
-- Durable state lives in named volumes: `postgres-data`, `gateway-data` (the Gateway's data folder) and
-  `caddy-data` (certificates and Caddy's CA). `docker compose down` keeps them. `down -v` deletes them.
+- Durable state lives in named volumes: `postgres-data` and `caddy-data` (certificates and Caddy's
+  CA). `docker compose down` keeps them. `down -v` deletes them.
 - The Gateway trusts forwarded client addresses from Caddy's fixed address (`172.31.240.2` on the `edge`
   network) and nowhere else, and Caddy replaces any `X-Forwarded-For` a client sends. If that subnet clashes
   with one of yours, change it in `compose.yaml` and `gateway.yaml` together.
@@ -93,8 +101,11 @@ project (ports 8080 and 8443) with a throwaway key, then removes it:
 5. The image holds exactly the locked dependencies, and the same Gateway files as a local
    `uv build --package webrouter-gateway` wheel.
 
-The run always uses the project `webrouter-gateway-smoke` and the image tag `webrouter-gateway:smoke`,
-whatever the shell exports. So it never removes a real deployment's volumes or replaces its image.
+The run always uses the project `webrouter-gateway-smoke`, the image tag `webrouter-gateway:smoke` and
+`compose.yaml` alone, whatever the shell exports or an override file adds. So it never removes a real
+deployment's volumes or replaces its image. It needs `uv` on the host and leaves the
+`webrouter-gateway:smoke` image behind. It fails when `gateway.yaml` has a `stored: true` credential,
+because its new database holds none.
 `KEEP=1 ./smoke.sh` leaves the project running. It uses the same fixed `edge` subnet as the real stack, so stop a running
 deployment on the same host before running it.
 
