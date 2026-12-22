@@ -75,8 +75,9 @@ def unlock(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] | N
         SecretsError: the key is absent, malformed or not the one the database was encrypted with.
     """
     with _database_errors(), engine.connect() as connection:
-        sealed = connection.execute(select(master_key_check.c.sealed)).scalar_one_or_none()
+        # Credentials first: a first write commits its check before its credential, maybe between these reads.
         holds_any = connection.execute(select(vendor_credential.c.id).limit(1)).first() is not None
+        sealed = connection.execute(select(master_key_check.c.sealed)).scalar_one_or_none()
     if sealed is None:
         if holds_any:
             raise SecretsError(MSG_NO_CHECK)

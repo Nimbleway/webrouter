@@ -6,9 +6,10 @@ import base64
 import shutil
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
-from sqlalchemy import Table, delete, insert, select, text, update
+from sqlalchemy import Table, delete, event, insert, select, text, update
 
 from tests.gateway.secrets.helpers import KEY_VARIABLE, SECRET, configured, new_key, open_target, with_key
 from tests.gateway.storage.conftest import Target
@@ -79,6 +80,24 @@ def test_a_database_in_use_is_refused_without_its_key_or_check(target: Target, e
             connection.execute(delete(emptied))
         with pytest.raises(SecretsError, match=expected):
             bootstrap(store.engine, target.config, target.environ)
+
+
+@pytest.mark.parametrize("target", ["postgres"], indirect=True)  # SQLite locks such a write out
+def test_a_first_write_between_the_two_reads_is_not_a_missing_key_check(target: Target) -> None:
+    keyed = with_key(target, new_key())
+    selects: list[str] = []
+
+    def write_after_the_first_read(*args: Any) -> None:
+        if args[2].startswith("SELECT"):
+            selects.append(args[2])
+            if len(selects) == 1:
+                bootstrap(store.engine, keyed.config, keyed.environ).write("exa-main", {"api_key": SECRET})
+
+    with open_target(keyed) as store:
+        event.listen(store.engine, "after_cursor_execute", write_after_the_first_read)
+        unlock(store.engine, keyed.config, keyed.environ)
+
+    assert len(selects) == 4, "the write ran inside the read"
 
 
 def test_a_process_that_loses_the_first_use_race_must_hold_the_same_key(
