@@ -78,6 +78,7 @@ def _decision(value: str | None) -> str | None:
     try:
         return identifier(value, "decision_id")
     except ValueError:
+        log.warning("a routing decision id the event store refuses was left off the spend event")
         return None
 
 

@@ -12,9 +12,12 @@ from web_router_gateway.execution.settlement import Settled, call_record
 
 
 @pytest.mark.parametrize(("decision_id", "kept"), [("dec_01HX.7", "dec_01HX.7"), ("not an id!", None), (None, None)])
-def test_the_call_record_keeps_a_clean_decision_id(decision_id: str | None, kept: str | None) -> None:
+def test_the_call_record_keeps_a_clean_decision_id(
+    decision_id: str | None, kept: str | None, caplog: pytest.LogCaptureFixture
+) -> None:
     settled = Settled("search", "vendor-a", (), 1000, 5, decision_id)
     assert call_record(WIDE, "req-1", settled).decision_id == kept
+    assert bool(caplog.records) == (decision_id is not None and kept is None)
 
 
 @pytest.mark.parametrize(

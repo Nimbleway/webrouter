@@ -26,9 +26,10 @@ PROVIDER_FIELD = "provider"
 INCLUDE_RAW_FIELD = "include_raw"
 RAW_FIELD = "raw"
 URLS_FIELD = "urls"
-UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer"})
+UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer", "mode"})
 """Library arguments the Gateway does not take: an untranslated vendor passthrough, a saved browser identity on the
-server's disk, and a routing preference, which this release does not support yet."""
+server's disk, a routing preference, which this release does not support yet, and a vendor mode, which only a pinned
+provider ID sets."""
 
 LOCAL_FETCH_BACKENDS = frozenset({"liteparse"})
 """Backends that fetch a URL from the Gateway's own host rather than a vendor's network: never run here."""

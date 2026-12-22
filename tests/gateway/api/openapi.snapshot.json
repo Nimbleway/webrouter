@@ -68,19 +68,6 @@
             "description": "Language code, e.g. 'en'.",
             "title": "Locale"
           },
-          "mode": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "The vendor mode a pinned id set, e.g. 'linkup-deep'.",
-            "title": "Mode"
-          },
           "provider": {
             "default": "auto",
             "description": "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose.",
@@ -961,19 +948,6 @@
             "title": "Include Raw",
             "type": "boolean"
           },
-          "mode": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "The vendor mode a pinned id set, e.g. 'tavily-advanced'.",
-            "title": "Mode"
-          },
           "provider": {
             "default": "auto",
             "description": "A backend this key may call, or 'auto' (the default) to let the Gateway's router choose.",
@@ -1482,19 +1456,6 @@
             "default": null,
             "description": "How many results to return; unset, the backend's own default. For an agent: 5 to 10 for most questions, more for news or a question with several parts, and 1 only when the user asked for a single link.",
             "title": "Max Results"
-          },
-          "mode": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "The vendor mode a pinned id set, e.g. 'exa-instant+lite'.",
-            "title": "Mode"
           },
           "provider": {
             "default": "auto",

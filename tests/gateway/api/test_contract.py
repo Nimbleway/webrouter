@@ -57,7 +57,7 @@ async def test_the_document_is_served_to_a_key(client: httpx.AsyncClient) -> Non
 def test_the_document_never_offers_a_refused_field() -> None:
     schemas = openapi_document()["components"]["schemas"]
     for name in ("SearchBody", "ExtractBody", "AnswerBody"):
-        assert not {"provider_options", "profile", "prefer"} & set(schemas[name]["properties"])
+        assert not {"provider_options", "profile", "prefer", "mode"} & set(schemas[name]["properties"])
         assert {"provider", "include_raw"} <= set(schemas[name]["properties"])
 
 

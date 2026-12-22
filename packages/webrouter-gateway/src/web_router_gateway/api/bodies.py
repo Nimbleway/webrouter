@@ -11,11 +11,12 @@ from __future__ import annotations
 import functools
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel, Field, ValidationError, create_model
 
 from web_router.routing.candidates import REQUEST_OF
+from web_router.routing.contract import ToolName
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.constants_providers import PROFILE_AUTO
@@ -38,7 +39,7 @@ def body_model(method: str) -> type[BaseModel]:
     """``method``'s request body: the library's request model, plus ``provider`` and ``include_raw``."""
     model: type[BaseModel] = create_model(
         f"{method.capitalize()}Body",
-        __base__=REQUEST_OF[method],  # type: ignore[index]
+        __base__=REQUEST_OF[cast(ToolName, method)],
         provider=(str, Field(default=PROFILE_AUTO, min_length=1, description=PROVIDER_DESCRIPTION)),
         include_raw=(bool, Field(default=False, description=INCLUDE_RAW_DESCRIPTION)),
     )
