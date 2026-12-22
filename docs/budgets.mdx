@@ -91,7 +91,7 @@ and with your own keys, see [What 10,000 searches a month cost](/monthly-cost).
 
 ## Budgets
 
-`budget=Budget(max_cost_usd=, time_limit_s=, strict=)` caps one call to
+`budget=Budget(max_cost_usd=, time_limit_s=, strict=, unpriced=)` caps one call to
 `search`, `extract`, `answer`, `research`, `browse`, `plan` or `run`; a
 limit that is not a finite number of 0 or more raises `InvalidParameterError`. Before
 each attempt WebRouter checks its estimate against what is left and skips it
@@ -141,7 +141,9 @@ its estimate and when a refused attempt counts nothing.
   Nimble refuses `low` on an enrichment, so a $0.10 cap runs it at `medium`. That holds on `auto` or a named backend, routed or not, for
   `plan()`/`run()` and for `submit_research`. With no effort that fits and
   that a backend takes, it runs at its default, which the budget checks like
-  any other. An effort you or the router set is kept.
+  any other. An effort you or the router set is kept. `unpriced="deny"` alone is
+  not a cap, so it chooses no effort: a backend whose default effort has no known
+  price is refused, even when one of its other efforts is priced.
 
 ## A budget for several calls
 
@@ -157,7 +159,11 @@ with router.budget(Budget(max_cost_usd=3.0, time_limit_s=600)) as b:
 Every `search`, `extract`, `answer`, `research`, `browse`, `plan`, `run`,
 `submit_research` and `submit_browse` inside the block spends from it; `live_data` and `open_browser` do not,
 nor do the calls of another router. Each call is capped at what is left, in
-dollars and seconds, and that is what a router is shown. A call spends from
+dollars and seconds, and that is what a router is shown. A call also keeps the
+stricter rules of every shared budget around it: it is `strict` if any budget is,
+and a `"deny"` in any budget wins. A flat `unpriced` estimate holds only when every
+budget with a cost cap, the call's own included, sets one, and then the highest is
+used. A call spends from
 every scope of its router in force when it starts, wherever the scope was
 made, so a scope made before an outer block cannot escape that block's cap.
 Each attempt reserves its estimate before it starts, so parallel threads and
