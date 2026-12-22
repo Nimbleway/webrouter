@@ -149,10 +149,9 @@ a `token_url` also needs that URL's host, and one with a `hosts` map needs each 
 `up` answers two probes on both listeners and serves Prometheus metrics on the admin listener:
 
 - `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
-- `/readyz` is readiness. It answers `200 {"status":"ready"}` once `up` serves, and `503` while
-  starting and when a local SQLite file cannot be used. A stop signal closes both listeners at once,
-  so only a probe already in flight sees `503 {"status":"draining"}`; later probes find the port
-  closed.
+- `/readyz` is readiness. It answers `200 {"status":"ready"}` as soon as `up` answers at all, and
+  `503` when a local SQLite file cannot be used. After a stop signal, new connections are refused; a
+  probe already in flight may see `503 {"status":"draining"}`.
 - When a shared PostgreSQL database fails, `/readyz` answers `200 {"status":"degraded"}`, so the
   replica stays in rotation instead of dropping out with the database.
 - `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
