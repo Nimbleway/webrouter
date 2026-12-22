@@ -102,7 +102,7 @@ async def _body(request: Request) -> dict[str, Any]:
         raw += chunk
     try:
         body = json.loads(raw)
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):  # nesting deeper than the parser can follow
         raise _invalid() from None
     if not isinstance(body, dict):
         raise _invalid()

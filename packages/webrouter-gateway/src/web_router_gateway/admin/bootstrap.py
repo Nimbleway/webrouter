@@ -12,10 +12,12 @@ from datetime import UTC, datetime
 from sqlalchemy import Connection, Engine, or_, select, update
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.admin.keys import MAX_OWNER
 from web_router_gateway.auth import NewKey, create_admin_key
 from web_router_gateway.storage.models import META_ROW, admin_key, meta
 
 DEFAULT_ACTOR = "operator"
+MSG_LONG_ACTOR = f"an actor is at most {MAX_OWNER} characters"  # the actor column
 MSG_EXISTS = "an admin key already exists (key id {kid}); use it, or pass --recover to mint another if it is lost"
 
 
@@ -23,6 +25,8 @@ def bootstrap(
     engine: Engine, *, actor: str = DEFAULT_ACTOR, recover: bool = False, now: datetime | None = None
 ) -> NewKey:
     """Mint an admin key; refused while a usable one exists, unless ``recover``."""
+    if len(actor) > MAX_OWNER:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_LONG_ACTOR)
     with engine.begin() as connection:
         # Bumping the meta row first locks it (PostgreSQL) or takes the write lock (SQLite), so two
         # bootstraps run one after the other and the second sees the first one's key.

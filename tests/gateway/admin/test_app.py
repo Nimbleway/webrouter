@@ -71,6 +71,12 @@ def test_a_body_that_is_not_json_is_422(admin: TestClient) -> None:
     assert refused.status_code == 422
 
 
+def test_a_body_nested_too_deep_to_parse_is_422_without_echoing_it(admin: TestClient) -> None:
+    refused = admin.post(KEYS, content=b"[" * (MAX_BODY_BYTES - 1))
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "invalid_request"
+    assert "[[" not in refused.text
+
+
 @pytest.mark.parametrize("body", [{"limit_usd": None}, {"limit_usd": 5, "hard": 1}, {"limit_usd": "0"}])
 def test_a_bad_budget_body_is_422(admin: TestClient, body: object) -> None:
     admin.post(KEYS, json={"name": "ci-bot"})
