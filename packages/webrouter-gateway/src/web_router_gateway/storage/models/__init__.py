@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from web_router_gateway.storage.models.base import metadata
 from web_router_gateway.storage.models.budgets import budget_reservation_windows, budget_reservations, budget_windows
+from web_router_gateway.storage.models.claims import request_claim
 from web_router_gateway.storage.models.events import access_events, attempt_events, event_outbox, spend_events
 from web_router_gateway.storage.models.keys import admin_key, virtual_key
 from web_router_gateway.storage.models.meta import META_ROW, meta
@@ -23,6 +24,7 @@ __all__ = [
     "event_outbox",
     "meta",
     "metadata",
+    "request_claim",
     "spend_events",
     "virtual_key",
 ]
