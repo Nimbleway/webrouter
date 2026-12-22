@@ -31,7 +31,9 @@
   "sources": [
     "https://openrouteservice.org/dev/#/api-docs",
     "https://docs.openrouteservice.org/all/docs",
-    "https://playground.heigit.org/#/api-docs"
+    "https://playground.heigit.org/#/api-docs",
+    "https://giscience.github.io/openrouteservice/api-reference/endpoints/matrix/",
+    "https://github.com/GIScience/openpoiservice#api-documentation"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -1060,12 +1062,21 @@
         },
         "sources": {
           "in": "body",
-          "description": "Sources to search: openstreetmap (osm), openaddresses (oa), whosonfirst (wof), geonames (gn); comma-separated."
+          "type": "array",
+          "description": "Zero-based origin indices into locations, as strings. Omit this field or pass [\"all\"] to use every location.",
+          "example": [
+            "0",
+            "1"
+          ]
         },
         "destinations": {
           "in": "body",
           "type": "array",
-          "description": "A list of indices that refers to the list of locations (starting with 0)."
+          "description": "Zero-based destination indices into locations, as strings. Omit this field or pass [\"all\"] to use every location.",
+          "example": [
+            "2",
+            "3"
+          ]
         },
         "metrics": {
           "in": "body",
@@ -1665,14 +1676,13 @@
             "stats",
             "list"
           ],
-          "description": "pois for the places, stats for counts per category, list for the category list.",
+          "description": "Use pois for places, stats for counts per category, or list for the category list. For list, send only this field.",
           "example": "pois"
         },
         "geometry": {
           "in": "body",
           "type": "object",
-          "required": true,
-          "description": "The area: {\"bbox\": [[lon, lat], [lon, lat]]} and/or {\"geojson\": {...}}, plus an optional \"buffer\" in metres.",
+          "description": "Required for pois and stats. Supply bbox (two [lon, lat] corners), geojson, or both. For a GeoJSON point or line, include buffer in metres.",
           "example": {
             "bbox": [
               [
@@ -1714,7 +1724,7 @@
         }
       },
       "notes": [
-        "A read over POST. geometry holds bbox, geojson and/or buffer (metres)."
+        "A read over POST. To list categories, send {\"request\": \"list\"}."
       ],
       "job": "geo.places",
       "docs_url": "https://playground.heigit.org/#/api-docs/openpoiservice/v0/pois/post",
