@@ -88,10 +88,10 @@ async def test_load_env_never_sets_or_changes_the_ceiling_or_router(
 # -- the capabilities resource ------------------------------------------------------
 
 
-def test_the_capabilities_routing_section() -> None:
+def test_the_capabilities_routing_section_names_the_default_router() -> None:
     routing = routed(Budget(max_cost_usd=2.0, time_limit_s=600)).capabilities()["routing"]
     assert {key: routing[key] for key in ("router", "router_runs", "url_policy")} == {
-        "router": MCP_ROUTER_OFF,
+        "router": DATA_DRIVEN_ROUTER_NAME,
         "router_runs": "in_process",
         "url_policy": "public_only",
     }

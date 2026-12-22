@@ -82,6 +82,11 @@ def unrunnable(names: Collection[str], *, browser: bool) -> frozenset[str]:
     return frozenset(hidden | (set() if browser else set(MCP_BROWSER_TOOLS) & set(names)))
 
 
+def slim() -> bool:
+    """Whether the slim profile decides what is served: no allowlist, and not ``full``."""
+    return not allowlist_set() and switch(ENV_MCP_PROFILE) != MCP_PROFILE_FULL
+
+
 def _runnable(tool: str) -> bool:
     method = methods.METHODS.get(tool)
     if method is None or tool in MCP_KEYLESS_TOOLS or methods.usable(method):

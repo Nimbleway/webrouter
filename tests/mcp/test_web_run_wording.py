@@ -9,7 +9,7 @@ import pytest
 from tests.mcp.conftest import ok_on, outcome
 from tests.mcp.env_helpers import OPENED_UP
 from web_router.constants import ENV_BROWSER_USE_API_KEY, ENV_NIMBLE_API_KEY
-from web_router.constants_mcp_context import ENV_MCP_TOOLS
+from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_PROFILE_SLIM_TOOLS
 from web_router.constants_mcp_env import ENV_MCP_PROFILE
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
@@ -29,6 +29,32 @@ def defaults(no_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _listed(tools: WebRouterTools) -> dict[str, Any]:
     return {tool.name: tool for tool in tools.list_tools()}
+
+
+@pytest.mark.parametrize(
+    ("router", "profile", "allowlist", "listed"),
+    [
+        ("data-driven", "slim", "", {"web_run", "fetch_raw", "research_status"}),
+        (None, "slim", "", MCP_PROFILE_SLIM_TOOLS - {"load_env", "answer"}),
+        ("cheapest_first", "slim", "", MCP_PROFILE_SLIM_TOOLS - {"load_env", "answer"}),
+        ("data-driven", "slim", "web_run,search", {"web_run", "search"}),
+    ],
+)
+async def test_slim_lists_web_run_first_only_while_its_router_chooses_the_method(
+    monkeypatch: pytest.MonkeyPatch, router: str | None, profile: str, allowlist: str, listed: set[str]
+) -> None:
+    monkeypatch.setenv(ENV_MCP_PROFILE, profile)
+    monkeypatch.setenv(ENV_MCP_TOOLS, allowlist)
+    monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
+    tools = WebRouterTools(routing=McpRouting(router=router))
+    assert set(_listed(tools)) == listed
+    assert "search" in tools.served, "an unlisted tool is still served"
+
+
+def test_full_lists_the_direct_tools_beside_a_router(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_MCP_PROFILE, "full")
+    tools = WebRouterTools(routing=McpRouting(router="data-driven"))
+    assert {"web_run", "search", "extract", "budget_start"} <= set(_listed(tools))
 
 
 def test_no_router_describes_search_and_leaves_the_status_tools_to_the_direct_starters(
@@ -79,7 +105,8 @@ async def test_wording_and_dry_run_use_the_served_methods(
         assert (status in description) == (method in choices)
         if status in listed:
             assert ("web_run" in listed[status].description) == (method in choices)
-    assert ("Read cited pages with `extract`" in description) == ("research" in choices)
+    reader = "Read a cited page with `web_run`" if profile == "slim" else "Read cited pages with `extract`"
+    assert (reader in description) == ("research" in choices)
     plan = await ok_on(tools, "web_run", prompt=prompt, dry_run=True)
     assert plan["tool"] == expected
     assert all(cid.split(":")[0] in tools.served for cid in plan["decision"]["offered"])
@@ -185,3 +212,13 @@ def test_max_cost_usd_is_described_as_an_estimate_based_admission(
     field = web_run.input_schema["properties"]["max_cost_usd"]["description"]
     for text in (web_run.description, field):
         assert "estimated cost" in text and "can exceed" in text and "cap this call" not in text.lower()
+
+
+@pytest.mark.parametrize("url", ["https://en.wikipedia.org/wiki/Paris", "https://example.com/report.pdf"])
+async def test_the_wording_the_description_gives_for_a_cited_page_plans_a_read(
+    monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
+    tools = WebRouterTools(routing=McpRouting.from_environ({}))
+    plan = await ok_on(tools, "web_run", prompt=f"Read {url}", dry_run=True)
+    assert plan["tool"] == "extract"

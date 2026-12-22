@@ -35,7 +35,7 @@ from web_router.mcp.urls import screen
 
 SLIM_TOOL_LIST_BUDGET = 11_490
 """Bytes of compact JSON for the slim list with every key, including the routed method and polling advice: about
-11.1 KB with no router and 11.5 KB with the data-driven router, as ``docs/mcp-server.mdx`` says.
+11.1 KB with no router, and 2.3 KB with the data-driven router, as ``docs/mcp-server.mdx`` says.
 ``search``'s ``index`` brought them from 10,630 and 11,019 to 10,803 and 11,192, and a subject for the
 no-router ``web_run`` description to 10,834; Jina and Oxylabs in ``search``'s ``provider`` list, and the rebase onto
 the Firecrawl domain filters, to 10,851 and 11,209; ``safe_search`` on ``search`` and ``answer`` to about 11.1 KB
@@ -125,7 +125,7 @@ def test_the_startup_log_names_the_switch_only_under_the_slim_profile(
 def test_a_tool_with_no_backend_is_hidden_and_its_key_still_named(
     no_keys: None, fake_provider: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tools = WebRouterTools(AsyncWebRouter(FAKE))
+    tools = WebRouterTools(AsyncWebRouter(FAKE), routing=McpRouting())
 
     assert MCP_TOOL_RESEARCH not in {tool.name for tool in tools.list_tools()}
     assert ENV_LINKUP_API_KEY in json.dumps(tools.capabilities()["unlock"])

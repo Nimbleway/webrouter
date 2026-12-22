@@ -55,9 +55,8 @@ async def test_web_run_runs_the_plan_shaped_like_the_method_with_a_handle_and_it
     assert raw["tool"] == MCP_TOOL_WEB_RUN
 
 
-@pytest.mark.parametrize("environ", [{}, {ENV_MCP_ROUTER: MCP_ROUTER_OFF}])
-async def test_web_run_with_no_router_by_default_or_off_plans_the_static_order(members: Any, environ: Any) -> None:
-    plan = await ok_on(routed(**environ), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", dry_run=True)
+async def test_web_run_with_the_router_off_plans_the_static_order(members: Any) -> None:
+    plan = await ok_on(routed(**{ENV_MCP_ROUTER: MCP_ROUTER_OFF}), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", dry_run=True)
     assert plan["tool"] == "search" and "router" not in plan["decision"]
 
 

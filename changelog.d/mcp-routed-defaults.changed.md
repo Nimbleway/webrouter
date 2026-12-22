@@ -1,0 +1,1 @@
+**Breaking (MCP):** the server attaches the `data-driven` router by default, so `web_run` picks search, extract or billed research per prompt, and the slim profile lists only `web_run`, `fetch_raw` and `research_status`; its other tools stay callable by name. Restore with `WEB_ROUTER_MCP_ROUTER=off` (no router, every slim tool listed) or `WEB_ROUTER_MCP_PROFILE=full`.

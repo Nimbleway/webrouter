@@ -32,10 +32,11 @@ from web_router.constants_mcp import (
     MCP_WEB_RUN_JOB,
     MCP_WEB_RUN_NO_EXTRACT,
     MCP_WEB_RUN_PROMPT_ROUTED,
+    MCP_WEB_RUN_READ,
     MCP_WEB_RUN_VERIFY,
 )
-from web_router.constants_mcp_context import MCP_TOOL_PARTNERS
-from web_router.mcp import methods
+from web_router.constants_mcp_context import MCP_ROUTED_UNLISTED_TOOLS, MCP_TOOL_PARTNERS
+from web_router.mcp import allowlist, methods
 from web_router.mcp.routing_config import McpRouting
 from web_router.routing.candidates import REQUEST_OF
 from web_router.routing.router_methods import router_methods
@@ -57,6 +58,11 @@ def eligible(routing: McpRouting, served: Collection[str]) -> tuple[str, ...]:
 def chooses(routing: McpRouting, served: Collection[str]) -> bool:
     """Whether ``web_run`` chooses between methods here, so agents should send it each thing they need."""
     return routing.router is not None and len(eligible(routing, served)) > 1
+
+
+def unlisted(routing: McpRouting, served: Collection[str]) -> frozenset[str]:
+    """The slim profile's tools ``web_run`` stands in for: served, and planned by the router, but not listed."""
+    return MCP_ROUTED_UNLISTED_TOOLS if allowlist.slim() and chooses(routing, served) else frozenset()
 
 
 def _asks(choices: Collection[str]) -> str:
@@ -86,10 +92,10 @@ def description(tool: str, routing: McpRouting, served: Collection[str]) -> str:
         return MCP_DESC_WEB_RUN
     if choices == (MCP_TOOL_SEARCH,):
         return MCP_DESC_WEB_RUN_SEARCH_ONLY
-    return _routed(choices, served)
+    return _routed(choices, served, unlisted(routing, served))
 
 
-def _routed(choices: tuple[str, ...], served: Collection[str]) -> str:
+def _routed(choices: tuple[str, ...], served: Collection[str], hidden: Collection[str]) -> str:
     """``web_run``'s description for a router that chooses between ``choices``."""
     text = MCP_DESC_WEB_RUN_ROUTED.format(asks=_asks(choices), methods=", ".join(choices))
     for method in (MCP_TOOL_RESEARCH, MCP_TOOL_BROWSE):
@@ -98,8 +104,15 @@ def _routed(choices: tuple[str, ...], served: Collection[str]) -> str:
     if MCP_TOOL_BROWSE in choices:
         text += MCP_WEB_RUN_BROWSE_BILL
     if MCP_TOOL_RESEARCH in choices:
-        text += MCP_WEB_RUN_VERIFY + (MCP_WEB_RUN_EXTRACT if MCP_TOOL_EXTRACT in served else MCP_WEB_RUN_NO_EXTRACT)
+        text += MCP_WEB_RUN_VERIFY + _reader(choices, served, hidden)
     return text
+
+
+def _reader(choices: Collection[str], served: Collection[str], hidden: Collection[str]) -> str:
+    """Which listed tool reads the pages a research report cites."""
+    if MCP_TOOL_EXTRACT in hidden and MCP_TOOL_EXTRACT in choices:
+        return MCP_WEB_RUN_READ
+    return MCP_WEB_RUN_EXTRACT if MCP_TOOL_EXTRACT in served else MCP_WEB_RUN_NO_EXTRACT
 
 
 def properties(tool: str, routing: McpRouting) -> dict[str, Any]:

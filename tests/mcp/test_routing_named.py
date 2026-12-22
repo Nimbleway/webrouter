@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from tests.mcp.conftest import ok_on, routed
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import ENV_MCP_ROUTER
 from web_router.constants_mcp_router import ENV_MCP_ROUTER_CONFIG
 from web_router.exceptions import ConfigurationError
@@ -72,11 +73,15 @@ def test_a_key_variable_that_is_not_a_name_stops_the_server() -> None:
         McpRouting.from_environ(named("fallback", {"routers": [{"name": "remote", "api_key_env": 7}]}))
 
 
-@pytest.mark.parametrize("router", [None, "off", "tests.mcp.test_routing_named:SECRET"])
-def test_a_config_for_no_built_in_router_stops_the_server(router: str | None) -> None:
-    environ = {ENV_MCP_ROUTER_CONFIG: "{}"} if router is None else {ENV_MCP_ROUTER: router, ENV_MCP_ROUTER_CONFIG: "{}"}
+@pytest.mark.parametrize("router", ["off", "tests.mcp.test_routing_named:SECRET"])
+def test_a_config_for_no_built_in_router_stops_the_server(router: str) -> None:
     with pytest.raises(ConfigurationError, match="configures a built-in router"):
-        McpRouting.from_environ(environ)
+        McpRouting.from_environ({ENV_MCP_ROUTER: router, ENV_MCP_ROUTER_CONFIG: "{}"})
+
+
+def test_a_config_with_no_router_named_configures_the_default_one() -> None:
+    routing = McpRouting.from_environ({ENV_MCP_ROUTER_CONFIG: '{"browse": true}'})
+    assert routing.router == DATA_DRIVEN_ROUTER_NAME and routing.router_config == {"browse": True}
 
 
 def test_a_built_in_whose_config_names_no_url_runs_here_and_says_what_it_may_send() -> None:
