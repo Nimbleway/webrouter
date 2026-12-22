@@ -44,6 +44,16 @@ def test_a_key_created_with_ranges_keeps_and_shows_them(engine: Engine, admin: T
     assert admin.post(KEYS, json={"name": "any"}).json()["allowed_cidrs"] == []
 
 
+def test_a_put_without_hard_keeps_the_setting(engine: Engine, admin: TestClient) -> None:
+    body = {"name": "ci", "budgets": [{"period": "day", "limit_usd": 5, "hard": False}]}
+    with engine.connect() as connection:
+        budgets.open_windows(connection, parse(admin.post(KEYS, json=body).json()["key"]).kid)
+    kept = admin.put(f"{KEYS}/ci/budgets/day", json={"limit_usd": 200}).json()["budgets"][0]
+    assert (kept["hard"], kept["window_hard"]) == (False, False)
+    switched = admin.put(f"{KEYS}/ci/budgets/day", json={"limit_usd": 200, "hard": True}).json()["budgets"][0]
+    assert (switched["hard"], switched["window_hard"]) == (True, True)
+
+
 def test_disable_enable_and_budget_routes(admin: TestClient) -> None:
     admin.post(KEYS, json={"name": "ci-bot"})
     assert admin.post(f"{KEYS}/ci-bot/disable").json()["enabled"] is False

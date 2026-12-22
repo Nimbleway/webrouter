@@ -62,10 +62,11 @@ def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -
     async def budget(request: Request) -> JSONResponse:
         name, period = request.path_params["name"], request.path_params["period"]
         limit: str | None = None
-        hard = True
+        hard: bool | None = None  # not stated: the budget keeps its setting
         if request.method == "PUT":
             body = await _body(request)
-            limit, hard = _amount(body.get("limit_usd")), _flag(body.get("hard", True))
+            limit = _amount(body.get("limit_usd"))
+            hard = None if body.get("hard") is None else _flag(body.get("hard"))
         view = await run_in_threadpool(operations.set_budget, engine, name, period, limit, hard=hard, timezone=timezone)
         return JSONResponse(view)
 

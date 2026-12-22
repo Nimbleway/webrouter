@@ -54,9 +54,18 @@ def set_enabled(engine: Engine, name: str, enabled: bool) -> dict[str, Any]:
 
 
 def set_budget(
-    engine: Engine, name: str, period: str, limit_usd: str | float | None, *, hard: bool = True, timezone: str = "UTC"
+    engine: Engine,
+    name: str,
+    period: str,
+    limit_usd: str | float | None,
+    *,
+    hard: bool | None = None,
+    timezone: str = "UTC",
 ) -> dict[str, Any]:
-    """Set (or, with no limit, remove) the key's budget for ``period``; returns its usage view."""
+    """Set (or, with no limit, remove) the key's budget for ``period``; returns its usage view.
+
+    ``hard=None`` keeps the budget's hard/soft setting.
+    """
     checked = budgets.check_period(period)
     micros = None if limit_usd is None else budgets.limit_micros(limit_usd)
     key = keys.find_key(engine, name)

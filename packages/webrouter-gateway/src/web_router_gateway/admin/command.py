@@ -27,7 +27,7 @@ from web_router_gateway.storage import GatewayStoreError, open_store
 EXIT_REFUSED = 1
 HELP = "Create the first admin key, and create, disable, enable, budget and inspect virtual keys."
 MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
-MSG_SOFT_NEEDS_LIMIT = "--soft applies to a budget: give --limit and --period with it"
+MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
 SHOWN_ONCE = "This is the only time the key is shown: store it now. Only its hash is kept."
 Action = Callable[[Engine, argparse.Namespace, str], int]
@@ -83,7 +83,14 @@ def _named(verbs: Any, name: str, help_text: str, action: Action) -> argparse.Ar
 def _budget_options(parser: argparse.ArgumentParser, *, required: bool) -> None:
     parser.add_argument("--period", choices=PERIODS, required=required, help="the budget's period")
     parser.add_argument("--limit", metavar="USD", help="the most the key may spend in a period, in US dollars")
-    parser.add_argument("--soft", action="store_true", help="only report going over; never refuse a call")
+    setting = parser.add_mutually_exclusive_group()
+    setting.add_argument("--soft", action="store_true", help="only report going over; never refuse a call")
+    setting.add_argument("--hard", action="store_true", help="refuse calls past the limit (the default)")
+
+
+def _setting(args: argparse.Namespace) -> bool | None:
+    """``True`` for --hard, ``False`` for --soft, ``None`` when neither: a change then keeps the setting."""
+    return True if args.hard else False if args.soft else None
 
 
 def _bootstrap(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
@@ -97,8 +104,8 @@ def _bootstrap(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
 def _create(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
     if (args.limit is None) != (args.period is None):
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_LIMIT_NEEDS_PERIOD)
-    if args.soft and args.limit is None:  # otherwise the key would be made with no budget at all
-        raise AdminError(AdminCode.INVALID_REQUEST, MSG_SOFT_NEEDS_LIMIT)
+    if _setting(args) is not None and args.limit is None:  # otherwise the key would be made with no budget
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_SETTING_NEEDS_LIMIT)
     limits = [] if args.limit is None else [operations.budget_spec(args.period, args.limit, hard=not args.soft)]
     token, view = operations.create(
         engine, args.name, owner=args.owner, limits=limits, allowed_cidrs=args.allow_cidr, timezone=timezone
@@ -125,8 +132,10 @@ def _switch(*, enabled: bool) -> Action:
 def _budget(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
     if args.clear == (args.limit is not None):
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_LIMIT_OR_CLEAR)
+    if _setting(args) is not None and args.limit is None:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_SETTING_NEEDS_LIMIT)
     limit = None if args.clear else args.limit
-    view = operations.set_budget(engine, args.name, args.period, limit, hard=not args.soft, timezone=timezone)
+    view = operations.set_budget(engine, args.name, args.period, limit, hard=_setting(args), timezone=timezone)
     return _show(view, args)
 
 

@@ -3,7 +3,7 @@
 A budget is one limit per period on one key. Its windows (``budget_windows``) open on the key's first
 reservation in each period, under :func:`budget_id`; until then the period shows nothing spent. Changing
 a limit leaves a window already open alone, so the new limit applies from the next period; a switch
-between hard and soft applies to the open window at once.
+between hard and soft applies to the open window at once, and a change that does not state it keeps it.
 """
 
 from __future__ import annotations
@@ -71,13 +71,14 @@ def set_budget(
     period: Period,
     micros: int | None,
     *,
-    hard: bool = True,
+    hard: bool | None = None,
     timezone: str = "UTC",
     now: datetime | None = None,
 ) -> None:
     """Set the key's budget for ``period``, or remove it when ``micros`` is ``None``.
 
-    The current window, if open, takes the new hard/soft setting in the same transaction.
+    ``hard=None`` keeps the budget's setting (hard for a new one). A stated setting reaches the current
+    window, if open, in the same transaction.
     """
     with engine.begin() as connection:
         write_budget(connection, kid, period, micros, hard=hard, timezone=timezone, now=now)
@@ -89,7 +90,7 @@ def write_budget(
     period: Period,
     micros: int | None,
     *,
-    hard: bool = True,
+    hard: bool | None = None,
     timezone: str = "UTC",
     now: datetime | None = None,
 ) -> None:
@@ -98,10 +99,14 @@ def write_budget(
     if micros is None:
         connection.execute(delete(key_budgets).where(*where))
         return
-    values = {"limit_micros": micros, "hard": hard, "updated_at": datetime.now(UTC)}
+    values: dict[str, object] = {"limit_micros": micros, "updated_at": datetime.now(UTC)}
+    if hard is not None:  # not stated: an existing budget keeps its setting, a new one is hard
+        values["hard"] = hard
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
-    upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **values)
+    upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **{"hard": True, **values})
     connection.execute(upsert.on_conflict_do_update(index_elements=["kid", "period"], set_=values))
+    if hard is None:
+        return
     start = period_start(period, now or datetime.now(UTC), timezone)
     current = (budget_windows.c.budget_id == budget_id(kid, period), budget_windows.c.period_start == start)
     connection.execute(update(budget_windows).where(*current).values(hard=hard))

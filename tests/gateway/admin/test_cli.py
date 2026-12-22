@@ -101,13 +101,28 @@ def test_budget_set_soft_then_clear(cli: Cli) -> None:
     assert code == 0 and json.loads(out)["budgets"] == []
 
 
+def test_a_new_limit_keeps_a_soft_budget_soft_until_told_hard(cli: Cli) -> None:
+    _, out, _ = cli("admin", "keys", "create", "ci", "--period", "month", "--limit", "50", "--soft", "--json")
+    with cli.store() as store, store.engine.connect() as connection:
+        open_windows(connection, _key(json.loads(out)["key"]).kid)
+
+    def month(*flags: str) -> dict[str, object]:
+        code, out, _ = cli("admin", "keys", "budget", "ci", "--period", "month", "--limit", "100", *flags, "--json")
+        assert code == 0
+        return dict(json.loads(out)["budgets"][0])
+
+    assert (month()["hard"], month()["window_hard"]) == (False, False)
+    assert (month("--hard")["hard"], month()["window_hard"]) == (True, True)
+
+
 @pytest.mark.parametrize(
     ("argv", "message"),
     [
         (("create", "ci-bot"), "already exists"),
         (("create", "Bad Name"), "a key name is"),
         (("create", "x", "--limit", "5"), "--limit and --period together"),
-        (("create", "x", "--soft"), "--soft applies to a budget"),
+        (("create", "x", "--soft"), "--soft and --hard apply to a budget limit"),
+        (("budget", "ci-bot", "--period", "day", "--clear", "--hard"), "--soft and --hard apply to a budget limit"),
         (("create", "x", "--allow-cidr", "10.0.0.300"), "is not an IP address or CIDR range"),
         (("create", "x", "--limit", "0", "--period", "day"), "positive amount"),
         (("create", "x", "--limit", "nan", "--period", "day"), "positive amount"),
