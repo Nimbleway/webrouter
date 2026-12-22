@@ -144,8 +144,12 @@ cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS
 A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The live response
 is then stored over the entry.
 
-A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from. A
-caller refused that vendor is not served its response: the call goes live to the backends the caller may use.
+A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and
+about the one a call pinned with `provider=` names. If either is refused, the response is not served and the call
+goes live. There it reaches only the backends the caller may use, and a call that names a refused one fails.
+
+A stored response does not record the vendor mode a router chose for it, so a hook that refuses only that mode
+does not stop the hit.
 
 ## Stores
 
