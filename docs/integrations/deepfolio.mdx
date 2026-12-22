@@ -1,0 +1,70 @@
+---
+title: "DeepFolio"
+description: "Run DeepFolio's research on a WebRouter MCP server you host, with or without provider keys."
+---
+
+[DeepFolio](https://github.com/AnotiaWang/deepfolio) is an open-source research agent that turns a
+question into a cited report. It can search and read sources through a
+[WebRouter MCP server](/mcp-server) that you run next to it. The server works with no key, and you
+can add provider keys to it later.
+
+## Prerequisites
+
+- DeepFolio 2.0.1 or later, running in **Server Mode**. Client Mode does not support WebRouter.
+- An AI provider set up in DeepFolio.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) on the machine that runs WebRouter.
+- No WebRouter account or provider key.
+
+## Start WebRouter
+
+```bash
+uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http
+```
+
+The server listens on `127.0.0.1:8000`.
+
+## Connect DeepFolio
+
+Set these variables for DeepFolio, then restart it:
+
+```bash
+NUXT_PUBLIC_SERVER_MODE=true
+NUXT_PUBLIC_WEB_SEARCH_PROVIDER=webrouter
+NUXT_WEB_SEARCH_API_BASE=http://127.0.0.1:8000/mcp
+```
+
+The last line is the default. You need it only when the server has another address.
+
+## Connect from Docker or another machine
+
+Inside a container, `127.0.0.1` is the container itself. Start WebRouter on an address DeepFolio can
+reach, with a token to protect it:
+
+```bash
+export WEB_ROUTER_MCP_TOKEN=$(openssl rand -hex 32)
+uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http --host 0.0.0.0
+```
+
+Then point DeepFolio at that address and give it the same token:
+
+```bash
+NUXT_WEB_SEARCH_API_BASE=http://your-host:8000/mcp
+NUXT_WEB_SEARCH_API_KEY=your-token
+```
+
+## What to expect
+
+- A search returns 5 results by default and 20 at most.
+- News, time, domain and language filters do not apply. DeepFolio shows a notice when you use one.
+- WebRouter fetches the pages, not DeepFolio. If the server runs on an internal network, block its
+  access to internal services.
+
+## Credentials and data
+
+- Provider keys stay on the WebRouter server. With none, calls go to the
+  [free backends](/free-web-access).
+- With a key such as `TAVILY_API_KEY` in the server's environment, that provider serves calls and
+  bills you for them.
+- Search queries and source URLs go to the backend that serves the call.
+
+[Back to Integrations](/integrations/overview).
