@@ -155,7 +155,8 @@
                 "enum": [
                   "reported",
                   "estimated",
-                  "keyless"
+                  "keyless",
+                  "cached"
                 ],
                 "type": "string"
               },
@@ -164,7 +165,7 @@
               }
             ],
             "default": null,
-            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0). None when there is no cost.",
+            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0); `cached` when a cache answered and no backend was called (`cost_usd` is 0). None when there is no cost.",
             "title": "Cost Source"
           },
           "cost_usd": {
@@ -1039,7 +1040,8 @@
                 "enum": [
                   "reported",
                   "estimated",
-                  "keyless"
+                  "keyless",
+                  "cached"
                 ],
                 "type": "string"
               },
@@ -1048,7 +1050,7 @@
               }
             ],
             "default": null,
-            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0). None when there is no cost.",
+            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0); `cached` when a cache answered and no backend was called (`cost_usd` is 0). None when there is no cost.",
             "title": "Cost Source"
           },
           "cost_usd": {
@@ -1555,7 +1557,8 @@
                 "enum": [
                   "reported",
                   "estimated",
-                  "keyless"
+                  "keyless",
+                  "cached"
                 ],
                 "type": "string"
               },
@@ -1564,7 +1567,7 @@
               }
             ],
             "default": null,
-            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0). None when there is no cost.",
+            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0); `cached` when a cache answered and no backend was called (`cost_usd` is 0). None when there is no cost.",
             "title": "Cost Source"
           },
           "cost_usd": {
