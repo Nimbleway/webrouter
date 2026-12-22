@@ -1,4 +1,4 @@
-"""A stand-in for CapSolver's extension: its layout and the settings around its key, and none of its code."""
+"""A stand-in for CapSolver's extension: its layout and the settings around the two it changes, and none of its code."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ CONFIG = """export const defaultConfig = {
   // Your Developer appId, Apply in dashboard's developer section
   appId: '',
   useCapsolver: true,
+  enabledForRecaptchaV3: true,
   enabledForCloudflare: true,
   reCaptchaMode: 'click',
 };

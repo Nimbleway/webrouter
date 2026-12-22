@@ -28,6 +28,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_LAYOUT,
     MSG_CAPTCHA_LAYOUT_KEY,
     MSG_CAPTCHA_LAYOUT_READABLE,
+    MSG_CAPTCHA_LAYOUT_V3,
     MSG_CAPTCHA_NO_KEY,
     MSG_CAPTCHA_OVERLAP,
     MSG_CAPTCHA_STAGE_FAILED,
@@ -108,7 +109,7 @@ def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
             _unpack(solver.source, target, extension)
         _restrict_folders(target)
         read_manifest(target, extension)
-        _write_key(target, solver)
+        _write_settings(target, solver)
     except (zipfile.BadZipFile, zlib.error) as exc:
         raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
     except OSError as exc:
@@ -156,25 +157,27 @@ def _restrict_folders(target: Path) -> None:
         os.chmod(folder, _OWNER_ONLY_DIR)
 
 
-def _write_key(target: Path, solver: ResolvedSolver) -> None:
+def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     extension = solver.extension
     config = target / extension.config_file
     if not config.is_file():
         raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=extension.config_file))
-    key = json.dumps(solver.api_key.get_secret_value())
-
-    def with_key(setting: re.Match[str]) -> str:
-        return setting[1] + key
-
     try:
         original = config.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
         missing = MSG_CAPTCHA_LAYOUT_READABLE.format(file=extension.config_file)
         raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing)) from exc
-    text, written = re.subn(extension.key_pattern, with_key, original, count=1)
-    if not written:
-        missing = MSG_CAPTCHA_LAYOUT_KEY.format(file=extension.config_file)
-        raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing))
+    key = json.dumps(solver.api_key.get_secret_value())
+    text = original
+    for pattern, value, setting in (
+        (extension.key_pattern, key, MSG_CAPTCHA_LAYOUT_KEY),
+        (extension.v3_pattern, "false", MSG_CAPTCHA_LAYOUT_V3),
+    ):
+        found = re.search(pattern, text)
+        if not found:
+            missing = setting.format(file=extension.config_file)
+            raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing))
+        text = text[: found.end(1)] + value + text[found.end() :]
     # Created owner-only rather than narrowed afterwards, so the key is never readable by anyone else.
     config.unlink()
     # Bytes, because Windows would end each line in CRLF, and CapSolver's parser then misreads every setting's name.

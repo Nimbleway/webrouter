@@ -31,6 +31,9 @@ class SolverExtension:
     config_file: str
     key_pattern: str
     """Matches the key's setting in ``config_file``: group 1 up to its value, then the quoted value."""
+    v3_pattern: str
+    """The same for the reCAPTCHA v3 setting. It is switched off in the copy: v3 runs unseen on ordinary pages, and the
+    extension asks for a paid solve on each one."""
     forget_key: str
     """Run in the extension's worker for a saved profile, so the key in ``config_file`` is the one it uses."""
     balance_url: str
@@ -64,6 +67,7 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         ),
         config_file="assets/config.js",
         key_pattern=r"""(?m)^(\s*apiKey\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
+        v3_pattern=r"(?m)^(\s*enabledForRecaptchaV3\s*:\s*)(?:true|false)\b",
         forget_key=_CAPSOLVER_FORGET_KEY,
         balance_url="https://api.capsolver.com/getBalance",
         rejected_codes=frozenset({"ERROR_KEY_DOES_NOT_EXIST", "ERROR_KEY_DENIED_ACCESS", "ERROR_ZERO_BALANCE"}),
@@ -119,6 +123,8 @@ MSG_CAPTCHA_BAD_PATH = (
 MSG_CAPTCHA_LAYOUT = "unsupported extension layout: {label}'s extension has no {missing}"
 
 MSG_CAPTCHA_LAYOUT_KEY = "API key setting in {file}"
+
+MSG_CAPTCHA_LAYOUT_V3 = "reCAPTCHA v3 setting in {file}"
 
 MSG_CAPTCHA_LAYOUT_READABLE = "readable {file}"
 
