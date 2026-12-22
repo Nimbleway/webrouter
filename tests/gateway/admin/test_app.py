@@ -71,6 +71,17 @@ def test_a_body_that_is_not_json_is_422(admin: TestClient) -> None:
     assert refused.status_code == 422
 
 
+def test_a_body_without_a_length_is_refused_at_the_limit(admin: TestClient) -> None:
+    def chunks() -> Iterator[bytes]:  # streamed, so no Content-Length is sent
+        yield b'{"name": "ci-bot", "owner": "'
+        yield from (b"x" * 1024 for _ in range(MAX_BODY_BYTES // 1024 + 1))
+        yield b'"}'
+
+    refused = admin.post(KEYS, content=chunks())
+    assert refused.status_code == 413 and refused.json()["error"]["code"] == "body_too_large"
+    assert admin.get(f"{KEYS}/ci-bot/usage").status_code == 404
+
+
 def test_a_body_nested_too_deep_to_parse_is_422_without_echoing_it(admin: TestClient) -> None:
     refused = admin.post(KEYS, content=b"[" * (MAX_BODY_BYTES - 1))
     assert refused.status_code == 422 and refused.json()["error"]["code"] == "invalid_request"
