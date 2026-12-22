@@ -12,6 +12,7 @@ import pytest
 from tests.providers.conftest import asked
 from tests.providers.test_liteparse import TEXT, _pdf
 from web_router.exceptions import ProviderError
+from web_router.providers._liteparse_hops import next_hop
 from web_router.providers.auto import AutoExtractProvider
 from web_router.providers.liteparse import LiteParseExtractProvider
 from web_router.types import ExtractRequest
@@ -123,3 +124,26 @@ def test_a_refusal_leaves_the_urls_query_and_fragment_out(url: str, redirect_to:
     message = str(caught.value)
     assert "/x.pdf" in message
     assert [secret for secret in ("FAKE-SECRET", "sig=", "#frag") if secret in message] == []
+
+
+ODD_PUBLIC = ["https://user:pw@files.example.com/x.pdf", "https://files.example.com/x.pdf "]
+
+
+@pytest.mark.parametrize("url", ODD_PUBLIC, ids=["userinfo", "trailing-space"])
+def test_a_url_refused_for_anything_but_a_private_host_is_not_fetched(url: str) -> None:
+    seen: list[str] = []
+    with pytest.raises(ProviderError, match="may not reach") as caught:
+        _serving(seen).extract(ExtractRequest(urls=[url]))
+    with pytest.raises(ProviderError, match="may not reach"):
+        asyncio.run(_serving(seen).aextract(ExtractRequest(urls=[url])))
+
+    assert seen == []
+    assert "pw@" not in str(caught.value)
+
+
+def test_only_a_url_naming_a_private_host_may_redirect_to_another() -> None:
+    redirect = httpx.Response(302, headers={"location": "http://10.0.0.6/x.pdf"})
+
+    assert next_hop("http://10.0.0.5/x.pdf", "http://10.0.0.5/x.pdf", redirect, follow=True) == "http://10.0.0.6/x.pdf"
+    with pytest.raises(ProviderError, match="may not reach"):
+        next_hop(ODD_PUBLIC[0], ODD_PUBLIC[0], redirect, follow=True)
