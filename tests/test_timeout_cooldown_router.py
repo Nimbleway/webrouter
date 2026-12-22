@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.hop_helpers import _Hangs, _TimesOut, hop_members, hop_router
+from tests.hop_helpers import _Hangs, _TimesOut, hop_clock, hop_members, hop_router
 from web_router import AllProvidersFailedError, AsyncWebRouter, DeadlineExceededError, ProviderError
 from web_router.constants_production import TIMEOUT_COOLDOWN_AFTER
 from web_router.types_errors import ERROR_KIND_RATE_LIMIT, ERROR_KIND_TIMEOUT
@@ -12,6 +12,7 @@ from web_router.types_errors import ERROR_KIND_RATE_LIMIT, ERROR_KIND_TIMEOUT
 pytestmark = pytest.mark.usefixtures(hop_members.__name__)
 
 
+@pytest.mark.usefixtures(hop_clock.__name__)
 def test_auto_passes_a_backend_over_after_it_hung_calls_in_a_row() -> None:
     router = hop_router(hop_timeout=0.1)  # the cooldown is on by default
     for _ in range(TIMEOUT_COOLDOWN_AFTER):
@@ -24,6 +25,7 @@ def test_auto_passes_a_backend_over_after_it_hung_calls_in_a_row() -> None:
     assert [hop.error for hop in response.decision.hops] == ["cooling_down"]
 
 
+@pytest.mark.usefixtures(hop_clock.__name__)
 def test_timeout_cooldown_false_keeps_calling_a_backend_that_hangs() -> None:
     router = hop_router(hop_timeout=0.1, timeout_cooldown=False)
     for _ in range(TIMEOUT_COOLDOWN_AFTER + 1):
@@ -38,6 +40,7 @@ async def test_the_async_router_cools_a_hanging_backend_down_by_default() -> Non
     assert _Hangs.calls == TIMEOUT_COOLDOWN_AFTER
 
 
+@pytest.mark.usefixtures(hop_clock.__name__)
 def test_a_callers_short_timeout_does_not_cool_a_healthy_backend_for_others() -> None:
     """``slow`` answers in 0.35 s: cut at its 0.25 s share of a 0.5 s call, yet it is not slow by its own measure."""
     router = hop_router(chain=("slow", "healthy"))
@@ -75,6 +78,7 @@ def test_a_backend_passed_over_after_timeouts_is_a_timeout_failure() -> None:
 
 
 @pytest.mark.parametrize(("cooling", "answers"), [(True, "slow"), (False, "healthy")])
+@pytest.mark.usefixtures(hop_clock.__name__)
 def test_a_hop_whose_only_fallbacks_cool_down_gets_all_the_time_left(cooling: bool, answers: str) -> None:
     router = hop_router(chain=("slow", "healthy"))
     if cooling:
