@@ -68,7 +68,10 @@ Read by the sweep before each launch, which removes a root once both have exited
 """
 
 LOCAL_PID_NAMESPACE_LINK = "/proc/self/ns/pid"
-"""Linux's name for this process's PID namespace. Elsewhere the namespace is recorded as empty."""
+"""Linux's name for this process's PID namespace. Elsewhere the namespace is recorded as empty.
+
+A process that cannot read it on Linux records null and sweeps nothing: it cannot tell whose PIDs a record holds.
+"""
 
 LOCAL_BOOT_ID_FILE = "/proc/sys/kernel/random/boot_id"
 """Linux's id for this boot, recorded with the namespace: every kernel's first PID namespace has the same name.
@@ -77,6 +80,10 @@ A profile left in a temp directory that survives a reboot (``/var/tmp``, a custo
 machine's and is kept: the sweep would rather leave a folder behind than remove one still in use.
 """
 
+MSG_LOCAL_NOT_SWEPT = (
+    "Could not remove %s, a local browser profile a killed process left (%s). "
+    "It holds that session's cookies and storage; the next local launch tries again."
+)
 MSG_LOCAL_OWNER_NOT_RECORDED = (
     "Could not record the owner of local browser profile %s (%s). "
     "If its process is killed, no later launch will remove it."

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import contextlib
 import errno
 import json
 import logging
 import os
 import shutil
+import sys
 import tempfile
 import time
 import uuid
@@ -21,6 +21,7 @@ from web_router.constants_local import (
     LOCAL_PID_NAMESPACE_LINK,
     LOCAL_PROFILE_REMOVE_DELAY,
     LOCAL_PROFILE_REMOVE_RETRIES,
+    MSG_LOCAL_NOT_SWEPT,
     MSG_LOCAL_OWNER_NOT_RECORDED,
 )
 from web_router.providers._local_claim import process_exited
@@ -80,10 +81,10 @@ def sweep_abandoned() -> None:
     A process that is killed runs none of its cleanup, so its profiles stay in the temp directory -- on tmpfs,
     in memory -- with the session's cookies in them. Each launch clears what earlier ones left.
     """
-    with contextlib.suppress(OSError):
-        for root in Path(tempfile.gettempdir()).glob(f"{LOCAL_BROWSER_TEMP_PREFIX}*"):
-            if _abandoned(root):
-                _remove_once(root)
+    for root in Path(tempfile.gettempdir()).glob(f"{LOCAL_BROWSER_TEMP_PREFIX}*"):
+        error = _remove_once(root) if _abandoned(root) else None
+        if error is not None:
+            _LOG.warning(MSG_LOCAL_NOT_SWEPT, root, error)
 
 
 def _abandoned(root: Path) -> bool:
@@ -95,7 +96,8 @@ def _abandoned(root: Path) -> bool:
         pids = json.loads((root / LOCAL_BROWSER_OWNER_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         return False
-    if not (isinstance(pids, list) and len(pids) == 3 and pids[2] == _pid_namespace()):
+    namespace = _pid_namespace()
+    if namespace is None or not (isinstance(pids, list) and len(pids) == 3 and pids[2] == namespace):
         return False
     owner, browser = pids[:2]
     if not all(type(pid) is int and pid > 0 for pid in (owner, browser)):
@@ -103,10 +105,13 @@ def _abandoned(root: Path) -> bool:
     return process_exited(owner) and process_exited(browser)
 
 
-def _pid_namespace() -> str:
+def _pid_namespace() -> str | None:
+    """Where PIDs are numbered: empty off Linux, which has one table, and ``None`` when Linux will not say."""
+    if not sys.platform.startswith("linux"):
+        return ""
     # Each kernel numbers its initial namespace the same, so the boot id tells two machines sharing a folder apart.
     try:
         boot = Path(LOCAL_BOOT_ID_FILE).read_text(encoding="utf-8").strip()
         return f"{boot}/{os.readlink(LOCAL_PID_NAMESPACE_LINK)}"
     except OSError:
-        return ""
+        return None

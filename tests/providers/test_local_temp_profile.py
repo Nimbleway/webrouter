@@ -136,9 +136,17 @@ def test_a_launch_records_its_owner_and_browser(launch: Any) -> None:
         browser.release()
 
 
-def test_a_profile_from_another_pid_namespace_is_kept(launch: Any, tmp_path: Path) -> None:
-    # Its PIDs are numbered in another container's namespace, so "exited" here says nothing about them there.
-    kept = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid(), namespace="pid:[1]")
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="only Linux has PID namespaces")
+@pytest.mark.parametrize("namespace", ["another container's", "unreadable here and there"])
+def test_a_profile_from_an_unknown_pid_namespace_is_kept(
+    launch: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, namespace: str
+) -> None:
+    # Its PIDs are numbered in another process table, so "exited" here says nothing about them there.
+    if namespace == "unreadable here and there":
+        monkeypatch.setattr(_local_temp_profile, "LOCAL_BOOT_ID_FILE", str(tmp_path / "masked"))
+    kept = _left_behind(
+        tmp_path / "profiles", _dead_pid(), _dead_pid(), "pid:[1]" if namespace.startswith("another") else None
+    )
 
     LocalBrowserProvider().open(BrowserRequest()).release()
 
@@ -171,7 +179,9 @@ def test_a_profile_whose_owner_could_not_be_recorded_is_logged(
     assert "No space left on device" in caplog.text
 
 
-def test_the_sweep_removes_the_owner_record_last(launch: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_the_sweep_removes_the_owner_record_last_and_logs_what_it_could_not_remove(
+    launch: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     abandoned = _left_behind(tmp_path / "profiles", _dead_pid(), _dead_pid())
     rmtree, writing = shutil.rmtree, [True]
 
@@ -182,6 +192,7 @@ def test_the_sweep_removes_the_owner_record_last(launch: Any, monkeypatch: pytes
 
     monkeypatch.setattr(_local_temp_profile.shutil, "rmtree", helper_still_writing)
     LocalBrowserProvider().open(BrowserRequest()).release()
+    assert str(abandoned) in caplog.text
     writing.clear()
 
     assert (abandoned / LOCAL_BROWSER_OWNER_FILE).exists()
