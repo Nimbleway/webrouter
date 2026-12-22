@@ -790,6 +790,256 @@
       },
       "document": "{\"params\":{\"format\":\"text\",\"mode\":null,\"url\":\"http://[fe80::1%Eth0]/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
       "key": "1fdfe778c6d72b4f9d8643514c6aff34e1acfff8cc1587d3729e97466b06cff0"
+    },
+    {
+      "name": "extract: a bracketed host with a colon that is not an IPv6 address is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[v1.a:b]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a bracketed host with a letter past f is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::g]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: text after a bracketed host is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::1]x/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: text before a bracketed host is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://x[::1]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a port with an underscore is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com:4_43/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a port with a space is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com: 443/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a port of digits outside ASCII is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com:٤٤٣/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a host with a compatibility character is kept, not folded",
+      "tool": "extract",
+      "params": {
+        "url": "https://exa℀mple.com/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://exa℀mple.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "ec3c3a5430d8a4d7b1e449837e3f457f2fb0518520a5538ca64f3ae3b3f21b9b"
+    },
+    {
+      "name": "extract: a percent-encoded host is lowercased whole",
+      "tool": "extract",
+      "params": {
+        "url": "https://EX%41MPLE.com/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://ex%41mple.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "cf23af44df476ff5b8295a68680118f468588b2bc50f62d80bb8fae901ea917c"
+    },
+    {
+      "name": "extract: a trailing slash on the path stays",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/docs/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/docs/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "68fb4d8ae8e2a35f4142a0647720d057e93ad8fef9f90c97032d3415a09e5218"
+    },
+    {
+      "name": "extract: user info keeps its case",
+      "tool": "extract",
+      "params": {
+        "url": "https://User:PW@example.com/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://User:PW@example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "35a3e435dbb91a1cabbc2609397773008e62a3e6487c0e8ce10e1de178faf9ce"
+    },
+    {
+      "name": "extract: a trailing no-break space is not trimmed",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/a ",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/a \"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "e7d82fde3b87b0527b1214891b6bef7b8e89f9d41e2626c18cd8a7c620fab8c7"
+    },
+    {
+      "name": "extract: a format keeps its case",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/",
+        "format": "Markdown"
+      },
+      "document": "{\"params\":{\"format\":\"Markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "e1c8479bfde1ca720f0ec3266b63a32a5ef717389e8ed98b89af95245ea76e45"
+    },
+    {
+      "name": "search: NFKC comes before the lowercasing",
+      "tool": "search",
+      "params": {
+        "query": "ᴬ ϒ"
+      },
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"a υ\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "ffae1fe4dd02d56043cdaa82f6532057b1dccc5883c42449b40cf714f9e4d7f8"
+    },
+    {
+      "name": "search: a zero-width space is not white space and stays in the query",
+      "tool": "search",
+      "params": {
+        "query": "a​b"
+      },
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"a​b\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "815146d65e151a2e763f1060d00d95e4ee0ae9bd6cdf47b2898cf078bba878c1"
+    },
+    {
+      "name": "search: an empty depth is kept as given",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "search_depth": ""
+      },
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":\"\"},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "9bdd83afd9b06fde096f0db963ed43a41a29a25f80d36029d83fd4b242efe1d8"
+    },
+    {
+      "name": "scope: a scope of one space is taken as it is",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings"
+      },
+      "scope": " ",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":\" \",\"tool\":\"search\",\"version\":1}",
+      "key": "2bae8bfe9692cd4f72f4fc919f7b41e161b6abf400d681b24f4a42b74420e719"
+    },
+    {
+      "name": "search: a domain must be text",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "include_domains": [
+          "sec.gov",
+          5
+        ]
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a trailing dot inside the brackets is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::1.]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: an empty IPv6 zone is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::1%]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a bracket in a host without brackets around it is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://exa[mple].com/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: user info ends at the last at sign",
+      "tool": "extract",
+      "params": {
+        "url": "https://a@b@example.com:80@Example.com/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://a@b@example.com:80@example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "40e4e94b5641d2743a2c33a70557a5c33b3b6e018aab5f57c3730acd0f5c1bc5"
+    },
+    {
+      "name": "extract: a port that stays loses its leading zeros",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com:08080/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com:8080/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "d5776287e4f74885a3f87e332c2cb65f2dba3fcbf2a2c02c96195fbbbcda805c"
+    },
+    {
+      "name": "extract: a host is lowercased, not case-folded",
+      "tool": "extract",
+      "params": {
+        "url": "https://STRAßE.example/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://straße.example/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "5857f04497640c91cd05b1f2c216326795e093c74b9202f8d2672ce77331ef19"
+    },
+    {
+      "name": "scope: a scope is not trimmed",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings"
+      },
+      "scope": " team-7 ",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":\" team-7 \",\"tool\":\"search\",\"version\":1}",
+      "key": "b5b64e95b98d4217d82f1f98a2d0267aa95459b53c27b4350a3c125af60bbf4d"
+    },
+    {
+      "name": "search: a mode keeps its case",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "mode": "Exa-Instant"
+      },
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":\"Exa-Instant\",\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "80e4d5c9870dbaf7cd2a1d12a795f008023e1b9c54caf8aaf696121e637b3f2a"
     }
   ]
 }

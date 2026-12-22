@@ -8,13 +8,14 @@ import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import pytest
 
 from tests.cache._stores import Clock, page_entry, search_entry
 from web_router import ConfigurationError
-from web_router.cache import MemoryCacheStore, SqliteCacheStore
+from web_router.cache import CacheEntryTooLargeError, MemoryCacheStore, SqliteCacheStore
 
 CAP = 400_000
 
@@ -146,6 +147,7 @@ def test_sqlite_runs_in_write_ahead_logging(tmp_path: Path) -> None:
 
     assert store._db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert store._db.execute("PRAGMA auto_vacuum").fetchone()[0] == 2  # incremental
+    assert store._db.execute("PRAGMA synchronous").fetchone()[0] == 1  # normal: no fsync on every read and write
 
 
 def test_a_file_created_empty_beforehand_still_vacuums(tmp_path: Path) -> None:
@@ -193,3 +195,97 @@ def test_the_package_imports_without_sqlite(tmp_path: Path) -> None:
     result = subprocess.run([sys.executable, "-c", code, str(tmp_path / "c.db")], capture_output=True, text=True)
 
     assert result.stdout.strip() == "refused", result.stderr
+
+
+# SQLite's 310,000 is under the eviction target on its own, and over it with the pages the schema takes.
+@pytest.mark.parametrize(("kind", "size"), [("memory", 390_000), ("sqlite", 390_000), ("sqlite", 310_000)])
+def test_an_entry_the_cap_cannot_hold_is_refused_and_evicts_nothing(tmp_path: Path, kind: str, size: int) -> None:
+    store: MemoryCacheStore | SqliteCacheStore
+    store = MemoryCacheStore(max_bytes=CAP) if kind == "memory" else SqliteCacheStore(tmp_path / "c.db", max_bytes=CAP)
+    kept = [f"k{n}" for n in range(5)]
+    for key in kept:
+        store.set(key, page_entry(4_000), 3_600)
+
+    with pytest.raises(CacheEntryTooLargeError) as caught:
+        store.set("k0", page_entry(size), 3_600)
+
+    assert caught.value.size > caught.value.limit
+    assert None not in store.get_many(kept)
+
+
+def test_a_file_reopened_with_a_smaller_cap_is_brought_under_it(tmp_path: Path) -> None:
+    clock = Clock()
+    path = tmp_path / "c.db"
+    store = SqliteCacheStore(path, clock=clock)
+    for n in range(700):  # more than one batch of evictions
+        clock.now += 1
+        store.set(f"k{n}", page_entry(2_000), 3_600)
+    store.close()
+
+    reopened = SqliteCacheStore(path, max_bytes=CAP, clock=clock)
+
+    assert 0 < reopened.size_bytes <= CAP * 0.9
+    first, newest = reopened.get_many(["k0", "k699"])
+    assert first is None
+    assert newest is not None
+    reopened.close()
+    assert os.path.getsize(path) <= CAP
+
+
+def test_a_sweep_deletes_more_than_one_batch(tmp_path: Path) -> None:
+    clock = Clock()
+    store = SqliteCacheStore(tmp_path / "c.db", clock=clock)
+    for n in range(1_100):
+        store.set(f"k{n}", search_entry(results=1), 10_000)
+    clock.now += 10_001
+    store._sweep(clock())
+
+    assert store._db.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == 0
+
+
+def test_the_write_ahead_log_is_trimmed_after_a_burst(tmp_path: Path) -> None:
+    store = SqliteCacheStore(tmp_path / "c.db", max_bytes=CAP)
+    for n in range(300):
+        store.set(f"k{n}", page_entry(4_000), 3_600)
+    store.set("small", search_entry(), 3_600)
+
+    assert os.path.getsize(tmp_path / "c.db-wal") <= CAP * 0.2
+
+
+def test_a_rewrite_makes_an_entry_the_most_recent_in_memory() -> None:
+    store = MemoryCacheStore()
+    for key in ("first", "second", "first"):
+        store.set(key, search_entry(), 60)
+
+    assert list(store._slots) == ["second", "first"]  # evicted from the front
+
+
+def test_a_closed_memory_store_counts_from_zero() -> None:
+    store = MemoryCacheStore()
+    store.set("k", page_entry(2_000), 60)
+    store.close()
+
+    assert store.size_bytes == 0
+
+
+@pytest.mark.parametrize("kind", ["memory", "sqlite"])
+def test_threads_sharing_a_store_keep_its_count_and_its_cap(
+    tmp_path: Path, kind: str, request: pytest.FixtureRequest
+) -> None:
+    request.addfinalizer(partial(sys.setswitchinterval, sys.getswitchinterval()))
+    sys.setswitchinterval(1e-6)  # threads take turns often enough to meet inside a write
+    store: MemoryCacheStore | SqliteCacheStore
+    store = MemoryCacheStore(max_bytes=CAP) if kind == "memory" else SqliteCacheStore(tmp_path / "c.db", max_bytes=CAP)
+
+    def work(worker: int) -> None:
+        for n in range(40):
+            store.set(f"k{worker}-{n}", page_entry(4_000), 3_600)
+            store.get_many([f"k{worker}-{n}", "missing"])
+
+    with ThreadPoolExecutor(4) as pool:
+        for future in [pool.submit(work, worker) for worker in range(4)]:
+            future.result()
+
+    assert 0 < store.size_bytes <= CAP
+    if isinstance(store, MemoryCacheStore):
+        assert store.size_bytes == sum(len(slot.blob) for slot in store._slots.values())

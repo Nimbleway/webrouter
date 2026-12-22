@@ -3,15 +3,17 @@ share, on Redis or Valkey. The caller installs the client beside web-router: ``p
 
 Redis expires keys itself and evicts under its own ``maxmemory`` policy, so these stores bound nothing but the
 size of one entry. Each read is one ``MGET`` and each write one ``SET`` with the entry's time to live; every key
-carries ``prefix``, so the cache can share a database with other data.
+carries ``prefix``, so the cache can share a database with other data. A ``RedisCluster`` client does not work: one
+``MGET`` cannot read keys held by different nodes.
 """
 
 from __future__ import annotations
 
+import asyncio as aio
 import math
 from typing import Any
 
-from web_router.cache._codec import checked_ttl, decode, encode, positive_bytes
+from web_router.cache._codec import checked_ttl, decode_many, encode, positive_bytes
 from web_router.constants_cache import (
     CACHE_MAX_ENTRY_BYTES,
     MSG_CACHE_NO_REDIS,
@@ -67,7 +69,7 @@ class RedisCacheStore(_RedisBase):
     def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
         if not keys:
             return []
-        return [None if blob is None else decode(blob) for blob in self.client.mget(self._keys(keys))]
+        return decode_many(self.client.mget(self._keys(keys)))
 
     def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
         blob, ttl_ms = self._write(entry, ttl_s)
@@ -102,10 +104,12 @@ class AsyncRedisCacheStore(_RedisBase):
     async def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
         if not keys:
             return []
-        return [None if blob is None else decode(blob) for blob in await self.client.mget(self._keys(keys))]
+        blobs = await self.client.mget(self._keys(keys))
+        # On a worker thread, as set() is: parsing or compressing a large page would hold up the event loop.
+        return await aio.to_thread(decode_many, blobs)
 
     async def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
-        blob, ttl_ms = self._write(entry, ttl_s)
+        blob, ttl_ms = await aio.to_thread(self._write, entry, ttl_s)
         await self.client.set(self.prefix + key, blob, px=ttl_ms)
 
     async def delete(self, keys: list[str]) -> None:

@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
+import threading
 import zlib
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from tests.cache._stores import (
+    ASYNC_STORES,
     FETCHED,
+    SYNC_STORES,
     Clock,
-    FakeAsyncRedis,
     FakeRedis,
     foreign_entry,
     page_entry,
@@ -22,8 +24,6 @@ from tests.cache._stores import (
 from web_router.cache import (
     AsyncCacheStore,
     AsyncMemoryCacheStore,
-    AsyncRedisCacheStore,
-    AsyncSqliteCacheStore,
     CacheEntry,
     CacheEntryTooLargeError,
     CachePointer,
@@ -34,19 +34,7 @@ from web_router.cache import (
     SearchCacheEntry,
     SqliteCacheStore,
 )
-
-SyncFactory = Callable[[Path, Clock], Any]
-
-SYNC_STORES: dict[str, SyncFactory] = {
-    "memory": lambda _, clock: MemoryCacheStore(clock=clock),
-    "sqlite": lambda tmp, clock: SqliteCacheStore(tmp / "cache.db", clock=clock),
-    "redis": lambda _, clock: RedisCacheStore(client=FakeRedis(clock)),
-}
-ASYNC_STORES: dict[str, SyncFactory] = {
-    "memory": lambda _, clock: AsyncMemoryCacheStore(clock=clock),
-    "sqlite": lambda tmp, clock: AsyncSqliteCacheStore(tmp / "cache.db", clock=clock),
-    "redis": lambda _, clock: AsyncRedisCacheStore(client=FakeAsyncRedis(clock)),
-}
+from web_router.cache._codec import decode, encode
 
 
 @pytest.fixture(params=sorted(SYNC_STORES))
@@ -234,3 +222,93 @@ def test_the_scope_an_entry_was_keyed_under_round_trips(store: Any) -> None:
     store.set("k", entry, 60)
 
     assert store.get_many(["k"])[0].scope == "team-7"
+
+
+def test_more_keys_than_one_statement_takes_are_all_read_and_deleted(store: Any) -> None:
+    keys = [f"k{n}" for n in range(1_100)]
+    for key in keys:
+        store.set(key, search_entry(key, results=1), 60)
+
+    assert [entry.payload.query for entry in store.get_many(keys)] == keys
+    store.delete(keys)
+    assert store.get_many(keys) == [None] * len(keys)
+
+
+def test_an_entry_is_held_to_its_expanded_size_on_write_and_on_read(
+    store: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A page of one repeated letter compresses to almost nothing, so max_entry_bytes alone would let it through.
+    entry = search_entry("a" * 50_000)
+    store.set("before", entry, 60)
+    monkeypatch.setattr("web_router.cache._codec.CACHE_MAX_EXPANDED_BYTES", 10_000)
+
+    with pytest.raises(CacheEntryTooLargeError) as caught:
+        store.set("after", entry, 60)
+
+    assert caught.value.limit == 10_000
+    assert caught.value.size > 50_000
+    assert store.get_many(["before", "after"]) == [None, None]
+
+
+def test_an_entry_of_exactly_the_expanded_limit_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    entry = search_entry()
+    monkeypatch.setattr("web_router.cache._codec.CACHE_MAX_EXPANDED_BYTES", len(entry.model_dump_json().encode()))
+    store = MemoryCacheStore()
+    store.set("k", entry, 60)
+
+    assert store.get_many(["k"]) == [entry]
+
+
+@pytest.mark.parametrize(
+    "blob",
+    [zlib.compress(b"[" * 200_000), zlib.compress(search_entry().model_dump_json().encode())[:-20], b""],
+    ids=["nested too deep", "cut short", "empty"],
+)
+def test_a_blob_that_cannot_be_parsed_reads_as_a_miss(blob: bytes) -> None:
+    assert decode(blob) is None
+
+
+@pytest.mark.parametrize("kind", ["memory", "redis"])
+async def test_an_async_store_compresses_and_parses_off_the_event_loop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    threads: list[int] = []
+
+    def on_thread(call: Any) -> Any:
+        def recorded(*args: Any) -> Any:
+            threads.append(threading.get_ident())
+            return call(*args)
+
+        return recorded
+
+    monkeypatch.setattr(f"web_router.cache.{kind}.encode", on_thread(encode))
+    monkeypatch.setattr("web_router.cache._codec.decode", on_thread(decode))
+    store = ASYNC_STORES[kind](tmp_path, Clock())
+
+    await store.set("k", search_entry(), 60)
+    assert (await store.get_many(["k"]))[0] is not None
+
+    assert len(threads) == 2
+    assert threading.get_ident() not in threads
+
+
+async def test_a_cancelled_memory_write_never_lands_later(monkeypatch: pytest.MonkeyPatch) -> None:
+    encoding, finish = threading.Event(), threading.Event()
+
+    def slow(*args: Any) -> bytes:
+        encoding.set()
+        finish.wait(5)
+        return encode(*args)
+
+    monkeypatch.setattr("web_router.cache.memory.encode", slow)
+    store = AsyncMemoryCacheStore()
+    write = asyncio.create_task(store.set("k", search_entry(), 60))
+    while not encoding.is_set():
+        await asyncio.sleep(0.01)
+    write.cancel()
+    finish.set()
+    with pytest.raises(asyncio.CancelledError):
+        await write
+    await asyncio.sleep(0.05)
+
+    assert await store.get_many(["k"]) == [None]

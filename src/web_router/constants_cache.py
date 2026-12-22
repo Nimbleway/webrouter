@@ -42,22 +42,31 @@ MEMORY_CACHE_MAX_BYTES: Final = 100_000_000
 """What :class:`~web_router.cache.MemoryCacheStore` holds before it evicts, counted in compressed bytes."""
 
 SQLITE_CACHE_MAX_BYTES: Final = 500_000_000
-"""What :class:`~web_router.cache.SqliteCacheStore` holds before it evicts, counted in compressed bytes."""
+"""What :class:`~web_router.cache.SqliteCacheStore` holds before it evicts, counted in database pages in use: the
+compressed entries plus their rows and indexes, so slightly fewer entries fit than their own sizes add up to."""
 
 CACHE_MAX_ENTRY_BYTES: Final = 5_000_000
 """The largest compressed entry a built-in store keeps; a larger one is refused, and the call reports why."""
+
+CACHE_MAX_EXPANDED_BYTES: Final = 100_000_000
+"""The largest entry a built-in store writes or reads, counted as JSON before compression, whatever its
+``max_entry_bytes``: a few compressed megabytes can expand a thousandfold, and every read would pay for it."""
 
 CACHE_EVICT_TO: Final = 0.9
 """Past its cap a store evicts until it holds this fraction of it, so one write does not evict on every call."""
 
 CACHE_SWEEP_EVERY: Final = 100
-"""Writes between two sweeps of expired entries; a store also sweeps once when it opens."""
+"""Writes between two sweeps of expired entries, and claims between two sweeps of expired claims; SQLite also
+sweeps when it opens."""
 
 CACHE_SWEEP_BATCH: Final = 500
 """Rows one statement of a sweep or an eviction deletes, so a large sweep never holds the file for long."""
 
 CACHE_SQLITE_BUSY_TIMEOUT_S: Final = 5.0
 """How long a write waits for another process holding the same SQLite file before it fails, and the call goes live."""
+
+CACHE_SQLITE_WAL_BYTES: Final = 4_000_000
+"""What SQLite's write-ahead log is trimmed back to, or a tenth of ``max_bytes`` when that is less."""
 
 CACHE_SQLITE_OPEN_RETRY_S: Final = 0.05
 """How long opening a new SQLite file waits before it tries again while another process is setting it up."""
@@ -145,6 +154,15 @@ and ``split()`` differ (Python's adds U+001C to U+001F; none of them is white sp
 CACHE_URL_REMOVED: Final = re.compile("[\t\n\r]")
 """Removed anywhere in a URL before it is read, as a browser's address bar removes them."""
 
+CACHE_URL_PARTS: Final = re.compile(
+    r"(?P<scheme>[^:/?#]+)://(?:(?P<userinfo>[^/?#]*)@)?(?P<host>\[[^\[\]@/?#]*\]|[^\[\]:@/?#]*)(?::(?P<port>[0-9]*))?"
+    r"(?P<path>/[^?#]*)?(?:\?(?P<query>[^#]*))?(?:#.*)?"
+)
+"""A URL split as the key spec's page splits one. Not ``urlsplit()``, whose answer changes between Python releases:
+3.11.0 reads the port ``+80``, 3.11.3 any text in brackets, and every one refuses a host NFKC would rewrite."""
+
+CACHE_URL_MAX_PORT: Final = 65535
+
 CACHE_URL_EDGE: Final = "".join(chr(code) for code in range(0x21))
 """Trimmed from both ends of a URL, a domain, a country or a locale: the C0 controls and the space."""
 
@@ -163,16 +181,19 @@ MSG_CACHE_REDIS_ARGS: Final = "RedisCacheStore takes a url or a client, not both
 MSG_CACHE_REDIS_DECODES: Final = (
     "RedisCacheStore needs a client that returns bytes: build it without decode_responses=True."
 )
-MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes compressed, over this store's max_entry_bytes of {limit}."
+MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes, over the {limit} this store takes for one entry."
 MSG_CACHE_BAD_LIMIT: Final = "{name} must be a positive number of bytes, got {value!r}."
 MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at least {floor}, got {value!r}."
 MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
+MSG_CACHE_UNMARKED: Final = "A SQLite cache could not record a read, so eviction may drop entries still in use: %s"
+CACHE_UNREADABLE_SIZE: Final = "cut short, or too large once expanded"
 CACHE_UNREADABLE_VERSION: Final = "another envelope version"
 MSG_CACHE_TOOL_NAME: Final = "A cache tool is lowercase words dotted by service, e.g. 'serp.google'; got {tool!r}."
 MSG_CACHE_TOOL_TAKEN: Final = "The cache tool {tool!r} is already registered."
+MSG_CACHE_TOOL_RESERVED: Final = "The cache tool name {tool!r} is reserved for the cache's own entries."
 MSG_CACHE_SCOPE: Final = "A cache scope is text that is not empty, or None for none; got {scope!r}."
 MSG_CACHE_QUERY: Final = "A cache key needs a query, as text with more than white space in it."
-MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a host."
+MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a valid host and port."
 MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}, got {value!r}."
 MSG_CACHE_KEY_DOCUMENT: Final = (
     "A key spec returned {value!r} for {name!r}: a key holds only text, whole numbers, true, false, None and "
@@ -191,6 +212,7 @@ MSG_CACHE_WANTS_ASYNC: Final = (
 MSG_CACHE_WANTS_SYNC: Final = (
     "{router} needs a sync cache store, and {store} is not one: pass a CacheStore, or use AsyncWebRouter."
 )
+MSG_CACHE_NOT_OPENED: Final = "The cache that {source} names could not be opened: {error}"
 CACHE_REDIS_URL_SHOWN: Final = "<a Redis URL, which only WEB_ROUTER_CACHE takes>"
 CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
 MSG_CACHE_BAD_ARG: Final = (

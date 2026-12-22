@@ -14,6 +14,8 @@ used here for identification only.
 
 ## Which provider serves which method
 
+The table has one row per provider: 37 as of December 2026.
+
 | Provider | Search | Extract | Live data | Answer | Research | Browser session | Browse |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AWS AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html) | ✓ |  |  |  |  |  |  |
@@ -26,7 +28,7 @@ used here for identification only.
 | [Context.dev](https://context.dev) | ✓ keyless, opt-in |  |  |  |  |  |  |
 | [DeepSeek](https://api-docs.deepseek.com) | ✓ | ✓ |  |  |  |  |  |
 | [Exa](https://exa.ai) | ✓ keyless | ✓ |  | ✓ |  |  |  |
-| [Firecrawl](https://firecrawl.dev) | ✓ | ✓ keyless |  |  |  |  |  |
+| [Firecrawl](https://firecrawl.dev) | ✓ keyless | ✓ keyless |  |  |  |  |  |
 | [Hyperbrowser](https://hyperbrowser.ai) |  |  |  |  |  | ✓ |  |
 | [Jina](https://jina.ai) (Reader extracts) | ✓ | ✓ keyless |  |  |  |  |  |
 | [Keenable](https://docs.keenable.ai) | ✓ keyless | ✓ keyless |  |  |  |  |  |
@@ -54,18 +56,24 @@ used here for identification only.
 | [WebIQ](https://webiq.microsoft.ai) | ✓ | ✓ |  |  |  |  |  |
 | [You.com](https://you.com/platform) | ✓ keyless |  |  | ✓ | ✓ |  |  |
 
-**✓** the provider serves this method, with its key ([Configuration](/configuration) names each variable). **keyless** means it also works with no key, rate-limited; **local** means it runs on your machine, with no limit but your own. `auto` is the default for every method and picks among the providers you can use.
+**✓** the provider serves this method, with its key ([Configuration](/configuration) names each variable). **keyless** means it also works with no key, rate-limited; **local** means it runs on your machine, with no limit but your own. `auto` is the default for every method but live data, and picks among the providers you can use.
+
+- **Routed by `auto`.** Every search provider, and every extract, answer, research and browser provider not named below, is a member of its method's `auto` order ([The auto order](#the-auto-order)).
+- **Only when you name it.** Obscura, YouTube captions and Lightpanda run only when you pass their name.
+- **Documents.** LiteParse parses a document URL inside `extract`'s `auto`, before the web chain. LlamaParse does so when you choose it with `document_parser`.
+- **Live data.** It has no `auto`: a source belongs to one vendor, so each call names it.
 
 ## Working with no credentials
 
-You can start with no API keys. `auto`, the default for every method, uses the providers you have a key for first, and falls back to free tiers when you have none.
+You can start with no API keys. `auto`, the default for every method but live data, tries its preferred keyed providers first, then the free tiers, then the other providers you hold a key for ([The auto order](#the-auto-order)).
 
 | Method | Free tiers, tried in this order |
 | --- | --- |
 | Search | Nimble, then Tavily, then You.com, Exa and Parallel (their open MCP servers), then Keenable |
 | Extract | Nimble, then Tavily, then Jina Reader, Firecrawl, then Keenable |
 | Browser session | `local` (a Chromium on your machine) |
-| Answer, research, browse, live data | None: every call is billed, so they need a key |
+| Live data | No order, since live data has no `auto`. Name Merchant, a store's own agent interface, to call it free (some stores also need `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`); the vendor scrapers need a key |
+| Answer, research, browse | None: every call is billed, so they need a key |
 
 - **Rate limits.** Free tiers are rate-limited. When one is throttled, the next in the list answers.
 - **Which one answered.** `response.provider` names the provider that served the call, never `"auto"`.
@@ -230,7 +238,7 @@ lists the rest.
 
 ## Research
 
-`[research]` installs all of these. Unlike the other two methods there is no
+`[research]` installs all of these. Unlike search and extract, research has no
 keyless tier: every agentic backend bills for the run, so `auto` here tries the
 backends you hold a key for and then stops, naming the variables that would fix
 it.
@@ -283,16 +291,16 @@ Every backend you hold a key for is a candidate, in a fixed order:
 | --- | --- | --- | --- |
 | `search` | Perplexity, Nimble, WebIQ, Linkup, Tavily, Exa, Parallel, Brave, You.com | Nimble keyless, Tavily keyless, You.com MCP, Exa MCP, Parallel MCP, Keenable keyless | Keenable, DeepSeek, AgentCore, Exa LiteLLM, Tavily LiteLLM, Parallel LiteLLM, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Context.dev, Jina, Oxylabs |
 | `extract` | Nimble, Tavily, Firecrawl, Oxylabs, Bright Data | Nimble keyless, Tavily keyless, Jina Reader, Firecrawl keyless, Keenable keyless | Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify |
-| `research` | Nimble, Parallel, Perplexity, Linkup, You.com | nothing — every run bills | — |
+| `research` | Nimble, Parallel, Perplexity, Linkup, You.com | nothing, since every run bills | none |
 
 Search's keyed order is generated, not hand-written: `make chains` ranks the
 backends by accuracy on committed benchmark results; only backends too close in
 accuracy to tell apart are ordered by cost, then speed.
 [`benchmarks/providers/`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md#the-default-auto-orders-make-chains)
 explains the method, and how close the top backends are. Every
-key you hold comes before the free tier — so a key you hold only for research,
-Perplexity's say, serves your plain searches too. Keenable, DeepSeek, AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream,
-Firecrawl, Apify, Jina and Oxylabs have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
+key for a provider in the first column comes before the free tier. A key for a member added since comes after it. So a key you hold only for research,
+Perplexity's say, serves your plain searches too. Keenable, DeepSeek, AgentCore, the three LiteLLM routes, Valyu, Seltz, Octen, Keirolabs, SpecStream,
+Firecrawl, Apify, Context.dev, Jina and Oxylabs have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
 `WebRouter().search()` is still served by a keyless member first, so name `Provider.AGENTCORE` to reach it. For extract, the backends that
 joined later come after the keyless tier, so holding one more key never moves a
 call that was already being served. Research has no free tier, so Linkup and then

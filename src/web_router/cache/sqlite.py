@@ -6,9 +6,11 @@ so the store bounds itself:
 
 - **Size cap**: when the pages the database uses pass ``max_bytes``, it deletes the least recently read entries
   until it uses 90% of it, then hands the freed pages back to the file system. The pages are what the file
-  holds, so the cap covers row and index overhead, not only the entries.
+  holds, so the cap covers row and index overhead, not only the entries. SQLite's write-ahead log, the ``-wal``
+  file beside it, is extra: it is trimmed to 4 MB, or a tenth of the cap when that is less, by the write after one
+  that passed it.
 - **Expiry**: expired rows are deleted in batches when the store opens and every 100 writes; reads skip them.
-- **Large entries**: one over ``max_entry_bytes`` compressed is refused with
+- **Large entries**: one over ``max_entry_bytes`` compressed, or one the cap cannot hold, is refused with
   :class:`~web_router.exceptions_cache.CacheEntryTooLargeError`.
 - **Disk space**: the file is created with incremental auto-vacuum, run after each sweep and eviction.
 
@@ -19,6 +21,8 @@ readable by its owner alone, and so is a folder the store makes for it; a file o
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import logging
 import os
 import threading
 import time
@@ -29,27 +33,35 @@ from typing import TYPE_CHECKING, Any
 from web_router.cache._codec import checked_ttl, decode, encode, positive_bytes
 from web_router.constants_cache import (
     CACHE_EVICT_TO,
+    CACHE_LOGGER,
     CACHE_MAX_ENTRY_BYTES,
     CACHE_SQLITE_BUSY_TIMEOUT_S,
     CACHE_SQLITE_FILE_MODE,
     CACHE_SQLITE_FOLDER_MODE,
     CACHE_SQLITE_MEMORY,
     CACHE_SQLITE_OPEN_RETRY_S,
+    CACHE_SQLITE_WAL_BYTES,
     CACHE_SWEEP_BATCH,
     CACHE_SWEEP_EVERY,
     MSG_CACHE_SQLITE_TOO_SMALL,
+    MSG_CACHE_UNMARKED,
     SQLITE_CACHE_MAX_BYTES,
     SQLITE_CACHE_MIN_BYTES,
 )
 from web_router.exceptions import ConfigurationError
+from web_router.exceptions_cache import CacheEntryTooLargeError
 from web_router.types_cache import CacheEntry
 
 if TYPE_CHECKING:
     import sqlite3
 
+logger = logging.getLogger(CACHE_LOGGER)
+
 # auto_vacuum takes effect only before the first table exists, and on a file another process is creating it must
 # still come before WAL: so it is always sent first, and is a no-op on a file that already has its tables.
-_PRAGMAS = ("PRAGMA auto_vacuum = INCREMENTAL", "PRAGMA journal_mode = WAL")
+# NORMAL: in WAL mode a power cut may lose the last writes but never damages the file,
+# and only a checkpoint waits on the disk.
+_PRAGMAS = ("PRAGMA auto_vacuum = INCREMENTAL", "PRAGMA journal_mode = WAL", "PRAGMA synchronous = NORMAL")
 _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS entries ("
     "key TEXT PRIMARY KEY, entry BLOB NOT NULL, size INTEGER NOT NULL, "
@@ -63,15 +75,19 @@ _UPSERT = (
     "expires_at = excluded.expires_at, last_read_at = excluded.last_read_at"
 )
 _SELECT = "SELECT key, entry FROM entries WHERE expires_at > ? AND key IN ({marks})"
-_TOUCH = "UPDATE entries SET last_read_at = ? WHERE key IN ({marks})"
+# Never backwards: another process may have written the entry again since it was read.
+_TOUCH = "UPDATE entries SET last_read_at = ? WHERE last_read_at < ? AND key IN ({marks})"
 _DELETE = "DELETE FROM entries WHERE key IN ({marks})"
 _SWEEP = "DELETE FROM entries WHERE key IN (SELECT key FROM entries WHERE expires_at <= ? LIMIT ?)"
-_OLDEST = "SELECT key, size FROM entries ORDER BY last_read_at LIMIT ?"
+_OLDEST = "SELECT key, size FROM entries WHERE key IS NOT ? ORDER BY last_read_at LIMIT ?"
 _USED_PAGES = (
     "SELECT (SELECT page_count FROM pragma_page_count()) - (SELECT freelist_count FROM pragma_freelist_count())"
 )
 _PAGE_SIZE = "PRAGMA page_size"
 _VACUUM = "PRAGMA incremental_vacuum"
+_WAL_LIMIT = "PRAGMA journal_size_limit = {size}"
+_WAL_CHECKPOINT = "PRAGMA wal_autocheckpoint = {pages}"
+_BUSY_TIMEOUT = "PRAGMA busy_timeout = {milliseconds}"
 
 
 class SqliteCacheStore:
@@ -98,10 +114,16 @@ class SqliteCacheStore:
         self._clock = clock
         self._writes = 0
         self._lock = threading.Lock()
-        self._db = _connect(self.path)
+        self._db = self._connected()
         self._page_size: int = self._db.execute(_PAGE_SIZE).fetchone()[0]
+        # Reads have their own connection and lock, so none waits for a write or an eviction on another thread. A
+        # database in memory belongs to one connection, so there they share.
+        shared = self.path == CACHE_SQLITE_MEMORY
+        self._reader = self._db if shared else self._connected()
+        self._read_lock = self._lock if shared else threading.Lock()
         with self._lock:
             self._sweep(self._clock())
+            self._shrink()
 
     @property
     def size_bytes(self) -> int:
@@ -112,25 +134,32 @@ class SqliteCacheStore:
     def get_many(self, keys: list[str]) -> list[CacheEntry[Any] | None]:
         now = self._clock()
         found: dict[str, bytes] = {}
-        with self._lock:
+        with self._read_lock:
             for chunk in _chunks(list(dict.fromkeys(keys))):
                 marks = ",".join("?" * len(chunk))
-                found.update(self._db.execute(_SELECT.format(marks=marks), (now, *chunk)).fetchall())
-            for chunk in _chunks(list(found)):
-                self._db.execute(_TOUCH.format(marks=",".join("?" * len(chunk))), (now, *chunk))
+                found.update(self._reader.execute(_SELECT.format(marks=marks), (now, *chunk)).fetchall())
+            if found:
+                self._touch(list(found), now)
         return [decode(found[key]) if key in found else None for key in keys]
 
     def set(self, key: str, entry: CacheEntry[Any], ttl_s: float) -> None:
         now = self._clock()
         expires_at = now + checked_ttl(ttl_s)
-        blob = encode(entry, self.max_entry_bytes)
+        target = int(self.max_bytes * CACHE_EVICT_TO)
+        blob = encode(entry, min(self.max_entry_bytes, target))
         with self._lock:
-            self._db.execute(_UPSERT, (key, blob, len(blob), expires_at, now))
             self._writes += 1
             if self._writes % CACHE_SWEEP_EVERY == 0:
                 self._sweep(now)
-            if self._used_bytes() > self.max_bytes:
-                self._evict()
+            with self._transaction():
+                self._db.execute(_UPSERT, (key, blob, len(blob), expires_at, now))
+                evicts = self._used_bytes() > self.max_bytes
+                while evicts and (used := self._used_bytes()) > target:
+                    if not self._evict_batch(used - target, keep=key):
+                        # Alone it is still over: raising rolls back, so the entries evicted for it stay.
+                        raise CacheEntryTooLargeError(len(blob), max(0, target - (used - len(blob))))
+            if evicts:
+                self._vacuum()
 
     def delete(self, keys: list[str]) -> None:
         with self._lock:
@@ -139,8 +168,44 @@ class SqliteCacheStore:
 
     def close(self) -> None:
         """Close the file; the entries stay in it for the next store that opens it."""
+        with self._read_lock:
+            self._reader.close()
         with self._lock:
             self._db.close()
+
+    def _connected(self) -> sqlite3.Connection:
+        db = _connect(self.path)
+        wal = min(CACHE_SQLITE_WAL_BYTES, self.max_bytes // 10)
+        db.execute(_WAL_LIMIT.format(size=wal))
+        db.execute(_WAL_CHECKPOINT.format(pages=max(1, wal // db.execute(_PAGE_SIZE).fetchone()[0])))
+        return db
+
+    @contextlib.contextmanager
+    def _transaction(self) -> Iterator[None]:
+        """One write transaction: no other process writes between its statements, and an error undoes them all."""
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self._db.execute("COMMIT")
+        except BaseException:
+            if self._db.in_transaction:
+                self._db.execute("ROLLBACK")
+            raise
+
+    def _touch(self, keys: list[str], now: float) -> None:
+        """Mark ``keys`` read now, or leave them as they are when another thread or process is writing: a read
+        never waits or fails for it."""
+        import sqlite3
+
+        self._reader.execute(_BUSY_TIMEOUT.format(milliseconds=0))
+        try:
+            for chunk in _chunks(keys):
+                self._reader.execute(_TOUCH.format(marks=",".join("?" * len(chunk))), (now, now, *chunk))
+        except sqlite3.OperationalError as exc:
+            if not _busy(exc):
+                logger.warning(MSG_CACHE_UNMARKED, exc.sqlite_errorname)
+        finally:
+            self._reader.execute(_BUSY_TIMEOUT.format(milliseconds=int(CACHE_SQLITE_BUSY_TIMEOUT_S * 1000)))
 
     def _vacuum(self) -> None:
         # The pragma frees one page per step. Python 3.11's cursor steps a pragma once when its rows have no
@@ -161,25 +226,35 @@ class SqliteCacheStore:
         if deleted:
             self._vacuum()
 
-    def _evict(self) -> None:
-        target = self.max_bytes * CACHE_EVICT_TO
-        while (used := self._used_bytes()) > target:
-            oldest = self._db.execute(_OLDEST, (CACHE_SWEEP_BATCH,)).fetchall()
-            if not oldest:
-                break
-            # Entries are only part of a page's bytes, so this may free too little; the loop measures again.
-            victims, freed = [], 0
-            for key, size in oldest:
-                victims.append(key)
-                freed += size
-                if freed >= used - target:
-                    break
-            self._db.execute(_DELETE.format(marks=",".join("?" * len(victims))), victims)
+    def _shrink(self) -> None:
+        """Bring a file over the cap, one opened with a smaller cap say, down to the eviction target."""
+        if self._used_bytes() <= self.max_bytes:
+            return
+        target = int(self.max_bytes * CACHE_EVICT_TO)
+        more = True
+        while more:  # a transaction a batch, so a large file never holds other processes up for long
+            with self._transaction():
+                used = self._used_bytes()
+                more = used > target and self._evict_batch(used - target)
         self._vacuum()
+
+    def _evict_batch(self, excess: int, keep: str | None = None) -> bool:
+        """Delete the least recently read entries, never ``keep``, until their sizes reach ``excess`` or a batch is
+        full; ``False`` when there are none. A page holds more than entries, so the caller measures again."""
+        victims, freed = [], 0
+        for key, size in self._db.execute(_OLDEST, (keep, CACHE_SWEEP_BATCH)).fetchall():
+            victims.append(key)
+            freed += size
+            if freed >= excess:
+                break
+        if victims:
+            self._db.execute(_DELETE.format(marks=",".join("?" * len(victims))), victims)
+        return bool(victims)
 
 
 class AsyncSqliteCacheStore:
-    """:class:`SqliteCacheStore` for :class:`~web_router.AsyncWebRouter`: each call runs on a worker thread."""
+    """:class:`SqliteCacheStore` for :class:`~web_router.AsyncWebRouter`: each call runs on a worker thread, so a
+    write that is cancelled may still finish."""
 
     def __init__(
         self,
@@ -230,11 +305,16 @@ def _connect(path: str) -> sqlite3.Connection:
                 db.execute(statement)
             return db
         except sqlite3.OperationalError as exc:
-            busy = exc.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
-            if not busy or time.monotonic() >= deadline:
+            if not _busy(exc) or time.monotonic() >= deadline:
                 db.close()
                 raise
             time.sleep(CACHE_SQLITE_OPEN_RETRY_S)
+
+
+def _busy(exc: sqlite3.OperationalError) -> bool:
+    import sqlite3
+
+    return exc.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
 
 
 def _chunks(keys: list[str]) -> Iterator[list[str]]:

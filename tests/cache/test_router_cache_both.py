@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ import pytest
 from tests.conftest import FakeExtractProvider, FakeProvider
 from web_router import (
     AsyncWebRouter,
+    ConfigurationError,
     ExtractedDocument,
     ExtractFailure,
     ExtractResponse,
@@ -20,6 +22,7 @@ from web_router import (
 )
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore
 from web_router.cache.served import request_params
+from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
 from web_router.exceptions import DeadlineExceededError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.registry import (
@@ -96,6 +99,31 @@ async def test_each_page_auto_merges_is_stored_under_the_vendor_that_read_it(mem
     assert [page.cache.vendor for page in again.documents] == ["first", "second", "parser"]
     assert theirs.documents[0].cache.status == "hit"
     assert pinned.documents[0].cache.status == "miss" and pinned.documents[0].content.startswith("second")
+
+
+async def test_a_page_auto_passed_over_never_names_the_vendor_of_the_one_it_kept(members: None, build: Build) -> None:
+    router = build("auto", router=AUTO)
+    first = router.get_extract_provider("auto")._member(0)
+    junk = ExtractedDocument(url=A, content="%PDF-1.7", format="markdown", warnings=[MSG_EXTRACT_RAW_PDF])
+    first._respond = lambda request, urls: ExtractResponse(provider="first", documents=[junk])
+    live = await _of(router.extract(A))
+    hit = await _of(router.extract(A))
+
+    assert live.documents[0].content.startswith("second")
+    assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
+
+
+async def test_a_page_two_vendors_read_alike_names_the_one_auto_kept(members: None, build: Build) -> None:
+    router = build("auto", router=AUTO)
+    chain = router.get_extract_provider("auto")
+    elsewhere = ExtractedDocument(url="https://elsewhere.test/", content="Another site. " * 9, format="markdown")
+    for position, name in enumerate(("first", "second")):  # an off-site page is passed over while a member is left
+        answer = ExtractResponse(provider=name, documents=[elsewhere])
+        chain._member(position)._respond = lambda request, urls, answer=answer: answer
+    await _of(router.extract(A))
+    hit = await _of(router.extract(A))
+
+    assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
 
 
 async def test_a_pinned_call_is_served_only_its_vendors_response(build: Build) -> None:
@@ -224,3 +252,70 @@ async def test_the_event_loop_warning_names_the_callers_line(
         router.extract(A)
 
     assert [warning.filename for warning in warned] == [__file__, __file__]
+
+
+@pytest.mark.parametrize("stored_with", [True, False])
+async def test_a_hit_names_the_data_apis_this_call_asked_for(
+    fake_provider: Any, fake_extract_provider: Any, build: Build, stored_with: bool
+) -> None:
+    query, page = "datadog metrics api", "https://github.com/psf/requests"
+    live, router = build("fake"), build("fake")
+    await _of(router.search(query, data_apis=stored_with))
+    await _of(router.extract(page, data_apis=stored_with))
+
+    for asked in ({"data_apis": True}, {"data_apis": False}, {"configured_only": True}):
+        hit, wanted = await _of(router.search(query, **asked)), await _of(live.search(query, max_age=0, **asked))
+        found, expected = await _of(router.extract(page, **asked)), await _of(live.extract(page, max_age=0, **asked))
+
+        assert hit.cache.status == found.documents[0].cache.status == "hit"
+        assert hit.data_apis == wanted.data_apis
+        assert found.documents[0].data_apis == expected.documents[0].data_apis
+        if asked == {"data_apis": True}:
+            assert hit.data_apis and found.documents[0].data_apis
+
+
+async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extract_provider: Any) -> None:
+    store = AsyncMemoryCacheStore()
+    keep, delays = store.set, iter([0.02, 0.0])
+
+    async def slower_first(key: str, entry: Any, ttl_s: float) -> None:
+        await asyncio.sleep(next(delays))
+        await keep(key, entry, ttl_s)
+
+    store.set = slower_first  # type: ignore[method-assign]
+    async with AsyncWebRouter("fake", cache=store) as router:
+        vendor: Any = router.get_extract_provider("fake")
+        pages = [ExtractedDocument(url=A, content=text * 20, format="markdown") for text in ("older ", "newer ")]
+        vendor._respond = lambda request, urls: ExtractResponse(provider="fake", documents=pages)
+        await router.extract([A, A])
+        hit = await router.extract(A)
+
+    assert hit.documents[0].content.startswith("newer")
+
+
+@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
+@pytest.mark.parametrize("named_by", ["WEB_ROUTER_CACHE", "cache="])
+@pytest.mark.parametrize("bad", ["a folder", "not a database", "under a file"])
+def test_a_cache_file_that_cannot_be_opened_is_a_configuration_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, router_type: Any, named_by: str, bad: str
+) -> None:
+    (tmp_path / "text").write_text("not a database " * 100)
+    path = str({"a folder": tmp_path, "not a database": tmp_path / "text", "under a file": tmp_path / "text/c"}[bad])
+    if named_by == "WEB_ROUTER_CACHE":
+        monkeypatch.setenv("WEB_ROUTER_CACHE", path)
+
+    with pytest.raises(ConfigurationError, match=named_by):
+        router_type(**({} if named_by == "WEB_ROUTER_CACHE" else {"cache": path}))
+
+
+@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
+def test_a_bad_redis_url_is_refused_without_showing_its_password(
+    monkeypatch: pytest.MonkeyPatch, router_type: Any
+) -> None:
+    pytest.importorskip("redis")
+    monkeypatch.setenv("WEB_ROUTER_CACHE", "redis://user:hunter2/x@localhost:6379/0")  # an unescaped slash
+
+    with pytest.raises(ConfigurationError, match="WEB_ROUTER_CACHE") as caught:
+        router_type()
+
+    assert "hunter2" not in str(caught.value) and caught.value.__suppress_context__
