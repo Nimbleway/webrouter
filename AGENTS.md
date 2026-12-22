@@ -910,7 +910,8 @@ another only ever tightens it. A one-call method — search, extract, a live dat
 run, answer — refuses to start past it. The base class mixes in `_bounded` and
 `_abounded` from `_deadline.py`; they raise `DeadlineExceededError` when the
 clamp cut a call off, and cancel an async call at the deadline. An extract keeps
-the documents that came back in time. A transport that sets its own timeout — the HTTP base's
+the documents that came back in time, so extract's `auto` and `max` are never
+cancelled from outside: each member they call stops at the deadline itself. A transport that sets its own timeout — the HTTP base's
 `_clamped()`, Nimble's `_within_deadline()`, Tavily's per-call `timeout` — sends
 nothing new when no deadline is in force, and clamps through `call_budget`, whose
 floor is a millisecond rather than a job's half second, so it is never handed

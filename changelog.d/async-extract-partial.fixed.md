@@ -1,0 +1,1 @@
+An async `auto` or `max` extract whose `timeout=` runs out while a backend is still working now returns the pages it already read, with the unread URLs in `failures`, as the sync call does. Before, it raised `DeadlineExceededError` and lost them.
