@@ -70,11 +70,7 @@
     "web_router.integrations.openai": "ok"
   },
   "mcp_tools": [
-    "budget_start",
-    "budget_status",
-    "extract",
     "fetch_raw",
-    "search",
     "web_run"
   ],
   "requires": [
