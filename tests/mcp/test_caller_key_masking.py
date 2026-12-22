@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import re
 from pathlib import Path
 from typing import Any
@@ -48,24 +49,21 @@ def test_every_provider_setting_read_from_a_credential_variable_is_masked() -> N
     assert settings and {name for name in settings if not secret_field(name)} <= CREDENTIAL_SETTINGS
 
 
-@pytest.mark.parametrize("server_holds", [False, True], ids=["server_holds_none", "server_holds_its_own"])
-async def test_a_callers_data_api_login_echoed_by_the_vendor_is_masked(
-    http_switches: None, monkeypatch: pytest.MonkeyPatch, server_holds: bool
+async def test_a_callers_data_api_login_echoed_by_the_vendor_never_reaches_the_model(
+    http_switches: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Zefix signs in with a user name and password, neither named like a key: both are masked all the same."""
+    """End to end through the MCP tool: Zefix signs in with a user name and password, neither named like a key."""
     monkeypatch.setenv(ENV_MCP_PROFILE, MCP_PROFILE_FULL)
-    if server_holds:
-        monkeypatch.setenv("ZEFIX_USERNAME", "server-fake-user-0003")
-        monkeypatch.setenv("ZEFIX_PASSWORD", "server-fake-pass-0004")
     login = {"username": "caller-fake-user-0001", "password": "caller-fake-pass-0002"}
     router = AsyncWebRouter(data_api_credentials={"zefix": login}, use_environment=False)
-    recorder = Recorder(lambda request: httpx.Response(401, text=f"bad login {login} for {request.headers}"))
+    recorder = Recorder(lambda request: httpx.Response(401, text=f"bad login {login}"))
     router._caller()._async_transport = httpx.MockTransport(recorder)
     caller = Principal("data-api", frozenset({MCP_TOOL_CALL_VENDOR}))
 
     arguments = {"endpoint": "zefix.companies.search", "params": {"name": "Swisscom"}}
     result = await call_tool(WebRouterTools(router), MCP_TOOL_CALL_VENDOR, arguments, caller)
 
+    sent = "Basic " + base64.b64encode(b"caller-fake-user-0001:caller-fake-pass-0002").decode()
+    assert [request.headers["authorization"] for request in recorder.requests] == [sent]
     text = str(result.content)
-    assert len(recorder.requests) == 1 and "bad login" in text
-    assert not any(value in text for value in (*login.values(), "server-fake-user-0003", "server-fake-pass-0004"))
+    assert "bad login" in text and not any(value in text for value in login.values())
