@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from web_router.constants_extract import EXTRACT_WALL_MAX_CHARS, MSG_EXTRACT_LOGIN_WALL
+from web_router.constants_extract import EXTRACT_WALL_MAX_CHARS, MSG_EXTRACT_CHALLENGE, MSG_EXTRACT_LOGIN_WALL
 from web_router.providers import _error_pages
 from web_router.providers._error_pages import split_error_pages
 from web_router.providers._title_html import page_title
@@ -170,3 +170,11 @@ def test_a_page_is_parsed_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert (len(kept), errors) == (1, [])
     assert parsed == [page]
+
+
+def test_an_unclosed_title_in_a_hidden_template_does_not_hide_the_page_title() -> None:
+    """The inner title omits `</title>`, so reading it as raw text would swallow `</template>` and the real title."""
+    page = "<template><title>x</template><title>Just a moment...</title>"
+
+    assert page_title(page) == "Just a moment..."
+    assert _screened(page) == ([], [MSG_EXTRACT_CHALLENGE])
