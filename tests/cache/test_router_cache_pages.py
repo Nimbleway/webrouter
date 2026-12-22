@@ -9,7 +9,7 @@ import pytest
 
 from web_router import AsyncWebRouter, ExtractedDocument, InvalidParameterError, ProviderError, WebRouter
 from web_router.cache import AsyncMemoryCacheStore, MemoryCacheStore
-from web_router.cache.served import page_storable
+from web_router.cache.caller import storable
 
 A, B = "https://example.com/a", "https://example.com/b"
 Q = "nvidia q3 earnings"
@@ -163,8 +163,8 @@ def test_an_all_hit_extract_is_logged_once_at_zero_cost(fake_extract_provider: A
 def test_only_a_page_the_site_answered_without_an_error_is_kept() -> None:
     page = ExtractedDocument(url=A, content="x", format="markdown")
 
-    assert page_storable(page)
-    assert not page_storable(page.model_copy(update={"status_code": 404}))
+    assert storable(page)
+    assert not storable(page.model_copy(update={"status_code": 404}))
 
 
 def test_a_page_in_another_format_is_stored_under_the_format_it_holds(fake_extract_provider: Any) -> None:

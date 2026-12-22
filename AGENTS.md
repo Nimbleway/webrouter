@@ -524,6 +524,8 @@ src/web_router/
     │                   price, and a failure's outcome (refund, stop the backend, raise)
     ├── _mode_timeout.py whether a mode's timeout leaves the backend's next mode to
     │                   run: its p90 fits the time left (one-call walks only)
+    ├── _page_vendors.py which member read each page of a merged extract, for the
+    │                   response cache, which stores a page under its vendor
     ├── _auto_extract.py which members of extract `auto` can serve a request: the
     │                   format and every option it sets; apart so auto.py stops growing
     ├── auto.py         the default for search, extract, research, browser and

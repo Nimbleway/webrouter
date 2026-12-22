@@ -13,6 +13,8 @@ from typing import Any, TypeVar, cast
 from pydantic import BaseModel
 
 from web_router.constants_cost import COST_CACHED
+from web_router.types import ExtractedDocument
+from web_router.types_answer import AnswerResponse
 from web_router.types_cache_info import CacheInfo
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
@@ -32,7 +34,17 @@ def held(response: Any) -> Any:
     blank: dict[str, Any] = {name: None for name in (*_PER_CALLER, *_PER_CALL) if name in fields}
     if "data_apis" in fields:
         blank["data_apis"] = []  # matched again, locally, on every call
-    return response.model_copy(update=blank, deep=True)  # a store that keeps objects shares nothing with callers
+    # Blanked before the deep copy, so a raw payload is never copied only to be dropped.
+    return response.model_copy(update=blank).model_copy(deep=True)  # a store that keeps objects shares nothing
+
+
+def storable(response: Any) -> bool:
+    """Whether a response may be stored: never an answer the vendor stopped early, nor a page with an error status."""
+    if isinstance(response, AnswerResponse):
+        return response.outcome != "partial"
+    if isinstance(response, ExtractedDocument):
+        return response.status_code is None or response.status_code < 400
+    return True
 
 
 def as_callers(payload: Any, info: CacheInfo, *, query: str | None, wanted: int | None, elapsed_s: float | None) -> Any:
