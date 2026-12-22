@@ -1,0 +1,1 @@
+`web_router.routing.isolated(check)` makes an `attempt_hooks` `admit` hook of a slow or `async def` check. It runs on a copy of the attempt, on another thread, without the caller's context variables, for at most two seconds or what is left of the call's deadline. One that answers too late, or finds 64 already running, fails closed with `GovernanceUnavailable`.

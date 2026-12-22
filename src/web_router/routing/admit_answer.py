@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import inspect
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from web_router.constants_errors import MSG_GOVERNANCE_DENIED
-from web_router.exceptions_governance import GovernanceError, GovernanceViolation
-from web_router.routing.check_pool import Check, ask, unavailable
+from web_router.constants_errors import MSG_GOVERNANCE_DENIED, MSG_GOVERNANCE_UNAVAILABLE
+from web_router.exceptions_governance import GovernanceError, GovernanceUnavailable, GovernanceViolation
 
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
@@ -20,23 +21,24 @@ class Deny:
     reason: str
 
 
-def undenied(check: Check, attempt: Attempt) -> Any:
-    """``check``'s answer on ``attempt``, run apart from the call (:mod:`.check_pool`); raises for a :class:`Deny`,
-    and for a check that raised, ran out of time or could not run."""
+def decided(admit: Callable[[Attempt], object], attempt: Attempt) -> bool:
+    """``admit``'s answer on ``attempt``; raises for a :class:`Deny`, an awaitable, and anything else not a ``bool``."""
     try:
-        answer = ask(check, attempt)
+        answer = admit(attempt)
     except GovernanceError:
         raise
     except Exception as exc:
         raise unavailable(attempt, type(exc).__name__) from exc
+    if inspect.isawaitable(answer):
+        getattr(answer, "close", lambda: None)()
+        raise TypeError("admit must be a plain function: it is called synchronously, so an async one can never refuse")
     if isinstance(answer, Deny):
         raise GovernanceViolation(MSG_GOVERNANCE_DENIED.format(attempt=attempt.id, reason=answer.reason))
-    return answer
-
-
-def decided(admit: Check, attempt: Attempt) -> bool:
-    """``admit``'s answer on ``attempt``; raises as :func:`undenied` does, and for anything else not a ``bool``."""
-    answer = undenied(admit, attempt)
     if type(answer) is not bool:
         raise unavailable(attempt, type(answer).__name__)
     return answer
+
+
+def unavailable(attempt: Attempt, detail: str) -> GovernanceUnavailable:
+    """The error for a hook that gave no valid decision on ``attempt``, saying why in ``detail``."""
+    return GovernanceUnavailable(MSG_GOVERNANCE_UNAVAILABLE.format(attempt=attempt.id, detail=detail))

@@ -1,0 +1,99 @@
+"""Makes an ``admit`` hook of a check that runs apart from the call it decides on.
+
+Experimental. For a check that is slow, async or not trusted with the call; a
+plain ``admit`` stays on the caller's thread and never comes through here.
+Each question runs on a daemon thread of its own, on a deep copy of the
+attempt, in an empty context: no hook, deadline, budget or price snapshot of
+the call reaches it. The call waits at most
+:data:`~web_router.constants_checks.CHECK_TIMEOUT_S`, or until its own deadline
+when that is nearer, and an async caller's event loop waits with it.
+
+An async check is cancelled at that moment. A sync one cannot be: it runs on,
+its late answer is ignored, and it gives its place back when it ends. So a
+check should have no side effects. One still running does not hold up the
+interpreter's exit, unless it started a thread pool of its own.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import inspect
+import threading
+from collections.abc import Awaitable, Callable
+from concurrent.futures import Future, wait
+from contextvars import Context
+from copy import deepcopy
+from time import monotonic
+from typing import TYPE_CHECKING, Any
+
+from web_router.constants_checks import (
+    CHECK_THREAD_NAME,
+    CHECK_TIMED_OUT,
+    CHECK_TIMEOUT_S,
+    CHECKS_AT_ONCE,
+    CHECKS_FULL,
+)
+from web_router.providers._deadline import current_deadline
+from web_router.routing.admit_answer import Deny, unavailable
+
+if TYPE_CHECKING:
+    from web_router.routing.attempts import Attempt
+
+Check = Callable[["Attempt"], "bool | Deny | Awaitable[bool | Deny]"]
+"""Answers as ``admit`` does, directly or with an awaitable."""
+
+_PLACES = threading.BoundedSemaphore(CHECKS_AT_ONCE)
+
+
+def isolated(check: Check) -> Callable[[Attempt], bool | Deny]:
+    """An ``admit`` hook that asks ``check`` apart from the call: ``attempt_hooks(admit=isolated(check))``.
+
+    The call stops with :class:`~web_router.GovernanceUnavailable` when ``check``
+    gives no answer in time, or when too many are already running to start it.
+    """
+
+    def admit(attempt: Attempt) -> bool | Deny:
+        deadline = current_deadline()
+        seconds = CHECK_TIMEOUT_S if deadline is None else max(0.0, min(CHECK_TIMEOUT_S, deadline.left()))
+        until = monotonic() + seconds
+        future = _started(check, attempt, until)
+        if not wait([future], timeout=max(0.0, until - monotonic())).done:  # copying the attempt took some
+            raise unavailable(attempt, CHECK_TIMED_OUT.format(seconds=seconds))
+        return future.result()
+
+    return admit
+
+
+def _started(check: Check, attempt: Attempt, until: float) -> Future[bool | Deny]:
+    """``check`` running on a copy of ``attempt``; an async one is cancelled at ``until``, on the monotonic clock."""
+    if not _PLACES.acquire(blocking=False):
+        raise unavailable(attempt, CHECKS_FULL)
+    future: Future[bool | Deny] = Future()
+    try:
+        args = (future, check, deepcopy(attempt), until)
+        threading.Thread(target=_run, args=args, name=CHECK_THREAD_NAME, daemon=True).start()
+    except BaseException:  # an option that cannot be copied, or no thread to be had: the check never ran
+        _PLACES.release()
+        raise
+    return future
+
+
+def _run(future: Future[bool | Deny], check: Check, attempt: Attempt, until: float) -> None:
+    answer: Any = None
+    error: Exception | None = None
+    try:
+        answer = Context().run(_answer, check, attempt, until)
+    except Exception as exc:
+        error = exc
+    except BaseException as exc:  # a SystemExit or a cancellation of the check's own must not become the call's
+        error = unavailable(attempt, type(exc).__name__)
+    _PLACES.release()  # before the answer is heard, so the next check finds the place free
+    if error is None:
+        future.set_result(answer)
+    else:
+        future.set_exception(error)
+
+
+def _answer(check: Check, attempt: Attempt, until: float) -> Any:
+    answer = check(attempt)
+    return asyncio.run(asyncio.wait_for(answer, until - monotonic())) if inspect.isawaitable(answer) else answer

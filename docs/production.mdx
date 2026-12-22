@@ -187,14 +187,8 @@ tools are experimental, and with neither in force a call runs exactly as it does
   A `max` call is reported as each member it started, winner and losers alike. A cancelled call
   reports its last attempt with the error `CancelledError`. If `on_result` raises while the call
   is already failing, the call's own error is still raised, with a note naming the hook's error.
-- `admit` may be a plain function or `async def`. It runs on another thread with a copy of the
-  attempt, so it can't change the request. It sees none of the caller's context variables, so
-  hold what it needs in the function or object you pass.
-- `admit` has two seconds to answer, or what is left of the call's deadline when that is less.
-  Later than that, the call stops with `GovernanceUnavailable`. An async `admit` is cancelled then.
-  A plain one can't be: it runs on, so any work it does after that is yours to guard. At most 64
-  run at once in a process, a hung one included, and the next one fails the call at once.
-- `on_result` is a plain function. An error `admit` raises reaches the caller the same way on
+- Both hooks are plain functions, never `async def`. An `admit` that returns an awaitable
+  raises `TypeError`, and nothing is sent. An error `admit` raises reaches the caller the same way on
   every path, never as a backend's failure.
 
 ```python
@@ -210,6 +204,19 @@ with SharedBudget(Budget(max_cost_usd=caller.limit)), attempt_hooks(admit=admit,
     router.search("...")
 ```
 
+For a check that is slow, async or not trusted with the request, pass `isolated(check)` from
+`web_router.routing` as `admit`. The answers mean the same, and a plain `admit` is unaffected.
+
+- `check` may be a plain function or `async def`. It runs on another thread with a copy of the
+  attempt, so it can't change the request. It sees none of the caller's context variables.
+- It has two seconds to answer, or what is left of the call's deadline when that is less. Later
+  than that, the call stops with `GovernanceUnavailable`. The call waits for the answer, and an
+  async call's event loop waits with it, so other tasks on that loop stand still for up to two seconds.
+- A check must have no side effects. An async one is cancelled when its time is up. A plain one
+  can't be: it runs on, and its late answer is ignored.
+- At most 64 isolated checks run at once in a process, late ones included. The next one stops its
+  call at once with `GovernanceUnavailable`.
+
 Both are held in context variables, so concurrent threads and asyncio tasks each keep their own.
 A thread started inside the block does not inherit them. Hooks set in an enclosing block still apply:
 every `admit` in force must admit an attempt. With a hook in force, a `live_data` run also spends from
@@ -220,8 +227,8 @@ Three things to watch for:
 - A call handed to `run_in_executor` or a thread pool runs with no hooks and no shared budget,
   unless it is submitted through `contextvars.copy_context().run`. `asyncio.to_thread` already
   does that.
-- A call waits for `admit`, and an async call's event loop waits with it, so keep it quick.
-  `on_result` runs on the calling thread or event loop, so it must not block.
+- Both hooks are called synchronously, on the calling thread or event loop, so they must not block.
+  `isolated` limits how long a check can hold them.
 - A failed attempt may report its list-price estimate as its charge. A meter that bills should read
   `error` beside `charged_usd`.
 

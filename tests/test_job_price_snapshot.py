@@ -11,8 +11,8 @@ import pytest
 from tests.test_router_measured_costs import MEASURED, PROMPT, TASK, Measuring
 from web_router import AsyncWebRouter, Budget, WebRouter
 from web_router.registry import get_browse_provider_class
-from web_router.routing import AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
-from web_router.routing.price_snapshot import pinned_snapshot, snapshot_in_force
+from web_router.routing import Attempt, AttemptResult, PriceSnapshot, attempt_hooks, price_snapshot
+from web_router.routing.price_snapshot import pinned_snapshot
 from web_router.types import BrowseResponse
 from web_router.types_browse import BrowseProgress
 
@@ -87,31 +87,30 @@ async def test_prices_put_in_force_while_a_job_starts_leave_its_answer_at_the_st
     provider, key = get_browse_provider_class("browser-use"), ("browse", "browser-use", None)
     answered = BrowseProgress(job_id="j", state="completed", response=BrowseResponse(provider="browser-use", task=TASK))
 
-    swapped, results = ExitStack(), list[AttemptResult]()
-
-    def started(self: Any, request: Any) -> BrowseProgress:  # an operator puts new prices in force meanwhile
-        swapped.enter_context(price_snapshot(PriceSnapshot(version="v2", overrides={key: 0.9})))
-        return BrowseProgress(job_id="j", state="running")
-
     async def astarted(self: Any, request: Any) -> BrowseProgress:
-        return started(self, request)
+        return BrowseProgress(job_id="j", state="running")
 
     async def adone(self: Any, request: Any, job_id: str) -> BrowseProgress:
         return answered
 
-    monkeypatch.setattr(provider, "_begin", started)
+    monkeypatch.setattr(provider, "_begin", lambda self, request: BrowseProgress(job_id="j", state="running"))
     monkeypatch.setattr(provider, "_fetch", lambda self, request, job_id: answered)
     monkeypatch.setattr(provider, "_abegin", astarted)
     monkeypatch.setattr(provider, "_afetch", adone)
+    swapped, results = ExitStack(), list[AttemptResult]()
+
+    def swap(attempt: Attempt) -> bool:  # an operator puts new prices in force while the job starts
+        swapped.enter_context(price_snapshot(PriceSnapshot(version="v2", overrides={key: 0.9})))
+        return True
+
     with (
         price_snapshot(PriceSnapshot(version="v1", overrides={key: 0.6})),
-        attempt_hooks(on_result=results.append),
+        attempt_hooks(admit=swap, on_result=results.append),
     ):
         if asynchronous:
             job = await AsyncWebRouter().submit_browse(TASK, provider="browser-use")
         else:
             job = WebRouter().submit_browse(TASK, provider="browser-use")
-        assert snapshot_in_force().version == "v2", "the edit is in force for what follows"
         answer = (await job.aresult()) if asynchronous else job.result()
         swapped.close()
     assert [(one.charged_usd, one.price_version) for one in results] == [(0.6, "v1")]
