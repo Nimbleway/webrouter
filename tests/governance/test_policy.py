@@ -148,6 +148,18 @@ def test_a_policy_file_with_a_repeated_key_is_refused() -> None:
         Policy.from_json('{"domains": {"block": ["a.com"], "block": []}}')
 
 
+@pytest.mark.parametrize(
+    "text",
+    ['{"name": "placeholder-file"', b'{"name": "placeholder-file\xff"}', '{"a":' * 10**5 + '"placeholder-file"'],
+    ids=["bad JSON", "not UTF-8", "nested too deeply"],
+)
+def test_a_file_that_does_not_parse_is_refused_without_keeping_the_file(text: str | bytes) -> None:
+    with pytest.raises(ValueError, match="is not JSON") as refused:
+        Policy.from_json(text)
+    assert refused.value.__context__ is None
+    assert "placeholder-file" not in repr(refused.value)
+
+
 def test_a_policy_file_loads_as_the_same_policy() -> None:
     text = Policy.model_validate(_FULL).model_dump_json()
     assert Policy.from_json(text) == Policy.model_validate(_FULL)

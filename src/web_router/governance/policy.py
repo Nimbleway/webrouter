@@ -26,6 +26,7 @@ from web_router.constants_governance import (
     MSG_HOST_IP,
     MSG_HOST_PATH,
     MSG_HOST_SUFFIX,
+    MSG_NOT_JSON,
     WILDCARD,
 )
 from web_router.providers._url_match import _browser_idna
@@ -176,8 +177,15 @@ class Policy(_Strict):
 
     @classmethod
     def from_json(cls, text: str | bytes) -> Policy:
-        """The policy in a JSON file's ``text``, refusing a key the file repeats where plain JSON keeps the last."""
-        return cls.model_validate(json.loads(text, object_pairs_hook=_no_duplicates))
+        """The policy in a JSON file's ``text``, refusing a key the file repeats where plain JSON keeps the last.
+        A file that does not parse is refused with an error that keeps none of the file, not even as its cause."""
+        try:
+            data = json.loads(text, object_pairs_hook=_no_duplicates)
+        except (ValueError, RecursionError) as error:
+            reason = MSG_DUPLICATE_KEY if error.args == (MSG_DUPLICATE_KEY,) else MSG_NOT_JSON
+        else:
+            return cls.model_validate(data)
+        raise ValueError(reason)
 
     def digest(self) -> str:
         """SHA-256 of the canonical JSON form, the same in every process; fields at their default are left out,

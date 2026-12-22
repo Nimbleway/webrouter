@@ -20,3 +20,4 @@ MSG_HOST_SUFFIX = "the entry is a bare suffix: list a registered domain such as 
 MSG_HOST_INVALID = "the entry is not a valid hostname"
 MSG_DUPLICATE_VENDOR = "a vendor is listed more than once: give each vendor one rule"
 MSG_DUPLICATE_KEY = "the policy file repeats a key"
+MSG_NOT_JSON = "the policy file is not JSON: check that it is UTF-8 text and not nested too deeply"
