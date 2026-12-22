@@ -1163,9 +1163,9 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   offered, and the resource has no `env`, `unlock` or `raise_limits`. Every
   tool is listed whatever keys the server holds. Every `provider` is a plain
   string: a caller can name a backend that needs no key, or one they hold a key
-  for in `provider_config`. An unknown name is refused when called. An option
-  whose choices depend on the backend, such as `live_data`'s `format`, offers
-  every choice. Omit `provider` and automatic routing uses the caller's
+  for in `provider_config`. An unknown name is refused when called. Every option
+  a tool declares is listed with every choice, such as `live_data`'s `format`,
+  whatever the server's backends serve. Omit `provider` and automatic routing uses the caller's
   backends too. The resource does not name the caller's own backends yet.
 
 ### In Docker

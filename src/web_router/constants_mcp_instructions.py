@@ -115,8 +115,8 @@ MCP_MSG_KEY_HINT_OPERATOR = (
     " Through this server: whoever runs it sets the key in the environment it starts with, and restarts it."
 )
 MCP_MSG_KEY_HINT_CALLER = (
-    " Through this server: whoever runs it adds the key to this caller's own configuration; never ask for a key in "
-    "the conversation."
+    " Through this server: whoever runs it adds the key or setting to this caller's own configuration; never ask "
+    "for a key in the conversation."
 )
 """Said instead to a caller whose router reads no environment: their keys come with them, not from the server."""
 MCP_MSG_NO_BACKEND_HINT_OPERATOR = " A key in one of {env_vars}, set where the server starts, turns it on."

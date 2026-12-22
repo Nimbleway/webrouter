@@ -46,7 +46,7 @@ def server_dotenv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         monkeypatch.delenv(name, raising=False)
     (tmp_path / ".env").write_text("".join(f"{name}=test-dotenv-value\n" for name in credential_variables()))
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv(ENV_MCP_TOOLS, ",".join(CALLER.tools))
+    monkeypatch.setenv(ENV_MCP_TOOLS, ",".join(tool for tool, _ in CALLS))
     return tmp_path
 
 

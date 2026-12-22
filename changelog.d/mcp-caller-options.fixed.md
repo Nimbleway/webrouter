@@ -1,1 +1,1 @@
-In the MCP server's stateless HTTP app, an option whose choices depend on the backend, such as `live_data`'s `format`, offers a caller every choice, so a caller's own backend can be asked for it.
+In the MCP server's stateless HTTP app, a caller's tools list every option they declare with every choice, such as `live_data`'s `format`, so a caller's own backend can be asked for one the server's backends do not serve.
