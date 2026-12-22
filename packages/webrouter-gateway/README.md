@@ -68,7 +68,7 @@ credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL and every credential value
+- **Secrets are references, never values.** The database URL, the master key and every credential value
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
@@ -94,10 +94,11 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 | `WEB_ROUTER_GATEWAY_DATA_DIR` | `data_dir` |
 | `WEB_ROUTER_GATEWAY_LOG_LEVEL` | `logging.level` |
 | `WEB_ROUTER_GATEWAY_DATABASE_URL` | `database.url`, as a reference to the variable |
+| `WEB_ROUTER_GATEWAY_MASTER_KEY` | `secrets.master_key`, as a reference to the variable |
 
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
-than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
-gives a reference for `database.url`, the file's reference is used and the variable is ignored.
+than a silent override. The last two are the exception: when the file already gives a reference for
+that setting, the file's reference is used and the variable is ignored.
 
 ### Limits
 
@@ -148,6 +149,46 @@ HTTP calls to vendors follow the standard variables of the Gateway's process:
 [Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
 backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
 a `token_url` also needs that URL's host, and one with a `hosts` map needs each host in it.
+
+## Credentials in the database
+
+The Gateway's database can hold a credential, encrypted, in place of a variable or file. In
+`gateway.yaml`, give the credential `stored: true` instead of `values`:
+
+```yaml
+secrets:
+  master_key: file:/run/secrets/master   # 32 random bytes in base64: openssl rand -base64 32
+credentials:
+  - { id: exa-main, vendor: exa, stored: true }
+```
+
+Then store its value. The commands read the file that `WEB_ROUTER_GATEWAY_CONFIG` names:
+
+```bash
+webrouter-gateway migrate
+webrouter-gateway set-credential exa-main api_key             # asks for the value, hidden
+webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per name from a file
+webrouter-gateway check-credentials
+```
+
+`set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
+owns the database.
+
+### The master key
+
+The master key encrypts every stored credential. Without it they cannot be recovered, so back it up
+separately from the database.
+
+- Create the key with `openssl rand -base64 32`, and set `secrets.master_key` to a variable or file that
+  holds it. The Gateway never creates one: without it, `set-credential` exits with code 2.
+- With a `stored: true` credential in `gateway.yaml`, `up` exits with code 2 if the key is missing or is
+  not the one that encrypted the database.
+
+To restore, put the database and the key on the new host and run `check-credentials` before sending
+traffic. It fails unless the key opens every `stored: true` credential.
+
+If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
+other key.
 
 ## Reuse boundary
 

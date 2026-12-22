@@ -39,8 +39,9 @@ def _migrate_to(engine: Engine, revision: str) -> None:
         command.upgrade(migrate.alembic_config(connection), revision)
 
 
-def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine) -> None:
-    _migrate_to(bare, "0006")
+@pytest.mark.parametrize("revision", ["0006", "0007", "0008"])
+def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -> None:
+    _migrate_to(bare, revision)
     data = records.create_virtual_key(bare, team="default", alias="ci")
     admin = records.create_admin_key(bare, actor="ops")
     migrate.upgrade(bare)
@@ -54,7 +55,7 @@ def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine) -> None:
 
 
 def test_spend_recorded_before_the_upgrade_counts_as_usage(bare: Engine, target: Target) -> None:
-    _migrate_to(bare, "0007")
+    _migrate_to(bare, "0008")
     earlier = Store("postgres" if target.dialect == "postgres" else "sqlite", bare)
     charge(earlier, "settled", 700, on(DAY))
     recover(earlier, "orphan", on(DAY))

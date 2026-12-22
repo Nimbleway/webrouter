@@ -6,8 +6,9 @@ import asyncio
 import contextvars
 from collections.abc import Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.providers._delegated import delegating
 from web_router.providers.base import ExtractProvider
 from web_router.routing.attempt_hooks import screened
@@ -26,18 +27,25 @@ class Hedged:
     """The members a hedge holds back, each asked of the attempt hooks again as it starts.
 
     One an ``admit`` refuses while the first runs is never sent, so it costs nothing. Its length counts every one held.
+    A deadline that runs out while one is asked about is its failure, and none is started after it.
     """
 
     runners: list[tuple[str, ExtractProvider]]
     delegated: ExtractRequest
+    failures: dict[str, WebRouterError] = field(default_factory=dict)
 
     def __len__(self) -> int:
         return len(self.runners)
 
     def __iter__(self) -> Iterator[tuple[str, ExtractProvider]]:
-        return (
-            one for one in self.runners if screened(Attempt(tool="extract", provider=one[0], request=self.delegated))
-        )
+        for name, member in self.runners:
+            try:
+                admitted = screened(Attempt(tool="extract", provider=name, request=self.delegated))
+            except DeadlineExceededError as exc:
+                self.failures[name] = exc
+                return
+            if admitted:
+                yield name, member
 
 
 def submitted(
