@@ -240,6 +240,13 @@ is stopped and `ProviderError` is raised. On a temporary session,
 
 ### What to know before you use it
 
+- Two kinds of CAPTCHA are not solved on `local`:
+  - **reCAPTCHA v3.** It runs in the background of ordinary pages, and the
+    extension would ask CapSolver for a paid solve on each one. WebRouter
+    switches that off in the session's copy, whichever extension you use.
+  - **Cloudflare Turnstile.** In our tests a standard Turnstile widget did not
+    fill its form field while the extension was loaded, so leave
+    `solve_captchas` off for those pages.
 - The extension is third-party code that runs on every page the session opens.
   In a [saved profile](#local-chromium-profiles) that includes pages you are
   signed in to, so WebRouter logs a warning there.
