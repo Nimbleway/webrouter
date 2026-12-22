@@ -32,7 +32,7 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM closes both listeners and exits 0.
 
-Its container image is built from `packages/webrouter-gateway/Dockerfile`.
+Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
 ## Keys
 
