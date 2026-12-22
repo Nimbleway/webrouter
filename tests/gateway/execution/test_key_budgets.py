@@ -5,15 +5,18 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import SET, TEAM, Rig, config, new_id, search
 
-from web_router_gateway.admin.budgets import set_budget
+from web_router_gateway.admin.budgets import read_usage, set_budget
 from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
+from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.storage.models import budget_reservations, budget_windows
 
 
@@ -75,3 +78,12 @@ async def test_a_call_one_budget_refuses_holds_nothing_on_the_others(rig: Rig, v
 async def test_a_key_on_a_team_the_config_does_not_name_is_held_to_its_own_budget(rig: Rig, vendor: FakeVendor) -> None:
     key = keyed(rig, 1500, hard=True, team=DEFAULT_TEAM)  # every admin-made key's team; no config names it
     assert await calls(rig, vendor, key, 2, config(teams=[])) == [200, 402]
+
+
+def test_a_hold_lands_in_the_window_keys_usage_reads_in_the_budget_time_zone(rig: Rig) -> None:
+    zone, now = "Pacific/Kiritimati", datetime(2026, 3, 9, 10, 1, tzinfo=UTC)  # 00:01 on 10 March there; not today
+    key = keyed(rig, 1500, hard=True)
+    reserve_hold(rig.engine, config(budgets={"timezone": zone}), key, new_id(), 1000, now)
+    held = [usage.reserved_micros for usage in read_usage(rig.engine, key.kid, timezone=zone, now=now)]
+    in_utc = [usage.reserved_micros for usage in read_usage(rig.engine, key.kid, timezone="UTC", now=now)]
+    assert (held, in_utc) == ([1000], [0])
