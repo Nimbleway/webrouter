@@ -162,8 +162,10 @@ src/web_router/
 ├── spend_record.py     the entry a router writes after each call, and a failing sink only warned about
 ├── cache/              the opt-in response cache (experimental): protocols.py (CacheStore,
 │   │                   AsyncCacheStore), memory.py, sqlite.py and redis.py (the
-│   │                   built-in stores, each sync and async; Redis needs `redis` installed apart), and
-│   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss)
+│   │                   built-in stores, each sync and async; Redis needs `redis` installed apart),
+│   │                   _sqlite_db.py (the SQLite file, its statements and its write transaction),
+│   │                   _sqlite_bounds.py (its sweep, eviction and vacuum) and _codec.py (an entry
+│   │                   as compressed JSON; one it cannot read is a miss)
 ├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
