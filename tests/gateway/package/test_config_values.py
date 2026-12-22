@@ -38,6 +38,10 @@ def test_forwarded_mode_accepts_named_proxies(write_config: WriteConfig) -> None
             "teams: [{id: t, budgets: [{limit_usd: true, period: day}]}]\n",
             "teams.0.budgets.0.limit_usd: must be a number",
         ),
+        (
+            "credentials: [{id: a, vendor: exa, stored: true, values: {api_key: env:A}}]\n",
+            "credentials.0: give a credential either values",
+        ),
         ("budgets: {timezone: Europe}\n", "Europe is not a known time zone"),
         ("server: {admin: {port: 0}}\n", "server.admin.port"),
         ("policy: {default: {unpriced: maybe}}\n", "must be deny, unmetered or flat:"),
