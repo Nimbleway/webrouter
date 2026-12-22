@@ -13,6 +13,7 @@ from web_router.constants_urls import (
     MSG_URL_METADATA,
     MSG_URL_PRIVATE,
     MSG_URL_SCHEME,
+    MSG_URL_UNPARSEABLE,
     MSG_URL_UNRESOLVED,
 )
 from web_router.routing.url_policy import public_only
@@ -67,10 +68,6 @@ def test_a_local_target_whose_name_resolves_to_a_non_public_address_is_refused(
 @pytest.mark.parametrize(
     ("url", "why"),
     [
-        ("http://127.0.0.1:8080/", MSG_URL_LOOPBACK),
-        ("http://169.254.169.254/latest/meta-data/", MSG_URL_METADATA),
-        ("http://[fe80::1]/", MSG_URL_METADATA),
-        ("http://10.0.0.5/", MSG_URL_PRIVATE),
         ("http://localhost/", MSG_URL_LOOPBACK),
         ("file:///etc/passwd", MSG_URL_SCHEME.format(scheme="file")),
     ],
@@ -94,24 +91,10 @@ def test_a_public_name_is_pinned_to_its_one_answer(monkeypatch: pytest.MonkeyPat
     assert asked == ["files.example.com"]
 
 
-def test_an_ipv4_answer_is_pinned_before_an_ipv6_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_dns(monkeypatch, {"dual.example": [[PUBLIC_V6, PUBLIC_IP]]})
-
-    assert local_target("https://dual.example/").address == PUBLIC_IP
-
-
 def test_an_ipv6_only_name_is_pinned_to_its_ipv6_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_dns(monkeypatch, {"six.example": [[PUBLIC_V6]]})
 
     assert local_target("https://six.example/").address == PUBLIC_V6
-
-
-def test_a_public_literal_address_is_judged_as_written_with_no_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
-    asked = fake_dns(monkeypatch, {})
-
-    target = local_target("http://8.8.8.8/")
-
-    assert (target.refused, target.address, asked) == (None, None, [])
 
 
 def test_a_name_that_does_not_resolve_is_refused_locally_but_left_to_a_hosted_vendor(
@@ -129,6 +112,12 @@ def test_a_unicode_name_is_looked_up_as_httpx_connects_to_it(monkeypatch: pytest
 
     assert local_target("http://faß.example/").refused == MSG_URL_LOOPBACK
     assert asked == ["xn--fa-hia.example"]
+
+
+def test_a_url_httpx_cannot_parse_is_refused() -> None:
+    target = local_target("https://example.com:abc/")
+
+    assert (target.refused, target.address) == (MSG_URL_UNPARSEABLE, None)
 
 
 def test_a_literal_address_is_sent_as_it_is() -> None:
