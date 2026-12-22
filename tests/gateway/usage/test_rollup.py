@@ -56,6 +56,16 @@ def test_an_interrupted_batch_leaves_nothing_and_its_replay_counts_once(store: S
     assert sum(spent + assumed for _, _, _, spent, _, assumed in totals(store)) == 1_100 + HOLD
 
 
+def test_a_release_at_the_end_of_the_log_is_read_once(store: Store) -> None:
+    charge(store, "r", 100, on(DAY))
+    assert roll_up(store.db.connection) == 1
+    hold(store, "released")
+    assert budgets.release(store.db.connection, "released", sink=on(DAY))
+
+    assert [roll_up(store.db.connection) for _ in range(2)] == [1, 0]
+    assert totals(store) == [(str(DAY), "red", 1, 100, 0, 0)]
+
+
 def test_concurrent_runs_count_each_entry_once(store: Store) -> None:
     for n in range(12):
         charge(store, f"r{n}", 100, on(DAY))
