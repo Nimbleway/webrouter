@@ -28,6 +28,12 @@ class Cli:
         self._capsys = capsys
         self.target = target
 
+    def use_timezone(self, zone: str) -> None:
+        """Set ``budgets.timezone`` in the config the next commands read."""
+        config = yaml.safe_load(self._config.read_text())
+        config.setdefault("budgets", {})["timezone"] = zone
+        self._config.write_text(yaml.safe_dump(config))
+
     def store(self) -> Store:
         """Open the store between commands, to look at what they wrote."""
         return open_store(self.target.config, environ=self.target.environ)

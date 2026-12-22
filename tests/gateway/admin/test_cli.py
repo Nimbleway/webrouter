@@ -60,6 +60,17 @@ def test_a_new_operator_creates_a_limited_key_reads_its_spend_and_disables_it(cl
     assert _authenticate(cli, Plane.DATA, token) is None
 
 
+def test_usage_reads_the_window_opened_in_the_configured_time_zone(cli: Cli) -> None:
+    cli.use_timezone("Asia/Tokyo")  # its midnight is never UTC's, so a UTC lookup would find no window
+    _, token, _ = cli("admin", "keys", "create", "ci-bot", "--limit", "5", "--period", "day")
+    with cli.store() as store, store.engine.connect() as connection:
+        windows = open_windows(connection, _key(token.strip()).kid, timezone="Asia/Tokyo")
+        assert reserve(connection, "call-1", windows, 1_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
+        assert settle(connection, "call-1", 250_000)
+    view = json.loads(cli("admin", "keys", "usage", "ci-bot", "--json")[1])
+    assert view["budgets"][0]["window_open"] is True and view["budgets"][0]["spent_usd"] == "$0.25"
+
+
 def test_bootstrap_is_refused_once_an_admin_key_exists_unless_recovering(cli: Cli) -> None:
     first = cli("admin", "bootstrap")[1].strip()
     code, out, err = cli("admin", "bootstrap")

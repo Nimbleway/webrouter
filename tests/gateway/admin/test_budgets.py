@@ -99,6 +99,25 @@ def test_a_switch_between_hard_and_soft_applies_to_the_open_window(engine: Engin
     assert tomorrow.window_hard is None
 
 
+def test_a_soft_budget_opens_a_soft_window(engine: Engine) -> None:
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "day", 1_000_000, hard=False)
+    with engine.connect() as connection:
+        windows = key_windows.open_windows(connection, kid, now=NOW)
+        assert reserve(connection, "over", windows, 2_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
+    assert budgets.read_usage(engine, kid, now=NOW)[0].window_hard is False
+
+
+def test_a_held_amount_lowers_what_is_left(engine: Engine) -> None:
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "day", 5_000_000)
+    with engine.connect() as connection:
+        windows = key_windows.open_windows(connection, kid, now=NOW)
+        assert reserve(connection, "held", windows, 2_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
+    (day,) = usage_view(keys.find_key(engine, "ci-bot"), budgets.read_usage(engine, kid, now=NOW))["budgets"]
+    assert (day["spent_micros"], day["remaining_micros"], day["remaining_usd"]) == (0, 3_000_000, "$3.00")
+
+
 def test_open_windows_reuses_the_same_window(engine: Engine) -> None:
     kid = keys.create_key(engine, "ci-bot").kid
     budgets.set_budget(engine, kid, "day", 5_000_000)

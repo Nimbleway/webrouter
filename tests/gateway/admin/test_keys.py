@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy import Engine
 from tests.gateway.auth.conftest import Clock, bearer
 
-from web_router_gateway.admin import keys
+from web_router_gateway.admin import keys, operations
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import AuthCode, Authenticator, AuthError, KeyCache, Plane, create_virtual_key
+from web_router_gateway.storage.models import virtual_key
 
 
 def _code(call: object, *args: object, **kwargs: object) -> AdminCode:
@@ -72,3 +75,12 @@ def test_the_key_info_never_holds_the_secret(engine: Engine) -> None:
     new = keys.create_key(engine, "ci-bot")
     info = keys.find_key(engine, "ci-bot")
     assert new.token.split("_")[2] not in repr(info)
+
+
+def test_a_deleted_key_is_not_found_by_any_command(engine: Engine) -> None:
+    kid = keys.create_key(engine, "ci-bot").kid
+    with engine.begin() as connection:
+        connection.execute(virtual_key.update().where(virtual_key.c.kid == kid).values(deleted_at=datetime.now(UTC)))
+    assert _code(operations.usage, engine, "ci-bot") is AdminCode.KEY_NOT_FOUND
+    assert _code(operations.set_enabled, engine, "ci-bot", False) is AdminCode.KEY_NOT_FOUND
+    assert _code(operations.set_budget, engine, "ci-bot", "day", 5_000_000) is AdminCode.KEY_NOT_FOUND
