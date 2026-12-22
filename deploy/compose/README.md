@@ -58,9 +58,11 @@ the `https://` address and its port.
 - `gateway.yaml` is mounted read-only. What it sets cannot be changed at runtime, so it can stay in git.
   Add credentials, lanes and teams there (see [the Gateway README](../../packages/webrouter-gateway/README.md)).
   After an edit, run `docker compose restart gateway`: `up -d` does not restart it for a changed file.
-- For a new `stored: true` credential, store its value before that restart. Until the database holds it,
-  the Gateway exits and restarts again and again:
-  `docker compose run --rm -T gateway set-credential exa-main api_key < key.txt`.
+- For a new `stored: true` credential, store its value before that restart:
+  `docker compose run --rm -T gateway set-credential exa-main api_key < key.txt`. Then run
+  `docker compose run --rm -T gateway check-credentials`. While the database holds no stored credential
+  at all, a missing value makes the Gateway exit and restart again and again. Once it holds one, a
+  missing value still lets the Gateway start, and calls through a credential set that holds it fail.
 - Vendor keys go in `gateway.env`, one `NAME=value` per line, and gateway.yaml refers to them as
   `env:NAME`. That file and `secrets/` are in `.gitignore`. The image holds no key.
 - Durable state lives in named volumes: `postgres-data` and `caddy-data` (certificates and Caddy's

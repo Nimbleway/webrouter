@@ -83,18 +83,21 @@ def test_smoke_expects_the_body_readyz_sends() -> None:
 def test_smoke_never_takes_its_project_or_image_from_the_caller() -> None:
     smoke = (COMPOSE_DIR / "smoke.sh").read_text()
     compose_variables = set(re.findall(r"\$\{(\w+)", (COMPOSE_DIR / "compose.yaml").read_text()))
-    for name in {"COMPOSE_PROJECT_NAME"} | compose_variables - {f"{ENV_PREFIX}MASTER_KEY"}:
+    for name in {"COMPOSE_PROJECT_NAME", "COMPOSE_FILE"} | compose_variables - {f"{ENV_PREFIX}MASTER_KEY"}:
         assert re.search(rf"^export {name}=[^$\s]+$", smoke, re.MULTILINE), f"smoke.sh must pin {name}"
     assert "webrouter-gateway:local" not in smoke
-    # Every Compose call reads this file alone, never an override or COMPOSE_FILE.
-    calls = re.findall(r"docker compose\b[^\n]*", smoke)
-    assert calls == ['docker compose -f compose.yaml --profile check "$@"; }']
 
 
 def test_caddy_proxies_only_the_data_routes() -> None:
     caddyfile = (COMPOSE_DIR / "Caddyfile").read_text()
     paths = re.findall(r"^\s*@data path (.+)$", caddyfile, re.MULTILINE)
     assert paths == ["/v1 /v1/* /mcp /mcp/* /healthz /readyz"]
+    # The matcher proxies, and every other path falls through to a 404.
+    assert re.findall(r"^\s*(handle\b.*|respond .*)$", caddyfile, re.MULTILINE) == [
+        "handle @data {",
+        "handle {",
+        "respond 404",
+    ]
 
 
 def test_the_gateway_sets_only_variables_it_reads(compose: dict[str, Any]) -> None:
@@ -107,6 +110,7 @@ def test_the_gateway_sets_only_variables_it_reads(compose: dict[str, Any]) -> No
 def test_the_database_has_no_way_out(compose: dict[str, Any]) -> None:
     assert compose["networks"]["db"] == {"internal": True}
     assert compose["services"]["postgres"]["networks"] == ["db"]
+    assert compose["services"]["migrate"]["networks"] == ["db"]
     assert "db" not in compose["services"]["caddy"]["networks"]
 
 
@@ -122,7 +126,8 @@ def test_database_secrets_are_mounted_files(compose: dict[str, Any]) -> None:
         for name, value in (service.get("environment") or {}).items():
             assert "PASSWORD" not in name or name.endswith("_FILE")
             assert "postgresql://" not in str(value)
-    assert "secrets/" in (COMPOSE_DIR / ".gitignore").read_text().split()
+    assert {"secrets/", "gateway.env"} <= set((COMPOSE_DIR / ".gitignore").read_text().split())
+    assert "chmod 0700 secrets" in (COMPOSE_DIR / "init-secrets.sh").read_text().splitlines()
 
 
 def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:
@@ -130,6 +135,9 @@ def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:
     assert gateway["read_only"] is True
     assert gateway["cap_drop"] == ["ALL"]
     assert "no-new-privileges:true" in gateway["security_opt"]
+    assert gateway["tmpfs"] == ["/tmp"]
+    assert gateway["depends_on"] == {"migrate": {"condition": "service_completed_successfully"}}
+    assert gateway["restart"] == "unless-stopped"
     assert any(volume.endswith(":/etc/webrouter-gateway/gateway.yaml:ro") for volume in gateway["volumes"])
 
 
