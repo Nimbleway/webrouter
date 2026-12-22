@@ -17,7 +17,7 @@ from web_router_gateway.usage import roll_up
 
 
 def _every_kind_of_posting(store: Store) -> int:
-    """A settlement, a release, an unconfirmed orphan and one a late settlement corrects; four charges."""
+    """A settlement, a release, an unconfirmed orphan and one a late settlement corrects; five entries."""
     charge(store, "settled", 700, on(DAY))
     hold(store, "released")
     assert budgets.release(store.db.connection, "released", sink=on(DAY))
@@ -31,7 +31,7 @@ def _every_kind_of_posting(store: Store) -> int:
 def test_totals_match_the_spend_whatever_the_batch_size(store: Store, limit: int) -> None:
     budget = _every_kind_of_posting(store)
 
-    assert catch_up(store, limit) == 4
+    assert catch_up(store, limit) == 5
 
     # The release was never sent. The corrected charge belongs to its caller's team, on the day it was first charged.
     assert totals(store) == [(str(DAY), "", 1, 0, 1, HOLD), (str(DAY), "red", 2, 1_100, 0, 0)]
@@ -52,7 +52,7 @@ def test_an_interrupted_batch_leaves_nothing_and_its_replay_counts_once(store: S
     event.remove(store.engine, "before_cursor_execute", die)
     assert totals(store) == []
 
-    assert catch_up(store) == 4
+    assert catch_up(store) == 5
     assert sum(spent + assumed for _, _, _, spent, _, assumed in totals(store)) == 1_100 + HOLD
 
 

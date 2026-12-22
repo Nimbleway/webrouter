@@ -40,7 +40,7 @@ Bucket = tuple[date | str, ...]
 
 
 def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
-    """Count up to ``limit`` new charges and return how many; 0 means the totals are up to date.
+    """Count up to ``limit`` new outbox entries and return how many; 0 means the totals are up to date.
 
     ``connection`` must have no transaction open. Concurrent runs take turns on the cursor's row.
     """
@@ -57,9 +57,7 @@ def roll_up(connection: Connection, limit: int = DEFAULT_BATCH) -> int:
 
 
 def _batch(after: int, limit: int) -> Select[Any]:
-    """The charges past ``after``; a correction comes with the assumed charge it replaces.
-
-    A release is left out: its hold was never sent to a backend.
+    """The entries past ``after``; a correction comes with the assumed charge it replaces.
 
     A correction's event holds only the difference. The hold has the confirmed charge, which is right
     even when nobody recorded the first one.
@@ -75,6 +73,7 @@ def _batch(after: int, limit: int) -> Select[Any]:
     return (
         select(
             event_outbox.c.position,
+            _event.c.kind,
             case((is_correction, holds.c.actual_micros), else_=_event.c.amount_micros).label("charged_micros"),
             _event.c.assumed,
             _event.c.occurred_at_ms,
@@ -86,7 +85,7 @@ def _batch(after: int, limit: int) -> Select[Any]:
         .join(_event, _event.c.id == event_outbox.c.event_id)
         .join(holds, holds.c.id == _event.c.reservation_id)
         .outerjoin(_first, corrected)
-        .where(event_outbox.c.position > after, _event.c.kind != SpendKind.RELEASE.value)
+        .where(event_outbox.c.position > after)
         .order_by(event_outbox.c.position)
         .limit(limit)
     )
@@ -97,11 +96,13 @@ def _dimension(label: str, *sources: ColumnElement[Any]) -> ColumnElement[Any]:
 
 
 def _changes(row: Row[Any]) -> Iterator[tuple[Bucket, tuple[int, int, int, int]]]:
-    """What one entry adds to each bucket, as ``_TOTALS``.
+    """What one entry adds to each bucket, as ``_TOTALS``. A release adds nothing: its hold was never sent.
 
     A correction takes the assumed charge out of its bucket and counts the confirmed one on the same
     day. Recovery knows no team or key, so the two buckets differ when a late settlement names them.
     """
+    if row.kind == SpendKind.RELEASE.value:
+        return
     charged = row.charged_micros
     if row.first_at_ms is None:
         charge = (1, 0, 1, charged) if row.assumed else (1, charged, 0, 0)
@@ -126,6 +127,8 @@ def _add(connection: Connection, rows: Sequence[Row[Any]]) -> None:
     for row in rows:
         for bucket, change in _changes(row):
             sums[bucket] = [a + b for a, b in zip(sums[bucket], change, strict=True)]
+    if not sums:  # only releases
+        return
     names = ("day", *_DIMENSIONS, *_TOTALS)
     values = [dict(zip(names, (*bucket, *total), strict=True)) for bucket, total in sums.items()]
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
