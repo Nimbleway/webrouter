@@ -17,8 +17,9 @@ from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import reserve
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor, Grant
 from web_router_gateway.execution.windows import windows_for
+from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError
 from web_router_gateway.requests import ClaimCode, ClaimError
-from web_router_gateway.storage.models import budget_reservations, budget_windows
+from web_router_gateway.storage.models import budget_reservations
 
 ONLY_A: dict[PriceKey, float] = {("search", "vendor-a", None): 0.001}
 
@@ -127,16 +128,24 @@ async def test_an_admin_key_is_refused(rig: Rig, vendor: FakeVendor) -> None:
     assert (error.status, error.code) == (403, ExecutionCode.KEY_NOT_ALLOWED)
 
 
-def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
-    gateway = config(**team_budget(1))
-    now = datetime(2026, 3, 4, 12, tzinfo=UTC)
-    with rig.engine.connect() as connection:
-        first = windows_for(connection, gateway, WIDE, now)
-        again = windows_for(connection, gateway, WIDE, now)
-        with connection.begin():
-            rows = connection.execute(select(budget_windows.c.budget_id, budget_windows.c.hard)).all()
-    assert first == again
-    assert sorted(rows) == [(f"key:{WIDE.kid}", False), (f"team:{TEAM}:day", True)]
+@pytest.mark.parametrize(
+    ("failure", "code"),
+    [
+        (CredentialError("a secret is missing"), ExecutionCode.CREDENTIALS_UNAVAILABLE),
+        (PoolFullError(), ExecutionCode.GATEWAY_BUSY),
+        (PoolClosedError(), ExecutionCode.GATEWAY_BUSY),
+    ],
+)
+async def test_a_pool_that_cannot_give_a_router_refuses_with_503(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, failure: Exception, code: ExecutionCode
+) -> None:
+    def lease(_: object) -> None:
+        raise failure
+
+    monkeypatch.setattr(rig.pool, "lease", lease)
+    error = await refused(rig.executor(), WIDE, search("call"))
+    assert (error.status, error.code) == (503, code)
+    assert not vendor.ledger.calls and held(rig) == []
 
 
 async def test_a_cap_below_every_backend_is_refused_before_anything_is_held(rig: Rig, vendor: FakeVendor) -> None:

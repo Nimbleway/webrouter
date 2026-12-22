@@ -6,11 +6,13 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from tests.gateway.execution.conftest import NARROW, TEAM
+from sqlalchemy import select
+from tests.gateway.execution.conftest import NARROW, TEAM, WIDE, Rig, config
 
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, grant_for
-from web_router_gateway.execution.windows import period_start
+from web_router_gateway.execution.windows import period_start, windows_for
+from web_router_gateway.storage.models import budget_windows
 
 SETS = {
     "credentials": [{"id": "c1", "vendor": "tavily", "values": {"api_key": "env:TEST_ONLY_KEY"}}],
@@ -71,3 +73,21 @@ def test_admit_follows_the_grant() -> None:
 def test_periods_start_in_the_budget_timezone(period: str, expected: str) -> None:
     late_utc = datetime(2026, 3, 4, 23, 30, tzinfo=UTC)  # already Thursday the 5th in Tokyo
     assert period_start(period, late_utc, "Asia/Tokyo") == expected
+
+
+def test_a_method_the_pipeline_does_not_serve_is_refused_even_without_a_method_list() -> None:
+    with pytest.raises(ExecutionError) as caught:
+        Grant("first").check("research", "auto")
+    assert caught.value.code is ExecutionCode.METHOD_NOT_ALLOWED
+
+
+def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
+    gateway = config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}])
+    now = datetime(2026, 3, 4, 12, tzinfo=UTC)
+    with rig.engine.connect() as connection:
+        first = windows_for(connection, gateway, WIDE, now)
+        again = windows_for(connection, gateway, WIDE, now)
+        with connection.begin():
+            rows = connection.execute(select(budget_windows.c.budget_id, budget_windows.c.hard)).all()
+    assert first == again
+    assert sorted(rows) == [(f"key:{WIDE.kid}", False), (f"team:{TEAM}:day", True)]
