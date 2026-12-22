@@ -33,9 +33,11 @@ class _Hidden:
     def in_template(self) -> bool:
         return "template" in self._stack
 
-    def enter(self, tag: str) -> None:
+    def enter(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if not self._stack:
-            if tag in {"script", "style", "textarea", "svg", "template"}:
+            # A browser shows a `<template shadowrootmode>` as a component's content, unless a hidden one holds it.
+            shown = tag == "template" and any(name == "shadowrootmode" for name, _ in attrs)
+            if tag in {"script", "style", "textarea", "svg", "template"} and not shown:
                 self._stack.append(tag)
         elif (
             (self._stack[-1] == "template" and tag == "template")
@@ -76,7 +78,7 @@ class _Titles(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in {"h1", "meta"}:
             self._hidden.exit_svgs()
-        self._hidden.enter(tag)
+        self._hidden.enter(tag, attrs)
         if self._hidden:
             return
         if self._capture == "h1" and tag in _H1_ENDS:

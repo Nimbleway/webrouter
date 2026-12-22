@@ -9,7 +9,6 @@ stays a document whose warning tells ``auto`` to try the next backend.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from html.parser import HTMLParser
 from http import HTTPStatus
 from urllib.parse import urlsplit
 
@@ -29,7 +28,6 @@ from web_router.constants_extract import (
     EXTRACT_RAW_PDF_PREFIX,
     EXTRACT_SHORTENER_HOSTS,
     EXTRACT_WALL_MAX_CHARS,
-    HTML_NON_TEXT_TAGS,
     MSG_EXTRACT_CHALLENGE,
     MSG_EXTRACT_LOGIN_WALL,
     MSG_EXTRACT_NEAR_EMPTY,
@@ -41,6 +39,7 @@ from web_router.providers._delegated import is_delegated
 from web_router.providers._extract_title import html_title, titled
 from web_router.providers._pixel_html import is_image_only_tracking_pixel
 from web_router.providers._url_match import asked_for, bare_url, owners
+from web_router.providers._visible_html import html_parts
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_errors import ERROR_KIND_TARGET, ERROR_KIND_UPSTREAM, TARGET_GONE_STATUSES
 
@@ -194,101 +193,8 @@ def _site(url: str) -> str:  # The name a host is registered under: `example` fo
     return labels[-3 if country_suffix else -2] if len(labels) > 1 else labels[0]
 
 
-class _VisibleHTMLText(HTMLParser):
-    """Collect visible text and non-template, non-comment HTML markup from an HTML document."""
-
-    def __init__(self, content: str) -> None:
-        super().__init__(convert_charrefs=True)
-        self._parts: list[str] = []
-        self._active_html: list[str] = []
-        self._ignored: list[str] = []
-        self._template_depth = 0
-        # Precompute last closing offsets for `<script>` / `<style>` so `<script/>...` without a closing tag stays safe.
-        lower = content.lower()
-        self._last_raw_close = {tag: lower.rfind(f"</{tag}") for tag in ("script", "style")}
-        self._line_starts = [0]
-        pos = 0
-        for line in content.splitlines(keepends=True):
-            pos += len(line)
-            self._line_starts.append(pos)
-
-    def _current_offset(self) -> int:
-        line, col = self.getpos()
-        idx = line - 1
-        return (self._line_starts[idx] if 0 <= idx < len(self._line_starts) else 0) + col
-
-    def _push_ignored(self, tag: str) -> None:
-        # Only `<template>` nests in HTML; avoid double-pushing `<script>` / `<style>` after a `<script/>`.
-        if tag != "template" and self._ignored and self._ignored[-1] == tag:
-            return
-        self._ignored.append(tag)
-        if tag == "template":
-            self._template_depth += 1
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        del attrs
-        if tag == "template":
-            self._push_ignored(tag)
-            return
-        if self._template_depth == 0 and (raw := self.get_starttag_text()):
-            self._active_html.append(raw)
-        if tag in HTML_NON_TEXT_TAGS:
-            self._push_ignored(tag)
-        elif not self._ignored:
-            self._parts.append(" ")
-
-    def handle_endtag(self, tag: str) -> None:
-        if self._ignored:
-            if self._ignored[-1] == tag:
-                popped = self._ignored.pop()
-                if popped == "template":
-                    self._template_depth -= 1
-                return
-            for idx in range(len(self._ignored) - 1, -1, -1):
-                if self._ignored[idx] == tag:
-                    for popped in self._ignored[idx:]:
-                        if popped == "template":
-                            self._template_depth -= 1
-                    del self._ignored[idx:]
-                    return
-            return
-        self._parts.append(" ")
-
-    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        del attrs
-        if self._template_depth == 0 and tag != "template" and (raw := self.get_starttag_text()):
-            self._active_html.append(raw)
-        if tag in self._last_raw_close and self._last_raw_close[tag] > self._current_offset():
-            self._push_ignored(tag)
-            return
-        if not self._ignored:
-            self._parts.append(" ")
-
-    def handle_comment(self, data: str) -> None:
-        del data
-        if not self._ignored:
-            self._parts.append(" ")
-
-    def handle_data(self, data: str) -> None:
-        if self._template_depth == 0:
-            self._active_html.append(data)
-        if not self._ignored:
-            self._parts.append(data)
-
-    def text(self) -> str:
-        return " ".join("".join(self._parts).split())
-
-    def active_html(self) -> str:
-        return "".join(self._active_html)
-
-
-def _extract_html_parts(document: ExtractedDocument) -> tuple[str, str]:
-    if document.format != "html":
-        return document.content.strip(), document.content
-    parser = _VisibleHTMLText(document.content)
-    parser.feed(document.content)
-    parser.close()
-    return parser.text(), parser.active_html()
+def _extract_html_parts(document: ExtractedDocument) -> tuple[str, str]:  # Its visible text and its live markup
+    return html_parts(document.content) if document.format == "html" else (document.content.strip(), document.content)
 
 
 def _text(document: ExtractedDocument) -> str:
