@@ -146,3 +146,9 @@ async def test_a_masked_credential_before_a_gap_does_not_shift_where_the_gap_rea
     page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=offset)
     masked = f"{VENDOR_MASK} {PAGE}"
     assert masked[:offset] == content.split("\n\n[...")[0] and masked[offset:].startswith(page["page"])
+
+
+def test_a_page_that_fits_whole_is_shown_whole_however_close_to_the_cap() -> None:
+    page = PAGE[len(PAGE) // 2 - 3600 : len(PAGE) // 2 + 3600]
+    _, shaped = _viewed(page, "treasurer board directors")
+    assert shaped["documents"][0]["content"] == page and not shaped["truncated"]

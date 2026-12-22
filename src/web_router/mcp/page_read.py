@@ -21,7 +21,7 @@ def shape_read(
 ) -> dict[str, Any]:
     """``response`` shaped to fit, its page text and its payload (``raw`` when given) kept under its handle.
 
-    With ``request``, one long page shows its opening and the parts that match it rather than only its start.
+    With ``request``, one page too long to fit shows its opening and the parts that match it, not only its start.
     """
     documents = [
         document.model_copy(update={"url": mask_configured(document.url), "content": mask_configured(document.content)})
@@ -31,8 +31,10 @@ def shape_read(
     record = store.add(tool, raw=response.raw if raw is None else raw, text=document_text(masked))
     record.text_stamp = configured_stamp()
     budget = result_budget(MCP_TOOL_EXTRACT)
-    view = _shape_view(masked, record.handle, request, budget) if request and len(documents) == 1 else None
-    return view or shape_extract(masked, record.handle, budget=budget)
+    start = shape_extract(masked, record.handle, budget=budget)
+    if request and len(documents) == 1 and start["truncated"]:
+        return _shape_view(masked, record.handle, request, budget) or start
+    return start
 
 
 def _shape_view(response: ExtractResponse, handle: str, request: str, budget: int) -> dict[str, Any] | None:
