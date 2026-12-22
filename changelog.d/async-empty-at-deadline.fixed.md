@@ -1,0 +1,1 @@
+An async `auto` search or answer that already holds an empty answer now returns it when the call's deadline cuts the next backend off, as the sync call does. Before, it raised `DeadlineExceededError`.

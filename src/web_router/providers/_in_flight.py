@@ -4,7 +4,8 @@ An async call is cancelled at its deadline from outside (``asyncio.wait_for``),
 so ``auto``'s own loop never reaches the handler that names each member's
 reason. Each hop notes itself here instead, and the deadline error raised for
 the cut-off call reads it, so ``tried`` names the member in flight as the sync
-path does.
+path does. The first empty answer is held here too: the cut-off call returns it
+rather than raise, as the sync path does.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from typing import Any
 
 from web_router.exceptions import DeadlineExceededError
 
@@ -23,6 +25,8 @@ class InFlight:
 
     member: str | None = None
     failures: dict[str, BaseException] = field(default_factory=dict)
+    held: Any = None
+    """The first empty answer of a search or answer walk: what the call returns when the deadline cuts it off."""
 
     def tried(self, seconds: float) -> str | None:
         """Each member's reason, the one in flight last as cut off at the deadline; ``None`` when nothing ran."""

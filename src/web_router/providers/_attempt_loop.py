@@ -41,6 +41,7 @@ from web_router.providers._attempt_step import Failures, Tried, failure, prepare
 from web_router.providers._chain import RECOVERABLE, _held_or_raise
 from web_router.providers._chain_deadline import _held_or_late, _late_answer
 from web_router.providers._hop import ahop, hop
+from web_router.providers._in_flight import in_flight
 from web_router.providers._runtime import current_runtime
 from web_router.routing.attempts import in_call_order
 from web_router.routing.contract import ToolName
@@ -170,7 +171,15 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
         if walk.final(response := priced(response, walk.member(position), attempt)):
             return Ran(response, name, walk.order[index + 1 :])
         tried.hold(response)
+        _keep(walk, tried)
     return Ran(walk.exhausted(tried.held, tried.failures, tried.refused))
+
+
+def _keep(walk: Walk, tried: Tried) -> None:
+    """Hold the empty answer where the deadline finds it when it cancels the async walk from outside. Not an extract's:
+    its walk may cover only some of the call's URLs."""
+    if walk.tool != "extract" and (flight := in_flight()) is not None:
+        flight.held = tried.held
 
 
 def _last(walk: Walk, tried: Tried, index: int) -> bool:

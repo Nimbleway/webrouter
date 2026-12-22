@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 
 import pytest
 
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
-from web_router import ProviderError
+from web_router import AsyncWebRouter, ProviderError
+from web_router.providers._deadline import call_deadline
+from web_router.providers.exa import ExaProvider
+from web_router.types import SearchRequest, SearchResponse
 
 
 def test_auto_searches_the_general_web_when_every_index_member_fails(sent: Sent) -> None:
@@ -67,7 +71,7 @@ def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_
     assert sent.names == ["exa", "exa"]
 
 
-def test_no_member_of_the_index_walk_is_the_chains_last() -> None:
+def test_no_member_of_the_index_walk_is_the_chains_last_before_an_empty_answer() -> None:
     from web_router.providers._attempt_loop import Walk, _last
     from web_router.providers._attempt_step import Tried
 
@@ -98,6 +102,24 @@ def test_the_last_index_member_after_an_empty_answer_runs_despite_a_cooldown_aft
 
     assert sent.names == ["nimble", "exa"]
     assert (response.provider, response.index) == ("exa", "news")
+
+
+async def test_async_auto_returns_the_empty_index_answer_it_holds_when_the_deadline_cuts_the_next_member_off(
+    sent: Sent, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def _hangs(self: ExaProvider, request: SearchRequest) -> SearchResponse:
+        await asyncio.sleep(30)
+        raise AssertionError("cut off before this")
+
+    monkeypatch.setattr(ExaProvider, "_asearch", _hangs)
+    sent.empty = {"nimble"}
+    config = {"auto": {"chain": ["nimble", "exa"]}}
+
+    async with AsyncWebRouter("auto", provider_config=config, hop_timeout=False) as router:
+        with call_deadline(0.5):
+            response = await router.search("ai labs", data_apis=False, index="news")
+
+    assert (response.provider, response.index, response.results) == ("nimble", "news", [])
 
 
 def test_a_vendor_key_that_selects_another_index_is_refused_before_the_router_is_shown_the_query(sent: Sent) -> None:

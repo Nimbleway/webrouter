@@ -23,7 +23,7 @@ from web_router.constants import (
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.providers._deadline_slots import aslotted, slotted
-from web_router.providers._in_flight import InFlight
+from web_router.providers._in_flight import InFlight, in_flight
 
 if TYPE_CHECKING:
     from web_router.types import ExtractRequest, ExtractResponse
@@ -183,11 +183,12 @@ async def _within(deadline: Deadline, awaitable: Awaitable[_ResultT]) -> _Result
 
     The transports clamp every request to the time left as well, but a call
     can make several requests, or sleep between them; this is what holds an
-    async call to the deadline whatever it does inside.
+    async call to the deadline whatever it does inside. A call cut off while
+    it holds an empty answer returns that answer.
 
     Raises:
-        _DeadlineReached: the deadline arrived first, with the cancellation's
-            ``TimeoutError`` as its cause.
+        _DeadlineReached: the deadline arrived first and no answer was held,
+            with the cancellation's ``TimeoutError`` as its cause.
     """
     try:
         return await asyncio.wait_for(awaitable, timeout=max(0.0, deadline.left()))
@@ -196,6 +197,9 @@ async def _within(deadline: Deadline, awaitable: Awaitable[_ResultT]) -> _Result
         # the same class; only the clock tells them apart.
         if deadline.left() > 0:
             raise
+        flight = in_flight()
+        if flight is not None and flight.held is not None:
+            return flight.held  # type: ignore[no-any-return]
         raise _DeadlineReached from exc
 
 

@@ -9,6 +9,7 @@ import pytest
 
 from tests.conftest import FakeProvider, FakeResearchProvider
 from tests.deadline_helpers import DEADLINE, TINY, _Clock
+from web_router import AsyncWebRouter
 from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
 from web_router.providers._deadline import call_deadline, job_budget
 from web_router.providers.auto import AutoProvider
@@ -129,6 +130,31 @@ def test_an_empty_answer_that_came_back_in_time_outranks_the_deadline(clock: _Cl
         response = provider.search(SearchRequest(query="q"))
 
     assert response.provider == "empty"
+
+
+async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_records_the_member_cut_off(
+    calls: _Calls,
+) -> None:
+    class Empty(FakeProvider):
+        async def _asearch(self, request: SearchRequest) -> SearchResponse:
+            return SearchResponse(provider="empty", query=request.query, results=[])
+
+    class Never(FakeProvider):
+        async def _asearch(self, request: SearchRequest) -> SearchResponse:
+            await asyncio.sleep(30)
+            raise AssertionError  # pragma: no cover
+
+    for name, cls in (("empty", Empty), ("never", Never)):
+        cls.name = name
+        register_provider(name, cls)
+        calls.names.append(name)
+
+    async with AsyncWebRouter(provider_config={"auto": {"chain": ["empty", "never"]}}, hop_timeout=False) as router:
+        response = await router.search("q", data_apis=False, timeout=0.3)
+
+    assert (response.provider, response.results) == ("empty", [])
+    assert response.decision is not None
+    assert [(hop.id, hop.error) for hop in response.decision.hops] == [("search:never", "DeadlineExceededError")]
 
 
 async def test_async_auto_moves_on_and_stops_at_the_deadline(calls: _Calls) -> None:
