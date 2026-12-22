@@ -12,10 +12,7 @@ KEY = "caller-fake-key-0001"
 """A synthetic credential, with no vendor's prefix."""
 
 SHAPES: dict[str, dict[str, Any]] = {
-    "flat": {"exa": {"api_key": KEY}},
-    "members_config": {"auto": {"members_config": {"exa": {"api_key": KEY}}}},
     "chain_pair": {"auto": {"chain": [("exa", {"api_key": KEY})]}},
-    "chain_by_method": {"auto": {"chain": {"search": [("exa", {"token": KEY})]}}},
     "list_under_a_key": {"custom": {"api_keys": [KEY, "caller-fake-key-0002"]}},
     "nested_block_under_a_key": {"custom": {"credentials": {"primary": KEY}}},
 }

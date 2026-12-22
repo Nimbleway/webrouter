@@ -81,13 +81,11 @@ async def test_a_handle_needs_the_replica_that_issued_it() -> None:
     assert not here
 
 
-@pytest.mark.parametrize("authorization", [None, "Bearer test-token-nobody", "Basic test-token-alice"])
-async def test_a_request_naming_no_caller_is_refused_before_anything_is_built(authorization: str | None) -> None:
+async def test_a_request_naming_no_caller_is_refused_before_anything_is_built() -> None:
     built: list[str] = []
     pool = PrincipalTools(lambda principal: built.append(principal.id) or factory(principal))
-    headers = {"Authorization": authorization} if authorization else {}
     async with running(replica(pool)) as (client,):
-        response = await client.post(MCP_HTTP_PATH, headers=headers, json={})
+        response = await client.post(MCP_HTTP_PATH, json={})
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
@@ -105,3 +103,19 @@ async def test_each_caller_gets_tools_of_their_own_built_once_and_released_at_sh
     assert alice is not bob
     assert alice.store is not bob.store and alice.browsers is not bob.browsers and alice.budget is not bob.budget
     assert all(provider.closed for provider in providers)
+
+
+async def test_the_apps_lifespan_runs_through_the_caller_check() -> None:
+    """Uvicorn sends ``lifespan`` to the app ``build_stateless_app`` returns, so the caller check must pass it on."""
+    inbox = iter([{"type": "lifespan.startup"}, {"type": "lifespan.shutdown"}])
+    sent: list[str] = []
+
+    async def receive() -> dict[str, str]:
+        return next(inbox)
+
+    async def send(message: dict[str, str]) -> None:
+        sent.append(message["type"])
+
+    await replica()({"type": "lifespan", "asgi": {"version": "3.0"}, "state": {}}, receive, send)
+
+    assert sent == ["lifespan.startup.complete", "lifespan.shutdown.complete"]

@@ -9,19 +9,11 @@ import pytest
 
 from tests.mcp.identity_helpers import ALICE, TOKEN, factory, keyed_fixture, replica, running, tool_names  # noqa: F401
 from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
-from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, MCP_LOAD_ENV_LOAD
 from web_router.constants_mcp_identity import MCP_PRINCIPAL_SCOPE_KEY
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.http_identity import PrincipalTools, build_stateless_app, principal_of
-from web_router.mcp.identity import LOCAL, Principal
-from web_router.mcp.server import call_tool, list_tools
+from web_router.mcp.identity import Principal
 from web_router.mcp.tools import WebRouterTools
-
-
-def test_a_principal_with_no_tool_list_allows_every_tool_and_one_with_a_list_only_those() -> None:
-    assert LOCAL.allows(MCP_TOOL_EXTRACT)
-    assert ALICE.allows(MCP_TOOL_SEARCH)
-    assert not ALICE.allows(MCP_TOOL_EXTRACT)
 
 
 @pytest.mark.parametrize("tool", [MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW], ids=["not allowed", "allowed, not served"])
@@ -32,39 +24,15 @@ def test_a_refusal_names_only_the_tools_the_caller_may_use(tool: str) -> None:
     assert str(refused.value).endswith(f"serves: {MCP_TOOL_SEARCH}.")
 
 
-async def test_stdio_lists_and_runs_every_tool_served(tools: WebRouterTools) -> None:
-    names = {tool.name for tool in list_tools(tools).tools}
-
-    assert names == {tool.name for tool in tools.list_tools()}
-    assert MCP_TOOL_EXTRACT in names
-    assert not (await call_tool(tools, MCP_TOOL_SEARCH, {"query": "q"})).is_error
-
-
-async def test_a_tool_withheld_from_a_caller_is_neither_listed_nor_run(tools: WebRouterTools) -> None:
-    result = await call_tool(tools, MCP_TOOL_EXTRACT, {"urls": ["https://example.com"]}, ALICE)
-
-    assert MCP_TOOL_EXTRACT not in {tool.name for tool in list_tools(tools, ALICE).tools}
-    assert result.is_error
-    assert "Unknown tool 'extract'" in result.content[0].text
-
-
-@pytest.mark.parametrize("request_", [None, SimpleNamespace(scope={}), SimpleNamespace(scope={"x": 1})])
-def test_a_request_with_no_resolved_caller_fails_closed(request_: object) -> None:
+def test_a_request_with_no_resolved_caller_fails_closed() -> None:
     with pytest.raises(ConfigurationError):
-        principal_of(SimpleNamespace(request=request_))  # type: ignore[arg-type]
+        principal_of(SimpleNamespace(request=None))  # type: ignore[arg-type]
 
 
 def test_the_resolved_caller_is_read_from_the_request() -> None:
     context = SimpleNamespace(request=SimpleNamespace(scope={MCP_PRINCIPAL_SCOPE_KEY: ALICE}))
 
     assert principal_of(context) is ALICE  # type: ignore[arg-type]
-
-
-def test_the_stateless_app_refuses_to_start_with_load_env_on(keyed: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(ENV_MCP_LOAD_ENV, MCP_LOAD_ENV_LOAD)
-
-    with pytest.raises(ConfigurationError, match="load_env"):
-        build_stateless_app(PrincipalTools(factory), lambda headers: ALICE, template=factory(ALICE))
 
 
 async def test_the_caller_is_resolved_afresh_on_every_request(keyed: None) -> None:

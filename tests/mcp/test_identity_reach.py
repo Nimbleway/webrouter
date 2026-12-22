@@ -134,6 +134,15 @@ def test_a_caller_whose_router_reads_the_servers_environment_is_refused(keyed: N
         pool.tools_for(ALICE)
 
 
+def test_a_saved_browser_profile_is_refused_for_several_callers(keyed: None) -> None:
+    def profiled(principal: Principal) -> WebRouterTools:
+        tools = factory(principal)
+        return WebRouterTools(tools.router, browser_profiles={"work": "/profiles/work"})  # one local window for all
+
+    with pytest.raises(ConfigurationError, match="only available over local stdio"):
+        PrincipalTools(profiled).tools_for(ALICE)
+
+
 def test_load_env_on_behind_a_tool_list_that_hides_it_is_refused_at_startup(
     keyed: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
