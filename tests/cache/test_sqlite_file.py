@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import stat
 import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -141,6 +143,49 @@ def test_connections_opening_a_new_file_together_all_succeed(tmp_path: Path) -> 
 
             for future in [pool.submit(open_it) for _ in range(8)]:
                 future.result()
+
+
+@pytest.mark.parametrize(
+    ("failing", "nth", "connections"),
+    [
+        ("CREATE TABLE", 1, 1),
+        ("PRAGMA wal_autocheckpoint", 1, 1),
+        ("PRAGMA wal_autocheckpoint", 2, 2),
+        ("DELETE FROM entries", 1, 2),
+    ],
+    ids=["schema", "writer's log", "reader's log", "sweep"],
+)
+def test_an_open_that_fails_closes_every_connection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failing: str, nth: int, connections: int
+) -> None:
+    opened: list[sqlite3.Connection] = []
+    closed: list[sqlite3.Connection] = []
+    sent: list[str] = []
+
+    class Failing(sqlite3.Connection):
+        def execute(self, sql: str, *args: Any) -> sqlite3.Cursor:
+            sent.append(sql)
+            if sql.startswith(failing) and sum(s.startswith(failing) for s in sent) == nth:
+                raise OSError("disk gone")
+            return super().execute(sql, *args)
+
+        def close(self) -> None:
+            closed.append(self)
+            super().close()
+
+    connect = sqlite3.connect
+
+    def recorded(*args: Any, **kwargs: Any) -> sqlite3.Connection:
+        opened.append(connect(*args, factory=Failing, **kwargs))
+        return opened[-1]
+
+    monkeypatch.setattr(sqlite3, "connect", recorded)
+
+    with pytest.raises(OSError, match="disk gone"):
+        SqliteCacheStore(tmp_path / "c.db")
+
+    assert len(opened) == connections
+    assert all(db in closed for db in opened)
 
 
 def test_a_sqlite_cap_too_small_for_the_schema_is_refused(tmp_path: Path) -> None:

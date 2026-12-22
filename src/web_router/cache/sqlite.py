@@ -85,15 +85,20 @@ class SqliteCacheStore:
         self._clock = clock
         self._writes = 0
         self._lock = threading.Lock()
-        self._db = connected(self.path, self.max_bytes)
         # Reads have their own connection and lock, so none waits for a write or an eviction on another thread. A
         # database in memory belongs to one connection, so there they share.
         shared = self.path == CACHE_SQLITE_MEMORY
-        self._reader = self._db if shared else connected(self.path, self.max_bytes)
         self._read_lock = self._lock if shared else threading.Lock()
-        with self._lock:
-            sweep(self._db, self._clock())
-            shrink(self._db, self.max_bytes)
+        self._db = self._reader = connected(self.path, self.max_bytes)
+        try:
+            if not shared:
+                self._reader = connected(self.path, self.max_bytes)
+            with self._lock:
+                sweep(self._db, self._clock())
+                shrink(self._db, self.max_bytes)
+        except BaseException:
+            self.close()
+            raise
 
     @property
     def size_bytes(self) -> int:
