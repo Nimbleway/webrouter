@@ -664,8 +664,8 @@
     },
     {
       "id": "data-gouv-fr.datasets.resource_latest",
-      "name": "Download the latest version of a resource",
-      "summary": "Redirects to the current file of a resource.",
+      "name": "Get the latest resource file URL",
+      "summary": "Returns a redirect with the current file URL in the Location response header.",
       "kind": "read",
       "method": "GET",
       "path": "/1/datasets/r/{id}",
@@ -1992,69 +1992,6 @@
       }
     },
     {
-      "id": "data-gouv-fr.organizations.dataservices_csv",
-      "name": "Export an organization's data services",
-      "summary": "An organization's data services as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/organizations/{org}/dataservices.csv",
-      "params": {
-        "org": {
-          "in": "path",
-          "type": "string",
-          "required": true,
-          "description": "Organization id or slug.",
-          "example": "534fff75a3a7292c64a77de4"
-        }
-      },
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.organizations.datasets_resources_csv",
-      "name": "Export an organization's resources",
-      "summary": "Every resource of an organization's datasets as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/organizations/{org}/datasets-resources.csv",
-      "params": {
-        "org": {
-          "in": "path",
-          "type": "string",
-          "required": true,
-          "description": "Organization id or slug.",
-          "example": "534fff75a3a7292c64a77de4"
-        }
-      },
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.organizations.datasets_csv",
-      "name": "Export an organization's datasets",
-      "summary": "An organization's datasets as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/organizations/{org}/datasets.csv",
-      "params": {
-        "org": {
-          "in": "path",
-          "type": "string",
-          "required": true,
-          "description": "Organization id or slug.",
-          "example": "534fff75a3a7292c64a77de4"
-        }
-      },
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
       "id": "data-gouv-fr.organizations.datasets",
       "name": "List an organization's datasets",
       "summary": "Datasets an organization publishes.",
@@ -2226,27 +2163,6 @@
           "type": "boolean",
           "description": "Only private (true) or only public (false); private objects need the owner's key."
         },
-        "org": {
-          "in": "path",
-          "type": "string",
-          "required": true,
-          "description": "Organization id or slug.",
-          "example": "534fff75a3a7292c64a77de4"
-        }
-      },
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.organizations.discussions_csv",
-      "name": "Export an organization's discussions",
-      "summary": "Discussions on an organization's objects as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/organizations/{org}/discussions.csv",
-      "params": {
         "org": {
           "in": "path",
           "type": "string",
@@ -3064,90 +2980,6 @@
           "wire_name": "_format"
         }
       },
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.site.dataservices_csv",
-      "name": "Export all data services",
-      "summary": "Every data service as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/site/dataservices.csv",
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.site.datasets_csv",
-      "name": "Export all datasets",
-      "summary": "Every dataset as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/site/datasets.csv",
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.site.harvests_csv",
-      "name": "Export all harvest sources",
-      "summary": "Every harvest source as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/site/harvests.csv",
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.site.organizations_csv",
-      "name": "Export all organizations",
-      "summary": "Every organization as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/site/organizations.csv",
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.site.resources_csv",
-      "name": "Export all resources",
-      "summary": "Every resource of every dataset as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/site/resources.csv",
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.site.reuses_csv",
-      "name": "Export all reuses",
-      "summary": "Every reuse as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/site/reuses.csv",
-      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
-      "verified": {
-        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
-      }
-    },
-    {
-      "id": "data-gouv-fr.site.tags_csv",
-      "name": "Export all tags",
-      "summary": "Every tag with its use count as CSV.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/1/site/tags.csv",
       "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
       "verified": {
         "docs": "https://www.data.gouv.fr/api/1/swagger.json"
