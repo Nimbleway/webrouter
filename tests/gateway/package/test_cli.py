@@ -56,6 +56,12 @@ def test_export_config_output_loads_back(
     assert capsys.readouterr().out == first
 
 
+def test_export_config_help_says_where_the_stored_time_zone_is(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    assert "`webrouter-gateway admin timezone` prints the time zone in use" in " ".join(capsys.readouterr().out.split())
+
+
 def test_a_bad_config_exits_2_with_the_reason(write_config: WriteConfig, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--config", str(write_config("keyless: perhaps\n")), "export-config"]) == 2
     assert "keyless" in capsys.readouterr().err
