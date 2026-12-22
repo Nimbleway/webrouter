@@ -13,7 +13,8 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import ConfigDict
 
-from web_router.constants_routing import MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
+from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
+from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
@@ -48,7 +49,7 @@ class Budget:
     max_cost_usd: float | None = None
     """The most the call may spend, in US dollars, at estimated list prices.
 
-    Under a cost cap, a candidate whose price is unknown is never run.
+    Under a cost cap, a candidate whose price is unknown is never run, unless :attr:`unpriced` sets a flat estimate.
     """
 
     time_limit_s: float | None = None
@@ -61,13 +62,26 @@ class Budget:
     strict: bool = False
     """Under a time cap, drop the candidates with no measured p90 latency instead of trying them."""
 
+    unpriced: Literal["deny", "unmetered"] | float | None = None
+    """What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.
+    ``"deny"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap and counted once per
+    attempt, whatever the request holds: an extract of 10 URLs, or a raced one, counts it once. ``"unmetered"``: it
+    runs with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a
+    shared budget's included."""
+
     def __post_init__(self) -> None:
         """Raise :class:`InvalidParameterError`, a :class:`ValueError`, for a cap that is not a finite number of 0 or
-        more -- negative, text, a bool, NaN, infinity, or too large for a float: it would cap nothing or everything."""
+        more -- negative, text, a bool, NaN, infinity, or too large for a float: it would cap nothing or everything --
+        and for an ``unpriced`` that is none of its forms, or ``"unmetered"`` beside a cost cap."""
         for name in ("max_cost_usd", "time_limit_s"):
             value = getattr(self, name)
             if value is not None and not _finite_cap(value):
                 raise InvalidParameterError(name, MSG_BUDGET_VALUE.format(name=name, value=value))
+        unmetered = self.unpriced == UNPRICED_UNMETERED
+        if not (self.unpriced in (None, UNPRICED_DENY) or _finite_cap(self.unpriced) or unmetered) or (
+            unmetered and self.max_cost_usd is not None
+        ):
+            raise InvalidParameterError("unpriced", MSG_BUDGET_UNPRICED)
 
 
 @dataclass(frozen=True, kw_only=True)
