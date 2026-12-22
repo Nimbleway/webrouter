@@ -7,14 +7,30 @@ from typing import Any
 
 import pytest
 
-from tests.conftest import FakeProvider, FakeResearchProvider
+from tests.conftest import FakeAnswerProvider, FakeExtractProvider, FakeProvider, FakeResearchProvider
 from tests.deadline_helpers import DEADLINE, TINY, _Clock
 from web_router import AsyncWebRouter
 from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
 from web_router.providers._deadline import call_deadline, job_budget
-from web_router.providers.auto import AutoProvider
-from web_router.registry import register_provider, unregister_provider
-from web_router.types import ResearchProgress, ResearchRequest, SearchRequest, SearchResponse
+from web_router.providers.auto import AutoExtractProvider, AutoProvider
+from web_router.providers.auto_answer import AutoAnswerProvider
+from web_router.registry import (
+    register_extract_provider,
+    register_provider,
+    unregister_extract_provider,
+    unregister_provider,
+)
+from web_router.registry_answer import register_answer_provider, unregister_answer_provider
+from web_router.types import (
+    ExtractedDocument,
+    ExtractRequest,
+    ExtractResponse,
+    ResearchProgress,
+    ResearchRequest,
+    SearchRequest,
+    SearchResponse,
+)
+from web_router.types_answer import AnswerRequest, AnswerResponse
 
 # -- auto spends what is left ------------------------------------------------------
 
@@ -155,6 +171,59 @@ async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_
     assert (response.provider, response.results) == ("empty", [])
     assert response.decision is not None
     assert [(hop.id, hop.error) for hop in response.decision.hops] == [("search:never", "DeadlineExceededError")]
+
+
+async def test_an_async_answer_returns_the_empty_answer_it_holds_at_the_deadline() -> None:
+    class Empty(FakeAnswerProvider):
+        name = "empty"
+
+        async def _aanswer(self, request: AnswerRequest) -> AnswerResponse:
+            return AnswerResponse(provider="empty", query=request.query, answer="")
+
+    class Never(FakeAnswerProvider):
+        name = "never"
+
+        async def _aanswer(self, request: AnswerRequest) -> AnswerResponse:
+            await asyncio.sleep(30)
+            raise AssertionError  # pragma: no cover
+
+    for cls in (Empty, Never):
+        register_answer_provider(cls.name, cls)
+    try:
+        with call_deadline(TINY):
+            response = await AutoAnswerProvider(chain=(("empty", {}), ("never", {}))).aanswer(AnswerRequest(query="q"))
+    finally:
+        for cls in (Empty, Never):
+            unregister_answer_provider(cls.name)
+
+    assert (response.provider, response.answer) == ("empty", "")
+
+
+async def test_an_async_extract_cut_off_after_a_blank_page_still_reports_the_deadline() -> None:
+    class Blank(FakeExtractProvider):
+        name = "blank"
+
+        async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+            pages = [ExtractedDocument(url=url, content="", format="markdown") for url in urls]
+            return ExtractResponse(provider="blank", documents=pages)
+
+    class Never(FakeExtractProvider):
+        name = "never"
+
+        async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+            await asyncio.sleep(30)
+            raise AssertionError  # pragma: no cover
+
+    for cls in (Blank, Never):
+        register_extract_provider(cls.name, cls)
+    try:
+        with call_deadline(TINY), pytest.raises(DeadlineExceededError):
+            await AutoExtractProvider(chain=(("blank", {}), ("never", {}))).aextract(
+                ExtractRequest(urls=["https://a.test"])
+            )
+    finally:
+        for cls in (Blank, Never):
+            unregister_extract_provider(cls.name)
 
 
 async def test_async_auto_moves_on_and_stops_at_the_deadline(calls: _Calls) -> None:
