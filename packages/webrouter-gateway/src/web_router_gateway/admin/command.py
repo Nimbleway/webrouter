@@ -55,6 +55,9 @@ def configure(parser: argparse.ArgumentParser) -> None:
     verbs = keys.add_subparsers(dest="keys_command", metavar="ACTION", required=True)
     create = _named(verbs, "create", "Create a key and print its secret once.", _create)
     create.add_argument("--owner", help="who the key belongs to, for your records")
+    create.add_argument(
+        "--allow-cidr", action="append", default=[], metavar="RANGE", help="only accept calls from this range (repeat)"
+    )
     _budget_options(create, required=False)
     _named(verbs, "disable", "Stop a key working, within about a second.", _switch(enabled=False))
     _named(verbs, "enable", "Let a disabled key work again.", _switch(enabled=True))
@@ -97,7 +100,9 @@ def _create(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
     if args.soft and args.limit is None:  # otherwise the key would be made with no budget at all
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_SOFT_NEEDS_LIMIT)
     limits = [] if args.limit is None else [operations.budget_spec(args.period, args.limit, hard=not args.soft)]
-    token, view = operations.create(engine, args.name, owner=args.owner, limits=limits, timezone=timezone)
+    token, view = operations.create(
+        engine, args.name, owner=args.owner, limits=limits, allowed_cidrs=args.allow_cidr, timezone=timezone
+    )
     if args.json:
         print(json.dumps({"key": token, **view}, indent=2))
     else:

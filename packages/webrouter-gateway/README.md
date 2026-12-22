@@ -23,13 +23,21 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
-data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. Neither serves a route yet.
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
+`/admin/v1/keys`; the data listener serves no route yet.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM closes both listeners and exits 0.
 
 Its container image is built from `packages/webrouter-gateway/Dockerfile`.
+
+## Keys
+
+`webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
+NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
+to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
+the key and create a new key under a new name.
 
 ## Configuration
 

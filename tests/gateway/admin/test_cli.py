@@ -83,6 +83,14 @@ def test_json_create_carries_the_key_and_the_usage_view(cli: Cli) -> None:
     assert (view["name"], view["team"], view["owner"], view["budgets"]) == ("ci-bot", "default", "ops", [])
 
 
+def test_create_takes_allowed_ranges_and_usage_shows_them(cli: Cli) -> None:
+    ranges = ("--allow-cidr", "10.0.0.0/8", "--allow-cidr", "2001:db8::/32")
+    code, _, err = cli("admin", "keys", "create", "ci-bot", *ranges)
+    assert code == 0 and "allowed from: 10.0.0.0/8, 2001:db8::/32" in err
+    code, out, _ = cli("admin", "keys", "usage", "ci-bot", "--json")
+    assert code == 0 and json.loads(out)["allowed_cidrs"] == ["10.0.0.0/8", "2001:db8::/32"]
+
+
 def test_budget_set_soft_then_clear(cli: Cli) -> None:
     cli("admin", "keys", "create", "ci-bot")
     code, out, _ = cli("admin", "keys", "budget", "ci-bot", "--period", "month", "--limit", "50", "--soft", "--json")
@@ -100,6 +108,7 @@ def test_budget_set_soft_then_clear(cli: Cli) -> None:
         (("create", "Bad Name"), "a key name is"),
         (("create", "x", "--limit", "5"), "--limit and --period together"),
         (("create", "x", "--soft"), "--soft applies to a budget"),
+        (("create", "x", "--allow-cidr", "10.0.0.300"), "is not an IP address or CIDR range"),
         (("create", "x", "--limit", "0", "--period", "day"), "positive amount"),
         (("create", "x", "--limit", "nan", "--period", "day"), "positive amount"),
         (("budget", "ci-bot", "--period", "day"), "either --limit or --clear"),

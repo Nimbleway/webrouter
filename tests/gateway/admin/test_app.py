@@ -12,6 +12,7 @@ from tests.gateway.auth.conftest import bearer
 from web_router_gateway.admin import budgets
 from web_router_gateway.admin.app import KEYS, MAX_BODY_BYTES, build_admin_app
 from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, parse
+from web_router_gateway.auth.records import MAX_KEY_RANGES, load
 
 
 @pytest.fixture
@@ -31,6 +32,16 @@ def test_create_returns_the_key_once_and_usage_never_does(admin: TestClient) -> 
     assert body["budgets"][0] | {"period": "day", "limit_usd": "$5.00", "hard": True} == body["budgets"][0]
     usage = admin.get(f"{KEYS}/ci-bot/usage")
     assert usage.status_code == 200 and "key" not in usage.json() and key.secret not in usage.text
+
+
+def test_a_key_created_with_ranges_keeps_and_shows_them(engine: Engine, admin: TestClient) -> None:
+    created = admin.post(KEYS, json={"name": "ci-bot", "allowed_cidrs": ["10.1.2.3", "10.0.0.0/8", "10.1.2.3/32"]})
+    assert created.status_code == 201 and created.json()["allowed_cidrs"] == ["10.1.2.3/32", "10.0.0.0/8"]
+    assert admin.get(f"{KEYS}/ci-bot/usage").json()["allowed_cidrs"] == ["10.1.2.3/32", "10.0.0.0/8"]
+    with engine.connect() as connection:
+        record = load(connection, Plane.DATA, parse(created.json()["key"]).kid)
+    assert record is not None and record.allowed_cidrs == ("10.1.2.3/32", "10.0.0.0/8")
+    assert admin.post(KEYS, json={"name": "any"}).json()["allowed_cidrs"] == []
 
 
 def test_disable_enable_and_budget_routes(admin: TestClient) -> None:
@@ -58,6 +69,10 @@ def test_disable_enable_and_budget_routes(admin: TestClient) -> None:
         {"name": "Not A Name"},
         {"name": "ci-bot", "owner": "o" * 129},
         {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": "1e20"}]},
+        {"name": "ci-bot", "allowed_cidrs": "10.0.0.0/8"},
+        {"name": "ci-bot", "allowed_cidrs": ["not-a-range"]},
+        {"name": "ci-bot", "allowed_cidrs": ["0.0.0.0/0"]},
+        {"name": "ci-bot", "allowed_cidrs": [f"10.0.{i}.0/24" for i in range(MAX_KEY_RANGES + 1)]},
     ],
 )
 def test_a_bad_create_body_is_422_and_creates_nothing(admin: TestClient, body: object) -> None:

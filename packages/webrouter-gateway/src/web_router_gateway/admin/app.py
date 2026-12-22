@@ -41,8 +41,9 @@ def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -
         body = await _body(request)
         limits = [_spec(item) for item in _list(body.get("budgets", []))]
         name, owner = _text(body.get("name")), None if body.get("owner") is None else _text(body.get("owner"))
+        cidrs = [_text(entry) for entry in _list(body.get("allowed_cidrs", []))]
         token, view = await run_in_threadpool(
-            operations.create, engine, name, owner=owner, limits=limits, timezone=timezone
+            operations.create, engine, name, owner=owner, limits=limits, allowed_cidrs=cidrs, timezone=timezone
         )
         # The only response that ever carries the secret; it is not stored and cannot be read again.
         return JSONResponse({"key": token, **view}, status_code=201)
