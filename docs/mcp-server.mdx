@@ -1102,11 +1102,10 @@ claude mcp add --transport http web-router http://your-host:9000/mcp --header "A
 
 ### Callers who must not share: a stateless app from Python
 
-The command above serves one team that shares everything. A service that puts
-the server in front of several callers, each with their own keys and their own
-allowed tools, builds a stateless app from Python instead. It names the caller
-of every request itself, from that request alone, so any replica built the same
-way can answer any request:
+To serve several callers, each with their own keys and their own allowed
+tools, build a stateless app from Python. The command above serves one team
+that shares everything. The app names the caller of each request from that
+request alone, so any replica built the same way can answer any request:
 
 ```python
 from web_router import AsyncWebRouter
@@ -1127,36 +1126,36 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
 ```
 
 - **A caller sees and runs only their tools.** `Principal(id, tools)` lists the
-  tools that caller may use; any other is neither listed nor run, and a call to
+  tools that caller may use. Any other tool is neither listed nor run. A call to
   one is refused with the same words as a tool the server does not have.
 - **Nothing is shared between callers.** Each gets their own router, budget,
   handles and browser sessions, so one caller's handle is unknown to another.
-  Every router, the template's too, must be built with `use_environment=False`,
-  so a backend a caller has no key for never runs on the server's own key: one
-  that reads the environment is refused.
+  Every router, the template's too, must be built with `use_environment=False`.
+  The app refuses one that reads the environment, so a backend a caller has no
+  key for never runs on the server's own key.
 - **No session, no `initialize`.** The app is the SDK's stateless one, on both
-  the 2025 handshake wire and the 2026-07-28 one: the tool list and every call
+  the 2025 handshake wire and the 2026-07-28 one. The tool list and every call
   that names no handle work on any replica.
 - **A handle needs the replica that made it.** Handles, `research` and
-  `browse` jobs and browser sessions stay in the process that issued them, so
+  `browse` jobs and browser sessions stay in the process that issued them. So
   `fetch_raw`, `research_status`, `browse_status` and the `browser_*` actions
   must reach that replica: route each caller to one replica for those.
-- **`load_env` must be off** (`WEB_ROUTER_MCP_LOAD_ENV=off`): it changes the
-  keys of the whole process, so the app refuses to start with it on, even when
-  `WEB_ROUTER_MCP_TOOLS` leaves it off the list. Saved local browser profiles
-  are refused too.
+- **`load_env` must be off** (`WEB_ROUTER_MCP_LOAD_ENV=off`). It changes the
+  keys of the whole process, so the app refuses to start with it on. That holds
+  even when `WEB_ROUTER_MCP_TOOLS` leaves it off the list. Saved local browser
+  profiles are refused too.
 - **One set of instructions.** The server sends them before any caller is
   known, so every caller reads the `template`'s, which name none of the
   server's keys or variables.
 - **Listings leave out the server's keys.** A caller's tool schemas and
   capabilities resource are built with the environment unread, cut to the
-  tools that caller may use: a backend only the server holds a key for is not
+  tools that caller may use. A backend only the server holds a key for is not
   offered, and the resource has no `env`, `unlock` or `raise_limits`. Every
-  tool is listed whatever keys the server holds, and every `provider` is a
-  plain string: a backend that needs no key, or one the caller holds a key for
-  in `provider_config`, can be named, and an unknown name is refused when
-  called. Omit it and automatic routing uses the caller's backends too. The
-  resource does not name the caller's own backends yet.
+  tool is listed whatever keys the server holds. Every `provider` is a plain
+  string: a caller can name a backend that needs no key, or one they hold a key
+  for in `provider_config`. An unknown name is refused when called. Omit
+  `provider` and automatic routing uses the caller's backends too. The resource
+  does not name the caller's own backends yet.
 
 ### In Docker
 
