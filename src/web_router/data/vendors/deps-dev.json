@@ -236,25 +236,35 @@
         "system": {
           "in": "query",
           "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
-          "wire_name": "versionKey.system"
+          "wire_name": "versionKey.system",
+          "example": "NPM"
         },
         "name": {
           "in": "query",
           "description": "Package name.",
-          "wire_name": "versionKey.name"
+          "wire_name": "versionKey.name",
+          "example": "react"
         },
         "version": {
           "in": "query",
           "description": "Version string.",
-          "wire_name": "versionKey.version"
+          "wire_name": "versionKey.version",
+          "example": "18.2.0"
         }
       },
+      "required_any": [
+        "hash_value",
+        "system",
+        "name",
+        "version"
+      ],
       "notes": [
+        "Supply a content hash with its algorithm, a version key, or both to narrow the results.",
         "At most 1000 versions. Hash queries cover npm, Cargo, Maven, NuGet, PyPI and RubyGems."
       ],
-      "docs_url": "https://docs.deps.dev/api/v3/",
+      "docs_url": "https://docs.deps.dev/api/v3/#query",
       "verified": {
-        "docs": "https://docs.deps.dev/api/v3/"
+        "docs": "https://docs.deps.dev/api/v3/#query"
       }
     },
     {
