@@ -18,6 +18,7 @@ from web_router_gateway.observability import with_probes
 from web_router_gateway.observability.constants import READY_PATH
 from web_router_gateway.observability.readiness import Readiness
 from web_router_gateway.server.bind import check_binds
+from web_router_gateway.server.constants import GRACEFUL_SHUTDOWN_SECONDS
 
 COMPOSE_DIR = Path(__file__).resolve().parents[3] / "deploy" / "compose"
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
@@ -121,6 +122,13 @@ def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:
     assert gateway["cap_drop"] == ["ALL"]
     assert "no-new-privileges:true" in gateway["security_opt"]
     assert any(volume.endswith(":/etc/webrouter-gateway/gateway.yaml:ro") for volume in gateway["volumes"])
+
+
+def test_compose_waits_for_the_gateway_to_stop(compose: dict[str, Any]) -> None:
+    # Open requests get GRACEFUL_SHUTDOWN_SECONDS, then cut-off calls up to as long again to settle.
+    grace = compose["services"]["gateway"].get("stop_grace_period", "")
+    assert re.fullmatch(r"\d+s", grace), "set stop_grace_period in seconds"
+    assert int(grace[:-1]) > 2 * GRACEFUL_SHUTDOWN_SECONDS
 
 
 def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
