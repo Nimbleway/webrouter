@@ -137,7 +137,7 @@ stand in for both, a vault, say. A vendor whose host depends on your region
 or account takes it as a setting: `DD_SITE=datadoghq.eu`. Over MCP, writes
 also need `WEB_ROUTER_ALLOW_DATA_API_WRITES=1` on the server.
 
-An HTTP error raises `ProviderError` with every credential masked out of the
+An HTTP error raises `VendorError` with every credential masked out of the
 vendor's message, including URL-encoded copies of a key sent in the query.
 `AsyncWebRouter` has the same methods, awaited. The data API methods need nothing
 beyond the base install, which carries httpx.

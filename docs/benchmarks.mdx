@@ -1,11 +1,11 @@
 ---
 title: "Benchmarks and evaluation"
-description: "Compare providers on your own queries with benchmark(), and score their accuracy against known answers with evaluate()."
+description: "Compare vendors on your own queries with benchmark(), and score their accuracy against known answers with evaluate()."
 icon: "chart-line"
 ---
 
 <Info>
-  See how providers rank on accuracy, speed and cost on [WeBench](https://webench.net), graded by its WCE
+  See how vendors rank on accuracy, speed and cost on [WeBench](https://webench.net), graded by its WCE
   judge. Below, compare them on your own queries and keys: `evaluate()` grades with `gpt-4o` by default, or
   any judge you plug in, and scores compare only with runs graded by the same judge.
 </Info>
@@ -21,11 +21,11 @@ guide, so the tools' share and the guide's share are measured apart. The report
 puts judged accuracy beside tool calls, tokens, Claude's web searches, the list
 cost Anthropic reports and latency.
 
-## Benchmarking providers
+## Benchmarking vendors
 
 The package promises that a call behaves the same whichever backend serves it
 — not that every backend serves it equally well. `benchmark()` runs one search
-through several providers at once, each through the same `search()` path you
+through several vendors at once, each through the same `search()` path you
 would call yourself, and reports what each did on *your* query with *your*
 keys:
 
@@ -59,7 +59,7 @@ want that judgment made for you, on a question set with known answers, that is
 `cost_source` say what a call cost, where the backend states it; for list
 prices and estimates, see [Cost and budgets](/budgets).
 What it never does is fail as a whole: a
-provider that refuses an option, has no key, errors, or runs out of `timeout`
+vendor that refuses an option, has no key, errors, or runs out of `timeout`
 is its own row's `error` (a `BenchmarkTimeoutError` for the last), and the
 others are unaffected.
 
@@ -96,23 +96,23 @@ runs it over a URL set and tabulates the rows per backend and per category.
 
 `search` and `extract` only: `research`, `browse` and `open_browser` bill per
 run or per minute, and starting several at once to compare them is a decision
-to make explicitly per provider, not a default a comparison method should hide.
+to make explicitly per vendor, not a default a comparison method should hide.
 
 ## Evaluating accuracy
 
 `benchmark()` tells you how fast each backend answered and how much came back.
 `evaluate()` tells you how *right* it was: it runs a set of questions with
-known answers through several providers, has an LLM judge turn each provider's
+known answers through several vendors, has an LLM judge turn each vendor's
 results into one answer and grade it against the gold, and scores every
-provider. One fixed judge grades every backend, so the only thing that varies
+vendor. One fixed judge grades every backend, so the only thing that varies
 between rows is the retrieval feeding it:
 
 1. Each question is one `benchmark()` fan-out — the same `search()` call you
-   would make, one row per provider.
-2. For every provider that answered, the judge synthesizes one answer from its
+   would make, one row per vendor.
+2. For every vendor that answered, the judge synthesizes one answer from its
    ranked results (system prompt: *"Answer the query using only the provided
    search results."*) with one fixed model, so the only thing that differs
-   between providers is the retrieval feeding it.
+   between vendors is the retrieval feeding it.
 3. The judge grades that answer against the gold with the SimpleQA grader
    prompt from [`openai/simple-evals`](https://github.com/openai/simple-evals),
    vendored byte-for-byte: `correct`, `incorrect` or `not_attempted`. It is
@@ -150,7 +150,7 @@ built on GPT and `gpt-4o` would be grading its own family:
 
 `LiteLLMJudge` puts the judge on any model [LiteLLM](https://docs.litellm.ai/)
 reaches — DeepInfra, Gemini, Bedrock, a local Ollama — named as LiteLLM names
-it, with that provider's own key. It comes with the `evals-litellm` extra, which
+it, with that vendor's own key. It comes with the `evals-litellm` extra, which
 pins one LiteLLM release, and its import reads no `.env` and fetches nothing:
 
 ```python
@@ -221,7 +221,7 @@ read the reply's text blocks, not its first block.
 
 Two things about the knobs. A `Dataset` is a model, so loop over
 `dataset.questions`, not the dataset itself. And `search_depth` and
-`max_results` go to every provider in the call unchanged, which is what makes
+`max_results` go to every vendor in the call unchanged, which is what makes
 the rows comparable — so to pin each backend to a particular vendor tier, run
 `evaluate()` once per depth on the same dataset and set the tables side by
 side. The [search-depth guide](/search#search-depth) says what each vendor makes of
@@ -245,8 +245,8 @@ back to the question that produced it.
 Three things to keep in mind. **Accuracy is a judgment, not a measurement**:
 the report names the judge (`report.judge`, e.g. `openai:gpt-4o`), and the
 number is comparable only with figures the same judge produced. **It bills**:
-every question is one search per provider plus two judge calls per provider
-that answered, so 500 questions across three providers is 1,500 searches and
+every question is one search per vendor plus two judge calls per vendor
+that answered, so 500 questions across three vendors is 1,500 searches and
 up to 3,000 LLM calls — start with `limit=20`. The judge calls dominate the
 cost: the grader prompt is ~1,600 tokens every time, and the synthesis prompt
 carries the results' text, from ~1,000 tokens for a snippet-only backend to

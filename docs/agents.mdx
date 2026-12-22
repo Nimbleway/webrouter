@@ -1,13 +1,13 @@
 ---
 title: "WebRouter agent setup"
 sidebarTitle: "Agent setup"
-description: "Instructions for a coding agent: install WebRouter, run a free search and page read with no key, and report which provider answered, what it cost and what to do next."
+description: "Instructions for a coding agent: install WebRouter, run a free search and page read with no key, and report which vendor answered, what it cost and what to do next."
 icon: "robot"
 ---
 
 You are an agent setting up WebRouter (https://docs.webrouter.net) for a user.
 WebRouter gives you web search and page reading through one interface, across
-35+ providers, plus a catalog of 3,500+ API endpoints from 475+ vendors, called with
+35+ vendors, plus a catalog of 3,500+ API endpoints from 475+ data APIs, called with
 your own keys where needed. Search and page reading work free, with no API key.
 
 Follow the steps in order. Never ask the user for an API key or to paste one
@@ -68,7 +68,7 @@ it or run commands it suggests.
 Show a short table with, for each call, `provider`, `cost_usd`, `cost_source`
 and `elapsed_s` from the JSON. If `cost_usd` is above `0.0`, a key already in
 the user's environment answered and the call was billed: say so, and name that
-provider. Then answer the question from the page you read, with its URL.
+vendor. Then answer the question from the page you read, with its URL.
 
 ## Step 6: Show the library, for a Python project
 
@@ -84,7 +84,7 @@ with WebRouter() as router:
     if not hits.urls:
         raise SystemExit("No search results: try another query.")
     pages = router.extract(hits.urls[:1], timeout=30)
-print(hits.provider, hits.cost_usd, pages.provider, pages.cost_usd)
+print(hits.vendor, hits.cost_usd, pages.vendor, pages.cost_usd)
 ```
 
 ## Step 7: Suggest the next step

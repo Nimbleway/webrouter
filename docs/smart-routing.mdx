@@ -1,6 +1,6 @@
 ---
 title: "Smart routing"
-description: "Experimental: attach a router that picks the method and orders the providers for each prompt, within a cost and time budget."
+description: "Experimental: attach a router that picks the method and orders the vendors for each prompt, within a cost and time budget."
 icon: "route"
 ---
 
@@ -41,10 +41,10 @@ A string names a registered router, such as the built-in `remote`: see
 A router is shown a `RouteRequest` and nothing else: the `prompt`, the `urls`
 found in it, the `budget`, the method you pinned (`pinned_tool`), a
 preference a router service was sent (`prefer`), its own time to answer
-(`deadline_s`) and the `candidates`, each a `Candidate` named `tool:provider`
+(`deadline_s`) and the `candidates`, each a `Candidate` named `tool:vendor`
 (`search:exa`) with `est_cost_usd` and `est_latency_s` (p90), `None` when
 unknown, and `measured`, `False` for a keyless tier or a call with
-`provider_options`, which a backend's benchmark score does not describe. It
+`vendor_options`, which a backend's benchmark score does not describe. It
 holds no key values. The router runs in your process;
 what it sends elsewhere is up to your code. With no router attached, nothing
 extra leaves the process. Every
@@ -276,7 +276,7 @@ from it; research, extract and browse are hand-ordered and unmeasured. See
 
 No router is attached unless you pass `router=`: `router="data-driven"` attaches the
 keyless data-driven router, and `router=None`, the default, attaches none. It ranks
-web methods and search providers from measured data without a routing model call: see
+web methods and search vendors from measured data without a routing model call: see
 [The data-driven router](/smart-routing#the-data-driven-router). It orders measured search
 candidates by its provider table. Other methods keep `auto`'s order; a cost cap
 orders answer backends by cost within their accuracy tiers. The library also ships
@@ -297,7 +297,7 @@ sets: see [the MCP guide](/mcp-server#routing-and-budgets-web_run-budget_start-b
 
 ## The data-driven router
 
-Attached with `router="data-driven"`, the `data-driven` router ranks web methods and providers from measured data
+Attached with `router="data-driven"`, the `data-driven` router ranks web methods and vendors from measured data
 without a routing model call. It ships as its own package,
 [`webrouter-data-driven`](https://pypi.org/project/webrouter-data-driven/), which every web-router install
 pulls in: see [The release](/smart-routing#the-release). The method data is a table built from 1,600
@@ -489,7 +489,7 @@ The package's version is the release's: its `data/manifest.json` names it, and e
 with it. The version changes only when newly trained or newly measured tables ship. Each new version reaches
 web-router as a pull request that a scheduled workflow opens: it moves the pin, `uv.lock` and the requirements
 files together, and CI checks the router against the plugin contract before it is merged. Release `0.2.0` holds tool
-table `0.1.1`, whose own version the manifest keeps beside it, the provider
+table `0.1.1`, whose own version the manifest keeps beside it, the vendor
 table measured on 2026-11-25, and two new files: the method table and the search-or-research model. Each
 file is named in the manifest by its checksum. Against release `0.1.3` it adds the two rules, and backends and
 tiers for research, extract and browse. A golden file of about two thousand requests, with
@@ -659,7 +659,7 @@ field may be left out or `null`):
   way the static order runs, the record's `reason` says which, and
   `fail_on_router_error=True` raises `RouterError` instead. The service's
   `reason` and `exclude` reasons are cut to 300 characters, a name it sets
-  (candidate id, provider, option) longer than 128 characters is dropped, and
+  (candidate id, vendor, option) longer than 128 characters is dropped, and
   an echo of its own bearer key is redacted.
 - **The URLs it may set.** The URLs a service sets for extract or browse are
   held to `url_policy="public_only"` even when you set no `url_policy`: a
@@ -668,7 +668,7 @@ field may be left out or `null`):
   applies when you set one. `public_only` resolves the hostname and refuses a
   name that points at a private, loopback or metadata address, so a service
   cannot name a host whose DNS points at a private address; that matters only
-  for a backend that fetches from your machine, such as a provider you register
+  for a backend that fetches from your machine, such as a vendor you register
   or host yourself. Every built-in backend hands the URL to its vendor, which
   fetches it from its own network.
 - **What is shown.** The decision record names it `remote(<scheme>://<host>)`:
@@ -689,7 +689,7 @@ and `WebRouter(router=name, router_config={...})` builds one by calling
 and is not given, raises `ConfigurationError` naming the key, never its
 value. A router that `WebRouter` builds by name is its to
 close: `close()` calls the router's `close()` (else its `aclose()`), and
-`aclose()` its `aclose()` (else `close()`). A router passed in is yours to close, as a provider is. A
+`aclose()` its `aclose()` (else `close()`). A router passed in is yours to close, as a backend is. A
 router names itself in the record with a `router_name` attribute; without
 one, its qualified name is used, and with a `min_url_policy` attribute
 (`"public_only"`) holds the URLs it sets to that policy when you set none.
@@ -799,7 +799,7 @@ whole, query strings included -- the budget (except `gemini`, which sends
 none), the router's `prefer`, if any, and the candidate ids, which name
 your configured backends, with their estimated cost and p90 latency, and the
 accuracy scores the router holds, if any -- yours, or the shipped ones at
-`accurate`; never a provider key. The transport is the `remote` router's: `https` only (plain
+`accurate`; never a vendor key. The transport is the `remote` router's: `https` only (plain
 `http` only to this machine), no credentials, query or fragment in the URL,
 one request, no retries, no redirects, no proxy read from the environment, and
 answers of `application/json` under 256 KiB. A failure leaves the static
@@ -895,5 +895,5 @@ class MyRouter:
 
 A candidate is a backend at its default mode. A backend's own tiers and
 add-ons (Exa's `instant` search type, Brave's extra snippets) are
-[vendor modes](/vendor-modes): you can pin one with `provider="exa:exa-instant"`,
+[vendor modes](/vendor-modes): you can pin one with `vendor="exa:exa-instant"`,
 and a router shown them can pick them with `attempts`.

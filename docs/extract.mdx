@@ -52,7 +52,7 @@ returning a different one under the same name**, because code that pipes
 `document.content` into a markdown parser has no way to notice HTML:
 
 ```python
-WebRouter(Provider.TAVILY).extract("https://example.com", format="html")
+WebRouter(VendorName.TAVILY).extract("https://example.com", format="html")
 # UnsupportedFormatError: Provider 'tavily' cannot return 'html' content; it
 # returns 'markdown', 'text'. Ask for one of those, name a provider that returns
 # 'html', or add the mapping -- see CONTRIBUTING.md.
@@ -86,7 +86,7 @@ A call where **nothing** came back raises instead, so a bad credential can never
 the URLs failed separately, it raises an `ExtractFailedError` whose `url_failures` holds each URL's own failure, as
 `failures` would have. This works the same way whether the backend reports its own per-URL failures (Tavily, Exa) or
 was fanned out one URL at a time (everything else). That uniformity is enforced in `ExtractProvider`, not asked of
-each provider.
+each vendor.
 
 `response.raw` holds the untouched payloads, one per API call that answered: a single entry from a backend that took
 every URL at once, one per URL that came back from a backend that did not. A call that failed outright is in
@@ -98,7 +98,7 @@ every URL at once, one per URL that came back from a backend that did not. A cal
 land in `failures` with `kind` `timeout`, and the pages that came back in time are returned:
 
 ```python
-response = router.extract(urls, provider="jina", timeout=10)
+response = router.extract(urls, vendor="jina", timeout=10)
 
 response.documents  # every page read within 10 seconds
 [f.url for f in response.failures if f.kind == "timeout"]  # the ones still loading
@@ -144,14 +144,14 @@ answers are that short (a plain-text endpoint, a one-line reply). Under `auto`, 
 off-site page is a failure of its URL, and `auto` tries the next backend for it. A tracking pixel or a raw PDF stays a
 failure when no backend is left. An off-site page comes back with its warning when no later backend reads the URL,
 unless a later backend reports the page gone (404 or 410), since redirects can intentionally cross sites. A call to
-one named `provider` returns all four as documents with their warning. `document.warnings` also holds a backend's own
+one named `vendor` returns all four as documents with their warning. `document.warnings` also holds a backend's own
 warning about the page, such as Jina's "This page maybe not yet fully loaded".
 
 ### A batch under `auto`
 
 Under `auto`, a batch that partly fails on one backend is not the end of it:
 each URL that backend failed is sent on to the backends after it in the chain,
-and what they read joins the answer, in the order you asked. `response.provider`
+and what they read joins the answer, in the order you asked. `response.vendor`
 names the backend that answered first. A URL no backend could read stays in
 `failures`, its error giving the reason from each backend that answered for it.
 
@@ -164,14 +164,14 @@ and no Chromium, and no page goes to a vendor. Install a release binary and put
 it on `PATH`, or set `OBSCURA_PATH` to it, then name it:
 
 ```python
-response = router.extract("https://quotes.toscrape.com/js/", provider="obscura")
+response = router.extract("https://quotes.toscrape.com/js/", vendor="obscura")
 ```
 
 It is opt-in: no `auto` chain holds it, and the MCP server offers it only once the
 binary is found. Only `http` and `https` URLs are fetched, and Obscura refuses
 loopback and private addresses itself. Fetches ignore the parent's
 `OBSCURA_ALLOW_PRIVATE_NETWORK` setting to keep that guard enabled. A PDF or other file is a failure rather
-than a page, `provider_options` is refused, and a call's `timeout` becomes the
+than a page, `vendor_options` is refused, and a call's `timeout` becomes the
 binary's own. It returns no title or status code.
 
 ## Data APIs that serve the page's site
@@ -202,11 +202,11 @@ Log in once in a browser session that persists to it, release the session, and
 the fetches that name the same id read the page as that user:
 
 ```python
-with router.open_browser(provider="browserbase", profile=context_id, persist_profile=True) as browser:
+with router.open_browser(vendor="browserbase", profile=context_id, persist_profile=True) as browser:
     browser.goto("https://example.com/login")
     ...  # type the credentials, submit
 
-response = router.extract("https://example.com/account/orders", provider="browserbase", profile=context_id)
+response = router.extract("https://example.com/account/orders", vendor="browserbase", profile=context_id)
 ```
 
 The fetch never writes cookies back, so an expired login means another
@@ -223,8 +223,8 @@ conversation.
 document that comes back:
 
 ```python
-response = WebRouter(Provider.MAX).extract(url, format="markdown")
-response.provider  # whoever answered first -- never 'max'
+response = WebRouter(VendorName.MAX).extract(url, format="markdown")
+response.vendor  # whoever answered first -- never 'max'
 ```
 
 It is for the caller who wants the fastest working extract and is willing to
@@ -254,7 +254,7 @@ async router they are cancelled.
 that many seconds and the rest start only if it has not answered by then:
 
 ```python
-router = WebRouter(Provider.MAX, provider_config={"max": {"hedge": 0.8}})
+router = WebRouter(VendorName.MAX, provider_config={"max": {"hedge": 0.8}})
 ```
 
 A page the first backend returns within the hedge costs one fetch; only the
@@ -274,22 +274,22 @@ answered.
 Install [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) on `PATH`
 and a [supported JavaScript runtime](https://github.com/yt-dlp/yt-dlp/wiki/EJS).
 On Windows, install `webrouter[extract]` for the process cleanup dependency.
-Pass `provider="youtube-captions"` to read one public video's existing
+Pass `vendor="youtube-captions"` to read one public video's existing
 manual or auto-generated captions as plain text. No API key is required.
-The provider defaults to English and accepts a single exact YouTube language
+The backend defaults to English and accepts a single exact YouTube language
 tag. It raises if the requested captions are unavailable.
 
 ```python
 response = router.extract(
     "https://www.youtube.com/watch?v=jNQXAC9IVRw",
-    provider="youtube-captions",
-    provider_options={"language": "en"},
+    vendor="youtube-captions",
+    vendor_options={"language": "en"},
     timeout=30,
 )
 print(response.documents[0].content)
 ```
 
-This provider runs locally and is outside the default `auto` chain.
+This backend runs locally and is outside the default `auto` chain.
 Extraction fetches captions only. The original JSON3 events, including their
 timing data, are available in `response.raw`.
 Downloads are stopped when temporary caption files exceed 8 MiB or downloader

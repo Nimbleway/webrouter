@@ -5,7 +5,7 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.19.0).<br>
+One typed interface for search, extract, answer, research, live data and browsers, across 35+ vendors (WebRouter 0.19.0).<br>
 Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ vendors as of December 2026, called with your own keys where needed.</p>
 
 <p align="center">
@@ -20,7 +20,7 @@ Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ ven
 <p align="center">
   <a href="https://docs.webrouter.net"><strong>Documentation</strong></a> ·
   <a href="https://docs.webrouter.net/quickstart">Quickstart</a> ·
-  <a href="https://docs.webrouter.net/providers">Providers</a> ·
+  <a href="https://docs.webrouter.net/providers">Vendors</a> ·
   <a href="https://github.com/Nimbleway/webrouter/tree/main/examples">Examples</a> ·
   <a href="https://webench.net">WeBench</a> ·
   <a href="https://webrouter.net">Website</a> ·
@@ -30,9 +30,9 @@ Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ ven
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
 WebRouter is one open source interface for the web tools agents use: search,
-extract, answer, research, live data and browsers, across 35+ providers. Every
+extract, answer, research, live data and browsers, across 35+ vendors. Every
 web API has its own SDK, parameters and response shape; your agent makes one
-call instead, whichever provider answers. `auto` picks among the providers you
+call instead, whichever vendor answers. `auto` picks among the vendors you
 can use and falls back when one fails. Every response says who answered.
 Search, extract, answer, research and browse responses also report how long
 it took and, where the price is known, what it cost. Search and page
@@ -45,43 +45,43 @@ with WebRouter() as router:  # no API key needed to start
     results = router.search("what is retrieval augmented generation", max_results=5, timeout=10)
     pages = router.extract(results.urls[:3], timeout=30)  # markdown, whichever backend serves it
 
-print(results.provider, [doc.url for doc in pages.documents])
+print(results.vendor, [doc.url for doc in pages.documents])
 ```
 
 ## Why WebRouter
 
-- **One interface, 35+ providers.** Tavily, Exa, Brave, Perplexity,
+- **One interface, 35+ vendors.** Tavily, Exa, Brave, Perplexity,
   Firecrawl, Nimble and more. The same call and the same typed
-  result from every provider that serves a method; switching is one argument. Nothing is lost:
+  result from every vendor that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
 - **A catalog of vendor APIs.** `call_data_api` reaches 3,500+ endpoints from
-  475+ vendors (Google Ads, Datadog, contact-data providers…) with your
+  475+ data APIs (Google Ads, Datadog, contact-data services…) with your
   account's credentials where needed. Each answers in its own shape; most entries are
   transcribed from vendor docs and not yet verified live. See
   [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
-- **Never silently weaker.** An option a provider cannot honour raises
+- **Never silently weaker.** An option a vendor cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
-- **Automatic fallback.** `auto` tries its preferred providers you hold keys
-  for, best-benchmarked first, then the free tiers, then any other provider you
+- **Automatic fallback.** `auto` tries its preferred vendors you hold keys
+  for, best-benchmarked first, then the free tiers, then any other vendor you
   hold a key for. It passes the call on when one fails or returns nothing. The order comes from
-  committed benchmark results, and `response.provider` always says who answered.
-  Compare the providers yourself on [WeBench](https://webench.net).
+  committed benchmark results, and `response.vendor` always says who answered.
+  Compare the vendors yourself on [WeBench](https://webench.net).
 - **Cost and time you can see and cap.** Search, extract, answer, research and
-  browse responses name the provider, the time taken and, where the price is
+  browse responses name the vendor, the time taken and, where the price is
   known, the cost; budgets cap a call or a whole session in dollars and
   seconds. Try the free
   backends first and keep a log of what you spent
   ([budgets](#budgets-and-cost-control)).
 - **Free to start.** Search and extract work with no key; each key you add
-  unlocks more providers. A local browser needs no key either.
+  unlocks more vendors. A local browser needs no key either.
 - **Built for agents.** An MCP server, ready-made tools for LangChain, Claude
   and the OpenAI API, and quickstarts for the Claude Agent SDK and the OpenAI
   Agents SDK.
-- **Measure, don't guess.** `benchmark()` and `evaluate()` compare providers on
+- **Measure, don't guess.** `benchmark()` and `evaluate()` compare vendors on
   your own queries and score their accuracy against known answers.
 - **Yours to run.** Apache 2.0, runs in your process with your own keys, and
-  sends each key only to its own provider.
+  sends each key only to its own vendor.
 
 ## Install
 
@@ -108,8 +108,8 @@ from the environment, see [keys from code only](https://docs.webrouter.net/confi
 | | What happens | What you do |
 | --- | --- | --- |
 | **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account. Some Merchant stores ask for an agent profile URL |
-| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each provider's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
-| **Opt-in, experimental** | A router picks the method, provider and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
+| **With your keys** | `auto` adds every vendor you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each vendor's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
+| **Opt-in, experimental** | A router picks the method, vendor and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
 | **Managed** | [Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
 ## Methods
@@ -129,7 +129,7 @@ from the environment, see [keys from code only](https://docs.webrouter.net/confi
 with WebRouter() as router:
     router.answer("who won the 2022 world cup final")  # .answer, .citations
     router.research("how did nvidia's datacenter mix shift in 2025", output_schema=MySchema)
-    router.live_data("amazon_products", {"url": product_url}, provider="brightdata")
+    router.live_data("amazon_products", {"url": product_url}, vendor="brightdata")
 
     with router.open_browser() as browser:  # a local Chromium, no key
         browser.goto("https://example.com")
@@ -137,9 +137,9 @@ with WebRouter() as router:
 
 Every method has an async twin on `AsyncWebRouter`.
 
-## Providers
+## Vendors
 
-| Method | Providers |
+| Method | Vendors |
 | --- | --- |
 | Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Oxylabs, Exa, Tavily and Parallel through your LiteLLM proxy, plus the keyless You.com, Exa and Parallel MCP endpoints |
 | Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, plus Obscura and YouTube captions run on your machine, and LiteParse and LlamaParse for documents |
@@ -149,9 +149,9 @@ Every method has an async twin on `AsyncWebRouter`.
 | Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel, plus Lightpanda run on your machine |
 | Browser agents | Browserbase, Browser Use, Anchor, Skyvern |
 
-[Providers](https://docs.webrouter.net/providers) has each provider's key, the
+[Vendors](https://docs.webrouter.net/providers) has each vendor's key, the
 options it maps and how it was verified. Adding one is two methods: see
-[Adding a provider](https://docs.webrouter.net/custom-providers).
+[Adding a vendor](https://docs.webrouter.net/custom-providers).
 
 ## Data sources
 
@@ -179,27 +179,27 @@ print(response.data["info"]["version"])
 ## Routing and fallback
 
 For search, extract, answer, research and the browser methods, name no
-provider and `auto` serves the call: every provider you hold a key for, in the
+vendor and `auto` serves the call: every vendor you hold a key for, in the
 order committed [benchmark results](benchmarks/providers/README.md) rank them,
 then the free tiers. A member that fails, is rate-limited or answers empty
 passes the call to the next. A member that cannot honour an option you set is
 skipped for that call, and if none can, the call raises rather than running
 without it. Live data has no fallback, since a source belongs to one vendor:
-`live_data_sources()` with no provider searches every vendor you hold a key
+`live_data_sources()` with none named searches every vendor you hold a key
 for, and each source it returns names its own, which `live_data()` runs it on.
 Vendor calls always name their vendor, since an account belongs to one.
 
 ```python
-from web_router import Provider, WebRouter
+from web_router import VendorName, WebRouter
 
-WebRouter(Provider.TAVILY).search("...")  # one provider, by name
-WebRouter().search("...", provider="exa")  # or per call
+WebRouter(VendorName.TAVILY).search("...")  # one vendor, by name
+WebRouter().search("...", vendor="exa")  # or per call
 
 router = WebRouter(provider_config={"auto": {"chain": {"extract": ["nimble", "firecrawl"]}}})
 router.extract(url)  # Nimble, then Firecrawl if Nimble fails
 ```
 
-A named provider is never quietly swapped for another: a missing key raises an
+A named vendor is never quietly swapped for another: a missing key raises an
 error naming the variable to set. In a service, share one router per process,
 set `timeout=` on each call and turn on the `web_router` logger: see
 [Running in production](https://docs.webrouter.net/production). [The auto order](https://docs.webrouter.net/providers#the-auto-order)
@@ -213,7 +213,7 @@ from web_router import Budget, PreferredRouter, WebRouter, prices
 router = WebRouter(router=PreferredRouter(optimize_for="cost"))  # free backends first, then the cheapest paid ones
 log = router.log_spend("spend.jsonl")  # from here on, every answered call is logged
 response = router.answer("...", budget=Budget(max_cost_usd=0.01, time_limit_s=10))
-response.provider, response.cost_usd, response.cost_source, response.elapsed_s
+response.vendor, response.cost_usd, response.cost_source, response.elapsed_s
 
 with router.budget(Budget(max_cost_usd=3.0, time_limit_s=600)) as b:
     b.search("...")
@@ -235,7 +235,7 @@ calls never overspend together, and a backend that does not fit is skipped
 with the reason recorded. Estimates come from the list prices shipped in
 `web_router.prices`, not your bill. [Cost and budgets](https://docs.webrouter.net/budgets)
 has the $0 backends and the cheapest listed price per method, a fall-back for a batch that runs out, and the spend log. An
-experimental router can also pick the method and provider for each prompt, and
+experimental router can also pick the method and vendor for each prompt, and
 `url_policy="public_only"` keeps a planned call off private and cloud-metadata
 hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
 
@@ -243,7 +243,7 @@ hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
 
 **Let your agent set it up.** Paste one prompt into Claude Code, Codex, Cursor
 or any agent with a shell: it installs WebRouter, runs a real search and page
-read with no key, and reports which provider answered and what it cost. See
+read with no key, and reports which vendor answered and what it cost. See
 [Onboard your agent](https://docs.webrouter.net/onboard-your-agent).
 
 **MCP server.** Every method as a tool, running on your machine with your keys:
@@ -290,11 +290,11 @@ There is no WebRouter service in between, and nothing to sign up for.
 
 - **Each call goes straight from your machine to the backend that serves it**,
   carrying your query or URL and that backend's own key. A key is sent only to
-  its own provider.
+  its own vendor.
 - **Which backends:** the ones you hold a key for, and, when `auto` has none
   left for a method, the free tiers listed in
   [Working with no credentials](https://docs.webrouter.net/providers#working-with-no-credentials).
-  Name a provider to keep a call on that backend alone.
+  Name a vendor to keep a call on that backend alone.
 - **Beyond the backends:** `call_data_api` reaches the vendor API you name, with
   that vendor's credentials; `WEB_ROUTER_MCP_ROUTER=remote` sends a prompt to
   the router service at the URL you set; and `evaluate()` downloads the
@@ -305,7 +305,7 @@ There is no WebRouter service in between, and nothing to sign up for.
   of logs and tool results. The server writes no key to disk: `load_env`'s
   `remember` records the file's path, never its contents.
 
-## Compare providers on your own queries
+## Compare vendors on your own queries
 
 ```python
 report = router.benchmark("nvidia q3 earnings", providers=["nimble", "tavily", "you-mcp"])
@@ -314,22 +314,22 @@ for run in report.runs:
 ```
 
 `benchmark_extract()` does the same for extract, and `evaluate()` scores each
-provider's accuracy on a question set with known answers (SimpleQA, FRAMES,
+vendor's accuracy on a question set with known answers (SimpleQA, FRAMES,
 SealQA or your own CSV) with an LLM judge. See
 [Benchmarks and evaluation](https://docs.webrouter.net/benchmarks), and
 [`benchmarks/`](benchmarks/) for the published runs behind the default order.
 
-## WebRouter or calling each provider directly
+## WebRouter or calling each vendor directly
 
-| | Each provider's SDK | WebRouter |
+| | Each vendor's SDK | WebRouter |
 | --- | --- | --- |
-| Switching provider | Rewrite the call, options and parsing | One argument |
-| Response shape | Different per provider | One typed model, raw payload kept |
-| An unsupported option | Varies by provider | Raises, naming who can serve it |
-| A provider fails | Your retry code | Falls back to the next you hold a key for |
-| Which provider to use | Guesswork | Order from published benchmarks, `benchmark()` on your queries |
+| Switching vendor | Rewrite the call, options and parsing | One argument |
+| Response shape | Different per vendor | One typed model, raw payload kept |
+| An unsupported option | Varies by vendor | Raises, naming who can serve it |
+| A vendor fails | Your retry code | Falls back to the next you hold a key for |
+| Which vendor to use | Guesswork | Order from published benchmarks, `benchmark()` on your queries |
 | Spend | Per-vendor dashboards | Per-call and per-session caps, list prices in the package |
-| Agent tools | One integration per provider | One MCP server and one set of tools |
+| Agent tools | One integration per vendor | One MCP server and one set of tools |
 
 ## Documentation
 
@@ -338,7 +338,7 @@ SealQA or your own CSV) with an LLM judge. See
 | [Introduction](https://docs.webrouter.net) | [Search](https://docs.webrouter.net/search) | [Agent integrations](https://docs.webrouter.net/integrations) |
 | [Quickstart](https://docs.webrouter.net/quickstart) | [Extract](https://docs.webrouter.net/extract) | [Smart routing](https://docs.webrouter.net/smart-routing) |
 | [How it works](https://docs.webrouter.net/how-it-works) | [Answer](https://docs.webrouter.net/answer) | [Benchmarks](https://docs.webrouter.net/benchmarks) |
-| [Providers](https://docs.webrouter.net/providers) | [Research](https://docs.webrouter.net/research) | [Adding a provider](https://docs.webrouter.net/custom-providers) |
+| [Vendors](https://docs.webrouter.net/providers) | [Research](https://docs.webrouter.net/research) | [Adding a vendor](https://docs.webrouter.net/custom-providers) |
 | [Configuration](https://docs.webrouter.net/configuration) | [Live data](https://docs.webrouter.net/live-data) | [MCP server](https://docs.webrouter.net/mcp-server) |
 | [Errors](https://docs.webrouter.net/errors) | [Browser](https://docs.webrouter.net/browser) | [Examples](https://github.com/Nimbleway/webrouter/tree/main/examples) |
 | | [Data APIs](https://docs.webrouter.net/vendors) | [Changelog](https://github.com/Nimbleway/webrouter/blob/main/CHANGELOG.md) |
@@ -346,21 +346,21 @@ SealQA or your own CSV) with an LLM judge. See
 ## Contributing
 
 Contributions are welcome, and the most useful one is small: map one more of a
-provider's options, or add a provider.
+vendor's options, or add a vendor.
 
 ```bash
 make install  # every extra, dev tools and pre-commit hooks
 make check    # lint, typecheck and the offline unit tests; no keys needed
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the workflow and the provider checklist,
+[CONTRIBUTING.md](CONTRIBUTING.md) has the workflow and the vendor checklist,
 [STYLE_GUIDE.md](STYLE_GUIDE.md) the review standards, and
 [AGENTS.md](AGENTS.md) the rules for AI coding agents working on this repo.
 
 ## Community
 
 - [Discord](https://discord.gg/MGztFWSjZh): questions in #help, and what you built in #showcase.
-- [GitHub Issues](https://github.com/Nimbleway/webrouter/issues): bugs and gaps in a provider's support.
+- [GitHub Issues](https://github.com/Nimbleway/webrouter/issues): bugs and gaps in a vendor's support.
 - [GitHub Discussions](https://github.com/Nimbleway/webrouter/discussions): proposals and design ideas.
 - [SECURITY.md](SECURITY.md): vulnerabilities. Never in a public channel.
 

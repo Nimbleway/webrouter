@@ -14,10 +14,10 @@ one, see what it costs, and keep a budget honest.
 from web_router import WebRouter
 
 router = WebRouter()
-router.search("...", provider="exa:exa-instant")        # Exa's instant search type
-router.search("...", provider="exa:exa-instant+lite")   # the same, at the lite depth
-router.search("...", provider="tavily:tavily-ultra-fast")
-router.search("...", provider="brave:brave-extra-snippets")
+router.search("...", vendor="exa:exa-instant")        # Exa's instant search type
+router.search("...", vendor="exa:exa-instant+lite")   # the same, at the lite depth
+router.search("...", vendor="tavily:tavily-ultra-fast")
+router.search("...", vendor="brave:brave-extra-snippets")
 ```
 
 The same id works as an `auto` chain entry, and a pinned backend is built with
@@ -35,7 +35,7 @@ router = WebRouter(
 
 ## The id
 
-An id is `provider[:mode]`, or `search:provider[:mode]` (`extract:`, `answer:`, `browse:`) with the method named.
+An id is `vendor[:mode]`, or `search:vendor[:mode]` (`extract:`, `answer:`, `browse:`) with the method named.
 A mode has up to three slots, joined with `+`, always in this order:
 
 1. a **tier**: a vendor setting (Exa's `type`). It combines with a depth unless
@@ -90,7 +90,7 @@ depth; a mode never writes the URLs:
 | Exa | | `exa-highlights`, `exa-summary` |
 | Browserbase | | `browserbase-proxies` |
 
-`extract(urls, provider="tavily:tavily-advanced")` pins one, as does the same id
+`extract(urls, vendor="tavily:tavily-advanced")` pins one, as does the same id
 in an extract chain. When a chain retries the URLs one member failed on the
 members after it, each runs the retried URLs in its own pinned mode. Nimble
 publishes no price per driver, so its drivers other than `nimble-max` are
@@ -104,7 +104,7 @@ An answer backend declares tiers only; a mode never writes the question:
 | Linkup | `linkup-flash`, `linkup-standard`, `linkup-deep` (`depth`; unset is `fast`) |
 | Perplexity | `perplexity-low`, `perplexity-medium`, `perplexity-high` (`effort`; unset is `fast`) |
 
-`answer(question, provider="linkup:linkup-deep")` pins one, as does the same id
+`answer(question, vendor="linkup:linkup-deep")` pins one, as does the same id
 in an answer chain. Linkup prices each depth; Exa publishes one `/answer` price
 that names no model, so its tiers are unpriced (the response still states its
 own cost), and Perplexity bills tokens, so its tiers are unknown before the
@@ -118,12 +118,12 @@ A browse backend declares tiers only; a mode never writes the task or
 | Browser Use | `browser-use-<model>` for `gpt-5.6-luna`, `gemini-flash-lite-latest`, `gemini-flash-latest`, `gemini-3-flash-preview`, `o3`, `claude-sonnet-5`, `claude-sonnet-4-5-20250929`, `claude-opus-4-8` (`llm`) |
 | Skyvern | `skyvern-2.0`, `skyvern-3.0`, `skyvern-openai-cua`, `skyvern-anthropic-cua`, `skyvern-ui-tars` (`engine`) |
 
-`browse(task, provider="browser-use:browser-use-o3")` and `submit_browse` pin
+`browse(task, vendor="browser-use:browser-use-o3")` and `submit_browse` pin
 one. Browser Use prices each model per agent step and Skyvern sells credits by
 plan, so no browse tier has a price before the task runs, and none runs under a
 cost cap.
 
-Each provider class carries its parts (`ExaProvider.tiers`, `.contents`,
+Each backend class carries its parts (`ExaProvider.tiers`, `.contents`,
 `.flags`), with the request-body change each one makes. Tavily's
 `tavily-fast` is Tavily's own tier, not web-router's `fast` depth, which sends
 `advanced`.
@@ -138,18 +138,18 @@ was written from.
 ## What is sent
 
 The mode is merged into the request body web-router builds, before your
-`provider_options`:
+`vendor_options`:
 
 - a content replaces the fields it writes;
 - a tier or a flag is merged into nested objects;
-- `provider_options` still go last, as they always have.
+- `vendor_options` still go last, as they always have.
 
 ## What is refused
 
 A mode is refused with `InvalidParameterError`, before anything is sent, when
 you set something it would overwrite:
 
-- a `provider_options` key the mode writes (`{"type": ...}` beside
+- a `vendor_options` key the mode writes (`{"type": ...}` beside
   `exa-instant`);
 - a `search_depth` other than the one the mode names (`exa:exa-instant+lite`
   with `search_depth="deep"`), or other than the level a content stands for;
@@ -177,7 +177,7 @@ cools every mode of that backend.
 
 ## Benchmarks
 
-A provider scan's setup is the same id (`--providers
+A vendor scan's setup is the same id (`--providers
 tavily,tavily:fast,tavily:tavily-ultra-fast`). The old spelling `tavily@deep`
 still runs. `tavily:ultra-fast@deep` parses, so an older scan's rows still
 read, but a search with it is refused: Tavily's tier and `deep` both set
@@ -196,7 +196,7 @@ router = WebRouter(router=my_router, route_modes=True)
 Each backend's candidate (`search:exa`) is then followed by one per mode it
 offers (`search:exa:exa-instant`), with `mode` set and its own estimated cost
 and p90. A mode the request rules out -- a `search_depth` you set that it
-would overwrite, a `provider_options` key it writes -- is left out, recorded
+would overwrite, a `vendor_options` key it writes -- is left out, recorded
 with why, and a budget prefilters modes as it does backends. A router that
 declares a `route_modes` attribute opts itself in; yours, when you pass one,
 wins. The `preferred` router opts in when its accuracy scores name a mode;
