@@ -27,7 +27,7 @@ from web_router import WebRouter
 from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_BROWSER_TEMP_PREFIX
 from web_router.constants_local import LOCAL_BROWSER_OWNER_FILE
 from web_router.exceptions import ProviderError
-from web_router.providers import _local_profile, local
+from web_router.providers import _local_lifeline, _local_profile, local
 from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
 
@@ -226,6 +226,26 @@ def test_a_session_leaves_no_descriptor_open_once_released(stand_in: str) -> Non
     browser.release()
 
     assert len(os.listdir("/dev/fd")) == before
+
+
+@posix_only
+@pytest.mark.parametrize("failure", ["cannot be run", "exits at once"])
+def test_a_browser_that_fails_to_start_closes_its_lifeline(
+    launch: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    monkeypatch.setattr(subprocess, "Popen", _POPEN)
+    browser = tmp_path / "broken"
+    browser.write_text("#!/bin/sh\nexit 1\n")
+    browser.chmod(0o755)
+    if failure == "cannot be run":
+        monkeypatch.setattr(_local_lifeline, "LOCAL_BROWSER_PIPE_SHELL", str(tmp_path / "no-shell"))
+    before = len(os.listdir("/dev/fd"))
+
+    # The error is held, as a caller logging it would: its traceback keeps the process object from being collected.
+    with pytest.raises((OSError, ProviderError)) as held:
+        LocalBrowserProvider(executable_path=str(browser)).open(BrowserRequest())
+
+    assert len(os.listdir("/dev/fd")) == before, held.value
 
 
 @posix_only
