@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+import jsonschema
 import pytest
 
 from tests.budget.conftest import Chain, Table, acall, call
@@ -12,11 +13,15 @@ from tests.conftest import FakeProvider
 from web_router import Budget, BudgetExceededError, DecisionHop, SharedBudget, WebRouter
 from web_router.constants_budget import SKIP_OVER_COST, SKIP_PRICE_DENIED, SKIP_PRICE_UNKNOWN
 from web_router.constants_candidates import MSG_DROPPED_DENIED
+from web_router.constants_cost import COST_REPORTED
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.attempts import Attempt
 from web_router.routing.candidates_priced import over_budget
+from web_router.routing.contract import RouteRequest
 from web_router.routing.ledger import Ledger
 from web_router.routing.pricing import attempt_cost, fit_reason
+from web_router.routing.wire import WireError, request_from_wire, request_to_wire
+from web_router.routing.wire_schema import request_schema
 from web_router.types import SearchRequest
 
 UNPRICED = {
@@ -122,15 +127,19 @@ def test_a_shared_budgets_flat_estimate_holds_the_calls_inside_it(chain: Chain, 
 
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
 @pytest.mark.parametrize(
-    ("shared", "skip"),
-    [(Budget(unpriced="deny"), SKIP_PRICE_DENIED), (Budget(max_cost_usd=1.0), SKIP_PRICE_UNKNOWN)],
-    ids=["shared-deny", "shared-cap"],
+    ("shared", "own", "skip"),
+    [
+        (Budget(unpriced="deny"), Budget(unpriced=0.0), SKIP_PRICE_DENIED),
+        (Budget(max_cost_usd=1.0), Budget(unpriced=0.0), SKIP_PRICE_UNKNOWN),
+        (Budget(max_cost_usd=1.0, unpriced=0.004), Budget(max_cost_usd=0.01), SKIP_PRICE_UNKNOWN),
+    ],
+    ids=["shared-deny", "shared-cap", "own-cap"],
 )
-def test_a_calls_flat_estimate_never_loosens_the_shared_budget_around_it(
-    chain: Chain, priced: Table, shared: Budget, skip: str
+def test_a_flat_estimate_never_loosens_a_capped_or_denying_budget_in_the_chain(
+    chain: Chain, priced: Table, shared: Budget, own: Budget, skip: str
 ) -> None:
     with SharedBudget(shared), pytest.raises(BudgetExceededError) as raised:
-        call(chain, Budget(unpriced=0.0))
+        call(chain, own)
     assert chain.called == [] and set(raised.value.skipped.values()) == {skip}
 
 
@@ -160,3 +169,28 @@ def test_a_nested_call_on_another_router_reserves_the_shared_flat_estimate(regis
     with router.budget(Budget(max_cost_usd=1.0, unpriced=0.01)) as shared:
         router.search("q", provider="wrapper")
     assert shared.status().spent_usd == pytest.approx(0.03)
+
+
+@pytest.mark.parametrize("tool", ["search"], indirect=True)
+def test_an_unmetered_call_still_records_the_cost_the_backend_reports(
+    chain: Chain, priced: Table, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = chain.tool.fake.search
+
+    def reported(self: object, *args: object) -> Any:
+        return real(self, *args).model_copy(update={"cost_usd": 0.0012, "cost_source": COST_REPORTED})
+
+    monkeypatch.setattr(chain.tool.fake, "search", reported)
+    with SharedBudget(Budget()) as shared:
+        response = call(chain, Budget(unpriced="unmetered"))
+    assert (response.cost_usd, shared.status().spent_usd) == (0.0012, pytest.approx(0.0012))
+
+
+@pytest.mark.parametrize(("cap", "valid"), [(None, True), (1.0, False)])
+def test_the_wire_schema_refuses_unmetered_beside_a_cost_cap_as_the_budget_does(cap: float | None, valid: bool) -> None:
+    wire = request_to_wire(RouteRequest(prompt="q", candidates=(), deadline_s=1.0, budget=Budget(unpriced="unmetered")))
+    wire["budget"]["max_cost_usd"] = cap
+    assert jsonschema.Draft202012Validator(request_schema()).is_valid(wire) is valid
+    if not valid:
+        with pytest.raises(WireError):
+            request_from_wire(wire)

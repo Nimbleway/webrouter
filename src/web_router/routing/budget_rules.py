@@ -26,16 +26,16 @@ def refused(cost: float | None, budget: Budget) -> str | None:
 def within(own: Budget, pools: list[Budget]) -> Budget:
     """``own`` held to the shared budgets around it: strict if any is, and an ``unpriced`` none of them loosens.
 
-    A deny in any wins; a flat estimate, the highest, holds only when every capped pool sets one, as unknown prices
-    otherwise never fit their caps; with no flat estimate, the call keeps its own.
+    A deny in any wins; a flat estimate, the highest, holds only when every capped budget, the call's own included,
+    sets one, as unknown prices otherwise never fit their caps; with no flat estimate, the call keeps its own.
     """
     strict = own.strict or any(pool.strict for pool in pools)
     policies = [own.unpriced, *(pool.unpriced for pool in pools)]
     flats = [one for one in policies if isinstance(one, int | float)]
     if UNPRICED_DENY in policies:
         return replace(own, strict=strict, unpriced=UNPRICED_DENY)
-    if not flats or own.unpriced == UNPRICED_UNMETERED:  # an uncounted call stays so, refused under a cap
+    if not flats or own.unpriced == UNPRICED_UNMETERED:  # an unmetered call stays so, refused under a cap
         return replace(own, strict=strict)
-    capped = [pool.unpriced for pool in pools if pool.max_cost_usd is not None]
+    capped = [one.unpriced for one in (own, *pools) if one.max_cost_usd is not None]
     flat = max(flats) if all(isinstance(one, int | float) for one in capped) else None
     return replace(own, strict=strict, unpriced=flat)

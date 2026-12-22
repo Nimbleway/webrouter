@@ -56,12 +56,29 @@
             }
           ],
           "default": null,
-          "description": "What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.\n``\"deny\"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap. ``\"unmetered\"``: it\nruns, counted as nothing, so it is refused beside a cost cap, a shared budget's included.",
+          "description": "What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.\n``\"deny\"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap. ``\"unmetered\"``: it\nruns with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a\nshared budget's included.",
           "title": "Unpriced"
         }
       },
       "title": "Budget",
-      "type": "object"
+      "type": "object",
+      "if": {
+        "properties": {
+          "unpriced": {
+            "const": "unmetered"
+          }
+        },
+        "required": [
+          "unpriced"
+        ]
+      },
+      "then": {
+        "properties": {
+          "max_cost_usd": {
+            "type": "null"
+          }
+        }
+      }
     },
     "Candidate": {
       "description": "One (tool, provider) pair, or one of its vendor modes, that could serve the call, with its cost and time.",

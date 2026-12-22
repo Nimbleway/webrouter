@@ -65,7 +65,8 @@ class Budget:
     unpriced: Literal["deny", "unmetered"] | float | None = None
     """What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.
     ``"deny"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap. ``"unmetered"``: it
-    runs, counted as nothing, so it is refused beside a cost cap, a shared budget's included."""
+    runs with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a
+    shared budget's included."""
 
     def __post_init__(self) -> None:
         """Raise :class:`InvalidParameterError`, a :class:`ValueError`, for a cap that is not a finite number of 0 or
