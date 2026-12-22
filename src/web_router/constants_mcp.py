@@ -51,7 +51,7 @@ MCP_MSG_URL_REFUSED = (
 """A URL an agent passed that fails :data:`MCP_URL_POLICY`, each named by its scheme and host only."""
 
 MCP_ROUTER_IN_PROCESS = "in_process"
-"""Where ``web_run``'s router runs with the built-in ``data-driven`` router or none: in this process."""
+"""Where ``web_run``'s router runs with the shipped ``data-driven`` router or none: in this process."""
 
 MCP_ROUTER_OPERATOR = "operator"
 MCP_ROUTER_OPERATOR_NOTE = (
@@ -144,8 +144,8 @@ MCP_DESC_STATUS_ONLY = "Waits up to {wait:g}s on an existing {method} handle. Fr
 
 MCP_DESC_BUDGET_START = (
     "Start a task budget, `max_cost_usd` at list prices and `time_limit_s` from now, that every billed "
-    "tool spends from; a call that does not fit is refused before it bills. It replaces the previous one, "
-    "and the operator's ceiling still caps it."
+    "tool but `call_data_api` spends from; a call that won't fit is refused unbilled. It replaces the "
+    "last; the operator's ceiling still caps it."
 )
 
 MCP_DESC_BUDGET_STATUS = (

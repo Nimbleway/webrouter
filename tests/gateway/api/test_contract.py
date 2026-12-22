@@ -17,6 +17,7 @@ from web_router_gateway.api import ERRORS, ApiCode, failure_of, openapi_document
 from web_router_gateway.api.openapi import STATUS_CODES
 from web_router_gateway.auth import AuthCode, AuthError
 from web_router_gateway.execution import ExecutionCode, ExecutionError
+from web_router_gateway.limits import LimitCode, LimitError
 from web_router_gateway.requests import ClaimCode, ClaimError
 
 SNAPSHOT = Path(__file__).with_name("openapi.snapshot.json")
@@ -35,6 +36,8 @@ DESIGN_STATUS = {
     "no_backend_configured": 422,
     "idempotency_conflict": 422,
     "budget_temporarily_reserved": 429,
+    "rate_limited": 429,
+    "concurrency_limited": 429,
     "provider_error": 502,
     "budget_store_unavailable": 503,
     "idempotency_store_unavailable": 503,
@@ -63,7 +66,7 @@ def test_every_code_has_the_status_the_contract_names() -> None:
 
 
 def test_every_source_of_codes_is_in_the_registry() -> None:
-    sources = (AuthCode, ExecutionCode, ClaimCode, ApiCode)
+    sources = (AuthCode, ExecutionCode, ClaimCode, LimitCode, ApiCode)
     assert {code.value for source in sources for code in source} == set(ERRORS)
 
 
@@ -73,6 +76,7 @@ def test_every_source_of_codes_is_in_the_registry() -> None:
         (AuthError(AuthCode.NOT_READY), "not_ready", "1"),
         (ExecutionError(ExecutionCode.BUDGET_TEMPORARILY_RESERVED, retry_after=7), "budget_temporarily_reserved", "7"),
         (ClaimError(ClaimCode.IN_PROGRESS, "a" * 32), "request_in_progress", "1"),
+        (LimitError(LimitCode.RATE_LIMITED, "key", 2.2), "rate_limited", "3"),
         (ClaimError(ClaimCode.STORE_UNAVAILABLE, retryable=False), "idempotency_store_unavailable", None),
         (UnsupportedParameterError("vendor-a", ["country"]), "unsupported_parameter", None),
         (ConfigurationError("no key for vendor-a"), "no_backend_configured", None),

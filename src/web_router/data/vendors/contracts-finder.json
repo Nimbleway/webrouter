@@ -1,0 +1,429 @@
+{
+  "vendor": "contracts-finder",
+  "name": "Contracts Finder",
+  "category": "government",
+  "summary": "UK government contract opportunities and awards over the threshold values: notice search, notice details and OCDS data, keyless.",
+  "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation",
+  "base_url": "https://www.contractsfinder.service.gov.uk",
+  "headers": {
+    "Accept": "application/json"
+  },
+  "notes": [
+    "Reading published notices is keyless; Accept: application/json (sent here) gets JSON instead of XML.",
+    "Version 1 methods are deprecated but still served; notices.search and notices.get are the Version 2 replacements.",
+    "Dates are UK local time with an offset (Z in winter, +01:00 in summer).",
+    "Drafting, publishing and user-profile endpoints need a publisher's Sid4Gov login and are not in this entry."
+  ],
+  "sites": [
+    "contractsfinder.service.gov.uk"
+  ],
+  "sources": [
+    "https://www.contractsfinder.service.gov.uk/apidocumentation",
+    "https://www.contractsfinder.service.gov.uk/apidocumentation/V2",
+    "https://www.contractsfinder.service.gov.uk/apidocumentation/ResourceModel?modelName=SearchCriteria"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "contracts-finder.notices.search",
+      "name": "Search notices",
+      "summary": "UK public-sector contract notices (opportunities, pipeline, early engagement, awards) by keyword, type, status, region, postcode radius, value, dates, CPV codes and SME suitability.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/rest/2/search_notices/json",
+      "params": {
+        "searchCriteria": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Search criteria object: types (Contract, Pipeline, EarlyEngagement...), statuses (Open, Closed, Awarded, Withdrawn), keyword, queryString (AND/OR and quotes), regions (comma-separated region names), postcode, radius, valueFrom, valueTo, publishedFrom/To, deadlineFrom/To, approachMarketFrom/To, awardedFrom/To, isSubcontract, suitableForSme, suitableForVco, awardedToSme, awardedToVcse, cpvCodes.",
+          "example": {
+            "keyword": "window cleaning",
+            "types": [
+              "Contract"
+            ]
+          }
+        },
+        "size": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of results.",
+          "example": 10
+        }
+      },
+      "notes": [
+        "A read sent as POST."
+      ],
+      "job": "procurement.tenders.search",
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/2/POST-rest-searches-search",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/2/POST-rest-searches-search"
+      }
+    },
+    {
+      "id": "contracts-finder.notices.get",
+      "name": "Get a published notice",
+      "summary": "One published notice by its GUID, with its awards, documents and buyer details (Version 2 format).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/rest/2/get_published_notice/json/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "GUID of the published notice.",
+          "example": "d55e63e4-6590-48c2-849b-0bd7a382d5a4"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/2/GET-rest-get-published-notice",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/2/GET-rest-get-published-notice"
+      }
+    },
+    {
+      "id": "contracts-finder.notices.versions",
+      "name": "Get a notice's version history",
+      "summary": "Historical versions of a published notice: date, status and type of each change.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Published/NoticeVersions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "GUID of the published notice.",
+          "example": "d55e63e4-6590-48c2-849b-0bd7a382d5a4"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-NoticeVersions-id",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-NoticeVersions-id"
+      }
+    },
+    {
+      "id": "contracts-finder.notices.additional_detail",
+      "name": "Get an additional detail",
+      "summary": "One attachment, link or text item of a notice by its GUID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Published/AdditionalDetails/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "GUID of the additional detail item."
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-AdditionalDetails-id",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-AdditionalDetails-id"
+      }
+    },
+    {
+      "id": "contracts-finder.notices.cpv_codes",
+      "name": "Get a notice's CPV codes",
+      "summary": "The CPV classification codes attached to a published notice.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Published/CpvCodes/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "GUID of the published notice.",
+          "example": "d55e63e4-6590-48c2-849b-0bd7a382d5a4"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-CpvCodes-id",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-CpvCodes-id"
+      }
+    },
+    {
+      "id": "contracts-finder.ocds.notice",
+      "name": "Get a notice as OCDS",
+      "summary": "An OCDS release package for one published notice.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Published/Notice/OCDS/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "GUID of the published notice.",
+          "example": "d55e63e4-6590-48c2-849b-0bd7a382d5a4"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-Notice-OCDS-id",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-Notice-OCDS-id"
+      }
+    },
+    {
+      "id": "contracts-finder.ocds.search",
+      "name": "Search OCDS releases",
+      "summary": "OCDS release packages of notices published in a date window, by procurement stage, with cursor paging.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Published/Notices/OCDS/Search",
+      "params": {
+        "publishedFrom": {
+          "in": "query",
+          "description": "Earliest publication date, ISO 8601.",
+          "example": "2026-11-01T00:00:00Z"
+        },
+        "publishedTo": {
+          "in": "query",
+          "description": "Latest publication date, ISO 8601."
+        },
+        "stages": {
+          "in": "query",
+          "description": "Comma-separated stages: planning, tender, award, implementation."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Releases per page, 1-100; default 100."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Cursor from the previous page's links.next."
+        }
+      },
+      "job": "procurement.tenders.search",
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-Notice-OCDS-Search",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-Notice-OCDS-Search"
+      }
+    },
+    {
+      "id": "contracts-finder.ocds.record",
+      "name": "Get an OCDS record",
+      "summary": "The OCDS record package (all releases) of one contracting process by ocid.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Published/OCDS/Record/{ocid}",
+      "params": {
+        "ocid": {
+          "in": "path",
+          "required": true,
+          "description": "Open Contracting ID.",
+          "example": "ocds-b5fd17-28d8d834-b919-449f-a684-373a5021bc30"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-OCDS-Record",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-OCDS-Record"
+      }
+    },
+    {
+      "id": "contracts-finder.ocds.release",
+      "name": "Get an OCDS release",
+      "summary": "One OCDS release package by release id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Published/OCDS/Release/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Release id.",
+          "example": "ddebf0c2-c857-4f73-aa8a-bd9c881a7ac2-924153"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-OCDS-Release",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Published-OCDS-Release"
+      }
+    },
+    {
+      "id": "contracts-finder.harvester.csv_by_date",
+      "name": "Download a day's releases as CSV",
+      "summary": "The OCDS releases of one date as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Harvester/Notices/Data/CSV/{year}/{month}/{day}",
+      "params": {
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Year.",
+          "example": 2026
+        },
+        "month": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Month, 1-12.",
+          "example": 11
+        },
+        "day": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Day of the month.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Returns text/csv."
+      ],
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Harvester-Notices-Data-CSV",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Harvester-Notices-Data-CSV"
+      }
+    },
+    {
+      "id": "contracts-finder.harvester.csv_today",
+      "name": "Download today's releases as CSV",
+      "summary": "The current day's OCDS releases as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Harvester/Notices/Data/CSV/Daily",
+      "notes": [
+        "Returns text/csv."
+      ],
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Harvester-Notices-Data-CSV-Daily",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Harvester-Notices-Data-CSV-Daily"
+      }
+    },
+    {
+      "id": "contracts-finder.cpv.sectors",
+      "name": "List CPV sectors",
+      "summary": "The root CPV codes (sectors) under which all others sit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/CpvCodes/Sectors",
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Sectors",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Sectors"
+      }
+    },
+    {
+      "id": "contracts-finder.cpv.children",
+      "name": "Get CPV child codes",
+      "summary": "CPV codes whose parent is the given code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/CpvCodes/Children/{requestCode}",
+      "params": {
+        "requestCode": {
+          "in": "path",
+          "required": true,
+          "description": "Parent CPV code.",
+          "example": "90"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Children-requestCode",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Children-requestCode"
+      }
+    },
+    {
+      "id": "contracts-finder.cpv.parents",
+      "name": "Get CPV parent codes",
+      "summary": "The parents of a CPV code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/CpvCodes/Parents/{requestCode}",
+      "params": {
+        "requestCode": {
+          "in": "path",
+          "required": true,
+          "description": "CPV code.",
+          "example": "90910000"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Parents-requestCode",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Parents-requestCode"
+      }
+    },
+    {
+      "id": "contracts-finder.cpv.codes",
+      "name": "Get CPV codes",
+      "summary": "CPV code records for a comma-separated list of codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/CpvCodes/Codes/{codes}",
+      "params": {
+        "codes": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CPV codes.",
+          "example": "90910000,90911000"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Codes-codes",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Codes-codes"
+      }
+    },
+    {
+      "id": "contracts-finder.cpv.search",
+      "name": "Search CPV codes",
+      "summary": "CPV codes matching a numeric code or words in the description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/CpvCodes/Search/{identifier}",
+      "params": {
+        "identifier": {
+          "in": "path",
+          "required": true,
+          "description": "A numeric CPV code or search text.",
+          "example": "cleaning"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Search-identifier",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-CpvCodes-Search-identifier"
+      }
+    },
+    {
+      "id": "contracts-finder.lookups.postcodes",
+      "name": "Look up postcodes",
+      "summary": "Valid UK postcodes starting with a prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Postcode/Postcodes/{postCode}",
+      "params": {
+        "postCode": {
+          "in": "path",
+          "required": true,
+          "description": "Postcode prefix.",
+          "example": "SW1A"
+        }
+      },
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Postcode-Postcodes-postCode",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Postcode-Postcodes-postCode"
+      }
+    },
+    {
+      "id": "contracts-finder.lookups.regions",
+      "name": "List regions",
+      "summary": "The region names notices and searches use.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Region/Regions",
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Region-Regions",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Region-Regions"
+      }
+    },
+    {
+      "id": "contracts-finder.lookups.countries",
+      "name": "List countries",
+      "summary": "The country names Contracts Finder uses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Country/Countries",
+      "docs_url": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Country-Countries",
+      "verified": {
+        "docs": "https://www.contractsfinder.service.gov.uk/apidocumentation/Notices/1/GET-Country-Countries"
+      }
+    }
+  ]
+}

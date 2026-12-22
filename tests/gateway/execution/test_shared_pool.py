@@ -3,7 +3,8 @@
 Both keys run on credential set ``shared``, so they lease the same router. ``vendor-a`` fails; the wide key falls
 back to ``vendor-b`` and the narrow key, granted ``vendor-a`` alone, gets 502 with ``vendor-b`` never called for
 it. A failed attempt is billed at its estimate, as the library charges it, since its vendor reported no cost.
-Each call's spend, attempts and outbox row are committed before it answers, and are all there after a restart.
+Each attempt's hold posts its own spend event, with its attempt and outbox row, under the call's request id;
+all are committed before the call answers, and are all there after a restart.
 """
 
 from __future__ import annotations
@@ -56,13 +57,17 @@ async def test_spend_attempts_and_outbox_survive_a_restart(rig: Rig, vendor: Fak
     with store.engine.connect() as connection:
         outbox = pending(connection)
         with connection.begin():
-            spend = connection.execute(select(spend_events)).mappings().one()
-            attempts = connection.execute(select(attempt_events).order_by(attempt_events.c.sequence)).mappings()
-            providers = [(row["provider"], row["outcome"]) for row in attempts]
+            spends = connection.execute(select(spend_events).order_by(spend_events.c.reservation_id)).mappings().all()
+            attempts = connection.execute(select(attempt_events, spend_events.c.reservation_id).join(spend_events))
+            providers = sorted((row.reservation_id, row.provider, row.outcome) for row in attempts)
             spent = connection.execute(select(budget_windows.c.spent_micros)).scalars().all()
-    assert [(entry.reservation_id, entry.kind) for entry in outbox] == [(request_id, "settle")]
-    assert (spend["reservation_id"], spend["amount_micros"], spend["key_id"]) == (request_id, 3000, WIDE.kid)
-    assert providers == [("vendor-a", "failed"), ("vendor-b", "answered")]
+    fallback = f"{request_id}:1"
+    assert [(entry.reservation_id, entry.kind) for entry in outbox] == [(request_id, "settle"), (fallback, "settle")]
+    assert [(s["request_id"], s["amount_micros"], s["key_id"], s["outcome"]) for s in spends] == [
+        (request_id, 1000, WIDE.kid, "failed"),
+        (request_id, 2000, WIDE.kid, "answered"),
+    ]
+    assert providers == [(request_id, "vendor-a", "failed"), (fallback, "vendor-b", "answered")]
     assert spent == [3000]
 
 

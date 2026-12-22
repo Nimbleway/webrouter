@@ -1,0 +1,420 @@
+{
+  "vendor": "econdb",
+  "name": "Econdb",
+  "category": "commerce",
+  "summary": "Container shipping and macroeconomic data: port volumes, dwell times, carriers and vessel calls, vessel positions and schedules, trade lanes, point-to-point trade and transit times, and macro indicator series by ticker.",
+  "docs_url": "https://developers.econdb.com/docs/",
+  "pricing_url": "https://www.econdb.com/pricing/",
+  "base_url": "https://api.econdb.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "ECONDB_API_KEY"
+        ],
+        "description": "Econdb API key; sent as 'Authorization: Token <key>'."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Token {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every call needs a key; the header prefix is 'Token', not 'Bearer'.",
+    "Time series answers are {type, title, series, data}: data is a list of rows keyed by Date and each series code.",
+    "Port codes are UN/LOCODEs with a space after the country ('NL RTM'), as the ports list gives them."
+  ],
+  "sources": [
+    "https://developers.econdb.com/docs/",
+    "https://developers.econdb.com/swagger/",
+    "https://api.econdb.com/v1/schema/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "econdb.series.get",
+      "name": "Get a macroeconomic time series",
+      "summary": "Metadata and observations of one indicator by ticker: geography, frequency, source dataset, units, dates and values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/series/{ticker}/",
+      "params": {
+        "ticker": {
+          "in": "path",
+          "required": true,
+          "description": "Indicator ticker.",
+          "example": "CPIUS"
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/series_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/series_retrieve"
+      }
+    },
+    {
+      "id": "econdb.ports.list",
+      "name": "List ports",
+      "summary": "The top 400 container ports by traffic, with UN/LOCODE, country, coordinates, timezone and region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ports/",
+      "params": {},
+      "docs_url": "https://developers.econdb.com/docs/#operation/ports_list",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/ports_list"
+      }
+    },
+    {
+      "id": "econdb.ports.container_traffic",
+      "name": "Get a port's container volumes",
+      "summary": "Weekly or monthly container volumes (TEU) of a port by operation: imports, exports, transshipment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ports/{locode}/container-traffic/",
+      "params": {
+        "locode": {
+          "in": "path",
+          "required": true,
+          "description": "Port UN/LOCODE as the ports list gives it, with a space after the country (e.g. 'ES BCN').",
+          "example": "ES BCN"
+        },
+        "freq": {
+          "in": "query",
+          "description": "week (default) or month.",
+          "enum": [
+            "week",
+            "month"
+          ]
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/ports_container_traffic_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/ports_container_traffic_retrieve"
+      }
+    },
+    {
+      "id": "econdb.ports.dwell_times",
+      "name": "Get a port's dwell times",
+      "summary": "Time series of container yard dwell times (days) at a port by operation type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ports/{locode}/dwell-times/",
+      "params": {
+        "locode": {
+          "in": "path",
+          "required": true,
+          "description": "Port UN/LOCODE as the ports list gives it, with a space after the country (e.g. 'ES BCN').",
+          "example": "ES BCN"
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/ports_dwell_times_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/ports_dwell_times_retrieve"
+      }
+    },
+    {
+      "id": "econdb.ports.trade_by_partner",
+      "name": "Get a port's trade by partner region",
+      "summary": "Monthly container trade of a port by partner region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ports/{locode}/trade-by-partner/",
+      "params": {
+        "locode": {
+          "in": "path",
+          "required": true,
+          "description": "Port UN/LOCODE as the ports list gives it, with a space after the country (e.g. 'ES BCN').",
+          "example": "ES BCN"
+        },
+        "is_export": {
+          "in": "query",
+          "description": "1 for exports, 0 for imports.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/ports_trade_by_partner_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/ports_trade_by_partner_retrieve"
+      }
+    },
+    {
+      "id": "econdb.ports.capacity_by_operator",
+      "name": "Get a port's capacity by operator",
+      "summary": "Monthly vessel capacity (TEU) calling at a port by carrier, or container volume by carrier with flow.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ports/{locode}/capacity-by-operator/",
+      "params": {
+        "locode": {
+          "in": "path",
+          "required": true,
+          "description": "Port UN/LOCODE as the ports list gives it, with a space after the country (e.g. 'ES BCN').",
+          "example": "ES BCN"
+        },
+        "flow": {
+          "in": "query",
+          "description": "throughput (default, vessel TEU), import, export, transshipment, or cargo (all three volumes).",
+          "enum": [
+            "throughput",
+            "import",
+            "export",
+            "transshipment",
+            "cargo"
+          ]
+        },
+        "operator": {
+          "in": "query",
+          "description": "Only this carrier, as named in the series (e.g. CMA CGM)."
+        },
+        "top": {
+          "in": "query",
+          "description": "Carriers kept as their own series, the rest summed as Others; 0 or all returns every carrier. Default 8; ignored with operator."
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/ports_capacity_by_operator_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/ports_capacity_by_operator_retrieve"
+      }
+    },
+    {
+      "id": "econdb.ports.vessel_calls",
+      "name": "List a port's vessel calls",
+      "summary": "Historic container vessel calls at a port: ship, IMO, arrival and departure, containers loaded and discharged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ports/{locode}/vessel-calls/",
+      "params": {
+        "locode": {
+          "in": "path",
+          "required": true,
+          "description": "Port UN/LOCODE as the ports list gives it, with a space after the country (e.g. 'ES BCN').",
+          "example": "ES BCN"
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/ports_vessel_calls_list",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/ports_vessel_calls_list"
+      }
+    },
+    {
+      "id": "econdb.ports.vessel_schedule",
+      "name": "Get a port's vessel schedule",
+      "summary": "Scheduled container vessel calls at a port: ship, IMO, TEU, voyage, dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ports/{locode}/vessel-schedule/",
+      "params": {
+        "locode": {
+          "in": "path",
+          "required": true,
+          "description": "Port UN/LOCODE as the ports list gives it, with a space after the country (e.g. 'ES BCN').",
+          "example": "ES BCN"
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/ports_vessel_schedule_list",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/ports_vessel_schedule_list"
+      }
+    },
+    {
+      "id": "econdb.vessels.list",
+      "name": "List container vessels",
+      "summary": "About 8,000 container vessels with their latest AIS position.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/vessels/",
+      "params": {},
+      "notes": [
+        "Large answer: the whole fleet in one response."
+      ],
+      "docs_url": "https://developers.econdb.com/docs/#operation/vessels_list",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/vessels_list"
+      }
+    },
+    {
+      "id": "econdb.vessels.port_calls",
+      "name": "Get a vessel's port calls",
+      "summary": "Historical port calls of a vessel by MMSI.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/vessels/{mmsi}/portcalls/",
+      "params": {
+        "mmsi": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Vessel MMSI, from the vessels list.",
+          "example": 219018271
+        },
+        "date_from": {
+          "in": "query",
+          "description": "Calls starting on or after this date, YYYY-MM-DD; default 120 days ago."
+        },
+        "date_to": {
+          "in": "query",
+          "description": "Calls starting on or before this date, YYYY-MM-DD."
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/vessels_portcalls_list",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/vessels_portcalls_list"
+      }
+    },
+    {
+      "id": "econdb.vessels.schedule",
+      "name": "Get a vessel's schedule",
+      "summary": "Upcoming port call schedule of a vessel by MMSI.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/vessels/{mmsi}/schedule/",
+      "params": {
+        "mmsi": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Vessel MMSI, from the vessels list.",
+          "example": 219018271
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/vessels_schedule_list",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/vessels_schedule_list"
+      }
+    },
+    {
+      "id": "econdb.global.container_trade",
+      "name": "Get global container trade",
+      "summary": "Weekly global container imports (TEU) split by region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/shipping-indicators/container-trade/",
+      "params": {},
+      "docs_url": "https://developers.econdb.com/docs/#operation/shipping_indicators_container_trade_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/shipping_indicators_container_trade_retrieve"
+      }
+    },
+    {
+      "id": "econdb.global.lane_capacity",
+      "name": "Get trade lane capacity",
+      "summary": "Container vessel capacity deployed on each trade lane (FEA/EUR, FEA/NAM...) over time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/shipping-indicators/lane-capacity/",
+      "params": {},
+      "docs_url": "https://developers.econdb.com/docs/#operation/shipping_indicators_lane_capacity_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/shipping_indicators_lane_capacity_retrieve"
+      }
+    },
+    {
+      "id": "econdb.point2point.container_volume",
+      "name": "Get container trade between two places",
+      "summary": "Monthly container trade between a reference and a partner country, port or region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/point2point/container-volume/",
+      "params": {
+        "is_export": {
+          "in": "query",
+          "description": "1 for exports, 0 for imports.",
+          "type": "integer",
+          "example": 0,
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "reference": {
+          "in": "query",
+          "description": "Country of reference."
+        },
+        "port_reference": {
+          "in": "query",
+          "description": "Port of reference (UN/LOCODE, e.g. 'ES BCN').",
+          "example": "ES BCN"
+        },
+        "region_reference": {
+          "in": "query",
+          "description": "Region of reference."
+        },
+        "partner": {
+          "in": "query",
+          "description": "Country of partner."
+        },
+        "port_partner": {
+          "in": "query",
+          "description": "Port of partner (UN/LOCODE).",
+          "example": "CN SHA"
+        },
+        "region_partner": {
+          "in": "query",
+          "description": "Region of partner."
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/point2point_container_volume_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/point2point_container_volume_retrieve"
+      }
+    },
+    {
+      "id": "econdb.point2point.transit_time",
+      "name": "Get transit times between two places",
+      "summary": "Monthly average voyage duration (days, with range) between a reference and a partner country, port or region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/point2point/transit-time/",
+      "params": {
+        "is_export": {
+          "in": "query",
+          "description": "1 for exports, 0 for imports.",
+          "type": "integer",
+          "example": 0,
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "reference": {
+          "in": "query",
+          "description": "Country of reference."
+        },
+        "port_reference": {
+          "in": "query",
+          "description": "Port of reference (UN/LOCODE, e.g. 'ES BCN').",
+          "example": "ES BCN"
+        },
+        "region_reference": {
+          "in": "query",
+          "description": "Region of reference."
+        },
+        "partner": {
+          "in": "query",
+          "description": "Country of partner."
+        },
+        "port_partner": {
+          "in": "query",
+          "description": "Port of partner (UN/LOCODE).",
+          "example": "CN SHA"
+        },
+        "region_partner": {
+          "in": "query",
+          "description": "Region of partner."
+        }
+      },
+      "docs_url": "https://developers.econdb.com/docs/#operation/point2point_transit_time_retrieve",
+      "verified": {
+        "docs": "https://developers.econdb.com/docs/#operation/point2point_transit_time_retrieve"
+      }
+    }
+  ]
+}

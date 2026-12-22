@@ -112,6 +112,24 @@
             "default": null,
             "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
             "title": "Recency"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "moderate",
+                  "strict"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves 'moderate' with its strict one. The response's `safe_search` says what was sent.",
+            "title": "Safe Search"
           }
         },
         "required": [
@@ -247,6 +265,18 @@
             "default": null,
             "description": "The backend's own id for the call, when it gives one.",
             "title": "Request Id"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafeSearchRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
           }
         },
         "required": [
@@ -847,6 +877,7 @@
                   "budget_exceeded",
                   "budget_store_unavailable",
                   "budget_temporarily_reserved",
+                  "concurrency_limited",
                   "cost_cap_exceeded",
                   "credentials_unavailable",
                   "duplicate_request_id",
@@ -857,6 +888,7 @@
                   "internal_error",
                   "invalid_key",
                   "invalid_request",
+                  "ip_not_allowed",
                   "key_disabled",
                   "key_expired",
                   "key_not_allowed",
@@ -866,6 +898,7 @@
                   "outcome_uncertain",
                   "private_address_denied",
                   "provider_error",
+                  "rate_limited",
                   "request_in_progress",
                   "request_not_found",
                   "route_not_found",
@@ -1242,12 +1275,6 @@
             "format": "date-time",
             "type": "string"
           },
-          "error_code": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "operation": {
             "type": "string"
           },
@@ -1276,9 +1303,60 @@
           "state",
           "created_at",
           "completed_at",
-          "status_code",
-          "error_code"
+          "status_code"
         ],
+        "type": "object"
+      },
+      "SafeSearchRecord": {
+        "additionalProperties": false,
+        "description": "What a backend was sent for ``safe_search``, in its own words, and what it said back.",
+        "properties": {
+          "confirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level the backend says it applied, in its words; None when it says nothing.",
+            "title": "Confirmed"
+          },
+          "requested": {
+            "description": "The level asked for.",
+            "enum": [
+              "off",
+              "moderate",
+              "strict"
+            ],
+            "title": "Requested",
+            "type": "string"
+          },
+          "sent": {
+            "description": "The value sent; None when nothing was sent.",
+            "title": "Sent"
+          },
+          "vendor_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The backend's own name for the setting sent; None when it names none (a true/false switch) or has no setting.",
+            "title": "Vendor Level"
+          }
+        },
+        "required": [
+          "requested",
+          "vendor_level",
+          "sent",
+          "confirmed"
+        ],
+        "title": "SafeSearchRecord",
         "type": "object"
       },
       "SearchBody": {
@@ -1450,6 +1528,24 @@
             "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
             "title": "Recency"
           },
+          "safe_search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "moderate",
+                  "strict"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves 'moderate' with its strict one. The response's `safe_search` says what was sent.",
+            "title": "Safe Search"
+          },
           "search_depth": {
             "anyOf": [
               {
@@ -1620,6 +1716,18 @@
             },
             "title": "Results",
             "type": "array"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafeSearchRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
           }
         },
         "required": [
@@ -1801,7 +1909,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -1859,7 +1967,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2006,7 +2114,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -2064,7 +2172,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2278,7 +2386,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -2336,7 +2444,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",

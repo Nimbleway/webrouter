@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from collections.abc import Iterator
 
 import pytest
@@ -72,9 +73,17 @@ async def test_a_missing_secret_fails_the_lease_closed(config: GatewayConfig, en
     del environ["GW_EXA"]
     pool = gateway_pool(config, environ, SpyCloser())
 
-    with pytest.raises(CredentialError, match="GW_EXA"), pool.lease(Route("main")):
+    with pytest.raises(CredentialError, match="cannot be read"), pool.lease(Route("main")):
         pass
     assert len(pool) == 0
+
+
+@pytest.mark.parametrize("route", [Route("main", lane="nope"), Route("main", profile="ranked")])
+def test_the_pool_refuses_a_route_gateway_yaml_cannot_serve(
+    config: GatewayConfig, environ: dict[str, str], route: Route
+) -> None:
+    with pytest.raises(CredentialError), gateway_pool(config, environ, SpyCloser()).lease(route):
+        pass
 
 
 async def test_a_router_retired_off_its_loop_is_closed_on_it(config: GatewayConfig, environ: dict[str, str]) -> None:
@@ -84,6 +93,20 @@ async def test_a_router_retired_off_its_loop_is_closed_on_it(config: GatewayConf
         loops = _closed_on(router)
 
     await asyncio.to_thread(pool.close)
+    await closer.wait()
+
+    assert loops == [asyncio.get_running_loop()]
+
+
+async def test_wait_covers_a_close_another_thread_just_queued(config: GatewayConfig, environ: dict[str, str]) -> None:
+    closer = SpyCloser()
+    pool = gateway_pool(config, environ, closer)
+    with pool.lease(Route("main")) as router:
+        loops = _closed_on(router)
+    retiring = threading.Thread(target=pool.close)
+    retiring.start()
+    retiring.join()  # the close is queued for this loop, and nothing has yielded to it yet
+
     await closer.wait()
 
     assert loops == [asyncio.get_running_loop()]

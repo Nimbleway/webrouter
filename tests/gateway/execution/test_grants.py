@@ -6,11 +6,13 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from tests.gateway.execution.conftest import NARROW, TEAM
+from sqlalchemy import select
+from tests.gateway.execution.conftest import NARROW, TEAM, WIDE, Rig, config
 
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, grant_for
-from web_router_gateway.execution.windows import period_start
+from web_router_gateway.execution.windows import period_start, windows_for
+from web_router_gateway.storage.models import budget_windows
 
 SETS = {
     "credentials": [{"id": "c1", "vendor": "tavily", "values": {"api_key": "env:TEST_ONLY_KEY"}}],
@@ -40,21 +42,6 @@ def test_no_credential_set_means_nothing_can_run() -> None:
     assert caught.value.code is ExecutionCode.CREDENTIALS_UNAVAILABLE
 
 
-@pytest.mark.parametrize(
-    ("method", "provider", "code"),
-    [
-        ("research", "auto", ExecutionCode.METHOD_NOT_ALLOWED),
-        ("extract", "auto", ExecutionCode.METHOD_NOT_ALLOWED),
-        ("search", "vendor-b", ExecutionCode.VENDOR_NOT_ALLOWED),
-    ],
-)
-def test_check_refuses_outside_the_grant(method: str, provider: str, code: ExecutionCode) -> None:
-    grant = Grant("first", methods=frozenset({"search"}), providers=frozenset({"vendor-a"}))
-    with pytest.raises(ExecutionError) as caught:
-        grant.check(method, provider)
-    assert caught.value.code is code
-
-
 def test_admit_follows_the_grant() -> None:
     grant = Grant("first", methods=frozenset({"search"}), providers=frozenset({"vendor-a"}))
     attempt = SimpleNamespace
@@ -70,17 +57,29 @@ def test_admit_follows_the_grant() -> None:
 )
 def test_periods_start_in_the_budget_timezone(period: str, expected: str) -> None:
     late_utc = datetime(2026, 3, 4, 23, 30, tzinfo=UTC)  # already Thursday the 5th in Tokyo
-    assert period_start(period, late_utc, "Asia/Tokyo") == f"{expected}T00:00:00+09:00"
+    assert period_start(period, late_utc, "Asia/Tokyo") == expected
 
 
-def test_a_period_starts_with_the_offset_of_its_own_wall_clock() -> None:
-    after_dst = datetime(2026, 3, 31, 12, tzinfo=UTC)  # Berlin is at +02:00 now, but the month began at +01:00
-    assert period_start("month", after_dst, "Europe/Berlin") == "2026-03-01T00:00:00+01:00"
+def test_a_method_the_pipeline_does_not_serve_is_refused_even_without_a_method_list() -> None:
+    with pytest.raises(ExecutionError) as caught:
+        Grant("first").check("research", "auto")
+    assert caught.value.code is ExecutionCode.METHOD_NOT_ALLOWED
 
 
-@pytest.mark.parametrize(
-    ("period", "now"), [("day", datetime(2026, 3, 4)), ("fortnight", datetime(2026, 3, 4, tzinfo=UTC))]
-)
-def test_a_naive_moment_or_an_unknown_period_is_refused(period: str, now: datetime) -> None:
-    with pytest.raises(ValueError):
-        period_start(period, now, "UTC")
+@pytest.mark.parametrize("provider", ["max", "MAX"])
+def test_the_racing_profile_is_refused_whatever_its_case(provider: str) -> None:
+    with pytest.raises(ExecutionError) as caught:
+        Grant("first").check("search", provider)
+    assert caught.value.code is ExecutionCode.VENDOR_NOT_ALLOWED
+
+
+def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
+    gateway = config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}])
+    now = datetime(2026, 3, 4, 12, tzinfo=UTC)
+    with rig.engine.connect() as connection:
+        first = windows_for(connection, gateway, WIDE, now)
+        again = windows_for(connection, gateway, WIDE, now)
+        with connection.begin():
+            rows = connection.execute(select(budget_windows.c.budget_id, budget_windows.c.hard)).all()
+    assert first == again
+    assert sorted(rows) == [(f"key:{WIDE.kid}", False), (f"team:{TEAM}:day", True)]

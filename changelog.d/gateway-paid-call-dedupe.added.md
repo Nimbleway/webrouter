@@ -1,1 +1,1 @@
-The self-hosted Gateway deduplicates paid calls: a request with an `Idempotency-Key` is claimed in its database before any provider is called, so a retry never pays twice. A retry gets 409 while the call runs, after it completes or when its outcome was lost, and 422 if its inputs changed. `GET /v1/requests/{id}` shows the key that made a request its status. Responses are never stored.
+The self-hosted Gateway's database gains a table for retry claims: run `webrouter-gateway migrate` before starting this release.

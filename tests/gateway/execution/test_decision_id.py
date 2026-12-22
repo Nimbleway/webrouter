@@ -8,7 +8,6 @@ import pytest
 from tests.gateway.execution.conftest import WIDE
 
 from web_router_gateway.execution.dispatch import Call, _settled
-from web_router_gateway.execution.hold import Hold
 from web_router_gateway.execution.settlement import Settled, call_record
 
 
@@ -27,5 +26,6 @@ def test_the_call_record_keeps_a_clean_decision_id(decision_id: str | None, kept
     ],
 )
 def test_settling_reads_the_decision_id_from_the_response(response: object, expected: str | None) -> None:
-    hold = Hold(micros=1000, cap=None)
-    assert _settled(Call("search", {"query": "q"}, "auto"), response, [], hold, 0.0).decision_id == expected
+    holds = SimpleNamespace(hold=SimpleNamespace(micros=1000))
+    settled = _settled(Call("search", {"query": "q"}, "auto"), response, [], holds, 0.0)  # type: ignore[arg-type]
+    assert settled.decision_id == expected

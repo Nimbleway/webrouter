@@ -1,9 +1,4 @@
-"""The fake vendor's search, extract and answer providers, and the registry entries that plug every method in.
-
-Each class is made per vendor and name by :func:`provider_class`; its calls go through
-:meth:`~tests.fixtures.fake_provider.vendor.FakeVendor.serve`, so the ledger sees every one and a scripted step
-decides how it ends. Nothing here opens a socket.
-"""
+"""The fake vendor's search, extract and answer providers, and the registry entries that plug them in."""
 
 from __future__ import annotations
 
@@ -118,32 +113,18 @@ class FakeAnswer(Served, AnswerProvider):
         return self._respond(request, await self._aserve("answer", request.query))
 
 
-def _bases() -> dict[str, type]:
-    from tests.fixtures.fake_provider.jobs import FakeBrowse, FakeResearch
-    from tests.fixtures.fake_provider.live_data import FakeLiveData
-
-    return {
-        "search": FakeSearch,
-        "extract": FakeExtract,
-        "answer": FakeAnswer,
-        "live_data": FakeLiveData,
-        "research": FakeResearch,
-        "browse": FakeBrowse,
-    }
+BASES: dict[str, type] = {"search": FakeSearch, "extract": FakeExtract, "answer": FakeAnswer}
 
 
 REGISTRIES: dict[str, tuple[Any, Any]] = {
     "search": (registry.register_provider, registry.unregister_provider),
     "extract": (registry.register_extract_provider, registry.unregister_extract_provider),
     "answer": (registry_answer.register_answer_provider, registry_answer.unregister_answer_provider),
-    "live_data": (registry.register_live_data_provider, registry.unregister_live_data_provider),
-    "research": (registry.register_research_provider, registry.unregister_research_provider),
-    "browse": (registry.register_browse_provider, registry.unregister_browse_provider),
 }
 """Each method's ``(register, unregister)`` pair in the library's registry."""
 
 
 def provider_class(vendor: FakeVendor, method: str, name: str) -> type:
     """A provider class for ``method`` named ``name``, served by ``vendor``."""
-    base = _bases()[method]
+    base = BASES[method]
     return type(f"{base.__name__}_{name}", (base,), {"name": name, "vendor": vendor})

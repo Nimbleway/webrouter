@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import Engine, update
 
-from tests.gateway.auth.conftest import bearer, forge, later
+from tests.gateway.auth.conftest import Clock, bearer, forge, later
 from web_router_gateway.auth import (
     AuthCode,
     Authenticator,
@@ -86,18 +86,27 @@ def test_the_right_kid_with_another_secret_is_refused(engine: Engine, data_auth:
     assert _refusal(data_auth, bearer(forge(Plane.DATA, new.kid, other_secret))) is AuthCode.INVALID_KEY
 
 
-def test_a_disabled_key_is_refused_and_can_come_back(engine: Engine, data_auth: Authenticator, cache: KeyCache) -> None:
+def test_a_disabled_key_is_refused_and_can_come_back(engine: Engine, data_auth: Authenticator, clock: Clock) -> None:
     new = create_virtual_key(engine, team="t")
     assert set_off(engine, Plane.DATA, new.kid, off=True)
     assert _refusal(data_auth, bearer(new.token)) is AuthCode.KEY_DISABLED
     set_off(engine, Plane.DATA, new.kid, off=False)
-    cache.invalidate(Plane.DATA, new.kid)
+    clock.now += 1  # the next version check sees the change
     assert data_auth.authenticate(bearer(new.token)).kid == new.kid
 
 
 def test_a_revoked_admin_key_is_refused(engine: Engine, admin_auth: Authenticator) -> None:
     new = create_admin_key(engine, actor="ops")
     set_off(engine, Plane.ADMIN, new.kid, off=True)
+    assert _refusal(admin_auth, bearer(new.token)) is AuthCode.KEY_DISABLED
+
+
+def test_revoking_an_admin_key_is_final(engine: Engine, admin_auth: Authenticator, clock: Clock) -> None:
+    new = create_admin_key(engine, actor="ops")
+    set_off(engine, Plane.ADMIN, new.kid, off=True)
+    with pytest.raises(ValueError, match="cannot be switched back on"):
+        set_off(engine, Plane.ADMIN, new.kid, off=False)
+    clock.now += 1  # a later version check still finds it revoked
     assert _refusal(admin_auth, bearer(new.token)) is AuthCode.KEY_DISABLED
 
 
