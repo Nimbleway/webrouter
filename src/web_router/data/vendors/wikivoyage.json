@@ -416,6 +416,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -529,6 +533,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -671,6 +679,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -818,6 +830,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -925,6 +941,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1027,6 +1047,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1124,6 +1148,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1236,6 +1264,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1343,6 +1375,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1426,6 +1462,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1534,6 +1574,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1861,6 +1905,11 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "gscoord",
+        "gspage",
+        "gsbbox"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -1901,12 +1950,13 @@
         "gsbbox": {
           "in": "query",
           "type": "string",
-          "description": "Bounding box to search in: pipe (|) separated coordinates of top left and bottom right corners."
+          "description": "Bounding box as north latitude, west longitude, south latitude and east longitude, separated by pipes."
         },
         "gsradius": {
           "in": "query",
           "type": "integer",
-          "description": "Search radius in meters. Default 500."
+          "description": "Search radius in meters. Default 500.",
+          "example": 500
         },
         "gsmaxdim": {
           "in": "query",
@@ -1994,6 +2044,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "cmtitle",
+        "cmpageid"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2023,7 +2077,7 @@
         "cmtitle": {
           "in": "query",
           "type": "string",
-          "description": "Which category to enumerate (required). Must include the Category: prefix. Cannot be used together with cmpageid.",
+          "description": "Category title with the Category: prefix. Supply either this title or cmpageid.",
           "example": "Category:France"
         },
         "cmpageid": {
@@ -2139,6 +2193,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",
@@ -2217,6 +2275,10 @@
       "kind": "read",
       "method": "GET",
       "path": "/w/api.php",
+      "required_one": [
+        "titles",
+        "pageids"
+      ],
       "params": {
         "action": {
           "in": "query",

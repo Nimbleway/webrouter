@@ -564,7 +564,7 @@ async def test_each_arm_records_the_request_its_backends_were_sent(
     # Perplexity reads no pages, so the extract tool calls auto, which pins markdown for every member.
     assert perplexity["extract"]["provider"] == "auto"
     tavily = next(m for m in perplexity["extract"]["chain"] if m["provider"] == "tavily")  # keyless, always there
-    assert tavily["call"]["sdk"]["format"] == "markdown"
+    assert tavily["call"]["json"]["format"] == "markdown"
 
     rows = [_row("openai-native", 0, "correct", tool_chars=None), _row("web-router:linkup", 0, "correct")]
     setup = {**SETUP, "arms": ["openai-native", "web-router:linkup"], "platform": "openai", "backends": {}}

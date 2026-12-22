@@ -25,7 +25,7 @@ def release(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path
     delivered = {**json.loads(SHIPPED.joinpath(importer.TABLE_FILE).read_bytes()), "version": "0.1.1"}
     (source / importer.SOURCE_TABLE).write_text(json.dumps(delivered), encoding="utf-8")
     table = tmp_path / "lookup.json"
-    table.write_text(json.dumps(lookup(row("brave"), row("jina"))), encoding="utf-8")
+    table.write_text(json.dumps(lookup(row("brave"), row("browserbase"))), encoding="utf-8")
     monkeypatch.setattr(importer, "DATA", output)
     monkeypatch.setattr(importer, "GOLDEN", tmp_path / "golden.gz")
     return source, output, table
@@ -45,19 +45,19 @@ def test_the_import_publishes_the_provider_table_and_names_it_by_checksum(releas
     named, written = _published(output)
     assert named == {"file": PROVIDER_FILE, "sha256": hashlib.sha256(written).hexdigest(), "measured": "v"}
     assert [kept["id"] for kept in json.loads(written)["search"]] == ["search:brave"]
-    assert json.loads(written)["left_out"] == [{"arm": "jina.search@base", "why": WHY_NO_BACKEND}]
+    assert json.loads(written)["left_out"] == [{"arm": "browserbase.search@base", "why": WHY_NO_BACKEND}]
 
 
 def test_main_with_a_lookup_publishes_it_and_lists_what_it_left_out(
     release: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     source, output, table = release
-    monkeypatch.setattr(importer, "golden_rows", lambda source: [])
+    monkeypatch.setattr(importer, "golden_rows", lambda source, model: [])
     argv = ["data-driven-router", "--source", str(source), "--version", "0.1.1", "--lookup", str(table)]
     monkeypatch.setattr(importer.sys, "argv", argv)
     assert importer.main() == 0
     said = capsys.readouterr()
-    assert said.err == f"left out jina.search@base: {WHY_NO_BACKEND}\n"
+    assert said.err == f"left out browserbase.search@base: {WHY_NO_BACKEND}\n"
     assert said.out == "data-driven router 0.1.1: 0 golden requests, 0 differences\n"
     assert _published(output)[0]["measured"] == "v"
 

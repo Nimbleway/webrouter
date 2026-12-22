@@ -119,7 +119,8 @@
       },
       "notes": ["A read over POST: it ranks funds and saves nothing.", "Pro plan, or EUR 0.25 a call on agent credits. Takes 3 to 10 seconds; allow for it before retrying."],
       "docs_url": "https://fundmomentum.vc/mcp/developers",
-      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"},
+      "credentials": ["api_key"]
     },
     {
       "id": "fund-momentum.lps.coverage",

@@ -162,6 +162,7 @@
         },
         "columns": {
           "in": "query",
+          "wire_name": "columns[]",
           "enum": [
             "refugees",
             "asylum_seekers",
@@ -710,11 +711,13 @@
         },
         "region": {
           "in": "query",
+          "wire_name": "region[]",
           "description": "UNSD sub-region name; several with region[] array notation.",
           "example": "Middle Africa"
         },
         "unhcr_region": {
           "in": "query",
+          "wire_name": "unhcr_region[]",
           "type": "integer",
           "description": "UNHCR region id from unhcr.regions.list; several with unhcr_region[] notation."
         }
