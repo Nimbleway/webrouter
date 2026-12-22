@@ -11,12 +11,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select, update
 
 from tests.gateway.secrets.helpers import SECRET, new_key
 from web_router_gateway.cli import main
 from web_router_gateway.config import load_config
 from web_router_gateway.secrets import unlock
 from web_router_gateway.storage import open_store
+from web_router_gateway.storage.models import vendor_credential
 
 CONFIG = """
 credentials:
@@ -165,6 +167,18 @@ def test_bad_input_is_refused_without_repeating_it(
 def test_check_names_a_credential_with_no_secret(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert _run(path, "check-credentials") == 1
     assert "credential exa-main: no secret is stored" in capsys.readouterr().err
+
+
+def test_check_fails_when_a_stored_secret_does_not_open(
+    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _set(path, monkeypatch, f"{SECRET}\n") == 0
+    with open_store(load_config(path).config) as store, store.engine.begin() as connection:
+        ciphertext = connection.execute(select(vendor_credential.c.ciphertext)).scalar_one()
+        connection.execute(update(vendor_credential).values(ciphertext=ciphertext[:-1] + bytes([ciphertext[-1] ^ 1])))
+
+    assert _run(path, "check-credentials") == 1
+    assert "credential exa-main: the stored credential does not decrypt" in capsys.readouterr().err
 
 
 def test_an_unmigrated_database_is_reported(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
