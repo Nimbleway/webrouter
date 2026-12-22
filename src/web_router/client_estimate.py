@@ -38,7 +38,7 @@ class Estimating(RouterSetup):
         self,
         target: Plan | NormalizedRequest,
         *,
-        provider: str | Provider | None = None,
+        provider: str | Provider = PROVIDER_AUTO,
         budget: Budget | None = None,
         vendor: str | Provider | None = None,
     ) -> CostEstimate:
@@ -61,7 +61,8 @@ class Estimating(RouterSetup):
             InvalidParameterError: for a ``target`` that is neither.
             TypeError: for both ``provider`` and ``vendor``.
         """
-        provider, snapshot = one_vendor(provider, vendor) or PROVIDER_AUTO, snapshot_in_force()
+        named = None if provider == PROVIDER_AUTO else provider  # the default names none, so vendor= may
+        provider, snapshot = one_vendor(named, vendor) or PROVIDER_AUTO, snapshot_in_force()
         with pinned_snapshot(snapshot):  # one snapshot for every figure, as the call's ledger keeps one
             budget = limited(budget, self)  # a shared budget in force caps the estimate as it caps the call
             if isinstance(target, Plan):
