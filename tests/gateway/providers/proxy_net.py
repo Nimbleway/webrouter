@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
 import ipaddress
 import socket
 import ssl
@@ -14,9 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+
+from tests.tls_helpers import self_signed_certificate
 
 HOSTS = ("api.tavily.com", "api.datadoghq.com")
 LOOPBACK = "127.0.0.1"
@@ -40,26 +38,6 @@ class ProxyNet:
     def called(self) -> list[bytes]:
         """The host and port of every tunnel asked for."""
         return [head.split(b" ")[1] for head in self.tunnels]
-
-
-def _certificate(folder: Path) -> tuple[Path, Path]:
-    """A self-signed certificate for :data:`HOSTS`, and its key."""
-    key = ec.generate_private_key(ec.SECP256R1())
-    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "test CA")])
-    now = datetime.datetime.now(datetime.UTC)
-    certificate = (
-        x509.CertificateBuilder(name, name, key.public_key(), x509.random_serial_number())
-        .not_valid_before(now - datetime.timedelta(days=1))
-        .not_valid_after(now + datetime.timedelta(days=1))
-        .add_extension(x509.SubjectAlternativeName([x509.DNSName(host) for host in HOSTS]), critical=False)
-        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
-        .sign(key, hashes.SHA256())
-    )
-    pem = serialization.Encoding.PEM
-    ca, secret = folder / "ca.pem", folder / "key.pem"
-    ca.write_bytes(certificate.public_bytes(pem))
-    secret.write_bytes(key.private_bytes(pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
-    return ca, secret
 
 
 def block_egress(monkeypatch: pytest.MonkeyPatch) -> list[str]:
@@ -102,7 +80,7 @@ async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> N
 @asynccontextmanager
 async def proxy_net(folder: Path) -> AsyncIterator[ProxyNet]:
     """The running network. Any CONNECT is tunnelled to the one vendor."""
-    ca, key = _certificate(folder)
+    ca, key = self_signed_certificate(folder, HOSTS)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(ca, key)
     vendor = await asyncio.start_server(_answer, LOOPBACK, 0, ssl=context)
