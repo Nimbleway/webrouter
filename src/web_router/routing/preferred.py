@@ -34,7 +34,7 @@ from web_router.routing.accuracy import AccuracyLike, AccuracyScores, accuracy_s
 from web_router.routing.contract import Candidate, OptimizeFor, Prefer, RouteDecision, RouteRequest, ToolName
 from web_router.routing.prefer_order import preferred_candidates
 from web_router.routing.request_modes import backends
-from web_router.routing.route_tools import checked_route_modes, preference
+from web_router.routing.route_tools import asked_for, checked_route_modes, preference
 
 
 class PreferredRouter:
@@ -88,11 +88,13 @@ class PreferredRouter:
         return f"PreferredRouter({self.prefer or 'balanced'!r})"
 
     def route(self, req: RouteRequest) -> RouteDecision:
-        """Each method's candidates by the preference: see :func:`ordered`; at ``balanced``, the method alone."""
-        if self.prefer is None:
+        """Each method's candidates by the call's goal, else this router's: see :func:`ordered`; at ``balanced``,
+        the method alone."""
+        prefer = asked_for(req, self.prefer).prefer
+        if prefer is None:
             return RouteDecision(tools=[req.pinned_tool or LAST_RESORT_TOOL], reason=BALANCED_REASON)
-        req, scores = scoped(req, self.prefer, self._accuracy)
-        return ordered(req, self.prefer, scores)
+        req, scores = scoped(req, prefer, self._accuracy)
+        return ordered(req, prefer, scores)
 
 
 def ordered(req: RouteRequest, prefer: Prefer, scores: AccuracyScores | None) -> RouteDecision:

@@ -17,6 +17,7 @@ from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
 from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
+from web_router.types_decision import PREFER_OF
 from web_router.types_decision import OptimizeFor as OptimizeFor
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
 
@@ -156,6 +157,14 @@ class RouteRequest:
     prefer: Prefer | None = None
     """What the router is asked to prefer among the candidates: ``cheap``, ``fast`` or ``accurate``; ``None`` for no
     preference. A router built with one sets it on the request it asks or sends; it orders, and ``budget`` caps."""
+
+    optimize_for: OptimizeFor | None = None
+    """The goal the caller set on this call, which wins over the router's own; ``None`` when the call sets none.
+    Set, it decides ``prefer``: the same goal by its older value, and ``None`` for ``balanced``."""
+
+    def __post_init__(self) -> None:
+        if self.optimize_for is not None:
+            object.__setattr__(self, "prefer", PREFER_OF[self.optimize_for])
 
 
 @dataclass(frozen=True, kw_only=True)

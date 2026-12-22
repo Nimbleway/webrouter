@@ -46,7 +46,7 @@ from web_router.routing.remote_redact import unechoed_decision
 from web_router.routing.remote_reply import check_head, read_capped
 from web_router.routing.remote_url import checked_url
 from web_router.routing.request_modes import shown
-from web_router.routing.route_tools import checked_route_modes, preference
+from web_router.routing.route_tools import asked_for, checked_route_modes, preference
 from web_router.routing.wire import WireError, WireVersionError, decision_from_wire, request_to_wire
 
 if TYPE_CHECKING:
@@ -114,7 +114,7 @@ class RemoteRouter(PoolCloser):
     async def aroute(self, req: RouteRequest) -> RouteDecision:
         """Ask the service: one POST, cancelled by the caller at ``req.deadline_s``."""
         body, failed, timed_out = b"", None, False
-        req = req if self.prefer is None else replace(req, prefer=self.prefer)  # unset, never cleared
+        req = asked_for(req, self.prefer)
         try:
             async with (
                 self._client() as client,

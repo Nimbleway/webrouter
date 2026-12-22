@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from typing_extensions import Unpack
 
-from web_router.client_requests import build_search_request, with_timeout
+from web_router.client_requests import build_search_request, call_names, with_timeout
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
 from web_router.providers._auto_index import refuse_index
 from web_router.types import SearchResponse
-from web_router.types_vendor import VendorNames, vendor_names
+from web_router.types_vendor import CallNames
 
 if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter, WebRouter
@@ -100,7 +100,7 @@ class SyncSearch(_SearchPlan):
         data_apis: bool = True,
         data_apis_only: bool = False,
         configured_only: bool = False,
-        **names: Unpack[VendorNames],
+        **names: Unpack[CallNames],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default).
 
@@ -118,7 +118,7 @@ class SyncSearch(_SearchPlan):
         ``timeout`` caps the seconds the call waits, as ``Budget(time_limit_s=...)``
         does; running out raises :class:`~web_router.DeadlineExceededError`.
         """
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         budget = with_timeout(budget, timeout)
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
         options |= {"safe_search": safe_search, "provider_options": provider_options}
@@ -127,7 +127,7 @@ class SyncSearch(_SearchPlan):
         )
         if isinstance(plan, SearchResponse):
             return plan
-        response = cast("WebRouter", self)._routed(plan.chain, plan.request, budget, plan.chain.search)
+        response = cast("WebRouter", self)._routed(plan.chain, plan.request, budget, plan.chain.search, goal)
         return self._with_matches(response, plan)
 
 
@@ -153,14 +153,14 @@ class AsyncSearch(_SearchPlan):
         data_apis: bool = True,
         data_apis_only: bool = False,
         configured_only: bool = False,
-        **names: Unpack[VendorNames],
+        **names: Unpack[CallNames],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default), with the data APIs that match.
 
         The options are the sync router's; see :meth:`~web_router.WebRouter.search`. Prefer
         ``timeout`` to wrapping the call in :func:`asyncio.wait_for`: it cuts each vendor call off cleanly.
         """
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         budget = with_timeout(budget, timeout)
         await asyncio.to_thread(warm_catalog, data_apis or data_apis_only)  # the first read is file IO
         options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
@@ -170,7 +170,9 @@ class AsyncSearch(_SearchPlan):
         )
         if isinstance(plan, SearchResponse):
             return plan
-        response = await cast("AsyncWebRouter", self)._arouted(plan.chain, plan.request, budget, plan.chain.asearch)
+        response = await cast("AsyncWebRouter", self)._arouted(
+            plan.chain, plan.request, budget, plan.chain.asearch, goal
+        )
         return self._with_matches(response, plan)
 
 

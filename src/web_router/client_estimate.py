@@ -121,10 +121,12 @@ class Estimating(RouterSetup):
         chain = getattr(self, AUTO_GETTERS[tool])(PROVIDER_AUTO)
         with self._priced(tool, chain) if routed else self._priced():
             shown = self._route_request(chain, request, budget) if routed else None
-            if shown is not None and self._router is not None:  # asked only when something can run
+            if shown is not None:  # asked only when something can run
                 may_set = tuple(sorted(ROUTER_PARAMS[tool]))
-                cost = self._router.decision_cost_usd
-                return estimated(tool, shown[1].candidates, cost, snapshot.version, routed=True, router_may_set=may_set)
+                cost = shown.router.decision_cost_usd
+                return estimated(
+                    tool, shown.found.candidates, cost, snapshot.version, routed=True, router_may_set=may_set
+                )
             found = build_candidates(Only(tool, chain), {tool: request}, budget=budget, pick_effort=routed)
         backends = {one.id: one for one in found.candidates if one.is_backend}
         order = found.cost_order.get(tool) if routed else None

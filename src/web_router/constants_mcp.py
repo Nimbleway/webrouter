@@ -102,6 +102,11 @@ MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
         "the final bill can exceed it.",
     },
     "time_limit_s": {**_MCP_TIME_PROPERTY, "description": "Caps this call's wait, within the session's budget."},
+    "optimize_for": {
+        "type": "string",
+        "enum": ["balanced", "cost", "speed", "quality"],
+        "description": "What to put first.",
+    },
     "dry_run": {
         "type": "boolean",
         "default": False,

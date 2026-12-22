@@ -51,6 +51,7 @@ def _search_call(router: WebRouter, args: argparse.Namespace) -> Any:
         provider_options=pairs(args.option),
         timeout=args.timeout,
         budget=_budget(args),
+        optimize_for=args.optimize_for,
         data_apis=args.data_apis,
         data_apis_only=args.data_apis_only,
         configured_only=args.configured_only,
@@ -65,6 +66,7 @@ def _extract(router: WebRouter, args: argparse.Namespace) -> Any:
         provider_options=pairs(args.option),
         timeout=args.timeout,
         budget=_budget(args),
+        optimize_for=args.optimize_for,
     )
 
 
@@ -80,6 +82,7 @@ def _answer(router: WebRouter, args: argparse.Namespace) -> Any:
         provider_options=pairs(args.option),
         timeout=args.timeout,
         budget=_budget(args),
+        optimize_for=args.optimize_for,
     )
 
 
@@ -96,6 +99,7 @@ def _research(router: WebRouter, args: argparse.Namespace) -> Any:
         exclude_domains=args.exclude_domain,
         provider_options=pairs(args.option),
         budget=_budget(args),
+        optimize_for=args.optimize_for,
         **timeout,
     )
 
@@ -111,6 +115,7 @@ def _browse(router: WebRouter, args: argparse.Namespace) -> Any:
         allowed_domains=args.allowed_domain,
         provider_options=pairs(args.option),
         budget=_budget(args),
+        optimize_for=args.optimize_for,
         **timeout,
     )
 

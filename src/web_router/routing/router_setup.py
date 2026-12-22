@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
+from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -21,10 +22,11 @@ from web_router.constants_invoke import ROUTER_URL_POLICY_ATTR
 from web_router.providers._runtime import Runtime
 from web_router.routing.attempts import CallRoute
 from web_router.routing.candidates import REQUEST_OF, CandidateSet, build_candidates
-from web_router.routing.contract import Budget, RouteRequest, ToolName
+from web_router.routing.contract import Budget, OptimizeFor, RouteRequest, ToolName
 from web_router.routing.cost_order import cost_route
 from web_router.routing.decide import decided
 from web_router.routing.effort_call import Only, unrouted
+from web_router.routing.goal import goal_router
 from web_router.routing.invoke import AttachedRouter, RouterLike, RouterOutcome
 from web_router.routing.merge_urls import UrlCheck
 from web_router.routing.price_snapshot import PriceSnapshot, pinned_snapshot, snapshot_in_force
@@ -46,6 +48,16 @@ from web_router.types_decision import DecisionRecord
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
+
+
+@dataclass(frozen=True)
+class Asked:
+    """A call a router is asked about: the router, what it is shown, and the candidates behind that."""
+
+    router: AttachedRouter
+    req: RouteRequest
+    found: CandidateSet
+
 
 TOOL_OF: dict[type[NormalizedRequest], ToolName] = {cls: tool for tool, cls in REQUEST_OF.items()}
 """The tool a request is for, read from its type."""
@@ -125,14 +137,22 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
         assert self._url_check is not None  # set by every router's constructor
         return screened(list(dict.fromkeys(urls_in(prompt))), self._url_check)
 
+    def _router_for(self, tool: ToolName, chain: Any, goal: OptimizeFor | None) -> AttachedRouter | None:
+        """The router a method's own call asks: the attached one, else on ``auto`` the one for the call's goal."""
+        if self._routes(tool, chain):
+            return self._router
+        return goal_router(goal) if getattr(chain, "name", None) == PROVIDER_AUTO else None
+
     def _route_request(
-        self, chain: Any, request: NormalizedRequest, budget: Budget | None
-    ) -> tuple[RouteRequest, CandidateSet] | None:
-        """What the router is shown for this call, and the candidates; ``None`` when the call is not routed."""
+        self, chain: Any, request: NormalizedRequest, budget: Budget | None, goal: OptimizeFor | None = None
+    ) -> Asked | None:
+        """The router this call asks and what it is shown; ``None`` when the call is not routed."""
         tool = TOOL_OF.get(type(request))
-        if tool is None or self._router is None or not self._routes(tool, chain):
+        router = None if tool is None else self._router_for(tool, chain, goal)
+        if tool is None or router is None:
             return None  # not one of its methods, or a named backend: nothing to order
-        only, modes, extra = Only(tool, chain), self._route_modes, self._extra_modes
+        attached = router is self._router  # vendor modes are shown to the attached router alone
+        only, modes, extra = Only(tool, chain), attached and self._route_modes, self._extra_modes if attached else {}
         found = build_candidates(only, {tool: request}, budget=budget, modes=modes, extra_modes=extra)
         if not runnable(found.candidates):
             return None
@@ -140,23 +160,20 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
         req = RouteRequest(
             prompt=prompt,
             candidates=found.candidates,
-            deadline_s=self._router.deadline(budget),
+            deadline_s=router.deadline(budget),
             urls=urls,
             budget=budget,
             pinned_tool=tool,
+            optimize_for=goal,
         )
-        return req, found
-
-    def _attached(self) -> AttachedRouter:
-        assert self._router is not None  # a call is routed only with a router attached
-        return self._router
+        return Asked(router, req, found)
 
     def _prepared(
         self,
         chain: Any,
         request: _RequestT,
         budget: Budget | None,
-        routed: tuple[RouteRequest, CandidateSet] | None,
+        routed: Asked | None,
         outcome: RouterOutcome | None,
     ) -> tuple[CallRoute | None, _RequestT, DecisionRecord | None]:
         """The order in force, the request and the record: the router's merged, else the budget's effort and order."""
@@ -170,13 +187,17 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
         return route, request, mapped
 
     def _merged(
-        self, routed: tuple[RouteRequest, CandidateSet], outcome: RouterOutcome, request: _RequestT
+        self, routed: Asked, outcome: RouterOutcome, request: _RequestT
     ) -> tuple[CallRoute, _RequestT, DecisionRecord]:
         """The order the call runs in, its request with the options a router or the budget set, and the record."""
-        req, found = routed
         caller_set = request.specified_parameters() | request.always_sent
         out = decided(
-            req, found, outcome, router=self._attached().name, caller_set=caller_set, url_check=self._router_url_check
+            routed.req,
+            routed.found,
+            outcome,
+            router=routed.router.name,
+            caller_set=caller_set,
+            url_check=self._router_url_check,
         )
         request = request.model_copy(update=dict(out.params)) if out.params else request
         return CallRoute(order={out.tool: out.providers}, router_params=frozenset(out.params)), request, out.record

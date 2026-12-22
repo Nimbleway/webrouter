@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from pydantic import BaseModel
 
@@ -19,7 +19,8 @@ from web_router._validation import refused_as_parameter
 from web_router.constants import AUTO_CLIENT_OPTION, DELEGATING_PROVIDERS
 from web_router.constants_production import MSG_INVALID_TIMEOUT
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.routing.contract import Budget
+from web_router.routing.contract import Budget, OptimizeFor
+from web_router.routing.goal import checked_goal
 from web_router.routing.url_policy import any_web_url
 from web_router.types import (
     BrowseRequest,
@@ -35,6 +36,7 @@ from web_router.types import (
     Viewport,
     provider_name,
 )
+from web_router.types_vendor import CallNames, VendorNames, vendor_names
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -208,6 +210,19 @@ def async_client_holders(config: dict[str, dict[str, Any]]) -> set[str]:
         for name, options in entries
         if isinstance(options, Mapping) and options.get(AUTO_CLIENT_OPTION)
     }
+
+
+def call_names(
+    provider: Any, provider_options: dict[str, Any] | None, names: CallNames
+) -> tuple[Any, dict[str, Any] | None, OptimizeFor | None]:
+    """A routed method's provider and options, as :func:`~.types_vendor.vendor_names` reads them, and its goal.
+
+    Raises:
+        TypeError: for both names of one option, or a keyword the method does not take.
+        InvalidParameterError: for an ``optimize_for`` that is not one of the four goals.
+    """
+    vendor = cast("VendorNames", {name: value for name, value in names.items() if name != "optimize_for"})
+    return *vendor_names(provider, provider_options, vendor), checked_goal(names.get("optimize_for"))
 
 
 def with_timeout(budget: Budget | None, timeout: float | None) -> Budget | None:

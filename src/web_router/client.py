@@ -49,11 +49,7 @@ from web_router.client_live_data import AsyncLiveData, SyncLiveData
 from web_router.client_plan import AsyncPlan, SyncPlan
 from web_router.client_reattach import AsyncReattach, SyncReattach
 from web_router.client_requests import JsonSchema as JsonSchema
-from web_router.client_requests import (
-    async_client_holders,
-    build_browse_request,
-    build_research_request,
-)
+from web_router.client_requests import async_client_holders, build_browse_request, build_research_request, call_names
 from web_router.client_search import AsyncSearch, SyncSearch
 from web_router.client_vendors import AsyncVendors, DataApiCredentials, SyncVendors, VendorCredentials, _VendorLookup
 from web_router.client_vendors_compat import renamed_credentials
@@ -95,7 +91,7 @@ from web_router.types import (
     ResearchResponse,
     provider_name,
 )
-from web_router.types_vendor import VendorNames, vendor_names
+from web_router.types_vendor import CallNames, VendorNames, vendor_names
 
 
 class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
@@ -332,7 +328,7 @@ class WebRouter(
         timeout: float | None = RESEARCH_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[CallNames],
     ) -> ResearchResponse:
         """Research a question through ``provider`` (or the router's default), and wait.
 
@@ -351,7 +347,7 @@ class WebRouter(
                 Running out raises :class:`~web_router.ResearchTimeoutError` and
                 leaves the run going rather than cancelling it.
         """
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_research_request(
             query,
             output_schema=output_schema,
@@ -362,7 +358,7 @@ class WebRouter(
             provider_options=provider_options,
         )
         chain = self.get_research_provider(provider)
-        return self._routed(chain, request, budget, lambda r: chain.research(r, timeout=timeout))
+        return self._routed(chain, request, budget, lambda r: chain.research(r, timeout=timeout), goal)
 
     def submit_research(
         self,
@@ -407,7 +403,7 @@ class WebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[CallNames],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and wait.
 
@@ -425,7 +421,7 @@ class WebRouter(
                 Running out raises :class:`~web_router.BrowseTimeoutError` and
                 leaves the task going rather than cancelling it.
         """
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -435,7 +431,7 @@ class WebRouter(
             provider_options=provider_options,
         )
         chain = self.get_browse_provider(provider)
-        return self._routed(chain, request, budget, lambda r: chain.browse(r, timeout=timeout))
+        return self._routed(chain, request, budget, lambda r: chain.browse(r, timeout=timeout), goal)
 
     def submit_browse(
         self,
@@ -538,7 +534,7 @@ class AsyncWebRouter(
         timeout: float | None = RESEARCH_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[CallNames],
     ) -> ResearchResponse:
         """Research a question through ``provider`` (or the router's default), and await it.
 
@@ -546,7 +542,7 @@ class AsyncWebRouter(
         rather than holding a thread -- which is what makes running several
         research questions at once reasonable here and not there.
         """
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_research_request(
             query,
             output_schema=output_schema,
@@ -557,7 +553,7 @@ class AsyncWebRouter(
             provider_options=provider_options,
         )
         chain = self.get_research_provider(provider)
-        return await self._arouted(chain, request, budget, lambda r: chain.aresearch(r, timeout=timeout))
+        return await self._arouted(chain, request, budget, lambda r: chain.aresearch(r, timeout=timeout), goal)
 
     async def submit_research(
         self,
@@ -600,13 +596,13 @@ class AsyncWebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[CallNames],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and await it.
 
         As on the sync router, except that waiting gives the event loop back.
         """
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -616,7 +612,7 @@ class AsyncWebRouter(
             provider_options=provider_options,
         )
         chain = self.get_browse_provider(provider)
-        return await self._arouted(chain, request, budget, lambda r: chain.abrowse(r, timeout=timeout))
+        return await self._arouted(chain, request, budget, lambda r: chain.abrowse(r, timeout=timeout), goal)
 
     async def submit_browse(
         self,

@@ -5,6 +5,14 @@ from __future__ import annotations
 PREFERRED_ROUTER_NAME = "preferred"
 """The built-in router that orders every call's backends by its ``prefer``: cheap, fast or accurate."""
 
+MSG_PREFER_DEPRECATED = "prefer={old!r} is deprecated and will be removed: use optimize_for={new!r}."
+
+WHY_OPTIMIZE_FOR = "takes {known}; got {got!r}"
+
+PREFERRED_TIMEOUT_S = 1.0
+"""How long the ``preferred`` router may take: it only sorts, in this process, so the default 50 ms would run out
+only on a machine too busy to start it, and the call would lose the goal it asked for."""
+
 PREFERRED_REASON = "{prefer} first"
 """The ``preferred`` router's reason, by its preference: ``"cheap first"``."""
 

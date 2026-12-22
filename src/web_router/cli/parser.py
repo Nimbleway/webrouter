@@ -24,6 +24,7 @@ from web_router.constants_cli import (
     MSG_NOT_POSITIVE,
 )
 from web_router.types import ExtractFormat
+from web_router.types_decision import OptimizeFor
 from web_router.types_options import Recency, ResearchEffort, SearchDepth, SearchIndex
 
 _Commands = argparse._SubParsersAction  # argparse exports no public name for what add_subparsers returns
@@ -114,6 +115,7 @@ def _command(commands: _Commands[_Parser], name: str) -> _Parser:
     sub.add_argument("--option", action="append", metavar="KEY=VALUE", help=HELP["option"])
     sub.add_argument("--timeout", type=_positive_finite_float, metavar="SECONDS", help=HELP["timeout"])
     sub.add_argument("--max-cost", type=float, metavar="USD", help=HELP["max_cost"])
+    sub.add_argument("--optimize-for", choices=get_args(OptimizeFor), help=HELP["optimize_for"])
     _output_flags(sub, default=argparse.SUPPRESS)
     return sub
 

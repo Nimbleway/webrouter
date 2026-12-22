@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Final, TypedDict
 
+if TYPE_CHECKING:
+    from web_router.types_decision import OptimizeFor
+
 MSG_BOTH_NAMES: Final = "pass {new}= or {old}=, not both: they are two names for one option."
 
 MSG_UNKNOWN_OPTIONS: Final = "unexpected keyword argument(s): {names}"
@@ -21,6 +24,13 @@ class VendorNames(TypedDict, total=False):
     """What ``provider`` takes: a name, a vendor mode's id, ``"auto"`` or a built backend."""
     vendor_options: dict[str, Any] | None
     """What ``provider_options`` takes: the vendor's own params, passed on untranslated."""
+
+
+class CallNames(VendorNames, total=False):
+    """The vendor names, and the goal, a routed method takes."""
+
+    optimize_for: OptimizeFor | None
+    """What this call puts first: ``balanced``, ``cost``, ``speed`` or ``quality``. It wins over the router's goal."""
 
 
 class NamesVendor:

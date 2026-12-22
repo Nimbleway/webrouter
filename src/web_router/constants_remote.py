@@ -85,6 +85,10 @@ only."""
 CANDIDATE_MEASURED_KEY = "measured"
 """A candidate's ``measured`` on the wire: sent only when ``False``, for a keyless tier or a member with options."""
 
+OPTIMIZE_FOR_KEY = "optimize_for"
+"""``optimize_for`` on the wire, in a request: the goal the caller set on this call, left out when unset. ``prefer``
+carries the same goal beside it, for a service that reads only that."""
+
 PREFER_KEY = "prefer"
 """``prefer`` on the wire, in a request or a decision: left out when unset. A request's value this version does not
 know reads as unset, so a later value never makes a service refuse the call."""

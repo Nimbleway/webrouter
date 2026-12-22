@@ -22,6 +22,6 @@ setattr(cheapest_first, ROUTER_ROUTE_MODES_ATTR, False)  # preserve the alias's 
 def cheapest_router() -> PreferredRouter:
     """Build the deprecated named router, warning once when it is built rather than on every call."""
     warnings.warn(MSG_CHEAPEST_DEPRECATED, DeprecationWarning, stacklevel=2)
-    router = PreferredRouter("cheap")
+    router = PreferredRouter(optimize_for="cost")
     router.router_name = CHEAPEST_ROUTER_NAME
     return router

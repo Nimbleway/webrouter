@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection, Mapping
+from dataclasses import replace
 from typing import cast, get_args
 
 from web_router.constants_invoke import (
@@ -23,7 +24,8 @@ from web_router.constants_invoke import (
     ROUTER_ROUTE_TOOLS_ATTR,
 )
 from web_router.exceptions import ConfigurationError
-from web_router.routing.contract import OptimizeFor, Prefer, ToolName
+from web_router.routing.contract import OptimizeFor, Prefer, RouteRequest, ToolName
+from web_router.routing.prefer_compat import warn_prefer
 from web_router.types_decision import PREFER_OF
 
 ALL_TOOLS: frozenset[ToolName] = frozenset(get_args(ToolName))
@@ -125,12 +127,22 @@ def _costed(key: object, usd: object) -> bool:
         return False
 
 
+def asked_for(req: RouteRequest, prefer: Prefer | None) -> RouteRequest:
+    """``req`` with the preference this call is ranked by: the call's own ``optimize_for``, else a router's
+    ``prefer``, else the one ``req`` came with."""
+    return req if prefer is None or req.optimize_for is not None else replace(req, prefer=prefer)
+
+
 def preference(prefer: object, optimize_for: object) -> Prefer | None:
     """The preference a router ranks by, from either name: ``optimize_for`` wins, and ``balanced`` is none.
+
+    Warns of the older name, ``prefer``, with a :class:`DeprecationWarning` at the caller's line.
 
     Raises:
         ConfigurationError: for an unknown value of the one that counts.
     """
+    if prefer is not None:
+        warn_prefer(prefer)
     if optimize_for is None:
         return checked_prefer(prefer)
     if isinstance(optimize_for, str) and optimize_for in PREFER_OF:

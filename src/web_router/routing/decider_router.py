@@ -23,7 +23,6 @@ from __future__ import annotations
 import asyncio
 import inspect
 from collections.abc import Awaitable, Callable, Generator
-from dataclasses import replace
 from typing import Any, TypeVar
 
 from web_router.constants_decider import MSG_DECIDER_FORM
@@ -37,7 +36,7 @@ from web_router.routing.decider import Decider, DeciderQuestion
 from web_router.routing.decider_question import decision_for, question_for
 from web_router.routing.decider_reply import checked_reply
 from web_router.routing.registry import aclose_router, discard_router
-from web_router.routing.route_tools import preference
+from web_router.routing.route_tools import asked_for, preference
 
 _Factory = TypeVar("_Factory", bound=Callable[..., Any])
 
@@ -161,12 +160,8 @@ class DeciderRouter:
     def __repr__(self) -> str:
         return f"DeciderRouter({self.router_name!r}, timeout_s={self.timeout_s})"
 
-    def _asked(self, req: RouteRequest) -> RouteRequest:
-        """``req`` with this router's ``prefer``; unset, the one it came with, never cleared."""
-        return req if self.prefer is None else replace(req, prefer=self.prefer)
-
     def _route(self, req: RouteRequest) -> RouteDecision | Awaitable[RouteDecision]:
-        req = self._asked(req)
+        req = asked_for(req, self.prefer)
         req, scores = scoped(req, req.prefer, self._accuracy)
         question = question_for(req, scores)
         if not question.options:
@@ -181,7 +176,7 @@ class DeciderRouter:
         """Ask the decider: ``adecide`` when it has one, else ``decide`` on a worker thread."""
         if not callable(self._adecide):
             return await _on_worker(self._route, req)
-        req = self._asked(req)
+        req = asked_for(req, self.prefer)
         req, scores = scoped(req, req.prefer, self._accuracy)
         question = question_for(req, scores)
         if not question.options:
