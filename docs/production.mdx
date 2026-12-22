@@ -82,11 +82,12 @@ router.answer("who won the 2022 world cup final", timeout=15)
   measured p90 latency would not fit before calling it.
 - An extract keeps every page that came back in time. A page still loading at
   the deadline lands in `failures` with `kind` `timeout`; see
-  [Extract](/extract#under-a-timeout).
+  [Extract](/extract#under-a-timeout). The exception is an async `auto` extract
+  still trying another backend at the deadline: it raises, and the pages it
+  already read are lost.
 - Running out with nothing to return raises `DeadlineExceededError`, naming
   each backend tried and the one in flight when time ran out. An empty search
-  or answer that `auto` already holds is returned. A blank page held by an async
-  `auto` extract is not, and the call raises.
+  or answer that `auto` already holds is returned.
 
 `timeout=5` is the shortcut for `budget=Budget(time_limit_s=5)`. Given both, the
 tighter time cap holds, and the response's `decision` records each attempt.
