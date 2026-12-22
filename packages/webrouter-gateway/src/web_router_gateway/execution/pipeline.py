@@ -28,7 +28,7 @@ from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
-from web_router_gateway.execution.hold import plan_hold, reserve_hold
+from web_router_gateway.execution.hold import estimate_call, plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
 from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call
@@ -72,7 +72,7 @@ class Executor:
         grant.check(call.method, call.provider)
         request = REQUEST_OF[cast(ToolName, call.method)](**call.params)
         async with self._lease(grant) as router:
-            estimate = router.estimate(request, provider=call.provider)
+            estimate = estimate_call(router, request, call.provider)
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
             await self._reserve(principal, request_id, hold.micros)
             holds = AttemptHolds(

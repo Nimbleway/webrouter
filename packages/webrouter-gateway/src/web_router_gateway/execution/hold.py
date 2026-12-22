@@ -16,9 +16,11 @@ from decimal import Decimal
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from web_router.exceptions import ConfigurationError
+from web_router import AsyncWebRouter
+from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router.routing import CostEstimate
 from web_router.routing.contract import Budget
+from web_router.types import NormalizedRequest
 from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import Outcome, PerAttemptHold, estimate_micros, refusal, reserve
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
@@ -74,6 +76,20 @@ def flat_price(unpriced: str) -> int:
     if not unpriced.startswith(UNPRICED_FLAT):
         return 0
     return estimate_micros(Decimal(unpriced.removeprefix(UNPRICED_FLAT)))
+
+
+def estimate_call(router: AsyncWebRouter, request: NormalizedRequest, provider: str) -> CostEstimate:
+    """``request``'s estimate on ``router``, sent to ``provider``.
+
+    Raises:
+        UnsupportedParameterError: no backend takes an option ``request`` sets, though one serves the method.
+    """
+    estimate = router.estimate(request, provider=provider)
+    options = request.specified_parameters()
+    bare = request.model_copy(update=dict.fromkeys(options))
+    if not estimate.candidates and router.estimate(bare, provider=provider).candidates:
+        raise UnsupportedParameterError(provider, sorted(options))
+    return estimate
 
 
 def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
