@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +10,7 @@ import anyio
 import pytest
 
 from tests.conftest import FakeProvider
-from web_router._environment import reads_environment
+from web_router._environment import environment, reads_environment
 from web_router.client import AsyncWebRouter
 from web_router.constants import (
     ENV_EXA_API_KEY,
@@ -19,12 +20,14 @@ from web_router.constants import (
     PROVIDER_EXA,
     PROVIDER_FIRECRAWL,
 )
-from web_router.constants_dotenv import MSG_DOTENV_PREFIX
+from web_router.constants_dotenv import MSG_DATA_API_CREDENTIAL_UNREAD, MSG_DOTENV_PREFIX
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA, MCP_TOOL_LIVE_DATA_SOURCES
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_instructions import MCP_MSG_KEY_HINT_CALLER
+from web_router.exceptions import ConfigurationError
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.identity import LOCAL, Principal
+from web_router.mcp.messages import error_text
 from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
 from web_router.registry import register_provider, unregister_provider
@@ -37,6 +40,7 @@ CALLS: list[tuple[str, dict[str, Any]]] = [
 ]
 CALLER = Principal("caller", frozenset(tool for tool, _ in CALLS))
 PROBE = "env-probe"
+VARIABLE = r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b"
 
 
 @pytest.fixture(autouse=True)
@@ -69,10 +73,22 @@ async def test_errors_for_a_caller_name_only_the_callers_own_configuration(
     assert await _error(tools, tool, arguments, CALLER) == shown
 
 
-async def test_a_callers_missing_key_points_to_their_own_configuration() -> None:
-    tools = WebRouterTools(AsyncWebRouter(use_environment=False))
+@pytest.mark.parametrize(("tool", "arguments"), CALLS, ids=[tool for tool, _ in CALLS])
+async def test_a_callers_missing_key_points_only_to_their_own_configuration(
+    tool: str, arguments: dict[str, Any]
+) -> None:
+    shown = await _error(WebRouterTools(AsyncWebRouter(use_environment=False)), tool, arguments, CALLER)
 
-    assert MCP_MSG_KEY_HINT_CALLER in await _error(tools, *CALLS[0], CALLER)
+    assert shown.count(MCP_MSG_KEY_HINT_CALLER) == 1
+    assert not re.search(VARIABLE, shown) and "provider_config" not in shown, shown
+
+
+def test_a_callers_missing_data_api_credential_points_only_to_their_own_configuration() -> None:
+    error = ConfigurationError(MSG_DATA_API_CREDENTIAL_UNREAD.format(vendor="acme", what="a token", name="token"))
+    with environment(False):
+        shown = error_text(error)
+
+    assert shown == "acme needs a token." + MCP_MSG_KEY_HINT_CALLER
 
 
 async def test_a_stdio_servers_missing_key_still_names_its_own_dotenv(server_dotenv: Path) -> None:

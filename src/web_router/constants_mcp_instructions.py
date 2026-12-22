@@ -119,6 +119,11 @@ MCP_MSG_KEY_HINT_CALLER = (
     "for a key in the conversation."
 )
 """Said instead to a caller whose router reads no environment: their keys come with them, not from the server."""
+MCP_CALLER_ADVICE = (
+    r"(?:\.|,? --) (?:[Ss]et (?:the [A-Z][A-Z0-9_]+ environment variable|one of [A-Z][A-Z0-9_]+)"
+    r"|This router was built with use_environment=False)[\s\S]*"
+)
+"""A library error's advice to set a variable or pass ``provider_config``: a caller of this server can do neither."""
 MCP_MSG_NO_BACKEND_HINT_OPERATOR = " A key in one of {env_vars}, set where the server starts, turns it on."
 MCP_MSG_NOTHING_CONFIGURED_OPERATOR = (
     "{tool} has nothing to run on here: no backend for it has a key. Whoever runs this server can set "

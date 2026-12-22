@@ -8,9 +8,10 @@ import traceback
 
 from mcp_types import CallToolResult, TextContent
 
+from web_router._environment import reads_environment
 from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CONFIG_CLAUSE
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
-from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_instructions import MCP_CALLER_ADVICE, MCP_MSG_KEY_HINT_CALLER, MCP_UNTRUSTED_MARK
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.mcp.key_text import key_hint
 from web_router.mcp.masking import mask_configured_text
@@ -64,8 +65,12 @@ def _facts(exc: Exception) -> str:
 def _for_mcp(message: str) -> str:
     """A library message as an MCP user can act on it: ``provider_config`` is code, so the ``.env`` route instead.
 
-    An aside beside a setting that is not a key just goes: ``load_env`` would not set it.
+    An aside beside a setting that is not a key just goes: ``load_env`` would not set it. A caller whose router
+    reads no environment is told only that their own configuration needs it.
     """
+    if not reads_environment():
+        message, count = re.subn(MCP_CALLER_ADVICE, ".", message)
+        return message + MCP_MSG_KEY_HINT_CALLER if count else message
     message = re.sub(MCP_PROVIDER_CONFIG_ASIDE, "", message)
     rewritten, count = re.subn(MCP_PROVIDER_CONFIG_CLAUSE, "", message)
     return rewritten + key_hint() if count else message

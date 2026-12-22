@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Collection
 from pathlib import Path
 
-from web_router._environment import reads_environment
 from web_router.constants import (
     MCP_MSG_ENV_HINT,
     MCP_MSG_INSTRUCTIONS_NO_KEYS,
@@ -25,7 +24,6 @@ from web_router.constants_mcp_instructions import (
     MCP_MSG_HIDDEN_TOOL_ENTRY,
     MCP_MSG_HIDDEN_TOOLS,
     MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR,
-    MCP_MSG_KEY_HINT_CALLER,
     MCP_MSG_KEY_HINT_OPERATOR,
     MCP_MSG_NO_BACKEND_HINT_OPERATOR,
     MCP_MSG_NOTHING_CONFIGURED_OPERATOR,
@@ -70,9 +68,7 @@ def hidden_tools_hint(hidden: Collection[str]) -> str:
 
 
 def key_hint() -> str:
-    """Said after a library error that named ``provider_config``: how a key reaches this server, or this caller."""
-    if not reads_environment():
-        return MCP_MSG_KEY_HINT_CALLER
+    """Said after a library error that named ``provider_config``: how a key reaches this server."""
     return MCP_MSG_KEY_HINT if load_env_served() else MCP_MSG_KEY_HINT_OPERATOR
 
 
