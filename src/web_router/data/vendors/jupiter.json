@@ -1,0 +1,672 @@
+{
+  "vendor": "jupiter",
+  "name": "Jupiter",
+  "category": "finance",
+  "summary": "Solana token prices and info, swap quotes, Lend markets and prediction market events, odds and orderbooks from Jupiter.",
+  "docs_url": "https://developers.jup.ag/docs",
+  "pricing_url": "https://developers.jup.ag/docs/portal/plans",
+  "base_url": "https://api.jup.ag",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "JUPITER_API_KEY"
+        ],
+        "description": "A Jupiter API key (developers.jup.ag/portal), sent in x-api-key. Optional: keyless calls work at 0.5 requests a second.",
+        "required": false
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Keyless at 0.5 requests a second; a free key gives 1 a second, paid plans 10 to 150.",
+    "Amounts are in the token's smallest unit (lamports for SOL).",
+    "Swapping, Lend deposits and borrows, limit and DCA orders, prediction orders, and calls keyed by a wallet (positions, earnings, profiles, order history) are not in this entry."
+  ],
+  "sites": [
+    "jup.ag"
+  ],
+  "sources": [
+    "https://developers.jup.ag/llms.txt",
+    "https://developers.jup.ag/docs/portal/setup",
+    "https://developers.jup.ag/docs/openapi-spec/price/v3/price.yaml",
+    "https://developers.jup.ag/docs/openapi-spec/tokens/v2/tokens.yaml",
+    "https://developers.jup.ag/docs/openapi-spec/swap/v2/swap.yaml",
+    "https://developers.jup.ag/docs/openapi-spec/lend/lend.yaml",
+    "https://developers.jup.ag/docs/openapi-spec/lend/borrow.yaml",
+    "https://developers.jup.ag/docs/openapi-spec/prediction/prediction.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "jupiter.price.get",
+      "name": "Get token prices",
+      "summary": "USD price, liquidity, decimals and 24h change of up to 50 Solana token mints.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/price/v3",
+      "params": {
+        "ids": {
+          "in": "query",
+          "required": true,
+          "description": "Token mint addresses, comma-separated, up to 50.",
+          "example": "So11111111111111111111111111111111111111112,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        }
+      },
+      "notes": [
+        "Tokens without a reliable price are left out of the answer."
+      ],
+      "docs_url": "https://developers.jup.ag/docs/api-reference/price",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/price"
+      }
+    },
+    {
+      "id": "jupiter.tokens.search",
+      "name": "Search tokens",
+      "summary": "Token info (name, symbol, decimals, verification, organic score, stats) by symbol, name or mint address.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tokens/v2/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Symbol, name or mint address; comma-separate up to 100 mint addresses to look several up.",
+          "example": "JUP"
+        }
+      },
+      "notes": [
+        "A name or symbol search returns 20 tokens by default."
+      ],
+      "docs_url": "https://developers.jup.ag/docs/api-reference/tokens/search",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/tokens/search"
+      }
+    },
+    {
+      "id": "jupiter.tokens.tag",
+      "name": "List tokens by tag",
+      "summary": "Every token carrying a tag: verified or lst (liquid staking tokens).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tokens/v2/tag",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "The tag.",
+          "example": "lst",
+          "enum": [
+            "lst",
+            "verified"
+          ]
+        }
+      },
+      "notes": [
+        "Returns the whole list for the tag; verified is large."
+      ],
+      "docs_url": "https://developers.jup.ag/docs/api-reference/tokens/tag",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/tokens/tag"
+      }
+    },
+    {
+      "id": "jupiter.tokens.category",
+      "name": "List top tokens by category",
+      "summary": "Top tokens by organic score, trading, trending, or tokenised stocks over an interval.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tokens/v2/{category}/{interval}",
+      "params": {
+        "category": {
+          "in": "path",
+          "required": true,
+          "description": "Category.",
+          "example": "toptrending",
+          "enum": [
+            "toporganicscore",
+            "toptraded",
+            "toptrending",
+            "stocks"
+          ]
+        },
+        "interval": {
+          "in": "path",
+          "required": true,
+          "description": "Interval.",
+          "example": "24h",
+          "enum": [
+            "5m",
+            "1h",
+            "6h",
+            "24h"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results; default 50, max 100."
+        }
+      },
+      "notes": [
+        "Generic top tokens such as SOL and USDC are filtered out."
+      ],
+      "docs_url": "https://developers.jup.ag/docs/api-reference/tokens/category",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/tokens/category"
+      }
+    },
+    {
+      "id": "jupiter.tokens.recent",
+      "name": "List newly listed tokens",
+      "summary": "Tokens whose first pool was created most recently, 30 by default.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tokens/v2/recent",
+      "docs_url": "https://developers.jup.ag/docs/api-reference/tokens/recent",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/tokens/recent"
+      }
+    },
+    {
+      "id": "jupiter.swap.quote",
+      "name": "Get a swap quote",
+      "summary": "Best route and output amount for swapping one Solana token into another, with price impact and route plan.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/swap/v2/order",
+      "params": {
+        "inputMint": {
+          "in": "query",
+          "required": true,
+          "description": "Mint of the token sold.",
+          "example": "So11111111111111111111111111111111111111112"
+        },
+        "outputMint": {
+          "in": "query",
+          "required": true,
+          "description": "Mint of the token bought.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "amount": {
+          "in": "query",
+          "required": true,
+          "description": "Amount sold, in the input token's smallest unit.",
+          "example": "1000000000"
+        },
+        "swapMode": {
+          "in": "query",
+          "description": "Only ExactIn is supported.",
+          "enum": [
+            "ExactIn"
+          ]
+        },
+        "slippageBps": {
+          "in": "query",
+          "type": "integer",
+          "description": "Slippage tolerance in basis points (0-10000); automatic when unset."
+        },
+        "excludeRouters": {
+          "in": "query",
+          "description": "Routers to leave out, comma-separated: metis, jupiterz, dflow, okx."
+        },
+        "excludeDexes": {
+          "in": "query",
+          "description": "DEXes to leave out of the Metis router, comma-separated."
+        }
+      },
+      "notes": [
+        "A quote only: with no taker wallet, no transaction is built. Signing and executing swaps is not in this entry."
+      ],
+      "docs_url": "https://developers.jup.ag/docs/api-reference/swap/order",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/swap/order"
+      }
+    },
+    {
+      "id": "jupiter.swap.program_labels",
+      "name": "Map program ids to DEX labels",
+      "summary": "Solana program ids and the DEX names they belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/swap/v2/program-id-to-label",
+      "docs_url": "https://developers.jup.ag/docs/api-reference/swap/program-id-to-label",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/swap/program-id-to-label"
+      }
+    },
+    {
+      "id": "jupiter.lend.earn_tokens",
+      "name": "List Earn assets",
+      "summary": "Assets that can be deposited into Jupiter Lend Earn, with rates, supply and the jlToken.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lend/v1/earn/tokens",
+      "docs_url": "https://developers.jup.ag/docs/api-reference/lend/earn/tokens",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/lend/earn/tokens"
+      }
+    },
+    {
+      "id": "jupiter.lend.borrow_vaults",
+      "name": "List borrow vaults",
+      "summary": "Jupiter Lend borrow vaults of a market, with their collateral and debt tokens, limits and rates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lend/v1/borrow/vaults",
+      "params": {
+        "market": {
+          "in": "query",
+          "description": "Lend market; default main.",
+          "enum": [
+            "main",
+            "ethena"
+          ]
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/lend/borrow/vaults",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/lend/borrow/vaults"
+      }
+    },
+    {
+      "id": "jupiter.prediction.events",
+      "name": "List prediction events",
+      "summary": "Prediction market events by category, with optional nested markets, sorted by volume or start time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/events",
+      "params": {
+        "provider": {
+          "in": "query",
+          "description": "Event source: polymarket (default), bisonfi (Jupiter Forecast) or kalshi (legacy).",
+          "enum": [
+            "kalshi",
+            "polymarket",
+            "bisonfi"
+          ]
+        },
+        "includeMarkets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Nest each event's markets."
+        },
+        "includeAllMarkets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include every allowed sports market type (moneyline, spread, totals) and extra markets; default moneyline only."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start index of the page."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "End index of the page."
+        },
+        "category": {
+          "in": "query",
+          "description": "Category; all returns every one.",
+          "enum": [
+            "all",
+            "crypto",
+            "sports",
+            "politics",
+            "esports",
+            "culture",
+            "economics",
+            "tech",
+            "finance",
+            "climate & science",
+            "weather",
+            "mentions"
+          ]
+        },
+        "subcategory": {
+          "in": "query",
+          "description": "Subcategory within the category."
+        },
+        "sortBy": {
+          "in": "query",
+          "description": "Sort field.",
+          "enum": [
+            "volume",
+            "beginAt"
+          ]
+        },
+        "sortDirection": {
+          "in": "query",
+          "description": "Default desc for volume, asc for beginAt.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "filter": {
+          "in": "query",
+          "description": "new (last 24h), live (begun), trending or upcoming.",
+          "enum": [
+            "new",
+            "live",
+            "trending",
+            "upcoming"
+          ]
+        },
+        "tags": {
+          "in": "query",
+          "description": "Filter by tag, e.g. soccer."
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-events",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-events"
+      }
+    },
+    {
+      "id": "jupiter.prediction.search",
+      "name": "Search prediction events",
+      "summary": "Prediction events whose title matches a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/events/search",
+      "params": {
+        "provider": {
+          "in": "query",
+          "description": "Event source: polymarket (default), bisonfi (Jupiter Forecast) or kalshi (legacy).",
+          "enum": [
+            "kalshi",
+            "polymarket",
+            "bisonfi"
+          ]
+        },
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Search term.",
+          "example": "bitcoin"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Events, 1-20."
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/search-events",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/search-events"
+      }
+    },
+    {
+      "id": "jupiter.prediction.event",
+      "name": "Get a prediction event",
+      "summary": "One prediction event with its status, category and optionally its markets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/events/{eventId}",
+      "params": {
+        "eventId": {
+          "in": "path",
+          "required": true,
+          "description": "Event id.",
+          "example": "POLY-351731"
+        },
+        "includeMarkets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Nest the event's markets."
+        },
+        "includeAllMarkets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include every allowed sports market type (moneyline, spread, totals) and extra markets; default moneyline only."
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-event",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-event"
+      }
+    },
+    {
+      "id": "jupiter.prediction.scores",
+      "name": "Get live scores",
+      "summary": "Latest live scores of up to 100 sports events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/events/scores",
+      "params": {
+        "eventIds": {
+          "in": "query",
+          "required": true,
+          "description": "Event ids, comma-separated, up to 100.",
+          "example": "POLY-351731,POLY-30615"
+        }
+      },
+      "notes": [
+        "Events without a score are left out."
+      ],
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-event-scores",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-event-scores"
+      }
+    },
+    {
+      "id": "jupiter.prediction.event_score",
+      "name": "Get an event's score",
+      "summary": "Latest live score of one sports event.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/events/{eventId}/score",
+      "params": {
+        "eventId": {
+          "in": "path",
+          "required": true,
+          "description": "Event id.",
+          "example": "POLY-351731"
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-event-score",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-event-score"
+      }
+    },
+    {
+      "id": "jupiter.prediction.event_markets",
+      "name": "List an event's markets",
+      "summary": "The binary markets of a prediction event, with prices and volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/events/{eventId}/markets",
+      "params": {
+        "eventId": {
+          "in": "path",
+          "required": true,
+          "description": "Event id.",
+          "example": "POLY-351731"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start index of the page."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "End index of the page."
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-event-markets",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-event-markets"
+      }
+    },
+    {
+      "id": "jupiter.prediction.event_market",
+      "name": "Get an event's market",
+      "summary": "One market of a prediction event.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/events/{eventId}/markets/{marketId}",
+      "params": {
+        "eventId": {
+          "in": "path",
+          "required": true,
+          "description": "Event id.",
+          "example": "POLY-351731"
+        },
+        "marketId": {
+          "in": "path",
+          "required": true,
+          "description": "Market id.",
+          "example": "POLY-562012"
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-event-market",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-event-market"
+      }
+    },
+    {
+      "id": "jupiter.prediction.market",
+      "name": "Get a prediction market",
+      "summary": "One binary market by id: title, status, result, prices and volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/markets/{marketId}",
+      "params": {
+        "marketId": {
+          "in": "path",
+          "required": true,
+          "description": "Market id.",
+          "example": "POLY-562012"
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-market",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-market"
+      }
+    },
+    {
+      "id": "jupiter.prediction.orderbook",
+      "name": "Get a market's orderbook",
+      "summary": "YES and NO orderbook depth of a prediction market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/orderbook/{marketId}",
+      "params": {
+        "marketId": {
+          "in": "path",
+          "required": true,
+          "description": "Market id.",
+          "example": "POLY-562012"
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-orderbook",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-orderbook"
+      }
+    },
+    {
+      "id": "jupiter.prediction.forecast",
+      "name": "Get a market's forecast history",
+      "summary": "Forecast time series recorded for a prediction market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/forecast",
+      "params": {
+        "marketId": {
+          "in": "query",
+          "required": true,
+          "description": "Market id.",
+          "example": "POLY-562012"
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/openapi-spec/prediction/prediction.yaml",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/openapi-spec/prediction/prediction.yaml"
+      }
+    },
+    {
+      "id": "jupiter.prediction.trades",
+      "name": "Get recent trades",
+      "summary": "Recent order fills across the prediction exchange.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/trades",
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-trades",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-trades"
+      }
+    },
+    {
+      "id": "jupiter.prediction.leaderboards",
+      "name": "Get leaderboards",
+      "summary": "Ranked prediction traders for a period and metric.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/leaderboards",
+      "params": {
+        "period": {
+          "in": "query",
+          "description": "Ranking window; default all_time.",
+          "enum": [
+            "all_time",
+            "weekly",
+            "monthly"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Entries; default 100."
+        },
+        "metric": {
+          "in": "query",
+          "description": "Ranking metric; default pnl.",
+          "enum": [
+            "pnl",
+            "volume",
+            "win_rate"
+          ]
+        }
+      },
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-leaderboards",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-leaderboards"
+      }
+    },
+    {
+      "id": "jupiter.prediction.trading_status",
+      "name": "Get trading status",
+      "summary": "Whether the prediction exchange is accepting orders.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/trading-status",
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-trading-status",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-trading-status"
+      }
+    },
+    {
+      "id": "jupiter.prediction.vault",
+      "name": "Get the settlement vault",
+      "summary": "The prediction exchange's settlement vault account and balance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/prediction/v1/vault-info",
+      "docs_url": "https://developers.jup.ag/docs/api-reference/prediction/get-vault-info",
+      "verified": {
+        "docs": "https://developers.jup.ag/docs/api-reference/prediction/get-vault-info"
+      }
+    }
+  ]
+}

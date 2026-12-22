@@ -48,6 +48,15 @@ def test_an_empty_404_beside_a_real_page_is_reported_as_failed() -> None:
     assert "404" in response.failures[0].error
 
 
+@pytest.mark.parametrize(("icon", "heading"), [("Sign in", "Book club"), ("Logo", "Sign in")])
+def test_neither_an_icon_nor_a_fallback_heading_is_a_login_page_title(icon: str, heading: str) -> None:
+    content = f"<nav><svg><title>{icon}</title></svg></nav><h1>{heading}</h1>"
+    kept, failures = split_error_pages([ExtractedDocument(url=HERE, content=content, format="html")])
+
+    assert not failures
+    assert [(page.title, page.content) for page in kept] == [(heading, content)]
+
+
 def test_a_call_that_found_only_an_empty_404_raises_so_auto_tries_the_next_backend() -> None:
     with pytest.raises(ProviderError, match="404"):
         _ErrorPages().extract(ExtractRequest(urls=[GONE]))

@@ -11,9 +11,6 @@ import pytest
 from tests.candidates_helpers import clear_keys, set_keys
 from tests.providers._nimble_research_stub import research_run, stub_client
 from web_router import ProviderError, WebRouter
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
 from web_router.providers.nimble import NimbleResearchProvider
 
 RESULT = {"run": research_run("completed"), "output": {"type": "text", "content": "a", "trust": None, "sources": []}}

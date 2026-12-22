@@ -54,20 +54,6 @@ def _translates(name: str) -> bool:
 TRANSLATING = [name for name in available_providers() if _translates(name)]
 
 
-SDK_BACKED = {"nimble": ("nimble_python", "Nimble")}
-"""Providers wrapping a vendor SDK, whose search signature we can check against."""
-
-SAMPLE_VALUES: dict[str, object] = {
-    "max_results": 5,
-    "search_depth": "deep",
-    "include_domains": ["a.com"],
-    "exclude_domains": ["b.com"],
-    "country": "US",
-    "locale": "en",
-    "recency": "week",
-    "effort": "low",
-}
-
 ENV_VARS = (
     "NIMBLE_API_KEY",
     "TAVILY_API_KEY",
@@ -208,30 +194,6 @@ def test_every_depth_level_is_a_distinct_request(name: str, monkeypatch: pytest.
 
     distinct = {depth: repr(sorted(payload.items())) for depth, payload in payloads.items()}
     assert len(set(distinct.values())) == len(served), f"{name} builds the same request for two depths: {payloads}"
-
-
-@pytest.mark.parametrize("name", sorted(SDK_BACKED))
-def test_every_mapped_key_is_a_parameter_the_sdk_declares(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """An SDK can silently forward fields the endpoint does not accept."""
-    module_name, class_name = SDK_BACKED[name]
-    module = pytest.importorskip(module_name, reason=f"{name} extra not installed")
-    declared = set(inspect.signature(getattr(module, class_name).search).parameters)
-
-    for env_var in ENV_VARS:
-        monkeypatch.setenv(env_var, "test-key")
-
-    provider = get_provider_class(name)(api_key="test-key")
-    supported = {key: value for key, value in SAMPLE_VALUES.items() if key in provider.supported_parameters}
-    try:
-        payloads = [
-            provider._build_payload(SearchRequest(query="hi", **{**supported, "search_depth": depth}))
-            for depth in DEPTHS
-        ]
-    finally:
-        provider.close()
-
-    sent = {key for payload in payloads for key in payload}
-    assert sent <= declared, f"{name} sends {sorted(sent - declared)}, which {class_name}.search does not declare"
 
 
 def test_validation_runs_even_if_a_provider_forgets_it(fake_provider: type) -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 import pytest
@@ -65,8 +66,6 @@ def test_the_search_posts_to_v2_with_a_bearer_key(monkeypatch: pytest.MonkeyPatc
 @pytest.mark.parametrize(
     "option",
     [
-        {"include_domains": ["a.com"]},
-        {"exclude_domains": ["b.com"]},
         {"recency": "week"},
         {"country": "US"},
         {"locale": "en"},
@@ -153,6 +152,19 @@ def test_live_search_returns_results() -> None:
     response = FirecrawlProvider().search(SearchRequest(query="python asyncio tutorial", max_results=3))
     assert 0 < len(response.results) <= 3
     assert all(result.url.startswith("http") for result in response.results)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("list_name", ["include_domains", "exclude_domains"])
+def test_live_domain_lists_keep_to_or_drop_the_domain(list_name: str) -> None:
+    if not os.environ.get("FIRECRAWL_API_KEY"):
+        pytest.skip("FIRECRAWL_API_KEY not set")
+    request = SearchRequest(query="asyncio", max_results=5, **{list_name: ["python.org"]})
+    response = FirecrawlProvider().search(request)
+    hosts = [urlparse(result.url).hostname or "" for result in response.results]
+    on_domain = [host == "python.org" or host.endswith(".python.org") for host in hosts]
+    assert response.results
+    assert all(on_domain) if list_name == "include_domains" else not any(on_domain)
 
 
 @pytest.mark.integration

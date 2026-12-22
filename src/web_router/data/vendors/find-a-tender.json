@@ -1,0 +1,104 @@
+{
+  "vendor": "find-a-tender",
+  "name": "Find a Tender",
+  "category": "government",
+  "summary": "UK high-value public procurement notices (tenders, awards, planning) as Open Contracting Data Standard releases and records, keyless.",
+  "docs_url": "https://www.find-tender.service.gov.uk/Developer/Documentation",
+  "base_url": "https://www.find-tender.service.gov.uk",
+  "headers": {
+    "Accept": "application/json"
+  },
+  "notes": [
+    "The OCDS endpoints are keyless; data is under the Open Government Licence.",
+    "Paging is by cursor: follow links.next, which also pins updatedTo to the first call's time.",
+    "Notice submission and eSender endpoints are for licensed data providers and are not in this entry."
+  ],
+  "sites": [
+    "find-tender.service.gov.uk"
+  ],
+  "sources": [
+    "https://www.find-tender.service.gov.uk/Developer/Documentation",
+    "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsReleasePackages",
+    "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsRecordPackages"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "find-a-tender.releases.search",
+      "name": "Search OCDS releases",
+      "summary": "Find a Tender notices as OCDS release packages, by last-updated window and procurement stage, with cursor paging.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/1.0/ocdsReleasePackages",
+      "params": {
+        "updatedFrom": {
+          "in": "query",
+          "description": "Earliest last-updated time, YYYY-MM-DDTHH:MM:SS.",
+          "example": "2026-11-29T00:00:00"
+        },
+        "updatedTo": {
+          "in": "query",
+          "description": "Latest last-updated time, YYYY-MM-DDTHH:MM:SS."
+        },
+        "stages": {
+          "in": "query",
+          "description": "Contracting stages, comma-separated: planning, tender, award."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Releases per page, 1-100; default 100."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Token from the previous page's links.next."
+        }
+      },
+      "job": "procurement.tenders.search",
+      "docs_url": "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsReleasePackages",
+      "verified": {
+        "docs": "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsReleasePackages"
+      }
+    },
+    {
+      "id": "find-a-tender.releases.get",
+      "name": "Get OCDS releases for a notice or process",
+      "summary": "The OCDS release package of one notice (ID nnnnnn-yyyy) or of every notice in one procurement process (ocid ocds-h6vhtk-hhhhhh).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/1.0/ocdsReleasePackages/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "A notice ID (e.g. 000001-2021) or an ocid (e.g. ocds-h6vhtk-0001b4).",
+          "example": "000001-2021"
+        }
+      },
+      "docs_url": "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsReleasePackages",
+      "verified": {
+        "docs": "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsReleasePackages"
+      }
+    },
+    {
+      "id": "find-a-tender.records.get",
+      "name": "Get an OCDS record",
+      "summary": "The OCDS record package of one procurement process: all its releases and the compiled current state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/1.0/ocdsRecordPackages/{ocid}",
+      "params": {
+        "ocid": {
+          "in": "path",
+          "required": true,
+          "description": "Procurement process ID, ocds-h6vhtk- followed by a zero-padded hex number.",
+          "example": "ocds-h6vhtk-000cb9"
+        }
+      },
+      "docs_url": "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsRecordPackages",
+      "verified": {
+        "docs": "https://www.find-tender.service.gov.uk/apidocumentation/1.0/GET-ocdsRecordPackages"
+      }
+    }
+  ]
+}

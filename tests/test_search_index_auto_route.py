@@ -6,11 +6,8 @@ from dataclasses import replace
 
 import pytest
 
-from web_router import ProviderError
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
+from web_router import ProviderError
 
 
 def test_auto_searches_the_general_web_when_every_index_member_fails(sent: Sent) -> None:

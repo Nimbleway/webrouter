@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pytest
 
-WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/changelog.yml"
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/changelog.yml"
 FRAGMENT = {"status": "added", "filename": "changelog.d/fix.fixed.md"}
 
 
@@ -34,12 +35,11 @@ FRAGMENT = {"status": "added", "filename": "changelog.d/fix.fixed.md"}
 def test_file_policy_preserves_names_and_requires_a_complete_list(
     tmp_path: Path, rows: list[dict[str, str]], count: int, error: str | None
 ) -> None:
-    script = textwrap.dedent(WORKFLOW.read_text().split("python3 - <<'PY'\n", 1)[1].rsplit("          PY", 1)[0])
-    (tmp_path / "files.jsonl").write_text("\n".join(json.dumps(row) for row in rows))
+    files = tmp_path / "files.jsonl"
+    files.write_text("\n".join(json.dumps(row) for row in rows))
     run = subprocess.run(
-        [sys.executable, "-c", script],
-        cwd=tmp_path,
-        env={**os.environ, "EXPECTED_FILES": str(count)},
+        [sys.executable, "-m", "scripts.pr_changelog_policy", str(files), str(count)],
+        cwd=ROOT,
         capture_output=True,
         text=True,
         check=False,

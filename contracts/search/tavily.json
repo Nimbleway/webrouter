@@ -108,6 +108,17 @@
         "refused": "UnsupportedIndexError"
       }
     },
+    "safe_search": {
+      "off": {
+        "body.safe_search": false
+      },
+      "moderate": {
+        "body.safe_search": true
+      },
+      "strict": {
+        "body.safe_search": true
+      }
+    },
     "mode": {
       "tavily-fast": {
         "body.search_depth": "fast"
@@ -127,6 +138,28 @@
     "fast",
     "deep"
   ],
+  "safe_search": {
+    "field": "safe_search",
+    "levels": {
+      "off": {
+        "vendor": null,
+        "sent": false
+      },
+      "moderate": {
+        "vendor": null,
+        "sent": true
+      },
+      "strict": {
+        "vendor": null,
+        "sent": true
+      }
+    },
+    "not_with_modes": [
+      "tavily-fast",
+      "tavily-ultra-fast"
+    ],
+    "echoes_level": null
+  },
   "source": [
     "https://docs.tavily.com/documentation/api-reference/endpoint/search"
   ],
@@ -190,10 +223,6 @@
     "include_usage": {
       "status": "passthrough",
       "note": "Boolean; usage stays in raw."
-    },
-    "safe_search": {
-      "status": "passthrough",
-      "note": "Boolean. Not supported with the fast or ultra-fast search depths."
     },
     "max_age_hours": {
       "status": "passthrough",

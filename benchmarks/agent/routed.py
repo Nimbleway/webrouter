@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from typing import Any
 
-from web_router.routing.data_driven import DataDrivenRouter
+from webrouter_data_driven import DataDrivenRouter
 
 ROUTED_ARMS: dict[str, dict[str, Any]] = {
     "data-driven": {"router": "data-driven", "route_tools": ("search",)},

@@ -16,7 +16,7 @@ the catalogue (``client_live_data.py``).
 run takes minutes rather than milliseconds, so it waits for the answer -- or hands back a
 :class:`~web_router.ResearchJob` through :meth:`WebRouter.submit_research` when you would rather not sit on it.
 :meth:`WebRouter.browse` and :meth:`WebRouter.submit_browse` are the same shape with a hosted browser agent in
-place of a search index.
+place of a search index; :meth:`WebRouter.reattach_research` picks a submitted run back up (``client_reattach.py``).
 
 :meth:`WebRouter.open_browser` returns no answer but a handle on a cloud browser the caller drives over CDP; the
 router releases every handle still open when it is closed.
@@ -44,6 +44,7 @@ from web_router.client_core import AsyncCore, SyncCore
 from web_router.client_handles import _HandleT, _HandleTracking
 from web_router.client_live_data import AsyncLiveData, SyncLiveData
 from web_router.client_plan import AsyncPlan, SyncPlan
+from web_router.client_reattach import AsyncReattach, SyncReattach
 from web_router.client_requests import JsonSchema as JsonSchema
 from web_router.client_requests import (
     async_client_holders,
@@ -129,7 +130,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
             use_environment: ``False`` takes backend keys/settings only from code; keyless members stay keyless.
             router, route_tools, fail_on_router_error: An experimental router ordering ``auto``, its tools
                 (the router's own, else all five), and whether its failure raises. Unset, ``plan()``/``run()`` search.
-                ``"data-driven"`` names the built-in table router; other registered names use ``router_config``.
+                ``"data-driven"`` names the data-driven router; other registered names use ``router_config``.
                 Named routers close with this one (:mod:`web_router.routing.registry`).
                 ``route_modes=True`` adds vendor modes (default: router's, else off); ``url_policy="public_only"``
                 refuses private hosts in plan/router URLs (experimental).
@@ -262,6 +263,7 @@ class WebRouter(
     SyncPlan,
     SyncBudget,
     SyncVendors,
+    SyncReattach,
 ):
     """Synchronous router.
 
@@ -407,10 +409,8 @@ class WebRouter(
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and wait.
 
-        A job, like :meth:`research`: the vendor's agent drives one of its own
-        browsers through the task and answers in minutes. It blocks until it
-        has an answer -- use :meth:`submit_browse` where that would hold a
-        request thread.
+        A job, like :meth:`research`: the vendor's agent drives one of its own browsers through the task and answers
+        in minutes. It blocks until then -- use :meth:`submit_browse` where that would hold a request thread.
 
         Args:
             start_url: The page to start on. A backend that cannot find a first
@@ -446,9 +446,8 @@ class WebRouter(
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without waiting for it.
 
-        The same call as :meth:`browse` up to the point the backend accepts the
-        task; the job polls with :meth:`~web_router.BrowseJob.status` and blocks
-        with :meth:`~web_router.BrowseJob.result`.
+        The same call as :meth:`browse` up to the point the backend accepts the task; the job polls with
+        :meth:`~web_router.BrowseJob.status` and blocks with :meth:`~web_router.BrowseJob.result`.
         """
         request = build_browse_request(
             task,
@@ -560,6 +559,7 @@ class AsyncWebRouter(
     AsyncPlan,
     AsyncBudget,
     AsyncVendors,
+    AsyncReattach,
 ):
     """Asynchronous router.
 

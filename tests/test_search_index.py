@@ -6,14 +6,12 @@ from typing import Any, get_args
 
 import pytest
 
+from tests._search_index_fakes import BACKENDS, Sent, built, search_with, sent_fixture  # noqa: F401
 from web_router import (
     SearchIndex,
 )
 from web_router.constants_index import INDEX_CALLS
 from web_router.types import NORMALIZED_PARAMETERS, SearchRequest, SearchResponse
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-from tests._search_index_fakes import BACKENDS, Sent, built, search_with, sent_fixture  # noqa: F401
 
 _MAPPING = [
     ("company", "nimble", {"focus": "company"}),

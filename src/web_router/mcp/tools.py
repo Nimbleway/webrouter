@@ -64,10 +64,8 @@ from web_router.constants import (
     MCP_TOOL_BROWSER_SCREENSHOT,
     MCP_TOOL_BROWSER_SNAPSHOT,
     MCP_TOOL_BROWSER_TYPE,
-    MCP_TOOL_DESCRIPTIONS,
     MCP_TOOL_EXTRACT,
     MCP_TOOL_FETCH_RAW,
-    MCP_TOOL_PROPERTIES,
     MCP_TOOL_REQUIRED,
     MCP_TOOL_RESEARCH,
     MCP_TOOL_RESEARCH_STATUS,
@@ -82,7 +80,7 @@ from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
-from web_router.mcp import allowlist, key_maps, methods, profile_report, schema
+from web_router.mcp import allowlist, key_maps, methods, profile_report, schema, web_run_text
 from web_router.mcp.answer_tool import answer_tool
 from web_router.mcp.browser_open import lower, noted, open_browser_tool
 from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed
@@ -140,21 +138,21 @@ class WebRouterTools:
             router: The router to serve calls with. Built by ``router_factory`` when omitted, which
                 is what reads the user's own environment for their own keys.
             store: Where handles are kept. Bounded; a fresh one per session.
-            research_wait: Seconds ``research`` waits before handing back a
-                handle instead of an answer.
+            research_wait: Seconds ``research`` waits before handing back a handle instead of an answer.
             browse_wait: The same, for ``browse``.
-            browsers: The session table the ``browser_*`` tools share. A fresh
-                one per session, with the idle limit and cap from constants.
-            env: Where the process's credentials came from, reported by the
-                capabilities resource and added to by ``load_env``. The entry
-                point passes what its startup lookup found.
-            router_factory: Builds the router that takes over once
-                ``load_env`` has configured a backend. The package defaults, with
-                ``routing``'s router attached, unless given.
-            routing: The operator's router and ceiling (:mod:`web_router.mcp.routing_config`), read
-                from the process environment when omitted. The ceiling bounds :attr:`budget`.
+            browsers: The session table the ``browser_*`` tools share. A fresh one per session, with the idle
+                limit and cap from constants.
+            env: Where the process's credentials came from, reported by the capabilities resource and added to by
+                ``load_env``. The entry point passes what its startup lookup found.
+            router_factory: Builds the router that takes over once ``load_env`` has configured a backend. The
+                package defaults, with ``routing``'s router attached, unless given.
+            routing: The operator's router and ceiling (:mod:`web_router.mcp.routing_config`), read from the
+                process environment when omitted: only the ceiling for a ``router`` that does not read it, which
+                plans with no router. The ceiling bounds :attr:`budget`.
         """
         self.routing = routing if routing is not None else McpRouting.from_environ()
+        if routing is None and router is not None and not router.use_environment:  # a caller's: the ceiling only
+            self.routing = McpRouting(ceiling=self.routing.ceiling)
         self.budget = ConnectionBudget(self.routing.ceiling)
         self._router_factory = router_factory or self.routing.build
         self.router = router if router is not None else self._router_factory()
@@ -204,7 +202,7 @@ class WebRouterTools:
         holding one key is not shown thirteen they do not have. For the same
         reason a tool with no backend here is left out -- the ``browser_*`` tools without Playwright too.
         """
-        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed())
+        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed(), keys=self.router.use_environment)
         return [
             Tool(
                 name=name,
@@ -244,11 +242,13 @@ class WebRouterTools:
     def keyed(self) -> bool:
         return any(methods.keyed(method) for method in methods.EACH_METHOD)
 
-    def instructions(self, *, remote: bool = False) -> str:
-        """The server's instructions, saying what the model can do about it when no key reached the server."""
+    def instructions(self, *, remote: bool = False, caller: bool = False) -> str:
+        """The server's instructions, saying what to do when no key reached it; a ``caller``'s name no key."""
         browser = MCP_TOOL_BROWSER_OPEN in self.served and playwright_installed()
-        hidden = allowlist.unrunnable(self.served, browser=playwright_installed())
-        return self.env.noted(server_instructions(keyed=self.keyed(), remote=remote, browser=browser, hidden=hidden))
+        hidden = () if caller else allowlist.unrunnable(self.served, browser=playwright_installed())
+        web_run, keyed = web_run_text.chooses(self.routing, self.served), caller or self.keyed()
+        text = server_instructions(keyed=keyed, remote=remote, browser=browser, hidden=hidden, web_run=web_run)
+        return text if caller else self.env.noted(text)
 
     def tools_changed(self) -> bool:
         """Whether the tool list changed since this was last asked -- true once, so the client is told once."""
@@ -477,16 +477,16 @@ class WebRouterTools:
         """
         names = schema.argument_names(tool)
         missing = [name for name in MCP_TOOL_REQUIRED[tool] if arguments.get(name) is None]
-        if (method := methods.unconfigured_live_data(tool, arguments)) is not None:
-            env_vars = ", ".join(methods.env_vars(method))
-            raise ValueError(nothing_configured(tool, env_vars))
+        method = methods.unconfigured_live_data(tool, arguments) if self.router.use_environment else None
+        if method is not None:  # a router given its keys in code finds its own backends, or says it has none
+            raise ValueError(nothing_configured(tool, ", ".join(methods.env_vars(method))))
         if missing:
             raise ValueError(MCP_MSG_MISSING_ARGUMENT.format(tool=tool, name=missing[0]))
         return {name: arguments[name] for name in names if arguments.get(name) is not None}
 
     def _description(self, tool: str) -> str:
         """The tool's description, plus a warning when nothing can serve it here."""
-        description = MCP_TOOL_DESCRIPTIONS[tool]
+        description = web_run_text.description(tool, self.routing, self.served)
         if tool in self._waits:
             description = description.format(wait=self._waits[tool])
         elif tool == MCP_TOOL_BROWSER_OPEN:
@@ -509,7 +509,7 @@ class WebRouterTools:
         maps. A model that sends one anyway still reaches the library and its
         :class:`~web_router.exceptions.UnsupportedParameterError`, never a silent drop.
         """
-        properties: dict[str, Any] = dict(MCP_TOOL_PROPERTIES[tool])
+        properties = web_run_text.properties(tool, self.routing)
         method = METHODS.get(tool)
         providers = method.configured() if method is not None else []
         if method is not None:

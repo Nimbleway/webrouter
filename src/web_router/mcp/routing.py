@@ -28,6 +28,7 @@ from web_router.constants_mcp import (
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.hooks import check_plan
+from web_router.mcp.identity import usable
 from web_router.mcp.shaping import (
     redact,
     result_budget,
@@ -97,12 +98,17 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
     budget = Budget(max_cost_usd=caps.get("max_cost_usd"), time_limit_s=caps.get("time_limit_s")) if caps else None
     prompt = str(kwargs["prompt"])
     with call_deadline(caps.get("time_limit_s")):  # the call's own time limit covers its planning too
-        plan = await tools.router.plan(prompt, budget=budget)
+        # Only served methods are offered to the router; a plan can still land on one the allowlist leaves out,
+        # when no offered method fits and the merge rule falls back to search. That plan is shown, never run.
+        served = frozenset(usable(tools.served))  # a caller allowed fewer tools gets no others run through web_run
+        plan = await tools.router.plan(prompt, budget=budget, allowed_tools=served)
+        blocked = None
+        if plan.tool not in served:
+            blocked = MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS)
         if kwargs.get("dry_run"):
-            return {"dry_run": True, **_plan_payload(tools, plan)}
-        if plan.tool not in tools.served:
-            # The allowlist holds for web_run too: a method left off it is not run by another name.
-            raise ValueError(MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS))
+            return {"dry_run": True, **_plan_payload(tools, plan), **({"not_served": blocked} if blocked else {})}
+        if blocked:
+            raise ValueError(blocked)
         await check_plan(plan.tool, plan.params)
         return await _ran(tools, plan, budget)
 
