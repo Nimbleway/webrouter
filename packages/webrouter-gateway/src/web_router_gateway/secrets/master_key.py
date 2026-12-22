@@ -60,6 +60,12 @@ def create_default(config: GatewayConfig) -> None:
             handle.write(base64.b64encode(os.urandom(KEY_BYTES)) + b"\n")
             handle.flush()
             os.fsync(handle.fileno())  # on disk before anything is encrypted with it
+        if os.name == "posix":  # the folder's entry for the file too, or a power cut could still lose it
+            folder = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(folder)
+            finally:
+                os.close(folder)
     except OSError as exc:
         reason = exc.strerror or type(exc).__name__
         raise GatewayConfigError(MSG_KEY_NOT_CREATED.format(path=path, reason=reason)) from None

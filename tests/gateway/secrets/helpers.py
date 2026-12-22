@@ -9,6 +9,8 @@ from typing import Any
 
 from tests.gateway.storage.conftest import Target
 from web_router_gateway.config import GatewayConfig
+from web_router_gateway.storage import open_store
+from web_router_gateway.storage.store import Store
 
 KEY_VARIABLE = "GW_TEST_MASTER_KEY"
 SECRET = "test-vendor-secret"
@@ -26,3 +28,7 @@ def with_key(target: Target, key: str) -> Target:
 
 def configured(target: Target, **sections: Any) -> GatewayConfig:
     return GatewayConfig.model_validate({**target.config.model_dump(exclude_unset=True), **sections})
+
+
+def open_target(target: Target) -> Store:
+    return open_store(target.config, migrate_schema=True, environ=target.environ)
