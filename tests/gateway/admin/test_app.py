@@ -110,8 +110,10 @@ def test_a_body_without_a_length_is_refused_at_the_limit(admin: TestClient) -> N
     assert admin.get(f"{KEYS}/ci-bot/usage").status_code == 404
 
 
-def test_a_body_nested_too_deep_to_parse_is_422_without_echoing_it(admin: TestClient) -> None:
-    refused = admin.post(KEYS, content=b"[" * (MAX_BODY_BYTES - 1))
+@pytest.mark.parametrize(("method", "path"), [("POST", KEYS), ("PUT", f"{KEYS}/ci-bot/budgets/day")])
+def test_a_body_nested_too_deep_to_parse_is_422_without_echoing_it(admin: TestClient, method: str, path: str) -> None:
+    admin.post(KEYS, json={"name": "ci-bot"})
+    refused = admin.request(method, path, content=b"[" * 30_000)
     assert refused.status_code == 422 and refused.json()["error"]["code"] == "invalid_request"
     assert "[[" not in refused.text
 
