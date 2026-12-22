@@ -82,7 +82,8 @@ attempt, failed ones included, with its estimated cost and seconds (see
 [the decision record](/smart-routing#the-decision-record)).
 
 The options are `include_domains`, `exclude_domains`, `country`, `locale` and
-`recency` (`"day"`, `"week"`, `"month"` or `"year"`). Windows count whole days;
+`recency` (`"day"`, `"week"`, `"month"` or `"year"`), and `safe_search`, which Brave alone
+maps ([Safe search](/search#safe-search) says how it behaves). Windows count whole days;
 where the router sets the start date itself (Linkup), it counts back from
 today's date in UTC. A backend that does not
 map one raises `UnsupportedParameterError` before anything is sent -- the

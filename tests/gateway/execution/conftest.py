@@ -18,7 +18,7 @@ from sqlalchemy import Engine, make_url
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.isolation.accounts import CHAIN, async_router, keys
 from tests.gateway.isolation.gateway_adapter import GatewayPool
-from tests.gateway.storage.conftest import DATABASE_VARIABLE, Target, postgres_database, postgres_url, target
+from tests.gateway.storage.conftest import DATABASE_VARIABLE, Target, postgres_database, target
 
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
@@ -30,7 +30,7 @@ from web_router_gateway.providers import RouterPool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.storage.store import Store, open_store
 
-__all__ = ["postgres_database", "postgres_url", "target"]
+__all__ = ["postgres_database", "target"]
 
 SET = "shared"
 KEYS = keys(SET, 1)

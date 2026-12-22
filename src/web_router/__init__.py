@@ -26,7 +26,7 @@ over several turns and answers in minutes rather than milliseconds:
     >>> answer = router.research("how did nvidia's datacenter revenue mix shift in 2025")
 
 :meth:`~web_router.WebRouter.browse` is the same shape with a hosted browser
-agent doing the work -- Browser Use, Skyvern or Browserbase:
+agent doing the work -- Browser Use, Anchor, Skyvern or Browserbase:
 
     >>> response = router.browse("find the top story", start_url="https://news.ycombinator.com")
 
@@ -72,8 +72,10 @@ from web_router.exceptions import (
     WebRouterError,
 )
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.exceptions_governance import GovernanceError, GovernanceUnavailable, GovernanceViolation
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
+from web_router.exceptions_reattach import ReattachUnsupportedError
 from web_router.exceptions_typed import (
     AllProvidersFailedError,
     ExtractFailedError,
@@ -161,6 +163,7 @@ from web_router.types_live_data import (
     LiveDataSource,
     LiveDataSourcePage,
 )
+from web_router.types_options import SafeSearch, SafeSearchRecord
 from web_router.types_page import PageFormat, PageLoadState, PageSnapshot, PageState, Screenshot
 from web_router.vendors import Vendor, VendorEndpoint, VendorResponse, VendorSummary
 
@@ -228,6 +231,9 @@ __all__ = [
     "ExtractResponse",
     "ExtractedDocument",
     "GitHubReadResponse",
+    "GovernanceError",
+    "GovernanceUnavailable",
+    "GovernanceViolation",
     "InvalidParameterError",
     "LiveDataBackendChoiceError",
     "LiveDataJobError",
@@ -255,6 +261,7 @@ __all__ = [
     "ProviderError",
     "ProviderNotFoundError",
     "ProviderNotInstalledError",
+    "ReattachUnsupportedError",
     "Recency",
     "ResearchEffort",
     "ResearchJob",
@@ -269,6 +276,8 @@ __all__ = [
     "RouteRequest",
     "RouterError",
     "RouterLike",
+    "SafeSearch",
+    "SafeSearchRecord",
     "Screenshot",
     "SearchDepth",
     "SearchIndex",

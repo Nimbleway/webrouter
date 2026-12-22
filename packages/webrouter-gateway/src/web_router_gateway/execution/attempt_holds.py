@@ -1,0 +1,66 @@
+"""Hold each attempt of a call just before it is sent, and stop the chain at the first hold the ledger refuses.
+
+The first attempt uses the hold the call reserved before its retry claim; each later one reserves its own, as
+``<request id>:<n>``. The library asks :meth:`AttemptHolds.before` before every attempt of an ``auto`` chain and
+before a named backend. That hook is synchronous, so a fallback's hold is a short blocking write to the ledger.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from web_router.routing import Attempt, AttemptResult
+from web_router_gateway.execution.errors import ExecutionError
+from web_router_gateway.execution.hold import Hold
+
+Reserve = Callable[[str, int, datetime], None]
+"""Reserves a hold by id and amount at a time, or raises :class:`ExecutionError`."""
+
+
+@dataclass
+class Taken:
+    """One hold of a call: its reservation id, its amount, and the attempt it covers (``None`` while unused)."""
+
+    id: str
+    micros: int
+    attempt: str | None = None
+
+
+class AttemptHolds:
+    """The holds of one call: the first, taken before the claim, and one per fallback taken as it starts."""
+
+    def __init__(self, hold: Hold, request_id: str, reserve: Reserve) -> None:
+        self.hold = hold
+        self.taken = [Taken(request_id, hold.micros)]
+        self.refused: ExecutionError | None = None
+        self._reserve = reserve
+
+    def before(self, attempt: Attempt) -> bool:
+        """The route's ``before_attempt``: hold ``attempt``, or pass it and every later one over once refused."""
+        if self.refused is not None:
+            return False
+        micros = self.hold.attempt_micros(attempt.id)
+        spare = next((one for one in self.taken if one.attempt is None and one.micros >= micros), None)
+        if spare is not None:
+            spare.attempt = attempt.id
+            return True
+        taken = Taken(f"{self.taken[0].id}:{len(self.taken)}", micros, attempt.id)
+        try:
+            self._reserve(taken.id, micros, datetime.now(UTC))
+        except ExecutionError as error:
+            self.refused = error
+            return False
+        self.taken.append(taken)
+        return True
+
+    def split(self, results: tuple[AttemptResult, ...]) -> list[tuple[Taken, tuple[AttemptResult, ...]]]:
+        """Each hold with the attempts it covers; a hold with none was never sent, and an unmatched one goes first."""
+        parts: dict[int, list[AttemptResult]] = {n: [] for n in range(len(self.taken))}
+        used: set[int] = set()
+        for result in results:
+            n = next((n for n, one in enumerate(self.taken) if one.attempt == result.id and n not in used), 0)
+            used.add(n)
+            parts[n].append(result)
+        return [(one, tuple(parts[n])) for n, one in enumerate(self.taken)]

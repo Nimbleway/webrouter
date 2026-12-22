@@ -11,9 +11,10 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
-from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import GRANTS, MASTER, WIDE, Rig, config, new_id, prices, search
 
+from web_router_gateway.budgets import post_verified
 from web_router_gateway.budgets.recovery import recover_orphans
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor
 from web_router_gateway.execution import dispatch as dispatch_module
@@ -101,60 +102,70 @@ async def test_a_cancelled_duplicate_leaves_the_first_calls_hold(
     assert ledger(rig)[:2] == (["held"], [1000])
 
 
-async def test_a_resumed_claim_bills_its_own_hold_and_gives_the_crashed_one_back(rig: Rig, vendor: FakeVendor) -> None:
-    """A call claimed the key and died before sending; a retry after the lease resumes that claim."""
-    call, crashed, retried = search("call"), new_id(), new_id()
-    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
-    body = {"method": call.method, "provider": call.provider, "params": call.params}
-    rig.claims().claim(WIDE, "search", "retry-3", body, crashed)
+def crashed(rig: Rig, retry_key: str, *, recovered: bool = False) -> tuple[Executor, str]:
+    """A call claimed ``retry_key`` and died before sending; ``recovered``: orphan recovery charged its hold.
 
-    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=1))
-    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
-    await executor.run(WIDE, call, request_id=retried, retry_key="retry-3")
+    Returns an executor whose claim store reads the clock two hours on, past the claim's lease, and the dead call's id.
+    """
+    call, dead = search("call"), new_id()
+    reserve_hold(rig.engine, config(), WIDE, dead, 1000, datetime.now(UTC))
+    body = {"method": call.method, "provider": call.provider, "params": call.params}
+    rig.claims().claim(WIDE, "search", retry_key, body, dead)
+    if recovered:
+        with rig.engine.connect() as connection:
+            assert recover_orphans(connection, int(time.time()) + 7200) == [dead]
+    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=2))
+    return Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices), dead
+
+
+async def test_a_resumed_claim_bills_its_own_hold_and_gives_the_crashed_one_back(rig: Rig, vendor: FakeVendor) -> None:
+    executor, dead = crashed(rig, "retry-3")
+    retried = new_id()
+    await executor.run(WIDE, search("call"), request_id=retried, retry_key="retry-3")
 
     with rig.engine.connect() as connection, connection.begin():
         states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
-    assert states == {crashed: "released", retried: "settled"}
+    assert states == {dead: "released", retried: "settled"}
     assert len(vendor.ledger.calls) == 1
 
 
-async def test_a_resumed_claim_whose_crashed_hold_was_charged_is_not_sent_again(rig: Rig, vendor: FakeVendor) -> None:
-    """Orphan recovery charged the crashed call's expired hold; sending the retry would bill the call twice."""
-    call, crashed, retried = search("call"), new_id(), new_id()
-    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
-    body = {"method": call.method, "provider": call.provider, "params": call.params}
-    rig.claims().claim(WIDE, "search", "retry-4", body, crashed)
-    with rig.engine.connect() as connection:
-        assert recover_orphans(connection, int(time.time()) + 7200) == [crashed]
+async def test_a_resumed_claim_takes_back_recoverys_assumed_charge_and_bills_once(rig: Rig, vendor: FakeVendor) -> None:
+    executor, _ = crashed(rig, "retry-4", recovered=True)
+    vendor.script("vendor-a", "search", Step.ok(0.001))
+    await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-4")
 
-    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=2))
-    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
+    with rig.engine.connect() as connection, connection.begin():
+        spent = connection.execute(select(budget_windows.c.spent_micros)).scalars().all()
+    assert spent == [1000] and len(vendor.ledger.calls) == 1
+
+
+async def test_a_resumed_claim_whose_crashed_hold_was_verified_is_not_sent_again(rig: Rig, vendor: FakeVendor) -> None:
+    """A confirmed charge on the crashed call's hold means sending the retry would bill the call twice."""
+    executor, dead = crashed(rig, "retry-6", recovered=True)
+    with rig.engine.connect() as connection:
+        assert post_verified(connection, dead, 1000)
+    retried = new_id()
     with pytest.raises(ClaimError) as refused:
-        await executor.run(WIDE, call, request_id=retried, retry_key="retry-4")
+        await executor.run(WIDE, search("call"), request_id=retried, retry_key="retry-6")
 
     assert (refused.value.code, refused.value.status) == (ClaimCode.ALREADY_COMPLETED, 409)
     assert not vendor.ledger.calls
     with rig.engine.connect() as connection, connection.begin():
         states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
-    assert states == {crashed: "settled", retried: "released"}
+    assert states == {dead: "settled", retried: "released"}
 
 
 async def test_a_resumed_claim_whose_crashed_hold_cannot_be_read_is_not_sent(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    call, crashed = search("call"), new_id()
-    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
-    body = {"method": call.method, "provider": call.provider, "params": call.params}
-    rig.claims().claim(WIDE, "search", "retry-5", body, crashed)
+    executor, _ = crashed(rig, "retry-5")
 
     def broken(*args: Any, **kwargs: Any) -> bool:
         raise OperationalError("release", None, Exception("store down"))
 
     monkeypatch.setattr(settlement_module, "release", broken)
-    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=1))
-    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
     with pytest.raises(ExecutionError) as refused:
-        await executor.run(WIDE, call, request_id=new_id(), retry_key="retry-5")
+        await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-5")
 
     assert (refused.value.status, refused.value.code) == (503, ExecutionCode.BUDGET_STORE_UNAVAILABLE)
     assert not vendor.ledger.calls

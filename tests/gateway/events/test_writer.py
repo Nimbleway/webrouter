@@ -13,7 +13,7 @@ from tests.gateway.accounting.schema import ensure_window
 from tests.gateway.events.helpers import CALL, DECISION_ID, attempt_rows, counts, spend_rows
 from web_router_gateway import budgets
 from web_router_gateway.budgets import SpendEvent, SpendKind
-from web_router_gateway.storage.events import AttemptRecord, CallRecord, pending, record, sink_for, write
+from web_router_gateway.storage.events import AttemptRecord, CallRecord, pending, record, sink_for
 
 NOW = 1_000_000
 AT_MS = 1_700_000_000_000
@@ -38,16 +38,11 @@ def test_a_settlement_writes_its_call_attempts_domains_and_one_outbox_row(store:
         "key_7",
         "team_3",
     )
-    assert (event["selected_backend"], event["answered_position"], event["cost_source"]) == ("exa", 1, "reported")
-    assert (event["estimated_micros"], event["router_ms"], event["total_ms"], event["occurred_at_ms"]) == (
-        8_000,
-        3,
-        1_640,
-        AT_MS,
-    )
+    assert (event["selected_backend"], event["answered_position"]) == ("exa", 1)
+    assert (event["estimated_micros"], event["total_ms"], event["occurred_at_ms"]) == (8_000, 1_640, AT_MS)
     assert attempt_rows(store.db) == [
-        (0, "tavily", None, "cred_1", "failed", "429", 1_200, 5_000, None),
-        (1, "exa", "fast", None, "answered", None, 400, 3_000, 2_500),
+        (0, "tavily", None, "failed", "429", 1_200, 5_000),
+        (1, "exa", "fast", "answered", None, 400, 3_000),
     ]
     assert sorted(r[0] for r in store.db.rows("SELECT domain FROM access_events")) == ["example.com", "example.org"]
     assert [(e.event_id, e.kind) for e in pending(store.db.connection)] == [(event["id"], "settle")]
@@ -73,8 +68,8 @@ def test_unknown_costs_stay_null(store: Store) -> None:
     assert budgets.settle(store.db.connection, "r", 0, sink=sink_for(call))
 
     (event,) = spend_rows(store.db)
-    assert (event["estimated_micros"], event["cost_source"], event["total_ms"]) == (None, None, None)
-    assert attempt_rows(store.db) == [(0, "jina", None, None, "answered", None, None, None, None)]
+    assert (event["estimated_micros"], event["total_ms"]) == (None, None)
+    assert attempt_rows(store.db) == [(0, "jina", None, "answered", None, None, None)]
 
 
 def test_a_recovered_orphan_is_recorded_as_assumed_with_no_call_context(store: Store) -> None:
@@ -82,12 +77,7 @@ def test_a_recovered_orphan_is_recorded_as_assumed_with_no_call_context(store: S
     assert budgets.recover_orphans(store.db.connection, NOW, sink=record) == ["r"]
 
     (event,) = spend_rows(store.db)
-    assert (event["kind"], event["amount_micros"], event["assumed"], event["cost_source"]) == (
-        "settle",
-        10_000,
-        True,
-        "assumed",
-    )
+    assert (event["kind"], event["amount_micros"], event["assumed"]) == ("settle", 10_000, True)
     assert (event["request_id"], event["decision_id"], event["estimated_micros"]) == (None, None, None)
     assert counts(store.db)["event_outbox"] == 1
 
@@ -98,7 +88,7 @@ def test_a_verified_difference_is_its_own_event_with_its_own_outbox_row(store: S
     assert budgets.post_verified(store.db.connection, "r", 7_000, sink=record)
 
     verify = next(e for e in spend_rows(store.db) if e["kind"] == "verify")
-    assert (verify["amount_micros"], verify["assumed"], verify["cost_source"]) == (-3_000, False, "verified")
+    assert (verify["amount_micros"], verify["assumed"]) == (-3_000, False)
     assert [e.kind for e in pending(store.db.connection)] == ["settle", "verify"]
     assert audit(store.db) == []
 
@@ -108,8 +98,8 @@ def test_a_verify_posting_never_writes_the_calls_attempts(store: Store) -> None:
     budgets.recover_orphans(store.db.connection, NOW, sink=record)
     assert budgets.post_verified(store.db.connection, "r", 7_000, sink=sink_for(CALL))
     assert counts(store.db) == {"spend_events": 2, "attempt_events": 0, "access_events": 0, "event_outbox": 2}
-    sources = {e["kind"]: e["cost_source"] for e in spend_rows(store.db)}
-    assert sources == {"settle": "assumed", "verify": "verified"}
+    assumed = {e["kind"]: bool(e["assumed"]) for e in spend_rows(store.db)}
+    assert assumed == {"settle": True, "verify": False}
 
 
 def test_a_release_records_the_call_at_no_cost(store: Store) -> None:
@@ -129,7 +119,7 @@ def test_a_write_that_fails_after_its_rows_rolls_the_money_back_with_them(store:
     team = _held(store)
 
     def fail_after_writing(connection: Connection, event: SpendEvent) -> None:
-        write(connection, event, CALL, AT_MS)
+        sink_for(CALL)(connection, event)
         raise WriteFailed
 
     with pytest.raises(WriteFailed):
@@ -163,12 +153,12 @@ def test_a_later_position_waits_for_an_earlier_one_to_commit(store: Store) -> No
         budgets.reserve(store.db.connection, rid, [team], 1_000, expires_at=NOW + 600)
     first, second = store.connect(), store.connect()
     open_write = first.connection.begin()
-    write(first.connection, SpendEvent("a", SpendKind.RELEASE, 0, (team,)), None, AT_MS)
+    record(first.connection, SpendEvent("a", SpendKind.RELEASE, 0, (team,)))
     done = threading.Event()
 
     def later() -> None:
         with second.connection.begin():
-            write(second.connection, SpendEvent("b", SpendKind.RELEASE, 0, (team,)), None, AT_MS)
+            record(second.connection, SpendEvent("b", SpendKind.RELEASE, 0, (team,)))
         done.set()
 
     worker = threading.Thread(target=later)

@@ -1,4 +1,4 @@
-"""The fake vendor: plays scripted steps for every provider it backs, books each call and opens the jobs it accepts."""
+"""The fake vendor: plays scripted steps for every provider it backs, and books each call."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import time
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field
 
 import httpx
 from tests.fixtures.fake_provider.ledger import KEYLESS, UNKNOWN, Call, Ledger, Step
@@ -20,32 +19,11 @@ FAKE_HOST = "{provider}.fake-vendor.invalid"
 MSG_DISCONNECT = "Server disconnected without sending a response."
 
 
-@dataclass
-class FakeJob:
-    """A research or browse job the vendor accepted: it reports running for its first ``polls`` polls, then ends."""
-
-    job_id: str
-    provider: str
-    alias: str
-    polls: int
-    fails_with: str | None = None
-    charge_usd: float = 0.0
-    """What the vendor billed for the submission; the finished answer reports it."""
-    cancelled: bool = False
-    polled: int = field(default=0)
-
-
 class FakeVendor:
-    """A deterministic stand-in for any number of web vendors, sharing one :class:`Ledger`.
-
-    ``credentials`` maps each key a test hands a provider to the alias the ledger books it under, so a test asserts
-    which account a call carried without the key ever being stored. Steps are scripted per provider and method with
-    :meth:`script`; a call with nothing scripted is ``Step.ok()``.
-    """
+    """A deterministic stand-in for any number of web vendors, sharing one :class:`Ledger` (see README)."""
 
     def __init__(self, credentials: Mapping[str, str] | None = None) -> None:
         self.ledger = Ledger()
-        self.jobs: dict[str, FakeJob] = {}
         self._aliases = dict(credentials or {})
         self._scripts: dict[tuple[str, str], deque[Step]] = {}
         self._lock = threading.Lock()
@@ -71,7 +49,7 @@ class FakeVendor:
 
     # -- Serving -------------------------------------------------------------
 
-    def serve(self, provider: str, method: str, api_key: str | None, subject: str, accept: _Accept = None) -> Call:
+    def serve(self, provider: str, method: str, api_key: str | None, subject: str, accept: Accept = None) -> Call:
         """Play the next step for a sync call: wait, book it, run ``accept`` if taken on, then answer or raise."""
         step = self._next(provider, method)
         if step.delay_s:
@@ -79,7 +57,7 @@ class FakeVendor:
         return self._settle(provider, method, api_key, subject, step, accept)
 
     async def aserve(
-        self, provider: str, method: str, api_key: str | None, subject: str, accept: _Accept = None
+        self, provider: str, method: str, api_key: str | None, subject: str, accept: Accept = None
     ) -> Call:
         """Async counterpart of :meth:`serve`: the delay yields to the event loop."""
         step = self._next(provider, method)
@@ -87,19 +65,13 @@ class FakeVendor:
             await asyncio.sleep(step.delay_s)
         return self._settle(provider, method, api_key, subject, step, accept)
 
-    def open_job(self, call: Call, step: Step) -> None:
-        """Start the job an accepted submission ``call`` asked for, under the call's attempt id."""
-        job = FakeJob(call.attempt_id, call.provider, call.alias, step.polls, step.job_fails, call.charge_usd)
-        with self._lock:
-            self.jobs[job.job_id] = job
-
     def _next(self, provider: str, method: str) -> Step:
         with self._lock:
             steps = self._scripts.get((provider, method))
             return steps.popleft() if steps else Step.ok()
 
     def _settle(
-        self, provider: str, method: str, api_key: str | None, subject: str, step: Step, accept: _Accept
+        self, provider: str, method: str, api_key: str | None, subject: str, step: Step, accept: Accept
     ) -> Call:
         call = self.ledger.book(provider, method, self.alias(api_key), subject, step)
         if step.accepted and accept is not None:
@@ -135,8 +107,8 @@ class FakeVendor:
                 REGISTRIES[method][1](name)
 
 
-_Accept = Callable[[Call, Step], None] | None
-"""What to do once the vendor takes a call on, before it answers or loses the answer: open a job, say."""
+Accept = Callable[[Call, Step], None] | None
+"""What to do once the vendor takes a call on, before it answers or loses the answer."""
 
 
 def _failure(provider: str, method: str, step: Step) -> httpx.HTTPError:

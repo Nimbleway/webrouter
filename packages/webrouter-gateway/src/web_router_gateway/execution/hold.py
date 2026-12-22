@@ -1,0 +1,95 @@
+"""Price a call under one snapshot and hold its first attempt before anything is sent.
+
+Each attempt is held on its own (:class:`~web_router_gateway.budgets.PerAttemptHold`): the first before the
+retry claim, so a refusal sends nothing, and each fallback just before it runs (:mod:`.attempt_holds`). The call
+runs under the key's per-call cap, except a call that may reach an unpriced backend: a cost cap never runs an
+unpriced backend, so that call runs without one.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
+
+from web_router.routing import CostEstimate
+from web_router.routing.contract import Budget
+from web_router_gateway.auth import Principal
+from web_router_gateway.budgets import Outcome, PerAttemptHold, estimate_micros, refusal, reserve
+from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
+from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.execution.constants import HOLD_SECONDS, MIN_HOLD_MICROS, UNPRICED_DENY, UNPRICED_FLAT
+from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.execution.grants import Grant
+from web_router_gateway.execution.windows import windows_for
+
+REFUSED = {402: ExecutionCode.BUDGET_EXCEEDED, 429: ExecutionCode.BUDGET_TEMPORARILY_RESERVED}
+
+
+@dataclass(frozen=True)
+class Hold:
+    """A call's first hold, the cost cap it runs under, and each candidate's price for the holds after it."""
+
+    micros: int
+    cap: Budget | None
+    prices: dict[str, int] = field(default_factory=dict)
+    cap_micros: int | None = None
+
+    def attempt_micros(self, candidate_id: str) -> int:
+        """What to hold before ``candidate_id`` runs: its price under the cap; an unknown one, the dearest."""
+        price = self.prices.get(candidate_id, max(self.prices.values(), default=0))
+        return max(MIN_HOLD_MICROS, PerAttemptHold().hold_for([price], [self.cap_micros]))
+
+
+def chain_micros(estimate: CostEstimate, unpriced: str) -> list[int]:
+    """Each candidate's estimate in micro-dollars, an unpriced one priced as the policy says."""
+    found = []
+    for candidate in estimate.candidates:
+        if candidate.est_cost_usd is not None:
+            found.append(estimate_micros(Decimal(str(candidate.est_cost_usd))))
+        elif unpriced == UNPRICED_DENY:
+            raise ExecutionError(ExecutionCode.UNPRICED_DENIED)
+        elif unpriced.startswith(UNPRICED_FLAT):
+            found.append(estimate_micros(Decimal(unpriced.removeprefix(UNPRICED_FLAT))))
+        else:
+            found.append(0)  # unmetered
+    return found
+
+
+def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
+    """The first hold for a call whose candidates ``estimate`` lists; a call with none is refused as unservable."""
+    if not estimate.candidates:
+        raise ExecutionError(ExecutionCode.PROVIDER_ERROR)
+    chain = chain_micros(estimate, unpriced)
+    cap_micros = grant.max_cost_micros
+    if cap_micros is not None and min(chain) > cap_micros:
+        raise ExecutionError(ExecutionCode.COST_CAP_EXCEEDED)
+    prices = {candidate.id: micros for candidate, micros in zip(estimate.candidates, chain, strict=True)}
+    cap = None if estimate.unpriced or cap_micros is None else Budget(max_cost_usd=_dollars(cap_micros))
+    first = Hold(0, cap, prices, cap_micros)
+    return replace(first, micros=first.attempt_micros(estimate.candidates[0].id))
+
+
+def _dollars(micros: int) -> float:
+    return float(Decimal(micros) / MICROS_PER_DOLLAR)
+
+
+def reserve_hold(
+    engine: Engine, config: GatewayConfig, principal: Principal, reservation_id: str, micros: int, now: datetime
+) -> None:
+    """Hold ``micros`` as ``reservation_id`` in every window the call draws on, or refuse it; blocks on the store."""
+    try:
+        with engine.connect() as connection:
+            window_ids = windows_for(connection, config, principal, now)
+            expires_at = int(now.timestamp()) + HOLD_SECONDS
+            admission = reserve(connection, reservation_id, window_ids, micros, expires_at=expires_at)
+    except SQLAlchemyError as error:
+        raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE) from error
+    if admission.outcome is Outcome.REPLAYED:
+        raise ExecutionError(ExecutionCode.DUPLICATE_REQUEST_ID)
+    refused = refusal(admission)
+    if refused is not None:
+        raise ExecutionError(REFUSED[refused.status], retry_after=admission.retry_after)

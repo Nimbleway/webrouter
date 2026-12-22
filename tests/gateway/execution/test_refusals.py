@@ -55,6 +55,7 @@ async def test_a_named_provider_inside_the_grant_is_the_only_one_called(rig: Rig
     served = await rig.executor().run(WIDE, search("call", provider="vendor-b"), request_id=new_id())
     assert served.response.provider == "vendor-b"
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-b"]
+    assert held(rig) == ["settled"]  # no cap, so no hook: the first hold covers the named backend
 
 
 async def test_an_unpriced_backend_is_denied_by_default(rig: Rig, vendor: FakeVendor) -> None:
@@ -89,7 +90,7 @@ async def test_room_held_by_others_refuses_with_429_and_retry_after(rig: Rig, ve
     now = datetime.now(UTC)
     with rig.engine.connect() as connection:
         window_ids = windows_for(connection, gateway, WIDE, now)
-        reserve(connection, "other-call", window_ids, 3000, expires_at=int(now.timestamp()) + 5)
+        reserve(connection, "other-call", window_ids, 3500, expires_at=int(now.timestamp()) + 5)
     error = await refused(rig.executor(gateway), WIDE, search("call"))
     assert (error.status, error.code) == (429, ExecutionCode.BUDGET_TEMPORARILY_RESERVED)
     assert error.retryable and "Retry-After" in error.headers

@@ -576,7 +576,7 @@ def test_a_missing_browser_surfaces_from_open_unwrapped(nowhere: Path) -> None:
 def test_an_explicit_path_wins_and_a_wrong_one_is_not_papered_over(nowhere: Path) -> None:
     chrome = _executable(nowhere / "my-chrome")
     assert find_browser(str(chrome)) == str(chrome)
-    with pytest.raises(ConfigurationError, match="executable_path"):
+    with pytest.raises(ConfigurationError, match="typo' by executable_path, and no executable file is there"):
         find_browser(str(nowhere / "typo"))
 
 
@@ -593,7 +593,7 @@ def test_the_environment_variable_is_read_next(nowhere: Path, monkeypatch: pytes
     monkeypatch.setenv(ENV_LOCAL_BROWSER_PATH, str(chrome))
     assert find_browser() == str(chrome)
     monkeypatch.setenv(ENV_LOCAL_BROWSER_PATH, str(nowhere / "gone"))
-    with pytest.raises(ConfigurationError, match=ENV_LOCAL_BROWSER_PATH):
+    with pytest.raises(ConfigurationError, match=f"gone' by {ENV_LOCAL_BROWSER_PATH}, and no executable file is there"):
         find_browser()
 
 

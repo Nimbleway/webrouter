@@ -33,13 +33,13 @@ def build_wheel(out: Path) -> Path:
 
 
 def bin_dir(venv: Path) -> Path:
-    return venv / ("Scripts" if sys.platform == "win32" else "bin")
+    return venv / "bin"
 
 
 def make_venv(venv: Path, python: str, requirement: str) -> Path:
     """A fresh venv holding only ``requirement``, with the network guard installed; returns its interpreter."""
     _uv("venv", "--quiet", "--python", python, str(venv))
-    interpreter = bin_dir(venv) / ("python.exe" if sys.platform == "win32" else "python")
+    interpreter = bin_dir(venv) / "python"
     _uv("pip", "install", "--quiet", "--python", str(interpreter), requirement)
     purelib = subprocess.run(
         [str(interpreter), "-I", "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],

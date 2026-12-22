@@ -69,12 +69,7 @@ def credential_source(
     *,
     use_environment: bool = True,
 ) -> CredentialSource:
-    """What a router built with ``vendor_credentials=`` reads: those values first, then the environment.
-
-    ``use_environment=False`` drops the environment: values passed as a mapping are all there is, and a router
-    given none holds none, so every call that needs a credential fails before anything is sent. A source passed
-    in is used as it is either way: what it reads is the caller's choice.
-    """
+    """What a router built with ``vendor_credentials=`` reads: those values, then the environment unless off."""
     if vendor_credentials is None:
         return EnvCredentials() if use_environment else MappingCredentials({})
     # Mapping first: a dict has a get() too, so it would pass for a source.

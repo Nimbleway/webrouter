@@ -22,7 +22,7 @@ R = TypeVar("R")
 
 @dataclass(frozen=True)
 class _Resolved:
-    fingerprint: str
+    fingerprint: str = field(repr=False)
     keys: Keys = field(repr=False)
 
 

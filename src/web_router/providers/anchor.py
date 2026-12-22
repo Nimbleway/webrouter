@@ -1,8 +1,9 @@
 """Anchor Browser provider, over the Sessions API.
 
-Browser only. Talks to the REST endpoint directly rather than through the
-``anchorbrowser`` SDK: web-router opens, asks about and ends a session, which an
-SDK dependency would not simplify. Install with the ``all`` extra.
+Browser only; browse tasks are in :mod:`web_router.providers.anchor_browse`.
+Talks to the REST endpoint directly rather than through the ``anchorbrowser``
+SDK: web-router opens, asks about and ends a session, which an SDK dependency
+would not simplify. Install with the ``all`` extra.
 Reads ``ANCHOR_API_KEY`` unless a key is passed explicitly.
 
 ``timeout`` and ``idle_timeout`` are mapped and unconfirmed against a live call,
@@ -37,23 +38,27 @@ from typing import Any, ClassVar
 
 from pydantic import SecretStr
 
-from web_router.constants import (
+from web_router.constants import ENV_ANCHOR_API_KEY, PROVIDER_ANCHOR
+from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
     ANCHOR_BASE_URL,
     ANCHOR_CONTROL_URL_FIELD,
     ANCHOR_FIELDS,
     ANCHOR_OPEN_PATH,
-    ANCHOR_PROXY_COUNTRIES,
     ANCHOR_SECONDS_PER_MINUTE,
     ANCHOR_SESSION_PATH,
     ANCHOR_SESSION_STATES,
     ANCHOR_STEALTH,
-    ENV_ANCHOR_API_KEY,
-    PROVIDER_ANCHOR,
 )
+from web_router.constants_anchor_proxy import ANCHOR_PROXY_COUNTRIES
 from web_router.providers._http import HttpBrowserProvider, ReleaseMethod
 from web_router.providers._utils import build_browser_payload
-from web_router.types import BrowserRequest, BrowserSession, BrowserState, StealthLevel
+from web_router.types import (
+    BrowserRequest,
+    BrowserSession,
+    BrowserState,
+    StealthLevel,
+)
 
 
 def _minutes(seconds: float) -> int:

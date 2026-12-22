@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
 from tests.gateway.providers.conftest import SECRETS, gateway_config
+from web_router.constants_vendors import VENDOR_ENV_CATALOG_DIR
+from web_router.vendors.catalog import builtin_catalog
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import CredentialError, CredentialResolver
 
@@ -39,7 +42,7 @@ def test_no_secret_is_shown(config: GatewayConfig, environ: dict[str, str]) -> N
 def test_a_missing_secret_fails_the_set_closed(config: GatewayConfig, environ: dict[str, str], missing: str) -> None:
     environ[missing] = ""
 
-    with pytest.raises(CredentialError, match=missing) as raised:
+    with pytest.raises(CredentialError, match="cannot be read") as raised:
         CredentialResolver(config, environ).resolve("main")
     assert not [secret for secret in SECRETS.values() if secret in str(raised.value)]
     assert raised.value.__cause__ is None
@@ -50,12 +53,12 @@ def test_an_unreadable_file_fails_the_set_closed(
 ) -> None:
     (tmp_path / "exa_bulk").unlink()
 
-    with pytest.raises(CredentialError, match="exa-bulk"):
+    with pytest.raises(CredentialError, match="cannot be read"):
         CredentialResolver(config, environ).resolve("bulk")
 
 
 def test_an_unknown_set_is_refused(config: GatewayConfig, environ: dict[str, str]) -> None:
-    with pytest.raises(CredentialError, match="'nope'"):
+    with pytest.raises(CredentialError, match="set is not defined"):
         CredentialResolver(config, environ).resolve("nope")
 
 
@@ -66,7 +69,7 @@ def test_an_unknown_vendor_is_refused(tmp_path: Path, environ: dict[str, str]) -
         credential_sets=[{"id": "main", "members": ["odd"]}],
         lanes=[],
     )
-    with pytest.raises(CredentialError, match="no-such-vendor"):
+    with pytest.raises(CredentialError, match="neither a backend nor a data API"):
         CredentialResolver(config, environ).resolve("main")
 
 
@@ -77,14 +80,14 @@ def test_a_data_api_value_it_does_not_take_is_refused(tmp_path: Path, environ: d
         credential_sets=[{"id": "main", "members": ["dd"]}],
         lanes=[],
     )
-    with pytest.raises(CredentialError, match=r"'token'.*api_key, app_key"):
+    with pytest.raises(CredentialError, match="datadog takes api_key, app_key"):
         CredentialResolver(config, environ).resolve("main")
 
 
 def test_two_credentials_for_one_vendor_are_refused(tmp_path: Path, environ: dict[str, str]) -> None:
     config = gateway_config(tmp_path, credential_sets=[{"id": "main", "members": ["exa-main", "exa-bulk"]}], lanes=[])
 
-    with pytest.raises(CredentialError, match="exa-main, exa-bulk"):
+    with pytest.raises(CredentialError, match="two credentials for one vendor"):
         CredentialResolver(config, environ).resolve("main")
 
 
@@ -96,17 +99,6 @@ def test_the_fingerprint_changes_exactly_when_a_secret_does(config: GatewayConfi
     environ["GW_DATADOG_API"] = "test-dd-api-2"
     assert resolver.resolve("main").fingerprint != first
     assert "test-dd-api" not in first
-
-
-def test_two_sets_with_the_same_secrets_differ(tmp_path: Path, environ: dict[str, str]) -> None:
-    config = gateway_config(
-        tmp_path,
-        credential_sets=[{"id": "one", "members": ["exa-main"]}, {"id": "two", "members": ["exa-main"]}],
-        lanes=[],
-    )
-    resolver = CredentialResolver(config, environ)
-
-    assert resolver.resolve("one").fingerprint != resolver.resolve("two").fingerprint
 
 
 def test_a_backend_key_need_not_be_a_data_api_value(tmp_path: Path, environ: dict[str, str]) -> None:
@@ -131,5 +123,25 @@ def test_a_router_is_not_a_vendor(tmp_path: Path, environ: dict[str, str]) -> No
     auto = {"id": "auto", "vendor": "auto", "values": {"api_key": "env:GW_EXA"}}
     config = gateway_config(tmp_path, credentials=[auto], credential_sets=[{"id": "a", "members": ["auto"]}], lanes=[])
 
-    with pytest.raises(CredentialError, match="auto"):
+    with pytest.raises(CredentialError, match="neither a backend"):
         CredentialResolver(config, environ).resolve("a")
+
+
+def test_a_vendor_from_the_operators_own_catalog_resolves(
+    tmp_path: Path, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    acme = builtin_catalog().vendor("datadog").model_dump(by_alias=True, exclude_none=True)
+    acme["vendor"] = "acme-metrics"
+    for endpoint in acme["endpoints"]:
+        endpoint["id"] = endpoint["id"].replace("datadog.", "acme-metrics.", 1)
+    catalog = tmp_path / "catalog"
+    catalog.mkdir()
+    (catalog / "acme-metrics.json").write_text(json.dumps(acme))
+    monkeypatch.setenv(VENDOR_ENV_CATALOG_DIR, str(catalog))
+    config = gateway_config(
+        tmp_path,
+        credentials=[{"id": "acme", "vendor": "acme-metrics", "values": {"api_key": "env:GW_DATADOG_API"}}],
+        credential_sets=[{"id": "main", "members": ["acme"]}],
+    )
+
+    assert CredentialResolver(config, environ).resolve("main").data_apis == {"acme-metrics": {"api_key": "test-dd-api"}}

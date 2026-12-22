@@ -100,7 +100,8 @@
   },
   "not_mapped": [
     "index",
-    "locale"
+    "locale",
+    "safe_search"
   ],
   "offers": [
     "parallel-turbo",
