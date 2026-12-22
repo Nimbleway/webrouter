@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ import pytest
 from tests.conftest import FakeExtractProvider, FakeProvider
 from web_router import (
     AsyncWebRouter,
+    ConfigurationError,
     ExtractedDocument,
     ExtractFailure,
     ExtractResponse,
@@ -108,6 +110,19 @@ async def test_a_page_auto_passed_over_never_names_the_vendor_of_the_one_it_kept
     hit = await _of(router.extract(A))
 
     assert live.documents[0].content.startswith("second")
+    assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
+
+
+async def test_a_page_two_vendors_read_alike_names_the_one_auto_kept(members: None, build: Build) -> None:
+    router = build("auto", router=AUTO)
+    chain = router.get_extract_provider("auto")
+    elsewhere = ExtractedDocument(url="https://elsewhere.test/", content="Another site. " * 9, format="markdown")
+    for position, name in enumerate(("first", "second")):  # an off-site page is passed over while a member is left
+        answer = ExtractResponse(provider=name, documents=[elsewhere])
+        chain._member(position)._respond = lambda request, urls, answer=answer: answer
+    await _of(router.extract(A))
+    hit = await _of(router.extract(A))
+
     assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
 
 
@@ -257,3 +272,50 @@ async def test_a_hit_names_the_data_apis_this_call_asked_for(
         assert found.documents[0].data_apis == expected.documents[0].data_apis
         if asked == {"data_apis": True}:
             assert hit.data_apis and found.documents[0].data_apis
+
+
+async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extract_provider: Any) -> None:
+    store = AsyncMemoryCacheStore()
+    keep, delays = store.set, iter([0.02, 0.0])
+
+    async def slower_first(key: str, entry: Any, ttl_s: float) -> None:
+        await asyncio.sleep(next(delays))
+        await keep(key, entry, ttl_s)
+
+    store.set = slower_first  # type: ignore[method-assign]
+    async with AsyncWebRouter("fake", cache=store) as router:
+        vendor: Any = router.get_extract_provider("fake")
+        pages = [ExtractedDocument(url=A, content=text * 20, format="markdown") for text in ("older ", "newer ")]
+        vendor._respond = lambda request, urls: ExtractResponse(provider="fake", documents=pages)
+        await router.extract([A, A])
+        hit = await router.extract(A)
+
+    assert hit.documents[0].content.startswith("newer")
+
+
+@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
+@pytest.mark.parametrize("named_by", ["WEB_ROUTER_CACHE", "cache="])
+@pytest.mark.parametrize("bad", ["a folder", "not a database", "under a file"])
+def test_a_cache_file_that_cannot_be_opened_is_a_configuration_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, router_type: Any, named_by: str, bad: str
+) -> None:
+    (tmp_path / "text").write_text("not a database " * 100)
+    path = str({"a folder": tmp_path, "not a database": tmp_path / "text", "under a file": tmp_path / "text/c"}[bad])
+    if named_by == "WEB_ROUTER_CACHE":
+        monkeypatch.setenv("WEB_ROUTER_CACHE", path)
+
+    with pytest.raises(ConfigurationError, match=named_by):
+        router_type(**({} if named_by == "WEB_ROUTER_CACHE" else {"cache": path}))
+
+
+@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
+def test_a_bad_redis_url_is_refused_without_showing_its_password(
+    monkeypatch: pytest.MonkeyPatch, router_type: Any
+) -> None:
+    pytest.importorskip("redis")
+    monkeypatch.setenv("WEB_ROUTER_CACHE", "redis://user:hunter2/x@localhost:6379/0")  # an unescaped slash
+
+    with pytest.raises(ConfigurationError, match="WEB_ROUTER_CACHE") as caught:
+        router_type()
+
+    assert "hunter2" not in str(caught.value) and caught.value.__suppress_context__

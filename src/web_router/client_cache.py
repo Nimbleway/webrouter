@@ -32,6 +32,7 @@ from web_router.constants_cache import (
     CACHE_REDIS_SCHEMES,
     CACHE_REDIS_URL_SHOWN,
     MSG_CACHE_BAD_ARG,
+    MSG_CACHE_NOT_OPENED,
     MSG_CACHE_WANTS_ASYNC,
     MSG_CACHE_WANTS_SYNC,
 )
@@ -39,7 +40,7 @@ from web_router.constants_cost import COST_CACHED
 from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.providers._page_vendors import noting_vendors
+from web_router.providers._page_vendors import PageVendors, noting_vendors
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_cache_info import CacheInfo
 from web_router.types_cost import CostSource
@@ -86,7 +87,7 @@ class RouterCache:
             cache = named or None
         if cache is None:
             return
-        built = _store_named(cache, asynchronous, allow_redis=bool(named))
+        built = _opened(cache, asynchronous, allow_redis=bool(named))
         self._cache_owned = built is not None
         store = built if built is not None else cache
         self._cache = store if isinstance(store, Cache) else Cache(_checked_store(store))
@@ -212,16 +213,26 @@ class AsyncCaching(RouterCache):
                 "ExtractResponse", self._spent(_hits_only(request.urls, looked, misses, exc, started), "extract")
             )
         pairs = _paired(request.urls, misses, live)
-        writes = [
-            self._cache.astore(
-                _under(self._cache, looked, params, index, page, resolved), page, vendors.of(page, live.provider)
-            )
-            for index, page in pairs.items()
-            if live is not None
-        ]
-        stored = dict(zip(pairs, await asyncio.gather(*writes), strict=True))
+        stored: dict[int, CacheInfo] = {}
+        under: dict[str | None, list[tuple[int, CacheLookup, ExtractedDocument]]] = {}
+        for index, page in pairs.items():
+            where = _under(self._cache, looked, params, index, page, resolved)
+            under.setdefault(where.key, []).append((index, where, page))
+        await asyncio.gather(*(self._astore_in_order(stored, same, vendors, live) for same in under.values()))
         merged = _merged(request.urls, looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
+
+    async def _astore_in_order(
+        self,
+        stored: dict[int, CacheInfo],
+        pages: list[tuple[int, CacheLookup, ExtractedDocument]],
+        vendors: PageVendors,
+        live: ExtractResponse | None,
+    ) -> None:
+        """Store ``pages``, all under one key, one after another, so the last is what stays, as on the sync router."""
+        for index, where, page in pages:
+            if self._cache is not None and live is not None:
+                stored[index] = await self._cache.astore(where, page, vendors.of(page, live.provider))
 
 
 def _hit(looked: CacheLookup, request: Any, started: float) -> Any:
@@ -333,6 +344,22 @@ def checked_max_age(max_age: float | None) -> None:
             seconds(max_age, allow_zero=True)
     except ValueError as exc:
         raise InvalidParameterError("max_age", str(exc)) from None
+
+
+def _opened(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
+    """:func:`_store_named`'s store; one that cannot be opened (no such folder, not a database, a bad URL) is refused.
+
+    A name that is a URL may hold a password, and the error it raised may quote it: only the error's type is shown.
+    """
+    import sqlite3
+
+    try:
+        return _store_named(cache, asynchronous, allow_redis=allow_redis)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        url = "://" in str(cache)
+        error = type(exc).__name__ if url else f"{type(exc).__name__}: {exc}"
+        source = CACHE_ENV if allow_redis else "cache="
+        raise ConfigurationError(MSG_CACHE_NOT_OPENED.format(source=source, error=error)) from (None if url else exc)
 
 
 def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
