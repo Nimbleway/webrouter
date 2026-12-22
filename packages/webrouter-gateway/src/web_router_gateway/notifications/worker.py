@@ -9,16 +9,16 @@ from __future__ import annotations
 import contextlib
 import logging
 import threading
-import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from functools import partial
 
 import httpx
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from web_router_gateway.notifications.alerts import deliver, raise_alerts
 from web_router_gateway.notifications.destinations import OpenDestination, send
+from web_router_gateway.storage.events.writer import now_ms
 
 log = logging.getLogger(__name__)
 
@@ -63,20 +63,23 @@ def _run(
     interval: float,
     stop: threading.Event,
 ) -> None:
-    since = _now_ms() - LOOKBACK_MS
+    since = now_ms() - LOOKBACK_MS
     opened_since: str | None = (datetime.now(UTC) - timedelta(days=LONGEST_PERIOD_DAYS)).date().isoformat()
     while not stop.is_set():
-        started = _now_ms()
+        started = now_ms()
         try:
-            with engine.connect() as connection, httpx.HTTPTransport() as transport:
+            with engine.connect() as connection:
                 raise_alerts(connection, percents, [d.id for d in destinations], since, opened_since)
                 since, opened_since = started - OVERLAP_MS, None
-                for destination in destinations:
-                    deliver(connection, destination, partial(send, transport), stop.is_set)
+                _deliver_all(connection, destinations, stop.is_set)
         except Exception as exc:  # the thread outlives any one round; the text could quote a row or an address
             log.warning(MSG_ROUND_FAILED, type(exc).__name__, interval)
         stop.wait(interval)
 
 
-def _now_ms() -> int:
-    return time.time_ns() // 1_000_000
+def _deliver_all(
+    connection: Connection, destinations: tuple[OpenDestination, ...], stopping: Callable[[], bool]
+) -> None:
+    with httpx.HTTPTransport() as transport:
+        for destination in destinations:
+            deliver(connection, destination, partial(send, transport), stopping)
