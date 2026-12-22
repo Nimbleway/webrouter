@@ -52,6 +52,7 @@ def usage_of(connection: Connection, team_id: str, first: date, last: date) -> l
         .select_from(usage_daily.outerjoin(virtual_key, virtual_key.c.kid == daily.key_id))
         .where(daily.team_id == team_id, daily.day.between(first, last))
         .group_by(*groups)
+        .having(func.sum(daily.calls) != 0)  # a correction can move a bucket's only call to another one
         .order_by(*groups)
     )
     with connection.begin():

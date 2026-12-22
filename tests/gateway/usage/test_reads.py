@@ -10,6 +10,7 @@ from sqlalchemy import insert
 
 from tests.gateway.accounting.db import Store
 from tests.gateway.usage.helpers import CALL, DAY, HOLD, NEXT_DAY, catch_up, charge, on, recover
+from web_router_gateway import budgets
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.storage.models import virtual_key
 from web_router_gateway.usage import DailyUsage, team_usage
@@ -79,3 +80,12 @@ def test_each_provider_method_outcome_and_day_is_its_own_row(store: Store) -> No
     assert set(team_usage(store.db.connection, caller, NEXT_DAY, NEXT_DAY)) == tomorrow
     both = team_usage(store.db.connection, caller, DAY, NEXT_DAY)
     assert [row.day for row in both] == [DAY] * len(today) + [NEXT_DAY] * len(tomorrow)
+
+
+def test_a_correction_that_names_the_provider_leaves_no_empty_row(store: Store) -> None:
+    recover(store, "r", on(DAY, replace(CALL, selected_backend=None, outcome=None)))
+    catch_up(store)
+    assert budgets.settle(store.db.connection, "r", 100, sink=on(NEXT_DAY))
+    catch_up(store)
+    corrected = replace(ANSWERED, owner=None, calls=1, spent_micros=100)
+    assert team_usage(store.db.connection, _caller("red"), DAY, NEXT_DAY) == [corrected]
