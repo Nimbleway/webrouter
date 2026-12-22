@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import threading
 from pathlib import Path
 
 import pytest
@@ -13,10 +15,10 @@ from web_router_gateway.observability import (
     GatewayMetrics,
     MetricsEndpoint,
     Readiness,
-    Registry,
     ScrapeAuth,
     with_metrics,
 )
+from web_router_gateway.observability.metrics import Registry
 
 TOKEN = "scrape-token-for-tests-only"
 OTHER = "next-scrape-token-for-tests"
@@ -163,3 +165,26 @@ async def test_a_websocket_on_the_metrics_path_reaches_the_listener_app() -> Non
 
     await with_metrics(inner, _endpoint())({"type": "websocket", "path": "/metrics"}, nothing, ignore)
     assert seen == ["websocket"]
+
+
+async def test_a_stalled_read_refuses_the_next_scrape_at_once_and_never_blocks_exit() -> None:
+    auth, started, release, daemon = (
+        ScrapeAuth(("env:SCRAPE",), environ=ENVIRON),
+        threading.Event(),
+        threading.Event(),
+        [],
+    )
+    allows = auth.allows
+
+    def stalled(authorization: str | None) -> bool:
+        daemon.append(threading.current_thread().daemon)
+        started.set()
+        release.wait(5)
+        return allows(authorization)
+
+    auth.allows = stalled  # type: ignore[method-assign]
+    first = asyncio.ensure_future(auth.check(f"Bearer {TOKEN}"))
+    await asyncio.to_thread(started.wait, 5)
+    assert await auth.check(f"Bearer {TOKEN}") is False
+    release.set()
+    assert (await first, daemon) == (True, [True])

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import threading
 import time
 from pathlib import Path
@@ -165,3 +166,21 @@ def test_a_check_that_ends_after_its_loop_closed_raises_nothing(monkeypatch: pyt
     release.set()
     threads[0].join(5)
     assert errors == []
+
+
+async def test_a_check_that_fails_after_its_probe_gave_up_logs_nothing(caplog: pytest.LogCaptureFixture) -> None:
+    release, threads = threading.Event(), []
+
+    def late_failure() -> None:
+        threads.append(threading.current_thread())
+        release.wait(5)
+        raise OSError("database went away")
+
+    readiness = _ready(Dependency("database", late_failure, shared=True), timeout=0.05)
+    assert await readiness.status() == (200, "degraded")
+    release.set()
+    await asyncio.to_thread(threads[0].join, 5)
+    await asyncio.sleep(0)  # the loop settles the late failure
+    readiness._running.clear()
+    gc.collect()
+    assert "never retrieved" not in caplog.text

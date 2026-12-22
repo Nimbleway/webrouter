@@ -5,8 +5,9 @@ from __future__ import annotations
 import pytest
 
 from web_router_gateway.auth import Plane, generate
-from web_router_gateway.observability import GatewayMetrics, Readiness, Registry
+from web_router_gateway.observability import GatewayMetrics, Readiness
 from web_router_gateway.observability.exposition import render
+from web_router_gateway.observability.metrics import Registry
 from web_router_gateway.observability.redact import scrub
 
 
@@ -23,6 +24,7 @@ from web_router_gateway.observability.redact import scrub
         "0f9e8d7c6b5a49382716",
         "AKIA" + "ABCDEFGHIJKLMNOP",
         "wrk_abcdefghijklmnop",
+        "team_wra_abcdefghijklmnop",
     ],
 )
 def test_secrets_and_urls_become_redacted(value: str) -> None:

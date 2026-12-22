@@ -18,8 +18,8 @@ from web_router_gateway.observability.constants import (
     REDACTED,
 )
 
-# A Gateway key (wrk_/wra_), with or without its checksum, anywhere in the value.
-_GATEWAY_KEY = re.compile(r"\bwr[ka]_[a-z2-7]{8,}")
+# A Gateway key (wrk_/wra_), with or without its checksum, anywhere in the value, even after an underscore.
+_GATEWAY_KEY = re.compile(r"(?<![A-Za-z0-9])wr[ka]_[a-z2-7]{8,}")
 # Anything with a scheme or a userinfo part: a URL, a DSN, a credentialed host.
 _URL = re.compile(r"[a-z][a-z0-9+.-]*://|\S+@\S+", re.IGNORECASE)
 # Vendor keys and bearer tokens: a run of 16 or more letters and digits holding a digit, or a known

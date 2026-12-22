@@ -16,13 +16,10 @@ as a check passes again.
 from __future__ import annotations
 
 import asyncio
-import contextlib
-import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from functools import partial
 
 from web_router_gateway.observability.constants import (
     CHECK_CACHE_SECONDS,
@@ -33,6 +30,7 @@ from web_router_gateway.observability.constants import (
     STATUS_STARTING,
     STATUS_UNAVAILABLE,
 )
+from web_router_gateway.observability.threads import in_daemon_thread
 
 OK = 200
 UNAVAILABLE = 503
@@ -135,8 +133,7 @@ class Readiness:
         # database cannot pile up one blocked thread per probe.
         running = self._running.get(dependency.name)
         if running is None or running.done():
-            running = _in_daemon_thread(dependency.check)
-            running.add_done_callback(_consume)
+            running = in_daemon_thread(dependency.check, "readiness-check")
             self._running[dependency.name] = running
         failure: Failure | None = None
         try:
@@ -149,35 +146,3 @@ class Readiness:
             key = (dependency.name, failure)
             self.failures[key] = self.failures.get(key, 0) + 1
         return DependencyState(dependency.name, dependency.shared, failure)
-
-
-def _in_daemon_thread(check: Callable[[], None]) -> asyncio.Future[None]:
-    """Run ``check`` on its own daemon thread, so a check that hangs never holds up the process's exit."""
-    loop = asyncio.get_running_loop()
-    future: asyncio.Future[None] = loop.create_future()
-
-    def run() -> None:
-        try:
-            check()
-        except BaseException as exc:
-            outcome = partial(_settle, future, exc)
-        else:
-            outcome = partial(_settle, future, None)
-        with contextlib.suppress(RuntimeError):  # the loop closed while the check hung
-            loop.call_soon_threadsafe(outcome)
-
-    threading.Thread(target=run, name="readiness-check", daemon=True).start()
-    return future
-
-
-def _settle(future: asyncio.Future[None], error: BaseException | None) -> None:
-    if error is None:
-        future.set_result(None)
-    else:
-        future.set_exception(error)
-
-
-def _consume(future: asyncio.Future[None]) -> None:
-    """Read a late check's outcome, so one that ends after its probe gave up logs no warning."""
-    if not future.cancelled():
-        future.exception()
