@@ -32,8 +32,7 @@ CACHE_EVICT_TO: Final = 0.9
 """Past its cap a store evicts until it holds this fraction of it, so one write does not evict on every call."""
 
 CACHE_SWEEP_EVERY: Final = 100
-"""Writes between two sweeps of expired entries, and claims between two sweeps of expired claims; SQLite also
-sweeps when it opens."""
+"""Writes between two sweeps of expired entries; SQLite also sweeps when it opens."""
 
 CACHE_SWEEP_BATCH: Final = 500
 """Rows one statement of a sweep or an eviction deletes, so a large sweep never holds the file for long."""
@@ -60,8 +59,9 @@ CACHE_SQLITE_MEMORY: Final = ":memory:"
 REDIS_CACHE_PREFIX: Final = "webrouter:cache:"
 """What :class:`~web_router.cache.RedisCacheStore` puts before every key, so the cache can share a database."""
 
-REDIS_CLAIM_PREFIX: Final = "claim:"
-"""Put after the store's prefix on a claim's key, so a claim and the entry under the same key never collide."""
+CACHE_REDIS_TIMEOUT_S: Final = 1.0
+"""How long a Redis client built from a URL waits to connect, and for each reply, before the call goes live: older
+clients wait forever by default."""
 
 CACHE_LOGGER: Final = "web_router.cache"
 

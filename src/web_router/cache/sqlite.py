@@ -314,7 +314,8 @@ def _connect(path: str) -> sqlite3.Connection:
 def _busy(exc: sqlite3.OperationalError) -> bool:
     import sqlite3
 
-    return exc.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+    # The low byte: the code also says why, as SQLITE_BUSY_RECOVERY does while another process recovers the log.
+    return exc.sqlite_errorcode & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
 
 
 def _chunks(keys: list[str]) -> Iterator[list[str]]:

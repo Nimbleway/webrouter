@@ -13,7 +13,7 @@ An opt-in cache keeps the text of every query and page it stores, which a router
 from __future__ import annotations
 
 from web_router.cache.memory import AsyncMemoryCacheStore, MemoryCacheStore
-from web_router.cache.protocols import AsyncCacheClaims, AsyncCacheStore, CacheClaims, CacheStore
+from web_router.cache.protocols import AsyncCacheStore, CacheStore
 from web_router.cache.redis import AsyncRedisCacheStore, RedisCacheStore
 from web_router.cache.sqlite import AsyncSqliteCacheStore, SqliteCacheStore
 from web_router.exceptions_cache import CacheEntryTooLargeError
@@ -28,12 +28,10 @@ from web_router.types_cache import (
 
 __all__ = [
     "AnyCacheEntry",
-    "AsyncCacheClaims",
     "AsyncCacheStore",
     "AsyncMemoryCacheStore",
     "AsyncRedisCacheStore",
     "AsyncSqliteCacheStore",
-    "CacheClaims",
     "CacheEntry",
     "CacheEntryTooLargeError",
     "CacheInfo",

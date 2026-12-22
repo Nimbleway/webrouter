@@ -34,7 +34,7 @@ class _Slot(NamedTuple):
 class MemoryCacheStore:
     """A :class:`~web_router.cache.CacheStore` in this process's memory, bounded by ``max_bytes``.
 
-    Safe to share across threads. It also implements :class:`~web_router.cache.CacheClaims`.
+    Safe to share across threads.
     """
 
     def __init__(
@@ -49,10 +49,8 @@ class MemoryCacheStore:
         self._clock = clock
         # Ordered from least to most recently read: a read or a write moves an entry to the end.
         self._slots: OrderedDict[str, _Slot] = OrderedDict()
-        self._claims: dict[str, float] = {}
         self._bytes = 0
         self._writes = 0
-        self._claimed = 0
         self._lock = threading.Lock()
 
     @property
@@ -71,22 +69,10 @@ class MemoryCacheStore:
             for key in keys:
                 self._drop(key)
 
-    def claim(self, key: str, ttl_s: float) -> bool:
-        now = self._clock()
-        with self._lock:
-            if self._claims.get(key, 0.0) > now:
-                return False
-            self._claims[key] = now + checked_ttl(ttl_s)
-            self._claimed += 1
-            if self._claimed % CACHE_SWEEP_EVERY == 0:
-                self._claims = {key: until for key, until in self._claims.items() if until > now}
-            return True
-
     def close(self) -> None:
         """Drop every entry."""
         with self._lock:
             self._slots.clear()
-            self._claims.clear()
             self._bytes = 0
 
     def _slot(self, entry: CacheEntry[Any], ttl_s: float) -> _Slot:
@@ -161,9 +147,6 @@ class AsyncMemoryCacheStore:
 
     async def delete(self, keys: list[str]) -> None:
         self.sync.delete(keys)
-
-    async def claim(self, key: str, ttl_s: float) -> bool:
-        return self.sync.claim(key, ttl_s)
 
     async def aclose(self) -> None:
         """Drop every entry."""

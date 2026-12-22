@@ -52,7 +52,7 @@ def foreign_entry() -> CacheEntry[Any]:
 
 
 class FakeRedis:
-    """The four commands the Redis store sends, with expiry read off a clock in milliseconds."""
+    """The three commands the Redis store sends, with expiry read off a clock in milliseconds."""
 
     def __init__(self, clock: Clock) -> None:
         self.clock = clock
@@ -69,11 +69,9 @@ class FakeRedis:
         assert keys, "a real server refuses an MGET with no keys"
         return [self._live(key) for key in keys]
 
-    def set(self, key: str, value: bytes, *, px: int, nx: bool = False) -> bool | None:
-        self.calls.append(("set", (key, px, nx)))
+    def set(self, key: str, value: bytes, *, px: int) -> bool:
+        self.calls.append(("set", (key, px)))
         assert px > 0, "a real server refuses a time to live of zero"
-        if nx and self._live(key) is not None:
-            return None
         self.data[key] = (value, self.clock() * 1000 + px)
         return True
 
@@ -92,8 +90,8 @@ class FakeAsyncRedis:
     async def mget(self, keys: list[str]) -> list[bytes | None]:
         return self.sync.mget(keys)
 
-    async def set(self, key: str, value: bytes, *, px: int, nx: bool = False) -> bool | None:
-        return self.sync.set(key, value, px=px, nx=nx)
+    async def set(self, key: str, value: bytes, *, px: int) -> bool:
+        return self.sync.set(key, value, px=px)
 
     async def delete(self, *keys: str) -> int:
         return self.sync.delete(*keys)
