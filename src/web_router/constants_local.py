@@ -84,6 +84,10 @@ MSG_LOCAL_NOT_SWEPT = (
     "Could not remove %s, a local browser profile a killed process left (%s). "
     "It holds that session's cookies and storage; the next local launch tries again."
 )
+MSG_LOCAL_NOT_DISCARDED = (
+    "Could not remove %s, the folder of a local browser session that did not start (%s). "
+    "It may hold a CAPTCHA solver's key, so remove it by hand."
+)
 MSG_LOCAL_OWNER_NOT_RECORDED = (
     "Could not record the owner of local browser profile %s (%s). "
     "If its process is killed, no later launch will remove it."

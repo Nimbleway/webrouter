@@ -34,24 +34,10 @@ class SolverExtension:
     v3_pattern: str
     """The same for the reCAPTCHA v3 setting. It is switched off in the copy: v3 runs unseen on ordinary pages, and the
     extension asks for a paid solve on each one."""
-    forget_key: str
-    """Run in the extension's worker for a saved profile, so the key in ``config_file`` is the one it uses."""
     balance_url: str
     rejected_codes: frozenset[str]
     """The ``errorCode`` values that say the key cannot pay for a solve; any other failure says nothing about it."""
 
-
-_CAPSOLVER_FORGET_KEY = """(async () => {
-  await chrome.storage.local.remove("defaultConfig");
-  const { config } = await chrome.storage.local.get("config");
-  if (config?.apiKey) {
-    delete config.apiKey;
-    await chrome.storage.local.set({ config });
-  }
-})()"""
-"""CapSolver's extension keeps what it first read from its file as ``defaultConfig`` and never reads the file again;
-``config`` holds the settings it runs with, a key typed in its popup included, and wins over the file too. Only the
-key is dropped, so other settings a profile already has stay as they are."""
 
 SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
     "capsolver": SolverExtension(
@@ -68,7 +54,6 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         config_file="assets/config.js",
         key_pattern=r"""(?m)^(\s*apiKey\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         v3_pattern=r"(?m)^(\s*enabledForRecaptchaV3\s*:\s*)(?:true|false)\b",
-        forget_key=_CAPSOLVER_FORGET_KEY,
         balance_url="https://api.capsolver.com/getBalance",
         rejected_codes=frozenset({"ERROR_KEY_DOES_NOT_EXIST", "ERROR_KEY_DENIED_ACCESS", "ERROR_ZERO_BALANCE"}),
     ),
@@ -103,11 +88,13 @@ CAPTCHA_SOLVER_OPTION = "captcha_solver"
 """The ``provider_config`` key naming the solver, as error messages quote it."""
 
 CAPTCHA_EXTENSIONS_DIR = "extensions"
-"""Under a session's root, one folder per solver.
+"""Under a session's root, one folder per solver."""
 
-An unpacked extension's id comes from its path, so a saved profile keeps the extension's
-own storage only while this stays put.
-"""
+CAPTCHA_STAGING_PREFIX = ".staging-"
+"""Starts the name of the folder a copy is prepared in, beside the one it is then renamed to."""
+
+CAPTCHA_REPLACED_DIR = "replaced"
+"""In that folder: the copy being replaced, until the new one is in place."""
 
 EXTENSION_MANIFEST = "manifest.json"
 
@@ -157,11 +144,6 @@ MSG_CAPTCHA_NOT_LOADED = (
     "run `uvx playwright install chromium`, and point CHROME_PATH, if it is set, at a Chromium."
 )
 
-MSG_CAPTCHA_KEY_KEPT = (
-    "{label}'s extension loaded, but the key an earlier session left in this saved profile could not be cleared, so "
-    "the browser was stopped."
-)
-
 MSG_CAPTCHA_NO_CHROMIUM = (
     "solve_captchas=True on provider 'local' found no Chromium on this machine, and Google Chrome ignores the "
     "extension it needs. Run `uvx playwright install chromium`, or point {env_var} -- or "
@@ -171,8 +153,9 @@ MSG_CAPTCHA_NO_CHROMIUM = (
 MSG_CAPTCHA_LOADED = "Loaded %s's extension %s in a local browser."
 
 MSG_CAPTCHA_SAVED_PROFILE = (
-    "%s's extension runs in a saved browser profile. It is third-party code that can read every page the profile "
-    "opens, signed-in ones included."
+    "solve_captchas=True on provider 'local' does not work with a saved profile: the solver's extension is third-party "
+    "code that would run on the signed-in pages, and its key would stay on disk. Leave 'profile' and 'persist_profile' "
+    "unset for a temporary session."
 )
 
 EXTENSION_CACHE_ROOT_BY_PLATFORM: dict[str, tuple[str, str]] = {

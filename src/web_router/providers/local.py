@@ -10,7 +10,6 @@ import asyncio
 import contextlib
 import logging
 import re
-import shutil
 import subprocess
 import tempfile
 import threading
@@ -49,19 +48,25 @@ from web_router.constants import (
     MSG_LOCAL_VIEWPORT_FAILED,
     PROVIDER_LOCAL,
 )
+from web_router.constants_captcha import MSG_CAPTCHA_SAVED_PROFILE
 from web_router.constants_local import (
     MSG_LOCAL_PROFILE_STOP_FAILED,
     MSG_LOCAL_PROFILE_UNLOCK_FAILED,
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
-from web_router.exceptions import ProviderError
-from web_router.providers._captcha_extension import stage_extension
-from web_router.providers._local_captcha import confirm_loaded, ready_solver, solver_setting, with_extension
+from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._local_captcha import (
+    confirm_loaded,
+    ready_solver,
+    solver_setting,
+    stage_owned,
+    with_extension,
+)
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_find import find_browser as find_browser
 from web_router.providers._local_find import find_chromium
 from web_router.providers._local_lifeline import launch
-from web_router.providers._local_profile import SavedProfile, saved_profile_name
+from web_router.providers._local_profile import SavedProfile, discard, saved_profile_name
 from web_router.providers._local_switches import browser_arguments
 from web_router.providers._local_temp_profile import remove_profile, warn_if_left
 from web_router.providers.base import BrowserProvider
@@ -109,7 +114,8 @@ class LocalBrowserProvider(BrowserProvider):
     ``solve_captchas=True`` loads CapSolver's extension with the caller's own
     key, from ``captcha_solver`` or ``CAPSOLVER_API_KEY``. Discovery then takes
     Chromium only, because Google Chrome ignores the extension, and the key is
-    checked before the browser starts.
+    checked before the browser starts. It is refused with a saved profile,
+    where the key would stay on disk.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -143,15 +149,16 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
-        find = find_chromium if request.solve_captchas else find_browser
-        executable = find(self.executable_path)
+        if name is not None and request.solve_captchas:
+            raise ConfigurationError(MSG_CAPTCHA_SAVED_PROFILE)
+        executable = (find_chromium if request.solve_captchas else find_browser)(self.executable_path)
         arguments = browser_arguments(request)
         solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))
         profile = saved.path if saved else root / LOCAL_BROWSER_PROFILE_DIR
         try:
-            extension = stage_extension(*solver, root) if solver else None
+            extension = stage_owned(*solver, root) if solver else None
             if extension:
                 arguments = with_extension(arguments, extension)
             command = [executable, LOCAL_BROWSER_USER_DATA_ARG.format(path=profile), *arguments]
@@ -159,7 +166,7 @@ class LocalBrowserProvider(BrowserProvider):
                 saved.track_browser(-1)
             process = launch(command, root, private=saved is not None)
         except BaseException:
-            _discard(saved, root)
+            discard(saved, root)
             raise
         launched = Launched(process, root, saved=saved)
         raw: dict[str, Any] = {}
@@ -169,7 +176,7 @@ class LocalBrowserProvider(BrowserProvider):
             port, path = self._wait_for_devtools(launched, executable)
             launched.endpoint = (port, path) if saved else None
             if solver and extension:
-                raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0], saved=saved is not None)
+                raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0])
             if request.viewport is not None:
                 _size_page(port, path, request.viewport, executable, private=saved is not None)
         except BaseException:
@@ -316,17 +323,6 @@ class LocalBrowserProvider(BrowserProvider):
         if tail:
             detail = MSG_LOCAL_LOG_TAIL.format(detail=detail, tail=tail)
         return ProviderError(self.name, MSG_LOCAL_DID_NOT_START.format(path=executable, detail=detail))
-
-
-def _discard(saved: SavedProfile | None, root: Path) -> None:
-    """Give up a profile no browser was started on."""
-    if saved is None:
-        shutil.rmtree(root, ignore_errors=True)
-        return
-    try:
-        saved.release()
-    except OSError:
-        _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
 
 def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, private: bool) -> None:
