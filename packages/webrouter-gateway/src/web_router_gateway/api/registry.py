@@ -17,20 +17,14 @@ from types import MappingProxyType
 from typing import Any
 
 from web_router import InvalidParameterError
-from web_router.exceptions import (
-    ConfigurationError,
-    MissingParameterError,
-    ProviderNotFoundError,
-    ProviderNotInstalledError,
-    UnsupportedFormatError,
-    UnsupportedParameterError,
-)
+from web_router.exceptions import ConfigurationError, ProviderNotFoundError, ProviderNotInstalledError
 from web_router_gateway.api import constants as c
 from web_router_gateway.auth import AuthCode, AuthError
 from web_router_gateway.auth import errors as auth_errors
 from web_router_gateway.errors import error_body
 from web_router_gateway.execution import ExecutionError
 from web_router_gateway.execution import errors as execution_errors
+from web_router_gateway.execution.constants import UNSUPPORTED_ERRORS
 from web_router_gateway.limits import LimitError
 from web_router_gateway.limits import errors as limit_errors
 from web_router_gateway.requests import ClaimError
@@ -125,7 +119,6 @@ class Failure:
         return {c.HEADER_RETRY_AFTER: str(self.retry_after or c.DEFAULT_RETRY_AFTER_SECONDS)}
 
 
-_UNSUPPORTED = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)
 _NOT_CONFIGURED = (ConfigurationError, ProviderNotFoundError, ProviderNotInstalledError)
 
 
@@ -142,7 +135,7 @@ def failure_of(error: BaseException) -> Failure:
         return Failure(error.code.value, error.message, error.details, retry_after=error.retry_after)
     if isinstance(error, ClaimError):
         return _claim(error)
-    if isinstance(error, _UNSUPPORTED):
+    if isinstance(error, UNSUPPORTED_ERRORS):
         return Failure(ApiCode.UNSUPPORTED_PARAMETER.value, c.MSG_BACKEND_UNSUPPORTED)
     if isinstance(error, InvalidParameterError):  # a pinned mode or method prefix, or a field past a backend's limit
         return Failure(ApiCode.INVALID_REQUEST.value, c.MSG_BAD_VALUE)

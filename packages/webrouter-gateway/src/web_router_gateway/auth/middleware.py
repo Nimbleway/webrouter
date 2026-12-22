@@ -22,7 +22,7 @@ from web_router_gateway.auth.authenticate import Authenticator, Principal
 from web_router_gateway.auth.cache import VERSION_CHECK_SECONDS
 from web_router_gateway.auth.errors import AuthCode, AuthError
 from web_router_gateway.auth.source import admit
-from web_router_gateway.errors import REQUEST_ID_HEADER, error_body
+from web_router_gateway.errors import NO_STORE, REQUEST_ID_HEADER, error_body
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -36,7 +36,6 @@ POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
 LOOKUP_WORKERS = 8
 MAX_PENDING_LOOKUPS = 8 * LOOKUP_WORKERS  # running or waiting; beyond this, a new lookup is refused, not queued
 CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
-NO_STORE = (b"cache-control", b"no-store")  # an error, like any answer to a keyed call, is never cached
 
 
 class KeyAuthMiddleware:

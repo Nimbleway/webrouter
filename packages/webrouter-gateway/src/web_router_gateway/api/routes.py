@@ -25,7 +25,7 @@ from web_router_gateway.api.targets import check_urls
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.body import BodyRefused, json_object
 from web_router_gateway.config.schema_policy import PolicyRule
-from web_router_gateway.errors import REQUEST_ID_HEADER
+from web_router_gateway.errors import NO_STORE, REQUEST_ID_HEADER
 from web_router_gateway.execution import Executed, Executor, Grants
 from web_router_gateway.limits import Limiter
 
@@ -35,7 +35,7 @@ METHODS = ("search", "extract", "answer")
 REQUEST_ID = REQUEST_ID_HEADER.decode()
 """The response header naming the request, as the key middleware spells it."""
 
-NO_STORE = {c.HEADER_CACHE_CONTROL: c.NO_STORE}
+NO_STORE_HEADERS = {NO_STORE[0].decode(): NO_STORE[1].decode()}
 
 Handler = Callable[[Request], Awaitable[Response]]
 
@@ -78,17 +78,17 @@ def _handler(executor: Executor, grants: Grants, rule: PolicyRule, limiter: Limi
 def error_response(error: BaseException, request_id: str) -> JSONResponse:
     """``error`` rendered as the Gateway's error body, with its status and headers."""
     failure = failure_of(error)
-    headers = {**NO_STORE, **failure.headers(), REQUEST_ID: request_id}
+    headers = {**NO_STORE_HEADERS, **failure.headers(), REQUEST_ID: request_id}
     return JSONResponse(failure.body(request_id), status_code=failure.status, headers=headers)
 
 
 def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONResponse:
     response = executed.response
-    exclude = None if parsed.include_raw else {c.RAW_FIELD}
+    exclude = None if parsed.include_raw and not getattr(response, c.FAILURES_FIELD, None) else {c.RAW_FIELD}
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
     for failure in body.get(c.FAILURES_FIELD) or ():
         failure[c.ERROR_FIELD] = c.MSG_FAILURE.format(kind=failure[c.KIND_FIELD])
-    headers = {**NO_STORE, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
+    headers = {**NO_STORE_HEADERS, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
     source = getattr(response, "cost_source", None)
     if source is not None:
         headers[c.HEADER_COST_SOURCE] = str(source)
