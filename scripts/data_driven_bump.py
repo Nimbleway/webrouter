@@ -30,7 +30,7 @@ PYPROJECT = ROOT / "pyproject.toml"
 LOCK = ROOT / "uv.lock"
 DIST = "webrouter-data-driven"
 PYPI_URL = f"https://pypi.org/pypi/{DIST}/json"
-RANGE = re.compile(rf'"{DIST}>=(?P<low>[^,"]+),<(?P<high>[^,"]+)"')
+RANGE = re.compile(rf'"{DIST}>=[^,"]+,<([^,"]+)"')
 RELEASE = re.compile(r"\d+(\.\d+)*")
 FRAGMENT = (
     "The locked and tested `webrouter-data-driven` is now {version} (was {was}); the requirements files install it."
@@ -42,7 +42,7 @@ def ceiling(text: str) -> str:
     found = RANGE.findall(text)
     if len(found) != 1:
         raise ValueError(f"expected one {DIST}>=<low>,<<high> range in pyproject.toml, found {len(found)}")
-    return str(found[0][1])
+    return found[0]
 
 
 def locked(text: str) -> str:

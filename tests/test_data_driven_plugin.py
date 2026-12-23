@@ -24,7 +24,6 @@ from web_router.routing.router_methods import is_shipped, router_methods
 
 
 def _locked() -> str:
-    data_driven_bump.ceiling(data_driven_bump.PYPROJECT.read_text(encoding="utf-8"))
     return data_driven_bump.locked(data_driven_bump.LOCK.read_text(encoding="utf-8"))
 
 

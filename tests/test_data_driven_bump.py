@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -103,21 +101,12 @@ def test_verify_passes_only_for_the_locked_version(capsys: pytest.CaptureFixture
     assert f"uv.lock holds webrouter-data-driven {current}, not 0.99.0" in capsys.readouterr().out
 
 
-def test_check_runs_as_its_own_process_and_changes_nothing() -> None:
+def test_check_changes_nothing(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     before = bump.PYPROJECT.read_text(encoding="utf-8"), bump.LOCK.read_text(encoding="utf-8")
-    run = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "import sys; from scripts import data_driven_bump as b; "
-            "b.releases_on_pypi = lambda: {}; sys.exit(b.main(['--check']))",
-        ],
-        cwd=bump.ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert run.returncode == 0, run.stderr
+    monkeypatch.setattr(bump, "releases_on_pypi", dict)
+    assert bump.main(["--check"]) == 0
     below = bump.ceiling(before[0])
-    assert run.stdout == f"locked {bump.locked(before[1])}, allowed below {below}, newest to take on PyPI none\n"
+    assert capsys.readouterr().out == (
+        f"locked {bump.locked(before[1])}, allowed below {below}, newest to take on PyPI none\n"
+    )
     assert (bump.PYPROJECT.read_text(encoding="utf-8"), bump.LOCK.read_text(encoding="utf-8")) == before

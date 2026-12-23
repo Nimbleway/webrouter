@@ -38,7 +38,7 @@ jobs:
         with:
           enable-cache: false
 
-      - name: Find a newer release on PyPI
+      - name: Find a newer release and add its changelog fragment
         id: bump
         run: uv run --no-project python -m scripts.data_driven_bump
 

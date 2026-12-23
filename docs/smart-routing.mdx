@@ -472,13 +472,13 @@ runs after, in `auto`'s order, if it takes the router's options.
 
 The router and its tables ship as the
 [`webrouter-data-driven`](https://pypi.org/project/webrouter-data-driven/) package, released on its own from
-the `webench` repository, apart from web-router's own version. web-router accepts any of its releases below
+the `webench` repository, apart from web-router's own version. WebRouter accepts any of its releases below
 1.0, so a fresh install takes the newest. It finds the router by its `webrouter.routers` entry point, as it finds any
 [router plugin](/router-plugins): `router="data-driven"` works as before, with no extra to install.
 The package's version is the release's: its `data/manifest.json` names it, and every decision's `reason` starts
-with it. The version changes only when newly trained or newly measured tables ship. Each new version reaches
-web-router as a pull request that a scheduled workflow opens. It moves `uv.lock` and the requirements
-files to that version, and CI checks the router against the plugin contract before it is merged. Release `0.2.0` holds tool
+with it. The version changes only when newly trained or newly measured tables ship. A fresh install takes a new
+release as soon as it is published. A scheduled pull request then moves `uv.lock` and the requirements files to it,
+so CI tests it against the plugin contract. Release `0.2.0` holds tool
 table `0.1.1`, whose own version the manifest keeps beside it, the provider
 table measured on 2026-11-25, and two new files: the method table and the search-or-research model. Each
 file is named in the manifest by its checksum. Against release `0.1.3` it adds the two rules, and backends and
