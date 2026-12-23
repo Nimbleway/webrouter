@@ -135,6 +135,18 @@ def test_a_link_in_a_zip_is_refused(extension: Path, root: Path, tmp_path: Path)
     assert contents(root) == {}
 
 
+def test_a_disk_that_fills_while_unpacking_is_not_called_a_damaged_zip(
+    extension: Path, root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(*args: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(zipfile.ZipFile, "extractall", full)
+    with pytest.raises(ConfigurationError, match=r"could not be copied.*No space left"):
+        _stage(zipped(extension, tmp_path / "extension.zip"), root)
+    assert contents(root) == {}
+
+
 # -- A copy that cannot be removed again -------------------------------------
 
 

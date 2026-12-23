@@ -215,13 +215,14 @@ def test_a_damaged_zip_is_a_configuration_error(tmp_path: Path) -> None:
         stage_extension(_resolved(archive), tmp_path)
 
 
-def test_a_zip_with_a_damaged_entry_is_a_configuration_error(extension: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("method", [zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])
+def test_a_zip_with_a_damaged_entry_is_a_configuration_error(method: int, extension: Path, tmp_path: Path) -> None:
     archive = tmp_path / "extension.zip"
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+    with zipfile.ZipFile(archive, "w", method) as bundle:
         bundle.writestr("manifest.json", (extension / "manifest.json").read_bytes() * 50)
         start = bundle.getinfo("manifest.json").header_offset + len(bundle.getinfo("manifest.json").FileHeader())
     data = bytearray(archive.read_bytes())
-    data[start : start + 4] = b"\xff" * 4
+    data[start + 9 : start + 25] = b"\xff" * 16  # Past the 9 bytes of LZMA settings, so the data itself is damaged.
     archive.write_bytes(data)
     with pytest.raises(ConfigurationError, match="could not be read"):
         stage_extension(_resolved(archive), tmp_path)

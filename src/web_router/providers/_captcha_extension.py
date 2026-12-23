@@ -13,7 +13,6 @@ import shutil
 import stat
 import sys
 import zipfile
-import zlib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -184,8 +183,11 @@ def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
             if any(_escapes(entry.filename) or _is_link(entry) for entry in bundle.infolist()):
                 raise ConfigurationError(MSG_CAPTCHA_UNSAFE_ZIP.format(label=extension.label))
             bundle.extractall(target)
-    except (zipfile.BadZipFile, zlib.error, RuntimeError) as exc:
-        # RuntimeError is an encrypted entry, or one packed with a method Python does not have.
+    except ConfigurationError:
+        raise
+    except Exception as exc:  # Each compression method has its own error for damage, and encryption another.
+        if isinstance(exc, OSError) and exc.errno is not None:
+            raise  # The disk's, such as a full one. bzip2 reports damage as an OSError without a number.
         raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
 
 
