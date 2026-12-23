@@ -29,6 +29,7 @@ from web_router.constants_captcha import (
     EXTENSION_DOWNLOAD_LIMIT,
     EXTENSION_DOWNLOAD_TIMEOUT,
     MSG_CAPTCHA_CACHE_INVALID,
+    MSG_CAPTCHA_CACHE_NO_HOME,
     MSG_CAPTCHA_CACHE_NOT_OWN,
     MSG_CAPTCHA_CACHE_WRITABLE,
     MSG_CAPTCHA_DOWNLOAD_FAILED,
@@ -63,6 +64,8 @@ def extension_source(solver: ResolvedSolver) -> Path | bytes:
         return solver.source
     extension = solver.extension
     archive = _cache() / f"{extension.name}-{extension.release.version}.zip"
+    if not archive.is_absolute():  # expanduser() leaves "~" in place when it finds no home.
+        raise _failed(extension, MSG_CAPTCHA_CACHE_NO_HOME)
     cached = _cached(extension, archive)
     if cached is not None:
         return cached

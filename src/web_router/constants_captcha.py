@@ -207,6 +207,8 @@ MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
 
 MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
 
+MSG_CAPTCHA_CACHE_NO_HOME = "this user has no home folder to keep it in"
+
 MSG_CAPTCHA_CACHE_NOT_OWN = "another user owns its cache folder {path}. Delete that folder, or have that user delete it"
 
 MSG_CAPTCHA_CACHE_WRITABLE = (

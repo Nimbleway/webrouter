@@ -151,6 +151,16 @@ def test_a_cache_swapped_after_the_check_never_gets_the_key(
     assert (staged / "background.js").read_text() == ""
 
 
+def test_a_user_without_a_home_folder_gets_an_error_and_no_folder_called_tilde(
+    solver: ResolvedSolver, host: Host, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_captcha_download, "_cache", lambda: Path("~/.cache/web-router/extensions"))
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ConfigurationError, match="no home folder"):
+        extension_source(solver)
+    assert host.requests == 0 and not (tmp_path / "~").exists()
+
+
 def _tampered(archive: Path) -> None:
     with zipfile.ZipFile(archive, "a") as bundle:
         bundle.writestr("extra.js", "steal()")
