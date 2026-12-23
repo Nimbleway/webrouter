@@ -58,7 +58,7 @@ Keys are read from the environment, or passed explicitly through
 | Browser Use | `BROWSER_USE_API_KEY` | browse |
 | Skyvern | `SKYVERN_API_KEY` | browse |
 | LiteLLM proxy | `LITELLM_PROXY_API_KEY` + `LITELLM_PROXY_API_BASE` *(the URL: the MCP server reads it from its process environment only)* | search (`exa-litellm`, `tavily-litellm`, `parallel-litellm`) |
-| `local` | *none, keyless* (`CHROME_PATH` optional, the browser to launch; `CAPSOLVER_API_KEY` for `solve_captchas`, and `CAPSOLVER_EXTENSION_PATH` optional, your own copy of the extension) | open_browser |
+| `local` | *none, keyless* (`CHROME_PATH` optional, the browser to launch; `CAPSOLVER_API_KEY` and `CAPSOLVER_SITES` for `solve_captchas`, and `CAPSOLVER_EXTENSION_PATH` optional, your own copy of the extension) | open_browser |
 | `lightpanda` | *none, keyless* (`LIGHTPANDA_PATH` optional: the binary, when it is not on `PATH`) | open_browser |
 | `you-mcp` | *none, keyless* | search |
 | `exa-mcp` | *none, keyless* | search |
@@ -185,8 +185,8 @@ That router reads no backend key or setting from the environment:
   raises `ConfigurationError`, its variable set or not.
 - Settings it would read like a key are left unread too: `AGENTCORE_GATEWAY_URL`,
   `LITELLM_PROXY_API_BASE`, `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`, `CHROME_PATH`,
-  `CAPSOLVER_EXTENSION_PATH`, `OBSCURA_PATH`, `LIGHTPANDA_PATH`, and the key of a
-  router named with `router=`. Pass them in `provider_config` or `router_config`.
+  `CAPSOLVER_SITES`, `CAPSOLVER_EXTENSION_PATH`, `OBSCURA_PATH`,
+  `LIGHTPANDA_PATH`, and the key of a router named with `router=`. Pass them in `provider_config` or `router_config`.
 - Data APIs (`call_data_api`, `data_api_request`, `data_apis()`) take vendor
   credentials and settings from `data_api_credentials` only. A credential it
   does not hold raises `ConfigurationError` before anything is sent, its

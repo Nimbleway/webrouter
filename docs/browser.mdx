@@ -53,7 +53,7 @@ page actions need the `[browser]` extra, which is Playwright.
 | `Provider.HYPERBROWSER` | `hyperbrowser` | [Hyperbrowser Sessions](https://hyperbrowser.ai/docs) | `HYPERBROWSER_API_KEY` | `timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (an id), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; the rest from documentation; `stealth`/`solve_captchas`/`proxy_country` await a live run |
 | `Provider.ANCHOR` | `anchor` | [Anchor Browser](https://docs.anchorbrowser.io) | `ANCHOR_API_KEY` | `timeout`, `idle_timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (a name), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; `stealth`, `solve_captchas` and `proxy_country` **live**, 2026-12-10; `timeout` and `idle_timeout` from documentation. Headful and recorded by default, and left that way |
 | `Provider.KERNEL` | `kernel` | [Kernel Browsers](https://kernel.sh/docs) | `KERNEL_API_KEY` | `idle_timeout` (whole seconds, 10 s to 72 h), `stealth` (one tier, which also brings Kernel's CAPTCHA solver and proxy), `headless`, `viewport`, `profile` (an id), `persist_profile`. `timeout`, `solve_captchas` and `proxy_country` raise | **Live**, 2026-10-20: open, drive, status, release, `control_url()`, and every mapped option |
-| `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional; `CAPSOLVER_API_KEY` for `solve_captchas`) | `headless`, `timeout`, `viewport`, `profile` and `persist_profile` together, `solve_captchas` ([with your CapSolver key](#captcha-solving-on-local)) | Browser tests cover launch, release, lifetime expiry, exit cleanup, profile persistence across Python processes, and loading an extension |
+| `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional; `CAPSOLVER_API_KEY` and `CAPSOLVER_SITES` for `solve_captchas`) | `headless`, `timeout`, `viewport`, `profile` and `persist_profile` together, `solve_captchas` ([with your CapSolver key](#captcha-solving-on-local)) | Browser tests cover launch, release, lifetime expiry, exit cleanup, profile persistence across Python processes, and loading an extension |
 | `Provider.LIGHTPANDA` | `lightpanda` | [Lightpanda](https://github.com/lightpanda-io/browser) on this machine; opt-in, in no `auto` chain | none (the `lightpanda` binary on `PATH`, or `LIGHTPANDA_PATH`) | `headless` (true only) and `timeout`. `headless=False`, `viewport`, `profile`, `persist_profile` and `provider_options` raise | **Live**, 2026-12-20, release 1.0.10: open, goto, snapshot, click, read, screenshot and release, with the MCP navigation guard on |
 
 `auto` opens through the first vendor you hold a key for, in the order **Steel,
@@ -177,18 +177,21 @@ at the end of a browser session.
 ## CAPTCHA solving on local
 
 `solve_captchas=True` on `local` loads [CapSolver](https://www.capsolver.com)'s
-browser extension into the session, with your own CapSolver key. It is off
-unless you ask for it. Read what it can reach and what it costs before you set
+browser extension into the session, with your own CapSolver key and only for the
+sites you name. It is off unless you ask for it. Read what it can reach and what it costs before you set
 it up. An agent should get its user's explicit consent to both first.
 
 ### What you accept by turning it on
 
 - **Third-party code reads your pages.** The extension is CapSolver's code, not
-  WebRouter's, and it runs on every page the session opens. Do not sign in to an
-  account in that session.
-- **Pages can read your key.** The extension shares its settings, your key
-  included, with the pages it runs on, here as in any browser. Use a separate
-  CapSolver account with a small balance, which limits what a page could spend.
+  WebRouter's. It runs on the pages of the sites you name, and in the CAPTCHA
+  vendors' own frames. Do not sign in to an account in that session.
+- **Some pages can read your key.** The extension shares its settings, your key
+  included, with the pages it runs on. Pages on the sites you name can read it.
+  So can pages on the CAPTCHA vendors' hosts, which include every `google.com`
+  and `hcaptcha.com` page. Other pages cannot. Name only sites you trust, and use
+  a separate CapSolver account with a small balance, which limits what a page
+  could spend.
 - **The key is on disk while the session is open.** WebRouter writes it in plain
   text into the session's temporary folder and removes that folder on release.
   On macOS and Linux only your OS user can read it. If the folder cannot be
@@ -199,7 +202,9 @@ it up. An agent should get its user's explicit consent to both first.
   in the profile and the extension would run on pages you are signed in to. Use
   a temporary session, which starts with no logins and is removed on release.
 - **CapSolver bills your account for its solves.** The browser is free, but
-  WebRouter does not see what CapSolver charges. `router.budget()`
+  WebRouter does not see what CapSolver charges. Once the session has opened a
+  site you named, reCAPTCHA and hCaptcha boxes on other sites are solved and
+  billed too, until the session closes. `router.budget()`
   [does not cover `open_browser`](/budgets#a-budget-for-several-calls), so it
   does not stop these charges. On the MCP server an active cost cap refuses the
   session before a browser starts, because its price is unknown.
@@ -226,14 +231,25 @@ browser has stopped too. Three cases are different:
   key are removed, but the browser profile stays. On Windows, where that browser
   keeps running, the profile can hold a copy of the key.
 
-Delete such a folder by hand, after closing its browser. Its name starts with `web-router-local-`, in your
-system's temporary directory. Close your open `local` sessions first, because
-theirs have the same prefix.
+Delete such a folder by hand, after closing its browser. Its name starts with
+`web-router-local-`, in your system's temporary directory. Close your open
+`local` sessions first, because theirs have the same prefix.
 
 ### Setting it up
 
-Set `CAPSOLVER_API_KEY`, and install Chromium if you have only Google Chrome,
-which ignores extensions loaded this way:
+Set `CAPSOLVER_API_KEY` to your key, and `CAPSOLVER_SITES` to the sites to solve
+on, separated by commas:
+
+```bash
+export CAPSOLVER_SITES="example.com,*.example.org"
+```
+
+`example.com` is that host alone, without `www.example.com`. `*.example.org` is
+`example.org` and all its subdomains. Leave out the scheme, port and path. With no
+site named, `solve_captchas=True` raises `ConfigurationError`.
+
+Install Chromium if you have only Google Chrome, which ignores extensions loaded
+this way:
 
 ```bash
 uvx playwright install chromium
@@ -253,11 +269,12 @@ The extension works on the page by itself, and nothing in WebRouter waits for it
 Without a named backend, `auto` passes over `local` for `solve_captchas`: the
 option brings in a second vendor and its bill, so you ask for it by name.
 
-The key is read when the session opens. To pass it in code, use
-`captcha_solver`, which wins over the variable:
+Both are read when the session opens. To pass them in code, use
+`captcha_solver`, which wins over the variables:
 
 ```python
-router = WebRouter("local", provider_config={"local": {"captcha_solver": {"api_key": key}}})
+solver = {"api_key": key, "sites": ["example.com", "*.example.org"]}
+router = WebRouter("local", provider_config={"local": {"captcha_solver": solver}})
 ```
 
 WebRouter asks CapSolver about the key before it starts a browser. A rejected

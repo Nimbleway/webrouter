@@ -138,8 +138,8 @@ Beside the ladder:
   which only billed cloud vendors serve. With `provider` unset, a configured
   cloud vendor may open and bill, even when you set no options.
 - Set `solve_captchas` only after the user explicitly agrees to it. On `local`
-  it runs CapSolver's third-party extension on every page: it can read those
-  pages, exposes the user's CapSolver key to them, and bills that account for
+  it runs CapSolver's third-party extension on the sites the user listed in
+  `CAPSOLVER_SITES`: it can read those pages, exposes the user's CapSolver key to them, and bills that account for
   its solves. Use a temporary session with no `profile_alias`, and do not sign
   in to anything there. Under a cost cap the call is refused.
 - Leave `provider` unset (`auto`) unless you have a reason: it prefers the

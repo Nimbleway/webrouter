@@ -13,7 +13,14 @@ import pytest
 
 from tests.conftest import FakeBrowserProvider
 from tests.providers import local_browser_helpers
-from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, extension, no_solver_environment
+from tests.providers.captcha_extension_helpers import (
+    CAPSOLVER,
+    KEY,
+    SITE,
+    SITES_VARIABLE,
+    extension,
+    no_solver_environment,
+)
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router import WebRouter
 from web_router.constants import ENV_STEEL_API_KEY, MCP_TOOL_BROWSER_OPEN
@@ -40,8 +47,9 @@ pytestmark = pytest.mark.usefixtures("no_solver_environment")
 
 @pytest.fixture
 def checked(monkeypatch: pytest.MonkeyPatch, extension: Path) -> list[Any]:
-    """A key and an extension in the environment, and the solvers whose key would have been sent to CapSolver."""
+    """A key, a site and an extension in the environment, and the solvers whose key would have gone to CapSolver."""
     monkeypatch.setenv(CAPSOLVER.env_key, KEY)
+    monkeypatch.setenv(SITES_VARIABLE, SITE)
     monkeypatch.setenv(CAPSOLVER.env_path, str(extension))
     sent: list[Any] = []
     monkeypatch.setattr(_local_captcha, "check_key", sent.append)
