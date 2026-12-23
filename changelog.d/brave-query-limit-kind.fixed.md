@@ -1,0 +1,1 @@
+A Brave search refused for a query past 600 characters or 75 words now raises `ProviderError` with `kind="bad_request"` and `retryable=False`. It was marked retryable, though the same query is refused every time.
