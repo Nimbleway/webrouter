@@ -164,6 +164,11 @@ def test_a_refused_value_never_shows_in_its_error() -> None:
         cache_key("search", {**QUERY, "include_domains": ["secret.example", 5]})
     assert "secret" not in str(caught.value)
 
+    not_text: Any = b"secret-team"
+    with pytest.raises(ValueError, match="scope") as caught:
+        cache_key("search", QUERY, scope=not_text)
+    assert "secret" not in str(caught.value)
+
     register_cache_tool("test.values", lambda params: {"terms": ("secret", "query")})
     try:
         with pytest.raises(ValueError, match="terms") as caught:

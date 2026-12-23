@@ -83,7 +83,8 @@ def cache_tools() -> frozenset[str]:
 def key_document(tool: str, params: Mapping[str, Any], *, scope: str | None = None) -> str:
     """The canonical JSON :func:`cache_key` hashes: what to compare when another language's key differs."""
     if scope is not None and (not isinstance(scope, str) or not scope):
-        raise ValueError(MSG_CACHE_SCOPE.format(scope=scope))
+        got = "empty text" if scope == "" else f"a value of type {type(scope).__name__}"
+        raise ValueError(MSG_CACHE_SCOPE.format(got=got))
     with _lock:
         key_params = _registered.get(tool)
     if key_params is None:
