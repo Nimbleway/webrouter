@@ -138,13 +138,12 @@ MSG_CAPTCHA_NOT_RECORDED = (
     "the browser holding {label}'s key could not be recorded for later cleanup, so it was stopped: {error}"
 )
 
-MSG_CAPTCHA_BAD_SETTING = (
-    "provider_config={{'local': {{'{option}': ...}}}} is not a CAPTCHA solver's settings: {problems}"
-)
+MSG_CAPTCHA_BAD_SETTING = "{option!r} for provider 'local' is not a CAPTCHA solver's settings: {problems}"
 
 MSG_CAPTCHA_KEY_REJECTED = (
-    "{label} did not accept the key for solve_captchas=True ({reason}), so no browser was opened. Check {env_var}, or "
-    "the 'api_key' in provider_config={{'local': {{'{option}': ...}}}}, and the account's balance."
+    "{label} did not accept the key for solve_captchas=True ({reason}), so no browser was opened. Check the "
+    "account's balance and the key. Set {env_var} -- or "
+    "provider_config={{'local': {{'{option}': {{'api_key': ...}}}}}} -- to change it."
 )
 
 MSG_CAPTCHA_NO_BALANCE = "the account has no balance and no package"
@@ -153,7 +152,7 @@ MSG_CAPTCHA_KEY_UNCHECKED = "Could not check the %s key before opening the brows
 
 MSG_CAPTCHA_NOT_LOADED = (
     "{label}'s extension did not load, so the browser was stopped. Google Chrome ignores extensions loaded this way: "
-    "run `uvx playwright install chromium`, and point CHROME_PATH, if it is set, at a Chromium."
+    "run `uvx playwright install chromium`, and if a browser path is set for 'local', point it at a Chromium."
 )
 
 MSG_CAPTCHA_NO_CHROMIUM = (

@@ -13,7 +13,7 @@ from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import ENV_LOCAL_BROWSER_PATH, ENV_OBSCURA_PATH
 from web_router.constants_lightpanda import ENV_LIGHTPANDA_PATH
 from web_router.exceptions import ConfigurationError
-from web_router.providers import _local_find
+from web_router.providers import _local_captcha, _local_find
 
 MISSING = "/nonexistent/program"
 CALLS: list[tuple[str, str, Callable[[Any], Any]]] = [
@@ -59,3 +59,16 @@ def test_a_router_reading_the_environment_still_uses_a_programs_path_variable(
     shown = _raised(call, use_environment=True, run_async=run_async)
 
     assert MISSING in shown and variable in shown, shown
+
+
+@pytest.mark.parametrize("use_environment", [False, True])
+def test_a_captcha_session_reads_the_path_variable_under_the_same_switch(
+    use_environment: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_local_captcha, "check_key", lambda solver: None)
+    monkeypatch.setattr(_local_find, "_chromium_candidates", lambda: iter(()))
+    config = {"local": {"captcha_solver": {"api_key": "captcha-test-key", "extension_path": tmp_path}}}
+    router = WebRouter(provider_config=config, use_environment=use_environment)
+    with pytest.raises(ConfigurationError) as raised:
+        router.open_browser("local", solve_captchas=True)
+    assert (MISSING in str(raised.value)) is use_environment
