@@ -40,8 +40,8 @@ response.cache.status, response.cost_usd, response.cost_source
 | `None` | No cache |
 
 Left unset, `WEB_ROUTER_CACHE` names the cache the same way, or a Redis URL (`redis://` or `rediss://`). A Redis
-URL is read from that variable only, and any other URL is refused. `cache=None` turns the cache off even when the variable is set, and a router
-built with `use_environment=False` does not read it.
+URL is read from that variable only, and any other URL is refused. `cache=None` turns the cache off even when
+the variable is set, and a router built with `use_environment=False` does not read it.
 
 `AsyncWebRouter` takes the async stores (`AsyncSqliteCacheStore`, `AsyncMemoryCacheStore`,
 `AsyncRedisCacheStore`), and `WebRouter` the sync ones. A store of the wrong kind raises `ConfigurationError` when
@@ -122,8 +122,8 @@ in the query fold together, and the order of domain filters does not matter; the
   several URLs fetches only those the cache does not hold. If fetching them fails, the cached pages come back
   with the rest listed in `failures`. When the cache serves every page, the response's `provider` is `cache`,
   and each page's `cache.vendor` names its vendor.
-- **A cached page** has the URL your call asked for, or the one a redirect led to, and an empty `extra`. It
-  never shows the `#section` of another call's URL.
+- **A cached page** has the URL your call asked for, or the one a redirect led to, and an empty `extra`,
+  whoever stored it. It never shows the `#section` of another call's URL.
 - **Checked on every hit.** A stored response is served only if it passes the cache's checks; see
   [Checks on every hit](#checks-on-every-hit).
 
