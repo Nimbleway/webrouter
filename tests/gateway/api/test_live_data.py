@@ -124,6 +124,8 @@ async def test_a_private_url_input_is_refused_before_any_backend(
         "ws://[::1]/",
         "//127.0.0.1/admin",
         "\\\\127.0.0.1\\admin",
+        "/\\127.0.0.1/admin",
+        " \\/127.0.0.1/admin",
     ],
 )
 async def test_a_url_input_that_is_not_plain_http_is_refused(
@@ -135,7 +137,7 @@ async def test_a_url_input_that_is_not_plain_http_is_refused(
 
 
 async def test_inputs_that_name_no_url_are_run(client: httpx.AsyncClient) -> None:
-    inputs = {"isbn": "isbn:9780140449136", "lang": "en-US", "note": "see http"}
+    inputs = {"isbn": "isbn:9780140449136", "lang": "en-US", "note": "see http", "path": "/books/1", "root": "/"}
     assert (await client.post("/v1/live_data", json={**RUN, "inputs": inputs})).status_code == 200
 
 
@@ -148,10 +150,7 @@ async def test_a_failed_run_is_metered_as_a_failed_search_is(rig: Rig, vendor: F
 
 
 def nested(depth: int) -> dict[str, Any]:
-    inputs: dict[str, Any] = {"url": "https://docs.example/a"}
-    for _ in range(depth):
-        inputs = {"next": inputs}
-    return inputs
+    return {"next": nested(depth - 1)} if depth else {"url": "https://docs.example/a"}
 
 
 # Every value counts, the keys and the objects and lists that hold others too: here the inputs, its key and the list.
