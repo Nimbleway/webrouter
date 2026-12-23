@@ -10,7 +10,7 @@ from typing import get_args
 from web_router.types_options import ResearchEffort, SearchDepth
 
 ID_SEP = ":"
-"""Between the parts of an id: ``tool:provider:mode``, ``provider:mode``."""
+"""Between the parts of an id: ``tool:vendor:mode``, ``vendor:mode``."""
 PART_SEP = "+"
 """Between the slots of a mode: ``exa-instant+lite``."""
 VENDOR_SEP = "-"
