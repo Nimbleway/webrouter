@@ -97,6 +97,7 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     def _query(self, request: SearchRequest) -> str:
         # You.com counts -site: toward its limit, and not the operators added below, which the tool strips first.
+        # It counts a run of whitespace as one space, so the size is measured on a collapsed copy.
         # Operators the caller typed in the query are counted here too, so a query near the limit may be refused early.
         counted_query = " ".join([request.query, *site_operators(None, request.exclude_domains)])
         check_query_size(
