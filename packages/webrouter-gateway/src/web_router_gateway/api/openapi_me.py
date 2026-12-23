@@ -40,7 +40,8 @@ _CAPABILITY_FIELDS = {
     "backends": {
         "type": ["array", "null"],
         "items": _STRING,
-        "description": "The backends this key may use; null when it may use any this Gateway serves.",
+        "description": "The backends this key may use; null when it is not narrowed to some. Null does not say every"
+        " backend is set up: one with no credential still answers 422 no_backend_configured.",
     },
     "max_cost_per_call_micros": _MAYBE_INTEGER,
     "max_cost_per_call_usd": _MAYBE_STRING,

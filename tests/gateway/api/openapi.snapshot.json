@@ -1764,7 +1764,7 @@
           "capabilities": {
             "properties": {
               "backends": {
-                "description": "The backends this key may use; null when it may use any this Gateway serves.",
+                "description": "The backends this key may use; null when it is not narrowed to some. Null does not say every backend is set up: one with no credential still answers 422 no_backend_configured.",
                 "items": {
                   "type": "string"
                 },

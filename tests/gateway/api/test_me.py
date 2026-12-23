@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import update
 
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.gateway.api.conftest import Rig
+from tests.gateway.api.conftest import HOLDS_A, Rig
 from tests.gateway.api.test_refusals import refusal
 from tests.gateway.execution.conftest import SET, config
 from tests.gateway.isolation.accounts import keys
@@ -93,6 +93,13 @@ async def test_capabilities_follow_the_grant_and_policy(rig: Rig) -> None:
     assert every["max_cost_per_call_usd"] is None
     only_runs = Grant(SET, frozenset({"live_data"}))
     assert (await _me(rig, token, rig.app(grants=lambda _: only_runs)))["capabilities"]["methods"] == ["live_data"]
+
+
+async def test_null_backends_leaves_backends_unnarrowed_not_all_configured(rig: Rig, held_pool: Any) -> None:
+    app = rig.app(config(**HOLDS_A), pool=held_pool)
+    assert (await _me(rig, rig.token, app))["capabilities"]["backends"] is None
+    async with rig.client(app) as client:
+        refusal(await client.post("/v1/search", json={**SEARCH, "provider": "vendor-b"}), 422, "no_backend_configured")
 
 
 async def test_a_team_without_credentials_is_refused_as_a_call_would_be(rig: Rig) -> None:
