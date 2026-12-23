@@ -3,17 +3,27 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from web_router import AsyncWebRouter
 from web_router.cache import AsyncMemoryCacheStore
-from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
+from web_router.constants import (
+    MCP_TOOL_ANSWER,
+    MCP_TOOL_EXTRACT,
+    MCP_TOOL_FETCH_RAW,
+    MCP_TOOL_LOAD_ENV,
+    MCP_TOOL_SEARCH,
+)
 from web_router.constants_cache import CACHE_ENV
-from web_router.mcp.env_credentials import credential_variables
+from web_router.exceptions import ConfigurationError
 from web_router.mcp.server import call_tool, list_tools
+from web_router.mcp.shaping_cost import cache_fields
 from web_router.mcp.tools import WebRouterTools
+from web_router.types import ExtractedDocument
+from web_router.types_cache_info import CacheInfo
 
 FAKE = "fake"
 CACHED_TOOLS = (MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT, MCP_TOOL_ANSWER)
@@ -33,14 +43,13 @@ def _payload(result: Any) -> dict[str, Any]:
     return dict(json.loads(result.content[0].text))
 
 
-def test_max_age_is_offered_only_where_the_router_has_a_cache(
+def test_a_cache_adds_max_age_to_the_tools_it_serves_and_nothing_else(
     tools: WebRouterTools, cached: WebRouterTools, all_runnable: None
 ) -> None:
     without, with_cache = _offered(tools), _offered(cached)
 
-    for name in CACHED_TOOLS:
-        assert "max_age" not in without[name]
-        assert "max_age" in with_cache[name]
+    added = {name: with_cache[name] - offered for name, offered in without.items() if with_cache[name] != offered}
+    assert added == {name: {"max_age"} for name in CACHED_TOOLS}
 
 
 async def test_a_repeat_search_says_it_came_from_the_cache(cached: WebRouterTools) -> None:
@@ -117,7 +126,49 @@ async def test_the_server_reads_the_cache_from_its_environment(
     monkeypatch.setenv(CACHE_ENV, "memory")
 
     assert WebRouterTools().router.cache is not None
-    assert CACHE_ENV not in credential_variables()  # so no .env file can turn a cache on
+
+
+@pytest.fixture
+def env_file(isolated_home: Path) -> Path:
+    path = isolated_home / "keys.env"
+    path.write_text(f"TAVILY_API_KEY=k\n{CACHE_ENV}=memory\n")
+    return path
+
+
+async def test_a_loaded_env_file_never_turns_a_cache_on(tools: WebRouterTools, env_file: Path) -> None:
+    before = tools.router
+    loaded = _payload(await call_tool(tools, MCP_TOOL_LOAD_ENV, {"path": str(env_file)}))
+
+    assert loaded["loaded"] == ["TAVILY_API_KEY"]
+    assert tools.router is not before and tools.router.cache is None
+
+
+async def test_loading_keys_keeps_the_cache_and_what_it_holds(cached: WebRouterTools, env_file: Path) -> None:
+    await call_tool(cached, MCP_TOOL_SEARCH, {"query": "hello", "provider": FAKE})
+    before, cache = cached.router, cached.router.cache
+    await call_tool(cached, MCP_TOOL_LOAD_ENV, {"path": str(env_file)})
+    again = _payload(await call_tool(cached, MCP_TOOL_SEARCH, {"query": "hello", "provider": FAKE}))
+
+    assert cached.router is not before and cached.router.cache is cache
+    assert again["cache"]["status"] == "hit"
+
+
+def test_a_rebuild_that_fails_leaves_the_session_as_it_was(fake_provider: Any) -> None:
+    def fails() -> AsyncWebRouter:
+        raise ConfigurationError("no router")
+
+    router = AsyncWebRouter(FAKE)
+    session = WebRouterTools(router, router_factory=fails)
+    with pytest.raises(ConfigurationError, match="no router"):
+        session.rebuild()
+
+    assert session.router is router and not session._retired
+
+
+def test_a_hits_age_is_rounded_for_the_model() -> None:
+    page = ExtractedDocument(url="https://example.com/a", cache=CacheInfo(status="hit", age_s=1.23456))
+
+    assert cache_fields(page) == {"cache": {"status": "hit", "age_s": 1.23}}
 
 
 async def test_a_partly_cached_extract_takes_a_live_payload_json_cannot_hold(

@@ -42,7 +42,8 @@ returns, serialized. It goes on one line, so it pipes straight into `jq`.
 The backend's untouched payload (`raw`) is left out because it is often the bulk
 of the response and rarely what a reader wants. This applies to the response and
 each item in it, such as every source `live-data sources` lists. `--raw` puts it
-back. A `browse` response never carries it, so `--raw` adds nothing there.
+back. A `browse` response and one the [cache](/cache) served never carry it, so
+`--raw` adds nothing there.
 
 ```bash
 webrouter search "nvidia q3 earnings" -n 3 | jq -r '.results[].url'
@@ -94,12 +95,12 @@ Every command but `providers` takes `-p/--provider`; omit it and the router pick
 - `--option KEY=VALUE`: a backend-specific option, repeatable. The value is read
   as JSON when it parses, so `--option limit=10` sends a number.
 
-`search`, `extract` and `answer` also take, when `WEB_ROUTER_CACHE` names a
-[cache](/cache):
+`search`, `extract` and `answer` also take two flags for the [cache](/cache)
+`WEB_ROUTER_CACHE` names. With no cache named, they change nothing:
 
 - `--max-age SECONDS`: the oldest cached response to accept; `0` calls the
   vendor and still stores the response.
-- `--no-cache`: leave the cache unused for this command.
+- `--no-cache`: leave the cache unused for this command, whatever `--max-age` says.
 
 `live-data run` takes `--option` too, but no timeout or cost cap, since the
 library's `live_data()` takes neither. Its `--input KEY=VALUE` always sends

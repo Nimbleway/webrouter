@@ -1813,7 +1813,8 @@ only. `remember` writes the *path* to `MCP_ENV_POINTER_FILE`, never a copy of
 the keys. A load that set anything makes `WebRouterTools` swap in a router from
 its `router_factory`, because a router resolves `auto`'s chain once and caches
 every provider it built; the old router is kept until shutdown, since open
-browser sessions and polled jobs still run on its providers. The server then
+browser sessions and polled jobs still run on its providers and the new router
+looks up the cache it opened. The server then
 sends `notifications/tools/list_changed`, advertised as `tools.listChanged`;
 on the 2026-07-28 wire the SDK drops it, since this server serves no
 `subscriptions/listen`.

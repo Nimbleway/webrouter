@@ -100,7 +100,7 @@ def test_the_default_tool_list_stays_inside_its_budget(every_key: None, router: 
 
 
 @pytest.mark.parametrize("router", [None, "data-driven"])
-def test_a_cache_adds_only_max_age_to_the_tool_list(
+def test_the_tool_list_with_a_cache_stays_inside_its_budget(
     every_key: None, router: str | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(CACHE_ENV, "memory")

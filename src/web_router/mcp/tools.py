@@ -154,8 +154,8 @@ class WebRouterTools:
         """
         self.routing = routing if routing is not None else McpRouting.from_environ()
         self.budget = ConnectionBudget(self.routing.ceiling)
-        self._router_factory = router_factory or self.routing.build
-        self.router = router if router is not None else self._router_factory()
+        self._router_factory = router_factory or (lambda: self.routing.build(cache=self.router.cache))
+        self.router = router if router is not None else (router_factory or self.routing.build)()
         # Routers load_env replaced: still serving the sessions and jobs they started; closed in aclose().
         self._retired: list[AsyncWebRouter] = []
         self._tools_changed = False
@@ -352,11 +352,11 @@ class WebRouterTools:
         A router resolves each ``auto`` chain once, when it first builds it, and
         keeps every provider it built -- a keyless ``jina`` would never see a key
         loaded after it -- so a key loaded at runtime needs a new one. The old
-        one is kept rather than closed: every browser session it opened and
-        every job still being polled runs on its providers.
+        one is kept, not closed: its browser sessions, the jobs still being
+        polled and the cache, which the new router looks up too, are its own.
         """
-        self._retired.append(self.router)
-        self.router = self._router_factory().keeping_vendor_credentials_of(self.router)
+        replaced, self.router = self.router, self._router_factory().keeping_vendor_credentials_of(self.router)
+        self._retired.append(replaced)  # after the build, so one that fails leaves the session as it was
         self._tools_changed = True
 
     async def _browser_goto(self, arguments: Mapping[str, Any]) -> dict[str, Any]:

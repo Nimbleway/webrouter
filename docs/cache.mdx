@@ -5,8 +5,9 @@ icon: "database"
 ---
 
 An opt-in cache keeps the responses of `search`, `extract` and `answer`, so a repeated call skips the vendor.
-A hit calls no vendor, reserves no budget and costs nothing. Research, browse and browser sessions are never
-cached, nor is a call made through `run()` or the MCP server's `web_run` tool. The cache is experimental.
+A hit calls no vendor, reserves no budget and costs nothing. Nothing else is
+cached: not research, live data, browse or a browser session, nor a call made through `run()` or the MCP
+server's `web_run` tool. The cache is experimental.
 
 <Warning>
 A cache keeps the text of every query and every page it stores: on disk for SQLite, in your Redis for Redis. A
@@ -52,8 +53,9 @@ in stays yours to close.
 A stored response is served only while it is younger than the call allows:
 
 - The call's `max_age`, in seconds, when it sets one: `router.search(query, max_age=3600)`.
-- The cache's own rule: 24 hours for every tool by default.
-- The ceiling: 24 hours. Every entry is written with this as its time to live.
+- The cache's own rule: `Cache(store, max_age=...)`, 24 hours for every tool by default.
+- The ceiling: `Cache(store, ceiling_s=...)`, 24 hours by default. Every entry is written with this as its time to
+  live, so to serve responses older than a day, raise both.
 
 The shortest of the three wins. `max_age=0` always calls the vendor, and still stores the response. A `max_age`
 that is not a number of seconds raises `InvalidParameterError`, with or without a cache.
@@ -61,6 +63,7 @@ that is not a number of seconds raises `InvalidParameterError`, with or without 
 To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
 
 ```python
+from web_router import WebRouter
 from web_router.cache import Cache, SqliteCacheStore
 
 def max_age(tool, params):
@@ -112,7 +115,7 @@ in the query fold together, and the order of domain filters does not matter; the
   served, which is where the savings come from. To serve a call pinned with `provider=` only from that vendor,
   build `Cache(store, per_vendor=True)`.
 - **Search result counts.** A stored list serves a call for as many results or fewer. A list shorter than the
-  count it was fetched for holds every result the vendor had, so it serves any count.
+  count it was fetched for is taken as all the vendor had, so it serves any count.
 - **Extract, page by page.** Each URL is stored on its own, under the format it was returned in. A call for
   several URLs fetches only those the cache does not hold. If fetching them fails, the cached pages come back
   with the rest listed in `failures`. When the cache serves every page, the response's `provider` is `cache`,
@@ -126,23 +129,24 @@ A store that fails is logged, and the call goes live. Caching never fails a rout
 
 ## Checks on every hit
 
-A stored response passes the same checks a live one must before it is served. By default that is the
-`safe_search` check: a response whose record says the vendor filtered less than the call asks for is never
+A stored response must pass the cache's checks before it is served. By default there is one, for
+`safe_search`: a response whose record says the vendor filtered less than the call asks for is never
 served. A response you store yourself with no such record passes. A check is a
 function of the stored entry and the call's params that returns whether the entry may be served. Add your own
 beside the default:
 
 ```python
+from web_router.cache import Cache, SqliteCacheStore
 from web_router.cache.checks import DEFAULT_CHECKS
 
-def no_internal_hosts(entry, params):
-    return "intranet" not in str(entry.payload)
+def has_results(entry, params):
+    return getattr(entry.payload, "results", None) != []  # an empty search is asked again
 
-cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS, no_internal_hosts))
+cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS, has_results))
 ```
 
 A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The live response
-is then stored over the entry.
+is then stored over the entry. A check sees stored responses only: it does not filter the live one.
 
 A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and
 about the one a call pinned with `provider=` names. If either is refused, the response is not served and the call
@@ -191,6 +195,9 @@ A scope keeps one caller's entries apart from another's. You map it to whatever 
 agent or an account:
 
 ```python
+from web_router import WebRouter
+from web_router.cache import Cache, SqliteCacheStore
+
 router = WebRouter(cache=Cache(SqliteCacheStore("~/.webrouter/cache.db"), scope="team-7"))
 ```
 
@@ -236,7 +243,8 @@ environment the command or the server runs in. The MCP server reads it from the 
 from a `.env` file.
 
 - **Command line:** `search`, `extract` and `answer` take `--max-age SECONDS`, and `--no-cache` to leave the
-  cache unused for one command.
+  cache unused for one command. Name a file or a Redis URL: each command is its own process, so `memory` never
+  gives a hit.
 - **MCP server:** with a cache, the `search`, `extract` and `answer` tools take `max_age`, and each result
-  carries its `cache` status. Without one, `max_age` is not offered. `fetch_raw` on a result the cache served
+  carries its `cache` status, age and reason, without the other fields. Without one, `max_age` is not offered. `fetch_raw` on a result the cache served
   returns WebRouter's full response, since a cache keeps no vendor payload.

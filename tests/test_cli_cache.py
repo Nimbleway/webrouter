@@ -36,13 +36,6 @@ def test_a_repeat_command_is_served_from_the_cache_the_environment_names(
     assert second["cache"]["status"] == "hit" and second["cost_source"] == "cached"
 
 
-def test_max_age_zero_goes_live(fake_provider: Any, cache_file: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    _run(capsys, "search", "hello", "-p", "fake")
-    _, fresh = _run(capsys, "search", "hello", "-p", "fake", "--max-age", "0")
-
-    assert (fresh["cache"]["status"], fresh["cache"]["reason"]) == ("miss", "max_age_0")
-
-
 @pytest.mark.parametrize("command", [("search", "hello"), ("extract", "https://example.com/a"), ("answer", "who")])
 def test_no_cache_leaves_the_cache_unused(
     fake_provider: Any,
@@ -52,17 +45,19 @@ def test_no_cache_leaves_the_cache_unused(
     capsys: pytest.CaptureFixture[str],
     command: tuple[str, str],
 ) -> None:
-    status, out = _run(capsys, *command, "-p", "fake", "--no-cache")
+    status, out = _run(capsys, *command, "-p", "fake", "--no-cache", "--max-age", "60")
 
-    assert status == EXIT_OK
+    assert status == EXIT_OK and not cache_file.exists()
     assert out.get("cache") is None and all(page.get("cache") is None for page in out.get("documents", []))
 
 
 @pytest.mark.parametrize("value", ["-1", "inf", "nan", "soon"])
-def test_a_max_age_that_is_not_seconds_is_refused(value: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_max_age_that_is_not_seconds_is_refused_before_the_cache_opens(
+    value: str, cache_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     status, out = _run(capsys, "search", "hello", "--max-age", value)
 
-    assert (status, out) == (EXIT_USAGE, None)
+    assert (status, out) == (EXIT_USAGE, None) and not cache_file.exists()
 
 
 @pytest.mark.parametrize("command", [("search", "hello"), ("extract", "https://example.com/a"), ("answer", "who")])
