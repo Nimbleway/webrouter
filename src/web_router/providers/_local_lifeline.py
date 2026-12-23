@@ -20,7 +20,7 @@ from web_router.constants import (
     LOCAL_BROWSER_TERMINATE_TIMEOUT,
 )
 from web_router.constants_local import LOCAL_BROWSER_PIPE_ARG, LOCAL_BROWSER_PIPE_SCRIPT, LOCAL_BROWSER_PIPE_SHELL
-from web_router.providers._local_temp_profile import forget_owner, sweep_abandoned
+from web_router.providers._local_temp_profile import mark_starting, sweep_abandoned
 
 
 def launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen[bytes]:
@@ -42,7 +42,7 @@ def launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen
     # Output goes to a file rather than a pipe: a pipe nobody drains fills up
     # and stalls the browser, and the file is still there to quote on failure.
     with open(root / LOCAL_BROWSER_LOG_FILE, "wb") as log:
-        forget_owner(root)
+        mark_starting(root)
         return subprocess.Popen(command, stdin=stdin, stdout=log, stderr=subprocess.STDOUT)
 
 

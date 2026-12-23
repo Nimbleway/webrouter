@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -67,3 +68,18 @@ def test_chromium_runs_the_staged_extension(headless: bool, extension: Path) -> 
         assert browser.session.raw is not None
         assert browser.session.raw["captcha_solver"] == {"name": "capsolver", "extension_version": "1.17.2"}
         assert _key_in_use(browser.cdp_url) == KEY
+
+
+def test_a_running_chromium_survives_losing_the_extension_folder(extension: Path) -> None:
+    provider = LocalBrowserProvider(
+        executable_path=CHROMIUM, captcha_solver={"api_key": KEY, "extension_path": extension}
+    )
+    with provider.open(BrowserRequest(solve_captchas=True)) as browser:
+        assert browser.session.raw is not None
+        shutil.rmtree(Path(browser.session.raw["user_data_dir"]).parent / "extensions")
+        endpoint = urlsplit(browser.cdp_url)
+        assert endpoint.port is not None
+        with CdpConnection(endpoint.port, endpoint.path) as cdp:
+            page = cdp.call("Target.createTarget", {"url": "data:text/html,<title>still here</title>"})["targetId"]
+            assert cdp.evaluate("document.readyState && 1 + 1", cdp.attach(page)) == 2
+        assert browser.status() == "running"
