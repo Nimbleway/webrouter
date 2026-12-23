@@ -50,7 +50,7 @@ from mcp_types import (
 from web_router._version import __version__
 from web_router.constants import MCP_MIME_PNG, MCP_SERVER_NAME
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
-from web_router.mcp.caller_view import instructions, listed_tools
+from web_router.mcp.caller_view import as_read, instructions, listed_tools
 from web_router.mcp.env import EnvSources
 from web_router.mcp.hooks import ToolChecks
 from web_router.mcp.identity import LOCAL, Principal, serving
@@ -76,13 +76,12 @@ async def call_tool(
 ) -> CallToolResult:
     """Run one tool, reporting a failure as a tool error rather than a transport one.
 
-    A missing key or an unmappable parameter is something the model can act on
-    -- the library's message names the environment variable to set, and the
-    ``provider_config`` route it also offers is swapped for ``load_env`` -- so it
-    comes back as content the model reads, not as a JSON-RPC error it never sees.
+    A missing key or an unmappable parameter is something the model can act on, so it comes back as content the
+    model reads, not as a JSON-RPC error it never sees. A caller's keys, given in code, are masked, and the
+    environment is read only as their router reads it: errors for a caller name only the caller's own configuration.
     """
     name, renamed_note = renamed_tool(name)
-    with masking_too(tools.router._config, tools.router._vendor_credentials):  # a caller's keys, given in code
+    with masking_too(tools.router._config, tools.router._vendor_credentials), as_read(tools):
         checks = ToolChecks(tools, name, arguments)
         try:
             principal.check(name, tools.served)

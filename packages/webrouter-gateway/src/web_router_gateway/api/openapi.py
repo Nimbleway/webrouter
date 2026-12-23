@@ -77,14 +77,15 @@ STATUS_CODES = frozenset(
         "invalid_key",
         "key_expired",
         "key_disabled",
+        "ip_not_allowed",
         "not_ready",
         "request_not_found",
         "route_not_found",
         "idempotency_store_unavailable",
     }
 )
-"""The refusals a status read can meet: a key the middleware turns away, an unknown ID, an ID that is not a request
-ID at all (no route serves it) and an unreachable store."""
+"""The refusals a status read can meet: a key the middleware turns away, or one used outside its client ranges, an
+unknown ID, an ID that is not a request ID at all (no route serves it) and an unreachable store."""
 
 
 def _header(description: str) -> dict[str, Any]:

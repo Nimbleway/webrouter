@@ -8,9 +8,15 @@ import traceback
 
 from mcp_types import CallToolResult, TextContent
 
+from web_router._environment import reads_environment
 from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CONFIG_CLAUSE
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
-from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_instructions import (
+    MCP_CALLER_ADVICE,
+    MCP_CALLER_ASIDE,
+    MCP_MSG_KEY_HINT_CALLER,
+    MCP_UNTRUSTED_MARK,
+)
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.mcp.key_text import key_hint
 from web_router.mcp.masking import mask_configured_text
@@ -48,7 +54,7 @@ def error_text(exc: Exception) -> str:
     An ordinary message passes through untouched. A backend's failure ends in
     its ``kind`` and ``retryable``, which the text alone would leave a model to guess.
     """
-    return _cleaned(_for_mcp(str(exc))) + _facts(exc)
+    return _cleaned(_for_mcp(str(exc)) if reads_environment() else _for_caller(exc)) + _facts(exc)
 
 
 def _cleaned(message: str) -> str:
@@ -66,6 +72,42 @@ def _facts(exc: Exception) -> str:
     retryable = getattr(exc, "retryable", None)
     retryable = is_retryable(kind) if not isinstance(retryable, bool) else retryable
     return MCP_MSG_ERROR_FACTS.format(kind=kind, retryable=str(retryable).lower())
+
+
+def _for_caller(exc: Exception) -> str:
+    """``exc``'s message for a caller whose router reads no environment: the library's advice to set a variable or
+    pass ``provider_config`` goes, and the caller hint is said once. A backend's own text is left whole; in a
+    chain's failure, only the members the library raised are rewritten."""
+    if not isinstance(exc, ProviderError | DeadlineExceededError):
+        text, advised = _without_advice(str(exc))
+        return text + MCP_MSG_KEY_HINT_CALLER if advised else text
+    text, advised, after = str(exc), False, 0
+    for name, member in (getattr(exc, "failures", None) or getattr(exc, "tried_errors", {})).items():
+        rewritten, cut = str(member), False
+        if isinstance(member, Exception) and not isinstance(member, ProviderError | DeadlineExceededError):
+            rewritten, cut = _without_advice(rewritten)
+        text, after = _in_entry(text, after, name, str(member), rewritten)
+        advised = advised or cut
+    return text + MCP_MSG_KEY_HINT_CALLER if advised else text
+
+
+def _in_entry(text: str, after: int, name: str, old: str, new: str) -> tuple[str, int]:
+    """``text`` with ``name``'s own entry, the first one listed from ``after`` on, changed from ``old`` to ``new``,
+    and where that entry ends. Entries are listed in order, so the same words quoted in an earlier backend's error
+    are never taken for it."""
+    for entry in (f"{name}: {{}}", f"{name!r}: {{!r}}"):
+        start = text.find(entry.format(old), after)
+        if start >= 0:
+            end = start + len(entry.format(old))
+            return text[:start] + entry.format(new) + text[end:], start + len(entry.format(new))
+    return text, after
+
+
+def _without_advice(message: str) -> tuple[str, bool]:
+    """A library message without its advice to set a variable or pass ``provider_config``, and whether it had any."""
+    message, asides = re.subn(MCP_CALLER_ASIDE, "", message)
+    message, count = re.subn(MCP_CALLER_ADVICE, ".", message)
+    return message, bool(asides or count)
 
 
 def _for_mcp(message: str) -> str:
