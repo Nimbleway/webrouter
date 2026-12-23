@@ -41,6 +41,7 @@ class ApiCode(StrEnum):
     ROUTE_NOT_FOUND = "route_not_found"
     HTTP_METHOD_NOT_SUPPORTED = "http_method_not_supported"
     INTERNAL_ERROR = "internal_error"
+    GATEWAY_STOPPING = "gateway_stopping"
 
 
 API_STATUS = {
@@ -51,6 +52,7 @@ API_STATUS = {
     ApiCode.ROUTE_NOT_FOUND: 404,
     ApiCode.HTTP_METHOD_NOT_SUPPORTED: 405,
     ApiCode.INTERNAL_ERROR: 500,
+    ApiCode.GATEWAY_STOPPING: 503,
 }
 
 

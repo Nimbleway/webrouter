@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from pydantic import SecretStr
 
+from web_router._environment import env_value
 from web_router.constants import (
     ENV_LOCAL_BROWSER_PATH,
     ENV_PLAYWRIGHT_BROWSERS_PATH,
@@ -79,7 +80,7 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.providers._executable import named_executable
+from web_router.providers._executable import executable_for, named_executable
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_lifeline import launch
 from web_router.providers._local_profile import SavedProfile, saved_profile_name
@@ -150,7 +151,7 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
-        executable = find_browser(self.executable_path)
+        executable = executable_for(find_browser, self.executable_path, self.reads_environment)
         arguments = _arguments(request)
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))
@@ -327,10 +328,9 @@ def find_browser(explicit: str | None = None) -> str:
     """The Chromium-family executable the ``local`` provider would launch.
 
     Raises:
-        ConfigurationError: if ``explicit`` or ``CHROME_PATH`` names no
-            executable, or if none is installed where one is looked for.
+        ConfigurationError: if ``explicit`` or ``CHROME_PATH`` names no executable, or none is where one is looked for.
     """
-    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (os.environ.get(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
+    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (env_value(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
     found = named_executable(named, lambda path, source: MSG_LOCAL_BAD_PATH.format(path=path, source=source))
     if found is not None:
         return found
