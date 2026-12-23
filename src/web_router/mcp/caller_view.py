@@ -6,13 +6,12 @@ offered, the report leaves out the sections that describe the server's variables
 of them. Every tool is listed whatever keys the server holds, with every option it declares and every choice of each,
 and every ``provider`` is a plain string: any backend that needs no key, or that the caller holds a key for
 in ``provider_config``, can be named, and what it cannot serve is refused when called. The report lists, per method,
-the backends the caller's own ``provider_config`` holds a key for, beside the keyless ones. A router that reads the
+the backends the caller's own ``provider_config`` lets it build, beside the keyless ones. A router that reads the
 environment -- the stdio server's -- is shown as before.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from contextlib import AbstractContextManager
 from typing import Any
 
@@ -20,27 +19,26 @@ from mcp_types import Tool
 
 from web_router._environment import environment
 from web_router.constants import (
-    ENV_OXYLABS_USERNAME,
+    AUTO_SETTING_PROVIDERS,
     MCP_ARG_PROVIDER,
+    MCP_METHOD_BROWSER,
     MCP_MSG_NO_BACKEND,
-    MCP_TOOL_EXTRACT,
     MCP_TOOL_PROPERTIES,
     PROVIDER_AUTO,
-    PROVIDER_OXYLABS,
 )
-from web_router.constants_litellm import ENV_LITELLM_PROXY_API_BASE
+from web_router.constants_candidates import AUTO_GETTERS
 from web_router.constants_live_data import MCP_METHOD_LIVE_DATA
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.live_data_backends import _keyed_in_code
-from web_router.mcp.methods import EACH_METHOD, Method
+from web_router.mcp.methods import EACH_METHOD
 from web_router.mcp.tools import WebRouterTools
 from web_router.providers._chain import _configured_in
 
 SERVER_SECTIONS = ("env", "unlock", "raise_limits")
 """The capabilities report's sections that name the server's variables and where they came from."""
 
-SETTING_FIELDS = {ENV_OXYLABS_USERNAME: "username", ENV_LITELLM_PROXY_API_BASE: "base_url"}
-"""The ``provider_config`` field holding each setting a search backend needs beside its key, by its variable."""
+GETTERS = {**AUTO_GETTERS, MCP_METHOD_LIVE_DATA: "get_live_data_provider", MCP_METHOD_BROWSER: "get_browser_provider"}
+"""Per method, the router method that builds a named backend, and caches it on the router that closes it."""
 
 
 def as_read(tools: WebRouterTools) -> AbstractContextManager[None]:
@@ -95,28 +93,32 @@ def capabilities(tools: WebRouterTools) -> dict[str, Any]:
 def _own_backends(tools: WebRouterTools, report: dict[str, Any]) -> dict[str, list[str]]:
     """Each method a backend's own ``provider_config`` entry unlocks, with those backends added to ``report``'s.
 
-    A key counts as automatic routing counts it, and only with the setting the backend also needs, as for a key in
-    the environment; a key under ``auto``'s ``members_config`` reaches ``auto`` alone, so it is not listed. ``auto`` is
-    listed beside a key, but never for live data, which has none.
+    A backend handed a key, a client or a setting, by the rule automatic routing uses, is listed only when the
+    router builds it from that entry, so a named call to it works; a key under ``auto``'s ``members_config`` reaches
+    ``auto`` alone, so it is not listed. ``auto`` is listed beside a key, but never for live data, which has none.
     """
-    config = tools.router._config
-    in_code = _configured_in(config) - {PROVIDER_AUTO}
+    router = tools.router
+    in_code = _configured_in(router._config) - {PROVIDER_AUTO}
     listed: dict[str, list[str]] = {}
     for method in EACH_METHOD:
         live = method.key == MCP_METHOD_LIVE_DATA
-        held = (
-            {name for name in method.env if _keyed_in_code(tools.router, name)}
-            if live
-            else {name for name in in_code & method.env.keys() if _with_settings(method, name, config.get(name, {}))}
-        )
-        if held:
+        named = {name for name in method.env if name in in_code or (live and _keyed_in_code(router, name))}
+        if held := {name for name in named if _builds(tools, method.key, name)}:
             listed[method.key] = sorted({*report[method.key], *held, *(() if live else (PROVIDER_AUTO,))})
     return listed
 
 
-def _with_settings(method: Method, name: str, config: Mapping[str, Any]) -> bool:
-    """Whether ``config`` holds what ``name`` needs beside its key for ``method``: Oxylabs' username, which its Web API
-    key replaces for extract, and a LiteLLM proxy's URL."""
-    if name == PROVIDER_OXYLABS and method.key == MCP_TOOL_EXTRACT:
-        return bool(config.get("username") or config.get("web_api_key"))
-    return all(config.get(SETTING_FIELDS[setting]) for setting in method.settings.get(name, ()))
+def _builds(tools: WebRouterTools, method: str, name: str) -> bool:
+    """Whether the caller's router builds backend ``name`` for ``method``: no network call, and never a server key.
+
+    An entry the backend refuses is not listed, whatever it raises. A backend that checks its setting on the first
+    call, not when built, needs that setting in its entry too.
+    """
+    setting = AUTO_SETTING_PROVIDERS.get(name)
+    if setting and not tools.router._config_for(name).get(setting):
+        return False
+    try:
+        getattr(tools.router, GETTERS[method])(name)
+    except Exception:  # an entry its backend refuses, however it refuses it, fails a named call too
+        return False
+    return True

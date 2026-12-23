@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import httpx
 import pytest
 
 from web_router.client import AsyncWebRouter
@@ -17,6 +18,8 @@ from web_router.constants import (
     MCP_TOOL_EXTRACT,
     MCP_TOOL_SEARCH,
     PROVIDER_AUTO,
+    PROVIDER_BRIGHTDATA,
+    PROVIDER_NIMBLE,
     PROVIDER_OXYLABS,
 )
 from web_router.constants_live_data import MCP_METHOD_LIVE_DATA
@@ -71,32 +74,33 @@ def test_a_key_auto_alone_holds_unlocks_nothing_a_caller_could_name(config: dict
     }
 
 
-def test_a_live_data_backend_given_its_client_is_listed() -> None:
-    assert _report({"nimble": {"client": object()}})[MCP_METHOD_LIVE_DATA] == ["nimble"]
-
-
 @pytest.mark.parametrize(
-    ("config", "search", "extract"),
+    ("name", "config", "method", "listed"),
     [
-        ({"api_key": "k"}, False, False),
-        ({"api_key": "k", "username": "u"}, True, True),
-        ({"web_api_key": "k"}, False, True),
+        (PROVIDER_OXYLABS, {"api_key": "k"}, MCP_METHOD_LIVE_DATA, False),
+        (PROVIDER_BRIGHTDATA, {"api_key": "k"}, MCP_TOOL_EXTRACT, False),
+        (PROVIDER_BRIGHTDATA, {"api_key": "k", "zone": "z"}, MCP_TOOL_EXTRACT, True),
+        ("exa-litellm", {"base_url": "https://proxy.test"}, MCP_TOOL_SEARCH, False),
+        ("exa-litellm", {"api_key": "k"}, MCP_TOOL_SEARCH, False),
+        ("merchant", {"agent_profile_url": "https://shop.test/agent.json"}, MCP_METHOD_LIVE_DATA, True),
+        ("tavily", {"api_key": "k", "base_url": "https://proxy.test"}, MCP_TOOL_SEARCH, False),
     ],
-    ids=["password_alone", "with_username", "web_api_key"],
+    ids=[
+        "oxylabs_without_username",
+        "brightdata_without_zone",
+        "brightdata_with_zone",
+        "litellm_without_key",
+        "litellm_without_url",
+        "merchant_profile",
+        "an_entry_its_backend_refuses",
+    ],
 )
-def test_oxylabs_is_listed_only_with_what_it_needs_beside_its_key(
-    config: dict[str, Any], search: bool, extract: bool
+def test_a_backend_is_listed_only_when_a_named_call_could_build_it(
+    name: str, config: dict[str, Any], method: str, listed: bool
 ) -> None:
-    report = _report({PROVIDER_OXYLABS: config})
-
-    assert (PROVIDER_OXYLABS in report[MCP_TOOL_SEARCH], PROVIDER_OXYLABS in report[MCP_TOOL_EXTRACT]) == (
-        search,
-        extract,
-    )
+    assert (name in _report({name: config})[method]) == listed
 
 
-@pytest.mark.parametrize("url", ["", "https://proxy.test"], ids=["no_url", "url"])
-def test_a_litellm_backend_is_listed_only_with_its_proxys_url(url: str) -> None:
-    report = _report({"exa-litellm": {"api_key": "k", "base_url": url}})
-
-    assert ("exa-litellm" in report[MCP_TOOL_SEARCH]) == bool(url)
+async def test_nimble_given_its_async_client_is_listed_for_live_data() -> None:
+    async with httpx.AsyncClient() as client:
+        assert PROVIDER_NIMBLE in _report({PROVIDER_NIMBLE: {"async_client": client}})[MCP_METHOD_LIVE_DATA]
