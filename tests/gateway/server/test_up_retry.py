@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import base64
 import signal
-from pathlib import Path
 
 import pytest
 
-from tests.gateway.server.conftest import Up, _launch, _search
-from tests.gateway.server.test_up import MASTER_KEY, STARTUP_SECONDS, _wait_ready
+from tests.gateway.server.conftest import FAKE_UP, Up, _search
+from tests.gateway.server.test_up import MASTER_KEY, STARTUP_SECONDS, _start, _wait_ready
 
 VARIABLE = "WEB_ROUTER_GATEWAY_MASTER_KEY"
 OTHER_KEY = base64.b64encode(b"o" * 32).decode()
@@ -21,16 +20,16 @@ OTHER_KEY = base64.b64encode(b"o" * 32).decode()
     ids=["same-key", "new-key"],
 )
 def test_a_retry_after_a_restart_is_matched_only_under_the_same_master_key(
-    running: Up, tmp_path: Path, key: str, status: int, code: str
+    serving: Up, key: str, status: int, code: str
 ) -> None:
-    assert _search(running.env, running.token, retry_key="once").status_code == 200
-    running.process.send_signal(signal.SIGTERM)
-    assert running.process.wait(timeout=STARTUP_SECONDS) == 0
-    env = {**running.env, VARIABLE: key}
-    restarted = _launch(env, tmp_path / "gateway.yaml")
+    assert _search(serving.env, serving.token, retry_key="once").status_code == 200
+    serving.process.send_signal(signal.SIGTERM)
+    assert serving.process.wait(timeout=STARTUP_SECONDS) == 0
+    env = {**serving.env, VARIABLE: key}
+    restarted = _start(env, FAKE_UP)
     try:
         _wait_ready(env, restarted)
-        reply = _search(env, running.token, retry_key="once")
+        reply = _search(env, serving.token, retry_key="once")
     finally:
         restarted.kill()
         restarted.communicate()

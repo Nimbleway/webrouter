@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import subprocess
-import sys
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -14,13 +13,14 @@ import pytest
 from sqlalchemy import select
 
 from tests.gateway.server.fake_up import CLOSED_VARIABLE, KEYS, SLOW_SECONDS, STARTED_VARIABLE
-from tests.gateway.server.test_up import STARTUP_SECONDS, _env, _wait_ready
+from tests.gateway.server.test_up import STARTUP_SECONDS, _env, _start, _wait_ready
 from web_router_gateway.api.constants import HEADER_IDEMPOTENCY_KEY
 from web_router_gateway.auth import create_virtual_key
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.storage.models import budget_reservations
 from web_router_gateway.storage.store import open_store
 
+FAKE_UP = "tests.gateway.server.fake_up"
 TEAM = "research"
 ALLOWED_RANGE = "10.0.0.0/8"
 GATEWAY_YAML = """\
@@ -59,16 +59,16 @@ def stop_env() -> dict[str, str]:
 
 
 @pytest.fixture
-def running(tmp_path: Path, stop_env: dict[str, str]) -> Iterator[Up]:
+def serving(tmp_path: Path, stop_env: dict[str, str]) -> Iterator[Up]:
     path = _config(tmp_path)
     keys = {_var(n): k for n, k in KEYS.items()}
     noted = {STARTED_VARIABLE: str(tmp_path / "in-flight"), CLOSED_VARIABLE: str(tmp_path / "closed")}
-    env = _env(tmp_path / "data", **keys, **stop_env, **noted)
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(path), **keys, **stop_env, **noted)
     config = load_config(str(path)).config.model_copy(update={"data_dir": str(tmp_path / "data")})
     with open_store(config, migrate_schema=True) as store:
         token = create_virtual_key(store.engine, team=TEAM).token
         restricted = create_virtual_key(store.engine, team=TEAM, allowed_cidrs=(ALLOWED_RANGE,)).token
-    process = _launch(env, path)
+    process = _start(env, FAKE_UP)
     try:
         _wait_ready(env, process)
         yield Up(env, process, token, restricted)
@@ -76,12 +76,6 @@ def running(tmp_path: Path, stop_env: dict[str, str]) -> Iterator[Up]:
         if process.poll() is None:
             process.kill()
             process.communicate()
-
-
-def _launch(env: dict[str, str], path: Path) -> subprocess.Popen[str]:
-    """Start ``up`` over the fake vendor in a process of its own, with ``path`` as its gateway.yaml."""
-    command = [sys.executable, "-m", "tests.gateway.server.fake_up", "--config", str(path), "up"]
-    return subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
 def _search(

@@ -36,8 +36,9 @@ def _env(data_dir: Path, **extra: str) -> dict[str, str]:
     return {**env, **extra}
 
 
-def _start(env: dict[str, str]) -> subprocess.Popen[str]:
-    command = [sys.executable, "-m", "web_router_gateway", "up"]
+def _start(env: dict[str, str], module: str = "web_router_gateway") -> subprocess.Popen[str]:
+    """Start ``up`` in a process of its own, from ``module``'s command line."""
+    command = [sys.executable, "-m", module, "up"]
     return subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
