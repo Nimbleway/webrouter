@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -163,6 +164,20 @@ def test_a_rebuild_that_fails_leaves_the_session_as_it_was(fake_provider: Any) -
         session.rebuild()
 
     assert session.router is router and not session._retired
+
+
+async def test_a_cache_the_server_opened_is_closed_with_it_after_a_rebuild(
+    fake_provider: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(CACHE_ENV, str(tmp_path / "cache.db"))
+    session = WebRouterTools()
+    assert session.router.cache is not None
+    store = session.router.cache.cache_store
+    session.rebuild()
+    await session.aclose()
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        await store.get_many(["k"])
 
 
 def test_a_hits_age_is_rounded_for_the_model() -> None:

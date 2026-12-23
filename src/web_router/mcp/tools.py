@@ -146,9 +146,9 @@ class WebRouterTools:
             env: Where the process's credentials came from, reported by the
                 capabilities resource and added to by ``load_env``. The entry
                 point passes what its startup lookup found.
-            router_factory: Builds the router that takes over once
-                ``load_env`` has configured a backend. The package defaults, with
-                ``routing``'s router attached, unless given.
+            router_factory: Builds the router that takes over once ``load_env`` has configured a backend, and
+                must give it a cache if it is to have one. The default builds the package defaults, with
+                ``routing``'s router attached and this session's cache.
             routing: The operator's router and ceiling (:mod:`web_router.mcp.routing_config`), read
                 from the process environment when omitted. The ceiling bounds :attr:`budget`.
         """
