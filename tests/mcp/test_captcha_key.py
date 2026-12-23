@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
+from typing import Any
 
 import pytest
+from pydantic import SecretStr
 
 from tests.providers.captcha_extension_helpers import CAPSOLVER, no_solver_environment
 from web_router import CaptchaSolver, constants_captcha
@@ -59,7 +62,19 @@ def test_a_callers_solver_errors_name_only_their_own_configuration() -> None:
     assert "chmod go-w" in shown[0] and "No browser was opened" in shown[0]
 
 
-@pytest.mark.parametrize("solver", [{"api_key": "CAP-0123456789abcdef"}, CaptchaSolver(api_key="CAP-0123456789abcdef")])
-def test_a_callers_own_solver_key_is_masked_however_it_was_given(solver: object) -> None:
-    with masking_too({"local": {"captcha_solver": solver}}):
-        assert "0123456789abcdef" not in str(mask_configured({"text": "clientKey CAP-0123456789abcdef"}))
+@pytest.mark.parametrize("key", ["CAP-0123456789abcdef", "CAP-7x"], ids=["long", "short"])
+@pytest.mark.parametrize(
+    "setting",
+    [
+        lambda key: {"captcha_solver": {"api_key": key}},
+        lambda key: {"captcha_solver": CaptchaSolver(api_key=key)},
+        lambda key: {"endpoint": SecretStr(key)},
+    ],
+    ids=["mapping", "CaptchaSolver", "SecretStr under a plain name"],
+)
+def test_a_callers_own_secret_is_masked_however_it_was_given(
+    setting: Callable[[str], dict[str, Any]], key: str
+) -> None:
+    with masking_too({"local": setting(key)}):
+        assert key not in error_text(ConfigurationError(f"rejected {key}"))
+        assert mask_configured({"text": f"clientKey {key}", "key": key}) == {"text": "clientKey ***", "key": "***"}
