@@ -325,5 +325,10 @@ def test_auto_does_not_choose_local_to_solve_captchas(
     assert FakeProcess.instances == []
 
 
+def test_auto_opens_local_when_solving_is_turned_off(launch: Any) -> None:
+    with AutoBrowserProvider(chain=["local"]).open(BrowserRequest(solve_captchas=False)) as browser:
+        assert browser.session.provider == "local"
+
+
 def test_lightpanda_maps_no_solver() -> None:
     assert "solve_captchas" not in get_browser_provider_class("lightpanda").supported_parameters
