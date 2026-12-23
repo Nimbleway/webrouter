@@ -2,11 +2,10 @@ name: Data-driven router bump
 
 # The data-driven router ships as its own package, webrouter-data-driven. pyproject.toml
 # allows a range of its releases, so a fresh install takes the newest; uv.lock holds the
-# one CI tests. Each day this checks PyPI for the newest release inside the range that is
-# newer than the lock and, when there is one, opens a pull request that moves uv.lock to
-# exactly that version (and checks it does), moves the requirements files and adds a
-# changelog fragment. CI then runs on it as on any
-# pull request, and a person reviews and merges it.
+# one CI tests. Each day this moves uv.lock to the newest release the range allows and,
+# when it moved, opens a pull request with the lock, the requirements files and a
+# changelog fragment. CI then runs on it as on any pull request, and a person reviews
+# and merges it.
 #
 # The pull request is opened with the repository's App token, not GITHUB_TOKEN,
 # because a pull request GITHUB_TOKEN opens does not start CI. The token comes from
@@ -38,18 +37,17 @@ jobs:
         with:
           enable-cache: false
 
-      - name: Find a newer release and add its changelog fragment
+      # uv picks the newest release pyproject.toml's range allows; the script adds the fragment when the lock moved.
+      - name: Move uv.lock to the newest release the range allows
         id: bump
-        run: uv run --no-project python -m scripts.data_driven_bump
-
-      - name: Refresh uv.lock and the requirements files
-        if: steps.bump.outputs.version != ''
-        env:
-          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          uv lock --upgrade-package "webrouter-data-driven==$VERSION"
-          uv run --no-project python -m scripts.data_driven_bump --verify "$VERSION"
-          make requirements
+          was="$(uv run --no-project python -m scripts.data_driven_bump --locked)"
+          uv lock --upgrade-package webrouter-data-driven
+          uv run --no-project python -m scripts.data_driven_bump --was "$was"
+
+      - name: Refresh the requirements files
+        if: steps.bump.outputs.version != ''
+        run: make requirements
 
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         if: steps.bump.outputs.version != ''
