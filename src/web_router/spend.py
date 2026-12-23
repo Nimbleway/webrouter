@@ -35,6 +35,7 @@ from web_router.constants_cost import COST_REPORTED
 from web_router.constants_spend import MSG_SPEND_LINE_SKIPPED, MSG_SPEND_REPORT_KEY, OUTCOME_ANSWERED, SPEND_REPORT_KEYS
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.types_cost import CostSource
+from web_router.types_vendor import NamesVendor
 
 SpendKey = Literal["day", "provider", "method", "cost_source", "outcome"]
 """What a report can group by."""
@@ -45,7 +46,7 @@ SpendOutcome = Literal["answered", "failed", "empty"]
 """What a logged attempt came to: the call's answer, a failure, or an empty answer the call moved past."""
 
 
-class SpendEntry(BaseModel):
+class SpendEntry(NamesVendor, BaseModel):
     """One call a router answered, or one attempt that did not: when, which method and backend, cost and time."""
 
     model_config = ConfigDict(extra="forbid")

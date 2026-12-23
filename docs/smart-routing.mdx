@@ -216,7 +216,7 @@ sends it, `exa:exa-deep` that vendor mode; anything not listed, and a candidate
 whose `measured` is `False`, is unknown. A method, backend or mode that is not
 real, a mode not spelled the way the backend spells it, or a score outside 0
 to 1 raises `ConfigurationError`, and so does `accurate` with `accuracy={}`, or a
-`preferred` router given scores at `cheap` or `fast`, which never reads them.
+`preferred` router given scores at any goal but `quality`, which alone reads them.
 A model router at `accurate` shows the shipped scores, or yours, beside each
 option; given scores with no `prefer`, it shows them to the model as one
 more fact about each option, without asking it to favour them. A

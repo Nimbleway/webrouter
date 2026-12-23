@@ -6,6 +6,7 @@ import inspect
 from typing import Any, get_type_hints
 
 import pytest
+from pydantic import BaseModel
 
 import web_router
 from web_router import (
@@ -21,7 +22,9 @@ from web_router import (
     WebRouter,
     WebRouterError,
 )
+from web_router.evals.types import EvaluationRow, ProviderScore
 from web_router.exceptions_reattach import ReattachUnsupportedError
+from web_router.spend import SpendEntry
 from web_router.types import SearchRequest
 
 ROUTERS = [WebRouter, AsyncWebRouter]
@@ -103,3 +106,11 @@ def test_an_empty_name_is_not_an_estimate_on_auto(name: str) -> None:
 @pytest.mark.parametrize("method", ["open_browser", "reattach_research", "reattach_browse"])
 def test_a_methods_annotations_are_readable_at_run_time(router: type, method: str) -> None:
     assert "return" in get_type_hints(getattr(router, method))
+
+
+@pytest.mark.parametrize("row", [EvaluationRow, ProviderScore, SpendEntry])
+def test_report_rows_name_their_vendor(row: type[BaseModel]) -> None:
+    named: Any = row.model_construct(provider="exa")
+
+    assert named.vendor == "exa"
+    assert "vendor" not in named.model_dump(warnings=False)

@@ -44,7 +44,7 @@ class SyncReattach(_ReattachLookup):
         include_domains: list[str] | None = None,
         exclude_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchJob:
         """The research run ``job_id`` names, started earlier on ``provider``, as a job: asked where it is now.
 
@@ -78,7 +78,7 @@ class SyncReattach(_ReattachLookup):
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """The browse task ``job_id`` names, started earlier on ``provider``, as a job; as :meth:`reattach_research`."""
         provider, provider_options = started_on(provider, provider_options, names)
@@ -106,7 +106,7 @@ class AsyncReattach(_ReattachLookup):
         include_domains: list[str] | None = None,
         exclude_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchJob:
         """Async counterpart of :meth:`SyncReattach.reattach_research`."""
         provider, provider_options = started_on(provider, provider_options, names)
@@ -132,7 +132,7 @@ class AsyncReattach(_ReattachLookup):
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Async counterpart of :meth:`SyncReattach.reattach_browse`."""
         provider, provider_options = started_on(provider, provider_options, names)

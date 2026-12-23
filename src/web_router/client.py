@@ -332,7 +332,7 @@ class WebRouter(
         timeout: float | None = RESEARCH_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchResponse:
         """Research a question through ``provider`` (or the router's default), and wait.
 
@@ -375,7 +375,7 @@ class WebRouter(
         include_domains: list[str] | None = None,
         exclude_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchJob:
         """Start a research run and hand back the job, without waiting for it.
 
@@ -407,7 +407,7 @@ class WebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and wait.
 
@@ -447,7 +447,7 @@ class WebRouter(
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without waiting for it.
 
@@ -538,7 +538,7 @@ class AsyncWebRouter(
         timeout: float | None = RESEARCH_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchResponse:
         """Research a question through ``provider`` (or the router's default), and await it.
 
@@ -570,7 +570,7 @@ class AsyncWebRouter(
         include_domains: list[str] | None = None,
         exclude_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchJob:
         """Start a research run and hand back the job, without awaiting it.
 
@@ -600,7 +600,7 @@ class AsyncWebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and await it.
 
@@ -628,7 +628,7 @@ class AsyncWebRouter(
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without awaiting it.
 

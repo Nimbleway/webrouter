@@ -88,7 +88,7 @@ from web_router.exceptions import (
 from web_router.live_data_compat import TemplateMethods
 from web_router.modes import ModeDeclarations
 from web_router.providers._credential import _CredentialMixin
-from web_router.providers._deadline import _deadline_for, _DeadlineMixin, _is_timeout, _job_window, current_deadline
+from web_router.providers._deadline import _DeadlineMixin, _is_timeout, _job_window, current_deadline
 from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
 from web_router.providers._left_out import left_out
@@ -96,6 +96,7 @@ from web_router.providers._page import AsyncPage, SyncPage
 from web_router.providers._reattach import _BrowseReattach, _ResearchReattach
 from web_router.providers._safe_search import REFUSALS, refused_safe_search
 from web_router.providers._safe_search_served import served
+from web_router.providers._states import translate_state
 from web_router.routing.metered import collected_cost
 from web_router.types import (
     BrowseRequest,
@@ -729,7 +730,7 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
         A status the table does not list raises rather than being passed through: an unrecognized state is a backend
         that has changed under us, and treating it as "still running" would poll a finished job forever.
         """
-        return _translate_state(self.name, reported, states, MSG_JOB_UNKNOWN_STATE)
+        return translate_state(self.name, reported, states, MSG_JOB_UNKNOWN_STATE)
 
     def _begin(self, request: _RequestT) -> _ProgressT:
         """Validate the request and start the run, for :meth:`submit` to wrap in a job."""
@@ -1411,7 +1412,7 @@ class BrowserProvider(_BaseProvider):
         backend has changed under us, and guessing "running" would keep paying
         for a session that may be long gone.
         """
-        return _translate_state(self.name, reported, states, MSG_BROWSER_UNKNOWN_STATE)
+        return translate_state(self.name, reported, states, MSG_BROWSER_UNKNOWN_STATE)
 
     # -- Helpers -------------------------------------------------------------
 
@@ -1845,11 +1846,9 @@ class AsyncBrowserHandle(_Handle):
             self._warn_masked(error)
 
 
-def _translate_state(provider: str, reported: str, states: Mapping[str, _StateT], message: str) -> _StateT:
-    try:
-        return states[reported]
-    except KeyError as exc:
-        raise ProviderError(provider, message.format(state=reported)) from exc
+def _deadline_for(timeout: float | None) -> float | None:
+    """The monotonic instant a call with this budget runs out, or ``None`` for no budget."""
+    return None if timeout is None else time.monotonic() + timeout
 
 
 def _passed(deadline: float | None) -> bool:
