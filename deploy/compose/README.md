@@ -25,7 +25,8 @@ From this folder, with Docker and Compose v2.24 or later:
 ./init-secrets.sh
 export WEB_ROUTER_GATEWAY_MASTER_KEY='<your master key>'
 docker compose up -d --wait
-curl https://localhost/readyz --cacert <(docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt)
+docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > root.crt
+curl https://localhost/readyz --cacert root.crt
 ```
 
 `init-secrets.sh` writes the PostgreSQL password and the Gateway's database URL into `secrets/`. It runs
@@ -81,10 +82,10 @@ to your Exa key:
 4. Create a virtual key that may spend at most $1 a day. The command prints it once:
    `docker compose exec -T gateway webrouter-gateway admin keys create first-key --limit 1 --period day`.
    Spend is counted only against a budget, so `keys usage` shows none for a key without one.
-5. Call `/v1/search` with that key:
+5. Call `/v1/search` with that key and the `root.crt` saved above:
 
    ```bash
-   curl https://localhost/v1/search --cacert <(docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt) \
+   curl https://localhost/v1/search --cacert root.crt \
      -H "Authorization: Bearer <the virtual key>" -H 'content-type: application/json' -d '{"query": "hello"}'
    ```
 
