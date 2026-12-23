@@ -1,4 +1,4 @@
-"""What fetching the extension may cost: a bounded time."""
+"""What fetching the extension may cost: a bounded time, a bounded read, and nothing at all for a refused key."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from tests.providers.captcha_download_helpers import Host, cache, host, solver
 from tests.providers.captcha_extension_helpers import extension
 from web_router.constants_captcha import EXTENSION_CACHE_WAIT, EXTENSION_DOWNLOAD_DEADLINE
 from web_router.exceptions import ConfigurationError
-from web_router.providers import _captcha_download
+from web_router.providers import _captcha_download, _local_captcha
 from web_router.providers._captcha_download import extension_source
 from web_router.providers._captcha_extension import ResolvedSolver
 
@@ -53,3 +53,35 @@ def test_an_interrupted_call_leaves_no_download_running(
 
 def test_a_process_waiting_on_a_download_outlasts_it() -> None:
     assert EXTENSION_DOWNLOAD_DEADLINE < EXTENSION_CACHE_WAIT
+
+
+def test_a_host_that_goes_silent_is_given_up_on_before_the_deadline(
+    solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host.delay = 1.0
+    monkeypatch.setattr(_captcha_download, "EXTENSION_DOWNLOAD_TIMEOUT", 0.1)
+    with pytest.raises(ConfigurationError, match="timed out"):
+        extension_source(solver)
+
+
+def test_a_cached_file_is_read_no_further_than_the_limit(
+    solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    extension_source(solver)
+    monkeypatch.setattr(_captcha_download, "EXTENSION_DOWNLOAD_LIMIT", 10)
+    with pytest.raises(ConfigurationError, match="too large"):
+        extension_source(solver)
+    assert host.requests == 2
+
+
+def test_a_refused_key_downloads_nothing(
+    solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(_: ResolvedSolver) -> None:
+        raise ConfigurationError("refused")
+
+    monkeypatch.setattr(_local_captcha, "resolve_solver", lambda setting: solver)
+    monkeypatch.setattr(_local_captcha, "check_key", refuse)
+    with pytest.raises(ConfigurationError, match="refused"):
+        _local_captcha.ready_solver(None, True)
+    assert host.requests == 0 and not cache.exists()
