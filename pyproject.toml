@@ -168,6 +168,9 @@ dev = [
     "pytest-asyncio>=0.24",
     "pytest-cov>=5.0",
     "python-dotenv>=1.0",
+    # RedisCacheStore's client, which a caller installs beside the wheel: no extra declares it, since the
+    # standalone check keeps every server package out of the wheel's dependencies (tests/standalone).
+    "redis>=5.0.1",
     "ruff>=0.6",
 ]
 # benchmarks/agent/: the same agent on its platform's built-in web search and

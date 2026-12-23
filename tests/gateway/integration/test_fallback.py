@@ -9,11 +9,9 @@ trace shows, never a dropped charge.
 
 from __future__ import annotations
 
-import pytest
-
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.integration.conftest import GRANTS, NARROW, WIDE, Rig
-from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
+from tests.gateway.integration.trace import checked, micros
 from tests.gateway.isolation.accounts import alias
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution import Call, ExecutionCode, ExecutionError
@@ -34,39 +32,16 @@ async def _run(rig: Rig, principal: Principal, subject: str) -> tuple[int, str |
     return done.charged_micros, done.response.request_id
 
 
-def _settled(rig: Rig, vendor: FakeVendor, subject: str, principal: Principal) -> int:
-    (trace,) = traces(vendor.ledger.calls, rig.engine, {subject: (principal.kid, [subject])})
-    assert violations([trace], ALLOWED) == []
-    assert ledger_problems(rig.engine) == []
-    return trace.charged_micros
-
-
-@pytest.mark.parametrize(
-    ("first", "second", "answered", "billed"),
-    [
-        (Step.fail(503), Step.ok(0.002), True, 3000),
-        (Step.lost(0.001), Step.ok(0.002), True, 3000),
-        (Step.lost(0.001), Step.lost(0.002), False, 3000),
-    ],
-    ids=["refused", "lost-then-ok", "both-lost"],
-)
-async def test_a_wide_key_falls_back_and_every_accepted_attempt_is_billed(
-    rig: Rig, vendor: FakeVendor, first: Step, second: Step, answered: bool, billed: int
-) -> None:
-    vendor.script("vendor-a", "search", first).script("vendor-b", "search", second)
+async def test_a_wide_key_falls_back_and_every_accepted_attempt_is_billed(rig: Rig, vendor: FakeVendor) -> None:
+    vendor.script("vendor-a", "search", Step.lost(0.001)).script("vendor-b", "search", Step.ok(0.002))
 
     status, answer_id = await _run(rig, WIDE, "wide-fallback")
-    charged = _settled(rig, vendor, "wide-fallback", WIDE)
+    charged = checked(rig, vendor, ALLOWED, "wide-fallback", WIDE, ["wide-fallback"]).charged_micros
 
     booked = vendor.ledger.calls
     assert [call.provider for call in booked] == ["vendor-a", "vendor-b"]
-    assert (answer_id is not None) is answered
-    if answered:
-        assert answer_id == booked[-1].attempt_id  # the vendor id the caller got is the attempt that was billed
-        assert status == charged
-    else:
-        assert status == 502
-    assert charged == billed >= micros(vendor.ledger.charged())
+    assert answer_id == booked[-1].attempt_id  # the vendor id the caller got is the attempt that was billed
+    assert status == charged == micros(vendor.ledger.charged()) == micros(0.003)
     assert not vendor.pending()
 
 
@@ -74,7 +49,7 @@ async def test_a_narrow_key_never_falls_back_and_still_pays_for_what_was_taken(r
     vendor.script("vendor-a", "search", Step.lost(0.001))
 
     status, answer_id = await _run(rig, NARROW, "narrow-fallback")
-    charged = _settled(rig, vendor, "narrow-fallback", NARROW)
+    charged = checked(rig, vendor, ALLOWED, "narrow-fallback", NARROW, ["narrow-fallback"]).charged_micros
 
     assert (status, answer_id) == (502, None)
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"]

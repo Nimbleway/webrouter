@@ -152,6 +152,7 @@ from web_router.types import (
 from web_router.types_answer import ANSWER_PARAMETERS, AnswerRequest, AnswerResponse, Recency
 from web_router.types_benchmark import BenchmarkReport, BenchmarkRun, ExtractBenchmarkReport, ExtractBenchmarkRun
 from web_router.types_browse import BrowseProgress
+from web_router.types_cache import CacheEntry, CacheInfo, CachePointer, ExtractCacheEntry, SearchCacheEntry
 from web_router.types_cost import CostSource
 from web_router.types_data_api import DataApiMatch
 from web_router.types_decision import DecisionAttempt, DecisionHop, DecisionMember, DecisionRecord
@@ -205,6 +206,9 @@ __all__ = [
     "BudgetExceededError",
     "BudgetScope",
     "BudgetStatus",
+    "CacheEntry",
+    "CacheInfo",
+    "CachePointer",
     "Candidate",
     "Citation",
     "CompositeDecision",
@@ -223,6 +227,7 @@ __all__ = [
     "ElementNotFoundError",
     "ExtractBenchmarkReport",
     "ExtractBenchmarkRun",
+    "ExtractCacheEntry",
     "ExtractFailedError",
     "ExtractFailure",
     "ExtractFormat",
@@ -279,6 +284,7 @@ __all__ = [
     "SafeSearch",
     "SafeSearchRecord",
     "Screenshot",
+    "SearchCacheEntry",
     "SearchDepth",
     "SearchIndex",
     "SearchProvider",

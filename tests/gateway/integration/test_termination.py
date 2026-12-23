@@ -21,7 +21,7 @@ import pytest
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.integration.conftest import WIDE, Rig
 from tests.gateway.integration.kill_child import CHARGE_USD, CRASHED, RETRY_KEY, SEARCH, SUBJECT
-from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
+from tests.gateway.integration.trace import checked, micros
 from tests.gateway.isolation.accounts import alias
 from tests.gateway.storage.conftest import DATABASE_VARIABLE
 from web_router_gateway.budgets import ORPHAN_GRACE_SECONDS, post_verified, recover_orphans
@@ -95,9 +95,7 @@ async def test_a_killed_call_is_billed_what_the_vendor_confirmed_once(
     swept = _reconcile(rig, clock, confirmed)  # recovery runs first, so a resend after it would be billed twice
     outcome = await _retry(rig, clock)
 
-    (trace,) = traces(vendor.ledger.calls, rig.engine, {SUBJECT: (WIDE.kid, [CRASHED, RETRIED])})
+    trace = checked(rig, vendor, ALLOWED, SUBJECT, WIDE, [CRASHED, RETRIED])
     assert (outcome, swept) == (retried, recovered)
-    assert violations([trace], ALLOWED) == []
-    assert ledger_problems(rig.engine) == []
     assert [call.fate for call in trace.vendor] == ["ok"] * accepted
     assert trace.charged_micros == trace.confirmed_micros == accepted * micros(CHARGE_USD)
