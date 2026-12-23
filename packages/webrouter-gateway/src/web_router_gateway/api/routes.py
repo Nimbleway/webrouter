@@ -20,8 +20,8 @@ from starlette.routing import Route
 
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import Parsed, parse
+from web_router_gateway.api.calls import cut_off_at_stop, has_failures, run_call
 from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
-from web_router_gateway.api.targets import check_urls
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.body import BodyRefused, json_object
 from web_router_gateway.config.schema_policy import PolicyRule
@@ -61,32 +61,17 @@ def _handler(executor: Executor, grants: Grants, rule: PolicyRule, limiter: Limi
         try:
             parsed = parse(method, await _body(request))
             principal, retry_key = _principal(request), _retry_key(request)
-            grants(principal).check(method, parsed.call.provider)
-            async with limiter.admit(principal):
-                urls = parsed.call.params.get(c.URLS_FIELD) or ()
-                if urls:
-                    await asyncio.to_thread(check_urls, [str(url) for url in urls], rule)
-                executed = await executor.run(principal, parsed.call, request_id=request_id, retry_key=retry_key)
+            executed = await run_call(executor, grants, rule, limiter, principal, parsed.call, request_id, retry_key)
             return _success(executed, parsed, request_id)
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
         except asyncio.CancelledError as cancel:  # a caller that hangs up cancels nothing; a stop past its grace does
-            if not _cut_off_at_stop(cancel):
+            if not cut_off_at_stop(cancel):
                 raise
             return error_response(ApiError(ApiCode.GATEWAY_STOPPING, c.MSG_STOPPING), request_id)
 
     handle.__name__ = f"post_{method}"
     return handle
-
-
-def _cut_off_at_stop(cancel: BaseException | None) -> bool:
-    """Whether ``cancel``, or a cancel it interrupted (the exit cancels a call still giving back its hold), is a
-    stop's cut-off."""
-    while cancel is not None:
-        if isinstance(cancel, asyncio.CancelledError) and cancel.args == (c.CUT_OFF_AT_STOP,):
-            return True
-        cancel = cancel.__context__
-    return False
 
 
 def error_response(error: BaseException, request_id: str) -> JSONResponse:
@@ -98,10 +83,8 @@ def error_response(error: BaseException, request_id: str) -> JSONResponse:
 
 def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONResponse:
     response = executed.response
-    exclude = None if parsed.include_raw and not getattr(response, c.FAILURES_FIELD, None) else {c.RAW_FIELD}
+    exclude = None if parsed.include_raw and not has_failures(response) else {c.RAW_FIELD}
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
-    for failure in body.get(c.FAILURES_FIELD) or ():
-        failure[c.ERROR_FIELD] = c.MSG_FAILURE.format(kind=failure[c.KIND_FIELD])
     headers = {**NO_STORE_HEADERS, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
     source = getattr(response, "cost_source", None)
     if source is not None:
