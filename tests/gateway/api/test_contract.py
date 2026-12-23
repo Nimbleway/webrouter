@@ -12,10 +12,11 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests.gateway.api.conftest import TEAM, Rig
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router_gateway.api import ERRORS, ApiCode, failure_of, openapi_document, registry
 from web_router_gateway.api.openapi import STATUS_CODES
-from web_router_gateway.auth import AuthCode, AuthError
+from web_router_gateway.auth import AuthCode, AuthError, create_virtual_key
 from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.limits import LimitCode, LimitError
 from web_router_gateway.requests import ClaimCode, ClaimError
@@ -42,6 +43,7 @@ DESIGN_STATUS = {
     "budget_store_unavailable": 503,
     "idempotency_store_unavailable": 503,
     "not_ready": 503,
+    "gateway_stopping": 503,
 }
 
 
@@ -98,8 +100,17 @@ def test_a_code_registered_twice_with_another_status_stops_the_gateway(monkeypat
 
 def test_the_status_route_lists_only_the_refusals_it_can_meet() -> None:
     responses = openapi_document()["paths"]["/v1/requests/{request_id}"]["get"]["responses"]
-    assert set(responses) == {"200", "401", "404", "503"}
+    assert set(responses) == {"200", "401", "403", "404", "503"}
     assert set(ERRORS) >= STATUS_CODES
+
+
+async def test_a_range_restricted_key_reading_a_status_elsewhere_gets_a_documented_403(rig: Rig) -> None:
+    token = create_virtual_key(rig.engine, team=TEAM, allowed_cidrs=("10.0.0.0/8",)).token
+    async with rig.client(rig.app(), token) as client:
+        response = await client.get("/v1/requests/" + "0" * 32)
+    documented = openapi_document()["paths"]["/v1/requests/{request_id}"]["get"]["responses"]["403"]
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] in documented["description"]
 
 
 async def test_an_id_that_is_not_a_request_id_answers_a_documented_404(client: httpx.AsyncClient) -> None:
