@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import importlib
 import inspect
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
@@ -113,9 +113,10 @@ def _factory(key: str) -> RouterFactory:
     raise ConfigurationError(MSG_ROUTER_UNKNOWN.format(name=key, known=", ".join(available_routers())))
 
 
-def _by_preference(takes: Collection[str], config: dict[str, Any]) -> dict[str, Any]:
+def _by_preference(takes: Mapping[str, inspect.Parameter], config: dict[str, Any]) -> dict[str, Any]:
     """``config`` with ``optimize_for`` as ``prefer``, for a factory that ``takes`` only the older name."""
-    if "optimize_for" not in config or "optimize_for" in takes or "prefer" not in takes:
+    open_ended = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in takes.values())
+    if "optimize_for" not in config or "optimize_for" in takes or open_ended or "prefer" not in takes:
         return config
     goal = config.pop("optimize_for")
     return config if goal is None else config | {"prefer": preference(config.get("prefer"), goal)}
