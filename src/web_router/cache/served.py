@@ -11,7 +11,8 @@ from dataclasses import replace
 from typing import Any
 
 from web_router.cache.cache import CacheLookup
-from web_router.cache.caller import as_callers
+from web_router.cache.caller import as_callers, without_dropped
+from web_router.cache.key_specs import normalized_url
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_cache import CACHE_REASON_GOVERNANCE
 from web_router.providers._pinning import pinned_for
@@ -61,6 +62,14 @@ def permitted_pages(looked: list[CacheLookup], chain: Any, request: ExtractReque
     return [permitted(one, "extract", chain, alone) for one, alone in zip(looked, asked, strict=True)]
 
 
+def as_keyed(url: str) -> str:
+    """``url`` as the key spells it, or as it is when it has no key."""
+    try:
+        return normalized_url(url)
+    except ValueError:
+        return url
+
+
 def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:
     """The hit ``looked`` found, made the response to ``request``: its query, a zero cost, its ``cache`` block."""
     payload = looked.entry.payload if looked.entry is not None else None
@@ -71,6 +80,11 @@ def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:
 
 
 def served_page(looked: CacheLookup) -> ExtractedDocument:
-    """One page the cache served, with its ``cache`` block."""
+    """One page the cache served, with its ``cache`` block, under the URL this call asked for.
+
+    A page a redirect took elsewhere keeps the URL it landed on, as it had when it was live.
+    """
     page: ExtractedDocument = looked.entry.payload  # type: ignore[union-attr]
-    return page.model_copy(update={"cache": looked.info, "data_apis": []}, deep=True)
+    asked = looked.params["url"]
+    url = asked if as_keyed(page.url) == as_keyed(asked) else without_dropped(page.url)
+    return page.model_copy(update={"url": url, "cache": looked.info, "data_apis": []}, deep=True)

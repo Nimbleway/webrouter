@@ -299,7 +299,7 @@ class Cache:
     def _writes(self, looked: CacheLookup, payload: Any, vendor: str) -> list[tuple[str, CacheEntry[Any]]] | None:
         if looked.key is None or not storable(payload, looked.params):
             return None
-        entry = self._entry(looked.tool, held(payload), vendor, looked.requested)
+        entry = self._entry(looked.tool, held(payload, looked.params.get("url")), vendor, looked.requested)
         if not self.per_vendor:
             return [(looked.key, entry)]
         target = f"{looked.key}:{vendor}"

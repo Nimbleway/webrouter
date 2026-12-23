@@ -11,8 +11,7 @@ from typing import Any, cast
 
 from web_router.cache.cache import Cache, CacheLookup
 from web_router.cache.caller import marked
-from web_router.cache.key_specs import normalized_url
-from web_router.cache.served import request_params, served_page
+from web_router.cache.served import as_keyed, request_params, served_page
 from web_router.constants_cache import CACHE_PROVIDER, CACHE_REASON_UNMATCHED
 from web_router.constants_cost import COST_CACHED
 from web_router.providers._url_match import bare_url, owners
@@ -56,9 +55,9 @@ def paired(urls: list[str], misses: list[int], live: ExtractResponse | None) -> 
         return {}
     asked: dict[str, list[int]] = {}
     for index in misses:
-        asked.setdefault(_as_keyed(urls[index]), []).append(index)
-    failed = [_as_keyed(failure.url) for failure in live.failures]
-    named = [_as_keyed(page.url) for page in live.documents]
+        asked.setdefault(as_keyed(urls[index]), []).append(index)
+    failed = [as_keyed(failure.url) for failure in live.failures]
+    named = [as_keyed(page.url) for page in live.documents]
     owned = owners(named, list(asked), also_claimed=failed)
     doubted = _doubted(asked, owned, named)
     pairs: dict[int, ExtractedDocument] = {}
@@ -92,14 +91,6 @@ def _doubted(asked: dict[str, list[int]], owned: list[str | None], named: list[s
 def _route(url: str) -> str:
     """``url``'s hash route as a vendor may respell it: any case, with or without a trailing slash."""
     return url.partition("#")[2].lower().rstrip("/")
-
-
-def _as_keyed(url: str) -> str:
-    """``url`` as the key spells it, or as it is when it has no key."""
-    try:
-        return normalized_url(url)
-    except ValueError:
-        return url
 
 
 def merged_pages(

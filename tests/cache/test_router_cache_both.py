@@ -20,6 +20,7 @@ from web_router import (
     WebRouter,
 )
 from web_router.cache import AsyncMemoryCacheStore
+from web_router.cache.key import cache_key
 from web_router.cache.served import request_params
 from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
 from web_router.exceptions import DeadlineExceededError
@@ -247,3 +248,39 @@ async def test_a_list_a_vendor_capped_never_serves_a_longer_one(fake_provider: A
     held = await of(router.search(Q, max_results=20))
 
     assert (again.cache.status, held.cache.status, len(held.results)) == ("miss", "hit", 20)
+
+
+@pytest.mark.parametrize(
+    "first", [A + "#access_token=SECRET", A.replace("https://example.com", "HTTPS://Example.com:443")]
+)
+async def test_a_hit_page_carries_nothing_of_the_first_callers_url(
+    fake_extract_provider: Any, build: Build, first: str
+) -> None:
+    router = build("fake")
+    vendor = router.get_extract_provider("fake")
+    respond = vendor._respond
+
+    def echoing(request: Any, urls: list[str]) -> Any:
+        [page] = respond(request, urls).documents
+        extra = {"metadata": {"sourceURL": urls[0]}} if "#" in urls[0] else {"lang": "en"}
+        return ExtractResponse(provider="fake", documents=[page.model_copy(update={"extra": extra})])
+
+    vendor._respond = echoing
+    await of(router.extract(first))
+    entry = (await of(router._cache.cache_store.get_many([cache_key("extract", {"url": A, "format": "markdown"})])))[0]
+    [hit] = (await of(router.extract(A))).documents
+
+    assert (hit.cache.status, hit.url) == ("hit", A)
+    assert "SECRET" not in entry.model_dump_json() + hit.model_dump_json()
+    assert hit.extra == ({} if "#" in first else {"lang": "en"})
+
+
+async def test_a_hit_page_keeps_the_url_a_redirect_took_it_to(fake_extract_provider: Any, build: Build) -> None:
+    router = build("fake")
+    vendor = router.get_extract_provider("fake")
+    moved = ExtractedDocument(url="https://example.com/moved#top", content="words " * 20, format="markdown")
+    vendor._respond = lambda request, urls: ExtractResponse(provider="fake", documents=[moved])
+    await of(router.extract(A))
+    [hit] = (await of(router.extract(A))).documents
+
+    assert (hit.cache.status, hit.url) == ("hit", "https://example.com/moved")
