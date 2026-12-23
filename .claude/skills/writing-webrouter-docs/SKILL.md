@@ -102,6 +102,8 @@ An integration appears in three places that must agree: its page, the sidebar an
    owner's own brand kit. Set `bare` on the tile when the logo is already a filled square.
 7. For a guide with a runnable example, add `examples/<name>/` with its README and a row in
    `examples/README.md`. The page's snippets come from that example, and the page links to it.
+8. Take one After screenshot of the tile's section on the overview page, with its neighbors in view, for
+   the PR ([how](../../../CONTRIBUTING.md#screenshots-for-docs-changes)).
 
 A guide opens with what the integration is, what it adds, and whether it needs a key. Then come
 install, a first working call, and sections named for what the reader does next. The Haystack and
@@ -113,7 +115,7 @@ Hermes Agent guides show the shape.
 - [ ] Every claim is traced, and every snippet was run as written.
 - [ ] `make docs-site`, then `npx --yes mint@<version> broken-links` in `build/docs-site/docs`, is
       clean. Use the version `make docs-preview` pins in the Makefile.
-- [ ] The PR description shows each changed page before and after, as
-      [CONTRIBUTING.md](../../../CONTRIBUTING.md#screenshots-for-docs-changes) describes. A change
-      a reader would not see on the rendered page needs no pair.
+- [ ] A new full page, an Integrations tile or logo, or a change to how a page looks has the
+      screenshots [CONTRIBUTING.md](../../../CONTRIBUTING.md#screenshots-for-docs-changes)
+      describes. A text edit needs none.
 - [ ] The PR has the `skip-changelog` label, unless users would notice the change.

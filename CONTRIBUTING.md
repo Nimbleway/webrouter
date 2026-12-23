@@ -329,8 +329,8 @@ time.
 - A page under `docs/` or an example README follows the
   [docs writing skill](.claude/skills/writing-webrouter-docs/SKILL.md), and passes
   `uv run python -m scripts.docs_prose <page>`.
-- A PR that changes a page under `docs/` shows each changed page before and after in its
-  description, as described in [Screenshots for docs changes](#screenshots-for-docs-changes).
+- A PR that changes how a docs page looks, or adds a full page or an Integrations tile, shows it in
+  screenshots. A text edit needs none. See [Screenshots for docs changes](#screenshots-for-docs-changes).
 - Open the PR as a draft. Mark it ready once Qodo's review covers the latest commit and each
   finding has a reply starting with `@qodo` (`Fixed in <sha>: <what>` or
   `Not fixing: <reason>`); the maintainers are asked to review only then. Qodo does not review
@@ -340,13 +340,28 @@ time.
 
 ### Screenshots for docs changes
 
-Reviewers read a docs change faster on the rendered page than in the MDX diff. Before you ask for
-review, add a Before/After pair for each changed page to the PR description.
+Add screenshots only when a reviewer has to see the rendered page to judge the change. If the diff
+is enough, leave them out.
+
+| Screenshots needed | Not needed |
+|---|---|
+| A new full page, such as a guide or a reference | Words, sentences, paragraphs, links, a renamed term |
+| A page redesigned or reorganized as a whole, or a refresh of the docs home page | Table rows, code snippets, a new text section on an existing page |
+| A new or changed tile or logo on the Integrations overview | A removed page |
+| How the site looks: styles, menu structure, custom components, images, diagrams | |
+
+- Capture only the pages that need it, not every page the PR changes.
+- For an Integrations tile or logo, take one After screenshot of its section on the overview page,
+  with the neighboring tiles in view. The reviewer checks that the logo is the right one and that the
+  other tiles still look right. The link's own page needs none.
+- A reviewer can ask for any other screenshot by saying what they need to see. A missing screenshot
+  that this table does not ask for never holds a PR.
+
+When the PR needs them, add them to its description before you ask for review:
 
 1. Capture the page on the PR's base branch and on your branch (`make docs-preview` serves the
-   docs site locally) at the same viewport size, and in the same theme when possible. A removed
-   page has only a Before screenshot: write "Page removed" in the After cell. A new page has only
-   an After screenshot and uses the one-column table below.
+   docs site locally) at the same viewport size, and in the same theme when possible. A new page or
+   tile has only an After screenshot and uses the one-column table below.
 2. Drag both files into the PR description editor. GitHub hosts them and inserts a
    `https://github.com/user-attachments/assets/...` URL for each. Don't commit them.
 3. Add one table per page between the `before-and-after` markers. Use an HTML table, not a

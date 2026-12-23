@@ -1719,9 +1719,13 @@ Older pages still fail it, so it is not part of `make check`: run it on your pag
 
 ### Docs screenshots
 
-A PR that changes a page under `docs/` shows each changed page before and after in its description.
-Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
-for how to capture the pages, the table format and the check. Save the files outside the repo.
+Most docs changes need no screenshot. Check the table in
+[Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes) first:
+a new full page, a redesigned page, an Integrations tile or logo, or a change to how the site looks needs
+one; a text edit does not. When you review a PR, do not ask for a screenshot the table does not call for.
+
+When one is needed, follow the same section for how to capture the pages, the table format and the check.
+Save the files outside the repo.
 `gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
 upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
 to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
