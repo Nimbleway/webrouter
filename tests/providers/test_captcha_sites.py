@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -99,7 +100,7 @@ def test_a_site_is_read_as_chrome_spells_it(named: str, read: str, extension: Pa
     ],
 )
 @pytest.mark.parametrize("given", ["in code", "in the environment"])
-def test_an_entry_that_is_no_host_is_refused_by_name(
+def test_an_entry_that_is_no_host_is_refused_by_its_place(
     given: str, entry: str, extension: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(SITES_VARIABLE, f"good.example,{entry}")
@@ -108,7 +109,21 @@ def test_an_entry_that_is_no_host_is_refused_by_name(
     with pytest.raises(ConfigurationError) as raised:
         _sites(extension, sites)
 
-    assert str(raised.value).startswith(f"{source} holds {entry.strip()!r}, which is not a site")
+    assert str(raised.value).startswith(f"Entry 2 of {source} is not a site")
+
+
+def test_a_password_in_an_entry_is_not_repeated(extension: Path) -> None:
+    with pytest.raises(ConfigurationError) as raised:
+        _sites(extension, ["https://user:site-password@example.com"])
+    assert "site-password" not in str(raised.value)
+
+
+def test_an_international_name_is_refused_when_it_cannot_be_converted(
+    extension: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(sys.modules, "idna", None)
+    with pytest.raises(ConfigurationError, match="Entry 1"):
+        _sites(extension, ["b\u00fccher.example"])
 
 
 @pytest.mark.parametrize("sites", ["example.com", "example.com, *.example.org"])

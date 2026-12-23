@@ -11,8 +11,6 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-import idna
-
 from web_router._environment import env_value
 from web_router.constants_captcha import (
     CAPTCHA_SOLVER_OPTION,
@@ -38,7 +36,7 @@ def named_sites(solver: CaptchaSolver, extension: SolverExtension) -> tuple[str,
     """The hosts to solve on, as Chrome spells them, from ``solver`` first and then its environment variable.
 
     Raises:
-        ConfigurationError: if none is named, or naming the entry that is not a host.
+        ConfigurationError: if none is named, or saying which entry is not a host.
     """
     variable = SOLVER_SITES_VARIABLES[extension.name]
     entries, source = solver.sites, f"{CAPTCHA_SOLVER_OPTION}.sites"
@@ -47,10 +45,11 @@ def named_sites(solver: CaptchaSolver, extension: SolverExtension) -> tuple[str,
     if not entries:
         raise ConfigurationError(MSG_CAPTCHA_NO_SITES.format(env_var=variable, option=CAPTCHA_SOLVER_OPTION))
     sites = []
-    for entry in entries:
+    for number, entry in enumerate(entries, start=1):
         site = _site(entry)
         if site is None:
-            raise ConfigurationError(MSG_CAPTCHA_BAD_SITE.format(source=source, entry=entry.strip()))
+            # By its place, not quoted: a URL pasted here can hold a password.
+            raise ConfigurationError(MSG_CAPTCHA_BAD_SITE.format(source=source, number=number))
         sites.append(site)
     return tuple(dict.fromkeys(sites))
 
@@ -61,11 +60,7 @@ def _site(entry: str) -> str | None:
     wildcard = SITE_WILDCARD if host.startswith(SITE_WILDCARD) else ""
     host = host.removeprefix(wildcard)
     if not host.isascii():
-        try:
-            # Strict, with no fallback to Python's older codec, which can name another host and give it the key.
-            host = idna.encode(host, uts46=True, transitional=False).decode("ascii")
-        except idna.IDNAError:
-            return None
+        host = _ascii(host) or ""
     host = host.removesuffix(".")  # Chrome matches a host with and without its final dot alike.
     address = None if wildcard else _address(host)
     if address is not None:
@@ -73,6 +68,21 @@ def _site(entry: str) -> str | None:
     if not re.fullmatch(SITE_NAME, host) or (wildcard and "." not in host):
         return None
     return wildcard + host
+
+
+def _ascii(host: str) -> str | None:
+    """An international ``host`` as a browser sends it, or ``None``.
+
+    There is no fallback to Python's older codec, which can name another host and so give that one the key.
+    """
+    try:
+        import idna  # arrives with httpx
+    except ImportError:
+        return None
+    try:
+        return idna.encode(host, uts46=True, transitional=False).decode("ascii")
+    except idna.IDNAError:
+        return None
 
 
 def _address(host: str) -> str | None:
