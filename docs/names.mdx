@@ -37,11 +37,11 @@ name the method you called does not serve. `DataApiNotFoundError` is a vendor or
 These keep the older word and have no `vendor` form:
 
 - Settings: `provider_config`, `WebRouter(provider=...)`.
-- Comparisons: `benchmark(providers=...)` and `evaluate(providers=...)`.
+- Comparisons: `benchmark(providers=...)`, `benchmark_extract(providers=...)` and `evaluate(providers=...)`.
 - The `*_providers()` and `register_*provider()` functions.
 - The spend report: `report(by=["provider"])`, and that key in each `SpendRow.key`.
 - The `provider` argument of the framework tools.
-- The `provider` field of `Candidate`, `AttemptResult` and `Price`, and of JSON the CLI prints.
+- The `provider` field of `Candidate`, `Attempt`, `AttemptResult` and `Price`, and of JSON the CLI prints.
 
 ```python
 from web_router import WebRouter
