@@ -1,4 +1,4 @@
-"""The Bay hook on MCP tool calls, turned on by its two variables: one query and one results check per call."""
+"""The Bay hook on MCP tool calls, turned on by its two variables: the call, each backend it sends to, its result."""
 
 from __future__ import annotations
 
@@ -35,13 +35,15 @@ def with_raw(monkeypatch: pytest.MonkeyPatch, tools: WebRouterTools) -> None:
     monkeypatch.setattr(tools.store, "add", lambda tool, **kept: add(tool, **{**kept, **stored}))
 
 
-async def test_a_tool_call_is_checked_once_not_again_by_the_library(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_tool_call_then_its_backend_are_checked_and_its_result_once(monkeypatch: pytest.MonkeyPatch) -> None:
     server = serve(monkeypatch, bay({"decision": "allow"}))
     async with AsyncWebRouter(FAKE) as router:
         result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
     assert not result.is_error
-    assert [server.body(i)["check"] for i in range(len(server.requests))] == ["query", "results"]
+    assert [server.body(i)["check"] for i in range(len(server.requests))] == ["query", "query", "results"]
     assert server.body(0)["input"] == {"tool": "search", "arguments": {"query": "q"}}
+    assert server.body(1)["input"]["provider"] == FAKE
+    assert {server.body(i)["requestId"] for i in range(3)} == {server.body(0)["requestId"]}
     assert server.body(0)["caller"] == {"client": "webrouter-mcp"}
 
 
@@ -130,3 +132,19 @@ def test_the_hook_settings_are_read_from_the_servers_own_environment() -> None:
         during = configured_hooks()
     assert [type(hook) for hook in during] == [BayHook]
     assert configured_hooks() == during
+
+
+async def test_a_backend_bay_refuses_is_never_sent_the_call_on_a_router_with_no_environment(
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any
+) -> None:
+    sent: list[Any] = []
+    monkeypatch.setattr(fake_provider, "_respond", lambda self, request: sent.append(request))
+    deny = {"decision": "deny", "reason": "not that backend"}
+    serve(
+        monkeypatch,
+        lambda req: respond(deny if "provider" in json.loads(req.content).get("input", {}) else {"decision": "allow"}),
+    )
+    async with AsyncWebRouter(FAKE, use_environment=False) as router:
+        result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
+    assert result.is_error and "not that backend" in result.content[0].text
+    assert sent == []

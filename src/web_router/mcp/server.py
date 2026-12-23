@@ -25,8 +25,6 @@ them, so a client there sees the new schemas when it next lists the tools.
 
 from __future__ import annotations
 
-import base64
-import json
 from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
@@ -37,25 +35,22 @@ from mcp.server.stdio import stdio_server
 from mcp_types import (
     CallToolRequestParams,
     CallToolResult,
-    ContentBlock,
-    ImageContent,
     ListResourcesResult,
     ListToolsResult,
     PaginatedRequestParams,
     ReadResourceRequestParams,
     ReadResourceResult,
-    TextContent,
 )
 
 from web_router._version import __version__
-from web_router.constants import MCP_MIME_PNG, MCP_SERVER_NAME
+from web_router.constants import MCP_SERVER_NAME
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.caller_view import as_read, instructions, listed_tools
 from web_router.mcp.env import EnvSources
 from web_router.mcp.hooks import ToolChecks
 from web_router.mcp.identity import LOCAL, Principal, serving
 from web_router.mcp.masking import mask_configured, masking_too, render_masked
-from web_router.mcp.messages import failure_result
+from web_router.mcp.messages import failure_result, tool_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.shutdown import exit_on_signal, shutdown
@@ -86,7 +81,7 @@ async def call_tool(
         try:
             principal.check(name, tools.served)
             await checks.before()
-            with serving(principal):  # what a tool runs through others, such as web_run, is cut to the caller's tools
+            with serving(principal), checks.attempts():  # what a tool runs through others is cut to the caller's tools
                 payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
         except Exception as exc:
             # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
@@ -97,13 +92,7 @@ async def call_tool(
             text, page = await checks.after(render_masked(output.payload), page, str(output.payload.get("handle", "")))
         except Exception as exc:  # a hook's own failure too: a tool error, masked, never a transport one
             return with_renamed_note(failure_result(exc), renamed_note)
-        content: list[ContentBlock] = [TextContent(text=text)]
-        if page is not None:
-            content.append(TextContent(text=page))
-        if output.png is not None:
-            content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
-    # The same object as the first text block, for a client reading structured results: what the model read.
-    return CallToolResult(content=content, structured_content=json.loads(text))
+    return tool_result(text, page, output.png)
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False, tools_for: ToolsFor | None = None) -> Server[object]:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Collection, Coroutine, Iterator, Mapping, Sequence
+from collections.abc import Coroutine, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
@@ -102,36 +102,13 @@ async def aafter(hooks: Sequence[PolicyHook], call: PolicyCall, response: dict[s
     return kept
 
 
-async def acheck_request(
-    hooks: Sequence[PolicyHook], method: str, request: BaseModel | dict[str, Any]
-) -> PolicyCall | None:
-    """The hooks' check of a library call's request: the call its response is checked under, ``None`` with none."""
+async def acheck_request(hooks: Sequence[PolicyHook], method: str, request: dict[str, Any]) -> PolicyCall | None:
+    """The hooks' check of a call's request: the call its response is checked under, ``None`` with none."""
     if not hooks:
         return None
-    call = policy_call(method, request if isinstance(request, dict) else request.model_dump(exclude_unset=True))
+    call = policy_call(method, request)
     await abefore(hooks, call)
     return call
-
-
-def check_request(hooks: Sequence[PolicyHook], method: str, request: BaseModel | dict[str, Any]) -> PolicyCall | None:
-    """:func:`acheck_request` from sync code."""
-    return _run(acheck_request(hooks, method, request)) if hooks else None
-
-
-async def acheck_prompt(hooks: Sequence[PolicyHook], methods: Collection[str], prompt: str) -> None:
-    """The hooks' check of a ``plan()`` prompt, as a call of each method it may run."""
-    checks = [asyncio.ensure_future(abefore(hooks, policy_call(method, {"prompt": prompt}))) for method in methods]
-    try:
-        await asyncio.gather(*checks)
-    finally:
-        for check in checks:
-            check.cancel()  # a refusal in one stops the others
-
-
-def check_prompt(hooks: Sequence[PolicyHook], methods: Collection[str], prompt: str) -> None:
-    """:func:`acheck_prompt` from sync code."""
-    if hooks:
-        _run(acheck_prompt(hooks, methods, prompt))
 
 
 async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:

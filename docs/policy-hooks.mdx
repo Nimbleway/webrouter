@@ -56,14 +56,18 @@ with WebRouter(hooks=[NoSecrets()]) as router:
     router.search("how to reset a password")  # raises PolicyError
 ```
 
-- `before_call` runs before anything is sent. Raise `PolicyError` to refuse the call.
+- `before_call` runs before each backend is sent anything, a fallback included.
+  Raise `PolicyError` to refuse the call.
 - `after_call` gets the response as a dict, without its `raw` payload. Return a
   changed copy to drop items, `None` to keep the response as it is, or raise
   `PolicyError` to refuse it.
 - When a hook changes the response, the response's `raw` is set to `None`. An
   `extract` whose every page a hook removed raises `PolicyError`.
-- From a sync router, each check runs on an event loop of its own. Don't keep a
-  client tied to one loop, such as an `httpx.AsyncClient`, between calls.
+- Each `before_call` runs on a thread and event loop of its own, and gets 2
+  seconds: a check still running then counts as no answer. One that outlasts
+  the call's own time limit ends the call with `DeadlineExceededError`. While
+  it runs, the caller waits, an `AsyncWebRouter`'s event loop too. Don't keep a client tied to one loop, such
+  as an `httpx.AsyncClient`, between calls.
 
 `PolicyCall` is the same object in both steps. It holds:
 
@@ -71,13 +75,14 @@ with WebRouter(hooks=[NoSecrets()]) as router:
 | --- | --- |
 | `id` | One id per call, shared by `before_call` and `after_call` |
 | `method` | `search`, `extract`, `answer`, `research` or `browse`. Over MCP, the tool's name |
-| `data` | The request as sent. Over MCP, `{"tool": ..., "arguments": ...}` |
+| `data` | The request as that backend is sent it, with `provider` added. Over MCP, the tool call is checked first as `{"tool": ..., "arguments": ...}` |
 | `urls` | Every URL written anywhere in `data` |
 
-`plan()` sends its prompt to `before_call` as `{"prompt": ...}`, once for each
-method it may run, before a router reads it. A call's request is checked as it
-will be sent, after any router or budget changed it, and also before a router
-reads it.
+`before_call` sees each backend a call may send to, before a router ranks it
+and again before it is sent, with the options a router or budget set. A request
+already allowed for that backend is not checked again. `plan()` checks each
+method and backend it may offer the same way, before a router reads the prompt.
+A refusal of any of them stops the call.
 
 ## When the policy service does not answer
 
@@ -126,7 +131,7 @@ when the policy service gives no decision. It is `off` by default.
 ## What is not checked
 
 From Python, hooks run on `search`, `extract`, `answer`, `research`, `browse`,
-`run()` and `plan()`'s prompt. They do not run on:
+`run()` and `plan()`. They do not run on:
 
 - submitted jobs: `submit_research` and `submit_browse`;
 - `live_data` and the live data source lookups;

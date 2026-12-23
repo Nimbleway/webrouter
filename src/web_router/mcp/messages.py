@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 import re
 import traceback
 
-from mcp_types import CallToolResult, TextContent
+from mcp_types import CallToolResult, ContentBlock, ImageContent, TextContent
 
 from web_router._environment import reads_environment
+from web_router.constants import MCP_MIME_PNG
 from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CONFIG_CLAUSE
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
 from web_router.constants_mcp_instructions import (
@@ -24,6 +27,19 @@ from web_router.mcp.shaping import redact, redaction_note, render
 from web_router.types_errors import is_retryable
 
 _LOG = logging.getLogger(__name__)
+
+
+def tool_result(text: str, page: str | None, png: bytes | None) -> CallToolResult:
+    """A served call's result: its text, the page it showed and its screenshot, each as a content block.
+
+    The structured result is the same object as the first text block: what the model read.
+    """
+    content: list[ContentBlock] = [TextContent(text=text)]
+    if page is not None:
+        content.append(TextContent(text=page))
+    if png is not None:
+        content.append(ImageContent(data=base64.b64encode(png).decode("ascii"), mime_type=MCP_MIME_PNG))
+    return CallToolResult(content=content, structured_content=json.loads(text))
 
 
 def failure_result(exc: Exception, text: str | None = None) -> CallToolResult:

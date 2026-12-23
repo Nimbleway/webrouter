@@ -138,7 +138,8 @@ def test_run_checks_its_query_and_its_results(monkeypatch: pytest.MonkeyPatch) -
     with WebRouter(provider_config=AUTO, hooks=[BayHook.from_env()]) as router:
         ran = router.run("q", tool="search")
     assert isinstance(ran, SearchResponse) and [r.title for r in ran.results] == ["T1"]
-    assert [server.body(i)["check"] for i in range(len(server.requests))] == ["query", "results"]
+    assert [server.body(i)["check"] for i in range(len(server.requests))][-1:] == ["results"]
+    assert {server.body(i)["input"]["provider"] for i in range(len(server.requests) - 1)} == {"fake"}
 
 
 @pytest.mark.parametrize("reason", [f"bad key {TOKEN}", {"detail": f"bad key {TOKEN}"}], ids=["text", "object"])
@@ -177,7 +178,7 @@ async def test_plan_checks_the_prompt_before_a_router_reads_it(
         else:
             with WebRouter(provider_config=AUTO, router=ranker, hooks=hooks) as router:
                 router.plan("patient MRN 448120", tool="search")
-    assert ranker.seen == [] and server.body(0)["input"] == {"prompt": "patient MRN 448120"}
+    assert ranker.seen == [] and server.body(0)["input"] == {"query": "patient MRN 448120", "provider": "fake"}
 
 
 @pytest.mark.parametrize(("tool", "products"), [(None, ["extract", "search"]), ("extract", ["extract"])])
@@ -188,4 +189,4 @@ def test_plan_checks_the_prompt_under_each_offered_method_s_policy(
     config = {"auto": {"chain": ["fake"]}, "fake": {}}
     with WebRouter(provider_config=config, router=Ranker("fake"), hooks=[BayHook.from_env()]) as router:
         router.plan("read https://example.com/a", tool=tool)  # type: ignore[arg-type]
-    assert sorted(server.body(i)["product"] for i in range(len(server.requests))) == products
+    assert sorted({server.body(i)["product"] for i in range(len(server.requests))}) == products

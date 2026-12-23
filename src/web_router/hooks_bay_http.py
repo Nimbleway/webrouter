@@ -18,8 +18,7 @@ from web_router.constants_bay import (
     MSG_BAY_REFUSED,
 )
 from web_router.constants_remote import REMOTE_WHY_NOT_JSON
-from web_router.exceptions import ConfigurationError
-from web_router.exceptions_policy import PolicyError
+from web_router.exceptions_policy import PolicyConfigurationError, PolicyError
 from web_router.hooks import no_decision
 from web_router.routing.decider_http import post_json
 from web_router.routing.remote_errors import RemoteRouterError
@@ -35,7 +34,7 @@ async def ask(bay: BayHook, check: str, product: str, request_id: str, sent: dic
     Raises:
         PolicyError: when Bay denies the whole check.
         PolicyUnavailableError: when Bay decides nothing in time, unless ``bay.fail_open``.
-        ConfigurationError: when Bay refuses the key or the URL.
+        PolicyConfigurationError: when Bay refuses the key or the URL.
     """
     head = {"check": check, "requestId": request_id, "product": product, "caller": bay.caller}
     got: list[Any] = []
@@ -57,7 +56,7 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
         answer = await post_json(bay.target, body, bay.target.timeout_s)
     except RemoteRouterError as exc:
         if exc.status in BAY_STOP_STATUSES:
-            raise ConfigurationError(MSG_BAY_REFUSED.format(status=exc.status)) from None
+            raise PolicyConfigurationError(MSG_BAY_REFUSED.format(status=exc.status)) from None
         if exc.status != BAY_TOO_BIG:
             no_decision(bay, exc.why)
             return

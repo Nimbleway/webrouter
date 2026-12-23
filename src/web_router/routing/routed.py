@@ -25,7 +25,8 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
-from web_router.hooks import acheck_request, acheck_response, check_request, check_response
+from web_router.hooks import acheck_response, check_response
+from web_router.hooks_attempts import policed
 from web_router.providers._cooldown import noting
 from web_router.providers._runtime import lent
 from web_router.routing.budget import budget_scope
@@ -57,18 +58,12 @@ class SyncRouted(RouterSetup):
         """
         started, tool = monotonic(), TOOL_OF[type(request)]
         warn_if_in_loop(tool)
-        with self._priced(tool, chain):
+        with self._priced(tool, chain), policed(self._hooks, tool, request) as checked:
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
                 routed = self._route_request(chain, request, scope.budget)
-                checked = (
-                    None if routed is None else check_request(self._hooks, tool, request)
-                )  # before a router reads it
                 outcome = None if routed is None else self._attached().call(routed[0])
-                route, prepared, record = self._prepared(chain, request, scope.budget, routed, outcome)
-                if checked is None or prepared != request:  # what a router or the budget changed is checked too
-                    checked = check_request(self._hooks, tool, prepared)
-                request = prepared
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(call(request)), record or chosen))
             answered = self._spent(metered(answered, tool, request, started), tool)
@@ -85,16 +80,12 @@ class AsyncRouted(RouterSetup):
     ) -> _ResponseT:
         """Await ``call``, which calls ``chain``, as :meth:`SyncRouted._routed` runs it."""
         started, tool = monotonic(), TOOL_OF[type(request)]
-        with self._priced(tool, chain):
+        with self._priced(tool, chain), policed(self._hooks, tool, request) as checked:
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
                 routed = self._route_request(chain, request, scope.budget)
-                checked = None if routed is None else await acheck_request(self._hooks, tool, request)
                 outcome = None if routed is None else await self._attached().acall(routed[0])
-                route, prepared, record = self._prepared(chain, request, scope.budget, routed, outcome)
-                if checked is None or prepared != request:  # what a router or the budget changed is checked too
-                    checked = await acheck_request(self._hooks, tool, prepared)
-                request = prepared
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(await call(request)), record or chosen))
             answered = self._spent(metered(answered, tool, request, started), tool)

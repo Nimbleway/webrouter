@@ -1,15 +1,16 @@
 """Policy hooks around a whole MCP tool call: its name and arguments before it runs, what the model reads after.
 
 Every served tool is checked, a browser tool's page text and a tool's error text included, and a handle whose
-result a hook refused or filtered is dropped, so neither ``fetch_raw`` nor a poll brings it back. The router inside
-the server runs no hooks of its own, so nothing is checked twice.
+result a hook refused or filtered is dropped, so neither ``fetch_raw`` nor a poll brings it back. Each backend
+the tool would send to is checked too, under the tool call's id (:mod:`web_router.hooks_attempts`); the router
+inside the server runs no hooks of its own, so a response is not checked twice.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 
@@ -19,6 +20,7 @@ from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
+from web_router.hooks_attempts import checking_attempts
 from web_router.mcp.hooks_config import configured_hooks
 from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import error_text, failure_result
@@ -59,6 +61,10 @@ class ToolChecks:
             call = policy_call(self._name, {"tool": self._name, "arguments": dict(self._arguments)})
             await abefore(hooks, call)
             self._call = call
+
+    def attempts(self) -> AbstractContextManager[None]:
+        """Each backend the tool sends to, checked first as this call; nothing checked for a call never checked."""
+        return checking_attempts(configured_hooks(), self._call)
 
     async def failed(self, exc: Exception) -> CallToolResult:
         """The tool error the model reads for ``exc``, once the hooks have checked its text like a result."""

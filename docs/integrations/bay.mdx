@@ -61,14 +61,15 @@ WebRouter reads both values from the process environment only, never from a
 
 ## What is sent to Bay
 
-Each call makes two checks, one POST each, with `BAY_API_KEY` as a bearer key.
+Each call makes a `query` check for each backend it may send to and one
+`results` check, one POST each, with `BAY_API_KEY` as a bearer key.
 
 | Check | When | What it carries |
 | --- | --- | --- |
-| `query` | Before the call runs, as it will be sent. With a router attached, also before the router reads it | The request as it will be sent. Over MCP, the tool name and its arguments |
+| `query` | Before each backend is sent anything, a fallback included, and before a router ranks it | The request as that backend is sent it, with `provider` added. Over MCP, the tool name and its arguments first, then each backend's request |
 | `results` | Before the answer goes back | One result for each item of `results` or `documents`, with its `url`, `title`, `description` and `content`. Every other field, such as an answer or a report, goes as one result with the id `rest`. Over MCP, a browser tool's page text, such as the page tree of `browser_snapshot`, is a result too |
 
-Both checks also carry a `requestId` shared by the two, a `product` and a
+Every check also carries a `requestId` shared by all of a call's checks, a `product` and a
 `caller` naming the client (`webrouter` or `webrouter-mcp`). `search`, `answer`
 and `research` are product `search`; `extract`, `browse` and `fetch_raw` are
 product `extract`. Over MCP, `research_status` and `browse_status` take their
@@ -123,19 +124,23 @@ To let such a call through instead, with one warning on the `web_router` logger:
 - in Python, build the hook with `BayHook.from_env(fail_open=True)`;
 - over MCP, set `WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on`.
 
-Each check waits at most 2 seconds in all, however little of the call's own
-time limit is left. If Bay answers 413, the results are sent again in halves. A
+Each check waits at most 2 seconds in all. A query check that outlasts the
+call's own time limit ends the call with `DeadlineExceededError`, and nothing
+is sent. If Bay answers 413, the results are sent again in halves. A
 query, or a single result, that is still too large is blocked. With `fail_open`,
 if the time runs out after some halves were answered, their verdicts still apply.
 
 A 401, 403 or 404 means the key, the URL or the setup in Bay's console is wrong.
 The call stops with `ConfigurationError`, with or without `fail_open`.
 
+While a query check runs, the caller waits, an `AsyncWebRouter`'s event loop
+too.
+
 ## What is not covered
 
 The MCP server checks every tool call it serves. From Python, the hook runs on
-`search`, `extract`, `answer`, `research`, `browse`, `run()` and `plan()`'s
-prompt, under the policy of each method it offers. It does not run on:
+`search`, `extract`, `answer`, `research`, `browse`, `run()` and `plan()`,
+under the policy of each method it offers. It does not run on:
 
 - submitted jobs: `submit_research` and `submit_browse`;
 - `live_data` and the live data source lookups;

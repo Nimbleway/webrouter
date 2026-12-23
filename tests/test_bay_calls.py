@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
 
-from tests.bay_helpers import AUTO, bay, search, with_fake
+from tests.bay_helpers import AUTO, TwoResults, bay, search, with_fake
 from tests.decider_helpers import respond, serve
 from tests.routing_helpers import Ranker
-from web_router import PolicyError, WebRouter
+from web_router import DeadlineExceededError, PolicyError, WebRouter
 from web_router.hooks_bay import BayHook
 from web_router.providers._deadline import call_deadline
 from web_router.routing._runner import _on_private_loop
@@ -21,11 +22,21 @@ def _fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield from with_fake(monkeypatch)
 
 
-def test_a_short_time_limit_does_not_cut_the_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_each_check_gets_its_own_two_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
     server = serve(monkeypatch, bay())
     with call_deadline(0.5):
         search()
     assert [r.extensions["timeout"]["read"] for r in server.requests] == [2.0, 2.0]
+
+
+@pytest.mark.parametrize("fail_open", [False, True])
+def test_a_query_check_that_outlasts_the_call_ends_it_unsent(monkeypatch: pytest.MonkeyPatch, fail_open: bool) -> None:
+    sent: list[Any] = []
+    monkeypatch.setattr(TwoResults, "_respond", lambda self, request: sent.append(request))
+    serve(monkeypatch, lambda req: time.sleep(0.5) or respond({"decision": "allow"}))
+    with call_deadline(0.1), pytest.raises(DeadlineExceededError):
+        search(fail_open=fail_open)
+    assert sent == []
 
 
 @pytest.mark.parametrize(
