@@ -134,6 +134,6 @@ def gemini_router(**config: Any) -> DeciderRouter:
     """What ``router="gemini"`` builds from ``router_config``: a :class:`DeciderRouter` on the Gemini Decisions API.
 
     ``config`` is :class:`GeminiDecider`'s keyword arguments, checked against its signature when built by name, and the
-    router's own ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
+    router's own ``optimize_for``, ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
     """
     return decider_router(GeminiDecider, config)

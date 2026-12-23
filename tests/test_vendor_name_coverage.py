@@ -3,12 +3,24 @@
 from __future__ import annotations
 
 import inspect
-from typing import Any
+from typing import Any, get_type_hints
 
 import pytest
 
 import web_router
-from web_router import AsyncWebRouter, WebRouter, WebRouterError
+from web_router import (
+    AsyncBrowserHandle,
+    AsyncWebRouter,
+    BenchmarkRun,
+    BrowseJob,
+    BrowserHandle,
+    ExtractBenchmarkRun,
+    LiveDataSource,
+    LiveDataSourcePage,
+    ResearchJob,
+    WebRouter,
+    WebRouterError,
+)
 from web_router.exceptions_reattach import ReattachUnsupportedError
 from web_router.types import SearchRequest
 
@@ -70,3 +82,24 @@ def test_both_names_are_refused(method: str, args: tuple[Any, ...]) -> None:
 def test_reattaching_needs_the_vendor_the_run_started_on(method: str) -> None:
     with WebRouter() as router, pytest.raises(TypeError, match="vendor="):
         getattr(router, method)("job", "q")
+
+
+def test_what_a_call_returns_names_its_vendor() -> None:
+    returned = [ResearchJob, BrowseJob, BrowserHandle, AsyncBrowserHandle, LiveDataSource, LiveDataSourcePage]
+    for kind in [*returned, BenchmarkRun, ExtractBenchmarkRun]:
+        assert hasattr(kind, "vendor"), kind.__name__
+    source = LiveDataSource(provider="nimble", name="a-source")
+    assert source.vendor == "nimble"
+    assert "vendor" not in source.model_dump()
+
+
+@pytest.mark.parametrize("name", ["vendor", "provider"])
+def test_an_empty_name_is_not_an_estimate_on_auto(name: str) -> None:
+    with WebRouter() as router, pytest.raises(WebRouterError, match="Unknown"):
+        router.estimate(SearchRequest(query="q"), **{name: ""})
+
+
+@pytest.mark.parametrize("router", ROUTERS)
+@pytest.mark.parametrize("method", ["open_browser", "reattach_research", "reattach_browse"])
+def test_a_methods_annotations_are_readable_at_run_time(router: type, method: str) -> None:
+    assert "return" in get_type_hints(getattr(router, method))
