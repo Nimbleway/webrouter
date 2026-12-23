@@ -1,6 +1,6 @@
 ---
 title: "Response cache"
-description: "Serve a repeated search, extract or answer from a cache you keep: no vendor call, no cost, and every response says how old it is."
+description: "Serve a repeated search, extract or answer from a cache you keep: no vendor call, no cost, and every hit says how old it is."
 icon: "database"
 ---
 
@@ -57,7 +57,7 @@ A stored response is served only while it is younger than the call allows:
 - The ceiling: `Cache(store, ceiling_s=...)`, 24 hours by default. Every entry is written with this as its time to
   live, so to serve responses older than a day, raise both.
 
-The shortest of the three wins. `max_age=0` always calls the vendor, and still stores the response. A `max_age`
+The shortest of the three wins. `max_age=0` skips the cached response, and still stores the new one. A `max_age`
 that is not a number of seconds raises `InvalidParameterError`, with or without a cache.
 
 To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
@@ -136,7 +136,7 @@ These are never stored:
 - The response to a call with vendor options or a saved profile.
 
 A store that fails is logged, and the call goes live. A store that fails while it is read is not written to in
-the same call. Caching never fails a router's call.
+the same call. So a store that raises never fails a router's call.
 
 A stored response does not record the vendor mode, the depth or the count a router chose. So a call that names
 none of them may be served what a router chose for another call, and an `admit` hook that refuses only that mode

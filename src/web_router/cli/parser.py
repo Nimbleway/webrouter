@@ -8,10 +8,10 @@ Every help string is in :data:`~web_router.constants_cli.HELP`.
 from __future__ import annotations
 
 import argparse
-import math
 from typing import Any, NoReturn, get_args
 
 from web_router._version import __version__
+from web_router.cli.numbers import age_s, count, wait_s
 from web_router.constants_cli import (
     CLI_DESCRIPTION,
     CLI_EPILOG,
@@ -19,9 +19,6 @@ from web_router.constants_cli import (
     CLI_VERSION,
     HELP,
     HELP_COMMAND,
-    MSG_BAD_NUMBER,
-    MSG_NEGATIVE,
-    MSG_NOT_POSITIVE,
 )
 from web_router.types import ExtractFormat
 from web_router.types_options import Recency, ResearchEffort, SearchDepth, SearchIndex
@@ -48,42 +45,9 @@ class _Parser(argparse.ArgumentParser):
         raise UsageError(f"{self.prog}: {message}")
 
 
-def _non_negative_int(text: str) -> int:
-    """A count or a position: refused here, before anything is sent, rather than forwarded to a vendor."""
-    try:
-        value = int(text)
-    except ValueError:
-        raise argparse.ArgumentTypeError(MSG_BAD_NUMBER.format(kind="int", value=text)) from None
-    if value < 0:
-        raise argparse.ArgumentTypeError(MSG_NEGATIVE.format(value=value))
-    return value
-
-
-def _positive_finite_float(text: str) -> float:
-    """A wait in seconds: finite and above 0. research and browse would start a billed run on any other."""
-    try:
-        value = float(text)
-    except ValueError:
-        raise argparse.ArgumentTypeError(MSG_BAD_NUMBER.format(kind="float", value=text)) from None
-    if not (math.isfinite(value) and value > 0):
-        raise argparse.ArgumentTypeError(MSG_NOT_POSITIVE.format(value=text))
-    return value
-
-
-def _non_negative_finite_float(text: str) -> float:
-    """An age in seconds: finite and 0 or more; 0 asks for a live call."""
-    try:
-        value = float(text)
-    except ValueError:
-        raise argparse.ArgumentTypeError(MSG_BAD_NUMBER.format(kind="float", value=text)) from None
-    if not (math.isfinite(value) and value >= 0):
-        raise argparse.ArgumentTypeError(MSG_NEGATIVE.format(value=text))
-    return value
-
-
 def _cache_flags(sub: argparse.ArgumentParser) -> None:
     """``--max-age`` and ``--no-cache``, on the commands a cache serves: search, extract and answer."""
-    sub.add_argument("--max-age", type=_non_negative_finite_float, metavar="SECONDS", help=HELP["max_age"])
+    sub.add_argument("--max-age", type=age_s, metavar="SECONDS", help=HELP["max_age"])
     sub.add_argument("--no-cache", action="store_true", help=HELP["no_cache"])
 
 
@@ -129,7 +93,7 @@ def _command(commands: _Commands[_Parser], name: str) -> _Parser:
     sub = _subcommand(commands, name)
     sub.add_argument("-p", "--provider", help=HELP["provider"])
     sub.add_argument("--option", action="append", metavar="KEY=VALUE", help=HELP["option"])
-    sub.add_argument("--timeout", type=_positive_finite_float, metavar="SECONDS", help=HELP["timeout"])
+    sub.add_argument("--timeout", type=wait_s, metavar="SECONDS", help=HELP["timeout"])
     sub.add_argument("--max-cost", type=float, metavar="USD", help=HELP["max_cost"])
     _output_flags(sub, default=argparse.SUPPRESS)
     return sub
@@ -201,8 +165,8 @@ def _live_data(commands: _Commands[_Parser]) -> None:
     actions = live_data.add_subparsers(dest="action", required=True, metavar="ACTION", parser_class=_Parser)
     sources = _subcommand(actions, "sources", help_key="live-data sources")
     sources.add_argument("-q", "--query", help=HELP["catalogue_query"])
-    sources.add_argument("--limit", type=_non_negative_int, metavar="N", help=HELP["limit"])
-    sources.add_argument("--offset", type=_non_negative_int, metavar="N", help=HELP["offset"])
+    sources.add_argument("--limit", type=count, metavar="N", help=HELP["limit"])
+    sources.add_argument("--offset", type=count, metavar="N", help=HELP["offset"])
     source = _subcommand(actions, "source", help_key="live-data source")
     source.add_argument("name")
     run = _subcommand(actions, "run", help_key="live-data run")

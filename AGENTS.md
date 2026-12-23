@@ -423,7 +423,8 @@ src/web_router/
 ├── cli/                the `webrouter` command line: a subcommand per method,
 │                       each calling the public method (commands.py), JSON on
 │                       stdout, a JSON error and an exit status on stderr
-│                       (output.py); its strings live in constants_cli.py
+│                       (output.py); numbers.py is the numbers its flags take;
+│                       its strings live in constants_cli.py
 ├── mcp/                the stdio MCP server — a thin projection of the methods
 │                       for an agent to call, installed by [mcp]
 │   ├── methods.py      the library method behind each provider-picking tool: its
@@ -448,6 +449,7 @@ src/web_router/
 │   ├── session_tools.py the routing and vendor tools, registered after the methods' own
 │   ├── budget.py       one connection's budget: the ceiling, budget_start's task, and
 │   │                   the charge for live_data and browser_open
+│   ├── shaping_cache.py  a result's `cache` block, and fetch_raw's payload for a hit
 │   ├── live_data_tools.py  the three live data tools; shaping_live_data.py shapes them
 │   └── chains.py       the members a delegating provider would try, per tool
 ├── integrations/       agent-framework adapters, one module each

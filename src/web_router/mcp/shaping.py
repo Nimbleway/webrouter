@@ -33,7 +33,8 @@ from web_router.constants import (
 from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
-from web_router.mcp.shaping_cost import cache_fields, cost_fields
+from web_router.mcp.shaping_cache import cache_fields, whole_of
+from web_router.mcp.shaping_cost import cost_fields
 from web_router.mcp.shaping_fit import _fit as _fit
 from web_router.mcp.shaping_fit import render as render
 from web_router.mcp.shaping_fit import truncate as truncate
@@ -135,15 +136,6 @@ class HandleStore:
 
     def __len__(self) -> int:
         return len(self._records)
-
-
-def whole_of(response: Any) -> Any:
-    """What ``fetch_raw`` returns for ``response``: the vendor's payload, or the response itself where a cache served
-    any of it, since a cache keeps no vendor payload and the part it served would be out of reach."""
-    blocks = [getattr(part, "cache", None) for part in (response, *getattr(response, "documents", ()))]
-    if not any(block is not None and block.status == "hit" for block in blocks):
-        return response.raw
-    return response.model_dump(exclude_none=True)  # not as JSON: a live page's payload may hold what JSON cannot
 
 
 def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[str, Any]:

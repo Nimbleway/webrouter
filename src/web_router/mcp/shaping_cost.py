@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.constants_mcp_context import MCP_COST_DIGITS, MCP_ELAPSED_DIGITS
-from web_router.types_cache_info import CacheInfo
+from web_router.mcp.shaping_cache import cache_fields
 from web_router.types_cost import CostSource
 
 
@@ -27,13 +27,3 @@ def cost_fields(response: Any) -> dict[str, Any]:
         "cost_source": source,
     }
     return {key: value for key, value in fields.items() if value is not None} | cache_fields(response)
-
-
-def cache_fields(response: Any) -> dict[str, Any]:
-    """``response``'s ``cache`` block, cut to what a model acts on: hit or not, how old, and why not."""
-    info: CacheInfo | None = getattr(response, "cache", None)
-    if info is None:
-        return {}
-    age = None if info.age_s is None else round(info.age_s, MCP_ELAPSED_DIGITS)
-    block = {"status": info.status, "age_s": age, "reason": info.reason}
-    return {"cache": {key: value for key, value in block.items() if value is not None}}
