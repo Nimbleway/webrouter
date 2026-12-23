@@ -1,0 +1,174 @@
+{
+  "vendor": "usgs-tnm",
+  "name": "USGS The National Map Access API",
+  "category": "maps",
+  "summary": "Keyless USGS National Map catalog: find downloadable elevation (3DEP DEMs, lidar), hydrography, boundaries, structures, transportation and topographic map products by area, dataset and date.",
+  "docs_url": "https://tnmaccess.nationalmap.gov/api/v1/docs",
+  "base_url": "https://tnmaccess.nationalmap.gov/api/v1",
+  "notes": [
+    "Answers list products with their download URLs; the files themselves (GeoTIFF, LAZ, FileGDB, GeoPDF...) are fetched separately and can be large."
+  ],
+  "sources": [
+    "https://tnmaccess.nationalmap.gov/api/v1/docs",
+    "https://apps.nationalmap.gov/tnmaccess/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "usgs-tnm.products.search",
+      "name": "Search downloadable products",
+      "summary": "Pre-staged National Map products in an area, with title, dataset, format, extent, publication date, size and download URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "bbox": {
+          "in": "query",
+          "description": "Bounding box minLon,minLat,maxLon,maxLat in decimal degrees.",
+          "example": "-105.3,39.9,-105.2,40.0"
+        },
+        "polygon": {
+          "in": "query",
+          "description": "Polygon as 3-23 'lon lat' pairs, comma-separated; it need not be closed."
+        },
+        "datasets": {
+          "in": "query",
+          "description": "Dataset tags (sbDatasetTag), comma-separated, e.g. National Elevation Dataset (NED) 1/3 arc-second, Lidar Point Cloud (LPC), US Topo Current.",
+          "example": "National Elevation Dataset (NED) 1/3 arc-second"
+        },
+        "prodExtents": {
+          "in": "query",
+          "description": "Product extents, comma-separated, e.g. 1 x 1 degree, 7.5 x 7.5 minute, State, HU-8 Subbasin."
+        },
+        "prodFormats": {
+          "in": "query",
+          "description": "Product formats, comma-separated, e.g. GeoTIFF, LAS,LAZ, FileGDB, Shapefile, GeoPDF."
+        },
+        "q": {
+          "in": "query",
+          "description": "Text to match in product titles and descriptions."
+        },
+        "dateType": {
+          "in": "query",
+          "description": "Which date start/end filter on.",
+          "enum": [
+            "dateCreated",
+            "lastUpdated",
+            "Publication"
+          ]
+        },
+        "start": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD."
+        },
+        "end": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; required when start is given."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip; default 0."
+        },
+        "max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return. When offset is over 100, max must be a multiple of 5."
+        },
+        "outputFormat": {
+          "in": "query",
+          "description": "Answer format; default JSON.",
+          "enum": [
+            "JSON",
+            "CSV",
+            "TEXT"
+          ]
+        },
+        "polyType": {
+          "in": "query",
+          "description": "A well-known polygon type to search by.",
+          "enum": [
+            "state",
+            "huc2",
+            "huc4",
+            "huc8"
+          ]
+        },
+        "polyCode": {
+          "in": "query",
+          "type": "number",
+          "description": "The code of the well-known polygon, matching polyType (a state code or hydrologic unit code)."
+        },
+        "extentQuery": {
+          "in": "query",
+          "type": "integer",
+          "description": "A ScienceBase polygon code, typically from an uploaded shapefile."
+        }
+      },
+      "notes": [
+        "With no filters it returns up to 10,000 of the roughly 4 million products: always pass an area and datasets."
+      ],
+      "job": "geo.dataset.search",
+      "docs_url": "https://tnmaccess.nationalmap.gov/api/v1/docs",
+      "verified": {
+        "docs": "https://tnmaccess.nationalmap.gov/api/v1/docs"
+      }
+    },
+    {
+      "id": "usgs-tnm.datasets.list",
+      "name": "List datasets",
+      "summary": "The datasets of The National Map with tag, category, description, refresh cycle and last publication date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Text to match in dataset names and keywords."
+        },
+        "code": {
+          "in": "query",
+          "description": "A dataset code."
+        }
+      },
+      "docs_url": "https://tnmaccess.nationalmap.gov/api/v1/docs",
+      "verified": {
+        "docs": "https://tnmaccess.nationalmap.gov/api/v1/docs"
+      }
+    },
+    {
+      "id": "usgs-tnm.notifications.list",
+      "name": "List notifications",
+      "summary": "National Map service and data notices between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/notifications",
+      "params": {
+        "startTime": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default today."
+        },
+        "endTime": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today."
+        }
+      },
+      "docs_url": "https://tnmaccess.nationalmap.gov/api/v1/docs",
+      "verified": {
+        "docs": "https://tnmaccess.nationalmap.gov/api/v1/docs"
+      }
+    },
+    {
+      "id": "usgs-tnm.services.list",
+      "name": "List map services",
+      "summary": "The National Map's web map services (base maps and data layers) with their URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/map_services",
+      "docs_url": "https://tnmaccess.nationalmap.gov/api/v1/docs",
+      "verified": {
+        "docs": "https://tnmaccess.nationalmap.gov/api/v1/docs"
+      }
+    }
+  ]
+}

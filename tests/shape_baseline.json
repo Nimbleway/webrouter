@@ -20,7 +20,7 @@
   "tests/providers/test_browserbase_browser.py": 525,
   "tests/providers/test_http_base.py": 468,
   "tests/providers/test_hyperbrowser_browser.py": 428,
-  "tests/providers/test_local_browser.py": 739,
+  "tests/providers/test_local_browser.py": 730,
   "tests/test_auto.py": 1100,
   "tests/test_auto_browse.py": 513,
   "tests/test_auto_browser.py": 414,

@@ -26,30 +26,27 @@ from typing import Any
 from web_router.constants_budget import (
     OVER_COST,
     OVER_TIME,
-    SKIP_LATENCY_UNKNOWN,
     SKIP_NO_TIME,
     SKIP_OVER_COST,
     SKIP_OVER_SHARED,
     SKIP_OVER_TIME,
-    SKIP_PRICE_UNKNOWN,
-    UNKNOWN_P90,
-    UNKNOWN_PRICE,
+    SKIP_REASONS,
 )
 from web_router.exceptions import WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import current_deadline
 from web_router.routing.attempt_hooks import report
 from web_router.routing.attempts import Attempt
+from web_router.routing.budget_rules import charged, refused
 from web_router.routing.contract import Budget, candidate_id
 from web_router.routing.ledger_record import written
 from web_router.routing.ledger_settle import Settling, _Raced, _Tried
 from web_router.routing.pool import PoolChain
+from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
 from web_router.routing.pricing import attempt_cost, attempt_p90, misfit, usd
 from web_router.routing.record import error_code
 from web_router.routing.trail import HopTrail
 from web_router.types_decision import DecisionRecord
-
-_SKIPS = {UNKNOWN_PRICE: SKIP_PRICE_UNKNOWN, UNKNOWN_P90: SKIP_LATENCY_UNKNOWN}
 
 
 @dataclass
@@ -83,6 +80,8 @@ class Ledger(Settling):
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
     raced: dict[int, list[_Raced]] = field(default_factory=dict)  # by attempt: the requests a race started
     aborted: str | None = None  # how the call ended when no backend's failure recorded it: its last attempt's end
+    snapshot: PriceSnapshot = field(default_factory=snapshot_in_force)
+    """The prices in force when the call started (:mod:`.price_snapshot`): every attempt is charged by them."""
 
     def admit(self, attempt: Attempt, *, reserve: bool = True) -> bool:
         """Whether ``attempt`` fits what is left; if it does, charge it, and if not, record why.
@@ -92,12 +91,13 @@ class Ledger(Settling):
         counts only toward the cap, and leaves the call's own attempt open.
         """
         name = attempt.id
-        cost, p90 = attempt_cost(attempt), attempt_p90(attempt)
+        cost, p90 = attempt_cost(attempt, self.snapshot), attempt_p90(attempt)
         with self._lock:
             if self.closed:
                 return True
             if (cost is None or p90 is None) and name not in self.unmeasured:
                 self.unmeasured.append(name)
+            cost = charged(cost, self.budget)  # what the budget's ``unpriced`` counts an unknown price as
             reason = self._misfit(cost, p90) or (self._unreserved(cost) if reserve else None)
             if reason is not None:
                 self.skipped[name] = reason
@@ -161,7 +161,7 @@ class Ledger(Settling):
         cost_left = None if cap is None else cap - self.spent
         if time_left is not None and (deadline := current_deadline()) is not None:
             time_left = deadline.left()
-        code = misfit(cost, p90, cost_left, None, False)  # cost first, as it is the one that is spent
+        code = refused(cost, self.budget) or misfit(cost, p90, cost_left, None, False)  # cost first, as it is spent
         if code is None and time_left is not None and time_left <= 0:
             return SKIP_NO_TIME
         code = code or misfit(None, p90, None, time_left, self.budget.strict)
@@ -169,7 +169,7 @@ class Ledger(Settling):
             return SKIP_OVER_COST.format(cost=usd(cost or 0.0), left=usd(max(cost_left or 0.0, 0.0)))
         if code == OVER_TIME:
             return SKIP_OVER_TIME.format(p90=p90, left=time_left)
-        return None if code is None else _SKIPS[code]
+        return None if code is None else SKIP_REASONS[code]
 
     def failed(self, tool: str, provider: str, exc: BaseException | str) -> None:
         """Note that ``provider`` failed and the call moved on, by :func:`~.record.error_code` or the code given."""

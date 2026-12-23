@@ -157,7 +157,7 @@ _SETS = _CREDENTIALS + "credential_sets: [{id: s, members: [c]}, {id: s2, member
         (_SETS + "lanes: [{id: l, sets: [{set: s}]}, {id: l, sets: [{set: s}]}]\n", "lanes: duplicate id 'l'"),
         ("routing: {profiles: [{id: p, router: a}, {id: p, router: b}]}\n", "routing.profiles: duplicate id 'p'"),
         ("lanes: [{id: l, sets: []}]\n", "lanes.0.sets"),
-        ("credentials: [{id: c, vendor: v, values: {}}]\n", "credentials.0.values"),
+        ("credentials: [{id: c, vendor: v, values: {}}]\n", "credentials.0: give a credential either values"),
         ("teams: [{id: Has Spaces}]\n", "teams.0.id"),
     ],
 )
