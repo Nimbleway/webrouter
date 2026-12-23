@@ -122,9 +122,15 @@ async def test_a_read_without_a_key_is_refused(rig: Rig) -> None:
         refusal(await client.get(ME), 401, "invalid_key")
 
 
-async def test_a_read_counts_against_the_keys_rate_limit(rig: Rig) -> None:
-    async with rig.client(rig.app(config(limits={"key": {"rpm": 1}}))) as client:
+async def test_a_read_takes_a_slot_of_the_keys_rate_limit_as_a_call_does(rig: Rig, vendor: FakeVendor) -> None:
+    one_a_minute = config(limits={"key": {"rpm": 1}})
+    async with rig.client(rig.app(one_a_minute)) as client:
         assert (await client.get(ME)).status_code == 200
+        refusal(await client.get(ME), 429, "rate_limited")
+        refusal(await client.post("/v1/search", json=SEARCH), 429, "rate_limited")
+    vendor.script("vendor-a", "search", Step.ok(0.001))
+    async with rig.client(rig.app(one_a_minute)) as client:
+        assert (await client.post("/v1/search", json=SEARCH)).status_code == 200
         refusal(await client.get(ME), 429, "rate_limited")
 
 
