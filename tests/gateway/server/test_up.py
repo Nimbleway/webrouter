@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import signal
 import socket
@@ -15,6 +16,8 @@ import httpx
 import pytest
 
 STARTUP_SECONDS = 20
+MASTER_KEY = base64.b64encode(b"k" * 32).decode()
+"""A well-formed master key, made up for these tests."""
 
 
 def _free_port() -> int:
@@ -27,13 +30,15 @@ def _free_port() -> int:
 def _env(data_dir: Path, **extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("WEB_ROUTER_GATEWAY_")}
     env["WEB_ROUTER_GATEWAY_DATA_DIR"] = str(data_dir)
+    env["WEB_ROUTER_GATEWAY_MASTER_KEY"] = MASTER_KEY
     env["WEB_ROUTER_GATEWAY_PORT"] = str(_free_port())
     env["WEB_ROUTER_GATEWAY_ADMIN_PORT"] = str(_free_port())
     return {**env, **extra}
 
 
-def _start(env: dict[str, str]) -> subprocess.Popen[str]:
-    command = [sys.executable, "-m", "web_router_gateway", "up"]
+def _start(env: dict[str, str], module: str = "web_router_gateway") -> subprocess.Popen[str]:
+    """Start ``up`` in a process of its own, from ``module``'s command line."""
+    command = [sys.executable, "-m", module, "up"]
     return subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
@@ -66,9 +71,58 @@ def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[s
 
 def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
     env, _ = running
-    for variable in ("WEB_ROUTER_GATEWAY_PORT", "WEB_ROUTER_GATEWAY_ADMIN_PORT"):
-        base = f"http://127.0.0.1:{env[variable]}"
-        assert httpx.get(f"{base}/").status_code == 404, "no routes are served yet"
+    data = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/")
+    assert data.status_code == 401, "the REST API wants a key"
+    usage = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/admin/v1/keys/ci-bot/usage"
+    assert httpx.get(usage).status_code == 401, "the admin API wants an admin key"
+
+
+def test_both_listeners_answer_the_probes_and_only_admin_has_metrics(
+    running: tuple[dict[str, str], subprocess.Popen[str]],
+) -> None:
+    env, _ = running
+    for port in (env["WEB_ROUTER_GATEWAY_PORT"], env["WEB_ROUTER_GATEWAY_ADMIN_PORT"]):
+        assert httpx.get(f"http://127.0.0.1:{port}/healthz").json() == {"status": "ok"}
+        assert httpx.get(f"http://127.0.0.1:{port}/readyz").json() == {"status": "ready"}
+    data_metrics = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics")
+    assert data_metrics.status_code == 401 and "# TYPE" not in data_metrics.text
+    reply = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics")
+    assert reply.json()["error"]["code"] == "not_found", "no scrape token is configured"
+
+
+def test_with_a_scrape_token_only_the_admin_listener_serves_metrics(tmp_path: Path) -> None:
+    config = tmp_path / "gateway.yaml"
+    config.write_text("telemetry:\n  scrape_tokens: ['env:SCRAPE_TOKEN']\n")
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config), SCRAPE_TOKEN="scrape-token-for-tests")
+    process = _start(env)
+    try:
+        _wait_ready(env, process)
+        bearer = {"Authorization": "Bearer scrape-token-for-tests"}
+        data = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics", headers=bearer)
+        assert data.status_code == 401  # a scrape token is no data key, and the data listener has no /metrics
+        admin = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics", headers=bearer)
+        assert admin.status_code == 200
+        assert 'webrouter_gateway_phase{phase="ready"} 1' in admin.text
+    finally:
+        process.kill()
+        process.communicate()
+
+
+def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data")
+    gateway = [sys.executable, "-m", "web_router_gateway"]
+    subprocess.run([*gateway, "migrate"], env=env, capture_output=True, check=True)
+    minted = subprocess.run([*gateway, "admin", "bootstrap"], env=env, capture_output=True, text=True, check=True)
+    process = _start(env)
+    try:
+        _wait_ready(env, process)
+        keys = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/admin/v1/keys"
+        token = minted.stdout.strip()
+        created = httpx.post(keys, json={"name": "ci-bot"}, headers={"Authorization": f"Bearer {token}"})
+        assert created.status_code == 201, created.text
+    finally:
+        process.kill()
+        process.communicate()
 
 
 def test_sigterm_stops_both_listeners_cleanly(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
@@ -131,3 +185,14 @@ def test_a_taken_port_stops_up_before_anything_serves(tmp_path: Path) -> None:
     assert err.startswith("webrouter-gateway: cannot listen for server.admin on 127.0.0.1:"), err
     assert "serving" not in out
     assert "Traceback" not in err
+
+
+def test_an_unusable_proxy_stops_up_before_anything_serves(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data", HTTPS_PROXY="http://user:test-proxy-password@127.0.0.1:not-a-port")
+    env.pop("https_proxy", None)  # the lower-case form would win
+    process = _start(env)
+    out, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert process.returncode == 2, err
+    assert err.startswith("webrouter-gateway: ") and "HTTPS_PROXY" in err
+    assert "test-proxy-password" not in err and "Traceback" not in err
+    assert "serving" not in out

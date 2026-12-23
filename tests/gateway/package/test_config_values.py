@@ -38,6 +38,10 @@ def test_forwarded_mode_accepts_named_proxies(write_config: WriteConfig) -> None
             "teams: [{id: t, budgets: [{limit_usd: true, period: day}]}]\n",
             "teams.0.budgets.0.limit_usd: must be a number",
         ),
+        (
+            "credentials: [{id: a, vendor: exa, stored: true, values: {api_key: env:A}}]\n",
+            "credentials.0: give a credential either values",
+        ),
         ("budgets: {timezone: Europe}\n", "Europe is not a known time zone"),
         ("server: {admin: {port: 0}}\n", "server.admin.port"),
         ("policy: {default: {unpriced: maybe}}\n", "must be deny, unmetered or flat:"),
@@ -75,3 +79,10 @@ def test_a_time_zone_the_os_cannot_open_is_a_config_error(
 
     monkeypatch.setattr(schema_policy, "ZoneInfo", refuse)
     assert "Europe is not a known time zone" in config_error(write_config, "budgets: {timezone: Europe}\n")
+
+
+def test_a_team_has_one_budget_per_period(write_config: WriteConfig) -> None:
+    budgets = "teams: [{{id: t, budgets: [{{limit_usd: 5, period: day}}, {{limit_usd: 1, period: {0}}}]}}]\n"
+    assert "teams.t.budgets: two budgets for one period 'day'" in config_error(write_config, budgets.format("day"))
+    loaded = load_config(write_config(budgets.format("month")), environ={}).config
+    assert [budget.period for budget in loaded.teams[0].budgets] == ["day", "month"]

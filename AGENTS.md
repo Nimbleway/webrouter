@@ -117,6 +117,9 @@ src/web_router/
 │                       live data's contract, apart on the same terms
 ├── types_cost.py       elapsed_s, cost_usd and cost_source: the fields every routable
 │                       response carries, as Annotated aliases; imports nothing of ours
+├── types_cache.py      CacheEntry, SearchCacheEntry, ExtractCacheEntry, CachePointer: what a cache
+│                       store holds; it imports types, never the reverse
+├── types_cache_info.py CacheInfo, the `cache` block a response carries; imports nothing of ours
 ├── types_citation.py   Citation, apart so types.py stops growing; types re-exports it
 ├── types_page.py       PageState/PageSnapshot/Screenshot + PageLoadState/PageFormat:
 │                       what a browser handle's page actions return; imports nothing of ours
@@ -157,6 +160,13 @@ src/web_router/
 ├── spend.py            SpendEntry, SpendLog (a JSON-lines file), SpendRow and spend_report():
 │                       the spend log and its report by day, backend and method
 ├── spend_record.py     the entry a router writes after each call, and a failing sink only warned about
+├── cache/              the opt-in response cache (experimental): protocols.py (CacheStore,
+│   │                   AsyncCacheStore), memory.py, sqlite.py and redis.py (the
+│   │                   built-in stores, each sync and async; Redis needs `redis` installed apart),
+│   │                   _sqlite_db.py (the SQLite file, its statements and its write transaction),
+│   │                   _sqlite_bounds.py (its sweep, eviction and vacuum) and _codec.py (an entry
+│   │                   as compressed JSON; one it cannot read is a miss)
+├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
 ├── client_scope.py     the BudgetScope / AsyncBudgetScope budget() returns

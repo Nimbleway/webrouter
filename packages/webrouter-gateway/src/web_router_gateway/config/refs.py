@@ -54,7 +54,7 @@ def resolve(reference: str, environ: Mapping[str, str] | None = None) -> SecretS
         value = (os.environ if environ is None else environ).get(name, "")
         if not value.strip():
             raise GatewayConfigError(MSG_ENV_UNSET.format(name=name))
-        return _exact(value, name)
+        return exact(value, name)
     path = Path(reference.removeprefix(REF_FILE))
     try:
         # One trailing newline is how editors and `echo` end a file, not part of the secret.
@@ -63,10 +63,10 @@ def resolve(reference: str, environ: Mapping[str, str] | None = None) -> SecretS
         raise GatewayConfigError(MSG_FILE_UNREADABLE.format(path=path, reason=read_error_reason(exc))) from None
     if not value.strip():
         raise GatewayConfigError(MSG_FILE_EMPTY.format(path=path))
-    return _exact(value, f"the secret file {path}")
+    return exact(value, f"the secret file {path}")
 
 
-def _exact(value: str, source: str) -> SecretStr:
+def exact(value: str, source: str) -> SecretStr:
     """Refuse padding rather than strip it: the secret is used exactly as stored, so a stray space is an error."""
     if value != value.strip():
         raise GatewayConfigError(MSG_SECRET_PADDED.format(source=source))

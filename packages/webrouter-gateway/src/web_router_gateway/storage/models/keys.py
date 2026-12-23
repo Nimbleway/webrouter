@@ -8,7 +8,7 @@ accepts calls from.
 
 from __future__ import annotations
 
-from sqlalchemy import Column, DateTime, String, Table, Text
+from sqlalchemy import Column, DateTime, Index, String, Table, Text
 
 from web_router_gateway.storage.models.base import metadata
 
@@ -38,6 +38,8 @@ virtual_key = Table(
     Column("disabled_at", DateTime(timezone=True), nullable=True),
     Column("deleted_at", DateTime(timezone=True), nullable=True),  # soft delete: the kid stays taken
     Column("allowed_cidrs", Text, nullable=True),  # space-separated ranges; NULL lets any address in
+    # A key's name is unique in its team, so the admin can address it by name.
+    Index("uq_virtual_key_team_alias", "team", "alias", unique=True),
 )
 
 admin_key = Table(

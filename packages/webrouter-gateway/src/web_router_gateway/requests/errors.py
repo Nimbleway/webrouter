@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from enum import StrEnum
 
+from web_router_gateway.errors import error_body
+
 STATUS_PATH = "/v1/requests/{request_id}"
 RETRY_AFTER_SECONDS = 1
 
@@ -79,8 +81,7 @@ class ClaimError(Exception):
         if self.original_id is not None:
             details["original_request_id"] = self.original_id
             details["status_url"] = STATUS_PATH.format(request_id=self.original_id)
-        error = {"code": self.code.value, "message": self.message, "request_id": request_id, "details": details}
-        return {"error": error}
+        return error_body(self.code.value, self.message, request_id, details)
 
     def headers(self) -> list[tuple[bytes, bytes]]:
         if self.retryable and self.code in RETRY_AFTER:
