@@ -63,25 +63,30 @@ with WebRouter(hooks=[NoSecrets()]) as router:
   `PolicyError` to refuse it.
 - When a hook changes the response, the response's `raw` is set to `None`. An
   `extract` whose every page a hook removed raises `PolicyError`.
-- Each `before_call` runs on a thread and event loop of its own, and gets 2
-  seconds: a check still running then counts as no answer. One that outlasts
-  the call's own time limit ends the call with `DeadlineExceededError`. While
-  it runs, the caller waits, an `AsyncWebRouter`'s event loop too. Don't keep a client tied to one loop, such
-  as an `httpx.AsyncClient`, between calls.
+- Each hook's `before_call` on a backend runs on a thread and event loop of
+  its own, and gets 2 seconds: a check still running then counts as no answer
+  from that hook. One that outlasts the call's own time limit ends the call
+  with `DeadlineExceededError`. While it runs, the caller waits, an
+  `AsyncWebRouter`'s event loop and the MCP server's too. Don't keep a client
+  tied to one loop, such as an `httpx.AsyncClient`, between calls.
+- At most 64 of these checks run at once in a process. A call that finds no
+  room is refused with `GovernanceUnavailable`, whatever `fail_open` says,
+  since no hook was asked.
 
-`PolicyCall` is the same object in both steps. It holds:
+Each step gets a `PolicyCall`. It holds:
 
 | Field | Meaning |
 | --- | --- |
 | `id` | One id per call, shared by `before_call` and `after_call` |
 | `method` | `search`, `extract`, `answer`, `research` or `browse`. Over MCP, the tool's name |
-| `data` | The request as that backend is sent it, with `provider` added. Over MCP, the tool call is checked first as `{"tool": ..., "arguments": ...}` |
+| `data` | In `before_call`, the request as that backend is sent it, with `provider` added. In `after_call`, the call's request as the caller made it. Over MCP, the tool call is checked first as `{"tool": ..., "arguments": ...}` |
 | `urls` | Every URL written anywhere in `data` |
 
 `before_call` sees each backend a call may send to, before a router ranks it
 and again before it is sent, with the options a router or budget set. A request
 already allowed for that backend is not checked again. `plan()` checks each
-method and backend it may offer the same way, before a router reads the prompt.
+backend it may offer the same way, and its prompt as `{"prompt": ...}` under
+each method it may offer, before a router reads it.
 A refusal of any of them stops the call.
 
 ## When the policy service does not answer
@@ -119,7 +124,8 @@ The model reads a page and an error as the hook leaves them. A page of
 can split what a hook must see. If a hook changes that payload, the model reads
 the hook's version whole. `web_run` is checked as itself, then the call its plan
 will run is checked again under that call's method, and so are its result and
-its error. A tool the server does not
+its error. Every check of one tool call shares its `id`. Each backend the tool
+sends to is checked too, as in Python, and the server waits for those checks. A tool the server does not
 serve is never sent.
 When a hook refuses or changes a result, its handle is dropped, so neither
 `fetch_raw` nor a status poll brings it back. While a hook checks a result,

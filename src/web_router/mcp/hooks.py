@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 
 _PLANNED: ContextVar[PolicyCall | None] = ContextVar("web_router_planned_call", default=None)
 """The call a ``web_run`` plan ran, whose response the tool's result is checked as."""
+_TOOL_CALL: ContextVar[PolicyCall | None] = ContextVar("web_router_tool_call", default=None)
+"""The tool call being served, once checked."""
 
 
 async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
@@ -40,7 +42,9 @@ async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
     Raises:
         PolicyError: when a hook refuses it.
     """
-    _PLANNED.set(await acheck_request(configured_hooks(), tool, {"tool": tool, "arguments": dict(params)}))
+    owner = _TOOL_CALL.get()  # the web_run call it is part of: one id for all of its checks
+    call_id = None if owner is None else owner.id
+    _PLANNED.set(await acheck_request(configured_hooks(), tool, {"tool": tool, "arguments": dict(params)}, call_id))
 
 
 class ToolChecks:
@@ -57,10 +61,12 @@ class ToolChecks:
             PolicyError: when a hook refuses the call.
         """
         _PLANNED.set(None)
+        _TOOL_CALL.set(None)
         if self._name in self._tools.served and (hooks := configured_hooks()):
             call = policy_call(self._name, {"tool": self._name, "arguments": dict(self._arguments)})
             await abefore(hooks, call)
             self._call = call
+            _TOOL_CALL.set(call)
 
     def attempts(self) -> AbstractContextManager[None]:
         """Each backend the tool sends to, checked first as this call; nothing checked for a call never checked."""

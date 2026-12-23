@@ -13,11 +13,10 @@ from tests.conftest import FakeProvider
 from tests.hook_helpers import Refuser
 from tests.max_extract.conftest import URL, _member, _Recorder
 from tests.routing_helpers import Ranker
-from web_router import AsyncWebRouter, PolicyError, PolicyUnavailableError, WebRouter
+from web_router import AsyncWebRouter, PolicyError, WebRouter
 from web_router.exceptions import ProviderError
 from web_router.hooks import PolicyCall
 from web_router.registry import register_provider, unregister_extract_provider, unregister_provider
-from web_router.routing import isolated_check
 from web_router.types import SearchRequest, SearchResponse, SearchResult
 
 
@@ -131,20 +130,19 @@ def test_an_allowed_request_is_not_checked_twice_for_the_same_backend(sent: Sent
     assert [call.data["provider"] for call in hook.calls] == ["open"]
 
 
-@pytest.mark.parametrize("fail_open", [False, True])
-def test_a_check_still_running_counts_as_no_answer(
-    sent: Sent, monkeypatch: pytest.MonkeyPatch, fail_open: bool, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_a_plan_prompt_no_candidate_carries_is_checked_before_the_router_reads_it(
+    fake_extract_provider: object, asynchronous: bool
 ) -> None:
-    class Slow(NoClosed):
-        async def before_call(self, call: PolicyCall) -> None:
-            await asyncio.sleep(1)
-
-    monkeypatch.setattr(isolated_check, "CHECK_TIMEOUT_S", 0.05)
-    with WebRouter("open", hooks=[Slow(fail_open=fail_open)]) as router:
-        if not fail_open:
-            with pytest.raises(PolicyUnavailableError, match="did not answer"):
-                router.search("q")
-            assert sent.to == []
-            return
-        assert router.search("q").provider == "open"
-    assert "did not answer, so the call goes through" in caplog.text
+    ranker, hooks = Ranker("fake"), [Refuser(word="password")]
+    config = {"auto": {"chain": ["fake"]}, "fake": {}}
+    prompt = "read https://example.com/a and log in with password hunter2"
+    with pytest.raises(PolicyError):
+        if asynchronous:
+            async with AsyncWebRouter(provider_config=config, router=ranker, hooks=hooks) as router:
+                await router.plan(prompt, tool="extract")
+        else:
+            with WebRouter(provider_config=config, router=ranker, hooks=hooks) as router:
+                await asyncio.to_thread(router.plan, prompt, tool="extract")
+    assert ranker.seen == []
+    assert len({call.id for call in hooks[0].calls}) == 1  # the candidate's check and the prompt's: one call

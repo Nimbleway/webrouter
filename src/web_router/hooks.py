@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Coroutine, Iterator, Mapping, Sequence
+from collections.abc import Coroutine, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -23,6 +23,9 @@ from web_router._urls import urls_in
 from web_router.constants_policy import LOG_POLICY_FAIL_OPEN, POLICY_EVERY_PAGE_REMOVED
 from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.types import ExtractResponse
+
+if TYPE_CHECKING:
+    from web_router.routing.contract import Candidate
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 _T = TypeVar("_T")
@@ -54,10 +57,10 @@ class PolicyHook(Protocol):
         """``response`` without what the policy removes, ``None`` to keep it whole; raise to refuse all of it."""
 
 
-def policy_call(method: str, data: dict[str, Any]) -> PolicyCall:
-    """A new :class:`PolicyCall` for ``data``, with the URLs found in its strings as written."""
+def policy_call(method: str, data: dict[str, Any], call_id: str | None = None) -> PolicyCall:
+    """A :class:`PolicyCall` for ``data``, with the URLs found in its strings as written; a new id unless given."""
     text = "\n".join(_strings(data))
-    return PolicyCall(uuid4().hex, method, data, tuple(dict.fromkeys(urls_in(text))))
+    return PolicyCall(call_id or uuid4().hex, method, data, tuple(dict.fromkeys(urls_in(text))))
 
 
 def _strings(value: Any) -> Iterator[str]:
@@ -102,11 +105,13 @@ async def aafter(hooks: Sequence[PolicyHook], call: PolicyCall, response: dict[s
     return kept
 
 
-async def acheck_request(hooks: Sequence[PolicyHook], method: str, request: dict[str, Any]) -> PolicyCall | None:
+async def acheck_request(
+    hooks: Sequence[PolicyHook], method: str, request: dict[str, Any], call_id: str | None = None
+) -> PolicyCall | None:
     """The hooks' check of a call's request: the call its response is checked under, ``None`` with none."""
     if not hooks:
         return None
-    call = policy_call(method, request)
+    call = policy_call(method, request, call_id)
     await abefore(hooks, call)
     return call
 
@@ -125,6 +130,23 @@ async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, 
     if isinstance(response, ExtractResponse) and response.documents and not data.get("documents"):
         raise PolicyError(POLICY_EVERY_PAGE_REMOVED)
     return type(response).model_validate({**data, "raw": None})
+
+
+async def acheck_prompt(
+    hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
+) -> None:
+    """A ``plan()`` prompt checked, under ``call``'s id, as a call of each method ``offered``."""
+    if call is not None:
+        for method in sorted({candidate.tool for candidate in offered}):
+            await abefore(hooks, policy_call(method, {"prompt": prompt}, call.id))
+
+
+def check_prompt(
+    hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
+) -> None:
+    """:func:`acheck_prompt` from sync code."""
+    if call is not None:
+        _run(acheck_prompt(hooks, call, offered, prompt))
 
 
 def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:

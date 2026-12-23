@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
+from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S, CHECKS_FULL
 from web_router.exceptions_governance import GovernanceUnavailable
 from web_router.hooks import PolicyCall, PolicyHook, abefore, no_decision, policy_call
 from web_router.routing.attempt_hooks import attempt_hooks
@@ -49,25 +49,32 @@ def checking_attempts(hooks: Sequence[PolicyHook], call: PolicyCall | None) -> I
 
 def _admit(hooks: Sequence[PolicyHook], call: PolicyCall) -> Callable[[Attempt], bool]:
     allowed: set[tuple[str, str]] = set()
-
-    async def check(attempt: Attempt) -> bool:
-        data = {**attempt.request.model_dump(exclude_unset=True), "provider": attempt.provider}
-        await abefore(hooks, replace(policy_call(attempt.tool, data), id=call.id))
-        return True
-
-    asked = isolated(check)  # on a thread of its own: a hook's service is slow or async
+    asks = [(hook, isolated(_check(hook, call))) for hook in hooks]  # each hook on a thread and clock of its own
 
     def admit(attempt: Attempt) -> bool:
         seen = (attempt.id, repr(attempt.request))  # repr: a value JSON cannot hold is still compared
         if seen not in allowed:
-            try:
-                asked(attempt)
-            except GovernanceUnavailable as exc:
-                if type(exc) is not GovernanceUnavailable:  # a hook's own error, raised as it raised it
-                    raise
-                for hook in hooks:  # no answer in time, or too many checks running: no decision
-                    no_decision(hook, str(exc))
+            for hook, asked in asks:
+                _asked(hook, asked, attempt)
             allowed.add(seen)
         return True
 
     return admit
+
+
+def _check(hook: PolicyHook, call: PolicyCall) -> Callable[[Attempt], Awaitable[bool]]:
+    async def check(attempt: Attempt) -> bool:
+        data = {**attempt.request.model_dump(exclude_unset=True), "provider": attempt.provider}
+        await abefore([hook], policy_call(attempt.tool, data, call.id))
+        return True
+
+    return check
+
+
+def _asked(hook: PolicyHook, asked: Callable[[Attempt], object], attempt: Attempt) -> None:
+    try:
+        asked(attempt)
+    except GovernanceUnavailable as exc:
+        if type(exc) is not GovernanceUnavailable or CHECKS_FULL in str(exc):  # the hook's own error, or never run
+            raise
+        no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))  # ran, gave no answer in time
