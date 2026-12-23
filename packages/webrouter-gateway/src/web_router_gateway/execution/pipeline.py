@@ -31,6 +31,7 @@ from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispat
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
 from web_router_gateway.execution.hold import estimate_call, plan_hold, reserve_hold
+from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.periodic import every
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
@@ -105,7 +106,8 @@ class Executor:
             raise sent.refused
         if done.response is None:
             raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
-        return Executed(done.response, charged_micros(done.settled.results, holds.hold.flat_micros))
+        answer = await asyncio.to_thread(masked, done.response, router)  # a large payload would hold up the loop
+        return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros))
 
     async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
         """Hold ``micros``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""

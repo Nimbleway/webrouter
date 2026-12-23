@@ -58,8 +58,9 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   `fetch_raw` when it allows any. A key that may call none sees no tool.
 - Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
   made the call only. As over REST, a result with a failed URL keeps no payload, and failure text names
-  only the kind of failure. Handles live in the process, which keeps the most recent ones within a
-  fixed size: a restart, or another replica, does not have them.
+  only the kind of failure. Over both, answers and raw payloads have configured credentials masked.
+  Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
+  another replica, does not have them.
 - A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
 - A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
   REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
