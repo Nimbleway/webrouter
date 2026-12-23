@@ -40,7 +40,7 @@ response.cache.status, response.cost_usd, response.cost_source
 | `None` | No cache |
 
 Left unset, `WEB_ROUTER_CACHE` names the cache the same way, or a Redis URL (`redis://` or `rediss://`). A Redis
-URL is read from that variable only. `cache=None` turns the cache off even when the variable is set, and a router
+URL is read from that variable only, and any other URL is refused. `cache=None` turns the cache off even when the variable is set, and a router
 built with `use_environment=False` does not read it.
 
 `AsyncWebRouter` takes the async stores (`AsyncSqliteCacheStore`, `AsyncMemoryCacheStore`,
