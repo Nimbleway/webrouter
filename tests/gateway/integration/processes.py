@@ -68,23 +68,28 @@ class GatewayProcess:
 
 @dataclass
 class Pair:
-    """The test's own view of the database, the processes serving it, and the processes that died."""
+    """The test's own view of the database, the processes serving it, and the processes that died.
+
+    ``spawned`` holds every child from the moment it starts, ready or not, so cleanup reaches each one.
+    """
 
     rig: Rig
     grants: dict[str, tuple[str, list[str] | None]]
     tmp: Path
     serving: list[GatewayProcess] = field(default_factory=list)
     dead: list[list[dict[str, Any]]] = field(default_factory=list)
+    spawned: list[GatewayProcess] = field(default_factory=list)
 
     async def start(self) -> GatewayProcess:
         url = self.rig.target.environ[DATABASE_VARIABLE]
-        books = self.tmp / f"books-{len(self.serving) + len(self.dead)}.json"
+        books = self.tmp / f"books-{len(self.spawned)}.json"
         child = await asyncio.create_subprocess_exec(
             sys.executable, "-m", "tests.gateway.integration.gateway_process", url, json.dumps(self.grants),
             str(books), cwd=ROOT, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE, limit=2**24,
         )  # fmt: skip
         started = GatewayProcess(child, books)
+        self.spawned.append(started)
         started._waiting[0] = ready = asyncio.get_running_loop().create_future()  # its first answer: it is up
         started.reader = asyncio.ensure_future(started._read())
         await asyncio.wait_for(ready, ANSWER_SECONDS)
@@ -118,9 +123,10 @@ async def pair(rig: Rig, tmp: Path) -> AsyncIterator[Pair]:
     try:
         yield built
     finally:
-        for process in built.serving:
-            with contextlib.suppress(ProcessLookupError):
-                process.process.kill()
+        for process in built.spawned:
+            if process.process.returncode is None:
+                with contextlib.suppress(ProcessLookupError):
+                    process.process.kill()
             await process.process.wait()
 
 
