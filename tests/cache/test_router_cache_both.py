@@ -17,6 +17,8 @@ from web_router import (
     ExtractResponse,
     SearchResponse,
     SearchResult,
+    UnsupportedFormatError,
+    UnsupportedParameterError,
     WebRouter,
 )
 from web_router.cache import AsyncMemoryCacheStore
@@ -284,3 +286,18 @@ async def test_a_hit_page_keeps_the_url_a_redirect_took_it_to(fake_extract_provi
     [hit] = (await of(router.extract(A))).documents
 
     assert (hit.cache.status, hit.url) == ("hit", "https://example.com/moved")
+
+
+async def test_a_backend_that_refuses_the_request_refuses_its_hit(
+    fake_provider: Any, fake_extract_provider: Any, build: Build
+) -> None:
+    router = build("fake")
+    await of(router.search(Q, recency="week"))
+    await of(router.extract([A, B], format="html"))
+    router.get_provider("fake").supported_parameters = frozenset()
+    router.get_extract_provider("fake").supported_formats = frozenset({"markdown"})
+
+    with pytest.raises(UnsupportedParameterError, match="recency"):
+        await of(router.search(Q, recency="week"))
+    with pytest.raises(UnsupportedFormatError):
+        await of(router.extract([A, B], format="html"))
