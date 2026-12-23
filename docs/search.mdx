@@ -93,8 +93,7 @@ characters, You.com's snippets can run past 500, Exa's highlights cap,
 Parallel's excerpt cap and Perplexity's token budget are soft, DeepSeek's default carries its whole
 summary, and Brave has no size setting at all), WebRouter cuts `lite` to a snippet of about 500
 characters itself; the vendor's full text stays in `raw`.
-You.com MCP takes no size setting on its free endpoint: `lite` cuts its snippets to 500, and it refuses
-`fast` and `deep`.
+You.com MCP has no size setting and returns snippets alone, so it serves `lite` and refuses `fast` and `deep`.
 Unset, Exa asks for the whole text and Exa MCP for highlights, as before.
 
 `result.content` always holds the fullest text available. Some backends return
@@ -256,7 +255,7 @@ backend.
 | Backend | Refused |
 | --- | --- |
 | Nimble | `recency` at `search_depth="lite"`, which does not filter by it |
-| You.com, You.com MCP | A `country` off its 36 codes; a `locale` off its 51-language list (`pt` or `zh` alone; give `pt-BR`, `zh-TW`); both domain lists at once; a path in either list (`github.com/python`, not `github.com`), since You.com matches both on the host alone; more than 500 `include_domains` or 5,000 `exclude_domains` |
+| You.com, You.com MCP | A `country` off its 36 codes; a `locale` off its 51-language list (`pt` or `zh` alone; give `pt-BR`, `zh-TW`); both domain lists at once; a path in either list (`github.com/python`, not `github.com`), since You.com does not reliably apply one; more than 500 `include_domains` or 5,000 `exclude_domains` |
 | Brave | A `country` off its 37 codes; a `locale` off the same language list; a query past 600 characters or 75 words with its `site:` operators |
 | Tavily | A `country` off the 166 it names, or with a `topic` other than general (`country` is a ranking boost there; `locale` is a filter) |
 | Parallel | A `country` off its 37 codes; both domain lists at once; more than 200 domains |
@@ -268,4 +267,4 @@ backend.
 | Firecrawl | Both domain lists at once; a domain entry that is not a host name (`github.com`, not `github.com/python` or `https://github.com`); a query past 2,048 characters with its `site:` operators |
 | DeepSeek | A query past 128 characters with its operators |
 | Brave, DeepSeek | A domain filter that is not a host name, optionally with a path, because it goes into the query as `site:` |
-| You.com MCP | A domain filter that is not a host name, because it goes into the query as `site:` or `-site:`; a `search_depth` other than `lite`, since it returns snippets alone |
+| You.com MCP | A domain filter that is not a host name, because it goes into the query as `site:` or `-site:`; `search_depth` at `fast` or `deep` |

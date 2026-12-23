@@ -489,6 +489,8 @@ YOU_MCP_SEARCH_TOOL = "you-search"
 
 YOU_MCP_DEPTH_LEVELS: frozenset[SearchDepth] = frozenset({"lite"})
 """The free endpoint takes no extraction setting: every search returns snippets, which ``lite`` cuts to size."""
+YOU_MCP_EXTRACTION_BY_DEPTH: dict[SearchDepth, str] = {"lite": "none", "fast": "highlights", "deep": "full_page"}
+"""Deprecated and unused, kept for code that imports it: the free endpoint ignores ``extraction``."""
 
 MCP_JSONRPC_VERSION = "2.0"
 MCP_ACCEPT = "application/json, text/event-stream"
