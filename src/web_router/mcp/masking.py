@@ -69,7 +69,10 @@ def masking_too(config: Mapping[str, Mapping[str, Any]], data_api: object = None
 
 
 def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
-    """Every non-empty string under a credential field, at any depth: ``auto``'s ``members_config`` and ``chain``."""
+    """Every non-empty string wrapped as a secret or under a credential field, at any depth.
+
+    ``auto``'s ``members_config`` and ``chain`` nest a provider's own.
+    """
     if isinstance(value, Mapping):
         for field, each in value.items():
             yield from _secret_values(each, secret or secret_field(str(field)) or field in CREDENTIAL_SETTINGS)
@@ -79,7 +82,7 @@ def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
     elif isinstance(value, CaptchaSolver):
         yield from _secret_values(value.api_key, True)
     elif isinstance(value, SecretStr):
-        yield from _secret_values(value.get_secret_value(), secret)
+        yield from _secret_values(value.get_secret_value(), True)  # secret whatever its field is called
     elif secret and isinstance(value, str) and value.strip():  # a blank one is no key, and would mask every space
         yield value
 
