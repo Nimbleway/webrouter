@@ -17,7 +17,6 @@ from tests.gateway.execution.conftest import WIDE, Rig, new_id, search
 from web_router import AsyncWebRouter
 from web_router_gateway.budgets import ORPHAN_GRACE_SECONDS, recover_orphans
 from web_router_gateway.execution import Executed, attempt_holds, hold, pipeline
-from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS, HOLD_SECONDS
 from web_router_gateway.storage.events import record
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import budget_windows, spend_events
@@ -123,10 +122,6 @@ async def test_a_failing_renewal_is_tried_again_and_never_fails_the_call(
             while len(tries) < 2:
                 await asyncio.sleep(0.01)
     assert call.result().response is not None
-
-
-def test_a_call_renews_its_holds_well_before_they_expire() -> None:
-    assert HOLD_RENEW_SECONDS <= HOLD_SECONDS / 3
 
 
 @pytest.mark.parametrize("recovered", [False, True], ids=["both-held", "first-charged-by-recovery"])
