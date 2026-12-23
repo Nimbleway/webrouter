@@ -124,9 +124,8 @@ async def pair(rig: Rig, tmp: Path) -> AsyncIterator[Pair]:
         yield built
     finally:
         for process in built.spawned:
-            if process.process.returncode is None:
-                with contextlib.suppress(ProcessLookupError):
-                    process.process.kill()
+            with contextlib.suppress(ProcessLookupError):  # one that already died
+                process.process.kill()
             await process.process.wait()
 
 
