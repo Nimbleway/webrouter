@@ -117,13 +117,13 @@ MSG_CAPTCHA_NO_KEY = (
 )
 
 MSG_CAPTCHA_NO_SITES = (
-    "solve_captchas=True on provider 'local' solves only on the sites you name, and none is named. Set {env_var} -- or "
+    "solve_captchas=True on provider 'local' needs the sites to solve on, and none is named. Set {env_var} -- or "
     "provider_config={{'local': {{'{option}': {{'sites': [...]}}}}}} -- to their hosts, such as example.com, or "
     "*.example.com for its subdomains too."
 )
 
 MSG_CAPTCHA_BAD_SITE = (
-    "{source} holds {entry!r}, which is not a site CAPTCHAs can be solved on. Name a host, such as example.com, "
+    "Entry {number} of {source} is not a site CAPTCHAs can be solved on. Name a host, such as example.com, "
     "localhost or an IP address, without a scheme, path or port; *.example.com covers its subdomains too."
 )
 
