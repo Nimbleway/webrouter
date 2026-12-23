@@ -175,6 +175,7 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
         budget: Budget | None,
         routed: Asked | None,
         outcome: RouterOutcome | None,
+        goal: OptimizeFor | None,
     ) -> tuple[CallRoute | None, _RequestT, DecisionRecord | None]:
         """The order in force, the request and the record: the router's merged, else the budget's effort and order."""
         merged = None if routed is None or outcome is None else self._merged(routed, outcome, request)
@@ -184,6 +185,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
         route, ordered = cost_route(chain, TOOL_OF[type(request)], request, budget)
         if ordered is not None:
             mapped = ordered if mapped is None else mapped.model_copy(update={"merged": ordered.merged})
+        if goal == "balanced" and getattr(chain, "name", None) == PROVIDER_AUTO:  # met by the default order: say so
+            mapped = (mapped or DecisionRecord()).model_copy(update={"optimize_for": goal})
         return route, request, mapped
 
     def _merged(

@@ -14,14 +14,14 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, cast, get_args
+from typing import Any, cast
 
 from web_router._urls import shown
 from web_router.constants_merge import MSG_UNKNOWN_ID, ROUTER_TIMEOUT
 from web_router.constants_params import PARAMS_SOURCE_ROUTER
 from web_router.routing.candidates import CandidateSet
 from web_router.routing.composite import decides_nothing, members_of, none_answered
-from web_router.routing.contract import Prefer, RouteDecision, RouteRequest, ToolName, candidate_id
+from web_router.routing.contract import OptimizeFor, RouteDecision, RouteRequest, ToolName, candidate_id, goal_of
 from web_router.routing.goal import goal_ranking
 from web_router.routing.invoke import RouterOutcome
 from web_router.routing.merge import FallbackReason, UrlCheck, merge
@@ -30,7 +30,7 @@ from web_router.routing.merge_shape import well_formed
 from web_router.routing.merge_types import Merged
 from web_router.routing.record import stamp
 from web_router.routing.request_modes import backends_only
-from web_router.types_decision import DecisionRecord
+from web_router.types_decision import PREFER_OF, DecisionRecord
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -134,9 +134,11 @@ def decided(
     _with_effort(found, merged, params, fields)
     if outcome is None:
         fields["reason"] = None  # no router: the static order is no router's empty answer
+    goal_met = req.optimize_for if by_goal else _ranked_by(req, decision)
     out = DecisionRecord(
         router=router,
-        prefer=req.prefer if by_goal else _ranked_by(decision),
+        prefer=None if goal_met is None else PREFER_OF[goal_met],
+        optimize_for=goal_met,
         offered=[candidate.id for candidate in req.candidates],
         dropped={**(refused or {}), **found.dropped} or None,
         unmeasured=list(found.unmeasured) or None,
@@ -148,11 +150,11 @@ def decided(
     return Decided(tool=merged.tool, providers=merged.providers, params=params, record=out)
 
 
-def _ranked_by(decision: object) -> Prefer | None:
-    """The preference a decision that decided something says it ranked by; ``None`` for none, or one unknown."""
-    if not well_formed(decision) or decides_nothing(decision) or decision.prefer not in get_args(Prefer):
-        return None
-    return decision.prefer
+def _ranked_by(req: RouteRequest, decision: object) -> OptimizeFor | None:
+    """The goal a decision that decided something says it ranked by, else a ``balanced`` the call asked for, which
+    any order that puts no goal first meets; ``None`` for none, or one unknown."""
+    named = None if not well_formed(decision) or decides_nothing(decision) else goal_of(decision)
+    return "balanced" if named is None and req.optimize_for == "balanced" else named
 
 
 def _with_effort(found: CandidateSet, merged: Merged, params: dict[str, Any], fields: dict[str, Any]) -> None:

@@ -86,8 +86,8 @@ CANDIDATE_MEASURED_KEY = "measured"
 """A candidate's ``measured`` on the wire: sent only when ``False``, for a keyless tier or a member with options."""
 
 OPTIMIZE_FOR_KEY = "optimize_for"
-"""``optimize_for`` on the wire, in a request: the goal the caller set on this call, left out when unset. ``prefer``
-carries the same goal beside it, for a service that reads only that."""
+"""``optimize_for`` on the wire: in a request, the goal in force, the call's own or else its router's; in a decision,
+the goal ranked by. Left out when unset. ``prefer`` carries the same goal beside it, for a peer that reads only that."""
 
 PREFER_KEY = "prefer"
 """``prefer`` on the wire, in a request or a decision: left out when unset. A request's value this version does not
@@ -139,6 +139,7 @@ MSG_REMOTE_CLOSE_FAILED = "The router service at {host}: its connection pool did
 REMOTE_WHY_CLOSE_SLOW = "not closed within {wait} s"
 REMOTE_WHY_CLOSE_LOOP = "its event loop is not running"
 REMOTE_WHY_DECISION = "a decision that does not fit the wire schema"
+REMOTE_WHY_GOAL = "optimize_for takes {known} or null"
 
 REMOTE_HTTP_OK = 200
 """The one status a decision is read from; a redirect is never followed, so a 3xx is a router error too."""

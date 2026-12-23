@@ -40,6 +40,7 @@ from web_router.mcp.shaping import (
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget
+from web_router.routing.goal import goal_option
 from web_router.routing.plan_type import Plan
 from web_router.types import (
     BrowseResponse,
@@ -100,7 +101,7 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
         # Only served methods are offered to the router; a plan can still land on one the allowlist leaves out,
         # when no offered method fits and the merge rule falls back to search. That plan is shown, never run.
         served = frozenset(usable(tools.served))  # a caller allowed fewer tools gets no others run through web_run
-        plan = await tools.router.plan(prompt, budget=budget, allowed_tools=served, optimize_for=goal)
+        plan = await tools.router.plan(prompt, budget=budget, allowed_tools=served, **goal_option(goal))
         blocked = None
         if plan.tool not in served:
             blocked = MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS)

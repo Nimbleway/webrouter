@@ -82,9 +82,10 @@ shown, since no transport caps them at 64, while a method's options, such as ext
 fields you do not know: later versions add some. Some fields are left out at
 their default, so read them with one: a candidate's `mode` is there only for a
 vendor mode (`candidate.get("mode")` is `None` for a backend's default),
-`measured` only when it is `false`, and `optimize_for` and `prefer` only when the request sets one.
-`optimize_for` is the goal set on this one call, so let it win over your router's own; `prefer` is the same goal by
-its older value (absent for `balanced`).
+`measured` only when it is `false`, and `optimize_for` and `prefer` only when there is a goal.
+`optimize_for` is the goal asked for, so let it win over your router's own; `prefer` is the same goal by
+its older value (absent for `balanced`). Answer with the goal you ranked by as `optimize_for`, and the decision
+record names it; a value that is not one of the four is `router_invalid`.
 A `route()` that reads `candidate["mode"]` raises on a plain search: a
 `router_error` on every such call.
 

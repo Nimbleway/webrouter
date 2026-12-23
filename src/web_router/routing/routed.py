@@ -63,7 +63,7 @@ class SyncRouted(RouterSetup):
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
                 routed = self._route_request(chain, request, scope.budget, goal)
                 outcome = None if routed is None else routed.router.call(routed.req)
-                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome, goal)
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(call(request)), record or chosen))
             return self._spent(metered(answered, tool, request, started), tool)
@@ -85,7 +85,7 @@ class AsyncRouted(RouterSetup):
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
                 routed = self._route_request(chain, request, scope.budget, goal)
                 outcome = None if routed is None else await routed.router.acall(routed.req)
-                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome, goal)
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(await call(request)), record or chosen))
             return self._spent(metered(answered, tool, request, started), tool)

@@ -37,7 +37,7 @@ from web_router.providers._deadline import call_deadline
 from web_router.routing.candidates import CandidateSet, base_params, build_candidates, default_requests
 from web_router.routing.contract import Budget, OptimizeFor, RouteRequest, ToolName
 from web_router.routing.decide import decided
-from web_router.routing.goal import checked_goal, goal_router
+from web_router.routing.goal import checked_goal, goal_option, goal_router
 from web_router.routing.invoke import AttachedRouter, RouterOutcome
 from web_router.routing.metered import metered
 from web_router.routing.plan_type import Plan
@@ -176,7 +176,7 @@ class SyncPlan(_Planner, SyncRouted):
         with self._priced() as snapshot, self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
-                plan = self.plan(plan, budget=budget, tool=tool, optimize_for=goal)
+                plan = self.plan(plan, budget=budget, tool=tool, **goal_option(goal))
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with
@@ -215,7 +215,7 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
         with self._priced() as snapshot, self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
-                plan = await self.plan(plan, budget=budget, tool=tool, optimize_for=goal)
+                plan = await self.plan(plan, budget=budget, tool=tool, **goal_option(goal))
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with

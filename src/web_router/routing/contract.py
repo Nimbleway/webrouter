@@ -9,15 +9,16 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, get_args
 
 from pydantic import ConfigDict
 
 from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
+from web_router.constants_prefer import WHY_OPTIMIZE_FOR
 from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import GOAL_OF, PREFER_OF
 from web_router.types_decision import OptimizeFor as OptimizeFor
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
 
@@ -163,8 +164,7 @@ class RouteRequest:
     Set, it decides ``prefer``: the same goal by its older value, and ``None`` for ``balanced``."""
 
     def __post_init__(self) -> None:
-        if self.optimize_for is not None:
-            object.__setattr__(self, "prefer", PREFER_OF[self.optimize_for])
+        _name_older(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -200,3 +200,31 @@ class RouteDecision:
 
     prefer: Prefer | None = None
     """The preference the router ranked by, for the decision record; ``None`` for none. Sent only when set."""
+
+    optimize_for: OptimizeFor | None = None
+    """The goal the router ranked by, by the name to use in new code; ``None`` when it says none. Set, it decides
+    ``prefer``, as a request's does. Sent only when set."""
+
+    def __post_init__(self) -> None:
+        _name_older(self)
+
+
+def goal_of(named: RouteRequest | RouteDecision) -> OptimizeFor | None:
+    """The goal ``named`` carries under either name; ``None`` for neither, or for an unknown ``prefer``."""
+    if named.optimize_for is not None:
+        return named.optimize_for
+    return next((goal for older, goal in GOAL_OF.items() if older == named.prefer), None)
+
+
+def _name_older(named: RouteRequest | RouteDecision) -> None:
+    """Set ``prefer`` to the older value of ``named``'s ``optimize_for``, when it has one.
+
+    Raises:
+        ValueError: for an ``optimize_for`` that is not one of the four goals.
+    """
+    if named.optimize_for is None:
+        return
+    if named.optimize_for not in get_args(OptimizeFor):
+        why = WHY_OPTIMIZE_FOR.format(known=", ".join(map(repr, PREFER_OF)), got=named.optimize_for)
+        raise ValueError(f"optimize_for {why}")
+    object.__setattr__(named, "prefer", PREFER_OF[named.optimize_for])

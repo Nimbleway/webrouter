@@ -65,12 +65,12 @@ async def test_balanced_on_the_call_turns_the_routers_goal_off(tool: Tool, calle
         wr(WebRouter, router=PreferredRouter(optimize_for="cost")), tool.name, optimize_for="balanced"
     )
     assert order(called)[0] == "first"
-    assert response.decision.prefer is None
+    assert (response.decision.prefer, response.decision.optimize_for) == (None, "balanced")
 
 
 async def test_balanced_with_no_router_is_a_plain_call(tool: Tool, called: list[str]) -> None:
     response = await _call(wr(WebRouter), tool.name, optimize_for="balanced")
-    assert response.decision is None or response.decision.router is None
+    assert (response.decision.router, response.decision.optimize_for) == (None, "balanced")
 
 
 async def test_a_budget_still_caps_a_call_with_a_goal(tool: Tool, called: list[str], priced: Table) -> None:
@@ -114,7 +114,6 @@ def test_the_goal_travels_beside_the_older_name(goal: Any, prefer: str | None) -
     sent = request_to_wire(RouteRequest(prompt="q", candidates=(candidate,), deadline_s=1.0, optimize_for=goal))
     assert (sent["optimize_for"], sent.get("prefer")) == (goal, prefer)
     assert request_from_wire(sent).optimize_for == goal
-    assert request_from_wire({**sent, "optimize_for": "a-later-goal"}).optimize_for is None
 
 
 def test_a_request_with_no_goal_is_the_payload_it_was() -> None:

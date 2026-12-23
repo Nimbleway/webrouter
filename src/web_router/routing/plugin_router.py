@@ -35,6 +35,7 @@ from web_router.routing.plugin_describe import DescribeError, described
 from web_router.routing.registry import discard_router
 from web_router.routing.route_tools import asked_for, checked_prefer
 from web_router.routing.wire import WireError, WireVersionError, decision_from_wire, request_to_wire
+from web_router.types_decision import GOAL_OF
 
 
 class RouterPluginError(WebRouterError):
@@ -91,9 +92,10 @@ class PluginRouter:
             RouterPluginInvalid: for an answer that is not plain JSON data or not a decision.
         """
         assert callable(self._route)  # checked when built
+        goal = None if self.prefer is None else GOAL_OF[self.prefer]
         try:
             # In process: no transport to cap.
-            answer = self._route(request_to_wire(asked_for(req, self.prefer), limit=None))
+            answer = self._route(request_to_wire(asked_for(req, goal), limit=None))
         except Exception as exc:  # the plugin's own failure, named by its type: its message may quote the prompt
             raise RouterPluginError(self.name, PLUGIN_WHY_ROUTE_RAISED.format(kind=type(exc).__name__)) from exc
         return self._decision(answer)

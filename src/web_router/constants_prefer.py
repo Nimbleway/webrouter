@@ -13,8 +13,8 @@ PREFERRED_TIMEOUT_S = 1.0
 """How long the ``preferred`` router may take: it only sorts, in this process, so the default 50 ms would run out
 only on a machine too busy to start it, and the call would lose the goal it asked for."""
 
-PREFERRED_REASON = "{prefer} first"
-"""The ``preferred`` router's reason, by its preference: ``"cheap first"``."""
+PREFERRED_REASON = "{goal} first"
+"""The ``preferred`` router's reason, by its goal: ``"cost first"``."""
 
 BALANCED_REASON = "balanced: the default order"
 """The ``preferred`` router's reason at ``optimize_for="balanced"``, which ranks no backend."""

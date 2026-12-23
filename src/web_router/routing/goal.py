@@ -9,7 +9,7 @@ for that call alone. ``balanced`` is the default order, so it needs none.
 from __future__ import annotations
 
 from functools import cache
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 from web_router.constants_prefer import WHY_OPTIMIZE_FOR
 from web_router.exceptions_typed import InvalidParameterError
@@ -32,6 +32,17 @@ def checked_goal(optimize_for: object) -> OptimizeFor | None:
     known = list(PREFER_OF)
     reason = WHY_OPTIMIZE_FOR.format(known=", ".join(map(repr, known)), got=optimize_for)
     raise InvalidParameterError("optimize_for", reason, allowed=known)
+
+
+class GoalOption(TypedDict, total=False):
+    """``optimize_for`` as a keyword to pass on, absent when the call sets none."""
+
+    optimize_for: OptimizeFor
+
+
+def goal_option(goal: OptimizeFor | None) -> GoalOption:
+    """``goal`` to pass to ``plan``: left out when unset, so a subclass whose ``plan`` predates it keeps working."""
+    return {} if goal is None else {"optimize_for": goal}
 
 
 @cache

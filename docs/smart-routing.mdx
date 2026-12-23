@@ -173,9 +173,8 @@ goal wins over the router's, and `"balanced"` on a call turns the router's goal 
 | `"quality"` | the highest accuracy score the router holds | `prefer="accurate"` |
 
 `prefer` still works, with a `DeprecationWarning`, and `optimize_for` wins when both are given. The next
-paragraphs use the older values, which a decision record's `prefer` and a router
-service's requests still carry; the record's `optimize_for` gives the goal's name,
-or `None` for `balanced`.
+paragraphs use the older values. A decision record, a router service's request and its answer carry the goal
+by both names; `balanced` has no older value, so there `prefer` is left out.
 
 `cheap` and `fast` rank by the prices and p90 latencies web-router ships, and
 `accurate` by the accuracy scores it ships for search and answer, or by scores you bring. A backend with no
@@ -263,7 +262,7 @@ noise and the other is cheaper. Most callers want the default.
 web_router import DecisionRecord`) on every routed or budgeted call, and
 `None` on any other. Every field may be `None`:
 
-- `decision_id`, `router`, `prefer` (the preference its ranking used; `optimize_for` gives its goal), `router_ms`,
+- `decision_id`, `router`, `optimize_for` (the goal the call was ordered by) and `prefer` (its older value), `router_ms`,
   `router_timeout`, `reason`;
 - `offered`, the candidates the router saw; `dropped`, those left out before
   it, with why; `ranked`, its picks that survived the budget; `excluded` and
@@ -589,7 +588,8 @@ Each routed call posts its `RouteRequest` as JSON and reads a `RouteDecision`
 back, both carrying `"schema": 1`, the wire format's major version, with the
 contract types' own field names. The JSON Schema files ship in the package,
 generated from those types: `web_router/data/schemas/router/v1/request.json`
-and `response.json`; `web_router.routing.wire` reads and writes both sides. A
+and `response.json`, with `conformance.json` beside them: requests and answers, and the goal each one carries, to test
+your service with. `web_router.routing.wire` reads and writes both sides. A
 service ignores request fields it does not know, and the router ignores
 decision fields it does not know. A request, and a decision (every decision
 field may be left out or `null`):

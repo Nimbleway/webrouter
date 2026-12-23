@@ -26,7 +26,7 @@ from web_router.constants_invoke import (
 from web_router.exceptions import ConfigurationError
 from web_router.routing.contract import OptimizeFor, Prefer, RouteRequest, ToolName
 from web_router.routing.prefer_compat import warn_prefer
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import GOAL_OF, PREFER_OF
 
 ALL_TOOLS: frozenset[ToolName] = frozenset(get_args(ToolName))
 """Every tool a router can be consulted on."""
@@ -127,14 +127,20 @@ def _costed(key: object, usd: object) -> bool:
         return False
 
 
-def asked_for(req: RouteRequest, prefer: Prefer | None) -> RouteRequest:
-    """``req`` with the preference this call is ranked by: the call's own ``optimize_for``, else a router's
-    ``prefer``, else the one ``req`` came with."""
-    return req if prefer is None or req.optimize_for is not None else replace(req, prefer=prefer)
+def asked_for(req: RouteRequest, goal: OptimizeFor | None) -> RouteRequest:
+    """``req`` with the goal this call is ranked by: the call's own ``optimize_for``, else a router's ``goal``,
+    else the ``prefer`` that ``req`` came with."""
+    return req if goal is None or req.optimize_for is not None else replace(req, optimize_for=goal)
 
 
 def preference(prefer: object, optimize_for: object) -> Prefer | None:
-    """The preference a router ranks by, from either name: ``optimize_for`` wins, and ``balanced`` is none.
+    """:func:`router_goal` by its older value: ``None`` for ``balanced`` too."""
+    goal = router_goal(prefer, optimize_for)
+    return None if goal is None else PREFER_OF[goal]
+
+
+def router_goal(prefer: object, optimize_for: object) -> OptimizeFor | None:
+    """The goal a router ranks by, from either name: ``optimize_for`` wins; ``None`` for neither.
 
     Warns of the older name, ``prefer``, with a :class:`DeprecationWarning` at the caller's line.
 
@@ -145,9 +151,9 @@ def preference(prefer: object, optimize_for: object) -> Prefer | None:
     if older is not None:
         warn_prefer(older)
     if optimize_for is None:
-        return older
+        return None if older is None else GOAL_OF[older]
     if isinstance(optimize_for, str) and optimize_for in PREFER_OF:
-        return PREFER_OF[cast("OptimizeFor", optimize_for)]
+        return cast("OptimizeFor", optimize_for)
     raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=", ".join(map(repr, PREFER_OF)), got=optimize_for))
 
 

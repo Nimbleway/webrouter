@@ -36,7 +36,8 @@ from web_router.routing.decider import Decider, DeciderQuestion
 from web_router.routing.decider_question import decision_for, question_for
 from web_router.routing.decider_reply import checked_reply
 from web_router.routing.registry import aclose_router, discard_router
-from web_router.routing.route_tools import asked_for, preference
+from web_router.routing.route_tools import asked_for, router_goal
+from web_router.types_decision import PREFER_OF
 
 _Factory = TypeVar("_Factory", bound=Callable[..., Any])
 
@@ -132,13 +133,14 @@ class DeciderRouter:
                 a request's own ``prefer`` -- one a router service was sent -- is asked.
             accuracy: Scores shown beside each option (:mod:`.accuracy`); at ``accurate``, the shipped ones unless set.
             optimize_for: The goal, by the name to use in new code: ``cost``, ``speed`` or ``quality`` for ``prefer``'s
-                three. ``balanced`` sets none, so a request's own ``prefer`` stands. It wins over ``prefer``.
+                three, or ``balanced`` to ask for none. It wins over ``prefer``.
 
         Raises:
             ConfigurationError: for a decider with neither method, a ``timeout_s`` that is not a positive
                 number of seconds, an unknown goal or ``prefer``, ``accurate`` with empty scores, or scores refused.
         """
-        self.prefer = preference(prefer, optimize_for)
+        self.optimize_for = router_goal(prefer, optimize_for)
+        self.prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]
         self._accuracy = accuracy_scores(accuracy)
         if self.prefer == "accurate" and not self.scores:
             raise ConfigurationError(MSG_ACCURATE_NEEDS_SCORES)
@@ -161,7 +163,7 @@ class DeciderRouter:
         return f"DeciderRouter({self.router_name!r}, timeout_s={self.timeout_s})"
 
     def _route(self, req: RouteRequest) -> RouteDecision | Awaitable[RouteDecision]:
-        req = asked_for(req, self.prefer)
+        req = asked_for(req, self.optimize_for)
         req, scores = scoped(req, req.prefer, self._accuracy)
         question = question_for(req, scores)
         if not question.options:
@@ -176,7 +178,7 @@ class DeciderRouter:
         """Ask the decider: ``adecide`` when it has one, else ``decide`` on a worker thread."""
         if not callable(self._adecide):
             return await _on_worker(self._route, req)
-        req = asked_for(req, self.prefer)
+        req = asked_for(req, self.optimize_for)
         req, scores = scoped(req, req.prefer, self._accuracy)
         question = question_for(req, scores)
         if not question.options:

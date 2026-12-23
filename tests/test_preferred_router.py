@@ -31,14 +31,18 @@ def _known(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(
-    ("prefer", "expected"),
-    [("cheap", ["b", "a", "c", "u"]), ("fast", ["c", "a", "b", "u"]), ("accurate", ["b", "a", "u", "c"])],
+    ("prefer", "goal", "expected"),
+    [
+        ("cheap", "cost", ["b", "a", "c", "u"]),
+        ("fast", "speed", ["c", "a", "b", "u"]),
+        ("accurate", "quality", ["b", "a", "u", "c"]),
+    ],
 )
-def test_it_orders_by_its_preference_unknowns_last(prefer: Any, expected: list[str]) -> None:
+def test_it_orders_by_its_preference_unknowns_last(prefer: Any, goal: str, expected: list[str]) -> None:
     offered = (_c("u"), _c("a", 0.01, 2.0), _c("b", 0.0, 3.0), _c("c", 0.02, 1.0))
     decision = PreferredRouter(prefer, accuracy=SCORES if prefer == "accurate" else None).route(_req(*offered))
     assert (decision.providers, decision.tools) == ({"search": expected}, None), "it never changes the method"
-    assert (decision.prefer, decision.reason) == (prefer, f"{prefer} first")
+    assert (decision.prefer, decision.optimize_for, decision.reason) == (prefer, goal, f"{goal} first")
 
 
 def test_ties_keep_the_order_offered() -> None:

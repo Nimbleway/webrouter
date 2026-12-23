@@ -31,6 +31,7 @@ from web_router.constants_remote import (
     OPTIMIZE_FOR_KEY,
     PREFER_KEY,
     REMOTE_WHY_DECISION,
+    REMOTE_WHY_GOAL,
     REMOTE_WHY_NOT_JSON,
     REMOTE_WHY_SCHEMA,
     REMOTE_WHY_TOO_MANY,
@@ -42,7 +43,7 @@ from web_router.constants_remote import (
     WIRE_SCHEMA_VERSION,
 )
 from web_router.routing._runner import InvalidAnswer
-from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest
+from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest, goal_of
 from web_router.routing.request_modes import within
 
 
@@ -69,11 +70,11 @@ def _versioned(body: dict[str, Any]) -> dict[str, Any]:
 
 
 def _payload(data: object) -> dict[str, Any]:
-    """``data`` as an object of this major version, the version key, unset (``null``) fields and a ``prefer`` or
-    ``optimize_for`` this version does not know left out.
+    """``data`` as an object of this major version, the version key, unset (``null``) fields and a ``prefer``
+    this version does not know left out.
 
     Raises:
-        WireError: for anything but an object whose ``schema`` is a number.
+        WireError: for anything but an object whose ``schema`` is a number, or an unknown ``optimize_for``.
         WireVersionError: for a ``schema`` other than this major version.
     """
     if not isinstance(data, Mapping):
@@ -84,9 +85,10 @@ def _payload(data: object) -> dict[str, Any]:
     if version != WIRE_SCHEMA_VERSION:
         raise WireVersionError(REMOTE_WHY_VERSION.format(expected=WIRE_SCHEMA_VERSION))
     out = {key: value for key, value in data.items() if key != WIRE_SCHEMA_KEY and value is not None}
-    for key, known in ((PREFER_KEY, Prefer), (OPTIMIZE_FOR_KEY, OptimizeFor)):
-        if out.get(key) not in (None, *get_args(known)):
-            del out[key]  # a later version's value: this one has no opinion on it
+    if out.get(OPTIMIZE_FOR_KEY) not in (None, *get_args(OptimizeFor)):
+        raise WireError(REMOTE_WHY_GOAL.format(known=", ".join(map(repr, get_args(OptimizeFor)))))
+    if out.get(PREFER_KEY) not in (None, *get_args(Prefer)):
+        del out[PREFER_KEY]  # a later version's value: this one has no opinion on it
     return out
 
 
@@ -97,7 +99,8 @@ def request_to_wire(req: RouteRequest, *, limit: int | None = WIRE_MAX_NAMES) ->
     that many: past it, the vendor mode candidates lowest in their method's static order are left out
     (:func:`.request_modes.within`). ``limit=None`` carries every candidate, for a router plugin in this process.
     A candidate's ``mode`` is sent only when it has one, so a router shown backends only reads what it always has;
-    its ``measured`` only when ``False``, and ``prefer`` and ``optimize_for`` only when set.
+    its ``measured`` only when ``False``, and ``prefer`` and ``optimize_for`` only when either is set: then both
+    are, but for ``balanced``, which has no older value.
     """
     body = _request_adapter().dump_python(req if limit is None else within(req, limit), mode="json")
     for candidate in body["candidates"]:
@@ -105,11 +108,12 @@ def request_to_wire(req: RouteRequest, *, limit: int | None = WIRE_MAX_NAMES) ->
             del candidate[CANDIDATE_MODE_KEY]
         if candidate.get(CANDIDATE_MEASURED_KEY) is True:
             del candidate[CANDIDATE_MEASURED_KEY]
-    return _versioned(_unset_goal(body))
+    return _versioned(_goal_named(body, goal_of(req)))
 
 
-def _unset_goal(body: dict[str, Any]) -> dict[str, Any]:
-    """``body`` without a ``prefer`` or ``optimize_for`` that is unset: the payload a peer got before they existed."""
+def _goal_named(body: dict[str, Any], goal: OptimizeFor | None) -> dict[str, Any]:
+    """``body`` with ``goal`` as its ``optimize_for``, and neither name when unset: the payload a peer got before."""
+    body = {**body, OPTIMIZE_FOR_KEY: goal}
     return {key: value for key, value in body.items() if value is not None or key not in (PREFER_KEY, OPTIMIZE_FOR_KEY)}
 
 
@@ -133,7 +137,8 @@ def decision_to_wire(decision: RouteDecision) -> dict[str, Any]:
     Raises:
         WireError: for a decision a client would refuse, such as a list of more than :data:`WIRE_MAX_NAMES` entries.
     """
-    return _versioned(_unset_goal(_decision_adapter().dump_python(_bounded(decision), mode="json")))
+    body = _decision_adapter().dump_python(_bounded(decision), mode="json")
+    return _versioned(_goal_named(body, goal_of(decision)))
 
 
 def decision_from_wire(data: object, *, limit: int | None = WIRE_MAX_NAMES) -> RouteDecision:

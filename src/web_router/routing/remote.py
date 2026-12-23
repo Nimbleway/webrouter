@@ -38,7 +38,7 @@ from web_router.constants_remote import (
     REMOTE_WHY_TRANSPORT,
 )
 from web_router.providers._user_agent import with_user_agent
-from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest
+from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest, goal_of
 from web_router.routing.remote_close import PoolCloser, close_failed
 from web_router.routing.remote_config import bearer_key, checked_timeout, load_httpx, request_headers
 from web_router.routing.remote_errors import RemoteRouterError, RemoteRouterInvalid, RemoteRouterTimeout
@@ -46,8 +46,9 @@ from web_router.routing.remote_redact import unechoed_decision
 from web_router.routing.remote_reply import check_head, read_capped
 from web_router.routing.remote_url import checked_url
 from web_router.routing.request_modes import shown
-from web_router.routing.route_tools import asked_for, checked_route_modes, preference
+from web_router.routing.route_tools import asked_for, checked_route_modes, router_goal
 from web_router.routing.wire import WireError, WireVersionError, decision_from_wire, request_to_wire
+from web_router.types_decision import PREFER_OF
 
 if TYPE_CHECKING:
     import httpx
@@ -83,9 +84,9 @@ class RemoteRouter(PoolCloser):
                 backends unless set, whatever the caller's ``route_modes``.
             prefer: Sent as the request's ``prefer``, ``cheap``, ``fast`` or ``accurate``; the service ranks by
                 its own data. The decision record names it unless the service answers with its own.
-            optimize_for: The goal, by the name to use in new code: ``cost``, ``speed`` or ``quality``, sent as
-                ``prefer``'s value for it. ``balanced`` sets none, so a request's own ``prefer`` stands. It wins over
-                ``prefer``.
+            optimize_for: The goal, by the name to use in new code: ``balanced``, ``cost``, ``speed`` or
+                ``quality``, sent as the request's ``optimize_for``, and by its older value as ``prefer``. It wins
+                over ``prefer``.
 
         Raises:
             ConfigurationError: for httpx not installed, a URL :func:`~.remote_url.checked_url` refuses, a
@@ -99,7 +100,8 @@ class RemoteRouter(PoolCloser):
         self.timeout_s = checked_timeout(timeout_s)
         self.route_tools = route_tools
         self.route_modes = checked_route_modes(route_modes)
-        self.prefer = preference(prefer, optimize_for)
+        self.optimize_for = router_goal(prefer, optimize_for)
+        self.prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]
         key = bearer_key(api_key)
         self._request_headers = request_headers(key)
         self._key = key
@@ -115,7 +117,7 @@ class RemoteRouter(PoolCloser):
     async def aroute(self, req: RouteRequest) -> RouteDecision:
         """Ask the service: one POST, cancelled by the caller at ``req.deadline_s``."""
         body, failed, timed_out = b"", None, False
-        req = asked_for(req, self.prefer)
+        req = asked_for(req, self.optimize_for)
         try:
             async with (
                 self._client() as client,
@@ -134,7 +136,7 @@ class RemoteRouter(PoolCloser):
         if timed_out:
             raise RemoteRouterTimeout(self.host, REMOTE_WHY_TRANSPORT.format(kind=failed))
         decision = self._decision(body, failed)
-        return decision if decision.prefer or not req.prefer else replace(decision, prefer=req.prefer)
+        return decision if goal_of(decision) else replace(decision, optimize_for=goal_of(req))
 
     def _client(self) -> AbstractAsyncContextManager[httpx.AsyncClient]:
         """The pool, on the loop it belongs to; on another loop, a client for this call alone, closed after it.

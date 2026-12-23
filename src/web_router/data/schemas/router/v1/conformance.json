@@ -1,0 +1,528 @@
+{
+  "schema": 1,
+  "description": "How each side reads the goal of a request and of a decision: goal is what the body means by optimize_for or the older prefer; refused, that the body does not fit the schema. A sender names the goal both ways, balanced by optimize_for alone; a service names in its decision the goal it ranked by.",
+  "requests": [
+    {
+      "name": "neither name",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0
+      },
+      "goal": null
+    },
+    {
+      "name": "balanced, as sent",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "balanced"
+      },
+      "goal": "balanced"
+    },
+    {
+      "name": "cost, as sent",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "cost",
+        "prefer": "cheap"
+      },
+      "goal": "cost"
+    },
+    {
+      "name": "cost, by the older name alone",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "prefer": "cheap"
+      },
+      "goal": "cost"
+    },
+    {
+      "name": "speed, as sent",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "speed",
+        "prefer": "fast"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "speed, by the older name alone",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "prefer": "fast"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "quality, as sent",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "quality",
+        "prefer": "accurate"
+      },
+      "goal": "quality"
+    },
+    {
+      "name": "quality, by the older name alone",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "prefer": "accurate"
+      },
+      "goal": "quality"
+    },
+    {
+      "name": "conflicting names: optimize_for wins",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "speed",
+        "prefer": "cheap"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "conflicting names: balanced wins too",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "balanced",
+        "prefer": "cheap"
+      },
+      "goal": "balanced"
+    },
+    {
+      "name": "a null optimize_for leaves prefer",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": null,
+        "prefer": "fast"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "an unknown prefer reads as unset",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "prefer": "cheapest"
+      },
+      "goal": null
+    },
+    {
+      "name": "an unknown optimize_for is refused",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "cheap"
+      },
+      "refused": true
+    },
+    {
+      "name": "an optimize_for that is no string is refused",
+      "body": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": 1
+      },
+      "refused": true
+    }
+  ],
+  "decisions": [
+    {
+      "name": "neither name",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        }
+      },
+      "goal": null
+    },
+    {
+      "name": "balanced, as sent",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "balanced"
+      },
+      "goal": "balanced"
+    },
+    {
+      "name": "cost, as sent",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "cost",
+        "prefer": "cheap"
+      },
+      "goal": "cost"
+    },
+    {
+      "name": "cost, by the older name alone",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "prefer": "cheap"
+      },
+      "goal": "cost"
+    },
+    {
+      "name": "speed, as sent",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "speed",
+        "prefer": "fast"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "speed, by the older name alone",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "prefer": "fast"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "quality, as sent",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "quality",
+        "prefer": "accurate"
+      },
+      "goal": "quality"
+    },
+    {
+      "name": "quality, by the older name alone",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "prefer": "accurate"
+      },
+      "goal": "quality"
+    },
+    {
+      "name": "conflicting names: optimize_for wins",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "speed",
+        "prefer": "cheap"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "conflicting names: balanced wins too",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "balanced",
+        "prefer": "cheap"
+      },
+      "goal": "balanced"
+    },
+    {
+      "name": "a null optimize_for leaves prefer",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": null,
+        "prefer": "fast"
+      },
+      "goal": "speed"
+    },
+    {
+      "name": "an unknown prefer reads as unset",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "prefer": "cheapest"
+      },
+      "goal": null
+    },
+    {
+      "name": "an unknown optimize_for is refused",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "cheap"
+      },
+      "refused": true
+    },
+    {
+      "name": "an optimize_for that is no string is refused",
+      "body": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": 1
+      },
+      "refused": true
+    }
+  ],
+  "echoes": [
+    {
+      "name": "balanced, asked and answered",
+      "request": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "balanced"
+      },
+      "decision": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "balanced"
+      }
+    },
+    {
+      "name": "cost, asked and answered",
+      "request": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "cost",
+        "prefer": "cheap"
+      },
+      "decision": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "cost",
+        "prefer": "cheap"
+      }
+    },
+    {
+      "name": "speed, asked and answered",
+      "request": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "speed",
+        "prefer": "fast"
+      },
+      "decision": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "speed",
+        "prefer": "fast"
+      }
+    },
+    {
+      "name": "quality, asked and answered",
+      "request": {
+        "schema": 1,
+        "prompt": "q",
+        "candidates": [
+          {
+            "tool": "search",
+            "provider": "exa"
+          }
+        ],
+        "deadline_s": 1.0,
+        "optimize_for": "quality",
+        "prefer": "accurate"
+      },
+      "decision": {
+        "schema": 1,
+        "providers": {
+          "search": [
+            "exa"
+          ]
+        },
+        "optimize_for": "quality",
+        "prefer": "accurate"
+      }
+    }
+  ]
+}

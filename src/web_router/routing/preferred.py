@@ -35,7 +35,8 @@ from web_router.routing.accuracy import AccuracyLike, AccuracyScores, accuracy_s
 from web_router.routing.contract import Candidate, OptimizeFor, Prefer, RouteDecision, RouteRequest, ToolName
 from web_router.routing.prefer_order import preferred_candidates
 from web_router.routing.request_modes import backends
-from web_router.routing.route_tools import asked_for, checked_route_modes, preference
+from web_router.routing.route_tools import asked_for, checked_route_modes, router_goal
+from web_router.types_decision import GOAL_OF, PREFER_OF
 
 
 class PreferredRouter:
@@ -71,7 +72,8 @@ class PreferredRouter:
         """
         if optimize_for is None and prefer not in get_args(Prefer):
             raise ConfigurationError(MSG_PREFER_NEEDED.format(got=prefer))
-        self.prefer = prefer = preference(prefer, optimize_for)
+        self.optimize_for = router_goal(prefer, optimize_for)
+        self.prefer = prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]
         if accuracy is not None and prefer != "accurate":
             raise ConfigurationError(MSG_SCORES_UNUSED)
         self.router_name = PREFERRED_ROUTER_NAME
@@ -92,9 +94,11 @@ class PreferredRouter:
     def route(self, req: RouteRequest) -> RouteDecision:
         """Each method's candidates by the call's goal, else this router's: see :func:`ordered`; at ``balanced``,
         the method alone."""
-        prefer = asked_for(req, self.prefer).prefer
+        prefer = asked_for(req, self.optimize_for).prefer
         if prefer is None:
-            return RouteDecision(tools=[req.pinned_tool or LAST_RESORT_TOOL], reason=BALANCED_REASON)
+            return RouteDecision(
+                tools=[req.pinned_tool or LAST_RESORT_TOOL], reason=BALANCED_REASON, optimize_for="balanced"
+            )
         req, scores = scoped(req, prefer, self._accuracy)
         return ordered(req, prefer, scores)
 
@@ -105,7 +109,8 @@ def ordered(req: RouteRequest, prefer: Prefer, scores: AccuracyScores | None) ->
     Shown vendor modes for the method the call runs -- the caller's, else search -- it answers ``attempts``
     instead: that method's backends and modes, each at its own estimate, so the method stays the one it would be.
     """
-    reason = PREFERRED_REASON.format(prefer=prefer)
+    goal = GOAL_OF[prefer]
+    reason = PREFERRED_REASON.format(goal=goal)
     by_tool: dict[ToolName, list[Candidate]] = defaultdict(list)
     for candidate in req.candidates:
         by_tool[candidate.tool].append(candidate)
@@ -113,6 +118,6 @@ def ordered(req: RouteRequest, prefer: Prefer, scores: AccuracyScores | None) ->
     for tool_of, candidates in by_tool.items():
         by_tool[tool_of] = preferred_candidates(candidates, prefer, scores)
     if not all(candidate.is_backend for candidate in by_tool[tool]):
-        return RouteDecision(attempts=[c.id for c in by_tool[tool]], reason=reason, prefer=prefer)
+        return RouteDecision(attempts=[c.id for c in by_tool[tool]], reason=reason, optimize_for=goal)
     providers = {tool: [c.provider for c in backends(candidates)] for tool, candidates in by_tool.items()}
-    return RouteDecision(providers=providers, reason=reason, prefer=prefer)
+    return RouteDecision(providers=providers, reason=reason, optimize_for=goal)

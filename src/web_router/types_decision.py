@@ -20,9 +20,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class DecisionHop(BaseModel):
@@ -107,7 +107,11 @@ class DecisionRecord(BaseModel):
     decision_id: str | None = Field(default=None, description="A unique id for this decision.")
     router: str | None = Field(default=None, description="The router that ranked the candidates.")
     prefer: Prefer | None = Field(
-        default=None, description="The preference the router ranked by: cheap, fast or accurate."
+        default=None, description="The older name of `optimize_for`: cheap, fast or accurate; None for balanced."
+    )
+    optimize_for: OptimizeFor | None = Field(
+        default=None,
+        description="The goal the call was ordered by: balanced, cost, speed or quality.",
     )
     offered: list[str] | None = Field(default=None, description="Every candidate the router saw, in that order.")
     ranked: list[str] | None = Field(default=None, description="The router's own ranking.")
@@ -149,10 +153,12 @@ class DecisionRecord(BaseModel):
         ),
     )
 
-    @property
-    def optimize_for(self) -> OptimizeFor | None:
-        """``prefer`` by its goal's name: ``cost``, ``speed`` or ``quality``; ``None`` when none was ranked by."""
-        return None if self.prefer is None else GOAL_OF[self.prefer]
+    @model_validator(mode="after")
+    def _goal_from_prefer(self) -> Self:
+        """Name the goal of a record stored before it had ``optimize_for``."""
+        if self.optimize_for is None and self.prefer is not None:
+            self.optimize_for = GOAL_OF[self.prefer]
+        return self
 
 
 DECISION_DESCRIPTION = "How a routed or budgeted call chose its backend; None on any other call."

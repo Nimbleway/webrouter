@@ -23,7 +23,7 @@ from web_router.constants_decider import (
     DECIDER_REASON_SCORE,
 )
 from web_router.routing.accuracy import AccuracyScores, score_of
-from web_router.routing.contract import Candidate, RouteDecision, RouteRequest, ToolName
+from web_router.routing.contract import Candidate, RouteDecision, RouteRequest, ToolName, goal_of
 from web_router.routing.decider import DeciderQuestion
 from web_router.routing.decider_modes import by_score, mode_does
 
@@ -83,17 +83,17 @@ def decision_for(
     """
     if not ranked:
         return RouteDecision(confidence=confidence)
-    by_id, prefer = {c.id: c for c in req.candidates}, req.prefer
+    by_id, goal = {c.id: c for c in req.candidates}, goal_of(req)
     if not all(by_id[cid].is_backend for cid in ranked):
         attempts, ranked_on = by_score(by_id, ranked, scores)
         reason = _reason(name, attempts[0], ranked_on)
-        return RouteDecision(attempts=attempts, confidence=confidence, reason=reason, prefer=prefer)
+        return RouteDecision(attempts=attempts, confidence=confidence, reason=reason, optimize_for=goal)
     providers: dict[ToolName, list[str]] = {}
     for cid in ranked:
         providers.setdefault(by_id[cid].tool, []).append(by_id[cid].provider)
     reason = _reason(name, ranked[0], scores)
     tools: list[ToolName] = list(providers)
-    return RouteDecision(tools=tools, providers=providers, confidence=confidence, reason=reason, prefer=prefer)
+    return RouteDecision(tools=tools, providers=providers, confidence=confidence, reason=reason, optimize_for=goal)
 
 
 def _reason(name: str, top: str, scores: Mapping[str, float] | None) -> str:
