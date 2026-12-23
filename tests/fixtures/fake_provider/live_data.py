@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+import httpx
 from tests.fixtures.fake_provider.ledger import Call
 
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
@@ -26,6 +27,8 @@ BROKEN = "broken_pdp"
 """A source whose run or description fails with :data:`VENDOR_WORDS` in the error."""
 MISSING = "missing_pdp"
 """A source the backend says it does not hold, before any call is made."""
+GONE = "retired_pdp"
+"""A source the backend answers it lacks only once its run request has reached it, as a vendor's 404 does."""
 PARTIAL_OFFSET = 7
 """A listing from this offset comes back with one part of the backend naming :data:`VENDOR_WORDS` as its failure."""
 VENDOR_WORDS = "vendor-internal-detail-7f3a"
@@ -64,6 +67,11 @@ class FakeLiveData(LiveDataProvider):
         return self._source()
 
     def _respond(self, request: LiveDataRequest, call: Call) -> LiveDataResponse:
+        if request.source == GONE:
+            answer = httpx.Response(404, request=httpx.Request("POST", f"https://{self.name}.test/run"))
+            raise LiveDataSourceNotFoundError(
+                self.name, GONE, original=httpx.HTTPStatusError("404", request=answer.request, response=answer)
+            )
         self._described(request.source)
         return LiveDataResponse(
             provider=self.name,

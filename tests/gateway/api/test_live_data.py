@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import select
 
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.fixtures.fake_provider.live_data import BROKEN, MISSING, VENDOR_WORDS
+from tests.fixtures.fake_provider.live_data import BROKEN, GONE, MISSING, VENDOR_WORDS
 from tests.gateway.api.conftest import PRICES, PRIVATE_NAME, SET, Rig, config, team_budget
 from tests.gateway.api.test_refusals import refusal
 from web_router.routing import PriceSnapshot
@@ -186,6 +186,12 @@ async def test_a_source_the_backend_lacks_is_not_sent_or_charged(rig: Rig, vendo
         response = await client.post("/v1/live_data", json={**RUN, "source": MISSING})
     assert refusal(response, 400, "invalid_request")["message"] == MSG_UNKNOWN_SOURCE
     assert VENDOR_WORDS not in response.text and not vendor.ledger.calls and recorded(rig)[0] == []
+
+
+async def test_a_source_the_backend_answers_it_lacks_is_settled_as_sent(rig: Rig, vendor: FakeVendor) -> None:
+    async with rig.client(rig.app()) as client:
+        refusal(await client.post("/v1/live_data", json={**RUN, "source": GONE}), 502, "provider_error")
+    assert len(vendor.ledger.calls) == 1 and recorded(rig) == ([("live_data", None, 2000)], [("vendor-b", "failed")])
 
 
 async def test_a_backend_not_configured_is_a_422(client: httpx.AsyncClient, vendor: FakeVendor) -> None:

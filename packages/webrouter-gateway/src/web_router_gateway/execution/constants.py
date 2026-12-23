@@ -47,5 +47,6 @@ MS_PER_SECOND = 1000
 UNSUPPORTED_ERRORS = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)
 """The library's refusals of a parameter or format the backend does not take: the caller's request was wrong."""
 UNSENT = frozenset(kind.__name__ for kind in (*UNSUPPORTED_ERRORS, InvalidParameterError, LiveDataSourceNotFoundError))
-"""How an attempt refused before reaching its backend reports its error. A source the backend does not hold is
-one: the library refuses most names before sending, and a backend bills no run of a source it lacks."""
+"""How an attempt refused before reaching its backend reports its error. A source the library's own lookup does
+not find is one. A source the backend answers it lacks is not: the library reports that attempt by the backend's
+HTTP status, since its run request was sent and may be billed."""
