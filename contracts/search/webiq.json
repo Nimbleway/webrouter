@@ -64,7 +64,9 @@
   },
   "not_mapped": [
     "effort",
-    "recency"
+    "index",
+    "recency",
+    "safe_search"
   ],
   "source": [
     "https://webiq.microsoft.ai/documentation/",

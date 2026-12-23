@@ -1,0 +1,1 @@
+Routers can ship as their own Python packages: a router registered under the `webrouter.routers` entry-point group is built by `router="its-name"`, speaks the router wire format in process without importing web-router, and declares its version and extras through `describe()`. `web_router.routing.plugin_testing` checks a plugin against the contract in its own tests.

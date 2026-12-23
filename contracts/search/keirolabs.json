@@ -30,8 +30,10 @@
     "effort",
     "exclude_domains",
     "include_domains",
+    "index",
     "locale",
     "recency",
+    "safe_search",
     "search_depth"
   ],
   "source": [

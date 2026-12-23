@@ -1,0 +1,3568 @@
+{
+  "components": {
+    "schemas": {
+      "AnswerBody": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Country code for geo-targeting, e.g. 'US'.",
+            "title": "Country"
+          },
+          "exclude_domains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Keep these domains out of the sources.",
+            "title": "Exclude Domains"
+          },
+          "include_domains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Restrict sources to these domains.",
+            "title": "Include Domains"
+          },
+          "include_raw": {
+            "default": false,
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
+            "title": "Include Raw",
+            "type": "boolean"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Language code, e.g. 'en'.",
+            "title": "Locale"
+          },
+          "provider": {
+            "default": "auto",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "query": {
+            "description": "The question to answer.",
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "recency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
+            "title": "Recency"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "moderate",
+                  "strict"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves 'moderate' with its strict one. The response's `safe_search` says what was sent.",
+            "title": "Safe Search"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "AnswerBody",
+        "type": "object"
+      },
+      "AnswerResponse": {
+        "additionalProperties": false,
+        "description": "A written answer and the sources it rests on, tagged with the provider that wrote it.\n\nThe backend writes the answer; nothing here composes or edits it. An empty\n:attr:`answer` is returned as it came, never raised, so a caller can tell\n\"the backend had nothing\" from a failure and still read :attr:`raw`.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The written answer. Every backend sets it, to '' when it wrote nothing.",
+            "title": "Answer"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "cost_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reported",
+                  "estimated",
+                  "keyless",
+                  "cached"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0); `cached` when a cache answered and no backend was called (`cost_usd` is 0). None when there is no cost.",
+            "title": "Cost Source"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend that answered charged for it, in US dollars: its own figure where its response states one, else an estimate (`cost_source` says which). None when neither is known. Attempts that failed before it are in `decision`.",
+            "title": "Cost Usd"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How a routed or budgeted call chose its backend; None on any other call."
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Wall-clock seconds from the call to its answer, every backend `auto` tried before it included. None on a response a provider built outside a router's call.",
+            "title": "Elapsed S"
+          },
+          "outcome": {
+            "default": "complete",
+            "description": "Whether the backend finished the answer or said it stopped early.",
+            "enum": [
+              "complete",
+              "partial"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's untouched payloads, one per call the answer took.",
+            "title": "Raw"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The backend's own id for the call, when it gives one.",
+            "title": "Request Id"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafeSearchRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
+          }
+        },
+        "required": [
+          "provider",
+          "query"
+        ],
+        "title": "AnswerResponse",
+        "type": "object"
+      },
+      "Citation": {
+        "additionalProperties": false,
+        "description": "A source the answer rests on.",
+        "properties": {
+          "extra": {
+            "additionalProperties": true,
+            "description": "Provider-specific fields with no normalized equivalent.",
+            "title": "Extra",
+            "type": "object"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Which part of the answer this source backs -- a JSON path into `structured`, or a marker in `answer` (`[2]`, or on You.com the whole group that names it, `[[1, 2]]`) -- when the backend attributes per field. `None` when it ties the source to no part of it.",
+            "title": "Field"
+          },
+          "snippet": {
+            "default": "",
+            "description": "The passage the backend quoted from the page, when it quoted one.",
+            "title": "Snippet",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "description": "The cited page's title, when the provider returned one.",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "DataApiMatch": {
+        "additionalProperties": false,
+        "description": "One catalog endpoint that matches a search query or an extracted page's site: found locally, never called.\n\nRun it with :meth:`~web_router.WebRouter.call_data_api` and :attr:`endpoint`.",
+        "properties": {
+          "configured": {
+            "description": "Every credential the call requires is set.",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "data_api": {
+            "description": "The data API the endpoint belongs to, as the catalog names it.",
+            "title": "Data Api",
+            "type": "string"
+          },
+          "docs_url": {
+            "title": "Docs Url",
+            "type": "string"
+          },
+          "endpoint": {
+            "description": "The endpoint id ('<data API>.<job>'), the name call_data_api takes.",
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "kind": {
+            "description": "'write' when the call changes anything on the API's side.",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "missing": {
+            "description": "The variable to set for each required credential that is not, first choice.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "name": {
+            "description": "What the call does, as a short action phrase.",
+            "title": "Name",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint",
+          "data_api",
+          "name",
+          "kind",
+          "docs_url",
+          "configured"
+        ],
+        "title": "DataApiMatch",
+        "type": "object"
+      },
+      "DecisionAttempt": {
+        "additionalProperties": false,
+        "description": "A candidate a routed call tried: what it was estimated to cost, and how long it took.",
+        "properties": {
+          "est_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Its estimated cost; None when unknown.",
+            "title": "Est Cost Usd"
+          },
+          "id": {
+            "description": "The candidate, as ``tool:provider``, or ``tool:provider:mode`` in a vendor mode.",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The vendor mode it ran in; None for its backend's default.",
+            "title": "Mode"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Wall-clock seconds the attempt took.",
+            "title": "Seconds"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "DecisionAttempt",
+        "type": "object"
+      },
+      "DecisionHop": {
+        "additionalProperties": false,
+        "description": "A candidate a routed call moved past, and why.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why the call moved on: the budget's skip reason, or the failure's HTTP status or error class; None when the candidate answered empty.",
+            "title": "Error"
+          },
+          "id": {
+            "description": "The candidate, as ``tool:provider``.",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "DecisionHop",
+        "type": "object"
+      },
+      "DecisionMember": {
+        "additionalProperties": false,
+        "description": "A router a composite router, such as ``fallback``, asked: how it answered, and how long it took.",
+        "properties": {
+          "counted": {
+            "description": "Whether its decision is the one the composite answered with.",
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "ms": {
+            "description": "Milliseconds from asking it to its answer, or to giving up on it.",
+            "title": "Ms",
+            "type": "number"
+          },
+          "name": {
+            "description": "The member, as the composite names it: never its import path or a URL's path.",
+            "title": "Name",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "ok when it decided something; else why the composite asked the next member.",
+            "enum": [
+              "ok",
+              "router_timeout",
+              "router_error",
+              "router_invalid",
+              "router_empty"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "outcome",
+          "ms",
+          "counted"
+        ],
+        "title": "DecisionMember",
+        "type": "object"
+      },
+      "DecisionRecord": {
+        "additionalProperties": false,
+        "description": "How a routed or budgeted call chose its backend. Experimental: it may change before 1.0.\n\nEvery field is optional, and ``None`` means not recorded. Candidates are named\n``tool:provider``, which shows the backends configured; no key values, and no\nprompt text, only ``prompt_sha256``, an unsalted hash of it that confirms a guessed\nprompt or URL (see the module docstring).",
+        "properties": {
+          "attempts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DecisionAttempt"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Every candidate tried, in order.",
+            "title": "Attempts"
+          },
+          "cost_is_estimate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Whether that spend is a list-price estimate.",
+            "title": "Cost Is Estimate"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A unique id for this decision.",
+            "title": "Decision Id"
+          },
+          "dropped": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Candidates left out before routing -> why.",
+            "title": "Dropped"
+          },
+          "estimated_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The call's estimated spend in US dollars.",
+            "title": "Estimated Cost Usd"
+          },
+          "excluded": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Candidates the router excluded -> why.",
+            "title": "Excluded"
+          },
+          "hops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DecisionHop"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The candidates the call moved past.",
+            "title": "Hops"
+          },
+          "ignored": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What of the router's decision the merge rule set aside -> why.",
+            "title": "Ignored"
+          },
+          "members": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DecisionMember"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The routers a composite router asked, in order; None for any other router.",
+            "title": "Members"
+          },
+          "merged": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The order tried, after the merge rule.",
+            "title": "Merged"
+          },
+          "offered": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Every candidate the router saw, in that order.",
+            "title": "Offered"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The options the call ran with, prompt left out.",
+            "title": "Params"
+          },
+          "params_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why the budget's mapping chose `params`, in words.",
+            "title": "Params Reason"
+          },
+          "params_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "budget",
+                  "router",
+                  "caller"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Who set `params`.",
+            "title": "Params Source"
+          },
+          "prefer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cheap",
+                  "fast",
+                  "accurate"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The preference the router ranked by: cheap, fast or accurate.",
+            "title": "Prefer"
+          },
+          "prompt_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Unsalted SHA-256 of what the router reads: the query or task, or for extract the whole URLs, one per line; for a plan, its whole prompt. A pseudonymous id, not anonymisation: a guessed prompt or URL can be confirmed from it, and equal prompts share a hash.",
+            "title": "Prompt Sha256"
+          },
+          "ran": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The position in `merged` that answered, from 0.",
+            "title": "Ran"
+          },
+          "ranked": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The router's own ranking.",
+            "title": "Ranked"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The router's own reason. When the static order ran instead of the router's decision, why: router_timeout, router_error, router_invalid, or router_empty for a decision that decided nothing.",
+            "title": "Reason"
+          },
+          "router": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The router that ranked the candidates.",
+            "title": "Router"
+          },
+          "router_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Milliseconds the router took.",
+            "title": "Router Ms"
+          },
+          "router_timeout": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Whether the router ran out of time.",
+            "title": "Router Timeout"
+          },
+          "unmeasured": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Candidates whose estimate is not measured: a candidate offered with no known price or p90 latency, that is keyless, whose request carries `provider_options`, or that route-eval did not rank in the method's default order (every extract, research and browse candidate); and an attempt a budget charged with no known price or p90.",
+            "title": "Unmeasured"
+          }
+        },
+        "title": "DecisionRecord",
+        "type": "object"
+      },
+      "Error": {
+        "properties": {
+          "error": {
+            "properties": {
+              "code": {
+                "enum": [
+                  "already_completed",
+                  "budget_exceeded",
+                  "budget_store_unavailable",
+                  "budget_temporarily_reserved",
+                  "concurrency_limited",
+                  "cost_cap_exceeded",
+                  "credentials_unavailable",
+                  "duplicate_request_id",
+                  "gateway_busy",
+                  "gateway_stopping",
+                  "http_method_not_supported",
+                  "idempotency_conflict",
+                  "idempotency_store_unavailable",
+                  "internal_error",
+                  "invalid_key",
+                  "invalid_request",
+                  "ip_not_allowed",
+                  "key_disabled",
+                  "key_expired",
+                  "key_not_allowed",
+                  "method_not_allowed",
+                  "no_backend_configured",
+                  "not_ready",
+                  "outcome_uncertain",
+                  "private_address_denied",
+                  "provider_error",
+                  "rate_limited",
+                  "request_in_progress",
+                  "request_not_found",
+                  "route_not_found",
+                  "settlement_unavailable",
+                  "unpriced_denied",
+                  "unsupported_parameter",
+                  "vendor_not_allowed"
+                ],
+                "type": "string"
+              },
+              "details": {
+                "description": "Caller-safe facts; 'retryable' is true on a refusal to wait out.",
+                "type": "object"
+              },
+              "message": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "request_id",
+              "details"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ExtractBody": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "markdown",
+                  "html",
+                  "text"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Which representation of each page to return.",
+            "title": "Format"
+          },
+          "include_raw": {
+            "default": false,
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
+            "title": "Include Raw",
+            "type": "boolean"
+          },
+          "provider": {
+            "default": "auto",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "urls": {
+            "description": "The URLs to fetch, in the order the documents come back.",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Urls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "urls"
+        ],
+        "title": "ExtractBody",
+        "type": "object"
+      },
+      "ExtractFailure": {
+        "additionalProperties": false,
+        "description": "A URL the provider could not fetch, and why.\n\n:attr:`kind` and :attr:`status_code` say what kind of failure it was, as\non a :class:`~web_router.ProviderError`: a backend that knew sets them, and\notherwise ``kind`` is read from :attr:`error`'s text.",
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auth",
+                  "rate_limit",
+                  "bad_request",
+                  "not_found",
+                  "timeout",
+                  "target",
+                  "local",
+                  "upstream",
+                  "network_blocked",
+                  "unreachable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Code"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "error"
+        ],
+        "title": "ExtractFailure",
+        "type": "object"
+      },
+      "ExtractResponse": {
+        "additionalProperties": false,
+        "description": "The result of one extract call, tagged with the provider that served it.\n\nExtracting several URLs can partly succeed: what came back is in :attr:`documents`, and every URL that\ndid not is in :attr:`failures` with the reason. A call where *nothing* came back raises instead, so a\nfailure is never something you have to go looking for.",
+        "properties": {
+          "cost_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reported",
+                  "estimated",
+                  "keyless",
+                  "cached"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0); `cached` when a cache answered and no backend was called (`cost_usd` is 0). None when there is no cost.",
+            "title": "Cost Source"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend that answered charged for it, in US dollars: its own figure where its response states one, else an estimate (`cost_source` says which). None when neither is known. Attempts that failed before it are in `decision`.",
+            "title": "Cost Usd"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How a routed or budgeted call chose its backend; None on any other call."
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractedDocument"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Wall-clock seconds from the call to its answer, every backend `auto` tried before it included. None on a response a provider built outside a router's call.",
+            "title": "Elapsed S"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractFailure"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's untouched response payloads, one per API call -- a single entry for a backend that takes every URL at once, one per URL for a backend that does not.",
+            "title": "Raw"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's id for the request. Backends that take one URL per call issue one id per document; the first is reported here and all of them are in :attr:`raw`.",
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ExtractResponse",
+        "type": "object"
+      },
+      "ExtractedDocument": {
+        "additionalProperties": false,
+        "description": "One fetched page, normalized across providers.",
+        "properties": {
+          "content": {
+            "default": "",
+            "description": "The page body, in the representation :attr:`format` names.",
+            "title": "Content",
+            "type": "string"
+          },
+          "data_apis": {
+            "description": "Read endpoints of the data APIs that serve this page's site, those named by the URL's path first: found locally at no cost, never called. Empty when extract ran with data_apis=False or no catalog entry serves the site.",
+            "items": {
+              "$ref": "#/components/schemas/DataApiMatch"
+            },
+            "title": "Data Apis",
+            "type": "array"
+          },
+          "extra": {
+            "additionalProperties": true,
+            "description": "Provider-specific fields with no normalized equivalent.",
+            "title": "Extra",
+            "type": "object"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "markdown",
+                  "html",
+                  "text"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Which representation :attr:`content` holds -- the one asked for, or, when none was, markdown wherever the backend can return it and its own default where it cannot. Never a guess: a provider that cannot return the requested format raises instead.",
+            "title": "Format"
+          },
+          "published_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Published Date"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The fetched page's HTTP status, when reported.",
+            "title": "Status Code"
+          },
+          "title": {
+            "default": "",
+            "description": "The page title, from the provider or the page's title, og:title or H1.",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "warnings": {
+            "description": "What looked off about a page that came back, such as a near-empty body.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "ExtractedDocument",
+        "type": "object"
+      },
+      "LiveDataBody": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "markdown",
+                  "html",
+                  "text"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A representation of the page to return beside the records. Unset returns the records alone.",
+            "title": "Format"
+          },
+          "include_raw": {
+            "default": false,
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
+            "title": "Include Raw",
+            "type": "boolean"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "description": "The source's inputs, named by its input_schema -- a URL, an id, a search term.",
+            "title": "Inputs",
+            "type": "object"
+          },
+          "provider": {
+            "description": "The live data backend that runs the source, in any case; one this key may call.",
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "source": {
+            "description": "The source's name, as the backend knows it.",
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "provider"
+        ],
+        "title": "LiveDataBody",
+        "type": "object"
+      },
+      "LiveDataResponse": {
+        "additionalProperties": false,
+        "description": "The result of one live data run, tagged with the provider that served it.\n\n:attr:`records` are what the source extracted, each shaped by its\n``output_schema``: one for a product page, many for a search or a listing.\n:attr:`data` is the first of them, for the sources that answer with one.\n:attr:`fetched_at` is when the backend says it fetched the page, and\n``None`` when it does not say -- never the time this library received the\nanswer. :attr:`document` is the page the records were parsed from, only\nwhen a :attr:`~LiveDataRequest.format` asked for it. A run the backend\ncould not complete raises rather than coming back with no records.",
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "description": "The first record, for sources that answer with one; {} when none came back.",
+            "title": "Data",
+            "type": "object"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtractedDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The page the records came from, in the format asked for; None when none was."
+          },
+          "extra": {
+            "additionalProperties": true,
+            "description": "Provider-specific fields with no normalized equivalent -- pagination hints, say.",
+            "title": "Extra",
+            "type": "object"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the backend says it fetched the page; None when it does not say.",
+            "title": "Fetched At"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "description": "The inputs the run was given, as sent.",
+            "title": "Inputs",
+            "type": "object"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "raw": {
+            "default": null,
+            "description": "The provider's untouched response payload.",
+            "title": "Raw"
+          },
+          "records": {
+            "description": "Every record the run extracted, in the backend's order.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's id for the request.",
+            "title": "Request Id"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The fetched page's HTTP status, when reported.",
+            "title": "Status Code"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The page the backend resolved the inputs to, when it says.",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "provider",
+          "source"
+        ],
+        "title": "LiveDataResponse",
+        "type": "object"
+      },
+      "LiveDataSample": {
+        "additionalProperties": false,
+        "description": "One run the backend recorded for a source: inputs it accepted, and the output they produced.\n\nThe shortest route to running a source you have not run before: copy\n:attr:`input` and change the values. Published by the backend, never made\nup here; a source with none has an empty :attr:`LiveDataSource.samples`.",
+        "properties": {
+          "input": {
+            "additionalProperties": true,
+            "description": "Inputs a run accepted, shaped by input_schema.",
+            "title": "Input",
+            "type": "object"
+          },
+          "output": {
+            "default": null,
+            "description": "What that run returned, shaped by output_schema.",
+            "title": "Output"
+          }
+        },
+        "title": "LiveDataSample",
+        "type": "object"
+      },
+      "LiveDataSource": {
+        "additionalProperties": false,
+        "description": "One live data source a backend holds, as the backend describes it.\n\nWhat a caller needs to run it is :attr:`input_schema`, and what comes back\nis shaped by :attr:`output_schema`. Both are ``None`` for a source that\nhas no published version yet, which cannot be run, or whose backend\npublishes no schema. :attr:`samples` are runs the backend recorded, an\ninput and what it produced, when it publishes any.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "description": {
+            "default": "",
+            "description": "What the source extracts, when the backend says.",
+            "title": "Description",
+            "type": "string"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The site the source reads, when the backend says.",
+            "title": "Domain"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The kind of page it reads, in the backend's words.",
+            "title": "Entity Type"
+          },
+          "extra": {
+            "additionalProperties": true,
+            "description": "Provider-specific fields with no normalized equivalent.",
+            "title": "Extra",
+            "type": "object"
+          },
+          "input_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "JSON Schema of the inputs a run passes as `inputs`. None when the backend publishes none.",
+            "title": "Input Schema"
+          },
+          "name": {
+            "description": "The stable name a run names the source by.",
+            "title": "Name",
+            "type": "string"
+          },
+          "output_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "JSON Schema of each record a run returns. None when the backend publishes none.",
+            "title": "Output Schema"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "published": {
+            "default": false,
+            "description": "Whether a version is published, so the source can be run.",
+            "title": "Published",
+            "type": "boolean"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's untouched description of it.",
+            "title": "Raw"
+          },
+          "samples": {
+            "description": "Runs the backend recorded, each an input and what it returned; empty when it has none.",
+            "items": {
+              "$ref": "#/components/schemas/LiveDataSample"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Updated At"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The published version, as the backend numbers it (Apify's build numbers are strings).",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "name"
+        ],
+        "title": "LiveDataSource",
+        "type": "object"
+      },
+      "LiveDataSourcePage": {
+        "additionalProperties": false,
+        "description": "One page of a vendor's live data sources, tagged with the provider that served it.\n\nBackends page their catalogues, so this carries where in the catalogue the\npage sits beside the sources on it; :attr:`total` is the backend's count\nof the whole catalogue, when it reports one.",
+        "properties": {
+          "failures": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "On a page drawn from every configured backend (provider 'auto'), each backend that could not answer, with why. Its sources are missing from the page. A backend over several APIs (oxylabs) names each API that could not answer the same way. Empty otherwise.",
+            "title": "Failures",
+            "type": "object"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The page size the backend applied, when it says.",
+            "title": "Limit"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many sources precede this page, when it says.",
+            "title": "Offset"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The keywords the page was searched with; None for a listing.",
+            "title": "Query"
+          },
+          "raw": {
+            "default": null,
+            "description": "The provider's untouched response payload, object or array.",
+            "title": "Raw"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "native",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How `query` was matched: by the vendor's own search ('native', in its relevance order), or here over the whole catalogue on site, kind of page and description ('local'). None for a listing, and for a page from several backends that did not all search the same way.",
+            "title": "Search"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/LiveDataSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many sources the backend holds, when it says.",
+            "title": "Total"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "LiveDataSourcePage",
+        "type": "object"
+      },
+      "RequestStatus": {
+        "properties": {
+          "completed_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "claimed",
+              "dispatched",
+              "completed",
+              "uncertain"
+            ],
+            "type": "string"
+          },
+          "status_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "operation",
+          "state",
+          "created_at",
+          "completed_at",
+          "status_code"
+        ],
+        "type": "object"
+      },
+      "SafeSearchRecord": {
+        "additionalProperties": false,
+        "description": "What a backend was sent for ``safe_search``, in its own words, and what it said back.",
+        "properties": {
+          "confirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level the backend says it applied, in its words; None when it says nothing.",
+            "title": "Confirmed"
+          },
+          "requested": {
+            "description": "The level asked for.",
+            "enum": [
+              "off",
+              "moderate",
+              "strict"
+            ],
+            "title": "Requested",
+            "type": "string"
+          },
+          "sent": {
+            "description": "The value sent; None when nothing was sent.",
+            "title": "Sent"
+          },
+          "vendor_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The backend's own name for the setting sent; None when it names none (a true/false switch) or has no setting.",
+            "title": "Vendor Level"
+          }
+        },
+        "required": [
+          "requested",
+          "vendor_level",
+          "sent",
+          "confirmed"
+        ],
+        "title": "SafeSearchRecord",
+        "type": "object"
+      },
+      "SearchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Country code for geo-targeting, e.g. 'US'.",
+            "title": "Country"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "max"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How hard the backend works to find results: 'medium' is what it does when unset, 'low' its fastest tier, 'max' its most thorough, and 'high' sits between them or shares 'max''s setting. A backend with fewer tiers serves several levels with one setting rather than refusing any. Higher effort costs more and takes longer, by a vendor-specific amount; leave it unset unless needed.",
+            "title": "Effort"
+          },
+          "exclude_domains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Drop results from these domains.",
+            "title": "Exclude Domains"
+          },
+          "include_domains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Restrict results to these domains.",
+            "title": "Include Domains"
+          },
+          "include_raw": {
+            "default": false,
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
+            "title": "Include Raw",
+            "type": "boolean"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "enum": [
+                  "company",
+                  "people",
+                  "news",
+                  "academic",
+                  "finance",
+                  "code",
+                  "places",
+                  "shopping",
+                  "social"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', 'code', 'places', 'shopping' or 'social'. A named provider without that index is refused, naming the providers that have it. 'auto' uses a backend of yours that has it, and searches the general web when none does or all of them fail: the response's `index` says which happened. Unset searches the general web.",
+            "title": "Index"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Language code, e.g. 'en'.",
+            "title": "Locale"
+          },
+          "max_results": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many results to return; unset, the backend's own default. For an agent: 5 to 10 for most questions, more for news or a question with several parts, and 1 only when the user asked for a single link.",
+            "title": "Max Results"
+          },
+          "provider": {
+            "default": "auto",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "query": {
+            "description": "The search query.",
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "recency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
+            "title": "Recency"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "moderate",
+                  "strict"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves 'moderate' with its strict one. The response's `safe_search` says what was sent.",
+            "title": "Safe Search"
+          },
+          "search_depth": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lite",
+                  "fast",
+                  "deep"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Text per result: 'lite' a snippet (~500 characters), 'fast' a few thousand, 'deep' the whole page, slowest. Unset, the backend's own default; a backend that cannot return a level's size refuses it.",
+            "title": "Search Depth"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "SearchBody",
+        "type": "object"
+      },
+      "SearchResponse": {
+        "additionalProperties": false,
+        "description": "The result of one search, tagged with the provider that served it.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Synthesized answer, when the provider returned one.",
+            "title": "Answer"
+          },
+          "cost_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reported",
+                  "estimated",
+                  "keyless",
+                  "cached"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "`reported` when the backend stated `cost_usd`; `estimated` when it is the list price, or for a backend billed by tokens the mean a published benchmark measured; `keyless` when the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0); `cached` when a cache answered and no backend was called (`cost_usd` is 0). None when there is no cost.",
+            "title": "Cost Source"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend that answered charged for it, in US dollars: its own figure where its response states one, else an estimate (`cost_source` says which). None when neither is known. Attempts that failed before it are in `decision`.",
+            "title": "Cost Usd"
+          },
+          "data_apis": {
+            "description": "Catalog endpoints whose words match the query, best first: found locally at no cost, never called. Empty when search ran with data_apis=False or nothing matched well enough.",
+            "items": {
+              "$ref": "#/components/schemas/DataApiMatch"
+            },
+            "title": "Data Apis",
+            "type": "array"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How a routed or budgeted call chose its backend; None on any other call."
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Wall-clock seconds from the call to its answer, every backend `auto` tried before it included. None on a response a provider built outside a router's call.",
+            "title": "Elapsed S"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "enum": [
+                  "company",
+                  "people",
+                  "news",
+                  "academic",
+                  "finance",
+                  "code",
+                  "places",
+                  "shopping",
+                  "social"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The vertical index that served the search; None when the general web did, also when an index was asked of 'auto' and no backend of yours could serve it.",
+            "title": "Index"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's untouched response payload.",
+            "title": "Raw"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Request Id"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "safe_search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafeSearchRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
+          }
+        },
+        "required": [
+          "provider",
+          "query"
+        ],
+        "title": "SearchResponse",
+        "type": "object"
+      },
+      "SearchResult": {
+        "additionalProperties": false,
+        "description": "A single result, normalized across providers.",
+        "properties": {
+          "content": {
+            "default": "",
+            "description": "The fullest text available for this result: the page body when the provider returned one, otherwise the description. Empty only when there is no text at all.",
+            "title": "Content",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "description": "A snippet of at most 500 characters: the backend's own when it sends one, otherwise the head of the page body. Each backend's mapping cuts it, so it never repeats the full text in `content`.",
+            "title": "Description",
+            "type": "string"
+          },
+          "extra": {
+            "additionalProperties": true,
+            "description": "Provider-specific fields with no normalized equivalent.",
+            "title": "Extra",
+            "type": "object"
+          },
+          "published_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Published Date"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Provider relevance score, when one is given.",
+            "title": "Score"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "SearchResult",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "virtualKey": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "WebRouter Gateway",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/answer": {
+      "post": {
+        "operationId": "answer",
+        "parameters": [
+          {
+            "description": "Retry this call safely: the same key with the same body never runs it twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResponse"
+                }
+              }
+            },
+            "description": "The call's answer; 'raw' is present only when include_raw was true.",
+            "headers": {
+              "X-WebRouter-Cost-Source": {
+                "description": "Where the charge came from, as the response's cost_source; absent when unknown.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-WebRouter-Cost-Usd": {
+                "description": "What this call was charged, in US dollars.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-webrouter-request-id": {
+                "description": "This request's ID; read its status at /v1/requests/{request_id}.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A written answer with its sources"
+      }
+    },
+    "/v1/extract": {
+      "post": {
+        "operationId": "extract",
+        "parameters": [
+          {
+            "description": "Retry this call safely: the same key with the same body never runs it twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractResponse"
+                }
+              }
+            },
+            "description": "The call's answer; 'raw' is present only when include_raw was true.",
+            "headers": {
+              "X-WebRouter-Cost-Source": {
+                "description": "Where the charge came from, as the response's cost_source; absent when unknown.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-WebRouter-Cost-Usd": {
+                "description": "What this call was charged, in US dollars.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-webrouter-request-id": {
+                "description": "This request's ID; read its status at /v1/requests/{request_id}.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read pages as text"
+      }
+    },
+    "/v1/live_data": {
+      "post": {
+        "operationId": "live_data",
+        "parameters": [
+          {
+            "description": "Retry this call safely: the same key with the same body never runs it twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveDataBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveDataResponse"
+                }
+              }
+            },
+            "description": "The call's answer; 'raw' is present only when include_raw was true.",
+            "headers": {
+              "X-WebRouter-Cost-Source": {
+                "description": "Where the charge came from, as the response's cost_source; absent when unknown.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-WebRouter-Cost-Usd": {
+                "description": "What this call was charged, in US dollars.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-webrouter-request-id": {
+                "description": "This request's ID; read its status at /v1/requests/{request_id}.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run a backend's ready-made scraper for one site"
+      }
+    },
+    "/v1/live_data/sources": {
+      "get": {
+        "operationId": "live_data_sources",
+        "parameters": [
+          {
+            "description": "The live data backend that runs the source, in any case; one this key may call.",
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the backend's untouched payloads in 'raw'.",
+            "in": "query",
+            "name": "include_raw",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Keywords to match sources by.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "description": "Sources per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "description": "Sources to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveDataSourcePage"
+                }
+              }
+            },
+            "description": "Not billed; 'raw' is present only when include_raw was true."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List or search a backend's live data sources"
+      }
+    },
+    "/v1/live_data/sources/{name}": {
+      "get": {
+        "operationId": "live_data_source",
+        "parameters": [
+          {
+            "description": "The source's name as the backend lists it; it may hold a slash, as in owner/actor.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The live data backend that runs the source, in any case; one this key may call.",
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the backend's untouched payloads in 'raw'.",
+            "in": "query",
+            "name": "include_raw",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveDataSource"
+                }
+              }
+            },
+            "description": "Not billed; 'raw' is present only when include_raw was true."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Describe one live data source"
+      }
+    },
+    "/v1/requests/{request_id}": {
+      "get": {
+        "operationId": "request_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestStatus"
+                }
+              }
+            },
+            "description": "Where a call made with an Idempotency-Key stands; only the key that made it can read it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_store_unavailable, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A call's status"
+      }
+    },
+    "/v1/search": {
+      "post": {
+        "operationId": "search",
+        "parameters": [
+          {
+            "description": "Retry this call safely: the same key with the same body never runs it twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            },
+            "description": "The call's answer; 'raw' is present only when include_raw was true.",
+            "headers": {
+              "X-WebRouter-Cost-Source": {
+                "description": "Where the charge came from, as the response's cost_source; absent when unknown.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-WebRouter-Cost-Usd": {
+                "description": "What this call was charged, in US dollars.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-webrouter-request-id": {
+                "description": "This request's ID; read its status at /v1/requests/{request_id}.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search the web"
+      }
+    }
+  },
+  "security": [
+    {
+      "virtualKey": []
+    }
+  ]
+}

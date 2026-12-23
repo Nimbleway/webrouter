@@ -62,7 +62,7 @@ _PDF_OVER_LINES: Final = r"\s(?:\s|%[^\r\n]*+[\r\n])*+"
 
 EXTRACT_RAW_PDF: Final = re.compile(
     rf"\A\s*%PDF-\d\.\d(?=\s.{{0,1024}}?{_PDF_OBJECT})(?:{_PDF_ON_ONE_LINE}|{_PDF_OVER_LINES}){_PDF_OBJECT}"
-    rf"\s*(?:<<|\[|{_PDF_SCALAR}\s*endobj\b)",
+    rf"\s*(?:<<|<>\s+stream(?!\S)|\[|{_PDF_SCALAR}\s*endobj\b)",
     re.DOTALL,
 )
 """How a PDF file's body begins: its version header, then only whitespace and comments up to an object
@@ -71,8 +71,9 @@ EXTRACT_RAW_PDF: Final = re.compile(
 
 Neither the header nor ``1 0 obj`` is enough on its own: a guide to the format can open with ``%PDF-1.7`` and
 quote an object header in its prose or in a comment line, and either keeps it a page. A backend that collapsed the
-file's whitespace (``%PDF-1.4 %âã 1 0 obj <<``) still matches. A string or stream body alone is not recognized: such
-a file comes back unflagged, as before. Only the first :data:`EXTRACT_RAW_PDF_PREFIX` characters are matched.
+file's whitespace (``%PDF-1.4 %âã 1 0 obj <<``) still matches. Markdown can also reduce a stream dictionary to
+``<>``. Require the following ``stream`` keyword in that case since ``<>`` alone is an empty hex string.
+Only the first :data:`EXTRACT_RAW_PDF_PREFIX` characters are matched.
 """
 
 EXTRACT_RAW_PDF_PREFIX: Final = 2048
@@ -104,7 +105,8 @@ EXTRACT_SHORTENER_HOSTS: Final = frozenset(
 """Link shorteners: landing on another site is what a link from one is for, so it is never read as off-site."""
 
 EXTRACT_WALL_MAX_CHARS: Final = 3000
-"""Text markers count only on a page shorter than this; an article that mentions a challenge page is not one."""
+"""Text markers count only on a page whose text, an HTML body's without its tags, scripts, styles, inert
+templates and comments, is shorter than this; an article that mentions a challenge page is not one."""
 
 EXTRACT_CHALLENGE_TITLE: Final = re.compile(
     r"^\s*(?:just a moment|attention required|access denied|security check|are you a robot|"
@@ -132,12 +134,17 @@ EXTRACT_CHALLENGE_MARKERS: Final = (
     "verify you are human",
     "verifying you are human",
     "complete the security check",
-    "cf-browser-verification",
-    "cf_chl_",
     "please solve the captcha",
     "press & hold to confirm you are",
 )
-"""Phrases of a challenge page's text, matched case-blind on a page shorter than :data:`EXTRACT_WALL_MAX_CHARS`."""
+"""Phrases of a challenge page's visible text, matched case-blind when shorter than :data:`EXTRACT_WALL_MAX_CHARS`."""
+
+EXTRACT_CHALLENGE_HTML_MARKERS: Final = (
+    "cf-browser-verification",
+    "cf_chl_",
+)
+"""Challenge-page tokens that live in HTML markup or inline scripts, matched when visible text is shorter than
+:data:`EXTRACT_WALL_MAX_CHARS`."""
 
 EXTRACT_LOGIN_MARKERS: Final = (
     "sign in to continue",
@@ -157,14 +164,8 @@ many a short post, so they are not here.
 EXTRACT_LOGIN_URL_PARTS: Final = ("/authwall",)
 """How the path a login wall redirects to begins, whatever the page's length: LinkedIn's is ``/authwall``."""
 
-HTML_TITLE: Final = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
-"""An HTML body's ``<title>``, read when a backend returns HTML with no title of its own.
-
-Markers in the body are not read on a long HTML page: a protected site's own pages carry the challenge scripts too.
-"""
-
 HTML_NON_TEXT: Final = re.compile(r"<(script|style)\b.*?</\1>|<[^>]*>", re.IGNORECASE | re.DOTALL)
-"""What an HTML body holds besides its text: scripts, styles and tags, dropped before its text is measured."""
+"""Unused, and kept because it shipped in 0.19.0: what an HTML body holds besides its text, as a pattern."""
 
 # The SDK accepts raw profile names. MCP browser_open offers only operator-configured aliases.
 # MCP extract does not expose saved identities.

@@ -2,9 +2,8 @@
 
 A pool keeps one :class:`~web_router.Budget` for every call made through its scope, the only state they share:
 
-- each call's budget is the tighter of its own ``budget=`` and what the
-  pools in force have left (:meth:`PoolChain.limit`): the dollars and the
-  seconds, and strict if any is;
+- each call's budget is the tighter of its own ``budget=`` and what the pools in force have left
+  (:meth:`PoolChain.limit`): the dollars and the seconds, strict if any is, and an ``unpriced`` none loosens;
 - the pool's clock runs from when the pool is made, not from each call;
 - before each attempt, the call's :class:`~.ledger.Ledger` reserves the
   attempt's estimate here (:meth:`PoolChain.reserve`). A reservation is
@@ -32,9 +31,10 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from web_router.constants_budget import STATUS_DIGITS
+from web_router.routing.budget_rules import within
 from web_router.routing.contract import Budget
 from web_router.routing.pool_bind import bound
 from web_router.routing.pool_status import BudgetStatus
@@ -105,11 +105,11 @@ class PoolChain:
         starts late gets no more time than the clock has left, and each
         attempt is reserved against what is left when it starts.
         """
-        own = budget or Budget()
-        return Budget(
+        own = within(budget or Budget(), [pool.budget for pool in self.pools])
+        return replace(
+            own,
             max_cost_usd=_least([own.max_cost_usd, self.left()]),
             time_limit_s=_least([own.time_limit_s, self.time_left()]),
-            strict=own.strict or any(pool.budget.strict for pool in self.pools),
         )
 
     def left(self) -> float | None:
@@ -144,11 +144,14 @@ class PoolChain:
             for pool in self.pools:
                 pool._reserved -= cost
 
-    def reserve_unchecked(self, cost: float) -> None:
-        """Reserve ``cost`` in every pool of the chain without a check: what a backend billed past its estimate."""
+    def adjust_charge(self, delta: float, *, settled: bool) -> None:
+        """Apply a bill's difference to its reservation, or to spend if the call has already ended."""
         with self._held():
             for pool in self.pools:
-                pool._reserved += cost
+                if settled:
+                    pool._spent += delta
+                else:
+                    pool._reserved += delta
 
     @contextmanager
     def _held(self) -> Iterator[None]:

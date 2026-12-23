@@ -218,6 +218,11 @@ make requirements   # regenerates requirements*.txt from uv.lock
 Commit `uv.lock` and the regenerated requirements files together. Never edit
 `requirements.txt` by hand — it is generated.
 
+The data-driven router is a dependency too: the `webrouter-data-driven` package,
+released on its own and pinned exactly. A scheduled workflow opens a pull request
+for each new release; see "Upgrading the data-driven router" in
+[AGENTS.md](AGENTS.md).
+
 ## Promoting a provider option
 
 **This is the contribution we most want**, and the fastest way to make
@@ -315,12 +320,17 @@ time.
   PRs never conflict on it. A check fails the PR without a fragment; a PR with nothing to note
   (CI, docs, tests, refactors) takes the `skip-changelog` label instead (release bumps too, and a
   typo fix in an entry already in `CHANGELOG.md`).
+- The pre-push hook installed by `make install` uses `gh` to check an open PR against
+  its base branch's current tip. The PR's `skip-changelog` label controls the exception.
+  Pre-commit passes one ref to the hook, so push one branch at a time. With no open PR
+  the hook skips the check. If it cannot read the PR or its diff it warns and lets CI
+  enforce the rule.
 - Direct commits to `main` are blocked; work on a branch and open a PR.
 - A page under `docs/` or an example README follows the
   [docs writing skill](.claude/skills/writing-webrouter-docs/SKILL.md), and passes
   `uv run python -m scripts.docs_prose <page>`.
-- A PR that changes a page under `docs/` shows each changed page before and after in its
-  description, as described in [Screenshots for docs changes](#screenshots-for-docs-changes).
+- Most docs changes need no screenshot. [Screenshots for docs changes](#screenshots-for-docs-changes)
+  lists the ones that do.
 - Open the PR as a draft. Mark it ready once Qodo's review covers the latest commit and each
   finding has a reply starting with `@qodo` (`Fixed in <sha>: <what>` or
   `Not fixing: <reason>`); the maintainers are asked to review only then. Qodo does not review
@@ -330,73 +340,90 @@ time.
 
 ### Screenshots for docs changes
 
-Reviewers read a docs change faster on the rendered page than in the MDX diff. Before you ask for
-review, add a Before/After pair for each changed page to the PR description.
+Add screenshots only when a reviewer has to see the rendered page to judge the change. If the diff
+is enough, leave them out.
+
+| Screenshots needed | Not needed |
+|---|---|
+| A new full page, such as a guide or a reference | Words, sentences, paragraphs, links, a renamed term |
+| A page redesigned or reorganized as a whole, or a refresh of the docs home page | Table rows, code snippets, a new text section on an existing page |
+| A new or changed tile or logo on the Integrations overview | A removed page |
+| How the site looks: styles, menu structure, custom components, images, diagrams | |
+
+- Capture only the pages that need it, not every page the PR changes.
+- For an Integrations tile or logo, take one After screenshot of its section on the overview page,
+  with the neighboring tiles in view. The reviewer checks that the logo is the right one and that the
+  other tiles still look right. A new guide also needs its own screenshot; a link page does not.
+- A reviewer can ask for any other screenshot by saying what they need to see. A missing screenshot
+  that this table does not ask for never holds a PR.
+
+When the PR needs them, publish them as a
+[pull request artifact](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts)
+before you ask for review. An artifact sits in the PR's Artifacts tab and belongs to one commit, so a
+reviewer knows which version it shows. Artifacts are in public preview: on a fork PR, or when
+publishing fails, use the PR description instead, as described after the steps.
 
 1. Capture the page on the PR's base branch and on your branch (`make docs-preview` serves the
-   docs site locally) at the same viewport size, and in the same theme when possible. A removed
-   page has only a Before screenshot: write "Page removed" in the After cell. A new page has only
-   an After screenshot and uses the one-column table below.
-2. Drag both files into the PR description editor. GitHub hosts them and inserts a
-   `https://github.com/user-attachments/assets/...` URL for each. Don't commit them.
-3. Add one table per page between the `before-and-after` markers. Use an HTML table, not a
-   Markdown one: GitHub sizes Markdown table columns unevenly and centers the shorter image. Give
-   both cells the same width and `valign="top"`, and both images the same width and a
-   descriptive alt text:
+   docs site locally) at the same viewport size, and in the same theme when possible. A new page,
+   and any tile or logo, needs only an After screenshot. On a long page, capture the section that
+   changed. Save the files in a folder outside the repo.
 
-```html
-<!-- before-and-after:start -->
-<table>
-  <thead>
-    <tr>
-      <th align="center">Before (Integrations overview, desktop dark)</th>
-      <th align="center">After (Integrations overview, desktop dark)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/BEFORE-ID" width="400" alt="Integrations overview before the change"></td>
-      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/AFTER-ID" width="400" alt="Integrations overview after the change"></td>
-    </tr>
-  </tbody>
-</table>
-<!-- before-and-after:end -->
-```
+   If a full-page screenshot turns black below the first screen, resize the viewport to the page's
+   full height, keep the width and theme, and take a regular viewport screenshot. Check it down to
+   the footer.
+2. Next to the images, write `docs-screenshots.md` with one heading and one table per page. Keep the
+   blank lines around each image: GitHub uploads only images written in Markdown, not `<img>` tags.
+   For an After screenshot on its own, write the heading and the image line, with no table.
 
-   For a new page, use a one-column table instead of an empty Before column. Name the page in the
-   header. The cell spans the width of a Before/After pair and centers the screenshot; `height`
-   keeps a long page from taking over the description. Every table goes between the same pair of
-   markers, so a PR that only adds a page pastes this block as is, and a PR with both kinds puts
-   all its tables inside one pair:
+   ```markdown
+   ## Docs home (desktop, dark)
 
-```html
-<!-- before-and-after:start -->
-<table>
-  <thead>
-    <tr>
-      <th align="center" width="820">New page · Hermes Agent guide (desktop dark)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="820"><img src="https://github.com/user-attachments/assets/NEW-PAGE-ID" height="535" alt="New Hermes Agent integration guide in desktop dark mode"></td>
-    </tr>
-  </tbody>
-</table>
-<!-- before-and-after:end -->
-```
+   <table>
+   <tr><th width="410">Before</th><th width="410">After</th></tr>
+   <tr>
+   <td width="410" valign="top">
 
-4. Save the description, reload the PR, and check that both images load at the same width and
-   start on the same line.
+   ![Docs home before the change](./before.png)
 
-If a full-page screenshot shows a seam at the viewport boundary (the page background stops and
-turns black below the first screen), keep the same desktop width and theme for Before and After,
-measure the rendered document height, resize the viewport to that height, and take a regular
-viewport screenshot instead. Check both images down to the footer before you upload them.
+   </td>
+   <td width="410" valign="top">
 
-[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the Before/After table,
-[#530](https://github.com/Nimbleway/webrouter/pull/530) shows full-length pages captured this way,
-and [#531](https://github.com/Nimbleway/webrouter/pull/531) shows a new page.
+   ![Docs home after the change](./after.png)
+
+   </td>
+   </tr>
+   </table>
+   ```
+
+3. Publish it with GitHub's `gh` extension, with one `--attach` for each image you have. Run this and
+   the later commands from your checkout of the PR, so they find the repository and the commit. The
+   image paths inside `docs-screenshots.md` stay relative to that file:
+
+   ```bash
+   gh extension install github/gh-pr-artifact
+   shots=/path/to/screenshots
+   gh pr-artifact publish <PR number> --name docs-screenshots \
+     --body-file "$shots/docs-screenshots.md" \
+     --attach "$shots/before.png" --attach "$shots/after.png"
+   ```
+
+4. Link it from the PR description. `gh pr-artifact list <PR number> --json url` prints the link. It
+   opens only for a reader who is signed in and has turned on "Pull Request Artifacts" under
+   Feature preview in the GitHub profile menu, so say that next to the link.
+5. After your last push, before you ask for review again, move the artifact to the new commit. The
+   Artifacts list shows only what belongs to the latest commit, so a push hides the screenshots:
+
+   ```bash
+   gh pr-artifact edit <PR number> docs-screenshots --commit "$(git rev-parse HEAD)"
+   ```
+
+   If the push changed a captured page, recapture it and run the publish command again instead. The
+   same name adds a new version.
+
+**On a fork PR, or when publishing fails,** put the screenshots in the PR description. Uploading
+from `gh` needs write access to this repo, but the description editor does not. Paste the same
+Markdown there, and drag each image in to replace its `./before.png` or `./after.png` path with the
+URL GitHub generates.
 
 ### Merging
 
@@ -427,7 +454,10 @@ The maintainers cut each release. A pull request merged here is carried into
 the next one.
 
 A release is a `vX.Y.Z` tag on `main` whose `_version.py` says `X.Y.Z`, and
-whose `server.json` names `X.Y.Z` in its three places (a test checks it). The
+whose `server.json` names `X.Y.Z` in its three places and whose `plugin.json`
+names it as `version` (tests check both). A release that moves the library
+minor also moves the `webrouter[mcp]` pin in `packages/webrouter-gateway/pyproject.toml` to that
+minor, which a test checks too. The
 release pull request runs `make changelog`, which moves every `changelog.d/`
 fragment under `## [Unreleased]` in `CHANGELOG.md`, and then renames that heading
 to the version; the Release workflow refuses a tag that still has fragments. A

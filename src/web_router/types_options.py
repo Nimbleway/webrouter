@@ -1,5 +1,5 @@
-"""The levels shared options are set at: how much page text, how much work, how recent; and the text a request is
-about -- a query, a question, a task -- refused when it is only whitespace.
+"""The levels shared options are set at: how much page text, how much work, how recent, which page format, which
+index; and the text a request is about -- a query, a question, a task -- refused when it is only whitespace.
 
 Kept apart so ``types.py`` stops growing. ``types.py`` imports these back, so
 ``web_router.types.SearchDepth`` and the rest still resolve; this module
@@ -8,9 +8,9 @@ imports nothing of the package's, so any other module may import it.
 
 from __future__ import annotations
 
-from typing import Annotated, Final, Literal, TypedDict
+from typing import Annotated, Any, Final, Literal, TypedDict
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from pydantic_core import PydanticCustomError
 
 SearchDepth = Literal["lite", "fast", "deep"]
@@ -64,6 +64,41 @@ RECENCY_DESCRIPTION = (
 and some keep pages they hold no date for.
 """
 
+ExtractFormat = Literal["markdown", "html", "text"]
+"""Which representation of a page to return.
+
+- ``markdown``: the page as markdown -- structure kept, markup dropped.
+- ``html``: the page's HTML, as the backend fetched it.
+- ``text``: the visible text, with no markup at all.
+
+Backends do not all offer all three: one that cannot produce the format you asked for raises
+:class:`~web_router.exceptions.UnsupportedFormatError` rather than returning a different one under the same name.
+See the format table at https://docs.webrouter.net/extract#formats
+"""
+
+SearchIndex = Literal["company", "people", "news", "academic", "finance", "code", "places", "shopping", "social"]
+"""A vertical index a search can ask for by one name, in place of the general web.
+
+Some backends keep an index of one kind of thing -- companies, people, news, papers -- behind an option of their
+own (Nimble's ``focus``, Exa's ``category``, Tavily's ``topic``, Perplexity's ``search_type``). A caller names the
+kind once and :data:`~web_router.constants_index.INDEX_CALLS` turns it into the option of whichever backend serves
+the call. No backend has every kind, and most backends have none.
+"""
+
+SEARCH_INDEX_DESCRIPTION = (
+    "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', "
+    "'code', 'places', 'shopping' or 'social'. A named provider without that index is refused, naming the "
+    "providers that have it. 'auto' uses a backend of yours that has it, and searches the general web when none "
+    "does or all of them fail: the response's `index` says which happened. Unset searches the general web."
+)
+"""What search's ``index`` means, in the request model and the MCP schema alike."""
+
+SERVED_INDEX_DESCRIPTION = (
+    "The vertical index that served the search; None when the general web did, also when an index was asked of "
+    "'auto' and no backend of yours could serve it."
+)
+"""What a response's ``index`` means: the index that answered, never merely the one asked for."""
+
 SEARCH_EFFORT_DESCRIPTION = (
     "How hard the backend works to find results: 'medium' is what it does when unset, 'low' its fastest tier, "
     "'max' its most thorough, and 'high' sits between them or shares 'max''s setting. A backend with fewer tiers "
@@ -71,6 +106,51 @@ SEARCH_EFFORT_DESCRIPTION = (
     "by a vendor-specific amount; leave it unset unless needed."
 )
 """What search's ``effort`` means, anchored so a level means the same on every backend that maps it."""
+
+
+SafeSearch = Literal["off", "moderate", "strict"]
+"""How much adult content a search's results, or an answer's sources, may hold: none filtered, some, or all.
+
+Each backend sends its own setting for a level, and one with two settings serves ``moderate`` with its stricter
+one, never the weaker. ``off`` is sent as well, where the backend has an off setting.
+"""
+
+SAFE_SEARCH_DESCRIPTION = (
+    "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a "
+    "setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves "
+    "'moderate' with its strict one. The response's `safe_search` says what was sent."
+)
+"""What ``safe_search`` means, in the request models and the MCP schemas alike."""
+
+SERVED_ANYWHERE: Final[dict[str, object]] = {"safe_search": "off"}
+"""An option's value every backend serves, so a request set to it reads as unset: no backend is passed over for
+asking for no filter, and a backend with an off setting still sends it."""
+
+
+class SafeSearchRecord(BaseModel):
+    """What a backend was sent for ``safe_search``, in its own words, and what it said back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    requested: SafeSearch = Field(description="The level asked for.")
+    vendor_level: str | None = Field(
+        description="The backend's own name for the setting sent; None when it names none (a true/false switch) "
+        "or has no setting."
+    )
+    sent: Any = Field(description="The value sent; None when nothing was sent.")
+    confirmed: str | None = Field(
+        description="The level the backend says it applied, in its words; None when it says nothing."
+    )
+
+
+SafeSearchOption = Annotated[SafeSearch | None, Field(description=SAFE_SEARCH_DESCRIPTION)]
+"""A request's ``safe_search``."""
+
+SafeSearchServed = Annotated[
+    SafeSearchRecord | None,
+    Field(description="What the backend was sent for `safe_search` and what it confirmed; None when it was unset."),
+]
+"""A response's ``safe_search``."""
 
 
 class SearchOptions(TypedDict, total=False):
@@ -87,6 +167,8 @@ class SearchOptions(TypedDict, total=False):
     locale: str | None
     recency: Recency | None
     effort: ResearchEffort | None
+    index: SearchIndex | None
+    safe_search: SafeSearch | None
 
 
 MAX_RESULTS_DESCRIPTION = (

@@ -16,6 +16,12 @@ declares its own ``timeout_s`` -- the examples do.
 ROUTER_TIMEOUT_ATTR = "timeout_s"
 """The attribute, on a router function or object, that declares its time limit in seconds."""
 
+ROUTER_COST_ATTR = "decision_cost_usd"
+"""The attribute, on a router function or object, that declares what one decision costs in US dollars: ``0.0``
+for a local rule. Without one, the cost of asking it is unknown (``None``) in :meth:`~web_router.WebRouter.estimate`."""
+
+MSG_ROUTER_COST = "A router's decision_cost_usd must be a finite number of US dollars, 0 or more; got {value!r}."
+
 ROUTER_ROUTE_TOOLS_ATTR = "route_tools"
 """The attribute, on a router function or object, that declares the tools it is consulted on when the caller
 passes ``route_tools=None``: a collection of tool names. A caller's ``route_tools`` always wins; a router that
@@ -28,9 +34,17 @@ shown backends only."""
 
 ROUTER_EXTRA_MODES_ATTR = "extra_modes"
 """The attribute, on a router function or object, that names vendor modes it is shown beyond the ones a backend
-offers: per search backend, mode ids such as ``parallel-turbo+fast``, a tier at a depth. Each becomes a candidate
+offers: per search or browse backend, mode ids such as ``parallel-turbo+fast`` (a tier at a depth) or
+``browser-use-claude-sonnet-5`` (a browse agent's model). Each becomes a candidate
 when the backend accepts it for the call, whatever the router's own ``route_modes`` says; a caller's
 ``route_modes=False`` turns them off too."""
+
+ROUTER_MEASURED_COSTS_ATTR = "measured_costs"
+"""The attribute, on a router function or object, that prices what the price list cannot price before the call (a
+browse agent billed per step, say): a mapping of ``(method, backend, mode)`` to US dollars, in the list's own unit
+(per call; per page for extract). Used only for that router's calls, and only where the list has no price: a list
+price always wins. For per-step billing, give a conservative cost -- a high percentile of the measured cost per
+run -- since a mean under-prices long runs and the budget is held to the estimate."""
 
 ROUTER_THREAD_NAME = "web-router-router"
 """The name of the worker thread a sync router runs on, and of the loop thread an async one runs on from sync code."""
@@ -46,9 +60,14 @@ MSG_ROUTER_ROUTE_TOOLS = "A router's route_tools attribute takes a collection of
 MSG_ROUTE_MODES = "route_modes takes True, False or None; got {got!r}."
 MSG_ROUTER_ROUTE_MODES = "A router's route_modes attribute takes True or False; got {got!r}."
 MSG_ROUTER_EXTRA_MODES = (
-    "A router's extra_modes attribute takes a mapping of search backend to a list of mode ids, "
+    "A router's extra_modes attribute takes a mapping of search or browse backend to a list of mode ids, "
     "such as {{'parallel': ['parallel-turbo+fast']}}; got {got!r}."
 )
+MSG_ROUTER_MEASURED_COSTS = (
+    "A router's measured_costs attribute takes a mapping of (method, backend, mode) to a cost in US dollars of 0 or "
+    "more, such as {{('browse', 'browser-use', None): 0.2}}; got {got!r}."
+)
+MSG_ROUTER_MEASURED_COSTS_TOO_LONG = "a cost with too many digits to show"
 MSG_PREFER = "prefer takes {known} or None; got {got!r}."
 MSG_ROUTER_FAILED = (
     "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than use the static order."
@@ -65,7 +84,10 @@ ROUTER_NAME_ATTR = "router_name"
 MSG_ROUTER_NAME = "A router's name must be a non-empty string; got {name!r}."
 MSG_ROUTER_FACTORY = "register_router({name!r}, ...) takes a callable that builds a router; got {kind}."
 MSG_ROUTER_BUILT_NONE = "router={name!r}: its registered factory returned None, not a router."
-MSG_ROUTER_UNKNOWN = "router={name!r} names no registered router; register_router() adds one. Known: {known}."
+MSG_ROUTER_UNKNOWN = (
+    "router={name!r} names no registered router; register_router() or an installed router plugin adds one. "
+    "Known: {known}."
+)
 MSG_ROUTER_CONFIG_UNNAMED = "router_config= configures a router named by string, router='name'; pass it with one."
 MSG_ROUTER_CONFIG_UNKNOWN = "router={name!r} does not take the router_config key(s) {keys}; it takes: {takes}."
 MSG_ROUTER_CONFIG_MISSING = "router={name!r} needs the router_config key(s) {keys}."

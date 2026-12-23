@@ -1,0 +1,2913 @@
+{
+  "vendor": "hkma",
+  "name": "Hong Kong Monetary Authority (HKMA)",
+  "category": "finance",
+  "summary": "HKMA open data, keyless: monetary and banking statistics, interest and exchange rates, Exchange Fund bills and government bonds, bank and stored-value-facility registers, press releases and more.",
+  "docs_url": "https://apidocs.hkma.gov.hk/documentation/",
+  "base_url": "https://api.hkma.gov.hk/public",
+  "notes": [
+    "Free and keyless. Responses: {header: {success, err_code, err_msg}, result: {datasize, records}}.",
+    "Every call takes the shared paging and filter parameters: pagesize (default 100, max 1000) with offset; fields; column+filter for exact values; choose+from+to for a range; sortby+sortorder.",
+    "Several datasets need a segment value (e.g. new/old series, or a tenor); it is required where documented."
+  ],
+  "sites": [
+    "hkma.gov.hk"
+  ],
+  "sources": [
+    "https://apidocs.hkma.gov.hk/documentation/",
+    "https://apidocs.hkma.gov.hk/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "hkma.daily_monetary_statistics.daily_figures_interbank_liquidity",
+      "name": "Daily Figures of Interbank Liquidity",
+      "summary": "Daily Figures of Interbank Liquidity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/daily-monetary-statistics/daily-figures-interbank-liquidity",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/daily-figures-interbank-liquidity/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/daily-figures-interbank-liquidity/"
+      }
+    },
+    {
+      "id": "hkma.daily_monetary_statistics.daily_figures_monetary_base",
+      "name": "Daily Figures of Monetary Base",
+      "summary": "Daily Figures of Monetary Base.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/daily-monetary-statistics/daily-figures-monetary-base",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/daily-figures-monetary-base/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/daily-figures-monetary-base/"
+      }
+    },
+    {
+      "id": "hkma.daily_monetary_statistics.efbn_closing",
+      "name": "Exchange Fund Bills and Notes Closing Reference",
+      "summary": "Exchange Fund Bills and Notes Closing Reference.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/daily-monetary-statistics/efbn-closing",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "Bills",
+          "enum": [
+            "Bills",
+            "Notes"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/efbn-closing/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/efbn-closing/"
+      }
+    },
+    {
+      "id": "hkma.daily_monetary_statistics.efbn_indicative_price",
+      "name": "Exchange Fund Bills and Notes Indicative Pricings",
+      "summary": "Exchange Fund Bills and Notes Indicative Pricings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/daily-monetary-statistics/efbn-indicative-price",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "IndicativePrice",
+          "enum": [
+            "IndicativePrice",
+            "Bills",
+            "Notes"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/efbn-indicative-price/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/efbn-indicative-price/"
+      }
+    },
+    {
+      "id": "hkma.daily_monetary_statistics.usage_rmb_liquidity_fac",
+      "name": "Usage of Renminbi Liquidity Facility",
+      "summary": "Usage of Renminbi Liquidity Facility.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/daily-monetary-statistics/usage-rmb-liquidity-fac",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/usage-rmb-liquidity-fac/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/daily-monetary-statistics/usage-rmb-liquidity-fac/"
+      }
+    },
+    {
+      "id": "hkma.ef_fc_resv_assets.analysis_fc_reserve_assets",
+      "name": "Analysis of foreign currency reserve assets",
+      "summary": "Analysis of foreign currency reserve assets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/analysis-fc-reserve-assets",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/analysis-fc-reserve-assets/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/analysis-fc-reserve-assets/"
+      }
+    },
+    {
+      "id": "hkma.ef_fc_resv_assets.currency_board_account",
+      "name": "Currency Board Account",
+      "summary": "Currency Board Account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/currency-board-account",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/currency-board-account/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/currency-board-account/"
+      }
+    },
+    {
+      "id": "hkma.ef_fc_resv_assets.data_intreserve_fcliquidity",
+      "name": "Data template on international reserves and foreign currency liquidity",
+      "summary": "Data template on international reserves and foreign currency liquidity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/data-intreserve-fcliquidity",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/data-intreserve-fcliquidity/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/data-intreserve-fcliquidity/"
+      }
+    },
+    {
+      "id": "hkma.ef_fc_resv_assets.ef_analyt_acct",
+      "name": "Analytical accounts of the Exchange Fund",
+      "summary": "Analytical accounts of the Exchange Fund.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-analyt-acct",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-analyt-acct/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-analyt-acct/"
+      }
+    },
+    {
+      "id": "hkma.ef_fc_resv_assets.ef_bal_sheet_abridged",
+      "name": "Exchange Fund balance sheet – Abridged balance sheet",
+      "summary": "Exchange Fund balance sheet – Abridged balance sheet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-bal-sheet-abridged",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-bal-sheet-abridged/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-bal-sheet-abridged/"
+      }
+    },
+    {
+      "id": "hkma.ef_fc_resv_assets.ef_bal_sheet_half_yearly_efbs",
+      "name": "Exchange Fund balance sheet – Half-yearly Exchange Fund balance sheet",
+      "summary": "Exchange Fund balance sheet – Half-yearly Exchange Fund balance sheet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-bal-sheet-half-yearly-efbs",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-bal-sheet-half-yearly-efbs/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/ef-bal-sheet-half-yearly-efbs/"
+      }
+    },
+    {
+      "id": "hkma.ef_fc_resv_assets.fc_resv_assests",
+      "name": "Foreign currency reserve assets",
+      "summary": "Foreign currency reserve assets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/fc-resv-assests",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/fc-resv-assests/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/ef-fc-resv-assets/fc-resv-assests/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.composite_ir",
+      "name": "Composite interest rate",
+      "summary": "Composite interest rate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/composite-ir",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/composite-ir/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/composite-ir/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.er_eeri_daily",
+      "name": "Exchange rates and the effective exchange rate indices – Daily figures",
+      "summary": "Exchange rates and the effective exchange rate indices – Daily figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-daily",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-daily/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-daily/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.er_eeri_endperiod",
+      "name": "Exchange rates and the effective exchange rate indices – End of period figures",
+      "summary": "Exchange rates and the effective exchange rate indices – End of period figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-endperiod",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-endperiod/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-endperiod/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.er_eeri_periodaverage",
+      "name": "Exchange rates and the effective exchange rate indices – Period average figures",
+      "summary": "Exchange rates and the effective exchange rate indices – Period average figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-periodaverage",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-periodaverage/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/er-eeri-periodaverage/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hk_interbank_ir_daily",
+      "name": "Hong Kong Interbank Interest Rates – Daily figures",
+      "summary": "Hong Kong Interbank Interest Rates – Daily figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "hibor.fixing",
+          "enum": [
+            "hibor.fixing",
+            "hibor",
+            "honia"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hk_interbank_ir_endperiod",
+      "name": "Hong Kong Interbank Interest Rates – End of period figures",
+      "summary": "Hong Kong Interbank Interest Rates – End of period figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-endperiod",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "hibor.fixing",
+          "enum": [
+            "hibor.fixing",
+            "hibor",
+            "honia"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-endperiod/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-endperiod/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hk_interbank_ir_periodaverage",
+      "name": "Hong Kong Interbank Interest Rates – Period average figures",
+      "summary": "Hong Kong Interbank Interest Rates – Period average figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-periodaverage",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "hibor.fixing",
+          "enum": [
+            "hibor.fixing",
+            "hibor",
+            "honia"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-periodaverage/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hk-interbank-ir-periodaverage/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hkd_fer_daily",
+      "name": "Hong Kong dollar forward exchange rates – Daily figures",
+      "summary": "Hong Kong dollar forward exchange rates – Daily figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-daily",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-daily/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-daily/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hkd_fer_endperiod",
+      "name": "Hong Kong dollar forward exchange rates – End of period figures",
+      "summary": "Hong Kong dollar forward exchange rates – End of period figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-endperiod",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-endperiod/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-endperiod/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hkd_fer_periodaverage",
+      "name": "Hong Kong dollar forward exchange rates – Period average figures",
+      "summary": "Hong Kong dollar forward exchange rates – Period average figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-periodaverage",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-periodaverage/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-fer-periodaverage/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hkd_ir_effdates",
+      "name": "Hong Kong dollar interest rates – Rates as at effective dates",
+      "summary": "Hong Kong dollar interest rates – Rates as at effective dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-ir-effdates",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-ir-effdates/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-ir-effdates/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.hkd_ir_periodaverage",
+      "name": "Hong Kong dollar interest rates – Period average figures",
+      "summary": "Hong Kong dollar interest rates – Period average figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-ir-periodaverage",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-ir-periodaverage/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/hkd-ir-periodaverage/"
+      }
+    },
+    {
+      "id": "hkma.er_ir.renminbi_dr",
+      "name": "Renminbi deposit rates",
+      "summary": "Renminbi deposit rates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/er-ir/renminbi-dr",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/renminbi-dr/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/er-ir/renminbi-dr/"
+      }
+    },
+    {
+      "id": "hkma.monetary_operation.disc_win_liquid_adj_win_rates_daily",
+      "name": "Discount Window and Liquidity Adjustment Window rates – Daily figures",
+      "summary": "Discount Window and Liquidity Adjustment Window rates – Daily figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-daily",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-daily/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-daily/"
+      }
+    },
+    {
+      "id": "hkma.monetary_operation.disc_win_liquid_adj_win_rates_endperiod",
+      "name": "Discount Window and Liquidity Adjustment Window rates – End of period figures",
+      "summary": "Discount Window and Liquidity Adjustment Window rates – End of period figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-endperiod",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-endperiod/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-endperiod/"
+      }
+    },
+    {
+      "id": "hkma.monetary_operation.disc_win_liquid_adj_win_rates_periodaverage",
+      "name": "Discount Window and Liquidity Adjustment Window rates – Period average figures",
+      "summary": "Discount Window and Liquidity Adjustment Window rates – Period average figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-periodaverage",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-periodaverage/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/disc-win-liquid-adj-win-rates-periodaverage/"
+      }
+    },
+    {
+      "id": "hkma.monetary_operation.market_operation_daily",
+      "name": "Market operation – Daily figures",
+      "summary": "Market operation – Daily figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/market-operation-daily",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/market-operation-daily/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/market-operation-daily/"
+      }
+    },
+    {
+      "id": "hkma.monetary_operation.market_operation_periodaverage",
+      "name": "Market operation – Period average figures",
+      "summary": "Market operation – Period average figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/market-operation-periodaverage",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/market-operation-periodaverage/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/market-operation-periodaverage/"
+      }
+    },
+    {
+      "id": "hkma.monetary_operation.monetary_base_daily",
+      "name": "Monetary Base – Daily figures",
+      "summary": "Monetary Base – Daily figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/monetary-base-daily",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/monetary-base-daily/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/monetary-operation/monetary-base-daily/"
+      }
+    },
+    {
+      "id": "hkma.money_markets.hkd_interbank_trans",
+      "name": "Hong Kong dollar interbank transactions",
+      "summary": "Hong Kong dollar interbank transactions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money-markets/hkd-interbank-trans",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/hkd-interbank-trans/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/hkd-interbank-trans/"
+      }
+    },
+    {
+      "id": "hkma.money_markets.liab_dt_other_ais",
+      "name": "Liabilities due to other authorized institutions",
+      "summary": "Liabilities due to other authorized institutions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money-markets/liab-dt-other-ais",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/liab-dt-other-ais/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/liab-dt-other-ais/"
+      }
+    },
+    {
+      "id": "hkma.money_markets.ncds_issued_in_hk",
+      "name": "Analysis of NCDs issued in Hong Kong",
+      "summary": "Analysis of NCDs issued in Hong Kong.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money-markets/ncds-issued-in-hk",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/ncds-issued-in-hk/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/ncds-issued-in-hk/"
+      }
+    },
+    {
+      "id": "hkma.money_markets.ni_hkd_debt_inst_oth_efbn",
+      "name": "New issues of Hong Kong dollar debt instruments, other than Exchange Fund Bills and Notes",
+      "summary": "New issues of Hong Kong dollar debt instruments, other than Exchange Fund Bills and Notes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money-markets/ni-hkd-debt-inst-oth-efbn",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/ni-hkd-debt-inst-oth-efbn/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/ni-hkd-debt-inst-oth-efbn/"
+      }
+    },
+    {
+      "id": "hkma.money_markets.osamt_hkd_debtinst_otherthan_efbn",
+      "name": "Outstanding amount of Hong Kong dollar debt instruments, other than Exchange Fund Bills an",
+      "summary": "Outstanding amount of Hong Kong dollar debt instruments, other than Exchange Fund Bills and Notes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money-markets/osamt-hkd-debtinst-otherthan-efbn",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/osamt-hkd-debtinst-otherthan-efbn/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/osamt-hkd-debtinst-otherthan-efbn/"
+      }
+    },
+    {
+      "id": "hkma.money_markets.turnover_ncds_sec_mar_hk_ais",
+      "name": "Turnover of NCDs in the secondary market in Hong Kong by authorized institutions",
+      "summary": "Turnover of NCDs in the secondary market in Hong Kong by authorized institutions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money-markets/turnover-ncds-sec-mar-hk-ais",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/turnover-ncds-sec-mar-hk-ais/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money-markets/turnover-ncds-sec-mar-hk-ais/"
+      }
+    },
+    {
+      "id": "hkma.money.components_seasonally_adjusted_hkd",
+      "name": "Components of seasonally adjusted Hong Kong dollar M1",
+      "summary": "Components of seasonally adjusted Hong Kong dollar M1.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money/components-seasonally-adjusted-hkd",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/components-seasonally-adjusted-hkd/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/components-seasonally-adjusted-hkd/"
+      }
+    },
+    {
+      "id": "hkma.money.currency",
+      "name": "Currency in circulation",
+      "summary": "Currency in circulation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money/currency",
+      "params": {
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/currency/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/currency/"
+      }
+    },
+    {
+      "id": "hkma.money.supply_adjusted",
+      "name": "Money supply – Adjusted for foreign currency swap deposits",
+      "summary": "Money supply – Adjusted for foreign currency swap deposits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money/supply-adjusted",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-adjusted/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-adjusted/"
+      }
+    },
+    {
+      "id": "hkma.money.supply_components_all",
+      "name": "Components of money supply – All currencies",
+      "summary": "Components of money supply – All currencies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-all",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-all/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-all/"
+      }
+    },
+    {
+      "id": "hkma.money.supply_components_fc",
+      "name": "Components of money supply – Foreign currency (Adjusted to exclude foreign currency swap d",
+      "summary": "Components of money supply – Foreign currency (Adjusted to exclude foreign currency swap deposits).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-fc",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-fc/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-fc/"
+      }
+    },
+    {
+      "id": "hkma.money.supply_components_hkd",
+      "name": "Components of money supply – Hong Kong dollar (Adjusted to include foreign currency swap d",
+      "summary": "Components of money supply – Hong Kong dollar (Adjusted to include foreign currency swap deposits).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-hkd",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-hkd/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-components-hkd/"
+      }
+    },
+    {
+      "id": "hkma.money.supply_unadjusted_fc",
+      "name": "Money supply – Unadjusted for foreign currency swap deposits",
+      "summary": "Money supply – Unadjusted for foreign currency swap deposits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market-data-and-statistics/monthly-statistical-bulletin/money/supply-unadjusted-fc",
+      "params": {
+        "segment": {
+          "in": "query",
+          "required": true,
+          "description": "Used to indicate which sets of data are going to retrieve.",
+          "example": "new",
+          "enum": [
+            "new",
+            "old"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-unadjusted-fc/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/market-data-and-statistics/monthly-statistical-bulletin/money/supply-unadjusted-fc/"
+      }
+    },
+    {
+      "id": "hkma.press_releases.list",
+      "name": "Press Releases",
+      "summary": "Press Releases.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/press-releases",
+      "params": {
+        "lang": {
+          "in": "query",
+          "required": true,
+          "description": "To input the language selected to output.",
+          "example": "en",
+          "enum": [
+            "en",
+            "tc",
+            "sc"
+          ]
+        },
+        "pagesize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, for paging past 1000."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "column": {
+          "in": "query",
+          "description": "Field that filter applies to."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Values of column to keep, comma-separated; quote strings, e.g. \"a\",\"b\"."
+        },
+        "choose": {
+          "in": "query",
+          "description": "Field that from and to apply to (a number or date field)."
+        },
+        "from_": {
+          "in": "query",
+          "description": "Lower bound (inclusive) for the choose field.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "description": "Upper bound (inclusive) for the choose field."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sortorder": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "docs_url": "https://apidocs.hkma.gov.hk/documentation/press-releases/",
+      "verified": {
+        "docs": "https://apidocs.hkma.gov.hk/documentation/press-releases/"
+      }
+    }
+  ]
+}

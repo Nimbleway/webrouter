@@ -25,11 +25,23 @@ VENDOR_ENV_ALLOW_WRITES: Final = "WEB_ROUTER_ALLOW_DATA_API_WRITES"
 VENDOR_HTTP_TIMEOUT: Final = 60.0
 """Seconds per vendor call. Reporting APIs (GAQL, log search) are slower than a search backend."""
 
+VENDOR_ENDPOINT_TIMEOUT_MAX: Final = 300.0
+"""The longest ``timeout`` an endpoint entry may ask for, in seconds, for a call its vendor documents as slow."""
+
 VENDOR_ERROR_BODY_LIMIT: Final = 2000
 """Characters of a vendor's error body kept in the raised message, after credentials are masked."""
 
 VENDOR_FIND_LIMIT: Final = 20
 """Endpoints :meth:`~web_router.WebRouter.find_data_api_endpoints` returns when no limit is given."""
+
+MSG_VENDOR_FIND_LIMIT: Final = "the most endpoints to return is a whole number of 1 or more, or None; got {got}."
+"""Why ``limit`` is refused: a slice would read 0 as "none" and a negative number as "all but the last few".
+
+``got`` is the refused number, or :data:`MSG_VENDOR_FIND_LIMIT_KIND` for a value that is not a number.
+"""
+
+MSG_VENDOR_FIND_LIMIT_KIND: Final = "a value of type {kind}"
+"""Names a refused ``limit`` by its type, never by value: a misplaced value may be a pasted key."""
 
 VENDOR_FIND_STOP_WORDS: Final = frozenset(
     {
@@ -82,7 +94,8 @@ the failure. A successful answer is the caller's data, so a short value there
 replacing every "user" inside every string would corrupt the answer.
 """
 
-VENDOR_REQUEST_HEADERS: Final = {"Accept": "application/json"}
+VENDOR_ACCEPT_HEADER: Final = "Accept"
+VENDOR_REQUEST_HEADERS: Final = {VENDOR_ACCEPT_HEADER: "application/json"}
 """Sent on every vendor call, before the vendor's own headers, which may override them."""
 
 VENDOR_CONTENT_TYPE_HEADER: Final = "content-type"

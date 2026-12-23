@@ -8,13 +8,13 @@ stays a document whose warning tells ``auto`` to try the next backend.
 
 from __future__ import annotations
 
-import html
 from collections.abc import Iterable, Sequence
 from http import HTTPStatus
 from urllib.parse import urlsplit
 
 from web_router.constants import MSG_EXTRACT_BAD_STATUS
 from web_router.constants_extract import (
+    EXTRACT_CHALLENGE_HTML_MARKERS,
     EXTRACT_CHALLENGE_MARKERS,
     EXTRACT_CHALLENGE_TITLE,
     EXTRACT_COUNTRY_SECOND_LEVELS,
@@ -28,7 +28,6 @@ from web_router.constants_extract import (
     EXTRACT_RAW_PDF_PREFIX,
     EXTRACT_SHORTENER_HOSTS,
     EXTRACT_WALL_MAX_CHARS,
-    HTML_NON_TEXT,
     MSG_EXTRACT_CHALLENGE,
     MSG_EXTRACT_LOGIN_WALL,
     MSG_EXTRACT_NEAR_EMPTY,
@@ -40,6 +39,7 @@ from web_router.providers._delegated import is_delegated
 from web_router.providers._extract_title import html_title, titled
 from web_router.providers._pixel_html import is_image_only_tracking_pixel
 from web_router.providers._url_match import asked_for, bare_url, owners
+from web_router.providers._visible_html import html_parts
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_errors import ERROR_KIND_TARGET, ERROR_KIND_UPSTREAM, TARGET_GONE_STATUSES
 
@@ -82,11 +82,14 @@ def split_error_pages(
     failed: list[ExtractFailure] = []
     strays: list[ExtractFailure] = []
     for document, owner in zip(pages, named, strict=True):
-        reason = not_the_page(document)
+        reason = _early_failure(document)
         if reason is None:
-            kept.append((_warned(document if is_delegated() else titled(document), owner), owner))
-        else:
-            (failed if owner else strays).append(_failure(document, reason, owner))
+            parts = _extract_html_parts(document)
+            reason = not_the_page(document, parts=parts)
+            if reason is None:
+                kept.append((_warned(document if is_delegated() else titled(document), owner, parts), owner))
+                continue
+        (failed if owner else strays).append(_failure(document, reason, owner))
     if strays and asked and all(owner for _, owner in kept):
         strays = _unanswered(strays, asked, {o for o in named if o} | {o for u in claimed for o in asked_for(u, asked)})
     return [document for document, _ in kept], [*failed, *strays]
@@ -131,26 +134,38 @@ def _renamed(failure: ExtractFailure, owner: str | None) -> ExtractFailure:
     return failure.model_copy(update={"url": owner, "kind": kind})
 
 
-def not_the_page(document: ExtractedDocument) -> str | None:
-    """Why ``document`` is not the page asked for -- an error status, a challenge, a login wall -- or ``None``."""
-    status = document.status_code
-    if status is not None and status >= HTTPStatus.BAD_REQUEST:
-        return MSG_EXTRACT_BAD_STATUS.format(status=status)
-    if _is_login_path(urlsplit(document.url).path):
-        return MSG_EXTRACT_LOGIN_WALL
-    if len(document.content) >= EXTRACT_WALL_MAX_CHARS:
+def not_the_page(document: ExtractedDocument, *, parts: tuple[str, str] | None = None) -> str | None:
+    """Why ``document`` is not the page asked for -- an error status, a challenge, a login wall -- or ``None``.
+
+    ``parts`` is what :func:`_extract_html_parts` read of it, when the caller already has it.
+    """
+    if reason := _early_failure(document):
+        return reason
+    # Measured on the text a reader sees: a challenge page's inline scripts alone can run its HTML past the limit.
+    visible, active_html = parts if parts is not None else _extract_html_parts(document)
+    if len(visible) >= EXTRACT_WALL_MAX_CHARS:
         return None
     title = document.title or html_title(document)
     if EXTRACT_CHALLENGE_TITLE.search(title):
         return MSG_EXTRACT_CHALLENGE
     if EXTRACT_LOGIN_TITLE.search(title):
         return MSG_EXTRACT_LOGIN_WALL
-    text = document.content.casefold()
-    if any(marker in text for marker in EXTRACT_CHALLENGE_MARKERS):
+    visible_lower = visible.casefold()
+    if any(marker in visible_lower for marker in EXTRACT_CHALLENGE_MARKERS) or any(
+        marker in active_html.casefold() for marker in EXTRACT_CHALLENGE_HTML_MARKERS
+    ):
         return MSG_EXTRACT_CHALLENGE
-    if any(marker in text for marker in EXTRACT_LOGIN_MARKERS):
+    if any(marker in visible_lower for marker in EXTRACT_LOGIN_MARKERS):
         return MSG_EXTRACT_LOGIN_WALL
     return None
+
+
+def _early_failure(document: ExtractedDocument) -> str | None:
+    """Why ``document`` fails on its status or URL alone, told before its content is parsed, or ``None``."""
+    status = document.status_code
+    if status is not None and status >= HTTPStatus.BAD_REQUEST:
+        return MSG_EXTRACT_BAD_STATUS.format(status=status)
+    return MSG_EXTRACT_LOGIN_WALL if _is_login_path(urlsplit(document.url).path) else None
 
 
 def _is_login_path(path: str) -> bool:
@@ -158,13 +173,13 @@ def _is_login_path(path: str) -> bool:
     return any(path == part or path.startswith(f"{part}/") for part in EXTRACT_LOGIN_URL_PARTS)
 
 
-def junk(document: ExtractedDocument, asked: str | None = None) -> list[str]:
+def junk(document: ExtractedDocument, asked: str | None = None, *, parts: tuple[str, str] | None = None) -> list[str]:
     """The warnings ``document`` earns as junk: near-empty, a tracking pixel, a PDF's raw bytes, another site.
 
-    The raw-PDF check reads the body as it came, not :func:`_text`: a PDF a backend returned unparsed begins with
-    its file header whatever format it was filed under.
+    The raw-PDF check reads the body as it came, not its text: a PDF a backend returned unparsed begins with
+    its file header whatever format it was filed under. ``parts`` is as :func:`not_the_page` takes it.
     """
-    text = _text(document)
+    text, _ = parts if parts is not None else _extract_html_parts(document)
     pixel = (
         len(text) < EXTRACT_PIXEL_MAX_CHARS and EXTRACT_PIXEL_TEXT.search(f"{document.title}\n{text}") is not None
     ) or (document.format == "html" and is_image_only_tracking_pixel(document.content))
@@ -189,12 +204,11 @@ def _site(url: str) -> str:  # The name a host is registered under: `example` fo
     return labels[-3 if country_suffix else -2] if len(labels) > 1 else labels[0]
 
 
-def _text(document: ExtractedDocument) -> str:  # Its text: an HTML body's without its tags, scripts and styles
-    text = html.unescape(HTML_NON_TEXT.sub(" ", document.content)) if document.format == "html" else document.content
-    return text.strip()
+def _extract_html_parts(document: ExtractedDocument) -> tuple[str, str]:  # Its visible text and its live markup
+    return html_parts(document.content) if document.format == "html" else (document.content.strip(), document.content)
 
 
-def _warned(document: ExtractedDocument, asked: str | None) -> ExtractedDocument:
-    if found := [warning for warning in junk(document, asked) if warning not in document.warnings]:
+def _warned(document: ExtractedDocument, asked: str | None, parts: tuple[str, str]) -> ExtractedDocument:
+    if found := [warning for warning in junk(document, asked, parts=parts) if warning not in document.warnings]:
         return document.model_copy(update={"warnings": [*document.warnings, *found]})
     return document

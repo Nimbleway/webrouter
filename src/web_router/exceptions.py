@@ -14,12 +14,16 @@ handle failures uniformly regardless of which backend served the request:
     ├── MissingParameterError       provider needs a parameter the request left unset
     ├── ResearchTimeoutError        a research run outlasted the time allowed for it
     ├── BrowseTimeoutError          a browse task outlasted the time allowed for it
+    ├── ReattachUnsupportedError    a backend cannot pick up a run started earlier by its job id
     ├── BenchmarkTimeoutError       one benchmark row outlasted the comparison's timeout
     ├── DeadlineExceededError       a call outlasted its per-call deadline
     ├── RouterError                 an attached router failed, under fail_on_router_error=True
     ├── ProviderError               the backend itself failed
     ├── VendorNotFoundError         no vendor, or no endpoint, under that name in the vendor catalog
     ├── VendorWriteRefusedError     a vendor call would change data and allow_writes was not given
+    ├── GovernanceError             an attempt hook stopped the call before its attempt was sent
+    │   ├── GovernanceViolation         the hook denied the attempt
+    │   └── GovernanceUnavailable       the hook raised or gave no valid decision
     └── BrowserActionError          a page action on an open browser session failed
         ├── StaleElementError           a snapshot ref no longer names an element
         ├── ElementNotFoundError        a selector matched nothing in time
@@ -259,6 +263,7 @@ class DeadlineExceededError(WebRouterError):
         self.provider = provider
         self.seconds = seconds
         self.kind = ERROR_KIND_TIMEOUT  # as a ProviderError's, so an extract's late URL is a `timeout` failure
+        self.tried_errors: Mapping[str, BaseException] = {}  # each member's error, when a chain ran out of time
         message = MSG_DEADLINE_EXCEEDED.format(provider=provider, seconds=seconds)
         # A failure's own text may end in a period already; the message adds its own.
         super().__init__(message + (MSG_DEADLINE_TRIED.format(failures=tried.rstrip(".")) if tried else ""))
@@ -290,6 +295,10 @@ class ProviderError(WebRouterError):
 
     call_errors: tuple[BaseException, ...] = ()
     """Each call's own error, when this one sums up several (an extract whose every URL failed)."""
+
+    billed: float | None = None
+    """The cost a backend stated for an answer withheld for breaking a setting the call carried: a budget charges it
+    in place of the estimate. The answer itself is not kept."""
 
     def __init__(
         self, provider: str, message: str, *, original: BaseException | None = None, kind: str | None = None

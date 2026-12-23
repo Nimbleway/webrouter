@@ -116,6 +116,11 @@ def _classify_uncached(key: str) -> str | None:
 _classify_cached = functools.lru_cache(maxsize=4096)(_classify_uncached)
 
 
+def secret_field(key: str) -> bool:
+    """Whether a field's name marks its value as a credential: ``api_key``, ``token``, ``password``."""
+    return _classify(key) == _SECRET
+
+
 def _classify(key: str) -> str | None:
     """``_classify_uncached``, memoized for a realistic field name and never for a page's own long key.
 

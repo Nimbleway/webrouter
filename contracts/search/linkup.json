@@ -82,7 +82,9 @@
   },
   "not_mapped": [
     "country",
+    "index",
     "locale",
+    "safe_search",
     "search_depth"
   ],
   "offers": [

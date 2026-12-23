@@ -56,7 +56,9 @@
   "not_mapped": [
     "country",
     "effort",
+    "index",
     "locale",
+    "safe_search",
     "search_depth"
   ],
   "source": [

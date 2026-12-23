@@ -72,7 +72,9 @@
   },
   "not_mapped": [
     "country",
-    "effort"
+    "effort",
+    "index",
+    "safe_search"
   ],
   "offers": [
     "lite",

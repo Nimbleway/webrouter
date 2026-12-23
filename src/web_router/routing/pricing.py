@@ -5,9 +5,11 @@ candidates by it, the effort mapping fits efforts by it, and the merge rule
 checks a router's ``search_depth`` by it, so a candidate is never priced one
 way when offered and another when run.
 
-- **Cost** is the price list's estimate for (provider, method, mode); for a
-  row billed by tokens, at its default mode, the mean cost per call the
+- **Cost** is the override the price snapshot in force sets (:mod:`.price_snapshot`), else the price list's
+  estimate for (provider, method, mode); for a row billed by tokens, at its default mode, the mean cost per call the
   benchmark behind the method's ``auto`` order measured (``data/chains.json``).
+  Where the list has no price, the attached router's ``measured_costs`` for
+  the same (method, provider, mode) prices it, for that router's calls only.
   It is unknown -- ``None`` -- when the list has no price (no row, ``unknown``,
   or billed by tokens and unmeasured), when the row is only a floor with charges billed on top
   (``estimate_is_floor``), when the request carries ``provider_options``,
@@ -28,6 +30,10 @@ way when offered and another when run.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
+from types import MappingProxyType
 
 from web_router import prices
 from web_router.constants_budget import (
@@ -43,11 +49,13 @@ from web_router.constants_budget import (
 from web_router.constants_modes import PART_SEP
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.modes import split_mode
-from web_router.prices_modes import declared, mode_price
+from web_router.prices_modes import declared
 from web_router.providers._pinning import pinned_mode, split_pin
 from web_router.routing.attempts import Attempt
+from web_router.routing.budget_rules import charged, refused
 from web_router.routing.contract import Budget
 from web_router.routing.effort_table import RESEARCH, effort_p90
+from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
 from web_router.types import BrowserRequest, ExtractRequest, ResearchRequest, SearchRequest
 
 
@@ -88,13 +96,11 @@ def fit_reason(attempt: Attempt, budget: Budget, what: str) -> str | None:
     Priced by the attempt rule -- the whole request, its effort, depth, result count and URLs -- and judged
     by :func:`misfit`: the one check a router's option and a mapped effort are held to.
     """
-    cost = None if budget.max_cost_usd is None else attempt_cost(attempt)  # each read only under its cap
+    cost = None if budget.max_cost_usd is None and budget.unpriced is None else charged(attempt_cost(attempt), budget)
     p90 = None if budget.time_limit_s is None else attempt_p90(attempt)
-    code = misfit(cost, p90, budget.max_cost_usd, budget.time_limit_s, budget.strict)
-    if code is None:
-        return None
+    code = refused(cost, budget) or misfit(cost, p90, budget.max_cost_usd, budget.time_limit_s, budget.strict)
     cap = budget.time_limit_s if code == OVER_TIME else budget.max_cost_usd  # each wording names its own cap
-    return FIT_REASONS[code].format(what=what, cost=cost, cap=cap, p90=p90)
+    return None if code is None else FIT_REASONS[code].format(what=what, cost=cost, cap=cap, p90=p90)
 
 
 def mode_p90(provider: str, tool: str, mode: str | None) -> float | None:
@@ -110,7 +116,9 @@ def attempt_mode(attempt: Attempt) -> str | None:
     other request's pinned mode (an extract, an answer, a browse task), when it has one."""
     request = attempt.request
     if isinstance(request, SearchRequest):
-        return request.mode or request.search_depth
+        from web_router.providers._index import index_depth  # the providers import the routing package
+
+        return request.mode or request.search_depth or index_depth(split_pin(attempt.provider)[0], request.index)
     if isinstance(request, ResearchRequest):
         return request.effort
     return getattr(request, "mode", None)
@@ -129,12 +137,38 @@ def priced_as(attempt: Attempt) -> tuple[str, str | None]:
     return provider, pinned_mode(found, mode)
 
 
-def attempt_cost(attempt: Attempt) -> float | None:
-    """The estimated list price of ``attempt`` in US dollars, or ``None`` when it cannot be known before the call."""
+MeasuredCosts = Mapping[tuple[str, str, str | None], float]
+"""A router's ``measured_costs``: US dollars by ``(method, backend, mode)``, in the price list's own unit."""
+
+_MEASURED: ContextVar[MeasuredCosts] = ContextVar("web_router_measured_costs", default=MappingProxyType({}))
+
+
+@contextmanager
+def measured_costs(costs: MeasuredCosts) -> Iterator[None]:
+    """Price the block's attempts with ``costs`` wherever the price list has no price: the attached router's
+    ``measured_costs``, in force only for that router's calls: ``plan()``, ``run()`` and the method calls it routes."""
+    token = _MEASURED.set(costs)
+    try:
+        yield
+    finally:
+        _MEASURED.reset(token)
+
+
+def measured_costs_in_force() -> MeasuredCosts:
+    """The measured costs in force here: what :func:`measured_costs` set for the enclosing block, or none."""
+    return _MEASURED.get()
+
+
+def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> float | None:
+    """The estimated price of ``attempt`` in US dollars by ``snapshot`` (else the one in force,
+    :mod:`.price_snapshot`), or ``None`` when it cannot be known before the call. With neither an override nor a
+    list price, the attached router's measured cost for the (method, backend, mode) is used (:func:`measured_costs`).
+    """
     if _unpriced_mode(attempt) or _more_results_than_priced(attempt):
         return None
     provider, mode = priced_as(attempt)
-    cost = mode_price(provider, attempt.tool, mode)
+    if (cost := (snapshot or snapshot_in_force()).listed(attempt.tool, provider, mode)) is None:
+        cost = _MEASURED.get().get((attempt.tool, provider, mode))
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)
     if cost and isinstance(attempt.request, BrowserRequest):

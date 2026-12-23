@@ -1,0 +1,1 @@
+The self-hosted Gateway stores its data in SQLite (the default, in the data folder) or PostgreSQL (`database.url`), and `webrouter-gateway migrate` creates or upgrades the schema. Migrations are safe to retry or run concurrently, one process owns a SQLite database at a time, and a release refuses a schema it cannot serve with the command or upgrade that fixes it.

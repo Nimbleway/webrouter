@@ -11,7 +11,6 @@ its own, so :meth:`live_data` and :meth:`live_data_source` take that source
 whole: the caller never names the vendor. See :mod:`web_router.live_data_any`.
 
 The old ``templates``, ``template`` and ``run_template`` names still work with a :class:`DeprecationWarning`.
-
 Both routers take these mixins beside ``search`` and ``extract``.
 """
 
@@ -26,6 +25,7 @@ from web_router._validation import refused_as_parameter
 from web_router.live_data_any import asearch_every_backend, search_every_backend
 from web_router.live_data_backends import backend_for
 from web_router.live_data_compat_router import AsyncTemplateMethods, SyncTemplateMethods
+from web_router.live_data_hooked import arun, run
 from web_router.live_data_search import asearch_live_data_sources, search_live_data_sources
 from web_router.providers.base import LiveDataProvider
 from web_router.registry import create_live_data_provider
@@ -154,7 +154,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         optional when this router has one live data backend.
         """
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
-        return backend_for(self, source, provider)[0].run(request)  # checked before a backend is looked up
+        return run(self, backend_for(self, source, provider)[0], request)  # checked before a backend is looked up
 
 
 class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
@@ -193,7 +193,7 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted. As on the sync router."""
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
-        return await backend_for(self, source, provider)[0].arun(request)
+        return await arun(self, backend_for(self, source, provider)[0], request)
 
 
 def _name_of_source(source: str | LiveDataSource) -> str:
