@@ -59,7 +59,9 @@ If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints an
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
 against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
-from the admin API at `/admin/v1/keys/NAME/usage`.
+from the admin API at `/admin/v1/keys/NAME/usage`. A key reads its own at `GET /v1/me`: its id, name, team
+and owner, the methods and backends it may call, its per-call cap and the `unpriced` policy, and the same budget
+view. It shows no other key, no team's spend and no credential.
 A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
 hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
 failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes

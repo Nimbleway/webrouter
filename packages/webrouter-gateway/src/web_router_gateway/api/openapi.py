@@ -18,6 +18,7 @@ from web_router.types import ExtractResponse, SearchResponse
 from web_router.types_answer import AnswerResponse
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
+from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, me_paths
 from web_router_gateway.api.registry import ERRORS
 from web_router_gateway.api.routes import METHODS, REQUEST_ID
 from web_router_gateway.requests.errors import STATUS_PATH
@@ -121,9 +122,9 @@ def openapi_document() -> dict[str, Any]:
         _drop_unsupported(components[body_model(method).__name__])
     components["ExtractBody"]["properties"][c.URLS_FIELD]["maxItems"] = c.MAX_URLS
     components["Error"] = ERROR_SCHEMA
-    components["RequestStatus"] = STATUS_SCHEMA
+    components["RequestStatus"], components["Me"] = STATUS_SCHEMA, ME_SCHEMA
     paths: dict[str, Any] = {c.OPERATION_PATH.format(method=m): {"post": _operation(m)} for m in METHODS}
-    paths[STATUS_PATH] = {"get": _status_operation()}
+    paths |= {STATUS_PATH: {"get": _status_operation()}, **me_paths(_error_responses(ME_CODES))}
     return {
         "openapi": "3.1.0",
         "info": {"title": "WebRouter Gateway", "version": API_VERSION},

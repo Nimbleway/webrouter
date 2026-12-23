@@ -19,6 +19,7 @@ from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import serving
+from web_router_gateway.api.me import me_route
 from web_router_gateway.api.openapi import openapi_document
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import error_response, operation_routes
@@ -55,6 +56,9 @@ def build_data_app(
 
     limiter = Limiter.from_config(config)
     routes = [*operation_routes(executor, served, config.policy.default, limiter), Route(c.OPENAPI_PATH, openapi)]
+    routes.append(
+        me_route(engine, served, limiter, unpriced=config.policy.default.unpriced, timezone=config.budgets.timezone)
+    )
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     return guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)
