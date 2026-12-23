@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from threading import Lock
+from typing import Any
 
 import pytest
 from pydantic import BaseModel
 
+from tests.cache._routers import of
 from tests.cache._stores import cache_of, response
 from web_router import AnswerResponse, ExtractedDocument, SearchResponse, SearchResult
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore
@@ -60,6 +62,25 @@ def test_a_stored_response_keeps_no_callers_identity() -> None:
     stored = cache.lookup("search", Q).entry
 
     assert stored is not None and [getattr(stored.payload, name) for name in theirs] == [None] * len(theirs)
+
+
+@pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
+async def test_a_store_that_could_not_be_read_is_not_written_to_in_that_call(asynchronous: bool) -> None:
+    store: Any = AsyncMemoryCacheStore() if asynchronous else MemoryCacheStore()
+    cache, asked = Cache(store), []
+
+    def down(*args: Any) -> Any:
+        asked.append(args)
+        raise TimeoutError
+
+    async def adown(*args: Any) -> Any:
+        return down(*args)
+
+    store.get_many = store.set = adown if asynchronous else down
+    looked = await of(cache.alookup("search", Q) if asynchronous else cache.lookup("search", Q))
+    info = await of((cache.astore if asynchronous else cache.store)(looked, response("brave"), "brave"))
+
+    assert (info.status, info.reason, len(asked)) == ("miss", "store_error", 1)
 
 
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])

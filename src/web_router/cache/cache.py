@@ -129,6 +129,8 @@ class Cache:
         key says: an answer the vendor stopped early, a page that is not the one asked for, or a search whose
         ``index`` is not the one named.
         """
+        if looked.info.reason == CACHE_REASON_STORE_ERROR:
+            return looked.info  # it just failed to be read: a call waits on a store that is down once, not twice
         try:
             kept = writes(self, looked, payload, vendor, self._now())  # inside: one that cannot be copied is not kept
             if kept is None:
@@ -165,6 +167,8 @@ class Cache:
 
     async def astore(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
         """:meth:`store` on an async store."""
+        if looked.info.reason == CACHE_REASON_STORE_ERROR:
+            return looked.info  # it just failed to be read: a call waits on a store that is down once, not twice
         try:
             kept = writes(self, looked, payload, vendor, self._now())  # inside: one that cannot be copied is not kept
             if kept is None:

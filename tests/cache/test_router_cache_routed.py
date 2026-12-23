@@ -18,6 +18,12 @@ CHAIN = ["exa:exa-instant", "exa", "tavily", "nimble"]
 """``auto``'s members, one of them listed in a vendor mode."""
 
 
+@pytest.fixture(autouse=True)
+def _patient(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A router has 50 ms to answer, which a busy machine can use up; none is timed here."""
+    monkeypatch.setattr("web_router.routing._forms.ROUTER_TIMEOUT_S", 30.0)
+
+
 class LastOption:
     """A decider that ranks the last backend it is offered first."""
 
