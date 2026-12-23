@@ -131,7 +131,6 @@ def _prepare(solver: ResolvedSolver, copy: Path) -> None:
         _copy_folder(solver.source, copy, extension)
     else:
         _unpack(solver.source, copy, extension)
-    _restrict_folders(copy)
     _write_settings(copy, solver)
 
 
@@ -157,7 +156,7 @@ def _copy_folder(source: Path, copy: Path, extension: SolverExtension) -> None:
     ``source`` may be a link itself: it is the folder the caller named. Modes are not copied, because a read-only folder
     could not be removed again.
     """
-    copy.mkdir(mode=_OWNER_ONLY_DIR)
+    copy.mkdir()
     with os.scandir(source) as entries:
         for entry in entries:
             if entry.is_dir(follow_symlinks=False) and not _is_junction(entry):
@@ -205,11 +204,6 @@ def _within(path: Path, folder: Path) -> bool:
     """Whether ``path`` is ``folder`` or lies under it, however either is spelled."""
     path = path.resolve()
     return folder.exists() and any(parent.exists() and parent.samefile(folder) for parent in (path, *path.parents))
-
-
-def _restrict_folders(target: Path) -> None:
-    for folder, _, _ in os.walk(target):
-        os.chmod(folder, _OWNER_ONLY_DIR)
 
 
 def _write_settings(target: Path, solver: ResolvedSolver) -> None:

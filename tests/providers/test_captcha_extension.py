@@ -153,11 +153,14 @@ def test_a_key_cannot_break_out_of_its_quotes(extension: Path, tmp_path: Path) -
 
 
 @posix_only
-def test_only_the_owner_can_read_the_copy(extension: Path, tmp_path: Path) -> None:
-    staged = stage_extension(_resolved(extension), tmp_path)
+@pytest.mark.parametrize("packed", [False, True], ids=["folder", "zip"])
+def test_only_the_owner_can_read_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
+    source = zipped(extension, tmp_path / "extension.zip") if packed else extension
+
+    staged = stage_extension(_resolved(source), tmp_path)
 
     assert _mode(staged / CAPSOLVER.config_file) == 0o600
-    assert {_mode(folder) for folder in (staged.parent, staged, staged / "assets")} == {0o700}
+    assert _mode(staged.parent) == 0o700, "the folder that closes everything under it to other users"
 
 
 # -- An extension that cannot be staged --------------------------------------
