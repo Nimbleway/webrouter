@@ -1,0 +1,1 @@
+On keyless You.com search (`you-mcp`), `provider_options` such as `safesearch` and `offset` no longer have an effect: You.com's new free endpoint takes only a query, a result count and a freshness window, and ignores anything else.

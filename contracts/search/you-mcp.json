@@ -114,7 +114,7 @@
     },
     "boost_domains": {
       "status": "not_supported",
-      "note": "Host-only: set under params._meta or an X-Search-* header, which provider_options cannot reach."
+      "note": "Documented for the keyed endpoint, under params._meta or an X-Search-* header, which provider_options cannot reach. The free endpoint ignored both for exclude_domains; boost_domains was not tried."
     },
     "country": {
       "status": "not_supported",

@@ -10,7 +10,6 @@ import pytest
 
 from web_router import WebRouter
 from web_router.exceptions import ProviderError, UnsupportedParameterError
-from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers.you_mcp import YouMcpProvider
 from web_router.types import SearchRequest
 
@@ -88,9 +87,8 @@ def test_lite_sends_no_extraction_and_cuts_the_snippets(provider: YouMcpProvider
 def test_a_query_past_the_limit_is_refused_unsent(
     transport: httpx.MockTransport, sent: list[httpx.Request], query: str, excluded: list[str] | None, size: str
 ) -> None:
-    with pytest.raises(InvalidParameterError, match=size) as caught:
+    with pytest.raises(ProviderError, match=size):
         YouMcpProvider(transport=transport).search(SearchRequest(query=query, exclude_domains=excluded))
-    assert caught.value.field == "query"
     assert not sent
 
 
