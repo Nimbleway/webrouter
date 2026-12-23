@@ -38,10 +38,10 @@ bash examples/search/search_web/search_web.sh
 
 It searches for the two queries in `examples/input_examples/search_web_demo.jsonl` and asks for five
 results each. The first run can take a minute. It ends with `GraphGen completed successfully` and
-the output folder. Print the results:
+the output folder. Print the results of the latest run:
 
 ```bash
-cat cache/output/*/search_step/*.jsonl
+cat "$(ls -td cache/output/*/ | head -1)"search_step/*.jsonl
 ```
 
 Each line is one result. `content` holds the title and the snippet, and `link` holds the page URL.
@@ -60,7 +60,7 @@ Save a JSONL file in the `GraphGen` folder, with one query per line in the `cont
 Then edit `examples/search/search_web/search_web_config.yaml`:
 
 1. Under `read_step`, replace the path in `input_path` with `my_queries.jsonl`.
-2. Under `search_step`, set the search options:
+2. Under `search_step`, change the options inside `params`:
 
    ```yaml
    data_source: webrouter
@@ -75,7 +75,7 @@ With `auto`, WebRouter tries its free providers in order.
 
 ## Use a provider key
 
-To send every query to one provider, name it and add its key if it needs one:
+To send every query to one provider, name it in the same `params` block and add its key if it needs one:
 
 ```yaml
 data_source: webrouter
@@ -86,15 +86,16 @@ webrouter_params:
 ```
 
 GraphGen rejects an `api_key` together with `auto`. Git tracks this config file in your clone, so do
-not commit it with your key in it.
+not commit it with your key in it. GraphGen also copies the config, key included, to `config.yaml` in
+the output folder. Delete that copy before you share the folder.
 
 If the provider rejects the key, the run still ends with `GraphGen completed successfully`. Look for
 `Search engine error` in the log when results are missing.
 
 ## Credentials and data
 
-- Your queries go to third-party search providers. With `auto`, that is the first
-  [free provider](/free-web-access) that answers.
+- Your queries go to third-party search providers. With `auto`, WebRouter tries its
+  [free providers](/free-web-access) in order until one answers, so more than one can receive a query.
 - GraphGen does not read provider keys from your environment. A search is billed only when you set
   `api_key` in the config.
 
