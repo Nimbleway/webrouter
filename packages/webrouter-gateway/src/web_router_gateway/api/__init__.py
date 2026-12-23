@@ -1,4 +1,5 @@
-"""The REST data plane: ``POST /v1/search``, ``/v1/extract`` and ``/v1/answer`` over the paid-call pipeline.
+"""The REST data plane: ``POST /v1/search``, ``/v1/extract``, ``/v1/answer`` and ``/v1/live_data`` over the paid-call
+pipeline, and the live data catalogue beside them.
 
 :func:`build_data_app` returns the data listener's app. :data:`ERRORS` is the Gateway's error registry, which
 every transport answers with, and :func:`failure_of` turns any exception into the status, code and body a
