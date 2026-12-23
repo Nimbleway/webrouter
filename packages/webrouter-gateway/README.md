@@ -83,7 +83,10 @@ credential_sets:
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
-  refused rather than trimmed.
+  refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
+  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
+  Each call that uses a credential set holding that credential fails with a 503 until `up` restarts with
+  the variable set.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
