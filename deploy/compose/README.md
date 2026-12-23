@@ -42,6 +42,11 @@ before it opens the database, so the Gateway never becomes healthy and Docker ke
 `docker compose logs gateway` names the problem. The Gateway never creates or replaces the key. Once
 it encrypts credentials, the Gateway refuses any other key.
 
+These steps run the project `webrouter-gateway` with the image tag `webrouter-gateway:local`. Compose
+builds that tag when it is missing, and `--build` replaces it. Set `COMPOSE_PROJECT_NAME` and
+`WEB_ROUTER_GATEWAY_IMAGE` to use others. Only one such stack runs on a host at a time: the `edge`
+network has the fixed subnet 172.31.240.0/29, and a second one cannot take it.
+
 For a real host, point a DNS name at it and set that name. Caddy then gets a certificate from Let's
 Encrypt on first start, and needs ports 80 and 443 open:
 
@@ -73,8 +78,9 @@ to your Exa key:
    ```
 
 3. Load both files: `docker compose up -d --wait`.
-4. Create a virtual key. The command prints it once:
-   `docker compose exec -T gateway webrouter-gateway admin keys create first-key`.
+4. Create a virtual key that may spend at most $1 a day. The command prints it once:
+   `docker compose exec -T gateway webrouter-gateway admin keys create first-key --limit 1 --period day`.
+   Spend is counted only against a budget, so `keys usage` shows none for a key without one.
 5. Call `/v1/search` with that key:
 
    ```bash
@@ -84,6 +90,10 @@ to your Exa key:
 
    With your own domain, call its `https://` address instead and leave out `--cacert`: its certificate
    comes from Let's Encrypt.
+6. See what the key spent: `docker compose exec -T gateway webrouter-gateway admin keys usage first-key`.
+
+With Exa as the only backend, an extract call needs `"format": "text"` or `"provider": "exa"`. Exa
+returns page text, not markdown, and without either the call gets a 422 `no_backend_configured`.
 
 ## Configure it
 
@@ -96,6 +106,8 @@ to your Exa key:
   `docker compose run --rm -T gateway check-credentials`. While the database holds no stored credential
   at all, a missing value makes the Gateway exit and restart again and again. Once it holds one, a
   missing value still lets the Gateway start, and calls through a credential set that holds it fail.
+  `run` needs a free address on the small `edge` network. If it fails with "no available IPv4
+  addresses", stop another container on that network, or the Gateway, and run it again.
 - Vendor keys go in `gateway.env`, one `NAME=value` per line, and gateway.yaml refers to them as
   `env:NAME`. That file and `secrets/` are in `.gitignore`. The image holds no key.
 - After a change to `gateway.env`, run `docker compose up -d --wait`. It recreates the Gateway, which
@@ -157,8 +169,8 @@ nc -vz webrouter.example.com 4001                  # fails: port 4001 is not pub
 
 ## Check it
 
-`WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./smoke.sh` runs five checks on a throwaway
-project (ports 8080 and 8443) with a throwaway key, then removes it:
+`WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./smoke.sh` needs `curl` on the host. It runs
+five checks on a throwaway project (ports 8080 and 8443) with a throwaway key, then removes it:
 
 1. A start from empty volumes: `migrate` creates the schema and every service becomes healthy. `up`
    refuses a malformed master key with code 2.
@@ -183,5 +195,6 @@ deployment on the same host before running it.
 docker build -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local .   # from the repository root
 ```
 
-`docker compose build` does the same. The image runs as uid 10001, holds no browser, and installs both
+`docker compose build` does the same, but Compose reads the whole file first, so
+`WEB_ROUTER_GATEWAY_MASTER_KEY` must be set, as above. The image runs as uid 10001, holds no browser, and installs both
 wheels from `uv.lock`. Set `WEB_ROUTER_GATEWAY_IMAGE` to run another tag.
