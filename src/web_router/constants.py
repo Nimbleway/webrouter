@@ -486,6 +486,10 @@ YOU_MCP_SEARCH_PATH = "/mcp/free"
 """The anonymous tier. Verified live: no key, no handshake."""
 
 YOU_MCP_SEARCH_TOOL = "you-search"
+
+YOU_MCP_EXTRACTION_BY_DEPTH: dict[SearchDepth, str] = {"lite": "none", "fast": "highlights", "deep": "full_page"}
+"""Deprecated and unused, kept for code that imports it: the free endpoint ignores ``extraction``."""
+
 MCP_JSONRPC_VERSION = "2.0"
 MCP_ACCEPT = "application/json, text/event-stream"
 """Streamable HTTP lets a server answer either way; Exa and You.com stream, Parallel replies in plain JSON."""
