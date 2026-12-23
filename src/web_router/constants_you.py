@@ -162,7 +162,8 @@ MSG_YOU_SEARCH_DOMAINS = (
 
 # The MCP tool `you-search` (tools/list on api.you.com/mcp/free, and keyless calls
 # on 2026-12-23) takes `query`, `count` and `freshness` alone, and ignores any other
-# argument in silence, as it does the `_meta` and X-Search-* overrides You.com documents.
+# argument in silence, as it does the documented `_meta` and X-Search-Exclude-Domains
+# overrides for `exclude_domains`.
 # It reads `loc:`, `lang:` and `site:` in the query and strips them (metadata.query
 # came back without them), and several `site:` keep each site. `-site:` stays in the
 # query and is applied: seven queries excluding 1 to 25 sites returned none of them.
