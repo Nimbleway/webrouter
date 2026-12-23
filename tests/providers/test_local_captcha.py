@@ -1,12 +1,13 @@
 """``solve_captchas`` on ``local``: the key check, the command line, the load check and what ``auto`` does.
 
-Nothing here reaches a solver. The last tests launch a real Chromium with a stand-in extension.
+Nothing here reaches a solver or launches a browser: ``test_local_captcha_browser.py`` runs a real Chromium.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -199,6 +200,18 @@ def test_a_check_with_no_verdict_warns_once_and_opens(
     assert KEY not in warnings[0] and "secret-package-token" not in warnings[0]
 
 
+def test_a_solver_that_never_answers_cannot_hold_up_the_open(extension: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    allowed: list[Any] = []
+
+    def post(url: str, *, json: dict[str, Any], timeout: Any) -> httpx.Response:
+        allowed.append(timeout)
+        raise httpx.ReadTimeout("no answer")
+
+    monkeypatch.setattr(_local_captcha.httpx, "post", post)
+    _local_captcha.check_key(_local_captcha.resolve_solver(CaptchaSolver(api_key=KEY, extension_path=extension)))
+    assert len(allowed) == 1 and isinstance(allowed[0], float) and 0 < allowed[0] <= 10
+
+
 def test_a_missing_key_is_reported_before_anything_is_sent(launch: Any, extension: Path, balance: Balance) -> None:
     sent = balance(FUNDED)
     with pytest.raises(ConfigurationError, match=CAPSOLVER.env_key):
@@ -267,6 +280,28 @@ def test_a_worker_that_stops_while_it_is_checked_is_passed_over(
         assert browser.session.raw["captcha_solver"]["name"] == "capsolver"
 
 
+def test_a_worker_whose_session_dies_is_attached_to_again(
+    launch: Any, extension: Path, balance: Balance, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_local_cdp, "LOCAL_CDP_TIMEOUT", 2)
+    devtools = solver_devtools(MANIFEST)
+    attached: list[str] = []
+
+    def attach(message: dict[str, Any]) -> dict[str, Any]:
+        attached.append(f"session {len(attached)}")
+        return {"result": {"sessionId": attached[-1]}}
+
+    def evaluate(message: dict[str, Any]) -> dict[str, Any]:
+        if message["sessionId"] == "session 0":
+            return {"error": {"code": -32001, "message": "Session with given id not found."}}
+        return {"result": {"result": {"value": MANIFEST}}}
+
+    devtools.answers |= {"Target.attachToTarget": attach, "Runtime.evaluate": evaluate}
+    launch["port"] = devtools.port
+    with solver_provider(extension).open(SOLVE) as browser:
+        assert browser.session.raw["captcha_solver"]["name"] == "capsolver"
+
+
 @pytest.mark.parametrize("workers", [(), (BUILT_IN,), ({**MANIFEST, "version": "1.0.0"},), (None,)])
 def test_a_browser_without_the_staged_extension_is_stopped(
     workers: tuple[Any, ...], launch: Any, extension: Path, balance: Balance, monkeypatch: pytest.MonkeyPatch
@@ -295,17 +330,32 @@ def _program(path: Path) -> str:
     return str(path)
 
 
-def test_chromium_is_taken_and_google_chrome_never(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("google", "open_source"),
+    [
+        ("Google Chrome.app/Contents/MacOS/Google Chrome", "Chromium.app/Contents/MacOS/Chromium"),
+        ("bin/google-chrome", "bin/chromium"),
+        ("bin/google-chrome-stable", "bin/chromium-browser"),
+        ("Google/Chrome/Application/chrome.exe", "Chromium/Application/chrome.exe"),
+    ],
+    ids=["mac", "linux", "linux-stable", "windows"],
+)
+def test_chromium_is_taken_and_google_chrome_never(
+    google: str, open_source: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.delenv(ENV_LOCAL_BROWSER_PATH, raising=False)
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "ms-playwright"))
-    chrome = _program(tmp_path / "Google Chrome.app/Contents/MacOS/Google Chrome")
-    installed = [chrome]
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    chrome, chromium = _program(tmp_path / google), _program(tmp_path / open_source)
+    # Linux's are commands, looked up on PATH.
+    listed = [path.removeprefix(str(tmp_path / "bin") + os.sep) for path in (chrome, chromium)]
+    installed = listed[:1]
     monkeypatch.setattr(_local_find, "_INSTALLED", {_local_find.sys.platform: lambda: iter(installed)})
 
     with pytest.raises(ConfigurationError, match="playwright install chromium"):
         find_chromium()
-    installed.append(_program(tmp_path / "Chromium.app/Contents/MacOS/Chromium"))
-    assert find_chromium() == installed[1]
+    installed.append(listed[1])
+    assert find_chromium() == chromium
     testing = _program(tmp_path / "ms-playwright/chromium-1200/chrome-linux64/chrome")
     assert find_chromium() == testing
     assert find_chromium(chrome) == chrome, "a path the caller names is theirs to choose"
