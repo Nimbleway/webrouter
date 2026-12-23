@@ -1040,6 +1040,199 @@
       },
       "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":\"Exa-Instant\",\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
       "key": "80e4d5c9870dbaf7cd2a1d12a795f008023e1b9c54caf8aaf696121e637b3f2a"
+    },
+    {
+      "name": "extract: a hash route stays",
+      "tool": "extract",
+      "params": {
+        "url": "https://app.example.com/#/pricing",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://app.example.com/#/pricing\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "dcaa27455fdff11a7556a2b2dff9f44d8daa42b433013e6b7fd8cbc8d541701f"
+    },
+    {
+      "name": "extract: another hash route is another page",
+      "tool": "extract",
+      "params": {
+        "url": "https://app.example.com/#/docs",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://app.example.com/#/docs\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "41b78e8765b051d2b3fe78f9e50c2c81083acbe2206cf46a3b48e335a12c4acf"
+    },
+    {
+      "name": "extract: a hash-bang route stays and keeps its case",
+      "tool": "extract",
+      "params": {
+        "url": "https://app.example.com/?a=1#!Docs/a?b#c",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://app.example.com/?a=1#!Docs/a?b#c\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "40624609fc89e34007c4486b80006f1006039c80029a19b7fbe72b020a0c3a58"
+    },
+    {
+      "name": "extract: a fragment with a slash further on is no route",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/#docs/a",
+        "format": "markdown"
+      },
+      "same_as": "extract: no path is the root",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4642a7cb246baacb6182d34ddcaf1392d491555095aef5afebf500b15ca2c1d6"
+    },
+    {
+      "name": "extract: an empty fragment is dropped",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/#",
+        "format": "markdown"
+      },
+      "same_as": "extract: no path is the root",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4642a7cb246baacb6182d34ddcaf1392d491555095aef5afebf500b15ca2c1d6"
+    },
+    {
+      "name": "extract: a backslash in the host is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com\\Docs",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a backslash in the path is kept as sent",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/a\\B",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/a\\\\B\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "8a0c8eebe56c3d1f2e2612c2bf9f18bd753c6a42135cb31b6f310fff7c1bdc77"
+    },
+    {
+      "name": "extract: C0 controls are trimmed from both ends",
+      "tool": "extract",
+      "params": {
+        "url": "\u0000\u001fhttps://example.com/\u001f\u0001",
+        "format": "markdown"
+      },
+      "same_as": "extract: no path is the root",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4642a7cb246baacb6182d34ddcaf1392d491555095aef5afebf500b15ca2c1d6"
+    },
+    {
+      "name": "search: U+001C is not white space and stays in the query",
+      "tool": "search",
+      "params": {
+        "query": "nvidia\u001cq3 earnings"
+      },
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia\\u001cq3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "3f5b0c759c883b23aa7550c50bfff62db65b1e4d912be5be9243edc385e5c801"
+    },
+    {
+      "name": "search: an unknown param set to false is not cached",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "live": false
+      },
+      "uncacheable": "unkeyed_param"
+    },
+    {
+      "name": "search: an unknown param set to null is as unset",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "live": null
+      },
+      "same_as": "search: a plain query",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "91e6a6bd18a015e5bb613f9a90772dd37f8b00cc81076e5d7321e89fbbcf13e9"
+    },
+    {
+      "name": "search: a call with an unknown param and a blank query is not cached",
+      "tool": "search",
+      "params": {
+        "query": "",
+        "freshness": "pd"
+      },
+      "uncacheable": "unkeyed_param"
+    },
+    {
+      "name": "search: vendor options come before an unknown param",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "freshness": "pd",
+        "provider_options": {
+          "a": 1
+        }
+      },
+      "uncacheable": "provider_options"
+    },
+    {
+      "name": "search: one domain in a list",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "include_domains": [
+          "sec.gov"
+        ]
+      },
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"sec.gov\"],\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "2163b84c21a2995e5dbce198b5621d185393194e5a8b4025028b7d5320ac6b1d"
+    },
+    {
+      "name": "search: one domain as text is a list of one",
+      "tool": "search",
+      "params": {
+        "query": "nvidia q3 earnings",
+        "include_domains": "sec.gov"
+      },
+      "same_as": "search: one domain in a list",
+      "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":[\"sec.gov\"],\"index\":\"general\",\"locale\":null,\"mode\":null,\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
+      "key": "2163b84c21a2995e5dbce198b5621d185393194e5a8b4025028b7d5320ac6b1d"
+    },
+    {
+      "name": "extract: a colon in a host without brackets is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://a:b:80/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: an IPv6 host that ends in an IPv4 address",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::FFFF:1.2.3.4]/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://[::ffff:1.2.3.4]/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4fe1d79914fd63af8866bd62022356ec1c5be5692cdaf97fbff6e840cf476f0f"
+    },
+    {
+      "name": "extract: a second percent sign in an IPv6 zone is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://[::1%25a%30]/",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a percent sign and 25 alone are an IPv6 zone",
+      "tool": "extract",
+      "params": {
+        "url": "https://[fe80::1%25]/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://[fe80::1%25]/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4cfc568e91a1c63b69dcc80efe28938477da50d4a6ad4f34482bd0a699d4cd55"
     }
   ]
 }

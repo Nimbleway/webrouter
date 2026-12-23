@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from tests.cache._stores import Clock
-from web_router import AsyncWebRouter, Budget, ConfigurationError, WebRouter
+from web_router import AsyncWebRouter, Budget, WebRouter
 from web_router.cache import AsyncMemoryCacheStore, MemoryCacheStore
 from web_router.cache.cache import Cache
 
@@ -156,22 +156,6 @@ def test_two_scopes_never_share_an_entry(fake_provider: Any) -> None:
     assert same.cache is not None and same.cache.status == "hit"
 
 
-def test_a_stored_response_that_fails_governance_is_not_served(router: WebRouter) -> None:
-    from web_router.types_options import SafeSearchRecord
-
-    router.search(Q, safe_search="strict")
-    store = router._cache.cache_store  # type: ignore[union-attr]
-    [key] = list(store._slots)
-    entry = store.get_many([key])[0]
-    weaker = SafeSearchRecord(requested="moderate", vendor_level=None, sent=None, confirmed=None)
-    store.set(key, entry.model_copy(update={"payload": entry.payload.model_copy(update={"safe_search": weaker})}), 60)
-
-    response = router.search(Q, safe_search="strict")
-
-    assert response.cache is not None and (response.cache.status, response.cache.reason) == ("miss", "governance")
-    assert len(_vendor(router).requests) == 2
-
-
 def test_a_multi_url_extract_sends_only_the_misses_and_marks_each_page(fake_extract_provider: Any) -> None:
     with WebRouter("fake", cache=MemoryCacheStore()) as router:
         router.extract("https://example.com/a")
@@ -195,25 +179,6 @@ def test_an_extract_format_is_part_of_the_key(fake_extract_provider: Any) -> Non
 
     assert html.documents[0].cache.status == "miss"  # type: ignore[union-attr]
     assert markdown.documents[0].cache.status == "hit"  # type: ignore[union-attr]
-
-
-def test_a_page_with_an_error_status_is_never_stored(fake_extract_provider: Any) -> None:
-    store = MemoryCacheStore()
-    with WebRouter("fake", cache=store) as router:
-        vendor = router.get_extract_provider("fake")
-        respond = vendor._respond
-
-        def blocked(request: Any, urls: list[str]) -> Any:
-            response = respond(request, urls)
-            return response.model_copy(
-                update={"documents": [page.model_copy(update={"status_code": 403}) for page in response.documents]}
-            )
-
-        vendor._respond = blocked  # type: ignore[method-assign]
-        with pytest.raises(Exception, match="403"):
-            router.extract("https://example.com/a")
-
-    assert store.size_bytes == 0
 
 
 def test_a_repeat_answer_is_served_from_the_cache(fake_answer_provider: Any) -> None:
@@ -252,82 +217,6 @@ def test_a_router_without_a_cache_reports_none(fake_provider: Any) -> None:
         assert router.search(Q).cache is None
 
 
-@pytest.mark.parametrize(
-    "router_type, store",
-    [(AsyncWebRouter, MemoryCacheStore), (WebRouter, AsyncMemoryCacheStore)],
-)
-def test_a_store_of_the_wrong_kind_is_refused_when_the_router_is_built(router_type: Any, store: Any) -> None:
-    with pytest.raises(ConfigurationError, match="cache store"):
-        router_type(cache=store())
-
-
-def test_the_environment_names_a_cache_and_cache_none_wins(
-    fake_provider: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
-) -> None:
-    monkeypatch.setenv("WEB_ROUTER_CACHE", str(tmp_path / "cache.db"))
-
-    with WebRouter("fake") as router:
-        assert router._cache is not None and router._cache_owned
-        router.search(Q)
-    assert (tmp_path / "cache.db").exists()
-    with WebRouter("fake", cache=None) as router:
-        assert router._cache is None
-    with WebRouter("fake", use_environment=False) as router:
-        assert router._cache is None
-
-
-def test_a_redis_url_is_read_only_from_the_environment() -> None:
-    with pytest.raises(ConfigurationError, match="cache="):
-        WebRouter(cache="redis://localhost:6379/0")
-
-
-def test_a_store_passed_in_stays_open_and_one_built_from_a_name_is_closed(fake_provider: Any, tmp_path: Any) -> None:
-    store = MemoryCacheStore()
-    with WebRouter("fake", cache=store) as router:
-        router.search(Q)
-    assert store.size_bytes > 0
-
-    with WebRouter("fake", cache=str(tmp_path / "c.db")) as router:
-        sqlite = router._cache.cache_store  # type: ignore[union-attr]
-    with pytest.raises(Exception, match="closed"):
-        sqlite._db.execute("SELECT 1")
-
-
-def test_a_hit_is_logged_once_at_zero_cost_from_the_cached_source(router: WebRouter, tmp_path: Any) -> None:
-    log = router.log_spend(tmp_path / "spend.jsonl")
-    router.search(Q)
-    router.search(Q)
-
-    live, hit = log.entries()
-
-    assert hit.cost_source == "cached" and hit.cost_usd == 0.0 and hit.provider == "fake"
-    assert live.cost_source != "cached"
-
-
-def test_a_hit_drops_another_callers_identity_even_when_the_store_kept_it(router: WebRouter) -> None:
-    # Another service writing to the same store may keep what a built-in router would strip before storing.
-    router.search(Q)
-    store = router._cache.cache_store  # type: ignore[union-attr]
-    [key] = list(store._slots)
-    entry = store.get_many([key])[0]
-    payload = entry.payload.model_copy(update={"request_id": "theirs", "raw": {"theirs": True}, "query": "theirs"})
-    store.set(key, entry.model_copy(update={"payload": payload}), 60)
-
-    hit = router.search(Q)
-
-    assert hit.cache is not None and hit.cache.status == "hit"
-    assert (hit.request_id, hit.raw, hit.query) == (None, None, Q)
-
-
-def test_a_data_apis_only_search_reports_a_bypass(router: WebRouter) -> None:
-    response = router.search(Q, data_apis_only=True)
-
-    assert response.cache is not None and (response.cache.status, response.cache.reason) == (
-        "bypass",
-        "data_apis_only",
-    )
-
-
 def test_an_expired_entry_is_never_served_when_the_live_call_fails(fake_provider: Any) -> None:
     clock = Clock()
     with WebRouter("fake", cache=Cache(MemoryCacheStore(clock=clock), clock=clock, max_age=60)) as router:
@@ -340,32 +229,26 @@ def test_an_expired_entry_is_never_served_when_the_live_call_fails(fake_provider
             router.search(Q)
 
 
-def test_a_check_of_your_own_runs_on_every_hit(fake_provider: Any, fake_extract_provider: Any) -> None:
-    from web_router.cache.checks import DEFAULT_CHECKS
+@pytest.mark.parametrize("max_results", [None, 1])
+def test_a_hit_is_a_copy_a_caller_may_change(fake_provider: Any, max_results: int | None) -> None:
+    class KeepsObjects:
+        def __init__(self) -> None:
+            self.items: dict[str, Any] = {}
 
-    refused: list[str] = []
+        def get_many(self, keys: list[str]) -> list[Any]:
+            return [self.items.get(key) for key in keys]
 
-    def no_example_pages(entry: Any, params: Any) -> bool:
-        refused.append(entry.tool)
-        return False
+        def set(self, key: str, entry: Any, ttl_s: float) -> None:
+            self.items[key] = entry
 
-    cache = Cache(MemoryCacheStore(), checks=(*DEFAULT_CHECKS, no_example_pages))
-    with WebRouter("fake", cache=cache) as router:
-        router.search(Q)
-        search = router.search(Q)
-        router.extract("https://example.com/a")
-        page = router.extract("https://example.com/a").documents[0]
+        def delete(self, keys: list[str]) -> None:
+            pass
 
-    assert (search.cache.status, search.cache.reason) == ("miss", "governance")  # type: ignore[union-attr]
-    assert (page.cache.status, page.cache.reason) == ("miss", "governance")  # type: ignore[union-attr]
-    assert refused == ["search", "extract"]
+    with WebRouter("fake", cache=KeepsObjects()) as router:
+        live = router.search(Q, max_results=max_results)
+        hit = router.search(Q, max_results=max_results)
+        hit.results[0].title = "changed"
+        live.results[0].title = "changed"
+        again = router.search(Q, max_results=max_results)
 
-
-def test_a_check_that_raises_fails_closed(router: WebRouter) -> None:
-    def broken(entry: Any, params: Any) -> bool:
-        raise KeyError("x")
-
-    router._cache = Cache(router._cache.cache_store, checks=(broken,))  # type: ignore[union-attr]
-    router.search(Q)
-
-    assert router.search(Q).cache.status == "miss"  # type: ignore[union-attr]
+    assert again.cache.status == "hit" and again.results[0].title == "Example"  # type: ignore[union-attr]

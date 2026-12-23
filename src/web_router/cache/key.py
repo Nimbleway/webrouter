@@ -83,7 +83,8 @@ def cache_tools() -> frozenset[str]:
 def key_document(tool: str, params: Mapping[str, Any], *, scope: str | None = None) -> str:
     """The canonical JSON :func:`cache_key` hashes: what to compare when another language's key differs."""
     if scope is not None and (not isinstance(scope, str) or not scope):
-        raise ValueError(MSG_CACHE_SCOPE.format(scope=scope))
+        got = "empty text" if scope == "" else f"a value of type {type(scope).__name__}"
+        raise ValueError(MSG_CACHE_SCOPE.format(got=got))
     with _lock:
         key_params = _registered.get(tool)
     if key_params is None:
@@ -99,21 +100,26 @@ def key_document(tool: str, params: Mapping[str, Any], *, scope: str | None = No
 def _check_fields(fields: object) -> None:
     """Hold what a spec returns to the values every language writes alike; a float or a nested object is refused."""
     if not isinstance(fields, dict) or not all(isinstance(name, str) for name in fields):
-        raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name="params", value=fields))
+        raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name="params", got=type(fields).__name__))
     for name, value in fields.items():
         plain = (
             value is None or isinstance(value, str | bool) or (isinstance(value, int) and not isinstance(value, bool))
         )
         listed = isinstance(value, list) and all(isinstance(item, str) for item in value)
         if not (plain or listed):
-            raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name=name, value=value))
+            raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name=name, got=type(value).__name__))
 
 
 def cache_key(tool: str, params: Mapping[str, Any], *, scope: str | None = None) -> str:
     """The key a ``tool`` call with ``params`` is stored under: 64 lowercase hex digits.
 
     ``params`` are the call's params by name, as the tool's spec reads them. ``scope`` is the caller's: a team,
-    an agent, an account, or None for none. It is hashed as given, so two scopes never share a key. Raises
+    an agent, an account, or None for none. It is hashed as given, so two scopes never share a key.
+
+    ``provider`` is left out of a search's, an answer's and an extract's key without being read, so resolve an id
+    that pins a vendor mode first: key ``exa:exa-instant`` by passing ``mode="exa-instant"``.
+
+    Raises
     :class:`~web_router.exceptions_cache.UncacheableCallError`, with its ``reason``, for a tool with no spec
     or a call its spec will not cache, and ``ValueError`` for one it cannot key: a blank query, a URL that is
     not http or https, an extract with no format, an empty scope, or a value of the wrong type.

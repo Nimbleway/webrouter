@@ -105,21 +105,21 @@ class Record:
 
 
 class HandleStore:
-    """The session's handles, oldest evicted first.
+    """The session's handles, oldest evicted first: bounded, since a session outlives any one call.
 
-    Bounded because an MCP session outlives any one call: a conversation that searches two
-    hundred times would otherwise hold two hundred untouched payloads while it stays connected.
-    """
+    Its ``tag``, empty until a stateless replica sets one, sets its handles apart from the next replica's."""
 
     def __init__(self, limit: int = MCP_HANDLE_LIMIT) -> None:
         self.limit = limit
+        self.tag = ""
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
 
     def add(self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None) -> Record:
         """Store what a call left behind and return the record, handle included."""
         self._issued += 1
-        record = Record(handle=MCP_HANDLE_TEMPLATE.format(tool=tool, number=self._issued), tool=tool, raw=raw, job=job)
+        handle = MCP_HANDLE_TEMPLATE.format(tool=tool, tag=self.tag, number=self._issued)
+        record = Record(handle=handle, tool=tool, raw=raw, job=job)
         self._records[record.handle] = record
         while len(self._records) > self.limit:
             self._records.popitem(last=False)

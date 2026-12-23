@@ -23,12 +23,21 @@ class App:
 
     async def __call__(self, scope: Scope, receive: Any, send: Any) -> None:
         self.calls.append(scope)
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.accept"})
+            return
         await send({"type": "http.response.start", "status": 200, "headers": []})
         await send({"type": "http.response.body", "body": b"ok"})
 
 
 async def _call(
-    middleware: KeyAuthMiddleware, *, path: str = "/v1/search", headers: Sequence[str] = (), kind: str = "http"
+    middleware: Any,
+    *,
+    path: str = "/v1/search",
+    headers: Sequence[str] = (),
+    kind: str = "http",
+    client: tuple[str, int] | None = None,
+    forwarded_for: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     sent: list[dict[str, Any]] = []
 
@@ -38,7 +47,10 @@ async def _call(
     async def send(message: dict[str, Any]) -> None:
         sent.append(message)
 
-    scope = {"type": kind, "path": path, "headers": [(b"authorization", h.encode()) for h in headers]}
+    raw = [(b"authorization", h.encode()) for h in headers] + [(b"x-forwarded-for", v.encode()) for v in forwarded_for]
+    scope: dict[str, Any] = {"type": kind, "path": path, "headers": raw}
+    if client is not None:
+        scope["client"] = client
     await middleware(scope, receive, send)
     return sent
 
@@ -87,10 +99,11 @@ async def test_refused_requests_never_reach_the_app(
     assert sent[0]["status"] == 401
     response_headers = dict(sent[0]["headers"])
     assert response_headers[b"www-authenticate"].startswith(b"Bearer")
+    assert response_headers[b"cache-control"] == b"no-store"
     error = _body(sent)["error"]
     assert error["code"] == ("key_disabled" if case == "disabled" else "invalid_key")
     assert error["request_id"] == response_headers[b"x-webrouter-request-id"].decode()
-    assert set(error) == {"code", "message", "request_id", "details"}
+    assert set(error) == {"code", "message", "request_id", "details"} and error["details"] == {}
 
 
 async def test_health_paths_and_lifespan_pass_without_a_key(app: App, middleware: KeyAuthMiddleware) -> None:
@@ -116,7 +129,9 @@ async def test_sql_down_is_a_503_with_retry_after(
     break_sql(monkeypatch)
     sent = await _call(middleware, headers=[bearer(generate(Plane.DATA).token)])
     assert sent[0]["status"] == 503 and dict(sent[0]["headers"])[b"retry-after"] == b"1"
-    assert _body(sent)["error"]["code"] == "not_ready" and app.calls == []
+    assert dict(sent[0]["headers"])[b"cache-control"] == b"no-store"
+    error = _body(sent)["error"]
+    assert error["code"] == "not_ready" and error["details"] == {"retryable": True} and app.calls == []
 
 
 async def test_no_secret_reaches_the_logs_or_the_response(

@@ -86,6 +86,7 @@ class Cache:
         written_by: The product or service that writes the entries, recorded on each.
         checks: What a stored response must pass before it is served, as a live one must
             (:mod:`web_router.cache.checks`); a hit that fails one goes live. :data:`DEFAULT_CHECKS` unless given.
+        clock: The time now in seconds since the epoch, for tests; :func:`time.time` by default.
     """
 
     def __init__(
@@ -135,9 +136,10 @@ class Cache:
             found = self._read([self._address(plan) for plan in reads])
             pointers = self._pointers(reads, found, now)
             followed = self._read([pointer.target for pointer in pointers])
+            targets = dict(zip((pointer.target for pointer in pointers), followed, strict=True))
         except Exception as exc:  # a store that fails is a miss: caching never fails a call
             return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
-        return self._judged(plans, reads, found, dict(zip((p.target for p in pointers), followed, strict=True)), now)
+        return self._judged(plans, reads, found, targets, now)
 
     def keyed(self, tool: str, params: Mapping[str, Any], *, vendor: str | None = None) -> CacheLookup:
         """Where a response to these params is stored, without reading the store: what :meth:`store` takes."""
@@ -151,10 +153,10 @@ class Cache:
         as given, so clear what is one caller's first. An answer the vendor stopped early, or a
         page with an error status, is not stored.
         """
-        writes = self._writes(looked, payload, vendor)
-        if writes is None:
-            return looked.info
         try:
+            writes = self._writes(looked, payload, vendor)  # inside too: a payload that cannot be copied is not stored
+            if writes is None:
+                return looked.info
             for key, entry in writes:
                 self.cache_store.set(key, entry, self.ceiling_s)
         except Exception as exc:
@@ -182,16 +184,17 @@ class Cache:
             found = await self._aread([self._address(plan) for plan in reads])
             pointers = self._pointers(reads, found, now)
             followed = await self._aread([pointer.target for pointer in pointers])
+            targets = dict(zip((pointer.target for pointer in pointers), followed, strict=True))
         except Exception as exc:
             return [self._failed(plan, exc) if plan in reads else plan for plan in plans]
-        return self._judged(plans, reads, found, dict(zip((p.target for p in pointers), followed, strict=True)), now)
+        return self._judged(plans, reads, found, targets, now)
 
     async def astore(self, looked: CacheLookup, payload: Any, vendor: str) -> CacheInfo:
         """:meth:`store` on an async store."""
-        writes = self._writes(looked, payload, vendor)
-        if writes is None:
-            return looked.info
         try:
+            writes = self._writes(looked, payload, vendor)  # inside too: a payload that cannot be copied is not stored
+            if writes is None:
+                return looked.info
             for key, entry in writes:
                 await self.cache_store.set(key, entry, self.ceiling_s)
         except Exception as exc:
@@ -293,7 +296,7 @@ class Cache:
         return now - entry.fetched_at.timestamp() < plan.allowed_s
 
     def _writes(self, looked: CacheLookup, payload: Any, vendor: str) -> list[tuple[str, CacheEntry[Any]]] | None:
-        if looked.key is None or looked.info.status == "bypass" or not storable(payload):
+        if looked.key is None or not storable(payload):
             return None
         entry = self._entry(looked.tool, held(payload), vendor, looked.requested)
         if not self.per_vendor:

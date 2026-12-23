@@ -1,0 +1,128 @@
+{
+  "vendor": "ror",
+  "name": "ROR (Research Organization Registry)",
+  "category": "science",
+  "summary": "Keyless registry of research organizations: look up a ROR ID, search and filter organizations by name, type, country or any record field, and match messy affiliation strings to ROR IDs.",
+  "docs_url": "https://ror.readme.io/docs/rest-api",
+  "base_url": "https://api.ror.org/v2",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": ["ROR_CLIENT_ID"],
+        "required": false,
+        "description": "Optional free ROR client ID (registered at ror.org/api-client-id); not a secret, only identifies the caller. Sent in the Client-Id header."
+      }
+    },
+    "inject": [
+      {"in": "header", "name": "Client-Id", "value": "{client_id}", "optional": true}
+    ]
+  },
+  "notes": [
+    "Keyless. The limit is 2,000 requests per 5 minutes per IP. ROR plans to give calls without a Client-Id a lower limit once client ID registration reopens; none is enforced now.",
+    "Lists return 20 records per page and stop at page 500 (10,000 records); the whole registry cannot be paged out, ROR publishes a data dump for that.",
+    "Lists hold only active records unless all_status is set; a single-record lookup returns any status."
+  ],
+  "sources": [
+    "https://ror.readme.io/docs/rest-api",
+    "https://ror.readme.io/docs/api-single",
+    "https://ror.readme.io/docs/api-list",
+    "https://ror.readme.io/docs/api-query",
+    "https://ror.readme.io/docs/api-advanced-query",
+    "https://ror.readme.io/docs/api-filtering",
+    "https://ror.readme.io/docs/api-paging",
+    "https://ror.readme.io/docs/api-affiliation",
+    "https://ror.readme.io/docs/client-id"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "ror.organizations.get",
+      "name": "Get an organization by ROR ID",
+      "summary": "The full ROR record for one organization: names, types, locations, links, external IDs (GRID, ISNI, Wikidata, Crossref Funder ID) and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organizations/{ror_id}",
+      "params": {
+        "ror_id": {
+          "in": "path",
+          "required": true,
+          "description": "The ROR ID: its 9-character unique string (015w2mp89), or ror.org/015w2mp89.",
+          "example": "015w2mp89"
+        }
+      },
+      "docs_url": "https://ror.readme.io/docs/api-single",
+      "verified": {"docs": "https://ror.readme.io/docs/api-single"}
+    },
+    {
+      "id": "ror.organizations.search",
+      "name": "Search and filter organizations",
+      "summary": "Organizations matching a quick name or external-ID search, or an advanced field query, narrowed by status, type, country or continent; with counts by type, country and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {
+        "query": {
+          "in": "query",
+          "description": "Quick search of names and external IDs (GRID, ISNI, Wikidata, Crossref Funder ID). Put a multi-word phrase in double quotes; escape Elasticsearch reserved characters with a backslash.",
+          "example": "Pasteur"
+        },
+        "query_advanced": {
+          "in": "query",
+          "wire_name": "query.advanced",
+          "description": "Elasticsearch query-string search over any record field, e.g. locations.geonames_details.name:Ithaca AND names.value:Cornell, or admin.last_modified.date:[2024-12-27 TO 2025-01-27]. Escape : and / in URL values with a backslash."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Comma-separated field:value filters: status (active, inactive, withdrawn), types (education, funder, healthcare, company, archive, nonprofit, government, facility, other), locations.geonames_details.country_code, locations.geonames_details.country_name, locations.geonames_details.continent_code (AF, AN, AS, EU, NA, OC, SA), locations.geonames_details.continent_name. E.g. types:facility,locations.geonames_details.country_code:FR."
+        },
+        "all_status": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include inactive and withdrawn records; the flag is on whenever it is sent."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number from 1; 20 records per page, at most 500 pages."
+        }
+      },
+      "notes": [
+        "With no query, query.advanced or filter, lists every active record with registry-wide counts. ROR warns that filters without a query can repeat or skip records across pages."
+      ],
+      "docs_url": "https://ror.readme.io/docs/api-query",
+      "verified": {"docs": "https://ror.readme.io/docs/api-query"}
+    },
+    {
+      "id": "ror.organizations.match_affiliation",
+      "name": "Match an affiliation string to a ROR ID",
+      "summary": "Candidate organizations for a free-text affiliation (department, institution, address), each with a confidence score, matching type, and chosen:true on the one confident match if any.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {
+        "affiliation": {
+          "in": "query",
+          "required": true,
+          "description": "The affiliation text as written, with spaces and punctuation; do not quote or escape it.",
+          "example": "Dept. of Microbiology, University of Pennsylvania School of Medicine, Philadelphia, PA, 19104"
+        },
+        "single_search": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Use the single-search strategy (the default since May 2026); the flag is on whenever it is sent."
+        },
+        "multisearch": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Use the legacy multisearch strategy, which splits the string and limits results to countries found in it; the flag is on whenever it is sent."
+        }
+      },
+      "notes": [
+        "Take only the result with chosen:true; ROR advises against picking by score or order when none is chosen.",
+        "Not paged and takes no filter: anything appended is matched as part of the affiliation. Only active records are returned."
+      ],
+      "docs_url": "https://ror.readme.io/docs/api-affiliation",
+      "verified": {"docs": "https://ror.readme.io/docs/api-affiliation"}
+    }
+  ]
+}
