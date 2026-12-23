@@ -441,10 +441,12 @@ tried in a measured mode is not tried again at its default. To order plain
 Most rows were measured at the `fast` depth and name a vendor mode. So the
 router has fewer of them to order when the call cannot be shown those modes,
 and with fewer than two left it orders none: one measured candidate alone is no
-ranking, so search keeps `auto`'s order.
+ranking, so search keeps `auto`'s order, or the call's own
+`optimize_for` order.
 
 - your own `route_modes=False` leaves only the rows at a backend's default.
-  The shipped table has one, so search keeps `auto`'s order;
+  The shipped table has one, so search keeps `auto`'s order, or the call's own
+  `optimize_for` order;
 - a `search_depth` or `effort` you set leaves the rows that agree with it,
   and at `search_depth="fast"` the single-tier backends are shown at their
   default, which the table does not name;
@@ -824,7 +826,7 @@ accuracy scores the router holds, if any -- yours, or the shipped ones at
 `http` only to this machine), no credentials, query or fragment in the URL,
 one request, no retries, no redirects, no proxy read from the environment, and
 answers of `application/json` under 256 KiB. A failure leaves the static
-order, and the record says only `router_timeout`, `router_error` or
+order, or the call's own `optimize_for` order, and the record says only `router_timeout`, `router_error` or
 `router_invalid`; with `fail_on_router_error=True`, the `RouterError` it
 raises carries the error class or HTTP status and the scheme and host on its
 `__cause__`, never the URL's path or the key. The record names each

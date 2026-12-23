@@ -12,7 +12,7 @@ unless the router set one, and writes the decision record, stamped with a fresh
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, cast, get_args
 
@@ -56,11 +56,10 @@ def static_order(found: CandidateSet) -> dict[ToolName, list[str]]:
     return order
 
 
-def _goal_order(req: RouteRequest) -> dict[ToolName, list[str]]:
+def _goal_order(req: RouteRequest) -> Mapping[ToolName, Sequence[str]]:
     """Each method's backends by the call's own goal; empty with none, or ``balanced``."""
     router = goal_ranking(req.optimize_for)
-    ranked = None if router is None else router.route(backends_only(req)).providers
-    return {tool: list(names) for tool, names in (ranked or {}).items()}
+    return {} if router is None else router.route(backends_only(req)).providers or {}
 
 
 def _ranked(found: CandidateSet, decision: RouteDecision | None) -> set[ToolName]:
@@ -78,12 +77,12 @@ def _ranked(found: CandidateSet, decision: RouteDecision | None) -> set[ToolName
         for name in names
         if (cid := candidate_id(tool, name)) in backends
     ]
-    excluded = reasoned(found.candidates, decision.exclude or {})
+    excluded = reasoned(found.candidates, decision.exclude)
     return {t for t in {c.tool for c in found.candidates} if ranks(found.candidates, t, named, excluded)}
 
 
 def _base_order(
-    found: CandidateSet, ranked: Collection[ToolName], goal: Mapping[ToolName, list[str]]
+    found: CandidateSet, ranked: Collection[ToolName], goal: Mapping[ToolName, Sequence[str]]
 ) -> dict[ToolName, list[str]]:
     """The order the merge starts from.
 

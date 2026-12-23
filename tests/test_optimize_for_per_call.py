@@ -186,7 +186,7 @@ async def test_run_refuses_an_unknown_goal(router_cls: type, made: bool) -> None
             await result
 
 
-def test_a_plan_and_a_call_with_no_router_choose_the_same_backends(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_plan_ordered_by_a_goal_is_offered_no_vendor_modes(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("EXA_API_KEY", "TAVILY_API_KEY"):
         monkeypatch.setenv(name, "test-key")
     router = WebRouter(route_modes=True)

@@ -78,11 +78,7 @@ def test_empty_attempts_are_unset_so_the_decisions_providers_still_rank() -> Non
 
 def test_attempts_count_as_a_ranking_so_the_cost_order_does_not_replace_the_static_order() -> None:
     found = CandidateSet(candidates=CANDIDATES, cost_order={"search": ["tavily", "exa", "brave"]})
-    assert ranked_order(found, RouteDecision(attempts=[INSTANT])) == [
-        "exa",
-        "tavily",
-        "brave",
-    ]
+    assert ranked_order(found, RouteDecision(attempts=[INSTANT])) == ["exa", "tavily", "brave"]
     assert ranked_order(found, RouteDecision()) == ["tavily", "exa", "brave"], "ranked by none: cost order"
     dropped = RouteDecision(attempts=["search:exa:dropped-by-the-cap"])
     assert ranked_order(found, dropped) == ["tavily", "exa", "brave"], "no attempt left: cost order"
