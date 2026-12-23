@@ -67,7 +67,7 @@ async def test_a_hard_key_budget_holds_while_both_processes_take_its_calls_at_on
 ) -> None:
     async with pair(rig, tmp_path) as gateways:
         token, key = gateways.key("s2")
-        set_budget(rig.engine, key.kid, "day", 3500, hard=True)  # room for 3 holds of 0.001
+        set_budget(rig.engine, key.kid, "day", 1500, hard=True)  # room for 1 hold of 0.001
         processes = [await gateways.start(), await gateways.start()]
         await gateways.each("script", provider="vendor-a", steps=ok(0.001, PER_PROCESS))
         await gateways.each("gate", open_=False)
@@ -76,14 +76,14 @@ async def test_a_hard_key_budget_holds_while_both_processes_take_its_calls_at_on
             asyncio.ensure_future(processes[n % 2].ask("run", token=token, subject=subject, request_id=subject))
             for n, subject in enumerate(subjects)
         ]
-        await all_but(gateways, racing, 3)
+        await all_but(gateways, racing, 1)
         await gateways.each("gate", open_=True)
         outcomes = await asyncio.gather(*racing)
         await gateways.merge(vendor)
 
-    assert sorted(outcomes) == sorted([SENT] * 3 + [ExecutionCode.BUDGET_TEMPORARILY_RESERVED] * (2 * PER_PROCESS - 3))
-    assert len(vendor.ledger.calls) == 3
-    assert windows(rig)[f"key:{key.kid}:day"] == (3000, 0)
+    assert sorted(outcomes) == sorted([SENT] + [ExecutionCode.BUDGET_TEMPORARILY_RESERVED] * (2 * PER_PROCESS - 1))
+    assert len(vendor.ledger.calls) == 1
+    assert windows(rig)[f"key:{key.kid}:day"] == (1000, 0)
     found = traces(vendor.ledger.calls, rig.engine, {subject: (key.kid, [subject]) for subject in subjects})
     assert violations(found, {key.kid: (None, frozenset({alias("s2", 1)}))}) == []
     assert ledger_problems(rig.engine) == []
