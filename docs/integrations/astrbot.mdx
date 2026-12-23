@@ -13,7 +13,7 @@ WebRouter runs inside AstrBot. Calls made with your key are billed by that provi
 ## Prerequisites
 
 - AstrBot 4.16 or later.
-- For the model tools, a model that can call tools. The chat commands do not use AstrBot's model.
+- For the model tools, a model that can call tools and a persona that allows them. The chat commands do not use AstrBot's model.
 - No WebRouter account or provider key for search and page reading.
 
 ## Install
@@ -93,9 +93,10 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 
 ## Credentials and data
 
-- Queries and page URLs go to the backend that serves the call. See
+- Queries and page URLs go to each backend WebRouter tries, until one answers. See
   [Free web access](/free-web-access) for the keyless ones.
 - Each key goes only to its own provider.
 - `webrouter_extract` refuses addresses that are not public, such as `localhost` or a private network.
+  It checks the address once, before the request, so it cannot stop DNS rebinding.
 
 [Back to Integrations](/integrations/overview).
