@@ -6,12 +6,12 @@ copy: the caller's folder is never written to, and two sessions never share a ke
 
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import re
 import shutil
-import tempfile
+import stat
+import sys
 import zipfile
 import zlib
 from dataclasses import dataclass
@@ -23,9 +23,7 @@ from pydantic import SecretStr
 from web_router._environment import env_value, explicit_or_env
 from web_router.constants_captcha import (
     CAPTCHA_EXTENSIONS_DIR,
-    CAPTCHA_REPLACED_DIR,
     CAPTCHA_SOLVER_OPTION,
-    CAPTCHA_STAGING_PREFIX,
     EXTENSION_MANIFEST,
     MSG_CAPTCHA_BAD_PATH,
     MSG_CAPTCHA_BAD_ZIP,
@@ -34,13 +32,16 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_LAYOUT_READABLE,
     MSG_CAPTCHA_LAYOUT_V3,
     MSG_CAPTCHA_NO_KEY,
+    MSG_CAPTCHA_NOT_PLAIN,
+    MSG_CAPTCHA_NOT_REMOVED,
+    MSG_CAPTCHA_OCCUPIED,
     MSG_CAPTCHA_OVERLAP,
     MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_UNSAFE_ZIP,
     SOLVER_EXTENSIONS,
     SolverExtension,
 )
-from web_router.exceptions import ConfigurationError
+from web_router.exceptions import ConfigurationError, describe
 from web_router.types_captcha import CaptchaSolver
 
 _OWNER_ONLY = 0o600
@@ -93,30 +94,29 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
 def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
     """Copy the extension under ``root``, set the key and turn reCAPTCHA v3 off there, and return its folder.
 
-    A copy already there is replaced once the new one is complete. A failure keeps it, and leaves nothing of the new
-    one behind.
+    ``root`` is a new session's own folder, which only this user can write to. Anything already where the copy goes is
+    refused and left as it is. A failure removes what was copied, or says which folder is left.
 
     Raises:
-        ConfigurationError: if the extension cannot be read or copied, is laid out in a way this does not know, or
-            shares a folder with the copy.
+        ConfigurationError: if the extension cannot be read or copied, holds a link, is laid out in a way this does not
+            know, or holds ``root``; or if ``root`` already has an extensions folder.
     """
     extension = solver.extension
-    target = root / CAPTCHA_EXTENSIONS_DIR / extension.name
+    folder = root / CAPTCHA_EXTENSIONS_DIR
+    target = folder / extension.name
     try:
-        if _within(solver.source, target) or _within(target, solver.source):
+        if _within(root, solver.source):
             raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=solver.source))
-        target.parent.mkdir(mode=_OWNER_ONLY_DIR, exist_ok=True)
-        # Beside the target, so that putting the copy in place is a rename and never a second copy.
-        work = Path(tempfile.mkdtemp(prefix=CAPTCHA_STAGING_PREFIX, dir=target.parent))
         try:
-            _prepare(solver, work / extension.name)
-            _put_in_place(work / extension.name, target, work / CAPTCHA_REPLACED_DIR)
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
-            with contextlib.suppress(OSError):
-                target.parent.rmdir()  # Only an empty folder goes: one that holds a copy stays.
-    except (zipfile.BadZipFile, zlib.error) as exc:
-        raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
+            # The check and the claim in one: this fails on a folder, a file and a link, wherever the link leads.
+            folder.mkdir(mode=_OWNER_ONLY_DIR)
+        except FileExistsError as exc:
+            raise ConfigurationError(MSG_CAPTCHA_OCCUPIED.format(label=extension.label, path=folder)) from exc
+        try:
+            _prepare(solver, target)
+        except BaseException as exc:
+            _remove(folder, extension, exc)
+            raise
     except OSError as exc:
         raise ConfigurationError(MSG_CAPTCHA_STAGE_FAILED.format(label=extension.label, error=exc)) from exc
     return target
@@ -126,7 +126,7 @@ def _prepare(solver: ResolvedSolver, copy: Path) -> None:
     """Fill ``copy`` with the extension, checked, its settings written last."""
     extension = solver.extension
     if solver.source.is_dir():
-        shutil.copytree(solver.source, copy)
+        _copy_folder(solver.source, copy, extension)
     else:
         _unpack(solver.source, copy, extension)
     _restrict_folders(copy)
@@ -134,17 +134,44 @@ def _prepare(solver: ResolvedSolver, copy: Path) -> None:
     _write_settings(copy, solver)
 
 
-def _put_in_place(copy: Path, target: Path, replaced: Path) -> None:
-    """Rename ``copy`` to ``target``, moving what is there to ``replaced`` first and back if the rename fails."""
-    occupied = target.exists() or target.is_symlink()
-    if occupied:
-        target.rename(replaced)
+def _remove(folder: Path, extension: SolverExtension, failure: BaseException) -> None:
+    """Remove what was staged before ``failure``.
+
+    Raises:
+        ConfigurationError: naming ``folder``, if it could not be removed. An interrupt carries that as a note instead,
+            so that it still stops the program.
+    """
     try:
-        copy.rename(target)
-    except OSError:
-        if occupied:
-            replaced.rename(target)
-        raise
+        shutil.rmtree(folder)
+    except OSError as left:
+        message = MSG_CAPTCHA_NOT_REMOVED.format(label=extension.label, path=folder, left=left, error=describe(failure))
+        if isinstance(failure, Exception):
+            raise ConfigurationError(message) from failure
+        failure.add_note(message)
+
+
+def _copy_folder(source: Path, copy: Path, extension: SolverExtension) -> None:
+    """Copy plain files and folders, and refuse a link, which could bring in files from outside ``source``.
+
+    ``source`` may be a link itself: it is the folder the caller named. Modes are not copied, because a read-only folder
+    could not be removed again.
+    """
+    copy.mkdir(mode=_OWNER_ONLY_DIR)
+    with os.scandir(source) as entries:
+        for entry in entries:
+            if entry.is_dir(follow_symlinks=False) and not _is_junction(entry):
+                _copy_folder(Path(entry.path), copy / entry.name, extension)
+            elif entry.is_file(follow_symlinks=False):
+                shutil.copyfile(entry.path, copy / entry.name)
+            else:
+                raise ConfigurationError(MSG_CAPTCHA_NOT_PLAIN.format(label=extension.label, path=entry.path))
+
+
+def _is_junction(entry: os.DirEntry[str]) -> bool:
+    """Whether ``entry`` is a Windows folder link, which counts as a folder and not as a symlink."""
+    if sys.platform != "win32":
+        return False
+    return entry.stat(follow_symlinks=False).st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
 
 
 def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
@@ -163,11 +190,20 @@ def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
 
 
 def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
-    with zipfile.ZipFile(archive) as bundle:
-        # extractall() would quietly move such an entry inside; an archive holding one is not the vendor's.
-        if any(map(_escapes, bundle.namelist())):
-            raise ConfigurationError(MSG_CAPTCHA_UNSAFE_ZIP.format(label=extension.label))
-        bundle.extractall(target)
+    try:
+        with zipfile.ZipFile(archive) as bundle:
+            # extractall() would quietly move such an entry inside, and write a link as a file holding its target; an
+            # archive holding either is not the vendor's.
+            if any(_escapes(entry.filename) or _is_link(entry) for entry in bundle.infolist()):
+                raise ConfigurationError(MSG_CAPTCHA_UNSAFE_ZIP.format(label=extension.label))
+            bundle.extractall(target)
+    except (zipfile.BadZipFile, zlib.error, RuntimeError) as exc:
+        # RuntimeError is an encrypted entry, or one packed with a method Python does not have.
+        raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
+
+
+def _is_link(entry: zipfile.ZipInfo) -> bool:
+    return stat.S_ISLNK(entry.external_attr >> 16)  # The upper half is the Unix mode.
 
 
 def _escapes(entry: str) -> bool:
@@ -194,9 +230,12 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
         raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=extension.config_file))
     try:
         original = config.read_text(encoding="utf-8")
-    except UnicodeDecodeError as exc:
+    except UnicodeDecodeError:
+        original = None
+    if original is None:
+        # Outside the except: the decoding error holds the whole file, and the caller's may have a key in it already.
         missing = MSG_CAPTCHA_LAYOUT_READABLE.format(file=extension.config_file)
-        raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing)) from exc
+        raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing))
     key = json.dumps(solver.api_key.get_secret_value())
     text = original
     for pattern, value, setting in (

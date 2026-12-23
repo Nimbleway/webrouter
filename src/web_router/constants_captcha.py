@@ -90,12 +90,6 @@ CAPTCHA_SOLVER_OPTION = "captcha_solver"
 CAPTCHA_EXTENSIONS_DIR = "extensions"
 """Under a session's root, one folder per solver."""
 
-CAPTCHA_STAGING_PREFIX = ".staging-"
-"""Starts the name of the folder a copy is prepared in, beside the one it is then renamed to."""
-
-CAPTCHA_REPLACED_DIR = "replaced"
-"""In that folder: the copy being replaced, until the new one is in place."""
-
 EXTENSION_MANIFEST = "manifest.json"
 
 MSG_CAPTCHA_NO_KEY = (
@@ -115,15 +109,29 @@ MSG_CAPTCHA_LAYOUT_V3 = "reCAPTCHA v3 setting in {file}"
 
 MSG_CAPTCHA_LAYOUT_READABLE = "readable {file}"
 
-MSG_CAPTCHA_UNSAFE_ZIP = "{label}'s extension .zip holds an entry outside its own folder, so it was not unpacked."
+MSG_CAPTCHA_UNSAFE_ZIP = (
+    "{label}'s extension .zip holds a link or an entry outside its own folder, so it was not unpacked."
+)
 
 MSG_CAPTCHA_BAD_ZIP = "{label}'s extension .zip could not be read; it may be damaged or incomplete."
 
 MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
 
 MSG_CAPTCHA_OVERLAP = (
-    "{label}'s extension at {path} shares a folder with the copy each session makes and replaces, so nothing was "
-    "copied. Keep your own copy outside the browser profile."
+    "{label}'s extension at {path} holds the browser session's folder, so nothing was copied. Keep your own copy "
+    "outside the browser profile."
+)
+
+MSG_CAPTCHA_NOT_PLAIN = (
+    "{label}'s extension holds {path}, which is a link or a special file, so it was not copied. Put the file or folder "
+    "itself there, or use the .zip."
+)
+
+MSG_CAPTCHA_OCCUPIED = "{label}'s extension was not copied, because {path} already exists. It was left as it is."
+
+MSG_CAPTCHA_NOT_REMOVED = (
+    "{label}'s extension could not be copied, and what was copied could not be removed ({left}). It may hold your "
+    "{label} key, so delete {path}. The copy failed with: {error}"
 )
 
 MSG_CAPTCHA_BAD_SETTING = (

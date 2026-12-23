@@ -55,6 +55,7 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._executable import executable_for
 from web_router.providers._local_captcha import (
     confirm_loaded,
     ready_solver,
@@ -111,11 +112,9 @@ class LocalBrowserProvider(BrowserProvider):
     fails the open rather than handing back a page of another size. A stock
     local browser has no stealth or proxy.
 
-    ``solve_captchas=True`` loads CapSolver's extension with the caller's own
-    key, from ``captcha_solver`` or ``CAPSOLVER_API_KEY``. The key is checked
-    first, and discovery then takes Chromium only: Google Chrome ignores the
-    extension. It is refused with a saved profile, where the key would stay on
-    disk.
+    ``solve_captchas=True`` loads CapSolver's extension with the caller's own key, from ``captcha_solver`` or
+    ``CAPSOLVER_API_KEY``. The key is checked first, and discovery then takes Chromium only: Google Chrome ignores the
+    extension. It is refused with a saved profile, where the key would stay on disk.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -152,7 +151,8 @@ class LocalBrowserProvider(BrowserProvider):
         if name is not None and request.solve_captchas:
             raise ConfigurationError(MSG_CAPTCHA_SAVED_PROFILE)
         solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
-        executable = find_chromium(self.executable_path) if solver else find_browser(self.executable_path)
+        find = find_chromium if solver else find_browser
+        executable = executable_for(find, self.executable_path, self.reads_environment)
         arguments = browser_arguments(request)
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))

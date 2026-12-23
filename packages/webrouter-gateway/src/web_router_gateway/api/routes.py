@@ -70,9 +70,23 @@ def _handler(executor: Executor, grants: Grants, rule: PolicyRule, limiter: Limi
             return _success(executed, parsed, request_id)
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
+        except asyncio.CancelledError as cancel:  # a caller that hangs up cancels nothing; a stop past its grace does
+            if not _cut_off_at_stop(cancel):
+                raise
+            return error_response(ApiError(ApiCode.GATEWAY_STOPPING, c.MSG_STOPPING), request_id)
 
     handle.__name__ = f"post_{method}"
     return handle
+
+
+def _cut_off_at_stop(cancel: BaseException | None) -> bool:
+    """Whether ``cancel``, or a cancel it interrupted (the exit cancels a call still giving back its hold), is a
+    stop's cut-off."""
+    while cancel is not None:
+        if isinstance(cancel, asyncio.CancelledError) and cancel.args == (c.CUT_OFF_AT_STOP,):
+            return True
+        cancel = cancel.__context__
+    return False
 
 
 def error_response(error: BaseException, request_id: str) -> JSONResponse:
