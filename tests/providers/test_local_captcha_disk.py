@@ -22,8 +22,9 @@ from tests.providers.captcha_extension_helpers import (
 )
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.providers import _local_captcha, _local_cdp, local
+from web_router.providers import _local_captcha, _local_cdp, _local_lifeline, _local_temp_profile, local
 from web_router.providers._local_temp_profile import sweep_abandoned
+from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
 
 __all__ = ["extension", "no_solver_environment"]
@@ -129,3 +130,54 @@ def test_no_key_is_written_when_the_owner_cannot_be_recorded(
     with pytest.raises(ConfigurationError, match="No space left on device"):
         solver_provider(extension).open(SOLVE)
     assert staged == [] and FakeProcess.instances == []
+
+
+def test_nothing_is_staged_when_linux_does_not_name_the_pid_namespace(
+    launch: Any, extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    staged: list[Any] = []
+    monkeypatch.setattr(_local_captcha, "stage_extension", lambda *args: staged.append(args))
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(_local_temp_profile, "LOCAL_BOOT_ID_FILE", str(tmp_path / "masked"))
+    with pytest.raises(ConfigurationError, match="PID namespace"):
+        solver_provider(extension).open(SOLVE)
+    assert staged == [] and FakeProcess.instances == []
+
+
+STAND_IN = """#!/bin/sh
+trap '' TERM
+while :; do sleep 0.05; done
+"""
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the stand-in browser is a shell script")
+def test_a_browser_whose_pid_cannot_be_recorded_is_never_swept_and_does_not_stay(
+    extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sessions, browser = tmp_path / "sessions", tmp_path / "browser"
+    sessions.mkdir()
+    browser.write_text(STAND_IN)
+    browser.chmod(0o755)
+    monkeypatch.setattr(tempfile, "tempdir", str(sessions))
+    monkeypatch.setattr(_local_lifeline, "LOCAL_BROWSER_TERMINATE_TIMEOUT", 0.2)
+    exited, write = _local_temp_profile.process_exited, _local_captcha.write_owner
+    started: list[int] = []
+
+    def full_disk(root: Path, pid: int) -> None:
+        if pid == os.getpid():
+            write(root, pid)
+            return
+        started.append(pid)
+        # Another process sweeps, after this one was killed and while the browser still runs.
+        monkeypatch.setattr(_local_temp_profile, "process_exited", lambda pid: pid == os.getpid() or exited(pid))
+        sweep_abandoned()
+        assert not exited(pid) and len(_holding_the_key(root)) == 1
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(_local_captcha, "write_owner", full_disk)
+    provider = LocalBrowserProvider(
+        executable_path=str(browser), captcha_solver={"api_key": KEY, "extension_path": extension}
+    )
+    with pytest.raises(ConfigurationError, match="No space left on device"):
+        provider.open(SOLVE)
+    assert exited(started[0]) and list(sessions.iterdir()) == []

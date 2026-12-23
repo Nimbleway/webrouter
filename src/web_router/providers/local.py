@@ -27,14 +27,12 @@ from pydantic import SecretStr
 
 from web_router.constants import (
     LOCAL_BROWSER_ENDED_MEMORY,
-    LOCAL_BROWSER_KILL_TIMEOUT,
     LOCAL_BROWSER_LOG_FILE,
     LOCAL_BROWSER_LOG_TAIL,
     LOCAL_BROWSER_PROFILE_DIR,
     LOCAL_BROWSER_STARTUP_POLL,
     LOCAL_BROWSER_STARTUP_TIMEOUT,
     LOCAL_BROWSER_TEMP_PREFIX,
-    LOCAL_BROWSER_TERMINATE_TIMEOUT,
     LOCAL_BROWSER_USER_DATA_ARG,
     LOCAL_CDP_URL,
     LOCAL_DEVTOOLS_LISTENING_PATTERN,
@@ -59,6 +57,7 @@ from web_router.providers._executable import executable_for
 from web_router.providers._local_captcha import (
     confirm_loaded,
     ready_solver,
+    record_browser,
     solver_setting,
     stage_owned,
     with_extension,
@@ -66,7 +65,7 @@ from web_router.providers._local_captcha import (
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_find import find_browser as find_browser
 from web_router.providers._local_find import find_chromium
-from web_router.providers._local_lifeline import launch
+from web_router.providers._local_lifeline import launch, stop
 from web_router.providers._local_profile import SavedProfile, discard, saved_profile_name
 from web_router.providers._local_switches import browser_arguments
 from web_router.providers._local_temp_profile import remove_profile, warn_if_left
@@ -173,6 +172,8 @@ class LocalBrowserProvider(BrowserProvider):
         try:
             if saved is not None:
                 saved.track_browser(process.pid)
+            else:
+                record_browser(solver, root, process.pid)
             port, path = self._wait_for_devtools(launched, executable)
             launched.endpoint = (port, path) if saved else None
             if solver and extension:
@@ -204,11 +205,12 @@ class LocalBrowserProvider(BrowserProvider):
             launched.timer.start()
 
     def _failed_start(self, launched: Launched) -> None:
+        # Tracked first, so close() retries a browser that will not stop or a folder that will not go.
+        session_id = uuid.uuid4().hex
+        self._track(launched, session_id, None)
         try:
             _warn_cleanup(launched, _end(launched))
         except Exception:
-            with self._lock:
-                self._sessions[uuid.uuid4().hex] = launched
             _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
     async def _aopen(self, request: BrowserRequest) -> BrowserSession:
@@ -381,7 +383,7 @@ def _end(launched: Launched) -> OSError | None:
         launched.cleanup_failed = False
         return None
     try:
-        _stop(launched.process)
+        stop(launched.process)
     finally:
         if launched.process.stdin is not None:
             launched.process.stdin.close()
@@ -402,20 +404,9 @@ def _stop_saved(launched: Launched) -> None:
     process = launched.process
     close_browser(process, launched.endpoint)
     try:
-        _stop(process)
+        stop(process)
     except (OSError, subprocess.TimeoutExpired):
         raise ProviderError(PROVIDER_LOCAL, MSG_LOCAL_PROFILE_STOP_FAILED) from None
-
-
-def _stop(process: subprocess.Popen[bytes]) -> None:
-    if process.poll() is not None:
-        return
-    process.terminate()
-    try:
-        process.wait(timeout=LOCAL_BROWSER_TERMINATE_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait(timeout=LOCAL_BROWSER_KILL_TIMEOUT)
 
 
 def _stop_all(sessions: dict[str, Launched], lock: threading.Lock) -> None:

@@ -115,8 +115,6 @@ MSG_CAPTCHA_UNSAFE_ZIP = (
 
 MSG_CAPTCHA_BAD_ZIP = "{label}'s extension .zip could not be read; it may be damaged or incomplete."
 
-MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
-
 MSG_CAPTCHA_OVERLAP = (
     "{label}'s extension at {path} holds the browser session's folder, so nothing was copied. Keep your own copy "
     "outside the browser profile."
@@ -132,6 +130,12 @@ MSG_CAPTCHA_OCCUPIED = "{label}'s extension was not copied, because {path} alrea
 MSG_CAPTCHA_NOT_REMOVED = (
     "{label}'s extension could not be copied, and what was copied could not be removed ({left}). It may hold your "
     "{label} key, so delete {path}. The copy failed with: {error}"
+)
+
+MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
+
+MSG_CAPTCHA_NOT_RECORDED = (
+    "the browser holding {label}'s key could not be recorded for later cleanup, so it was stopped: {error}"
 )
 
 MSG_CAPTCHA_BAD_SETTING = (

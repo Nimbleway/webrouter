@@ -70,7 +70,7 @@ Read by the sweep before each launch, which removes a root once both have exited
 LOCAL_PID_NAMESPACE_LINK = "/proc/self/ns/pid"
 """Linux's name for this process's PID namespace. Elsewhere the namespace is recorded as empty.
 
-A process that cannot read it on Linux records null and sweeps nothing: it cannot tell whose PIDs a record holds.
+A process that cannot read it on Linux records nothing and sweeps nothing: it cannot tell whose PIDs a record holds.
 """
 
 LOCAL_BOOT_ID_FILE = "/proc/sys/kernel/random/boot_id"
@@ -88,6 +88,7 @@ MSG_LOCAL_NOT_DISCARDED = (
     "Could not remove %s, the folder of a local browser session that did not start (%s). "
     "It may hold a CAPTCHA solver's key, so remove it by hand."
 )
+MSG_LOCAL_NO_PID_NAMESPACE = "this system does not say which PID namespace it runs in"
 MSG_LOCAL_OWNER_NOT_RECORDED = (
     "Could not record the owner of local browser profile %s (%s). "
     "If its process is killed, no later launch will remove it."
