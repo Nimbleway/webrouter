@@ -39,7 +39,6 @@ from web_router.constants_you import (
     YOU_RECENCY,
 )
 from web_router.exceptions import ProviderError
-from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._language import language_tag
 from web_router.providers._mcp import McpSearchMixin
 from web_router.providers._search_text import DOMAIN_LISTS, site_operators, unsited_domains
@@ -51,10 +50,11 @@ from web_router.types import SearchDepth, SearchRequest
 class YouMcpProvider(McpSearchMixin, YouProvider):
     """Routes searches to You.com's anonymous MCP endpoint.
 
-    It maps what the REST provider maps and refuses the same values, and every
-    ``search_depth`` but ``lite`` too: ``country``, ``locale``, ``include_domains``
+    It maps what the REST provider maps: ``country``, ``locale``, ``include_domains``
     and ``exclude_domains`` travel in the query as ``loc:``, ``lang:``, ``site:``
-    and ``-site:``, and the rest are the tool's arguments.
+    and ``-site:``, and the rest are the tool's arguments. It refuses what the REST
+    provider refuses, and every ``search_depth`` but ``lite``, a domain that is not
+    a host name, and a query past You.com's limit.
     """
 
     name: ClassVar[str] = PROVIDER_YOU_MCP
@@ -95,14 +95,13 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
             raise ProviderError(self.name, MSG_MCP_NO_RESULT)
         return payload
 
-    @staticmethod
-    def _query(request: SearchRequest) -> str:
+    def _query(self, request: SearchRequest) -> str:
         # You.com counts -site: toward its limit, and not the operators added below, which the tool strips first.
         counted_query = " ".join([request.query, *site_operators(None, request.exclude_domains)])
         length, words = len(counted_query), len(counted_query.split())
         if length > YOU_MCP_QUERY_MAX_CHARS or words > YOU_MCP_QUERY_MAX_WORDS:
-            raise InvalidParameterError(
-                "query",
+            raise ProviderError(
+                self.name,
                 MSG_YOU_MCP_QUERY_TOO_LONG.format(
                     chars=YOU_MCP_QUERY_MAX_CHARS, words=YOU_MCP_QUERY_MAX_WORDS, length=length, count=words
                 ),
