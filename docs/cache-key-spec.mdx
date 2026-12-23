@@ -157,7 +157,8 @@ These are refused with `ValueError`:
 - A `:`, `[`, `]` or `\` in a host without brackets, so `https://a:b:80/` is refused rather than split at its
   last colon. A browser reads the `\` as `/`, so what follows it is a path, whose case counts.
 - A host in brackets that is not an IPv6 address, whose last 32 bits may be a dotted IPv4 address with no
-  leading zeros. A zone is any text that is not empty and holds no second `%`.
+  leading zeros. A zone is everything after the first `%`, any text that is not empty and holds no second
+  `%`, so in `[fe80::1%25]` it is `25`.
 - Anything but a port between a closing bracket and the path, query or fragment.
 - A port that is not ASCII digits, or is outside that range.
 

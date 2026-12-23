@@ -1223,6 +1223,16 @@
         "format": "markdown"
       },
       "invalid": true
+    },
+    {
+      "name": "extract: a percent sign and 25 alone are an IPv6 zone",
+      "tool": "extract",
+      "params": {
+        "url": "https://[fe80::1%25]/",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://[fe80::1%25]/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4cfc568e91a1c63b69dcc80efe28938477da50d4a6ad4f34482bd0a699d4cd55"
     }
   ]
 }

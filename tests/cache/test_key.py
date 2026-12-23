@@ -160,7 +160,7 @@ def test_a_refused_url_never_shows_in_its_error(url: str) -> None:
 
 
 def test_a_refused_value_never_shows_in_its_error() -> None:
-    with pytest.raises(ValueError, match="include_domains") as caught:
+    with pytest.raises(ValueError, match=r"include_domains.*type int") as caught:
         cache_key("search", {**QUERY, "include_domains": ["secret.example", 5]})
     assert "secret" not in str(caught.value)
 
