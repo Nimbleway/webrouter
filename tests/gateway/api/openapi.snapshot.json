@@ -51,7 +51,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -946,7 +946,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -1237,6 +1237,456 @@
           "url"
         ],
         "title": "ExtractedDocument",
+        "type": "object"
+      },
+      "LiveDataBody": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "markdown",
+                  "html",
+                  "text"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A representation of the page to return beside the records. Unset returns the records alone.",
+            "title": "Format"
+          },
+          "include_raw": {
+            "default": false,
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
+            "title": "Include Raw",
+            "type": "boolean"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "description": "The source's inputs, named by its input_schema -- a URL, an id, a search term.",
+            "title": "Inputs",
+            "type": "object"
+          },
+          "provider": {
+            "description": "The live data backend that runs the source, in any case; one this key may call.",
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "source": {
+            "description": "The source's name, as the backend knows it.",
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "provider"
+        ],
+        "title": "LiveDataBody",
+        "type": "object"
+      },
+      "LiveDataResponse": {
+        "additionalProperties": false,
+        "description": "The result of one live data run, tagged with the provider that served it.\n\n:attr:`records` are what the source extracted, each shaped by its\n``output_schema``: one for a product page, many for a search or a listing.\n:attr:`data` is the first of them, for the sources that answer with one.\n:attr:`fetched_at` is when the backend says it fetched the page, and\n``None`` when it does not say -- never the time this library received the\nanswer. :attr:`document` is the page the records were parsed from, only\nwhen a :attr:`~LiveDataRequest.format` asked for it. A run the backend\ncould not complete raises rather than coming back with no records.",
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "description": "The first record, for sources that answer with one; {} when none came back.",
+            "title": "Data",
+            "type": "object"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtractedDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The page the records came from, in the format asked for; None when none was."
+          },
+          "extra": {
+            "additionalProperties": true,
+            "description": "Provider-specific fields with no normalized equivalent -- pagination hints, say.",
+            "title": "Extra",
+            "type": "object"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the backend says it fetched the page; None when it does not say.",
+            "title": "Fetched At"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "description": "The inputs the run was given, as sent.",
+            "title": "Inputs",
+            "type": "object"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "raw": {
+            "default": null,
+            "description": "The provider's untouched response payload.",
+            "title": "Raw"
+          },
+          "records": {
+            "description": "Every record the run extracted, in the backend's order.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's id for the request.",
+            "title": "Request Id"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The fetched page's HTTP status, when reported.",
+            "title": "Status Code"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The page the backend resolved the inputs to, when it says.",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "provider",
+          "source"
+        ],
+        "title": "LiveDataResponse",
+        "type": "object"
+      },
+      "LiveDataSample": {
+        "additionalProperties": false,
+        "description": "One run the backend recorded for a source: inputs it accepted, and the output they produced.\n\nThe shortest route to running a source you have not run before: copy\n:attr:`input` and change the values. Published by the backend, never made\nup here; a source with none has an empty :attr:`LiveDataSource.samples`.",
+        "properties": {
+          "input": {
+            "additionalProperties": true,
+            "description": "Inputs a run accepted, shaped by input_schema.",
+            "title": "Input",
+            "type": "object"
+          },
+          "output": {
+            "default": null,
+            "description": "What that run returned, shaped by output_schema.",
+            "title": "Output"
+          }
+        },
+        "title": "LiveDataSample",
+        "type": "object"
+      },
+      "LiveDataSource": {
+        "additionalProperties": false,
+        "description": "One live data source a backend holds, as the backend describes it.\n\nWhat a caller needs to run it is :attr:`input_schema`, and what comes back\nis shaped by :attr:`output_schema`. Both are ``None`` for a source that\nhas no published version yet, which cannot be run, or whose backend\npublishes no schema. :attr:`samples` are runs the backend recorded, an\ninput and what it produced, when it publishes any.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "description": {
+            "default": "",
+            "description": "What the source extracts, when the backend says.",
+            "title": "Description",
+            "type": "string"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The site the source reads, when the backend says.",
+            "title": "Domain"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The kind of page it reads, in the backend's words.",
+            "title": "Entity Type"
+          },
+          "extra": {
+            "additionalProperties": true,
+            "description": "Provider-specific fields with no normalized equivalent.",
+            "title": "Extra",
+            "type": "object"
+          },
+          "input_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "JSON Schema of the inputs a run passes as `inputs`. None when the backend publishes none.",
+            "title": "Input Schema"
+          },
+          "name": {
+            "description": "The stable name a run names the source by.",
+            "title": "Name",
+            "type": "string"
+          },
+          "output_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "JSON Schema of each record a run returns. None when the backend publishes none.",
+            "title": "Output Schema"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "published": {
+            "default": false,
+            "description": "Whether a version is published, so the source can be run.",
+            "title": "Published",
+            "type": "boolean"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The provider's untouched description of it.",
+            "title": "Raw"
+          },
+          "samples": {
+            "description": "Runs the backend recorded, each an input and what it returned; empty when it has none.",
+            "items": {
+              "$ref": "#/components/schemas/LiveDataSample"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Updated At"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The published version, as the backend numbers it (Apify's build numbers are strings).",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "name"
+        ],
+        "title": "LiveDataSource",
+        "type": "object"
+      },
+      "LiveDataSourcePage": {
+        "additionalProperties": false,
+        "description": "One page of a vendor's live data sources, tagged with the provider that served it.\n\nBackends page their catalogues, so this carries where in the catalogue the\npage sits beside the sources on it; :attr:`total` is the backend's count\nof the whole catalogue, when it reports one.",
+        "properties": {
+          "failures": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "On a page drawn from every configured backend (provider 'auto'), each backend that could not answer, with why. Its sources are missing from the page. A backend over several APIs (oxylabs) names each API that could not answer the same way. Empty otherwise.",
+            "title": "Failures",
+            "type": "object"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The page size the backend applied, when it says.",
+            "title": "Limit"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many sources precede this page, when it says.",
+            "title": "Offset"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The keywords the page was searched with; None for a listing.",
+            "title": "Query"
+          },
+          "raw": {
+            "default": null,
+            "description": "The provider's untouched response payload, object or array.",
+            "title": "Raw"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "enum": [
+                  "native",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How `query` was matched: by the vendor's own search ('native', in its relevance order), or here over the whole catalogue on site, kind of page and description ('local'). None for a listing, and for a page from several backends that did not all search the same way.",
+            "title": "Search"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/LiveDataSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many sources the backend holds, when it says.",
+            "title": "Total"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "LiveDataSourcePage",
         "type": "object"
       },
       "Me": {
@@ -1559,7 +2009,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -2341,6 +2791,644 @@
           }
         },
         "summary": "Read pages as text"
+      }
+    },
+    "/v1/live_data": {
+      "post": {
+        "operationId": "live_data",
+        "parameters": [
+          {
+            "description": "Retry this call safely: the same key with the same body never runs it twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveDataBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveDataResponse"
+                }
+              }
+            },
+            "description": "The call's answer; 'raw' is present only when include_raw was true.",
+            "headers": {
+              "X-WebRouter-Cost-Source": {
+                "description": "Where the charge came from, as the response's cost_source; absent when unknown.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-WebRouter-Cost-Usd": {
+                "description": "What this call was charged, in US dollars.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-webrouter-request-id": {
+                "description": "This request's ID; read its status at /v1/requests/{request_id}.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run a backend's ready-made scraper for one site"
+      }
+    },
+    "/v1/live_data/sources": {
+      "get": {
+        "operationId": "live_data_sources",
+        "parameters": [
+          {
+            "description": "The live data backend that runs the source, in any case; one this key may call.",
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the backend's untouched payloads in 'raw'.",
+            "in": "query",
+            "name": "include_raw",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Keywords to match sources by.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "description": "Sources per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "description": "Sources to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveDataSourcePage"
+                }
+              }
+            },
+            "description": "Not billed; 'raw' is present only when include_raw was true."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List or search a backend's live data sources"
+      }
+    },
+    "/v1/live_data/sources/{name}": {
+      "get": {
+        "operationId": "live_data_source",
+        "parameters": [
+          {
+            "description": "The source's name as the backend lists it; it may hold a slash, as in owner/actor.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The live data backend that runs the source, in any case; one this key may call.",
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the backend's untouched payloads in 'raw'.",
+            "in": "query",
+            "name": "include_raw",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveDataSource"
+                }
+              }
+            },
+            "description": "Not billed; 'raw' is present only when include_raw was true."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request, unsupported_parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_exceeded, cost_cap_exceeded."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: request_not_found, route_not_found."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: http_method_not_supported."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: provider_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Describe one live data source"
       }
     },
     "/v1/me": {

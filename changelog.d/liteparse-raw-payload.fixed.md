@@ -1,0 +1,1 @@
+A document read by the LiteParse parser now keeps its parsed text as the raw payload. Before, `fetch_raw` had nothing to return for it, so an MCP client could never read past the part of a long PDF that fitted in the first result.

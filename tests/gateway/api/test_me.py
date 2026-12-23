@@ -86,11 +86,13 @@ async def test_capabilities_follow_the_grant_and_policy(rig: Rig) -> None:
     }
     every = (await _me(rig, token, rig.app(grants=lambda _: Grant(SET))))["capabilities"]
     assert (
-        every["methods"] == ["search", "extract", "answer"]
+        every["methods"] == ["search", "extract", "answer", "live_data"]
         and every["backends"] is None
         and every["unpriced"] == "deny"
     )
     assert every["max_cost_per_call_usd"] is None
+    only_runs = Grant(SET, frozenset({"live_data"}))
+    assert (await _me(rig, token, rig.app(grants=lambda _: only_runs)))["capabilities"]["methods"] == ["live_data"]
 
 
 async def test_a_team_without_credentials_is_refused_as_a_call_would_be(rig: Rig) -> None:
