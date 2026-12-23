@@ -113,6 +113,21 @@ async def test_a_private_url_input_is_refused_before_any_backend(
     assert not vendor.ledger.calls
 
 
+@pytest.mark.parametrize(
+    "url", ["ftp://10.0.0.1/x", "FILE:///etc/passwd", "http:127.0.0.1/admin", "\x00 ht\ttp://127.0.0.1/", "ws://[::1]/"]
+)
+async def test_a_url_input_that_is_not_plain_http_is_refused(
+    client: httpx.AsyncClient, vendor: FakeVendor, url: str
+) -> None:
+    response = await client.post("/v1/live_data", json={**RUN, "inputs": {"targets": [url], "isbn": "isbn:123"}})
+    assert response.status_code in (400, 403) and not vendor.ledger.calls
+
+
+async def test_inputs_that_name_no_url_are_run(client: httpx.AsyncClient) -> None:
+    inputs = {"isbn": "isbn:9780140449136", "lang": "en-US", "note": "see http"}
+    assert (await client.post("/v1/live_data", json={**RUN, "inputs": inputs})).status_code == 200
+
+
 async def test_a_failed_run_is_metered_as_a_failed_search_is(rig: Rig, vendor: FakeVendor) -> None:
     """A sent attempt is charged its estimate, as every method's is, since the vendor may have billed it."""
     vendor.script("vendor-b", "live_data", Step.fail(503))

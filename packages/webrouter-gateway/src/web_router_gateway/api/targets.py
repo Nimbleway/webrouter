@@ -24,7 +24,7 @@ def named_urls(params: Mapping[str, Any]) -> list[str]:
 
 
 def input_urls(inputs: object) -> list[str]:
-    """Every http(s) string ``inputs`` holds, in lists and objects at any depth.
+    """Every string ``inputs`` holds, in lists and objects at any depth, that names a fetchable scheme.
 
     Raises:
         ApiError: ``inputs`` nests deeper than ``MAX_INPUT_DEPTH`` or holds more than ``MAX_INPUT_VALUES`` values,
@@ -45,7 +45,12 @@ def input_urls(inputs: object) -> list[str]:
 
 
 def _web(value: object) -> bool:
-    return isinstance(value, str) and value.strip().lower().startswith(c.WEB_SCHEMES)
+    """Whether a URL parser could read ``value`` as a fetchable URL: as WHATWG parsers do, control characters
+    and spaces at its ends, and tabs and line breaks anywhere, are ignored before its scheme is read."""
+    if not isinstance(value, str):
+        return False
+    bare = value.strip(c.URL_TRIMMED).translate(c.URL_IGNORED).lower()
+    return bare.startswith(c.FETCHABLE_SCHEMES)
 
 
 def check_urls(urls: Sequence[str], rule: PolicyRule) -> None:
