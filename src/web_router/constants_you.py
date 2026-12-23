@@ -188,8 +188,8 @@ YOU_MCP_QUERY_MAX_WORDS = 50
 
 MSG_YOU_MCP_QUERY_TOO_LONG = (
     "You.com's keyless search takes a query of at most {chars} characters and {words} words, and this one would be"
-    " {length} characters and {count} words with each excluded domain in it as -site:. Exclude fewer domains, shorten"
-    " the query, or use another provider."
+    " {length} characters and {count} words, counting each excluded domain as -site:. Shorten the query, exclude"
+    " fewer domains, or use another provider."
 )
 
 YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count"}
