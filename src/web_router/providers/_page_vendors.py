@@ -22,11 +22,8 @@ class PageVendors:
         self.answers: list[ExtractResponse] = []
 
     def of(self, page: ExtractedDocument, default: str) -> str:
-        """The backend that read ``page``; ``default``, the response's own, when no member's answer holds it.
-
-        The latest answer first: a URL goes on to a later member only when the earlier one's page was passed over.
-        """
-        for answer in reversed(self.answers):
+        """The backend that read ``page``; ``default``, the response's own, when no member's answer holds it."""
+        for answer in self.answers:
             if any(read.url == page.url and read.content == page.content for read in answer.documents):
                 return answer.provider
         return default
