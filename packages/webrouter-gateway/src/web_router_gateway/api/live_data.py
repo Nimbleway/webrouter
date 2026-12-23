@@ -3,11 +3,12 @@
 Each names the backend it reads, which the key's grant must allow for ``live_data``; the grant is checked, then the
 limiter admits the read, before any backend is asked. A read is not billed and holds no budget. ``raw`` is left out
 unless ``include_raw=true`` and nothing failed, and neither a backend's failure (502) nor a part of it that did not
-answer carries the backend's own words.
+answer carries the backend's own words. A read a stop cuts off answers 503 ``gateway_stopping``, as a run does.
 """
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -22,7 +23,7 @@ from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import LIVE_DATA_PROVIDER_DESCRIPTION, check_live_data_backend, errors_of
 from web_router_gateway.api.registry import ApiCode, ApiError
-from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _principal, error_response
+from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
 from web_router_gateway.execution import Executor, Grants
 from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -99,6 +100,8 @@ def _handler(
             )
         except Exception as error:  # every refusal is rendered by the registry
             return error_response(error, request_id)
+        except asyncio.CancelledError as cancel:  # as on a run: only a stop past its grace is answered
+            return stopped(cancel, request_id, c.MSG_STOPPING_READ)
 
     handle.__name__ = f"get_{model.__name__.lower()}"
     return handle
