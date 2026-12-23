@@ -24,7 +24,7 @@ PER_ONE: dict[str, float] = {
 MSG_PRICE_SHAPE = "price row {key}: price_usd must be {expected} for unit {unit!r}"
 MSG_PRICE_NEGATIVE = "price row {key}: price_usd must not be negative, got {price}"
 MSG_PRICE_SOURCE = "price row {key}: a priced row needs source_url and checked"
-MSG_PRICE_DUPLICATE = "price rows repeat (vendor, method, mode): {keys}"
+MSG_PRICE_DUPLICATE = "price rows repeat (provider, method, mode): {keys}"
 MSG_PRICE_LATENCY = (
     "price row {key}: latency needs p50 <= p90, n >= 1, runs and measured together, or none of them; "
     "run `make latency` rather than editing them"

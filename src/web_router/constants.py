@@ -2435,7 +2435,7 @@ MSG_LOCAL_STARTUP_TIMEOUT = "it was still silent after {timeout:g}s"
 
 MSG_LOCAL_LOG_TAIL = "{detail}; its output ended with:\n{tail}"
 
-MSG_LOCAL_UNKNOWN_SESSION = "no session {session_id!r} was opened by this vendor"
+MSG_LOCAL_UNKNOWN_SESSION = "no session {session_id!r} was opened by this backend"
 
 MSG_LOCAL_CLEANUP_FAILED = "could not fully stop {count} browser(s): {errors}"
 

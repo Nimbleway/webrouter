@@ -187,7 +187,7 @@ skipped for that call, and if none can, the call raises rather than running
 without it. Live data has no fallback, since a source belongs to one vendor:
 `live_data_sources()` with none named searches every vendor you hold a key
 for, and each source it returns names its own, which `live_data()` runs it on.
-Vendor calls always name their vendor, since an account belongs to one.
+Data API calls always name their vendor, since an account belongs to one.
 
 ```python
 from web_router import VendorName, WebRouter
@@ -310,7 +310,7 @@ There is no WebRouter service in between, and nothing to sign up for.
 ```python
 report = router.benchmark("nvidia q3 earnings", providers=["nimble", "tavily", "you-mcp"])
 for run in report.runs:
-    print(run.provider, run.latency, run.count if run.ok else run.error)
+    print(run.vendor, run.latency, run.count if run.ok else run.error)
 ```
 
 `benchmark_extract()` does the same for extract, and `evaluate()` scores each

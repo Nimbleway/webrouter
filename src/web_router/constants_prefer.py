@@ -18,7 +18,7 @@ MSG_PREFER_NEEDED = (
 
 MSG_ACCURATE_NEEDS_SCORES = (
     "prefer='accurate' ranks by accuracy scores, and accuracy= holds none: pass a mapping of method to "
-    "{provider: score}, or a path to that JSON, or leave accuracy= unset for the shipped scores."
+    "{vendor: score}, or a path to that JSON, or leave accuracy= unset for the shipped scores."
 )
 
 MSG_SCORES_UNUSED = (
@@ -28,7 +28,7 @@ MSG_SCORES_UNUSED = (
 
 MSG_ACCURACY_FILE = "accuracy= could not read {path!r} as JSON: {why}."
 
-MSG_ACCURACY_SHAPE = "accuracy= takes {{method: {{provider or vendor:mode: score}}}}; got {got!r} at {where}."
+MSG_ACCURACY_SHAPE = "accuracy= takes {{method: {{vendor or vendor:mode: score}}}}; got {got!r} at {where}."
 
 MSG_ACCURACY_METHOD = "accuracy= names {got!r}, not a routed method; known: {known}."
 
