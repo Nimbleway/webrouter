@@ -11,15 +11,14 @@ from web_router.types_cache import CacheEntry
 
 
 def fits(entry: CacheEntry[Any], wanted: int | None) -> bool:
-    """Whether a stored list serves ``wanted`` results: it holds that many, or the vendor had no more to give.
+    """Whether a stored list serves ``wanted`` results: only when it holds that many.
 
-    A list shorter than the count it was fetched for is every result the vendor had, so it serves any count.
-    A call that names no count is served a list fetched with none, since each takes the vendor's default.
+    A list shorter than the count it was fetched for may be all there is, or all its vendor returns at once, and
+    nothing in it says which, so it never stands for a longer one. A call that names no count is served a list
+    fetched with none, since each takes the vendor's default.
     """
     held = getattr(entry.payload, "results", None)
     if held is None:
-        return True
-    if entry.requested is not None and len(held) < entry.requested:
         return True
     return entry.requested is None if wanted is None else len(held) >= wanted
 

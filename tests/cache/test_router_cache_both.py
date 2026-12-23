@@ -15,6 +15,8 @@ from web_router import (
     ExtractedDocument,
     ExtractFailure,
     ExtractResponse,
+    SearchResponse,
+    SearchResult,
     WebRouter,
 )
 from web_router.cache import AsyncMemoryCacheStore
@@ -232,3 +234,16 @@ async def test_a_hit_is_cut_to_the_count_asked(fake_provider: Any, build: Build)
 
     assert fewer.cache.status == "hit" and len(fewer.results) == 2
     assert more.cache.status == "miss"
+
+
+async def test_a_list_a_vendor_capped_never_serves_a_longer_one(fake_provider: Any, build: Build) -> None:
+    router = build("fake")
+    vendor = router.get_provider("fake")
+    vendor._respond = lambda request: SearchResponse(
+        provider="fake", query=request.query, results=[SearchResult(url=A)] * min(request.max_results, 20)
+    )
+    await of(router.search(Q, max_results=50))
+    again = await of(router.search(Q, max_results=50))
+    held = await of(router.search(Q, max_results=20))
+
+    assert (again.cache.status, held.cache.status, len(held.results)) == ("miss", "hit", 20)

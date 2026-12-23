@@ -65,16 +65,17 @@ def test_entries_are_written_with_the_ceiling_as_their_ttl() -> None:
     assert cache.cache_store.get_many([cache.lookup("search", Q).key]) == [None]
 
 
-def test_a_stored_list_serves_a_shorter_one_and_an_exhausted_one_serves_any_count() -> None:
+def test_a_stored_list_serves_only_a_count_it_holds() -> None:
     cache, _ = _cache()
-    cache.store(cache.lookup("search", Q, requested=10), _response("brave", results=10), "brave")
-    cache.store(cache.lookup("search", {**Q, "country": "US"}, requested=10), _response("brave", results=4), "brave")
+    cache.store(cache.lookup("search", Q, requested=10), _response("brave", results=4), "brave")
+    default = {**Q, "country": "US"}
+    cache.store(cache.lookup("search", default), _response("brave", results=4), "brave")
 
-    assert cache.lookup("search", Q, requested=3).hit
-    assert not cache.lookup("search", Q, requested=20).hit
-    assert not cache.lookup("search", Q).hit  # the vendor's own default count may differ
-    exhausted = {**Q, "country": "US"}  # the vendor had only 4: that is every result there is
-    assert all(cache.lookup("search", exhausted, requested=wanted).hit for wanted in (3, 10, 50, None))
+    assert [cache.lookup("search", Q, requested=wanted).hit for wanted in (3, 4, 5, 10, None)] == [
+        *(True, True),
+        *(False, False, False),  # four may be all there is, or all the vendor returns; no count is its own default
+    ]
+    assert [cache.lookup("search", default, requested=wanted).hit for wanted in (4, 5, None)] == [True, False, True]
 
 
 def test_a_pinned_call_never_gets_another_vendors_response() -> None:
