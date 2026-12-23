@@ -39,7 +39,11 @@ compose down -v --remove-orphans >/dev/null 2>&1 || true
 # 1. From nothing: migrate creates the schema, then the Gateway and Caddy become healthy.
 compose up -d --wait --quiet-pull
 compose logs migrate | grep -c "migrated .* to schema version" >/dev/null || fail "migrate did not create the schema"
-pass "fresh start: migrate created the schema, every service is healthy"
+# A malformed master key stops `up` with code 2 before it opens the database, and is never printed.
+bad_key=not-a-master-key code=0
+out="$(compose run --rm --no-deps -T -e WEB_ROUTER_GATEWAY_MASTER_KEY="$bad_key" gateway up 2>&1)" || code=$?
+[[ $code == 2 && $out == *"must be 32 random"* && $out != *"$bad_key"* ]] || fail "up accepted a malformed key"
+pass "fresh start: migrate created the schema, every service is healthy, a malformed key is refused"
 
 # 2. TLS: Caddy's local CA signs localhost; without that CA the certificate is refused.
 compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$work/root.crt" >/dev/null
@@ -50,6 +54,7 @@ pass "TLS: verified against Caddy's CA, refused without it, HTTP redirects to HT
 
 # 3. Admin isolation, from the public side, from Caddy's own network, and from a second host.
 [[ "$(fetch --cacert "$work/root.crt" "$base/admin/v1")" == 404 ]] || fail "Caddy proxied an admin path"
+[[ "$(fetch --cacert "$work/root.crt" -X POST "$base/v1/search")" == 401 ]] || fail "a REST call without a key"
 compose exec -T caddy wget -q -T 3 -O /dev/null http://gateway:4000/healthz || fail "Caddy cannot reach data"
 unreachable compose exec -T caddy wget -q -T 3 -O /dev/null http://gateway:4001/healthz ||
   fail "the admin listener is reachable from the edge network"
@@ -62,7 +67,7 @@ unreachable outside http://gateway:4000/healthz || fail "the second host bypasse
 admin_probe="import urllib.request as u; print(u.urlopen('http://127.0.0.1:4001/readyz').read().decode())"
 [[ "$(compose exec -T gateway python -c "$admin_probe")" == "$ready" ]] ||
   fail "the admin listener does not answer on the container's loopback"
-pass "admin: 404 through Caddy, refused from the edge network and a second host, served on loopback"
+pass "admin: 404 through Caddy, refused from edge and a second host, on loopback; REST without a key: 401"
 
 # 4. Restart on the same volumes: the schema is kept and nothing is migrated again.
 compose down >/dev/null 2>&1

@@ -1,8 +1,9 @@
 # WebRouter Gateway on one VM, with Docker Compose
 
 The self-hosted Gateway behind HTTPS, with PostgreSQL, on a single host. The Gateway is in development.
-It serves the health probes, and its admin listener serves the key API and metrics. Its REST and MCP
-routes come in a later release, so the checks here use the probes.
+Its data listener serves the REST API under `/v1` to callers with a virtual key, and the health probes.
+Its admin listener serves the key API and metrics. Its MCP route comes in a later release: Caddy already
+proxies `/mcp`, and until then the Gateway refuses it.
 
 ```
 internet ──443──▶ caddy ──edge──▶ gateway :4000 (data)        ──db──▶ postgres
@@ -36,8 +37,9 @@ so the password is never in the environment or the logs.
 The Gateway also needs a master key: 32 random bytes in base64. Create it once with
 `openssl rand -base64 32`, and keep it in your secret manager, apart from `secrets/` and the volumes.
 Export it in every shell that runs `docker compose`. Compose also reads it from a `.env` file in this
-folder, and with neither, it stops and names the variable. The Gateway never creates or replaces the key.
-Once it encrypts credentials, the Gateway refuses any other key.
+folder, and with neither, it stops and names the variable. With a malformed key, `up` exits with code 2
+before it opens the database, so `docker compose up --wait` fails. The Gateway never creates or replaces
+the key. Once it encrypts credentials, the Gateway refuses any other key.
 
 For a real host, point a DNS name at it and set that name. Caddy then gets a certificate from Let's
 Encrypt on first start, and needs ports 80 and 443 open:
@@ -96,9 +98,11 @@ nc -vz webrouter.example.com 4001                  # fails: port 4001 is not pub
 `WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./smoke.sh` runs five checks on a throwaway
 project (ports 8080 and 8443) with a throwaway key, then removes it:
 
-1. A start from empty volumes: `migrate` creates the schema and every service becomes healthy.
+1. A start from empty volumes: `migrate` creates the schema and every service becomes healthy. `up`
+   refuses a malformed master key with code 2.
 2. TLS: verified against Caddy's CA, refused without it, and HTTP redirects to HTTPS.
 3. The admin listener: unreachable through Caddy, from the edge network and from a second container.
+   A REST call through Caddy without a virtual key gets a 401.
 4. A restart on the same volumes keeps the schema.
 5. The image holds exactly the locked dependencies, and the same Gateway files as a local
    `uv build --package webrouter-gateway` wheel.
