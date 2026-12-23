@@ -1,0 +1,122 @@
+---
+title: "LlamaIndex"
+description: "Give LlamaIndex agents keyless WebRouter search and extraction with a maintained tool spec, and load pages as documents with its reader."
+---
+
+Two packages connect WebRouter to [LlamaIndex](https://developers.llamaindex.ai/python/framework/). Both work with no
+API key, and the WebRouter maintainers support both.
+
+- [`llama-index-tools-webrouter`](https://pypi.org/project/llama-index-tools-webrouter/) gives an
+  agent a `search` tool and an `extract` tool.
+- [`llama-index-readers-webrouter`](https://pypi.org/project/llama-index-readers-webrouter/) loads web
+  pages as LlamaIndex documents, for example to build an index.
+
+WebRouter runs in your process. It sends each call to one backend and tries the next if that one fails.
+If you pass a provider key, that provider bills you for the calls it serves.
+
+## Install
+
+Both packages need Python 3.11 or later:
+
+```bash
+pip install "llama-index-tools-webrouter>=0.1.1" llama-index-readers-webrouter
+```
+
+## Search and read pages
+
+Call the tools directly first. This needs no key and no model:
+
+```python
+from llama_index.tools.webrouter import WebRouterToolSpec
+
+webrouter = WebRouterToolSpec()
+
+for result in webrouter.search("LlamaIndex agents", max_results=3):
+    print(result.metadata["provider"], result.metadata["title"], result.metadata["url"])
+
+pages = webrouter.extract(["https://docs.python.org/3/whatsnew/3.13.html"])
+print(pages[0].metadata["provider"], pages[0].text[:300])
+```
+
+The setup works when you see three results and the start of the Python page. `provider` names the
+backend that served each call.
+
+## Give the tools to an agent
+
+An agent also needs a model that can call tools. This example uses OpenAI, which bills you for the
+model:
+
+```bash
+pip install llama-index-llms-openai
+export OPENAI_API_KEY="your-openai-key"
+```
+
+```python
+import asyncio
+
+from llama_index.core.agent.workflow import FunctionAgent
+from llama_index.llms.openai import OpenAI
+from llama_index.tools.webrouter import WebRouterToolSpec
+
+
+async def main():
+    agent = FunctionAgent(
+        tools=WebRouterToolSpec().to_tool_list(),
+        llm=OpenAI(model="gpt-5.4-mini"),
+    )
+    print(await agent.run("What changed in the latest Python release? Read the release notes."))
+
+
+asyncio.run(main())
+```
+
+The agent can set `max_results` (5 by default) and `include_domains` on each search.
+
+## Load pages as documents
+
+```python
+from llama_index.readers.webrouter import WebRouterWebReader
+
+reader = WebRouterWebReader()
+documents = reader.load_data(["https://docs.python.org/3/whatsnew/3.13.html"])
+
+print(documents[0].metadata["title"], documents[0].metadata["provider"])
+print(documents[0].text[:300])
+```
+
+Each document uses its URL as the document ID. The text is Markdown by default. Pass
+`format="text"` or `format="html"` for another format.
+
+Pages that could not be read are left out and logged as warnings, in both the reader and the
+`extract` tool. Compare the returned URLs with your list if you need every page.
+
+## Use a provider key
+
+Both packages ignore provider keys in your environment. To use one, pass it in `provider_config`:
+
+```python
+import os
+
+from llama_index.tools.webrouter import WebRouterToolSpec
+
+webrouter = WebRouterToolSpec(
+    search_provider="tavily",
+    provider_config={"tavily": {"api_key": os.environ["TAVILY_API_KEY"]}},
+)
+```
+
+- `search_provider` and `extract_provider` send every call to the provider you name, with no
+  fallback. The reader has one `provider` option instead.
+- Calls made with your key are billed to your account with that provider.
+
+[Providers](/providers) lists the names you can use.
+
+## Credentials and data
+
+- Search queries and page URLs go to the backend that serves the call. See
+  [Free web access](/free-web-access) for the keyless ones.
+- A key you pass goes only to its own provider.
+
+[Source and issues on GitHub](https://github.com/yogev-nimble/llama-index-tools-webrouter).
+
+[Back to Integrations](/integrations/overview).
