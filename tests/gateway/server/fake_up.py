@@ -6,8 +6,10 @@ the call is cut off, and :data:`SETTLE_VARIABLE` how long ``up`` then waits for 
 :data:`STALL_VARIABLE` set, a call's hold lands only after the stop cancels the call, once the listeners have stopped.
 The file :data:`STARTED_VARIABLE` names is created once a call is in flight, and says :data:`ANSWERED` once the
 vendor has answered it. Each router whose close finishes adds a line to the file :data:`CLOSED_VARIABLE` names:
-whether it closed on the loop that served the calls, then the budget holds' states when the close began. The
-vendor's keys come from the environment variables gateway.yaml names.
+whether it closed on the loop that served the calls, then the budget holds' states when the close began. With
+:data:`GATE_VARIABLE` set, each recovery pass waits for the file it names to exist; with :data:`PASSED_VARIABLE` set,
+each pass creates the file it names once it ends. The vendor's keys come from the environment variables gateway.yaml
+names.
 """
 
 from __future__ import annotations
@@ -29,13 +31,14 @@ from web_router import AsyncWebRouter
 from web_router_gateway.cli import main
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import pipeline
-from web_router_gateway.server import up
+from web_router_gateway.server import recovery, up
 from web_router_gateway.storage.url import database_url, sqlite_path
 
 SLOW, SLOW_SECONDS = "slow", 2.0
 CLOSED_VARIABLE, ANSWERED, CLOSE_SECONDS = "GW_TEST_CLOSED", "answered", 0.05
 GRACE_VARIABLE, SETTLE_VARIABLE = "GW_TEST_GRACE_SECONDS", "GW_TEST_SETTLE_SECONDS"
-STALL_VARIABLE, STARTED_VARIABLE = "GW_TEST_STALL", "GW_TEST_STARTED"
+STALL_VARIABLE, STARTED_VARIABLE, GATE_VARIABLE = "GW_TEST_STALL", "GW_TEST_STARTED", "GW_TEST_RECOVERY_GATE"
+PASSED_VARIABLE = "GW_TEST_RECOVERY_PASSED"
 LAND_SECONDS = 0.5
 KEYS = {name: f"test-up-{name}" for name in CHAIN}
 """The made-up key each backend holds, by the variable gateway.yaml reads it from."""
@@ -55,7 +58,7 @@ class _SlowVendor(FakeVendor):
 
 
 _aclose, _serve, _serving = AsyncWebRouter.aclose, up._serve, list[asyncio.AbstractEventLoop]()
-_reserve, _release_after = pipeline.reserve_hold, pipeline.Executor._release_after
+_reserve, _release_after, _recover = pipeline.reserve_hold, pipeline.Executor._release_after, recovery._recover
 _cut_off = threading.Event()
 
 
@@ -80,6 +83,15 @@ async def _noting_loop(*args: Any) -> int:
     return await _serve(*args)
 
 
+def _watched(*args: Any) -> int:
+    while GATE_VARIABLE in os.environ and not Path(os.environ[GATE_VARIABLE]).exists():
+        time.sleep(0.05)
+    recovered = _recover(*args)
+    if PASSED_VARIABLE in os.environ:
+        Path(os.environ[PASSED_VARIABLE]).touch()
+    return recovered
+
+
 async def _noting_close(self: AsyncWebRouter) -> None:
     database = sqlite_path(database_url(GatewayConfig(data_dir=os.environ["WEB_ROUTER_GATEWAY_DATA_DIR"])))
     with contextlib.closing(sqlite3.connect(database)) as connection:
@@ -97,6 +109,7 @@ if __name__ == "__main__":
         up.GRACEFUL_SHUTDOWN_SECONDS = float(os.environ[GRACE_VARIABLE])  # type: ignore[assignment]
     if SETTLE_VARIABLE in os.environ:
         up.CUT_OFF_SETTLE_SECONDS = float(os.environ[SETTLE_VARIABLE])  # type: ignore[attr-defined]
+    recovery._recover = _watched  # type: ignore[assignment]
     if STALL_VARIABLE in os.environ:
         pipeline.reserve_hold = _stalled  # type: ignore[attr-defined,assignment]
         pipeline.Executor._release_after = _noting_cut_off  # type: ignore[method-assign]
