@@ -1,0 +1,1 @@
+Gateway: in forwarded mode, X-Forwarded-For is read right to left past at most 32 trusted proxies; a longer chain leaves the client unresolved, so a key with address ranges is refused. A new offline acceptance suite runs the whole path on SQLite and PostgreSQL: key budgets, retries, revocation, isolation between keys and no secret at rest.

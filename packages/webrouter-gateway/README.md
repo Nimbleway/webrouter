@@ -3,7 +3,7 @@
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
 operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
-the `gateway.yaml` loader and its storage, and `up` opens its listeners with no routes yet.
+the `gateway.yaml` loader, its storage, and the REST API that `up` serves.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -24,13 +24,29 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
-`/admin/v1/keys`; the data listener serves no route yet.
+`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
+listener serves the REST API under `/v1`, to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
-exit code 1. SIGTERM closes both listeners and exits 0.
+exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
+rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
+A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
+running (see below), which on PostgreSQL can wait on a locked row.
+Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
+`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
 
-Its container image is built from `packages/webrouter-gateway/Dockerfile`.
+`up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
+`WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
+exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
+each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
+Changing the master key makes retries of requests signed with the old one fail with a 503 until those
+records are gone. A completed call's record expires 24 hours after it; a call whose outcome is uncertain
+keeps its record. Once a credential is stored in the database, the key cannot change
+(see [The master key](#the-master-key)).
+
+Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
 ## Keys
 
@@ -40,8 +56,15 @@ to accept calls only from those client ranges. A key's ranges cannot be changed:
 the key and create a new key under a new name.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
-key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Data calls
-do not open budget windows yet, so `keys usage` shows $0 spent until they do.
+key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
+call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
+against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
+from the admin API at `/admin/v1/keys/NAME/usage`.
+A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
+hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
+failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes
+after its call last renewed it. A call still running that is charged this way, because the store missed its
+renewals or the clock jumped, is corrected to its actual cost when it settles.
 
 ## Usage
 
@@ -62,6 +85,8 @@ server:
   client_ip: { mode: direct, trusted_proxies: [] }
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
+secrets:
+  master_key: env:WEB_ROUTER_GATEWAY_MASTER_KEY
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
 credential_sets:
@@ -72,7 +97,10 @@ credential_sets:
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
-  refused rather than trimmed.
+  refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
+  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
+  Each call that uses a credential set holding that credential fails with a 503 until `up` restarts with
+  the variable set.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
@@ -103,8 +131,8 @@ that setting, the file's reference is used and the variable is ignored.
 ### Limits
 
 The `limits` section caps how many calls each virtual key and each team may run at once
-(`max_concurrency`) and start per rolling minute (`rpm`). The Gateway loads and validates it, but no
-request path applies it yet, so no call is refused over a limit today.
+(`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
+permits before it resolves a URL or calls a provider.
 
 ```yaml
 limits:
@@ -123,7 +151,23 @@ teams:
   60, default 0) for its key and team slots together. A call already over a rate is refused at once,
   and one whose rate filled while it waited is refused when its slots come free.
 - **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
-  (`key` or `team`) and `retry_after` in whole seconds.
+  (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
+
+### Client addresses
+
+A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403
+`ip_not_allowed` before the call runs. `server.client_ip` says where the client address comes from:
+
+- **`direct`, the default**, uses the connection's peer address and ignores `X-Forwarded-For`.
+- **`forwarded`** reads `X-Forwarded-For` only on a connection from a `trusted_proxies` address. It walks
+  the hops from the right, skips trusted proxies, and takes the first untrusted hop as the client. A
+  connection from any other address, more than 32 trusted hops in `X-Forwarded-For`, or a header with no
+  untrusted hop leaves the client unresolved, so a key with ranges is refused.
+
+Behind a reverse proxy, run `forwarded` with only that proxy's address in `trusted_proxies`. The proxy
+may append to `X-Forwarded-For` or overwrite it: hops left of the first untrusted one are never read.
+Never add a load balancer or node range to a key's ranges: source NAT puts that address on every call,
+so the key would accept any client behind it.
 
 ### Outbound proxy and CA
 
@@ -149,6 +193,43 @@ HTTP calls to vendors follow the standard variables of the Gateway's process:
 [Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
 backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
 a `token_url` also needs that URL's host, and one with a `hosts` map needs each host in it.
+
+## Health, readiness and metrics
+
+`up` answers two probes on both listeners and serves Prometheus metrics on the admin listener:
+
+- `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
+- `/readyz` is readiness. It answers `200 {"status":"ready"}` as soon as `up` answers at all, and
+  `503` when a local SQLite file cannot be used. After a stop signal, new connections are refused; a
+  probe already in flight may see `503 {"status":"draining"}`.
+- When a shared PostgreSQL database fails, `/readyz` answers `200 {"status":"degraded"}`, so the
+  replica stays in rotation instead of dropping out with the database.
+- `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
+  probe timeout.
+- `/metrics` is Prometheus text, readable only with a scrape token. The token is a separate read-only
+  bearer, never an admin key. `/metrics` answers `404` until a token is set or when
+  `telemetry.prometheus` is `false`, `401` for any other bearer, and `503` with `Retry-After: 1`
+  when the token takes more than a second to read.
+
+```yaml
+telemetry:
+  scrape_tokens: [env:WEB_ROUTER_GATEWAY_SCRAPE_TOKEN]   # up to two, so a token can rotate
+```
+
+The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
+references let Prometheus move to a new token before the old one is removed.
+
+The admin listener binds to loopback only, so run Prometheus or its agent on the same host, or as a
+sidecar that shares the Gateway's network namespace.
+
+Every label value is a fixed word from the Gateway's code: a phase, a dependency name or a failure
+reason.
+
+Every metric's help text names how to combine it across replicas:
+
+- **Counters**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
+- **Per-replica gauges** (phase, dependency state): read per replica; sum them for
+  a fleet count.
 
 ## Credentials in the database
 
@@ -181,8 +262,8 @@ separately from the database.
 
 - Create the key with `openssl rand -base64 32`, and set `secrets.master_key` to a variable or file that
   holds it. The Gateway never creates one: without it, `set-credential` exits with code 2.
-- With a `stored: true` credential in `gateway.yaml`, `up` exits with code 2 if the key is missing or is
-  not the one that encrypted the database.
+- `up` exits with code 2 if the key is missing or malformed, and, with a `stored: true` credential in
+  `gateway.yaml`, if it is not the one that encrypted the database.
 
 To restore, put the database and the key on the new host and run `check-credentials` before sending
 traffic. It fails unless the key opens every `stored: true` credential.

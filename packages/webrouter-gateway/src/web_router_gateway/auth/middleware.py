@@ -22,7 +22,7 @@ from web_router_gateway.auth.authenticate import Authenticator, Principal
 from web_router_gateway.auth.cache import VERSION_CHECK_SECONDS
 from web_router_gateway.auth.errors import AuthCode, AuthError
 from web_router_gateway.auth.source import admit
-from web_router_gateway.errors import REQUEST_ID_HEADER, error_body
+from web_router_gateway.errors import NO_STORE, REQUEST_ID_HEADER, error_body
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -111,11 +111,12 @@ async def _refuse(scope: Scope, send: Send, refusal: AuthError) -> None:
         await send({"type": "websocket.close", "code": POLICY_VIOLATION})
         return
     request_id = uuid.uuid4().hex
-    body = error_body(refusal.code.value, refusal.message, request_id)
-    extra: list[tuple[bytes, bytes]] = []
+    retryable = refusal.code is AuthCode.NOT_READY
+    body = error_body(refusal.code.value, refusal.message, request_id, {"retryable": True} if retryable else None)
+    extra = [NO_STORE]
     if refusal.status == 401:
         extra.append((b"www-authenticate", b'Bearer realm="webrouter-gateway"'))
-    if refusal.code is AuthCode.NOT_READY:
+    if retryable:
         extra.append((b"retry-after", b"1"))
     await send_json(send, refusal.status, body, request_id, extra)
 

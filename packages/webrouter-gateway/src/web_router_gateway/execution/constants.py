@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from web_router import InvalidParameterError
+from web_router.exceptions import MissingParameterError, UnsupportedFormatError, UnsupportedParameterError
+
 OPERATIONS = ("search", "extract", "answer")
 """The methods the pipeline serves."""
 
 HOLD_SECONDS = 600
-"""How long a hold lives before orphan recovery may charge it; a call that outlives it is charged its estimate."""
+"""How long a hold lives unrenewed before orphan recovery may charge it at its estimate."""
+HOLD_RENEW_SECONDS = HOLD_SECONDS / 3
+"""How often a running call pushes its holds' expiry out, so one missed renewal still leaves them held."""
 
 MIN_HOLD_MICROS = 1
 """Every call holds at least this much, so a free call still has the reservation its spend events hang from."""
@@ -24,3 +29,8 @@ UNPRICED_FLAT = "flat:"
 ANSWERED = "answered"
 FAILED = "failed"
 MS_PER_SECOND = 1000
+
+UNSUPPORTED_ERRORS = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)
+"""The library's refusals of a parameter or format the backend does not take: the caller's request was wrong."""
+UNSENT = frozenset(kind.__name__ for kind in (*UNSUPPORTED_ERRORS, InvalidParameterError))
+"""How an attempt refused before reaching its backend reports its error."""
