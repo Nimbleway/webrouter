@@ -1040,6 +1040,58 @@
       },
       "document": "{\"params\":{\"country\":null,\"effort\":null,\"exclude_domains\":null,\"include_domains\":null,\"index\":\"general\",\"locale\":null,\"mode\":\"Exa-Instant\",\"query\":\"nvidia q3 earnings\",\"recency\":null,\"safe_search\":null,\"search_depth\":null},\"scope\":null,\"tool\":\"search\",\"version\":1}",
       "key": "80e4d5c9870dbaf7cd2a1d12a795f008023e1b9c54caf8aaf696121e637b3f2a"
+    },
+    {
+      "name": "extract: a hash route stays",
+      "tool": "extract",
+      "params": {
+        "url": "https://app.example.com/#/pricing",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://app.example.com/#/pricing\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "dcaa27455fdff11a7556a2b2dff9f44d8daa42b433013e6b7fd8cbc8d541701f"
+    },
+    {
+      "name": "extract: another hash route is another page",
+      "tool": "extract",
+      "params": {
+        "url": "https://app.example.com/#/docs",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://app.example.com/#/docs\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "41b78e8765b051d2b3fe78f9e50c2c81083acbe2206cf46a3b48e335a12c4acf"
+    },
+    {
+      "name": "extract: a hash-bang route stays and keeps its case",
+      "tool": "extract",
+      "params": {
+        "url": "https://app.example.com/?a=1#!Docs/a?b#c",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://app.example.com/?a=1#!Docs/a?b#c\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "40624609fc89e34007c4486b80006f1006039c80029a19b7fbe72b020a0c3a58"
+    },
+    {
+      "name": "extract: a fragment with a slash further on is no route",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/#docs/a",
+        "format": "markdown"
+      },
+      "same_as": "extract: no path is the root",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4642a7cb246baacb6182d34ddcaf1392d491555095aef5afebf500b15ca2c1d6"
+    },
+    {
+      "name": "extract: an empty fragment is dropped",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/#",
+        "format": "markdown"
+      },
+      "same_as": "extract: no path is the root",
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "4642a7cb246baacb6182d34ddcaf1392d491555095aef5afebf500b15ca2c1d6"
     }
   ]
 }

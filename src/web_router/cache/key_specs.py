@@ -24,6 +24,7 @@ from web_router.constants_cache import (
     CACHE_URL_MAX_PORT,
     CACHE_URL_PARTS,
     CACHE_URL_REMOVED,
+    CACHE_URL_ROUTE,
     CACHE_URL_SCHEMES,
     CACHE_WHITESPACE,
     EXTRACT_KEYED,
@@ -95,7 +96,8 @@ def normalized_query(query: object) -> str:
 
 def normalized_url(url: object) -> str:
     """``url`` cleaned as a browser's address bar would, its scheme and host lowercased, a default port, an empty
-    query and the fragment dropped, and ``/`` for no path.
+    query and a fragment dropped, and ``/`` for no path. A fragment that is a route (``#/pricing``) is kept, since it
+    names another page.
 
     Nothing else changes: no percent-encoding, dot segments or international host names are rewritten, so the
     path and query are sent as they were. Only http and https URLs are keyed.
@@ -108,8 +110,10 @@ def normalized_url(url: object) -> str:
         raise ValueError(MSG_CACHE_URL)
     userinfo = f"{parts['userinfo']}@" if parts["userinfo"] else ""
     query = f"?{parts['query']}" if parts["query"] else ""
+    route = (parts["fragment"] or "").startswith(CACHE_URL_ROUTE)
+    fragment = f"#{parts['fragment']}" if route else ""
     host = _host(parts["host"]) + _port(parts["port"], CACHE_URL_SCHEMES[scheme])
-    return f"{scheme}://{userinfo}{host}{parts['path'] or '/'}{query}"
+    return f"{scheme}://{userinfo}{host}{parts['path'] or '/'}{query}{fragment}"
 
 
 def _host(sent: str) -> str:

@@ -147,16 +147,18 @@ The URL is normalized in these steps:
 4. Read the port as a decimal number of ASCII digits from 0 to 65535, so `0443` is `443` and an empty port
    is none. Drop it when it is the scheme's default: `80` for `http`, `443` for `https`.
 5. Keep the user info as sent; drop an empty one, as in `https://@example.com/`.
-6. Use `/` for an empty path. Drop the `?` of an empty query string. Drop the fragment.
+6. Use `/` for an empty path. Drop the `?` of an empty query string.
+7. Keep a fragment that starts with `/` or `!`, as sent: it is a route, and names another page. Drop any
+   other, as in `#section`.
 
 A URL with no host, a host in brackets that is not an IPv6 address, or a port outside that range is refused
 with `ValueError`.
 
 Nothing else changes. Percent-encoding, `.` and `..` segments and international host names are kept as
-sent, so the path and the query keep their case and order. A WHATWG URL parser, such as JavaScript's `URL`,
+sent, so the path, the query and a route keep their case and order. A WHATWG URL parser, such as JavaScript's `URL`,
 rewrites all three: split the URL without one.
 
-Dropping the fragment means two hash routes of one page, such as `/#/pricing` and `/#/docs`, share a key.
+So `/#/pricing` and `/#/docs` have two keys, and `/docs#install` shares the key of `/docs`.
 
 ## Calls that are not cached
 

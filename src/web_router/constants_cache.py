@@ -133,12 +133,15 @@ CACHE_URL_REMOVED: Final = re.compile("[\t\n\r]")
 
 CACHE_URL_PARTS: Final = re.compile(
     r"(?P<scheme>[^:/?#]+)://(?:(?P<userinfo>[^/?#]*)@)?(?P<host>\[[^\[\]@/?#]*\]|[^\[\]:@/?#]*)(?::(?P<port>[0-9]*))?"
-    r"(?P<path>/[^?#]*)?(?:\?(?P<query>[^#]*))?(?:#.*)?"
+    r"(?P<path>/[^?#]*)?(?:\?(?P<query>[^#]*))?(?:#(?P<fragment>.*))?"
 )
 """A URL split as the key spec's page splits one. Not ``urlsplit()``, whose answer changes between Python releases:
 3.11.0 reads the port ``+80``, 3.11.3 any text in brackets, and every one refuses a host NFKC would rewrite."""
 
 CACHE_URL_MAX_PORT: Final = 65535
+
+CACHE_URL_ROUTE: Final = ("/", "!")
+"""How a fragment that names a page starts, ``#/pricing`` or ``#!pricing``: a key keeps it, and drops any other."""
 
 CACHE_URL_EDGE: Final = "".join(chr(code) for code in range(0x21))
 """Trimmed from both ends of a URL, a domain, a country or a locale: the C0 controls and the space."""
