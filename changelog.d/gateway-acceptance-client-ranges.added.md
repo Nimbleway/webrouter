@@ -1,1 +1,0 @@
-Gateway: the REST app enforces a key's client ranges in direct and forwarded mode. In forwarded mode, X-Forwarded-For is read right to left only as far as the client, past at most 32 trusted proxies. A new offline acceptance suite runs the whole path on SQLite and PostgreSQL: key budgets, retries, revocation, isolation between keys, client ranges and no secret at rest.

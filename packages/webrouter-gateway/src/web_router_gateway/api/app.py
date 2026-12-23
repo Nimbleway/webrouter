@@ -1,4 +1,4 @@
-"""The data listener's ASGI app: the client address, key authentication, request status and the REST routes.
+"""The data listener's ASGI app: key authentication, request status and the REST routes.
 
 :func:`build_data_app` wires one :class:`Executor` under the transport's backend rule (never a backend that fetches
 from the Gateway's own host) and returns the app a server runs.
@@ -44,7 +44,7 @@ def build_data_app(
     prices: Prices = PriceSnapshot,
     grants: Grants | None = None,
 ) -> App:
-    """The data listener's app: every client resolved and authenticated, then status reads and the REST routes."""
+    """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
     base = grants or (lambda principal: grant_for(config, principal))
     served = serving(base)
     executor = Executor(config, pool, engine, claims, prices=prices, grants=served)

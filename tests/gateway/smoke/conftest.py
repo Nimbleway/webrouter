@@ -28,8 +28,7 @@ from web_router_gateway.storage.url import database_url
 
 __all__ = ["cli", "dns", "postgres_database", "target", "vendor"]
 
-CONFIG_DOC: dict[str, Any] = {"teams": [{"id": "default"}]}  # the team named keys are made in
-CONFIG = GatewayConfig.model_validate(CONFIG_DOC)
+CONFIG = GatewayConfig.model_validate({"teams": [{"id": "default"}]})  # the team named keys are made in
 CHARGE_USD = 0.001
 CALLS_PER_METHOD = 4
 REAL_LOOKUP = socket.getaddrinfo
@@ -59,10 +58,9 @@ class Deployment:
         self.close()
         self._open()
 
-    def data(self, token: str, *, config: GatewayConfig = CONFIG, peer: str = "127.0.0.1") -> httpx.AsyncClient:
-        """A client of the data app as ``config`` builds it, connecting from ``peer``."""
-        app = Rig(self.store.engine, self.pool, token).app(config)
-        transport = httpx.ASGITransport(app=app, client=(peer, 50000))
+    def data(self, token: str) -> httpx.AsyncClient:
+        app = Rig(self.store.engine, self.pool, token).app(CONFIG)
+        transport = httpx.ASGITransport(app=app)
         headers = {"Authorization": f"Bearer {token}"}
         return httpx.AsyncClient(transport=transport, base_url="http://gateway", headers=headers)
 

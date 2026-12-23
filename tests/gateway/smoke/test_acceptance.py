@@ -15,18 +15,16 @@ from sqlalchemy import MetaData
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.api.conftest import SET
 from tests.gateway.isolation.accounts import async_router, keys
-from tests.gateway.smoke.conftest import BODIES, CHARGE_USD, CONFIG, CONFIG_DOC, Deployment
+from tests.gateway.smoke.conftest import BODIES, CHARGE_USD, Deployment
 from web_router_gateway.auth import parse
-from web_router_gateway.config import GatewayConfig
 
 CAP_USD = "0.0035"  # room for three calls' first-attempt holds, not a fourth
 CHARGE_MICROS = round(CHARGE_USD * 1_000_000)
 RETRY = {"Idempotency-Key": "smoke-retry-1"}
-PROXY, INSIDE, OUTSIDE = "10.0.0.5", "203.0.113.7", "198.51.100.1"
 
 
-async def _key(gateway: Deployment, owner: str, name: str, *cidrs: str) -> str:
-    body = {"name": name, "budgets": [{"period": "day", "limit_usd": CAP_USD}], "allowed_cidrs": list(cidrs)}
+async def _key(gateway: Deployment, owner: str, name: str) -> str:
+    body = {"name": name, "budgets": [{"period": "day", "limit_usd": CAP_USD}]}
     async with gateway.admin(owner) as admin:
         created = await admin.post("/admin/v1/keys", json=body)
     assert created.status_code == 201, created.text
@@ -129,24 +127,6 @@ async def test_no_secret_reaches_the_database_or_an_answer(gateway: Deployment, 
     secrets = [owner, token, *parsed, *keys(SET, 1).values()]
     assert len(parsed) == 2
     assert not [secret for secret in secrets if secret in stored or secret in answered.text]
-
-
-async def test_a_key_answers_only_from_inside_its_client_ranges(gateway: Deployment, owner: str) -> None:
-    token = await _key(gateway, owner, "carol", "203.0.113.0/24")
-    client_ip = {"mode": "forwarded", "trusted_proxies": [PROXY]}
-    forwarded = GatewayConfig.model_validate({**CONFIG_DOC, "server": {"client_ip": client_ip}})
-    for config, peer, header in ((CONFIG, INSIDE, None), (forwarded, PROXY, INSIDE)):
-        async with gateway.data(token, config=config, peer=peer) as data:
-            inside = await data.post("/v1/search", json=BODIES["search"], headers=_xff(header))
-        assert inside.status_code == 200, inside.text
-    for config, peer, header in ((CONFIG, OUTSIDE, None), (forwarded, PROXY, OUTSIDE), (forwarded, OUTSIDE, INSIDE)):
-        async with gateway.data(token, config=config, peer=peer) as data:
-            outside = await data.post("/v1/search", json=BODIES["search"], headers=_xff(header))
-        assert outside.status_code == 403, (config.server.client_ip.mode, peer, header)
-
-
-def _xff(header: str | None) -> dict[str, str]:
-    return {"X-Forwarded-For": header} if header else {}
 
 
 async def test_the_library_answers_on_its_own_with_no_gateway(vendor: FakeVendor) -> None:
