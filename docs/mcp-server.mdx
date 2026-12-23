@@ -751,10 +751,10 @@ most 600 however it is set), `idle_timeout`, `viewport`, `proxy_country`,
 `stealth` (`"off"`, `"low"` or `"high"`) and `solve_captchas` — but only the
 ones a backend configured here maps, as for every other tool, and `stealth`
 only at the levels one of them serves. `auto` is read as the chain it would
-try, since it declares everything and routes each request to a member: with no
+try, since it declares everything and routes each request to a member. With no
 key at all that is `local`, so the schema offers `headless`, `timeout`,
-`viewport` and `solve_captchas` and nothing else. A backend refuses an option it does not map, or a
-value of one it cannot serve, rather than ignoring it — an option sent anyway
+`viewport` and `solve_captchas` and nothing else. A backend refuses an option it
+does not map, or a value of one it cannot serve, rather than ignoring it — an option sent anyway
 reaches the library and its error, never a silent drop.
 
 With both `provider` and `profile_alias` unset, `auto` picks a backend: the
