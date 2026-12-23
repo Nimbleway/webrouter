@@ -20,7 +20,7 @@ def provider() -> YouMcpProvider:
 
 def _sse(*messages: dict[str, Any]) -> httpx.Response:
     body = "".join(f"event: message\ndata: {json.dumps(m)}\n\n" for m in messages)
-    return httpx.Response(200, text=body, request=httpx.Request("POST", "https://api.you.com/mcp"))
+    return httpx.Response(200, text=body, request=httpx.Request("POST", "https://api.you.com/mcp/free"))
 
 
 def _tool_result(payload: dict[str, Any]) -> dict[str, Any]:
@@ -35,6 +35,19 @@ def _unescaped(value: dict[str, Any]) -> str:
 def test_no_credential_is_required() -> None:
     """The point of this provider: it constructs with no key in the environment."""
     assert YouMcpProvider().api_key is None
+
+
+def test_the_search_goes_to_the_keyless_endpoint() -> None:
+    """The path alone picks the anonymous tier. ``/mcp?profile=free`` redirects, and the client follows no redirect."""
+    urls: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return _sse(_tool_result({"results": {}}))
+
+    YouMcpProvider(transport=httpx.MockTransport(answer)).search(SearchRequest(query="hi"))
+
+    assert urls == ["https://api.you.com/mcp/free"]
 
 
 def test_the_search_is_wrapped_in_a_jsonrpc_tool_call(provider: YouMcpProvider) -> None:
@@ -120,7 +133,7 @@ def test_a_unicode_line_break_in_a_result_does_not_cut_the_reply_in_two(
     payload = {"results": {"web": [{"url": "https://a.com", "title": f"one{line_break}two", "description": "d"}]}}
     reply = {"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": _unescaped(payload)}]}}
     body = f"event: message\ndata: {_unescaped(reply)}\n\n"
-    response = httpx.Response(200, text=body, request=httpx.Request("POST", "https://api.you.com/mcp"))
+    response = httpx.Response(200, text=body, request=httpx.Request("POST", "https://api.you.com/mcp/free"))
 
     assert provider._payload(response) == payload
 
@@ -129,7 +142,7 @@ def test_a_unicode_line_break_in_a_result_does_not_cut_the_reply_in_two(
 def test_the_stream_is_read_whichever_line_ending_it_uses(provider: YouMcpProvider, line_end: str) -> None:
     payload = {"results": {"web": []}}
     body = f"event: message{line_end}data: {json.dumps(_tool_result(payload))}{line_end}{line_end}"
-    response = httpx.Response(200, text=body, request=httpx.Request("POST", "https://api.you.com/mcp"))
+    response = httpx.Response(200, text=body, request=httpx.Request("POST", "https://api.you.com/mcp/free"))
 
     assert provider._payload(response) == payload
 
