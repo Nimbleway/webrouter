@@ -31,7 +31,7 @@ CACHE_REASON_MAX_AGE_0: Final = "max_age_0"
 CACHE_REASON_GOVERNANCE: Final = "governance"
 CACHE_REASON_UNKEYABLE: Final = "unkeyable"
 CACHE_REASON_UNMATCHED: Final = "unmatched"
-"""A live page the vendor named by a URL no URL asked for matches: returned, never stored."""
+"""A live page the vendor returned under a URL that cannot be told to be one asked for: returned, never stored."""
 CACHE_PROVIDER: Final = "cache"
 """The ``provider`` of an extract whose every page the cache served; each page's ``cache.vendor`` names its vendor."""
 

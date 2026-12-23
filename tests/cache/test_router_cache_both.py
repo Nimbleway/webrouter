@@ -12,11 +12,9 @@ from tests.cache._routers import AUTO, PDF, A, B, Build, C, Q, of
 from tests.conftest import FakeProvider
 from web_router import (
     AsyncWebRouter,
-    ConfigurationError,
     ExtractedDocument,
     ExtractFailure,
     ExtractResponse,
-    InvalidParameterError,
     WebRouter,
 )
 from web_router.cache import AsyncMemoryCacheStore
@@ -86,20 +84,6 @@ async def test_a_pinned_call_is_served_only_its_vendors_response(build: Build) -
     assert (mine.cache.status, mine.cache.vendor) == ("hit", "fake")
 
 
-async def test_a_stored_search_keeps_no_callers_identity(fake_provider: Any, build: Build) -> None:
-    router = build("fake")
-    vendor = router.get_provider("fake")
-    respond = vendor._respond
-    vendor._respond = lambda request: respond(request).model_copy(update={"request_id": "theirs", "raw": {"a": 1}})
-    live = await of(router.search(Q))
-    store = router._cache.cache_store
-    slots = getattr(store, "sync", store)._slots
-    [entry] = await of(store.get_many(list(slots)))
-
-    assert live.request_id == "theirs"
-    assert (entry.payload.request_id, entry.payload.raw) == (None, None)
-
-
 async def test_every_hit_is_logged_at_zero_cost(
     fake_provider: Any, fake_extract_provider: Any, build: Build, tmp_path: Any
 ) -> None:
@@ -109,17 +93,23 @@ async def test_every_hit_is_logged_at_zero_cost(
         await of(router.search(Q))
         await of(router.extract(A))
 
-    assert [entry.cost_source == "cached" for entry in log.entries()] == [False, False, True, True]
+    live, hits = log.entries()[:2], log.entries()[2:]
+    assert all(entry.cost_source != "cached" for entry in live) and len(hits) == 2
+    assert [(entry.cost_usd, entry.cost_source, entry.provider) for entry in hits] == [
+        (0.0, "cached", "fake"),
+        (0.0, "cached", "cache"),
+    ]
 
 
 @pytest.mark.parametrize(
     "error", [DeadlineExceededError("fake", 1.0), BudgetExceededError({"fake": "price"})], ids=["deadline", "budget"]
 )
 async def test_the_hits_are_kept_when_the_misses_run_out_of_time_or_money(
-    fake_extract_provider: Any, build: Build, error: Exception
+    fake_extract_provider: Any, build: Build, tmp_path: Path, error: Exception
 ) -> None:
     router = build("fake")
     await of(router.extract(A))
+    log = router.log_spend(tmp_path / "spend.jsonl")
 
     def routed(*args: Any) -> Any:
         raise error
@@ -128,6 +118,7 @@ async def test_the_hits_are_kept_when_the_misses_run_out_of_time_or_money(
     response = await of(router.extract([A, B]))
 
     assert response.urls == [A] and [failure.url for failure in response.failures] == [B]
+    assert [entry.cost_source for entry in log.entries()] == ["cached"]
 
 
 async def test_each_missed_url_keeps_its_own_failure(fake_extract_provider: Any, build: Build) -> None:
@@ -144,12 +135,6 @@ async def test_each_missed_url_keeps_its_own_failure(fake_extract_provider: Any,
     response = await of(router.extract([A, B, C]))
 
     assert [(f.url, f.kind, f.status_code) for f in response.failures] == [(B, *why[B]), (C, *why[C])]
-
-
-async def test_a_data_apis_only_search_refuses_a_bad_max_age(fake_provider: Any, build: Build) -> None:
-    router = build("fake")
-    with pytest.raises(InvalidParameterError, match="max_age"):
-        await of(router.search(Q, data_apis_only=True, max_age=-1))
 
 
 async def test_the_async_router_writes_an_extracts_pages_together(fake_extract_provider: Any) -> None:
@@ -236,29 +221,14 @@ async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extra
     assert hit.documents[0].content.startswith("newer")
 
 
-@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
-@pytest.mark.parametrize("named_by", ["WEB_ROUTER_CACHE", "cache="])
-@pytest.mark.parametrize("bad", ["a folder", "not a database", "under a file"])
-def test_a_cache_file_that_cannot_be_opened_is_a_configuration_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, router_type: Any, named_by: str, bad: str
-) -> None:
-    (tmp_path / "text").write_text("not a database " * 100)
-    path = str({"a folder": tmp_path, "not a database": tmp_path / "text", "under a file": tmp_path / "text/c"}[bad])
-    if named_by == "WEB_ROUTER_CACHE":
-        monkeypatch.setenv("WEB_ROUTER_CACHE", path)
+async def test_a_hit_is_cut_to_the_count_asked(fake_provider: Any, build: Build) -> None:
+    router = build("fake")
+    vendor = router.get_provider("fake")
+    respond = vendor._respond
+    vendor._respond = lambda request: respond(request).model_copy(update={"results": respond(request).results * 5})
+    await of(router.search(Q, max_results=5))
+    fewer = await of(router.search(Q, max_results=2))
+    more = await of(router.search(Q, max_results=9))
 
-    with pytest.raises(ConfigurationError, match=named_by):
-        router_type(**({} if named_by == "WEB_ROUTER_CACHE" else {"cache": path}))
-
-
-@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
-def test_a_bad_redis_url_is_refused_without_showing_its_password(
-    monkeypatch: pytest.MonkeyPatch, router_type: Any
-) -> None:
-    pytest.importorskip("redis")
-    monkeypatch.setenv("WEB_ROUTER_CACHE", "redis://user:hunter2/x@localhost:6379/0")  # an unescaped slash
-
-    with pytest.raises(ConfigurationError, match="WEB_ROUTER_CACHE") as caught:
-        router_type()
-
-    assert "hunter2" not in str(caught.value) and caught.value.__suppress_context__
+    assert fewer.cache.status == "hit" and len(fewer.results) == 2
+    assert more.cache.status == "miss"

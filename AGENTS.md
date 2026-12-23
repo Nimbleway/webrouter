@@ -176,8 +176,9 @@ src/web_router/
 │   │                   checks.py (governance every hit passes: safe_search, and the caller's own),
 │   │                   caller.py (what is stored, and a hit made the caller's: its query, zero cost,
 │   │                   no other caller's request id, raw payload or decision), served.py (the
-│   │                   router's side: the params a call is keyed by, a hit as its response) and
-│   │                   opening.py (the store a path, "memory" or WEB_ROUTER_CACHE names)
+│   │                   router's side: the params a call is keyed by, a hit as its response),
+│   │                   pages.py (which URL each page of an extract answers, and hits merged with live
+│   │                   pages) and opening.py (the store a path, "memory" or WEB_ROUTER_CACHE names)
 ├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included

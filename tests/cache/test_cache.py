@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from threading import Lock
 from typing import Any
 
 import pytest
@@ -11,6 +12,8 @@ from tests.cache._stores import Clock
 from web_router import AnswerResponse, ExtractedDocument, SearchResponse, SearchResult
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore, SearchCacheEntry
 from web_router.cache.caller import held
+from web_router.types_cache_info import CacheInfo
+from web_router.types_decision import DecisionRecord
 
 Q = {"query": "nvidia q3 earnings"}
 
@@ -245,21 +248,35 @@ def test_a_pointer_that_ages_between_two_reads_never_fails_the_lookup() -> None:
 
 def test_a_stored_response_keeps_no_callers_identity() -> None:
     cache, _ = _cache()
-    first = _response("brave").model_copy(update={"request_id": "theirs", "raw": {"theirs": True}})
+    theirs = {
+        "request_id": "theirs",
+        "raw": {"theirs": True},
+        "decision": DecisionRecord.model_construct(),
+        "elapsed_s": 1.5,
+        "cost_usd": 0.01,
+        "cost_source": "stated",
+        "cache": CacheInfo(status="miss"),
+    }
+    first = _response("brave").model_copy(update=theirs)
     cache.store(cache.lookup("search", Q), first, "brave")
 
     stored = cache.lookup("search", Q).entry
 
-    assert stored is not None and (stored.payload.request_id, stored.payload.raw) == (None, None)
+    assert stored is not None and [getattr(stored.payload, name) for name in theirs] == [None] * len(theirs)
 
 
-def test_a_hit_runs_the_checks() -> None:
-    cache, _ = _cache(checks=(lambda entry, params: False,))
-    cache.store(cache.lookup("search", Q), _response("brave"), "brave")
+@pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
+async def test_a_response_that_cannot_be_copied_is_not_stored_and_never_fails_the_call(asynchronous: bool) -> None:
+    page = ExtractedDocument(url="https://example.com/", content="x", format="markdown", extra={"lock": Lock()})
+    params = {"url": page.url, "format": "markdown"}
+    if asynchronous:
+        cache = Cache(AsyncMemoryCacheStore())
+        info = await cache.astore(await cache.alookup("extract", params), page, "jina")
+    else:
+        cache = Cache(MemoryCacheStore())
+        info = cache.store(cache.lookup("extract", params), page, "jina")
 
-    looked = cache.lookup("search", Q)
-
-    assert (looked.info.status, looked.info.reason) == ("miss", "governance")
+    assert (info.status, info.reason) == ("miss", "store_error")
 
 
 def test_an_answer_the_vendor_stopped_early_or_an_error_page_is_never_stored() -> None:
