@@ -19,6 +19,7 @@ from web_router._environment import environment
 from web_router.constants import MCP_MSG_NO_BACKEND
 from web_router.constants_mcp import MCP_ARG_VENDOR
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
+from web_router.mcp.methods import METHODS
 from web_router.mcp.tools import WebRouterTools
 
 SERVER_SECTIONS = ("env", "unlock", "raise_limits")
@@ -36,7 +37,8 @@ def _for_caller(tool: Tool) -> Tool:
     """A tool that takes a backend, its ``vendor`` a plain string: the server cannot list the caller's keys."""
     description = tool.description or ""
     properties = tool.input_schema["properties"]
-    if MCP_ARG_VENDOR not in properties and MCP_MSG_NO_BACKEND not in description:
+    # The data API tools have a ``vendor`` of their own, a catalog's slug: only a method's tool takes a backend.
+    if tool.name not in METHODS or (MCP_ARG_VENDOR not in properties and MCP_MSG_NO_BACKEND not in description):
         return tool
     return tool.model_copy(
         update={

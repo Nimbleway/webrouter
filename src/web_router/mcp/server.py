@@ -1,7 +1,7 @@
 """The MCP server itself: the tools, one resource, over stdio.
 
 Built on the SDK's low-level :class:`~mcp.server.Server` rather than FastMCP, because the input schemas are not
-knowable until the server starts: the ``provider`` enum is generated from the backends this machine is configured
+knowable until the server starts: the ``vendor`` enum is generated from the backends this machine is configured
 for, which is the difference between offering a model a choice it can make and offering it fourteen names that will
 throw.
 

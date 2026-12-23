@@ -25,7 +25,8 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 | `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
 
 Passing both names of one option to a method raises `TypeError`. The MCP tools list `vendor` and still take
-`provider`, but not both in one call. Their results carry both names.
+`provider`, but not both in one call. A client that checks arguments against the listed schema before sending
+them refuses `provider` itself. Their results carry both names.
 
 `VendorNotFoundError` catches every unknown vendor. It has two kinds. `ProviderNotFoundError` is a
 name the method you called does not serve. `DataApiNotFoundError` is a vendor or endpoint the

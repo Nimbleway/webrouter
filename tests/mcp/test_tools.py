@@ -458,7 +458,7 @@ async def test_load_env_reports_a_bad_path_as_a_tool_error_the_model_can_relay(
     empty = await call_tool(tools, MCP_TOOL_LOAD_ENV, {"path": str(unrelated)})
 
     assert gone.is_error and str(missing) in gone.content[0].text
-    assert empty.is_error and "none of the provider credentials" in empty.content[0].text
+    assert empty.is_error and "none of the vendor credentials" in empty.content[0].text
     assert "do-not-echo" not in empty.content[0].text
     assert tools.tools_changed() is False
 

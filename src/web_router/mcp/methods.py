@@ -145,9 +145,9 @@ EACH_METHOD: tuple[Method, ...] = tuple({method.key: method for method in METHOD
 
 
 def unconfigured_live_data(tool: str, arguments: Mapping[str, Any]) -> Method | None:
-    """``tool``'s method when it is a live data tool called without ``provider`` and no backend can serve it.
+    """``tool``'s method when it is a live data tool called without ``vendor`` and no backend can serve it.
 
-    The schema then offers no ``provider``, and a call without one would ask
+    The schema then offers no ``vendor``, and a call without one would ask
     every backend and find none, so the tool says what would add one instead.
     A custom backend registered in code counts as one that can.
     """

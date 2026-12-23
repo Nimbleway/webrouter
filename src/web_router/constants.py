@@ -3662,7 +3662,7 @@ MCP_MSG_ENV_HINT = (
 )
 
 MCP_MSG_ENV_NO_CREDENTIALS = (
-    "{path} sets none of the provider credentials this server reads, so nothing was loaded -- anything "
+    "{path} sets none of the vendor credentials this server reads, so nothing was loaded -- anything "
     "else in a file is ignored. The ones it reads: {names}."
 )
 

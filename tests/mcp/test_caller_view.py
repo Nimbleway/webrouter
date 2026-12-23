@@ -34,6 +34,7 @@ from web_router.constants_mcp import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.constants_mcp_instructions import MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR
+from web_router.constants_vendors_mcp import MCP_TOOL_CALL_VENDOR, MCP_TOOL_VENDORS
 from web_router.mcp.caller_view import SERVER_SECTIONS, instructions
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.key_maps import keyless_by_method
@@ -84,6 +85,15 @@ def test_a_callers_listing_is_the_same_whatever_keys_the_server_holds(
     report = _report(tools)
     assert not report.keys() & set(SERVER_SECTIONS)
     assert ENV_EXA_API_KEY not in json.dumps(report) and PROVIDER_EXA not in report[MCP_TOOL_SEARCH]
+
+
+def test_the_data_api_tools_keep_their_own_vendor_for_a_caller(keyed: None) -> None:
+    ours = {tool.name: tool for tool in WebRouterTools(AsyncWebRouter()).list_tools()}
+    shown = {tool.name: tool for tool in list_tools(factory(ALICE)).tools}
+
+    for name in (MCP_TOOL_VENDORS, MCP_TOOL_CALL_VENDOR):
+        assert shown[name].input_schema["properties"]["vendor"] == ours[name].input_schema["properties"]["vendor"]
+        assert MCP_MSG_CALLER_BACKENDS not in (shown[name].description or "")
 
 
 @pytest.mark.parametrize("served", ["", "search,research,research_status,web_run"], ids=["default", "key_adds_method"])

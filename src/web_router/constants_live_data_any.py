@@ -18,11 +18,11 @@ MSG_LIVE_DATA_NO_BACKEND: Final = (
 
 MSG_LIVE_DATA_WHICH_BACKEND: Final = (
     "Source {source!r} could be on any of {providers}: pass the LiveDataSource that live_data_sources() "
-    "returned, or name its provider."
+    "returned, or name its vendor."
 )
 
 MSG_LIVE_DATA_OTHER_BACKEND: Final = (
-    "Source {source!r} is {owner!r}'s, but provider={provider!r} was passed: a source's name belongs to one vendor."
+    "Source {source!r} is {owner!r}'s, but vendor={provider!r} was passed: a source's name belongs to one vendor."
 )
 
 MSG_LIVE_DATA_EVERY_BACKEND_FAILED: Final = "every live data backend failed: {failures}"
