@@ -19,11 +19,28 @@ from web_router_gateway.config.schema_policy import PolicyRule
 
 
 def named_urls(params: Mapping[str, Any]) -> list[str]:
-    """The URLs a call's ``params`` name: an extract's ``urls``, and each http(s) string a live data run's
-    ``inputs`` holds, alone or in a list, at its top level."""
-    found = [str(url) for url in params.get(c.URLS_FIELD) or ()]
-    for value in (params.get(c.INPUTS_FIELD) or {}).values():
-        found += [one for one in (value if isinstance(value, list) else [value]) if _web(one)]
+    """The URLs a call's ``params`` name: an extract's ``urls``, and every URL a live data run's ``inputs`` holds."""
+    return [str(url) for url in params.get(c.URLS_FIELD) or ()] + input_urls(params.get(c.INPUTS_FIELD) or {})
+
+
+def input_urls(inputs: object) -> list[str]:
+    """Every http(s) string ``inputs`` holds, in lists and objects at any depth.
+
+    Raises:
+        ApiError: ``inputs`` nests deeper than ``MAX_INPUT_DEPTH`` or holds more than ``MAX_INPUT_VALUES`` values,
+            so no URL in it goes unchecked.
+    """
+    found: list[str] = []
+    pending: list[tuple[object, int]] = [(inputs, 0)]
+    for count, (value, depth) in enumerate(pending, start=1):
+        if depth > c.MAX_INPUT_DEPTH or count > c.MAX_INPUT_VALUES:
+            raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_INPUTS_TOO_LARGE)
+        if isinstance(value, dict):
+            pending += [(one, depth + 1) for one in value.values()]
+        elif isinstance(value, list):
+            pending += [(one, depth + 1) for one in value]
+        elif _web(value):
+            found.append(str(value))
     return found
 
 

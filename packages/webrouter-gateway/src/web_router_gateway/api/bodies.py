@@ -14,6 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError, create_model
 
+from web_router.constants_modes import ID_SEP
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.constants_providers import PROFILE_AUTO
@@ -54,6 +55,12 @@ def body_model(method: str) -> type[BaseModel]:
     return model
 
 
+def check_live_data_backend(provider: str) -> None:
+    """Refuse a live data ``provider`` that is not one backend's bare name: ``auto``, or one with a method or mode."""
+    if backend(provider) == PROFILE_AUTO or ID_SEP in provider:
+        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_LIVE_DATA_BACKEND)
+
+
 def parse(method: str, body: dict[str, Any]) -> Parsed:
     """The call ``body`` asks for, checked against ``method``'s body model."""
     unsupported = sorted(c.UNSUPPORTED_FIELDS.intersection(body))
@@ -65,8 +72,8 @@ def parse(method: str, body: dict[str, Any]) -> Parsed:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_FIELDS, {"errors": errors_of(error)}) from None
     params = checked.model_dump(exclude_unset=True, exclude={c.PROVIDER_FIELD, c.INCLUDE_RAW_FIELD})
     provider: str = getattr(checked, c.PROVIDER_FIELD)
-    if method == LIVE_DATA and backend(provider) == PROFILE_AUTO:
-        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_LIVE_DATA_AUTO)
+    if method == LIVE_DATA:
+        check_live_data_backend(provider)
     include_raw = bool(getattr(checked, c.INCLUDE_RAW_FIELD))
     return Parsed(Call(method, params, provider, {c.INCLUDE_RAW_FIELD: include_raw}), include_raw)
 

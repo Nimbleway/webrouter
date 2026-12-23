@@ -50,6 +50,12 @@ MSG_BAD_VALUE = (
 )
 MSG_BAD_QUERY = "the query string does not match this route's parameters; see details.errors"
 MSG_QUERY_TWICE = "a query parameter is given more than once"
+MAX_INPUT_DEPTH = 8
+"""How deep a live data run's ``inputs`` may nest lists and objects."""
+MAX_INPUT_VALUES = 1000
+"""The most values, at every depth, a live data run's ``inputs`` may hold, counting the objects and lists."""
+MSG_INPUTS_TOO_LARGE = f"inputs may nest at most {MAX_INPUT_DEPTH} deep and hold at most {MAX_INPUT_VALUES} values"
+MSG_PART_UNANSWERED = "this part of the backend did not answer"
 MAX_SOURCES_PAGE = 100
 """The most sources one catalogue page may ask for."""
 MSG_BAD_FIELDS = "the request body does not match this route's schema; see details.errors"
@@ -60,7 +66,10 @@ MSG_TOO_MANY_URLS = f"a call may name at most {MAX_URLS} URLs"
 MSG_URL_AMBIGUOUS = "a URL in this request has a host that browsers and servers may read differently"
 MSG_URL_NOT_WEB = "every URL must be an http or https URL with a host"
 MSG_PRIVATE_ADDRESS = "a URL in this request points at a private, loopback or reserved address"
-MSG_LIVE_DATA_AUTO = "a live data call names the backend that holds its source; 'auto' chooses none"
+MSG_LIVE_DATA_BACKEND = (
+    "a live data call names the backend that holds its source by its bare name: not 'auto', and no method or mode"
+)
+MSG_UNKNOWN_SOURCE = "the backend holds no source by this name"
 MSG_NO_BACKEND = "no backend this key may use is configured for this call"
 MSG_ROUTE_NOT_FOUND = "no route at this path; see /v1/openapi.json"
 MSG_HTTP_METHOD = "this route does not take that HTTP method; see /v1/openapi.json"

@@ -2,7 +2,8 @@
 
 Each names the backend it reads, which the key's grant must allow for ``live_data``; the grant is checked, then the
 limiter admits the read, before any backend is asked. A read is not billed and holds no budget. ``raw`` is left out
-unless ``include_raw=true``, and a backend's failure answers 502 without its message.
+unless ``include_raw=true`` and nothing failed, and neither a backend's failure (502) nor a part of it that did not
+answer carries the backend's own words.
 """
 
 from __future__ import annotations
@@ -17,19 +18,20 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from web_router import AsyncWebRouter, ProviderError
+from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router_gateway.api import constants as c
-from web_router_gateway.api.bodies import LIVE_DATA_PROVIDER_DESCRIPTION, errors_of
+from web_router_gateway.api.bodies import LIVE_DATA_PROVIDER_DESCRIPTION, check_live_data_backend, errors_of
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _principal, error_response
-from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Executor, Grants
 from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
-from web_router_gateway.execution.grants import backend
 from web_router_gateway.limits import Limiter
 
 SOURCES_PATH = c.API_PREFIX + "/live_data/sources"
 SOURCE_PATH = SOURCES_PATH + "/{name}"
+SOURCE_ROUTE = SOURCES_PATH + "/{name:path}"
+"""The route of :data:`SOURCE_PATH`: a source's name may hold a slash (``owner/actor``)."""
 RAW: Any = {c.RAW_FIELD: True, "sources": {"__all__": {c.RAW_FIELD}}}
 """What a read leaves out unless asked: the page's ``raw`` and each source's."""
 
@@ -63,12 +65,15 @@ def discovery_routes(executor: Executor, grants: Grants, limiter: Limiter) -> li
         return listed
 
     async def one(router: AsyncWebRouter, query: Any, request: Request) -> BaseModel:
-        described: BaseModel = await router.live_data_source(request.path_params["name"], provider=query.provider)
+        name = request.path_params["name"]
+        if not name:
+            raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_QUERY)
+        described: BaseModel = await router.live_data_source(name, provider=query.provider)
         return described
 
     return [
         Route(SOURCES_PATH, _handler(executor, grants, limiter, SourcesQuery, page), methods=["GET"]),
-        Route(SOURCE_PATH, _handler(executor, grants, limiter, SourceQuery, one), methods=["GET"]),
+        Route(SOURCE_ROUTE, _handler(executor, grants, limiter, SourceQuery, one), methods=["GET"]),
     ]
 
 
@@ -85,15 +90,28 @@ def _handler(
             async with limiter.admit(principal), executor.lease(grant) as router:
                 try:
                     found = await read(router, query, request)
+                except LiveDataSourceNotFoundError:  # the caller's mistake, said without the backend's words
+                    raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_UNKNOWN_SOURCE) from None
                 except ProviderError as error:  # its message can quote the backend's answer
                     raise ExecutionError(ExecutionCode.PROVIDER_ERROR) from error
-            body = found.model_dump(mode="json", exclude=None if query.include_raw else RAW)
-            return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
+            return JSONResponse(
+                shown(found, include_raw=query.include_raw), headers={**NO_STORE_HEADERS, REQUEST_ID: request_id}
+            )
         except Exception as error:  # every refusal is rendered by the registry
             return error_response(error, request_id)
 
     handle.__name__ = f"get_{model.__name__.lower()}"
     return handle
+
+
+def shown(found: BaseModel, *, include_raw: bool) -> dict[str, Any]:
+    """``found`` as a read answers it: ``raw`` only when asked for and nothing failed, and no backend's own words
+    on a part that did not answer."""
+    failed = getattr(found, c.FAILURES_FIELD, None)
+    body: dict[str, Any] = found.model_dump(mode="json", exclude=None if include_raw and not failed else RAW)
+    if failed:
+        body[c.FAILURES_FIELD] = dict.fromkeys(failed, c.MSG_PART_UNANSWERED)
+    return body
 
 
 def _query(model: type[SourceQuery], request: Request) -> SourceQuery:
@@ -105,6 +123,5 @@ def _query(model: type[SourceQuery], request: Request) -> SourceQuery:
         query = model.model_validate(dict(params))
     except ValidationError as error:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_QUERY, {"errors": errors_of(error)}) from None
-    if backend(query.provider) == PROFILE_AUTO:
-        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_LIVE_DATA_AUTO)
+    check_live_data_backend(query.provider)
     return query

@@ -60,6 +60,10 @@ key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the los
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
 against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
 from the admin API at `/admin/v1/keys/NAME/usage`.
+A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
+source. The library learns no per-source cost, so a vendor that bills a source above that price costs the
+operator more than the key is charged. Listing and describing sources (`GET /v1/live_data/sources`) is not
+billed, but the key's grant and rate limits apply.
 A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
 hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
 failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes

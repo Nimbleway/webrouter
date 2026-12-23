@@ -26,7 +26,13 @@ SUMMARIES = {
 }
 CATALOGUE_MODELS: tuple[type[BaseModel], ...] = (LiveDataSourcePage, LiveDataSource)
 """The catalogue reads' response models, beside the calls' own."""
-NAME_PARAMETER = {"name": "name", "in": "path", "required": True, "schema": {"type": "string", "minLength": 1}}
+NAME_PARAMETER = {
+    "name": "name",
+    "in": "path",
+    "required": True,
+    "description": "The source's name as the backend lists it; it may hold a slash, as in owner/actor.",
+    "schema": {"type": "string", "minLength": 1},
+}
 
 
 def catalogue_paths(ref: str, errors: Callable[[], dict[str, Any]]) -> dict[str, Any]:

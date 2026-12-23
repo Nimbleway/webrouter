@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 import httpx
 import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.fixtures.fake_provider.live_data import SOURCE
+from tests.fixtures.fake_provider.live_data import BROKEN, MISSING, PARTIAL_OFFSET, SOURCE, VENDOR_WORDS
 from tests.gateway.api.conftest import SET, Rig, config
 from tests.gateway.api.test_live_data import recorded
 from tests.gateway.api.test_refusals import refusal
+from web_router_gateway.api.constants import MSG_PART_UNANSWERED, MSG_UNKNOWN_SOURCE
 from web_router_gateway.execution import Grant
 
 PAGE = "/v1/live_data/sources"
@@ -55,6 +58,7 @@ async def test_a_backend_outside_the_grant_is_never_asked(rig: Rig, vendor: Fake
     [
         {},
         {"provider": "auto"},
+        {"provider": "live_data:vendor-a"},
         {"provider": "vendor-a", "limit": "0"},
         {"provider": "vendor-a", "limit": "101"},
         {"provider": "vendor-a", "page": "2"},
@@ -88,3 +92,40 @@ async def test_a_read_counts_against_the_keys_rate_limit(rig: Rig, vendor: FakeV
 async def test_keywords_narrow_the_page(client: httpx.AsyncClient) -> None:
     response = await client.get(PAGE, params={"provider": "vendor-a", "query": "no such site"})
     assert response.status_code == 200 and response.json()["sources"] == []
+
+
+@pytest.mark.parametrize("path", [PAGE, ONE])
+async def test_a_read_without_a_key_is_refused(rig: Rig, vendor: FakeVendor, path: str) -> None:
+    async with rig.client(rig.app()) as client:
+        client.headers.pop("Authorization")
+        refusal(await client.get(path, params={"provider": "vendor-a"}), 401, "invalid_key")
+    assert not vendor.ledger.calls
+
+
+@pytest.mark.parametrize("name", ["owner/actor-name", "a b%c?d#e", "ünï/çødé/ü"])
+async def test_every_kind_of_source_name_reaches_the_backend(
+    client: httpx.AsyncClient, vendor: FakeVendor, name: str
+) -> None:
+    response = await client.get(f"{PAGE}/{quote(name, safe='/')}", params={"provider": "vendor-a"})
+    assert response.status_code == 200
+    assert [call.subject for call in vendor.ledger.calls] == [name]
+
+
+async def test_an_empty_name_is_refused(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
+    refusal(await client.get(f"{PAGE}/", params={"provider": "vendor-a"}), 400, "invalid_request")
+    assert not vendor.ledger.calls
+
+
+async def test_a_backends_own_words_never_reach_the_caller(client: httpx.AsyncClient) -> None:
+    broken = await client.get(f"{PAGE}/{BROKEN}", params={"provider": "vendor-a", "include_raw": "true"})
+    refusal(broken, 502, "provider_error")
+    partial = await client.get(PAGE, params={"provider": "vendor-a", "offset": PARTIAL_OFFSET, "include_raw": "true"})
+    assert partial.status_code == 200 and partial.json()["failures"] == {"part-b": MSG_PART_UNANSWERED}
+    assert "raw" not in partial.json() and "raw" not in partial.json()["sources"][0]
+    assert VENDOR_WORDS not in broken.text + partial.text
+
+
+async def test_a_source_the_backend_lacks_is_the_callers_400(client: httpx.AsyncClient) -> None:
+    response = await client.get(f"{PAGE}/{MISSING}", params={"provider": "vendor-a"})
+    assert refusal(response, 400, "invalid_request")["message"] == MSG_UNKNOWN_SOURCE
+    assert VENDOR_WORDS not in response.text

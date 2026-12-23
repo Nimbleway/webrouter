@@ -3088,6 +3088,7 @@
         "operationId": "live_data_source",
         "parameters": [
           {
+            "description": "The source's name as the backend lists it; it may hold a slash, as in owner/actor.",
             "in": "path",
             "name": "name",
             "required": true,

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from tests.fixtures.fake_provider.ledger import Call
 
+from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.providers.base import LiveDataProvider
 from web_router.types import ExtractFormat
 from web_router.types_live_data import (
@@ -21,12 +22,21 @@ if TYPE_CHECKING:
 
 SOURCE = "books_pdp"
 """The one source every fake live data backend holds."""
+BROKEN = "broken_pdp"
+"""A source whose run or description fails with :data:`VENDOR_WORDS` in the error."""
+MISSING = "missing_pdp"
+"""A source the backend says it does not hold."""
+PARTIAL_OFFSET = 7
+"""A listing from this offset comes back with one part of the backend naming :data:`VENDOR_WORDS` as its failure."""
+VENDOR_WORDS = "vendor-internal-detail-7f3a"
+"""Text only a backend would write, which no answer the Gateway sends may carry."""
 
 
 class FakeLiveData(LiveDataProvider):
     """Runs any source with a record echoing its inputs; listing and describing are booked as their own methods.
 
-    A listing's subject is its ``limit:offset``, and a description's the source's name.
+    A listing's subject is its ``limit:offset``, and a description's the source's name. :data:`BROKEN`,
+    :data:`MISSING` and :data:`PARTIAL_OFFSET` fail on purpose.
     """
 
     vendor: ClassVar[FakeVendor]
@@ -38,7 +48,21 @@ class FakeLiveData(LiveDataProvider):
     def _source(self) -> LiveDataSource:
         return LiveDataSource(provider=self.name, name=SOURCE, published=True, raw={"name": SOURCE})
 
+    def _page(self, offset: int | None) -> LiveDataSourcePage:
+        failures = {"part-b": VENDOR_WORDS} if offset == PARTIAL_OFFSET else {}
+        return LiveDataSourcePage(
+            provider=self.name, sources=[self._source()], raw={"items": [SOURCE]}, failures=failures
+        )
+
+    def _described(self, name: str) -> LiveDataSource:
+        if name == BROKEN:
+            raise LiveDataJobError(self.name, VENDOR_WORDS, job_id=VENDOR_WORDS)
+        if name == MISSING:
+            raise LiveDataSourceNotFoundError(self.name, name, hint=VENDOR_WORDS)
+        return self._source()
+
     def _respond(self, request: LiveDataRequest, call: Call) -> LiveDataResponse:
+        self._described(request.source)
         return LiveDataResponse(
             provider=self.name,
             source=request.source,
@@ -57,16 +81,16 @@ class FakeLiveData(LiveDataProvider):
 
     def _list(self, *, limit: int | None, offset: int | None) -> LiveDataSourcePage:
         self.vendor.serve(self.name, "live_data_sources", self.api_key, f"{limit}:{offset}")
-        return LiveDataSourcePage(provider=self.name, sources=[self._source()], raw={"items": [SOURCE]})
+        return self._page(offset)
 
     async def _alist(self, *, limit: int | None, offset: int | None) -> LiveDataSourcePage:
         await self.vendor.aserve(self.name, "live_data_sources", self.api_key, f"{limit}:{offset}")
-        return LiveDataSourcePage(provider=self.name, sources=[self._source()], raw={"items": [SOURCE]})
+        return self._page(offset)
 
     def _get(self, name: str) -> LiveDataSource:
         self.vendor.serve(self.name, "live_data_source", self.api_key, name)
-        return self._source()
+        return self._described(name)
 
     async def _aget(self, name: str) -> LiveDataSource:
         await self.vendor.aserve(self.name, "live_data_source", self.api_key, name)
-        return self._source()
+        return self._described(name)

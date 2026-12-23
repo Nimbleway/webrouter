@@ -11,9 +11,11 @@ import pytest
 from sqlalchemy import select
 
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.gateway.api.conftest import PRICES, PRIVATE_NAME, SET, Rig
+from tests.fixtures.fake_provider.live_data import BROKEN, VENDOR_WORDS
+from tests.gateway.api.conftest import PRICES, PRIVATE_NAME, SET, Rig, config, team_budget
 from tests.gateway.api.test_refusals import refusal
 from web_router.routing import PriceSnapshot
+from web_router_gateway.api.constants import MAX_INPUT_DEPTH, MAX_INPUT_VALUES
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import attempt_events, spend_events
 
@@ -68,12 +70,13 @@ async def test_a_backend_outside_the_grant_is_refused_before_any_vendor_call(rig
     assert not vendor.ledger.calls and recorded(rig) == ([], [])
 
 
-@pytest.mark.parametrize("provider", [None, "auto", "AUTO"])
+@pytest.mark.parametrize("provider", [None, "auto", "AUTO", "live_data:vendor-b", "vendor-b:fast"])
 async def test_a_run_must_name_its_backend(client: httpx.AsyncClient, vendor: FakeVendor, provider: str | None) -> None:
     body: dict[str, Any] = {key: value for key, value in RUN.items() if key != "provider"}
     if provider is not None:
         body["provider"] = provider
-    refusal(await client.post("/v1/live_data", json=body), 400, "invalid_request")
+    error = refusal(await client.post("/v1/live_data", json=body), 400, "invalid_request")
+    assert provider or {"field": "provider", "type": "missing"} in error["details"]["errors"]
     assert not vendor.ledger.calls
 
 
@@ -98,6 +101,8 @@ async def test_a_run_over_the_per_call_cap_is_not_sent(rig: Rig, vendor: FakeVen
         {"url": "http://127.0.0.1/admin"},
         {"url": "HTTP://169.254.169.254/latest/meta-data/"},
         {"urls": ["https://docs.example/a", f"https://{PRIVATE_NAME}/x"]},
+        {"start_urls": [{"url": "https://docs.example/a"}, {"url": "http://10.0.0.1/"}]},
+        {"a": {"b": {"c": [["http://[::1]/"]]}}},
     ],
 )
 async def test_a_private_url_input_is_refused_before_any_backend(
@@ -114,3 +119,37 @@ async def test_a_failed_run_is_metered_as_a_failed_search_is(rig: Rig, vendor: F
     async with rig.client(rig.app()) as client:
         refusal(await client.post("/v1/live_data", json=RUN), 502, "provider_error")
     assert recorded(rig) == ([("live_data", None, 2000)], [("vendor-b", "failed")])
+
+
+def nested(depth: int) -> dict[str, Any]:
+    inputs: dict[str, Any] = {"url": "https://docs.example/a"}
+    for _ in range(depth):
+        inputs = {"next": inputs}
+    return inputs
+
+
+# Every value counts, the objects and lists that hold others too: here the inputs and the list are two.
+@pytest.mark.parametrize("inputs", [nested(MAX_INPUT_DEPTH), {"pages": list(range(MAX_INPUT_VALUES - 1))}])
+async def test_inputs_too_deep_or_too_large_to_check_are_refused(
+    client: httpx.AsyncClient, vendor: FakeVendor, inputs: dict[str, Any]
+) -> None:
+    refusal(await client.post("/v1/live_data", json={**RUN, "inputs": inputs}), 400, "invalid_request")
+    assert not vendor.ledger.calls
+
+
+async def test_inputs_at_the_limits_are_run(client: httpx.AsyncClient) -> None:
+    for inputs in (nested(MAX_INPUT_DEPTH - 1), {"pages": list(range(MAX_INPUT_VALUES - 2))}):
+        assert (await client.post("/v1/live_data", json={**RUN, "inputs": inputs})).status_code == 200
+
+
+async def test_a_backends_own_words_never_reach_the_caller(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
+    response = await client.post("/v1/live_data", json={**RUN, "source": BROKEN, "include_raw": True})
+    refusal(response, 502, "provider_error")
+    assert VENDOR_WORDS not in response.text and len(vendor.ledger.calls) == 1
+
+
+async def test_the_next_run_sees_the_budget_the_last_one_spent(rig: Rig, vendor: FakeVendor) -> None:
+    async with rig.client(rig.app(config(**team_budget(0.003)))) as client:
+        assert (await client.post("/v1/live_data", json=RUN)).status_code == 200
+        refusal(await client.post("/v1/live_data", json=RUN), 402, "budget_exceeded")
+    assert len(vendor.ledger.calls) == 1
