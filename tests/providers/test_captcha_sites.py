@@ -141,6 +141,11 @@ def test_without_a_site_nothing_is_requested_copied_or_started(
     assert done == [] and FakeProcess.instances == [] and contents(extension) == before
 
 
+def test_a_missing_site_is_reported_before_the_extension_is_looked_for(tmp_path: Path) -> None:
+    with pytest.raises(ConfigurationError, match="none is named"):
+        _sites(tmp_path / "nowhere")
+
+
 def test_the_refusal_names_both_settings_and_an_mcp_client_only_the_variable(extension: Path) -> None:
     with pytest.raises(ConfigurationError) as raised:
         _sites(extension)
