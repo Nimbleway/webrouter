@@ -11,7 +11,7 @@ import dataclasses
 from typing import Any
 
 from web_router_gateway.api import constants as c
-from web_router_gateway.api.targets import check_urls
+from web_router_gateway.api.targets import check_urls, named_urls
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema_policy import PolicyRule
 from web_router_gateway.execution import Call, Executed, Executor, Grants
@@ -31,9 +31,9 @@ async def run_call(
     """Run ``call`` for ``principal``: refused by its grant or limits before any URL is resolved or vendor called."""
     grants(principal).check(call.method, call.provider)
     async with limiter.admit(principal):
-        urls = call.params.get(c.URLS_FIELD) or ()
+        urls = named_urls(call.params)
         if urls:
-            await asyncio.to_thread(check_urls, [str(url) for url in urls], rule)
+            await asyncio.to_thread(check_urls, urls, rule)
         executed = await executor.run(principal, call, request_id=request_id, retry_key=retry_key)
     if not has_failures(executed.response):
         return executed

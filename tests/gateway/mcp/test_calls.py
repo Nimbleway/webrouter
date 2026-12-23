@@ -76,9 +76,10 @@ async def test_bad_arguments_are_refused_as_rest_refuses_the_body(rig: Rig, vend
     assert not vendor.ledger.calls
 
 
-def test_every_rest_method_has_a_shape() -> None:
-    """A method REST adds is served over MCP once it has a shaper here; until then it is not listed."""
-    assert set(METHODS) <= set(SHAPERS)
+def test_every_rest_method_but_live_data_has_a_shape() -> None:
+    """A method REST adds is served over MCP once it has a shaper here; until then it is not listed. Live data is
+    served over REST only, for now."""
+    assert set(METHODS) - set(SHAPERS) == {"live_data"}
 
 
 async def test_the_list_names_each_method_and_fetch_raw_with_no_raw_switch(rig: Rig) -> None:

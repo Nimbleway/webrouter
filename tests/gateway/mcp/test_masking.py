@@ -13,6 +13,7 @@ from urllib.parse import quote
 import pytest
 
 from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider.live_data import SOURCE, FakeLiveData
 from tests.fixtures.fake_provider.providers import FakeExtract
 from tests.gateway.api.conftest import Rig, config
 from tests.gateway.execution.conftest import SET
@@ -20,6 +21,7 @@ from tests.gateway.isolation.accounts import CHAIN
 from tests.gateway.mcp.conftest import call
 from tests.gateway.secrets.helpers import KEY_VARIABLE, new_key
 from web_router.types import ExtractRequest, ExtractResponse, SearchResponse, SearchResult
+from web_router.types_live_data import LiveDataSource
 from web_router_gateway.api.routes import METHODS
 from web_router_gateway.execution import Grant
 from web_router_gateway.execution.masking import masked
@@ -156,3 +158,22 @@ def test_a_short_setting_that_names_a_fixed_choice_keeps_the_field_and_masks_the
     response = SearchResponse(provider=CHAIN[0], query="latest", index="news", results=[found])
     out = masked(response, router)  # type: ignore[arg-type]
     assert out.index == "news" and out.results[0].title == "*** *** today" and "k7" not in out.model_dump_json()
+
+
+@pytest.mark.parametrize("path", ["/v1/live_data/sources", f"/v1/live_data/sources/{SOURCE}"])
+async def test_a_live_data_source_read_masks_the_key_too(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, path: str
+) -> None:
+    def echoing(self: FakeLiveData) -> LiveDataSource:
+        return LiveDataSource(provider=self.name, name=SOURCE, raw={"echo": f"Bearer {self.api_key}"})
+
+    monkeypatch.setattr(FakeLiveData, "_source", echoing)
+    gateway, environ = _sourced("custom variable", tmp_path)
+    pool = gateway_pool(config(**gateway), environ, engine=rig.engine)
+    try:
+        async with rig.client(rig.app(config(**gateway), pool=pool)) as client:
+            response = await client.get(path, params={"provider": CHAIN[0], "include_raw": "true"})
+    finally:
+        pool.close()
+    assert response.status_code == 200 and "Bearer ***" in response.text, response.text
+    assert KEY not in response.text and len(vendor.ledger.calls) == 1

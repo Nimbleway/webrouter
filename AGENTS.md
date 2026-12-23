@@ -164,8 +164,11 @@ src/web_router/
 │   │                   AsyncCacheStore), memory.py, sqlite.py and redis.py (the
 │   │                   built-in stores, each sync and async; Redis needs `redis` installed apart),
 │   │                   _sqlite_db.py (the SQLite file, its statements and its write transaction),
-│   │                   _sqlite_bounds.py (its sweep, eviction and vacuum) and _codec.py (an entry
-│   │                   as compressed JSON; one it cannot read is a miss)
+│   │                   _sqlite_bounds.py (its sweep, eviction and vacuum),
+│   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss),
+│   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
+│   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
+│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass
 ├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
@@ -1719,13 +1722,11 @@ Older pages still fail it, so it is not part of `make check`: run it on your pag
 
 ### Docs screenshots
 
-A PR that changes a page under `docs/` shows each changed page before and after in its description.
-Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
-for how to capture the pages, the table format and the check. Save the files outside the repo.
-`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
-upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
-to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
-the reload check.
+Most docs changes need no screenshot; a text edit never does.
+[Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes) lists
+the ones that do, and how to capture and publish them. Publish them yourself, with the human's OK; if you
+cannot, hand the files to the human to drag into the PR description. When you review a PR, do not ask for
+a screenshot that section does not call for.
 
 ### Merging
 
