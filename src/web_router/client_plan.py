@@ -7,8 +7,8 @@ candidates, asks the attached router, and merges its answer by the merge rule.
 :meth:`run` calls the planned method on ``auto`` in the planned order, and
 returns that method's own response with the plan's decision record on it,
 and what the call tried: its attempts, its hops and the position that ran.
-With no router the plan is the static order: ``search``, unless ``tool``
-pins another method.
+With no router the plan is ``search``, unless ``tool`` pins another method,
+in the static order, or by the call's ``optimize_for``.
 
 A prompt is sent as each method's main input: search, answer and research
 take it as ``query``, browse as ``task`` and starts on its first URL, and
@@ -95,7 +95,8 @@ class _Planner(PlanRun, Estimating):
             requests = {tool: requests[tool]} if tool in requests else {}
         if allowed_tools is not None:
             requests = {name: request for name, request in requests.items() if name in allowed_tools}
-        found = build_candidates(self, requests, budget=budget, modes=self._route_modes, extra_modes=self._extra_modes)
+        modes = self._route_modes and router is self._router  # a goal's own router ranks backends alone
+        found = build_candidates(self, requests, budget=budget, modes=modes, extra_modes=self._extra_modes)
         req = RouteRequest(
             prompt=prompt,
             candidates=found.candidates,
@@ -150,6 +151,7 @@ class SyncPlan(_Planner, SyncRouted):
                 the prompt names no URL to fetch, or ``url_policy`` refused every one it names, and no router
                 supplied one: a plan ``run`` could not execute.
             ValueError: for a ``tool`` pinned outside ``allowed_tools``.
+            InvalidParameterError: for an unknown ``optimize_for``.
         """
         with self._priced():
             parts = self._plan_request(prompt, budget, tool, self._screen(prompt), allowed_tools, optimize_for)
@@ -170,11 +172,11 @@ class SyncPlan(_Planner, SyncRouted):
         run; for a prompt it holds the planning too. ``tool`` pins the method of a prompt's plan,
         and ``optimize_for`` orders it; neither changes a plan already made.
         """
-        started = monotonic()
+        goal, started = checked_goal(optimize_for), monotonic()
         with self._priced() as snapshot, self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
-                plan = self.plan(plan, budget=budget, tool=tool, optimize_for=optimize_for)
+                plan = self.plan(plan, budget=budget, tool=tool, optimize_for=goal)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with
@@ -208,11 +210,11 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
         optimize_for: OptimizeFor | None = None,
     ) -> RunResponse:
         """As :meth:`SyncPlan.run`."""
-        started = monotonic()
+        goal, started = checked_goal(optimize_for), monotonic()
         with self._priced() as snapshot, self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
-                plan = await self.plan(plan, budget=budget, tool=tool, optimize_for=optimize_for)
+                plan = await self.plan(plan, budget=budget, tool=tool, optimize_for=goal)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with

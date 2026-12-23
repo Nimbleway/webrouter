@@ -39,8 +39,8 @@ method, `functools.partial` or coroutine function, or an object with
 A string names a registered router, such as the built-in `remote`: see
 [A router service](/smart-routing#a-router-service).
 A router is shown a `RouteRequest` and nothing else: the `prompt`, the `urls`
-found in it, the `budget`, the method you pinned (`pinned_tool`), a
-preference a router service was sent (`prefer`), its own time to answer
+found in it, the `budget`, the method you pinned (`pinned_tool`), the call's
+goal (`optimize_for`) and its older value (`prefer`), its own time to answer
 (`deadline_s`) and the `candidates`, each a `Candidate` named `tool:provider`
 (`search:exa`) with `est_cost_usd` and `est_latency_s` (p90), `None` when
 unknown, and `measured`, `False` for a keyless tier or a call with
@@ -180,12 +180,13 @@ estimate or score goes last, and ties keep the default order. It orders and
 never caps: a `Budget` still caps, and a backend with no known price never runs
 under a cost cap. A backend you name (`vendor="exa"`) leaves nothing to order, so a
 goal changes nothing there. A plan already made keeps its order: `run(plan)` ignores the goal. An unknown
-goal on a call raises `InvalidParameterError` before anything is sent.
+goal on a call raises `InvalidParameterError` before anything is sent. When no backend has the `index` a search
+names, the general web is searched in the default order.
 
 With no router asked about the call, the built-in `preferred` router (below) orders it. A router that is asked
 gets the goal as `RouteRequest.optimize_for`, and its older value as `prefer`. The built-in `preferred`,
-`remote` and model routers follow it; a router of your own has to read one of the two. The
-`data-driven` router takes no goal unless you give it one.
+`remote`, `data-driven` and model routers follow it; a router of your own has to read one of the two. A method the
+router ranks no backend of, or a router that fails, leaves the call in its goal's order.
 
 The built-in `preferred` router sorts each method's backends by its
 goal, with no model and no key. It orders backends without choosing a
@@ -203,11 +204,11 @@ wr = WebRouter(router="preferred", router_config={"optimize_for": "cost"})  # th
 The model routers take one too --
 `llm_router(..., optimize_for="cost")`, or `optimize_for` in their `router_config` -- and
 so does `remote`, which sends it as `RouteRequest.prefer`. Each member of a
-`fallback` keeps its own. The `data-driven` router takes
+`fallback` keeps its own, unless the call sets one. The `data-driven` router takes
 `optimize_for` too, and ranks search by its own provider table: see
 [Which search backend](/smart-routing#which-search-backend). The record names the preference of the router whose
 ranking the call used: `None` when that router has none, failed or decided
-nothing.
+nothing, unless the call set a goal.
 
 **Accuracy scores (experimental).** With no `accuracy=`, `accurate` ranks by
 the scores web-router ships: each search and answer backend's share of correct
@@ -829,11 +830,11 @@ httpx, which the base install includes. Each call bills on that server: the
 router's own call is billed by its vendor and is not counted in a `Budget`'s
 cost or the record's `estimated_cost_usd`.
 
-A decider router built with `prefer` (see [Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality))
+A decider router with a goal (see [Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality))
 asks every question with one sentence in its `instructions`, to rank lower
 cost, lower p90 latency, or higher measured accuracy first, and as
 `DeciderQuestion.prefer` for a decider of your own: `DeciderRouter(decider,
-prefer=..., accuracy=...)`. `llm` also lists it as a `Prefer:` line beside the
+optimize_for=..., accuracy=...)`. `llm` also lists it as a `Prefer:` line beside the
 budget, and `systemone` sends it in the `state`. At `accurate`, or built with
 `accuracy=`, each option also reads `accuracy 0.161`, or `accuracy unknown`. Built with no
 preference, a router passes on one a router service was sent; with neither,

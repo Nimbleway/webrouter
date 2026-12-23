@@ -9,8 +9,10 @@ from typing import Any
 import pytest
 
 from tests.routing_helpers import Table, Tool, order, wr
+from tests.routing_plugin_helpers import NAME, Tiny, entry, installed_fixture  # noqa: F401
 from web_router import AsyncWebRouter, Budget, PreferredRouter, WebRouter
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.routing.cheapest import cheapest_first
 from web_router.routing.contract import Candidate, RouteDecision, RouteRequest
 from web_router.routing.registry import resolve_router
 from web_router.routing.wire import request_from_wire, request_to_wire
@@ -140,3 +142,70 @@ def test_optimize_for_warns_of_nothing() -> None:
         PreferredRouter(optimize_for="cost")
         resolve_router("data-driven", {"optimize_for": "cost"})
         WebRouter().plan("q", optimize_for="cost")
+
+
+class _Failing:
+    def route(self, req: RouteRequest) -> RouteDecision:
+        raise RuntimeError("down")
+
+
+@pytest.mark.parametrize("router", [_Failing(), _Asked()], ids=["fails", "ranks nothing"])
+async def test_a_router_that_ranks_nothing_leaves_the_calls_goal_in_force(
+    router: Any, tool: Tool, called: list[str], priced: Table
+) -> None:
+    priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
+    response = await _call(wr(WebRouter, router=router), tool.name, optimize_for="speed")
+    assert order(called)[0] == "second"
+    assert response.decision.optimize_for == "speed"
+
+
+@pytest.mark.parametrize("router_cls", ROUTERS)
+@pytest.mark.parametrize("made", [True, False], ids=["a plan", "a prompt"])
+async def test_run_refuses_an_unknown_goal(router_cls: type, made: bool) -> None:
+    plan = WebRouter().plan("q") if made else "q"
+    with pytest.raises(InvalidParameterError, match="'balanced', 'cost', 'speed', 'quality'"):
+        result = router_cls().run(plan, optimize_for="cheap")
+        if inspect.isawaitable(result):
+            await result
+
+
+def test_a_plan_and_a_call_with_no_router_choose_the_same_backends(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("EXA_API_KEY", "TAVILY_API_KEY"):
+        monkeypatch.setenv(name, "test-key")
+    router = WebRouter(route_modes=True)
+    plan = router.plan("q", tool="search", optimize_for="speed")
+    assert plan.decision is not None and plan.decision.offered is not None
+    assert all(candidate.count(":") == 1 for candidate in plan.decision.offered)
+
+
+@pytest.mark.parametrize("goal", ["speed", "balanced"])
+def test_the_calls_goal_wins_over_the_one_data_driven_was_built_with(monkeypatch: Any, goal: Any) -> None:
+    for name in ("EXA_API_KEY", "TAVILY_API_KEY", "PARALLEL_API_KEY", "PERPLEXITY_API_KEY"):
+        monkeypatch.setenv(name, "test-key")
+
+    def ranked(config: dict[str, Any], **options: Any) -> Any:
+        router = WebRouter(router="data-driven", router_config=config)
+        plan = router.plan("weather in paris", tool="search", **options)
+        return plan.providers, plan.decision and plan.decision.optimize_for
+
+    by_cost = ranked({"optimize_for": "cost"})
+    assert by_cost[1] == "cost"
+    assert ranked({"optimize_for": "cost"}, optimize_for=goal) == ranked({}, optimize_for=goal) != by_cost
+
+
+def test_a_plugin_that_takes_both_names_is_warned_of_the_older_one(installed: list[Any]) -> None:
+    installed.append(entry(NAME, f"{__name__}:_both"))
+    with pytest.warns(DeprecationWarning, match="optimize_for='cost'") as caught:
+        resolve_router(NAME, {"prefer": "cheap"})
+    assert [warning.filename for warning in caught] == [__file__]
+
+
+def _both(*, prefer: str | None = None, optimize_for: str | None = None) -> Tiny:
+    return Tiny()
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+async def test_cheapest_first_follows_the_calls_goal(tool: Tool, called: list[str], priced: Table) -> None:
+    priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
+    await _call(wr(WebRouter, router=cheapest_first, route_tools=[tool.name]), tool.name, optimize_for="speed")
+    assert order(called)[0] == "second"

@@ -136,7 +136,7 @@ def test_my_router_meets_the_web_router_contract():
 factory's own keyword arguments, checks `describe()`, then asks it a set of
 representative calls:
 search, extract, research, browse and answer candidates, a vendor mode, a
-keyless tier, a cost cap, a strict time cap, each `prefer`, and a pinned tool.
+keyless tier, a cost cap, a strict time cap, each `prefer`, a goal on the call, and a pinned tool.
 Every answer must be a decision web-router reads, trying only candidates the
 request offered. A failure raises `AssertionError` naming the case. It returns
 the decisions by case, for assertions of your own, and `sample_requests()`

@@ -117,14 +117,12 @@ def _factory(key: str) -> RouterFactory:
 def _by_preference(key: str, takes: Collection[str], config: dict[str, Any]) -> dict[str, Any]:
     """``config`` with ``optimize_for`` as ``prefer``, for a factory that ``takes`` only the older name.
 
-    Such a factory cannot warn of ``prefer`` itself, so an installed package's is warned of here. A router you
-    registered names its own options.
+    An installed package's factory never warns of ``prefer`` itself, so it is warned of here, whether or not it
+    takes ``optimize_for`` too. A built-in warns when it is built, and a router you registered names its own options.
     """
-    if "optimize_for" in takes or "prefer" not in takes:
-        return config
-    if config.get("prefer") is not None and key not in _CUSTOM_ROUTERS:
+    if "prefer" in takes and config.get("prefer") is not None and is_plugin(key):
         warn_prefer(config["prefer"])
-    if "optimize_for" not in config:
+    if "optimize_for" in takes or "prefer" not in takes or "optimize_for" not in config:
         return config
     goal = config.pop("optimize_for")
     return config if goal is None else config | {"prefer": preference(None, goal)}

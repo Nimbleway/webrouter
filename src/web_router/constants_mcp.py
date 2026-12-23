@@ -6,7 +6,9 @@ imports the tool tables from here. Experimental, as routing is.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Literal, get_args
+
+from web_router.types_decision import OptimizeFor
 
 ENV_MCP_MAX_COST_USD = "WEB_ROUTER_MCP_MAX_COST_USD"
 """The operator's ceiling on what one connection may spend, in US dollars at estimated list prices."""
@@ -104,7 +106,7 @@ MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
     "time_limit_s": {**_MCP_TIME_PROPERTY, "description": "Caps this call's wait, within the session's budget."},
     "optimize_for": {
         "type": "string",
-        "enum": ["balanced", "cost", "speed", "quality"],
+        "enum": list(get_args(OptimizeFor)),
         "description": "What to put first.",
     },
     "dry_run": {

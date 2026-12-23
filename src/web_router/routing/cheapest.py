@@ -7,13 +7,13 @@ import warnings
 from web_router.constants_invoke import ROUTER_ROUTE_MODES_ATTR
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, MSG_CHEAPEST_DEPRECATED
 from web_router.routing.contract import RouteDecision, RouteRequest
-from web_router.routing.preferred import PreferredRouter, ordered
+from web_router.routing.preferred import PreferredRouter
 
 
 def cheapest_first(req: RouteRequest) -> RouteDecision:
-    """Order by cost as ``PreferredRouter('cheap')`` does, warning about the deprecated spelling."""
+    """Order by cost as ``PreferredRouter(optimize_for="cost")`` does, warning about the deprecated spelling."""
     warnings.warn(MSG_CHEAPEST_DEPRECATED, DeprecationWarning, stacklevel=2)
-    return ordered(req, "cheap", None)
+    return PreferredRouter(optimize_for="cost").route(req)
 
 
 setattr(cheapest_first, ROUTER_ROUTE_MODES_ATTR, False)  # preserve the alias's backend-only default
