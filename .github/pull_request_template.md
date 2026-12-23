@@ -20,9 +20,8 @@
       (format in `changelog.d/README.md`); otherwise the `skip-changelog` label,
       which a maintainer adds on a fork PR
 - [ ] Provider tables in `docs/providers.mdx` and docs updated if provider capabilities or the public API changed
-- [ ] For a new full docs page, an Integrations tile or logo, or a change to how the docs look: a link to the
-      screenshots artifact, or the screenshots here on a fork PR
-      ([when and how](https://github.com/Nimbleway/webrouter/blob/main/CONTRIBUTING.md#screenshots-for-docs-changes)). A text edit needs none
+- [ ] Docs screenshots linked or attached if this change needs them
+      ([when and how](https://github.com/Nimbleway/webrouter/blob/main/CONTRIBUTING.md#screenshots-for-docs-changes)); a text edit needs none
 - [ ] Opened as a draft, marked ready only after Qodo (the AI review bot on this repo)
       posted its review for the latest commit, and every finding has a reply starting with `@qodo`:
       `Fixed in <sha>: <what>` or `Not fixing: <reason>` (on a draft, a `/agentic_review` comment asks Qodo to review)

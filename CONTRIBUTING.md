@@ -329,8 +329,8 @@ time.
 - A page under `docs/` or an example README follows the
   [docs writing skill](.claude/skills/writing-webrouter-docs/SKILL.md), and passes
   `uv run python -m scripts.docs_prose <page>`.
-- A PR that changes how a docs page looks, or adds a full page or an Integrations tile, shows it in
-  screenshots. A text edit needs none. See [Screenshots for docs changes](#screenshots-for-docs-changes).
+- Most docs changes need no screenshot. [Screenshots for docs changes](#screenshots-for-docs-changes)
+  lists the ones that do.
 - Open the PR as a draft. Mark it ready once Qodo's review covers the latest commit and each
   finding has a reply starting with `@qodo` (`Fixed in <sha>: <what>` or
   `Not fixing: <reason>`); the maintainers are asked to review only then. Qodo does not review
@@ -353,45 +353,49 @@ is enough, leave them out.
 - Capture only the pages that need it, not every page the PR changes.
 - For an Integrations tile or logo, take one After screenshot of its section on the overview page,
   with the neighboring tiles in view. The reviewer checks that the logo is the right one and that the
-  other tiles still look right. The link's own page needs none.
+  other tiles still look right. A new guide also needs its own screenshot; a link page does not.
 - A reviewer can ask for any other screenshot by saying what they need to see. A missing screenshot
   that this table does not ask for never holds a PR.
 
 When the PR needs them, publish them as a
 [pull request artifact](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts)
 before you ask for review. An artifact sits in the PR's Artifacts tab and belongs to one commit, so a
-reviewer knows which version it shows. Artifacts are in public preview; the last paragraph is the
-fallback.
+reviewer knows which version it shows. Artifacts are in public preview: on a fork PR, or when
+publishing fails, use the PR description instead, as described after the steps.
 
 1. Capture the page on the PR's base branch and on your branch (`make docs-preview` serves the
-   docs site locally) at the same viewport size, and in the same theme when possible. A new page or
-   tile has only an After screenshot. On a long page, capture the section that changed. Save the
-   files outside the repo.
+   docs site locally) at the same viewport size, and in the same theme when possible. A new page,
+   and any tile or logo, needs only an After screenshot. On a long page, capture the section that
+   changed. Save the files outside the repo.
+
+   If a full-page screenshot turns black below the first screen, resize the viewport to the page's
+   full height, keep the width and theme, and take a regular viewport screenshot. Check it down to
+   the footer.
 2. Next to the images, write `docs-screenshots.md` with one heading and one table per page. Keep the
    blank lines around each image: GitHub uploads only images written in Markdown, not `<img>` tags.
-   An After screenshot on its own needs no table.
+   For an After screenshot on its own, write the heading and the image line, with no table.
 
    ```markdown
-   ## Integrations overview (desktop, dark)
+   ## Docs home (desktop, dark)
 
    <table>
    <tr><th width="410">Before</th><th width="410">After</th></tr>
    <tr>
    <td width="410" valign="top">
 
-   ![Integrations overview before the change](./before.png)
+   ![Docs home before the change](./before.png)
 
    </td>
    <td width="410" valign="top">
 
-   ![Integrations overview after the change](./after.png)
+   ![Docs home after the change](./after.png)
 
    </td>
    </tr>
    </table>
    ```
 
-3. Publish it with GitHub's `gh` extension, one `--attach` per image:
+3. Publish it with GitHub's `gh` extension, with one `--attach` for each image you have:
 
    ```bash
    gh extension install github/gh-pr-artifact
@@ -402,14 +406,15 @@ fallback.
 4. Link it from the PR description. `gh pr-artifact list <PR number> --json url` prints the link. It
    opens only for a reader who is signed in and has turned on "Pull Request Artifacts" under
    Feature preview in the GitHub profile menu, so say that next to the link.
-5. Publish again after every push. The Artifacts list shows only what belongs to the latest commit,
-   so a push hides the screenshots. Recapture the pages that changed since, then run the same
-   command: the same name adds a new version.
+5. After your last push, before you ask for review again, move the artifact to the new commit. The
+   Artifacts list shows only what belongs to the latest commit, so a push hides the screenshots:
 
-If a full-page screenshot shows a seam at the viewport boundary (the page background stops and
-turns black below the first screen), keep the same desktop width and theme for Before and After,
-measure the rendered document height, resize the viewport to that height, and take a regular
-viewport screenshot instead. Check both images down to the footer before you upload them.
+   ```bash
+   gh pr-artifact edit <PR number> docs-screenshots --commit "$(git rev-parse HEAD)"
+   ```
+
+   If the push changed a captured page, recapture it and run the publish command again instead. The
+   same name adds a new version.
 
 **On a fork PR, or when publishing fails,** put the screenshots in the PR description. Uploading
 from `gh` needs write access to this repo, but the description editor does not. Paste the same

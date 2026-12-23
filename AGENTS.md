@@ -1719,15 +1719,11 @@ Older pages still fail it, so it is not part of `make check`: run it on your pag
 
 ### Docs screenshots
 
-Most docs changes need no screenshot. Check the table in
-[Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes) first:
-a new full page, a redesigned page, an Integrations tile or logo, or a change to how the site looks needs
-one; a text edit does not. When you review a PR, do not ask for a screenshot the table does not call for.
-
-When one is needed, the same section says how to capture the pages and publish them as a pull request
-artifact. Publish it yourself with `gh pr-artifact`, with the human's OK, and link it from the
-description. After every push, publish it again: a push hides it from the Artifacts list. If you cannot
-publish (a fork PR has no write access), hand the files to the human to drag into the description.
+Most docs changes need no screenshot; a text edit never does.
+[Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes) lists
+the ones that do, and how to capture and publish them. Publish them yourself, with the human's OK; if you
+cannot, hand the files to the human to drag into the PR description. When you review a PR, do not ask for
+a screenshot that section does not call for.
 
 ### Merging
 
