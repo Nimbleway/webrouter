@@ -142,6 +142,22 @@ teams:
 - **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
   (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
 
+### Client addresses
+
+A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403
+`ip_not_allowed` before the call runs. `server.client_ip` says where the client address comes from:
+
+- **`direct`, the default**, uses the connection's peer address and ignores `X-Forwarded-For`.
+- **`forwarded`** reads `X-Forwarded-For` only on a connection from a `trusted_proxies` address. It walks
+  the hops from the right, skips trusted proxies, and takes the first untrusted hop as the client. A
+  connection from any other address, more than 32 trusted hops in `X-Forwarded-For`, or a header with no
+  untrusted hop leaves the client unresolved, so a key with ranges is refused.
+
+Behind a reverse proxy, run `forwarded` with only that proxy's address in `trusted_proxies`. The proxy
+may append to `X-Forwarded-For` or overwrite it: hops left of the first untrusted one are never read.
+Never add a load balancer or node range to a key's ranges: source NAT puts that address on every call,
+so the key would accept any client behind it.
+
 ### Outbound proxy and CA
 
 HTTP calls to vendors follow the standard variables of the Gateway's process:

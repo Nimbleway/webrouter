@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-693 vendors, 9730 endpoints.
+694 vendors, 9731 endpoints.
 
 ### advertising
 
@@ -544,6 +544,7 @@ Your email, SMS, call and chat history.
 | [AgentMail](https://docs.agentmail.to/) `agentmail` | Email inboxes for AI agents: list inboxes and read their messages and threads. | 5 read | key in header | `AGENTMAIL_API_KEY` | docs 2026-11-09 |
 | [AgentPhone](https://docs.agentphone.to/api-reference.md) `agentphone` | Phone numbers for AI agents: SMS/iMessage/WhatsApp messages, conversations, voice calls with transcripts, and usage. | 8 read | key in header | `AGENTPHONE_API_KEY` | docs 2026-11-09 |
 | [Gong](https://gong.app.gong.io/settings/api/documentation) `gong` | Your company's Gong data: calls and transcripts, users, activity and interaction stats, scorecards, trackers, library, Engage flows and CRM objects. | 44 read | HTTP Basic | `GONG_ACCESS_KEY`, `GONG_ACCESS_KEY_SECRET` | docs 2026-12-09 |
+| [Humanless](https://usehumanless.com/docs/api.md) `humanless` | Audit delivery and access events for agent email inboxes and SMS numbers without retrieving message contents. | 1 read | key in header | `HUMANLESS_API_KEY` | docs 2026-12-22 |
 | [Resend](https://resend.com/docs/api-reference/introduction.md) `resend` | Transactional email: sent and received emails, delivery metrics, domains, request logs and usage. | 8 read | key in header | `RESEND_API_KEY` | docs 2026-11-09 |
 | [Saperly](https://saperly.com/docs) `saperly` | Phone carrier for AI agents: numbers, SMS, outbound voice calls with transcripts, consent records and usage. | 8 read | key in header | `SAPERLY_API_KEY` | docs 2026-11-09 |
 | [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api) `sendgrid` | Twilio SendGrid email: delivery statistics, email activity, bounces and spam reports, and credit balance. | 6 read | key in header | `SENDGRID_API_KEY` | docs 2026-11-09 |
