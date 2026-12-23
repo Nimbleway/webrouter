@@ -2216,8 +2216,8 @@ AUTO_BROWSER_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = ((PROVIDER_LOCAL,
 
 Last rather than first, for the reason a key comes first everywhere else: a
 credential in the environment says which backend the caller wants. It is
-also the member most often passed over, because it has no stealth, proxy or
-CAPTCHA solving to offer.
+also the member most often passed over, because it has no stealth or proxy to
+offer, and solves CAPTCHAs only when it is named.
 """
 
 AUTO_BROWSER_STEALTH_LEVELS: frozenset[StealthLevel] = frozenset(get_args(StealthLevel))

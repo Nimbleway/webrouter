@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr
 
-from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, zipped
+from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, SITE, zipped
 from web_router.providers import _captcha_download
 from web_router.providers._captcha_extension import ResolvedSolver
 
@@ -95,4 +95,4 @@ def cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.fixture
 def solver(host: Host) -> ResolvedSolver:
     release = replace(CAPSOLVER.release, url=host.url, sha256=hashlib.sha256(host.body).hexdigest())
-    return ResolvedSolver(replace(CAPSOLVER, release=release), SecretStr(KEY), None)
+    return ResolvedSolver(replace(CAPSOLVER, release=release), SecretStr(KEY), (SITE,), None)

@@ -50,10 +50,12 @@ def configured_secrets() -> list[str]:
     """The value of every credential variable set here, less a vendor's settings -- a region like ``us5`` is no secret.
 
     A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it. Inside :func:`masking_too`,
-    the keys a router was given in code are added.
+    the keys a router was given in code are added. Each is listed as set and stripped, since every reader strips it
+    before use: a key with the newline of the file it came from is echoed without it.
     """
     names = (credential_variables(secrets_only=True) | _SOLVER_KEYS) - _NOT_SECRET
-    return [*(value for name in sorted(names) if (value := os.environ.get(name))), *_CALLER_SECRETS.get()]
+    values = (*(os.environ.get(name, "") for name in sorted(names)), *_CALLER_SECRETS.get())
+    return [form for value in values if value.strip() for form in dict.fromkeys((value, value.strip()))]
 
 
 @contextmanager

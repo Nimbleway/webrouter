@@ -18,6 +18,7 @@ from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import (
     KEY,
     MANIFEST,
+    SITE,
     extension,
     no_solver_environment,
     solver_devtools,
@@ -100,7 +101,7 @@ elif stage == "staging":
     _captcha_extension._write_settings = lambda *args: (write(*args), os._exit(9))
 else:
     local.launch = lambda *args, **kwargs: os._exit(9)
-settings = {"api_key": key, "extension_path": folder}
+settings = {"api_key": key, "sites": ["example.com"], "extension_path": folder}
 local.LocalBrowserProvider(executable_path=python, captcha_solver=settings).open(BrowserRequest(solve_captchas=True))
 """
 
@@ -287,7 +288,8 @@ def test_a_browser_whose_pid_cannot_be_recorded_is_never_swept_and_does_not_stay
 
     monkeypatch.setattr(_local_captcha, "write_owner", full_disk)
     provider = LocalBrowserProvider(
-        executable_path=_stand_in(tmp_path), captcha_solver={"api_key": KEY, "extension_path": extension}
+        executable_path=_stand_in(tmp_path),
+        captcha_solver={"api_key": KEY, "sites": [SITE], "extension_path": extension},
     )
     with pytest.raises(ConfigurationError, match="No space left on device"):
         provider.open(SOLVE)

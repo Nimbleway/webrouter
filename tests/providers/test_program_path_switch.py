@@ -67,7 +67,8 @@ def test_a_captcha_session_reads_the_path_variable_under_the_same_switch(
 ) -> None:
     monkeypatch.setattr(_local_captcha, "check_key", lambda solver: None)
     monkeypatch.setattr(_local_find, "_chromium_candidates", lambda: iter(()))
-    config = {"local": {"captcha_solver": {"api_key": "captcha-test-key", "extension_path": tmp_path}}}
+    solver = {"api_key": "captcha-test-key", "sites": ["example.com"], "extension_path": tmp_path}
+    config = {"local": {"captcha_solver": solver}}
     router = WebRouter(provider_config=config, use_environment=use_environment)
     with pytest.raises(ConfigurationError) as raised:
         router.open_browser("local", solve_captchas=True)

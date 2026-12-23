@@ -37,6 +37,25 @@ def test_the_key_is_masked_in_errors_and_results(monkeypatch: pytest.MonkeyPatch
     assert mask_configured({"text": "clientKey CAP-0123456789abcdef"}) != {"text": "clientKey CAP-0123456789abcdef"}
 
 
+@pytest.mark.parametrize("variable", [CAPSOLVER.env_key, "EXA_API_KEY"])
+def test_a_key_set_with_the_newline_of_its_file_is_masked(variable: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = "CAP-0123456789abcdef"
+    monkeypatch.setenv(variable, f"{key}\n")
+    assert key not in error_text(ConfigurationError(f"rejected {key}"))
+    assert mask_configured({"text": f"clientKey {key}", "key": key}) == {"text": "clientKey ***", "key": "***"}
+    assert key not in mask_configured({"key": f"{key}\n"})["key"], "echoed as it was set"
+
+
+def test_a_short_padded_key_is_masked_as_it_was_set_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(CAPSOLVER.env_key, " CAP-7x")
+    assert "CAP-7x" not in mask_configured({"url": "/balance?key=%20CAP-7x"})["url"]
+
+
+def test_a_blank_key_masks_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(CAPSOLVER.env_key, " ")
+    assert "two words" in error_text(ConfigurationError("two words"))
+
+
 def test_a_callers_solver_errors_name_only_their_own_configuration() -> None:
     fields = {
         "label": "CapSolver",
@@ -63,18 +82,20 @@ def test_a_callers_solver_errors_name_only_their_own_configuration() -> None:
 
 
 @pytest.mark.parametrize("key", ["CAP-0123456789abcdef", "CAP-7x"], ids=["long", "short"])
+@pytest.mark.parametrize("end", ["", " ", "\n"], ids=["bare", "space", "newline"])
 @pytest.mark.parametrize(
     "setting",
     [
         lambda key: {"captcha_solver": {"api_key": key}},
         lambda key: {"captcha_solver": CaptchaSolver(api_key=key)},
         lambda key: {"endpoint": SecretStr(key)},
+        lambda key: {"api_key": key},
     ],
-    ids=["mapping", "CaptchaSolver", "SecretStr under a plain name"],
+    ids=["mapping", "CaptchaSolver", "SecretStr under a plain name", "a vendor's own key"],
 )
 def test_a_callers_own_secret_is_masked_however_it_was_given(
-    setting: Callable[[str], dict[str, Any]], key: str
+    setting: Callable[[str], dict[str, Any]], end: str, key: str
 ) -> None:
-    with masking_too({"local": setting(key)}):
+    with masking_too({"local": setting(key + end)}):
         assert key not in error_text(ConfigurationError(f"rejected {key}"))
         assert mask_configured({"text": f"clientKey {key}", "key": key}) == {"text": "clientKey ***", "key": "***"}

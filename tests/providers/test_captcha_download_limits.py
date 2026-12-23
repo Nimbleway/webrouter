@@ -11,9 +11,10 @@ from tests.providers.captcha_download_helpers import Host, cache, host, solver
 from tests.providers.captcha_extension_helpers import extension
 from web_router.constants_captcha import EXTENSION_CACHE_WAIT, EXTENSION_DOWNLOAD_DEADLINE
 from web_router.exceptions import ConfigurationError
-from web_router.providers import _captcha_download, _local_captcha
+from web_router.providers import _captcha_download, _captcha_extension, _local_captcha
 from web_router.providers._captcha_download import extension_source
 from web_router.providers._captcha_extension import ResolvedSolver
+from web_router.types_captcha import CaptchaSolver
 
 __all__ = ["cache", "extension", "host", "solver"]
 
@@ -84,4 +85,14 @@ def test_a_refused_key_downloads_nothing(
     monkeypatch.setattr(_local_captcha, "check_key", refuse)
     with pytest.raises(ConfigurationError, match="refused"):
         _local_captcha.ready_solver(None, True)
+    assert host.requests == 0 and not cache.exists()
+
+
+def test_a_missing_site_downloads_nothing(
+    solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_captcha_extension, "SOLVER_EXTENSIONS", {"capsolver": solver.extension})
+    monkeypatch.setattr(_local_captcha, "check_key", lambda _: None)
+    with pytest.raises(ConfigurationError, match="CAPSOLVER_SITES"):
+        _local_captcha.ready_solver(CaptchaSolver(api_key=solver.api_key), False)
     assert host.requests == 0 and not cache.exists()
