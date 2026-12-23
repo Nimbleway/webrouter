@@ -151,8 +151,9 @@ The URL is normalized in these steps:
 7. Keep a fragment that starts with `/` or `!`, as sent: it is a route, and names another page. Drop any
    other, as in `#section`.
 
-A URL with no host, a host in brackets that is not an IPv6 address, or a port outside that range is refused
-with `ValueError`.
+A URL with no host, a host in brackets that is not an IPv6 address, a `\` in the host, or a port outside that
+range is refused with `ValueError`. A browser reads that `\` as `/`, so what follows it is a path, whose case
+counts.
 
 Nothing else changes. Percent-encoding, `.` and `..` segments and international host names are kept as
 sent, so the path, the query and a route keep their case and order. A WHATWG URL parser, such as JavaScript's `URL`,

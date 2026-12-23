@@ -1092,6 +1092,25 @@
       "same_as": "extract: no path is the root",
       "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
       "key": "4642a7cb246baacb6182d34ddcaf1392d491555095aef5afebf500b15ca2c1d6"
+    },
+    {
+      "name": "extract: a backslash in the host is refused",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com\\Docs",
+        "format": "markdown"
+      },
+      "invalid": true
+    },
+    {
+      "name": "extract: a backslash in the path is kept as sent",
+      "tool": "extract",
+      "params": {
+        "url": "https://example.com/a\\B",
+        "format": "markdown"
+      },
+      "document": "{\"params\":{\"format\":\"markdown\",\"mode\":null,\"url\":\"https://example.com/a\\\\B\"},\"scope\":null,\"tool\":\"extract\",\"version\":1}",
+      "key": "8a0c8eebe56c3d1f2e2612c2bf9f18bd753c6a42135cb31b6f310fff7c1bdc77"
     }
   ]
 }

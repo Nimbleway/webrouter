@@ -132,7 +132,7 @@ CACHE_URL_REMOVED: Final = re.compile("[\t\n\r]")
 """Removed anywhere in a URL before it is read, as a browser's address bar removes them."""
 
 CACHE_URL_PARTS: Final = re.compile(
-    r"(?P<scheme>[^:/?#]+)://(?:(?P<userinfo>[^/?#]*)@)?(?P<host>\[[^\[\]@/?#]*\]|[^\[\]:@/?#]*)(?::(?P<port>[0-9]*))?"
+    r"(?P<scheme>[^:/?#]+)://(?:(?P<userinfo>[^/?#]*)@)?(?P<host>\[[^\[\]@/?#]*\]|[^\[\]:@/?#\\]*)(?::(?P<port>[0-9]*))?"
     r"(?P<path>/[^?#]*)?(?:\?(?P<query>[^#]*))?(?:#(?P<fragment>.*))?"
 )
 """A URL split as the key spec's page splits one. Not ``urlsplit()``, whose answer changes between Python releases:
