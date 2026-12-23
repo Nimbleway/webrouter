@@ -63,9 +63,9 @@ substitute for a vendor you are paying for. Each member is checked against the
 request on its class before anything opens, so a member that does not map an
 option you set is passed over: `idle_timeout` skips Browserbase, Hyperbrowser
 and `local`, `timeout` skips Kernel, and `headless` every vendor but Kernel.
-`solve_captchas` skips `local` too, which solves CAPTCHAs only when you name it. The ten-minute default does not count as an
-option you set. `provider_options` is refused, because it is one backend's own
-fields and `local` would read it as Chrome switches. Name the backend you
+`solve_captchas=True` skips `local` too, which solves CAPTCHAs only when you
+name it. The ten-minute default does not count as an option you set.
+`provider_options` is refused, because it is one backend's own fields and `local` would read it as Chrome switches. Name the backend you
 wrote it for. `profile` and `persist_profile` are refused for the same reason:
 a profile is saved on one backend. `auto` never opens a second session in one call: it moves on only
 after a failure that proves nothing opened, and a read timeout, a 5xx or an
@@ -190,16 +190,19 @@ it up. An agent should get its user's explicit consent to both first.
   included, with the pages it runs on, here as in any browser. Use a separate
   CapSolver account with a small balance, which limits what a page could spend.
 - **The key is on disk while the session is open.** WebRouter writes it in plain
-  text into the session's temporary folder, which only your OS user can read,
-  and deletes it on release. If the process is killed, the next temporary
-  `local` session under the same OS user deletes it.
+  text into the session's temporary folder and removes that folder on release.
+  On macOS and Linux only your OS user can read it. If the folder cannot be
+  removed, a warning names it: delete it by hand. A killed process can leave the
+  key behind, as [described below](#after-a-killed-process).
 - **Saved profiles are refused.** `profile` and `persist_profile` with
   `solve_captchas=True` raise `ConfigurationError`, because the key would stay
   in the profile and the extension would run on pages you are signed in to. Use
-  a temporary session, which starts with no logins and is deleted on release.
+  a temporary session, which starts with no logins and is removed on release.
 - **CapSolver bills your account for its solves.** The browser is free, but
-  WebRouter does not see what CapSolver charges, so the session has no known
-  price. An active cost cap refuses it before a browser starts.
+  WebRouter does not see what CapSolver charges. `router.budget()`
+  [does not cover `open_browser`](/budgets#a-budget-for-several-calls), so it
+  does not stop these charges. On the MCP server an active cost cap refuses the
+  session before a browser starts, because its price is unknown.
 
 Two kinds of CAPTCHA are not solved on `local`:
 
@@ -210,6 +213,22 @@ Two kinds of CAPTCHA are not solved on `local`:
   fill its form field while the extension was loaded, so leave `solve_captchas`
   off for those pages.
 
+### After a killed process
+
+A process that is killed cannot remove its session's folder. The next temporary
+`local` session under the same OS user removes it, key included, once the old
+browser has stopped too. In these cases WebRouter cannot tell that the folder is
+abandoned, and leaves it:
+
+- The process ran in another container, or before this one restarted.
+- The process ran before a Linux machine restarted.
+- The process was killed in the moment between starting the browser and
+  recording it.
+
+Delete such a folder by hand. Its name starts with `web-router-local-`, in your
+system's temporary directory. Close your open `local` sessions first, because
+theirs have the same prefix.
+
 ### Setting it up
 
 Set `CAPSOLVER_API_KEY`, and install Chromium if you have only Google Chrome,
@@ -219,7 +238,8 @@ which ignores extensions loaded this way:
 uvx playwright install chromium
 ```
 
-Then name the backend and the option:
+If `CHROME_PATH` is set, point it at a Chromium: a Google Chrome there fails the
+open. Then name the backend and the option:
 
 ```python
 from web_router import WebRouter
@@ -246,16 +266,21 @@ If CapSolver cannot be reached, WebRouter logs a warning and opens the browser.
 ### The extension
 
 The first session downloads one pinned release of the extension from
-CapSolver's GitHub and keeps it in your user cache, readable by you alone. Each
-session checks the file's SHA-256 before using it, and downloads it again if it
-was changed. A cached copy that another user owns or can write to is refused.
+CapSolver's GitHub and keeps it in your user cache. Each session checks the
+file's SHA-256 before using it, and downloads it again if it was changed.
 The folder is `web-router/extensions` under `~/Library/Caches` on macOS,
 `$XDG_CACHE_HOME` or `~/.cache` on Linux, and `%LOCALAPPDATA%` on Windows.
+
+On macOS and Linux the open fails with `ConfigurationError` if another user,
+other than root, owns that folder, or if others can write to it. A mounted volume
+that its group can write to is one such case. Delete the folder, or run
+`chmod go-w` on it if you own it. On Windows only the hash is checked.
 
 To use your own copy and download nothing, point `CAPSOLVER_EXTENSION_PATH` at
 the unpacked folder or the `.zip`, or pass `extension_path` inside
 `captcha_solver`. WebRouter does not check your copy against the pinned hash,
-and uses a version other than the pinned one with a warning.
+and uses a version other than the pinned one with a warning. A copy that holds a
+link is refused.
 
 Each session gets a copy of the extension, and WebRouter opens the session only
 once that copy is running. If it does not start within ten seconds, the browser
@@ -343,9 +368,8 @@ Steel login; its `debugUrl` needs none, so it is `control_url()`.
 </Accordion>
 <Accordion title="Browserbase">
 **Browserbase.** Its `cdp_url` is the `connectUrl` it returns, which is enough
-on its own to drive the session. It solves CAPTCHAs unless
-`browserSettings.solveCaptchas` is set to `false` through `provider_options`;
-it ends a session when its CDP client disconnects, unless `keepAlive` is set;
+on its own to drive the session. It solves CAPTCHAs unless you pass
+`solve_captchas=False`; it ends a session when its CDP client disconnects, unless `keepAlive` is set;
 and it has no idle timeout, so `idle_timeout` is refused. It reports a session
 that ended because its client disconnected the same way as one that was
 released, so `status()` says `"released"` for both. `profile` is a context id,
