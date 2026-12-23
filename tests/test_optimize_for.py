@@ -10,6 +10,7 @@ import pytest
 
 from web_router import Budget, PreferredRouter, WebRouter
 from web_router.exceptions import ConfigurationError
+from web_router.routing import registry
 from web_router.routing.contract import Candidate, RouteRequest
 from web_router.routing.decider_router import DeciderRouter
 from web_router.routing.registry import resolve_router
@@ -85,6 +86,20 @@ def test_a_named_router_that_takes_only_prefer_gets_the_goal(goal: str, prefer: 
     )
     assert router is not None and older is not None
     assert router.route(request) == older.route(request)  # type: ignore[union-attr]
+
+
+def test_a_factory_with_open_ended_config_gets_the_goal_under_its_own_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built: list[dict[str, Any]] = []
+
+    def factory(*, prefer: Any = None, **config: Any) -> PreferredRouter:
+        built.append({"prefer": prefer, **config})
+        return PreferredRouter("cheap")
+
+    monkeypatch.setitem(registry._CUSTOM_ROUTERS, "open-ended", factory)
+    resolve_router("open-ended", {"optimize_for": "speed"})
+    assert built == [{"prefer": None, "optimize_for": "speed"}]
 
 
 @pytest.mark.parametrize(("goal", "prefer"), GOALS)

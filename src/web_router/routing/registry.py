@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import importlib
 import inspect
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
@@ -114,13 +114,14 @@ def _factory(key: str) -> RouterFactory:
     raise ConfigurationError(MSG_ROUTER_UNKNOWN.format(name=key, known=", ".join(available_routers())))
 
 
-def _by_preference(key: str, takes: Collection[str], config: dict[str, Any]) -> dict[str, Any]:
+def _by_preference(key: str, takes: Mapping[str, inspect.Parameter], config: dict[str, Any]) -> dict[str, Any]:
     """``config`` with ``optimize_for`` as ``prefer``, for a factory that ``takes`` only the older name.
 
     An installed package's factory never warns of ``prefer`` itself, so it is warned of here, whether or not it
     takes ``optimize_for`` too. A built-in warns when it is built, and a router you registered names its own options.
     """
-    renames = "prefer" in takes and "optimize_for" not in takes
+    open_ended = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in takes.values())
+    renames = "prefer" in takes and "optimize_for" not in takes and not open_ended
     goal = config.pop("optimize_for", None) if renames else None
     if goal is not None:
         return config | {"prefer": preference(config.get("prefer"), goal)}  # warns of the older name itself
