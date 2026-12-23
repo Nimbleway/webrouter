@@ -44,6 +44,14 @@ def extension(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """A new session's folder, empty."""
+    folder = tmp_path / "session"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
 def no_solver_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Neither of CapSolver's variables set, whatever this machine exports."""
     for name in (CAPSOLVER.env_key, CAPSOLVER.env_path):
@@ -56,3 +64,9 @@ def zipped(folder: Path, archive: Path) -> Path:
         for file in sorted(folder.rglob("*")):
             bundle.write(file, file.relative_to(folder))
     return archive
+
+
+def contents(folder: Path) -> dict[str, bytes | None]:
+    """Every path under ``folder`` and what a file there holds."""
+    found = sorted(folder.rglob("*"))
+    return {str(path.relative_to(folder)): path.read_bytes() if path.is_file() else None for path in found}
