@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
-from web_router.client_cache import AsyncCaching, SyncCaching
+from web_router.client_caching import AsyncCaching, SyncCaching
 from web_router.client_requests import build_extract_request, with_timeout
 from web_router.data_api_discovery import load_catalog, warm_catalog, with_site_matches
 from web_router.providers.base import ExtractProvider

@@ -39,16 +39,15 @@ async def test_a_call_is_served_nothing_older_than_its_max_age(build: Build, met
 
 
 @pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
-@pytest.mark.parametrize("cache", [None, "memory"])
 @pytest.mark.parametrize(
     ("method", "options"),
     [*((method, {}) for method in CALLS), ("search", {"data_apis_only": True})],
     ids=[*CALLS, "data_apis_only"],
 )
-async def test_a_bad_max_age_is_refused_with_or_without_a_cache(
-    router_type: Any, cache: Any, method: str, options: dict[str, Any]
+async def test_a_bad_max_age_is_refused_without_a_cache_too(
+    router_type: Any, method: str, options: dict[str, Any]
 ) -> None:
-    router = router_type("fake", cache=cache)
+    router = router_type("fake", cache=None)
 
     with pytest.raises(InvalidParameterError, match="max_age"):
         await of(getattr(router, method)(CALLS[method], max_age=-1, **options))

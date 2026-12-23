@@ -88,3 +88,25 @@ def test_a_page_too_large_to_store_says_so(fake_extract_provider: Any) -> None:
         [page] = router.extract(A).documents
 
     assert page.cache is not None and (page.cache.status, page.cache.reason) == ("bypass", "too_large")
+
+
+@pytest.mark.parametrize(("fails", "writes"), [(True, 1), (False, 5)])
+def test_a_store_that_fails_is_asked_once_for_an_extracts_pages(
+    fake_extract_provider: Any, fails: bool, writes: int
+) -> None:
+    store, asked = MemoryCacheStore(), []
+    keep = store.set
+
+    def counted(key: str, entry: Any, ttl_s: float) -> None:
+        asked.append(key)
+        if fails:
+            raise TimeoutError
+        keep(key, entry, ttl_s)
+
+    store.set = counted  # type: ignore[method-assign]
+    urls = [f"https://example.com/{number}" for number in range(5)]
+    with WebRouter("fake", cache=store) as router:
+        pages = router.extract(urls).documents
+
+    assert [page.url for page in pages] == urls and len(asked) == writes
+    assert {page.cache.reason for page in pages} == {"store_error" if fails else None}  # type: ignore[union-attr]

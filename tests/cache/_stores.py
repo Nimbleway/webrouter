@@ -13,6 +13,7 @@ from web_router.cache import (
     AsyncMemoryCacheStore,
     AsyncRedisCacheStore,
     AsyncSqliteCacheStore,
+    Cache,
     CacheEntry,
     ExtractCacheEntry,
     MemoryCacheStore,
@@ -112,3 +113,13 @@ ASYNC_STORES: dict[str, StoreFactory] = {
     "sqlite": lambda tmp, clock: AsyncSqliteCacheStore(tmp / "cache.db", clock=clock),
     "redis": lambda _, clock: AsyncRedisCacheStore(client=FakeAsyncRedis(clock)),
 }
+
+
+def response(vendor: str, results: int = 1) -> SearchResponse:
+    found = [SearchResult(url=f"https://example.com/{n}") for n in range(results)]
+    return SearchResponse(provider=vendor, query="nvidia q3 earnings", results=found)
+
+
+def cache_of(**kwargs: Any) -> tuple[Cache, Clock]:
+    clock = Clock()
+    return Cache(MemoryCacheStore(clock=clock), clock=clock, **kwargs), clock

@@ -14,17 +14,13 @@ the wheel depends on no server package. 5.0.0's asyncio client has no ``aclose()
 
 CACHE_DEFAULT_MAX_AGE_S: Final = 86_400.0
 """The oldest response a cache serves when nothing asks for fresher: 24 hours, for every tool."""
-
 CACHE_CEILING_S: Final = 86_400.0
 """The longest any entry is kept, and the time to live it is written with: no call is served anything older."""
-
 CACHE_ENV: Final = "WEB_ROUTER_CACHE"
 """Turns a router's cache on when it is built without ``cache=``: a file path, ``memory``, or a Redis URL."""
-
 CACHE_ENV_MEMORY: Final = "memory"
 CACHE_REDIS_SCHEMES: Final = ("redis://", "rediss://")
 """The URL schemes ``WEB_ROUTER_CACHE`` reads as a Redis server rather than a file path."""
-
 CACHE_REASON_TOO_LARGE: Final = "too_large"
 CACHE_REASON_STORE_ERROR: Final = "store_error"
 CACHE_REASON_MAX_AGE_0: Final = "max_age_0"
@@ -34,6 +30,9 @@ CACHE_REASON_UNMATCHED: Final = "unmatched"
 """A live page the vendor returned under a URL that cannot be told to be one asked for: returned, never stored."""
 CACHE_PROVIDER: Final = "cache"
 """The ``provider`` of an extract whose every page the cache served; each page's ``cache.vendor`` names its vendor."""
+CACHE_ARG_SHOWN: Final = "cache="
+"""How an error names the argument, where the environment did not name the cache."""
+CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
 
 CACHE_ENTRY_VERSION: Final = 1
 """The envelope version a store writes; an entry of another version reads as a miss, never as a guess."""
@@ -204,28 +203,5 @@ MSG_CACHE_KEY_DOCUMENT: Final = (
 MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is returned in, resolved before keying."
 MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."
 MSG_CACHE_UNCACHEABLE_PARAM: Final = "This call is not cached: {reason} {param!r}."
-MSG_CACHE_STORE_FAILED: Final = "The cache store failed, and the call went live: %s"
-MSG_CACHE_CHECK_FAILED: Final = "A cache check failed, and the call went live: %s"
-MSG_CACHE_RULE_FAILED: Final = "The cache's max_age rule failed, and the call went live: %s"
-MSG_CACHE_BAD_MAX_AGE: Final = "max_age must be None or a number of seconds that is not negative, got {value!r}."
-MSG_CACHE_WANTS_ASYNC: Final = (
-    "{router} needs an async cache store, and {store} is not one: pass an AsyncCacheStore, or use WebRouter."
-)
-MSG_CACHE_WANTS_SYNC: Final = (
-    "{router} needs a sync cache store, and {store} is not one: pass a CacheStore, or use AsyncWebRouter."
-)
-MSG_CACHE_NOT_OPENED: Final = "The cache that {source} names could not be opened: {error}"
-CACHE_ARG_SHOWN: Final = "cache="
-"""How an error names the argument, where the environment did not name the cache."""
-MSG_CACHE_BAD_URL: Final = (
-    "A cache is named by a file path, 'memory' or a redis:// or rediss:// URL, not by another URL."
-)
-"""Shows none of the URL, which may hold a password."""
-MSG_CACHE_REDIS_URL: Final = "cache= takes no Redis URL: pass cache={store}(url) instead."
-"""Names no variable, so a router that reads no environment adds no hint about one."""
-CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
-MSG_CACHE_BAD_ARG: Final = (
-    "cache= takes a CacheStore, an AsyncCacheStore, a Cache, a file path or 'memory', got {value!r}."
-)
 MSG_CACHE_OTHER_VERSION: Final = "Not a cache entry of the version this package reads."
 MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"

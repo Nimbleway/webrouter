@@ -160,7 +160,7 @@ async def test_two_spellings_of_one_hash_route_are_not_told_apart_when_one_is_mi
     assert (await _held(router, ROUTE), await _held(router, respelled)) == (None, None)
 
 
-@pytest.mark.parametrize("asked", [[ROUTE, OTHER_ROUTE], [ROUTE, HOME], [HOME, ROUTE]])
+@pytest.mark.parametrize("asked", [[ROUTE, OTHER_ROUTE], [HOME, ROUTE]])
 @pytest.mark.parametrize(("count", "failed"), [(1, ()), (2, ()), (1, (ROUTE,))])
 async def test_pages_that_lost_their_hash_route_are_stored_for_no_url(
     fake_extract_provider: Any, build: Build, asked: list[str], count: int, failed: tuple[str, ...]

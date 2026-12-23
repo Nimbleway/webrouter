@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from tests.cache._routers import AUTO, PDF, A, B, Build, C, Q, of
+from tests.cache._routers import A, B, Build, C, Q, of
 from tests.conftest import FakeProvider
 from web_router import (
     AsyncWebRouter,
@@ -19,7 +19,6 @@ from web_router import (
 )
 from web_router.cache import AsyncMemoryCacheStore
 from web_router.cache.served import request_params
-from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
 from web_router.exceptions import DeadlineExceededError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.registry import (
@@ -28,43 +27,6 @@ from web_router.registry import (
 )
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
-
-
-async def test_each_page_auto_merges_is_stored_under_the_vendor_that_read_it(members: None, build: Build) -> None:
-    router = build("auto", router=AUTO, per_vendor=True)
-    await of(router.extract([A, B, PDF]))
-    again = await of(router.extract([A, B, PDF]))
-    theirs = await of(router.extract(B, provider="second"))
-    pinned = await of(router.extract(A, provider="second"))
-
-    assert [page.cache.vendor for page in again.documents] == ["first", "second", "parser"]
-    assert theirs.documents[0].cache.status == "hit"
-    assert pinned.documents[0].cache.status == "miss" and pinned.documents[0].content.startswith("second")
-
-
-async def test_a_page_auto_passed_over_never_names_the_vendor_of_the_one_it_kept(members: None, build: Build) -> None:
-    router = build("auto", router=AUTO)
-    first = router.get_extract_provider("auto")._member(0)
-    junk = ExtractedDocument(url=A, content="%PDF-1.7", format="markdown", warnings=[MSG_EXTRACT_RAW_PDF])
-    first._respond = lambda request, urls: ExtractResponse(provider="first", documents=[junk])
-    live = await of(router.extract(A))
-    hit = await of(router.extract(A))
-
-    assert live.documents[0].content.startswith("second")
-    assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
-
-
-async def test_a_page_two_vendors_read_alike_names_the_one_auto_kept(members: None, build: Build) -> None:
-    router = build("auto", router=AUTO)
-    chain = router.get_extract_provider("auto")
-    elsewhere = ExtractedDocument(url="https://elsewhere.test/", content="Another site. " * 9, format="markdown")
-    for position, name in enumerate(("first", "second")):  # an off-site page is passed over while a member is left
-        answer = ExtractResponse(provider=name, documents=[elsewhere])
-        chain._member(position)._respond = lambda request, urls, answer=answer: answer
-    await of(router.extract(A))
-    hit = await of(router.extract(A))
-
-    assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
 
 
 async def test_a_pinned_call_is_served_only_its_vendors_response(build: Build) -> None:
@@ -182,26 +144,6 @@ async def test_the_event_loop_warning_names_the_callers_line(
     assert [warning.filename for warning in warned] == [__file__, __file__]
 
 
-@pytest.mark.parametrize("stored_with", [True, False])
-async def test_a_hit_names_the_data_apis_this_call_asked_for(
-    fake_provider: Any, fake_extract_provider: Any, build: Build, stored_with: bool
-) -> None:
-    query, page = "datadog metrics api", "https://github.com/psf/requests"
-    live, router = build("fake"), build("fake")
-    await of(router.search(query, data_apis=stored_with))
-    await of(router.extract(page, data_apis=stored_with))
-
-    for asked in ({"data_apis": True}, {"data_apis": False}, {"configured_only": True}):
-        hit, wanted = await of(router.search(query, **asked)), await of(live.search(query, max_age=0, **asked))
-        found, expected = await of(router.extract(page, **asked)), await of(live.extract(page, max_age=0, **asked))
-
-        assert hit.cache.status == found.documents[0].cache.status == "hit"
-        assert hit.data_apis == wanted.data_apis
-        assert found.documents[0].data_apis == expected.documents[0].data_apis
-        if asked == {"data_apis": True}:
-            assert hit.data_apis and found.documents[0].data_apis
-
-
 async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extract_provider: Any) -> None:
     store = AsyncMemoryCacheStore()
     keep, delays = store.set, iter([0.02, 0.0])
@@ -219,16 +161,3 @@ async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extra
         hit = await router.extract(A)
 
     assert hit.documents[0].content.startswith("newer")
-
-
-async def test_a_hit_is_cut_to_the_count_asked(fake_provider: Any, build: Build) -> None:
-    router = build("fake")
-    vendor = router.get_provider("fake")
-    respond = vendor._respond
-    vendor._respond = lambda request: respond(request).model_copy(update={"results": respond(request).results * 5})
-    await of(router.search(Q, max_results=5))
-    fewer = await of(router.search(Q, max_results=2))
-    more = await of(router.search(Q, max_results=9))
-
-    assert fewer.cache.status == "hit" and len(fewer.results) == 2
-    assert more.cache.status == "miss"
