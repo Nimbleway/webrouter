@@ -65,8 +65,8 @@ option you set is passed over: `idle_timeout` skips Browserbase, Hyperbrowser
 and `local`, `timeout` skips Kernel, and `headless` every vendor but Kernel.
 `solve_captchas=True` skips `local` too, which solves CAPTCHAs only when you
 name it. The ten-minute default does not count as an option you set.
-`provider_options` is refused, because it is one backend's own fields and `local` would read it as Chrome switches. Name the backend you
-wrote it for. `profile` and `persist_profile` are refused for the same reason:
+`provider_options` is refused, because it is one backend's own fields and
+`local` would read it as Chrome switches. Name the backend you wrote it for. `profile` and `persist_profile` are refused for the same reason:
 a profile is saved on one backend. `auto` never opens a second session in one call: it moves on only
 after a failure that proves nothing opened, and a read timeout, a 5xx or an
 unreadable answer, which may have left a session billing, is raised instead.
@@ -217,15 +217,16 @@ Two kinds of CAPTCHA are not solved on `local`:
 
 A process that is killed cannot remove its session's folder. The next temporary
 `local` session under the same OS user removes it, key included, once the old
-browser has stopped too. In these cases WebRouter cannot tell that the folder is
-abandoned, and leaves it:
+browser has stopped too. Three cases are different:
 
-- The process ran in another container, or before this one restarted.
-- The process ran before a Linux machine restarted.
-- The process was killed in the moment between starting the browser and
-  recording it.
+- The process ran in another container, or before this one restarted. The folder
+  stays.
+- The process ran before a Linux machine restarted. The folder stays.
+- The process was killed while its browser was starting. The extension and its
+  key are removed, but the browser profile stays. On Windows, where that browser
+  keeps running, the profile can hold a copy of the key.
 
-Delete such a folder by hand. Its name starts with `web-router-local-`, in your
+Delete such a folder by hand, after closing its browser. Its name starts with `web-router-local-`, in your
 system's temporary directory. Close your open `local` sessions first, because
 theirs have the same prefix.
 
