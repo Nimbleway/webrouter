@@ -6,7 +6,7 @@ description: "Add WebRouter as a GPT Researcher retriever for keyless search, an
 [`gpt-researcher-webrouter`](https://pypi.org/project/gpt-researcher-webrouter/) is a retriever plugin
 for [GPT Researcher](https://github.com/assafelovic/gpt-researcher), an agent that researches a
 question on the web and writes a report. The plugin replaces the search step and needs no search key.
-GPT Researcher still needs its own model key, and the model vendor bills you for it.
+GPT Researcher still needs its own model. Its default is OpenAI, which needs a key and bills you.
 
 WebRouter runs in the same process as GPT Researcher. If you set a search provider key, that provider
 bills you for its searches.
@@ -21,7 +21,7 @@ The plugin adds two retrievers:
 
 - Python 3.12 or later.
 - GPT Researcher 0.16.1 or later.
-- A key for the model GPT Researcher uses. Its default is OpenAI.
+- A model for GPT Researcher. This guide uses its default, OpenAI, which needs a key.
 - No WebRouter account or search key.
 
 ## Install
@@ -105,6 +105,8 @@ export WEBROUTER_PROVIDER=tavily
 export WEBROUTER_API_KEY="your-tavily-key"
 ```
 
+The key applies to every search in that process, so on a shared server it pays for all users.
+
 Page reading uses that key only when `WEBROUTER_EXTRACT_PROVIDER` names the same provider.
 [Providers](/providers) lists the names you can use.
 
@@ -115,13 +117,13 @@ the log if a report has few sources:
 
 - `WebRouter is misconfigured` means a setting is wrong, such as a provider name without its key.
 - `WebRouter search failed` means the search itself failed, for example on a timeout. A search waits
-  up to 30 seconds.
+  up to 30 seconds. With `webrouter_extract`, reading the pages can take up to 60 seconds more.
 
 ## Credentials and data
 
-- Search queries go to the backend that serves the call. See [Free web access](/free-web-access) for
-  the keyless ones.
-- With `webrouter_extract`, page URLs go to a backend too. The plugin first applies GPT Researcher's
+- Search queries go to each backend WebRouter tries, until one answers. See
+  [Free web access](/free-web-access) for the keyless ones.
+- With `webrouter_extract`, page URLs go to backends the same way. The plugin first applies GPT Researcher's
   own URL safety check.
 - With no `WEBROUTER_API_KEY`, WebRouter calls are not billed.
 
