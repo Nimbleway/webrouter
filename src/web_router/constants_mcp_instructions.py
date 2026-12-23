@@ -114,6 +114,23 @@ MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR = (
 MCP_MSG_KEY_HINT_OPERATOR = (
     " Through this server: whoever runs it sets the key in the environment it starts with, and restarts it."
 )
+MCP_MSG_KEY_HINT_CALLER = (
+    " Through this server: whoever runs it adds the key or setting to this caller's own configuration; never ask "
+    "for a key in the conversation."
+)
+"""Said instead to a caller whose router reads no environment: their keys come with them, not from the server."""
+MCP_CALLER_ADVICE = (
+    r"(?:\.|:|,? --) (?:[Ss]et (?:the |one of )?(?=[A-Z][A-Z0-9]*_)|[A-Z][A-Z0-9]*_[A-Z0-9_]+ and |pass provider_config"
+    r"|This router was built with use_environment=False)[\s\S]*"
+)
+"""The library's own advice to set a variable or pass ``provider_config``, to the end of its message: a caller of
+this server can do neither. Never applied to a backend's error, whose text can quote a vendor's or another error's."""
+MCP_CALLER_ASIDE = (
+    r",? or (?:point |set |name it with executable_path or )?[A-Z][A-Z0-9_]*_PATH\b"
+    r"(?: -- or provider_config=\{.*?\}\} -- at one| to its path)?"
+)
+"""A ``*_PATH`` variable named in passing as another way to find a program, such as ``CHROME_PATH``: cut alone, so
+what to install stays. Other variables, such as the server's own tool list, are not the caller's to set."""
 MCP_MSG_NO_BACKEND_HINT_OPERATOR = " A key in one of {env_vars}, set where the server starts, turns it on."
 MCP_MSG_NOTHING_CONFIGURED_OPERATOR = (
     "{tool} has nothing to run on here: no backend for it has a key. Whoever runs this server can set "
