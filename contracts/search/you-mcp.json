@@ -24,13 +24,13 @@
     },
     "search_depth": {
       "lite": {
-        "body.params.arguments.extraction": "none"
+        "unchanged": "no wire change"
       },
       "fast": {
-        "body.params.arguments.extraction": "highlights"
+        "refused": "UnsupportedParameterError"
       },
       "deep": {
-        "body.params.arguments.extraction": "full_page"
+        "refused": "UnsupportedParameterError"
       }
     },
     "include_domains": {
@@ -40,9 +40,7 @@
     },
     "exclude_domains": {
       "sample": {
-        "body.params.arguments.exclude_domains": [
-          "example.org"
-        ]
+        "body.params.arguments.query": "probe query -site:example.org"
       }
     },
     "country": {
@@ -77,41 +75,42 @@
   ],
   "source": [
     "https://you.com/docs/agents/mcp-server",
-    "you-search tool, from tools/list on https://api.you.com/mcp?profile=free"
+    "https://you.com/docs/guides/search/search-operators",
+    "you-search tool, from tools/list on https://api.you.com/mcp/free (query, count and freshness)"
   ],
   "verified": {
     "max_results": "live: tests/test_integration_surface.py::test_max_results_is_an_upper_bound",
     "search_depth": "live: tests/test_integration_surface.py::test_every_depth_returns_content",
     "include_domains": "live: tests/providers/test_you_mcp.py::test_live_inline_operators_are_taken_out_of_the_query",
-    "exclude_domains": "live: tests/test_integration_surface.py::test_excluded_domains_do_not_come_back",
+    "exclude_domains": "live: tests/providers/test_you_mcp.py::test_live_several_excluded_sites_stay_out (sent as inline -site: operators, which stay in the query and count toward its 400 characters and 50 words)",
     "country": "live: tests/providers/test_you_mcp.py::test_live_inline_operators_are_taken_out_of_the_query (accepted and stripped; on 2026-11-09 loc:DE and loc:US shared 59% of their results for 'best football club', so it moves results rather than filtering them)",
     "locale": "live: tests/providers/test_you_mcp.py::test_live_inline_operators_are_taken_out_of_the_query (accepted and stripped; on 2026-11-09 lang:DE left 90% of the results the same as no lang, so it barely filters)",
     "recency": "live: tests/test_integration_surface.py::test_recency_keeps_dated_results_near_the_window (freshness: if the query names a timeframe, the broader of the two wins)"
   },
   "vendor_options": {
     "offset": {
-      "status": "passthrough",
-      "note": "0-9, in multiples of count."
+      "status": "not_supported",
+      "note": "Documented for the keyed endpoint; not an argument of the free endpoint's you-search, which ignored it on 2026-12-23."
     },
     "safesearch": {
-      "status": "passthrough",
-      "note": "off | moderate | strict; unset, the API's moderate applies."
+      "status": "not_supported",
+      "note": "Documented for the keyed endpoint; not an argument of the free endpoint's you-search, which ignored it on 2026-12-23."
     },
     "knowledge": {
-      "status": "passthrough",
-      "note": "core, the only mode and the default; knowledge results stay in raw."
+      "status": "not_supported",
+      "note": "Documented for the keyed endpoint; not an argument of the free endpoint's you-search."
     },
     "extraction_source": {
-      "status": "passthrough",
-      "note": "cache | fetch | blend; full_page extraction only."
+      "status": "not_supported",
+      "note": "Documented for the keyed endpoint; not an argument of the free endpoint's you-search."
     },
     "crawl_timeout": {
-      "status": "passthrough",
-      "note": "1-60 seconds; full_page extraction only."
+      "status": "not_supported",
+      "note": "Documented for the keyed endpoint; not an argument of the free endpoint's you-search."
     },
     "include_domains": {
       "status": "not_supported",
-      "note": "Not an argument of you-search; the shared include_domains is sent as inline site: operators in the query, which the tool maps to it and strips (seen keyless on 2026-11-09, two sites both kept). It cannot be combined with exclude_domains, so the pair is refused."
+      "note": "Not an argument of you-search; the shared include_domains is sent as inline site: operators in the query, which the tool maps to it and strips (seen keyless on 2026-11-09, two sites both kept). You.com documents that it cannot be combined with exclude_domains, so the pair is refused."
     },
     "boost_domains": {
       "status": "not_supported",
@@ -124,6 +123,14 @@
     "language": {
       "status": "not_supported",
       "note": "Not an argument of you-search; the shared locale is sent as an inline lang: operator with the REST API's tag (lang:PT-BR was stripped and answered). Values off the REST list are refused before the call."
+    },
+    "extraction": {
+      "status": "not_supported",
+      "note": "Documented for the keyed endpoint; not an argument of the free endpoint's you-search, which ignored it on 2026-12-23. Results carry snippets alone, so search_depth serves lite only."
+    },
+    "exclude_domains": {
+      "status": "not_supported",
+      "note": "Documented for the keyed endpoint; not an argument of the free endpoint's you-search, which ignored it on 2026-12-23. The _meta and X-Search-Exclude-Domains overrides were ignored too, so the shared exclude_domains is sent as inline -site: operators in the query."
     }
   }
 }

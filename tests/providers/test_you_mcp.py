@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from web_router.exceptions import ProviderError, UnsupportedParameterError
+from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers.you_mcp import YouMcpProvider
 from web_router.types import SearchRequest
 
@@ -58,22 +59,43 @@ def test_the_search_is_wrapped_in_a_jsonrpc_tool_call(provider: YouMcpProvider) 
     assert body["params"]["arguments"] == {"query": "hi", "count": 3}
 
 
+@pytest.mark.parametrize("depth", ["fast", "deep"])
+def test_a_depth_past_a_snippet_is_refused(provider: YouMcpProvider, depth: str) -> None:
+    """The free endpoint ignores ``extraction`` and returns snippets, so no larger level is what it says."""
+    with pytest.raises(UnsupportedParameterError, match="lite"):
+        provider.search(SearchRequest(query="hi", search_depth=depth))
+
+
+def test_lite_sends_no_extraction_and_cuts_the_snippets(provider: YouMcpProvider) -> None:
+    request = SearchRequest(query="hi", search_depth="lite")
+    hit = {"url": "https://a.com", "title": "A", "snippets": ["word " * 100, "word " * 100]}
+
+    assert provider._build_payload(request) == {"query": "hi"}
+    assert len(provider._to_response(request, {"results": {"web": [hit]}}).results[0].content) <= 500
+
+
 @pytest.mark.parametrize(
-    ("depth", "expected"),
-    [("lite", "none"), ("fast", "highlights"), ("deep", "full_page")],
+    ("query", "excluded"),
+    [("hi", [f"site{i}.example.com" for i in range(20)]), ("w " * 49, ["a.com", "b.com"])],
+    ids=["400-characters", "50-words"],
 )
-def test_depth_maps_onto_the_bare_extraction_enum(provider: YouMcpProvider, depth: str, expected: str) -> None:
-    """The MCP tool rejects the object form the REST API wants."""
-    assert provider._build_payload(SearchRequest(query="hi", search_depth=depth))["extraction"] == expected
+def test_exclusions_that_make_the_query_too_long_are_refused_unsent(
+    transport: httpx.MockTransport, sent: list[httpx.Request], query: str, excluded: list[str]
+) -> None:
+    with pytest.raises(InvalidParameterError, match="exclude_domains"):
+        YouMcpProvider(transport=transport).search(SearchRequest(query=query, exclude_domains=excluded))
+    assert not sent
 
 
-def test_lite_says_none_rather_than_staying_silent(provider: YouMcpProvider) -> None:
-    """This endpoint extracts highlights by default, so lite has to opt out explicitly."""
-    assert provider._build_payload(SearchRequest(query="hi", search_depth="lite"))["extraction"] == "none"
+def test_operators_the_tool_strips_do_not_count_toward_the_limit(provider: YouMcpProvider) -> None:
+    query = "w" * (400 - len(" -site:a.com"))
+    request = SearchRequest(query=query, exclude_domains=["a.com"], locale="en", country="us")
+
+    assert provider._build_payload(request)["query"] == f"{query} -site:a.com lang:EN loc:US"
 
 
 def test_filters_go_inline_or_as_tool_arguments(provider: YouMcpProvider) -> None:
-    """you-search has no country, language or include_domains argument: it maps loc:, lang: and site: itself."""
+    """you-search has no argument for a country, a language or a domain: it reads each from the query."""
     request = SearchRequest(
         query="hi", include_domains=["a.com", "b.org"], locale="pt-BR", country="br", recency="month"
     )
@@ -81,9 +103,8 @@ def test_filters_go_inline_or_as_tool_arguments(provider: YouMcpProvider) -> Non
         "query": "hi site:a.com site:b.org lang:PT-BR loc:BR",
         "freshness": "month",
     }
-    assert provider._build_payload(SearchRequest(query="hi", exclude_domains=["b.com"])) == {
-        "query": "hi",
-        "exclude_domains": ["b.com"],
+    assert provider._build_payload(SearchRequest(query="hi", exclude_domains=["b.com", "c.org"])) == {
+        "query": "hi -site:b.com -site:c.org",
     }
 
 
@@ -237,6 +258,19 @@ def test_live_inline_operators_are_taken_out_of_the_query() -> None:
     assert response.results
     assert all("docs.python.org" in result.url for result in response.results)
     assert response.raw["metadata"]["query"] == "asyncio tutorial"
+
+
+@pytest.mark.integration
+def test_live_several_excluded_sites_stay_out() -> None:
+    """All three lead this query unfiltered."""
+    from web_router import WebRouter
+
+    excluded = ["realpython.com", "docs.python.org", "datacamp.com"]
+    with WebRouter("you-mcp") as router:
+        response = router.search("asyncio tutorial", max_results=10, exclude_domains=excluded)
+
+    assert response.results
+    assert not [result.url for result in response.results if any(site in result.url for site in excluded)]
 
 
 _NO_RESULTS_HINT = 'No results for "{".\nIssue a new query - don\'t repeat this one. Widen with more common terms.'

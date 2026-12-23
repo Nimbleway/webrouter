@@ -1,0 +1,1 @@
+Keyless You.com search (`you-mcp`) sends `exclude_domains` as `-site:` in the query and serves `search_depth` at `lite` only, as You.com's new free endpoint takes neither option and returns snippets, not pages. Exclusions that push the query past 400 characters or 50 words are refused before the call, and `auto` moves on.
