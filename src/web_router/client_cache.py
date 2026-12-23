@@ -32,6 +32,7 @@ from web_router.cache.served import (
 )
 from web_router.constants_cache import (
     CACHE_ENV,
+    CACHE_REASON_STORE_ERROR,
     MSG_CACHE_BAD_ARG,
     MSG_CACHE_WANTS_ASYNC,
     MSG_CACHE_WANTS_SYNC,
@@ -156,13 +157,14 @@ class SyncCaching(RouterCache):
                 "ExtractResponse", self._spent(hits_only(request.urls, looked, misses, exc, started), "extract")
             )
         pairs = paired(request.urls, misses, live)
-        stored = {
-            index: self._cache.store(
-                stored_under(self._cache, looked, params, index, page, resolved), page, vendors.of(page, live.provider)
-            )
-            for index, page in pairs.items()
-            if live is not None
-        }
+        stored: dict[int, CacheInfo] = {}
+        for index, page in pairs.items():
+            if live is not None:
+                where = stored_under(self._cache, looked, params, index, page, resolved)
+                stored[index] = said = self._cache.store(where, page, vendors.of(page, live.provider))
+                if said.reason == CACHE_REASON_STORE_ERROR:  # asked once: a store that times out would do so per page
+                    stored = dict.fromkeys(pairs, said) | stored
+                    break
         merged = merged_pages(looked, live, pairs, stored, started)
         return self._spent(merged, "extract") if live is None else merged
 
