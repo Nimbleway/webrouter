@@ -9,13 +9,16 @@ for that call alone. ``balanced`` is the default order, so it needs none.
 from __future__ import annotations
 
 from functools import cache
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from web_router.constants_prefer import WHY_OPTIMIZE_FOR
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.contract import OptimizeFor
 from web_router.routing.invoke import AttachedRouter
 from web_router.types_decision import PREFER_OF
+
+if TYPE_CHECKING:
+    from web_router.routing.preferred import PreferredRouter
 
 
 def checked_goal(optimize_for: object) -> OptimizeFor | None:
@@ -31,13 +34,18 @@ def checked_goal(optimize_for: object) -> OptimizeFor | None:
     raise InvalidParameterError("optimize_for", reason, allowed=known)
 
 
-def goal_router(goal: OptimizeFor | None) -> AttachedRouter | None:
-    """The router that orders a call by ``goal`` when no other is asked; ``None`` for the default order."""
-    return None if goal is None or goal == "balanced" else _ordering(goal)
+@cache
+def goal_ranking(goal: OptimizeFor | None) -> PreferredRouter | None:
+    """The built-in router that ranks by ``goal``; ``None`` for no goal or ``balanced``, the default order."""
+    if goal is None or goal == "balanced":
+        return None
+    from web_router.routing.preferred import PreferredRouter  # built on first use, as a router by name is
+
+    return PreferredRouter(optimize_for=goal, route_modes=False)
 
 
 @cache
-def _ordering(goal: OptimizeFor) -> AttachedRouter:
-    from web_router.routing.preferred import PreferredRouter  # built on first use, as a router by name is
-
-    return AttachedRouter(PreferredRouter(optimize_for=goal, route_modes=False))
+def goal_router(goal: OptimizeFor | None) -> AttachedRouter | None:
+    """:func:`goal_ranking` as the router a call is ordered by when no other is asked."""
+    ranking = goal_ranking(goal)
+    return None if ranking is None else AttachedRouter(ranking)

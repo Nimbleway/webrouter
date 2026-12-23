@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import pytest
@@ -94,3 +96,16 @@ def test_the_record_names_the_goal(goal: str, prefer: Any) -> None:
 def test_an_unset_goal_leaves_the_older_name_in_force(name: str) -> None:
     router, _ = resolve_router(name, {"prefer": "cheap", "optimize_for": None})
     assert getattr(router, "prefer", "unset") == "cheap"
+
+
+@pytest.mark.parametrize(
+    "router", [PreferredRouter, partial(DeciderRouter, _Decider()), partial(RemoteRouter, url=URL)]
+)
+def test_a_misspelled_prefer_is_refused_beside_a_goal(router: Callable[..., object]) -> None:
+    with pytest.raises(ConfigurationError, match="cheep"):
+        router(prefer="cheep", optimize_for="cost")
+
+
+def test_a_misspelled_prefer_is_refused_beside_an_installed_routers_goal() -> None:
+    with pytest.raises(ConfigurationError, match="cheep"):
+        resolve_router("data-driven", {"prefer": "cheep", "optimize_for": "cost"})

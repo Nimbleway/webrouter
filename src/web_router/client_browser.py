@@ -35,7 +35,7 @@ class SyncBrowser:
         viewport: Viewport | None = None,
         headless: bool | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowserProvider]],
     ) -> BrowserHandle:
         """Open a browser session through ``provider`` (or the router's default).
 
@@ -93,7 +93,7 @@ class AsyncBrowser:
         viewport: Viewport | None = None,
         headless: bool | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[BrowserProvider]],
     ) -> AsyncBrowserHandle:
         """Open a browser session through ``provider`` (or the router's default).
 

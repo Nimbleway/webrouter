@@ -13,7 +13,8 @@ unless the router set one, and writes the decision record, stamped with a fresh
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, cast, get_args
 
 from web_router._urls import shown
@@ -21,14 +22,15 @@ from web_router.constants_merge import MSG_UNKNOWN_ID, ROUTER_TIMEOUT
 from web_router.constants_params import PARAMS_SOURCE_ROUTER
 from web_router.routing.candidates import CandidateSet
 from web_router.routing.composite import decides_nothing, members_of, none_answered
-from web_router.routing.contract import Prefer, RouteDecision, RouteRequest, ToolName
+from web_router.routing.contract import Prefer, RouteDecision, RouteRequest, ToolName, candidate_id
+from web_router.routing.goal import goal_ranking
 from web_router.routing.invoke import RouterOutcome
 from web_router.routing.merge import FallbackReason, UrlCheck, merge
 from web_router.routing.merge_attempts import ranks, reasoned
 from web_router.routing.merge_shape import well_formed
 from web_router.routing.merge_types import Merged
-from web_router.routing.preferred import PreferredRouter
 from web_router.routing.record import stamp
+from web_router.routing.request_modes import backends_only
 from web_router.types_decision import DecisionRecord
 
 
@@ -55,35 +57,39 @@ def static_order(found: CandidateSet) -> dict[ToolName, list[str]]:
     return order
 
 
-def _goal_order(req: RouteRequest) -> Mapping[ToolName, list[str]]:
+def _goal_order(req: RouteRequest) -> dict[ToolName, list[str]]:
     """Each method's backends by the call's own goal; empty with none, or ``balanced``."""
-    if req.optimize_for in (None, "balanced"):
-        return {}
-    plain = replace(req, candidates=tuple(c for c in req.candidates if c.is_backend))
-    ranked = PreferredRouter(optimize_for=req.optimize_for, route_modes=False).route(plain).providers or {}
-    return {tool: list(names) for tool, names in ranked.items()}
+    router = goal_ranking(req.optimize_for)
+    ranked = None if router is None else router.route(backends_only(req)).providers
+    return {tool: list(names) for tool, names in (ranked or {}).items()}
+
+
+def _ranked(found: CandidateSet, decision: RouteDecision | None) -> set[ToolName]:
+    """The methods ``decision`` ranks: those the merge keeps one of its attempts or providers of.
+
+    Set, a decision's attempts replace its providers. A backend that was not offered, or that the decision
+    itself excludes, ranks nothing.
+    """
+    if decision is None:
+        return set()
+    named = decision.attempts or [
+        candidate_id(tool, name) for tool, names in (decision.providers or {}).items() for name in names
+    ]
+    excluded = reasoned(found.candidates, decision.exclude or {})
+    return {t for t in {c.tool for c in found.candidates} if ranks(found.candidates, t, named, excluded)}
 
 
 def _base_order(
-    found: CandidateSet, decision: object, goal: Mapping[ToolName, list[str]]
-) -> tuple[dict[ToolName, list[str]], set[ToolName]]:
-    """The order the merge starts from, and the methods in it ordered by the call's goal.
+    found: CandidateSet, decision: RouteDecision | None, goal: Mapping[ToolName, list[str]] = MappingProxyType({})
+) -> dict[ToolName, list[str]]:
+    """The order the merge starts from.
 
-    A method ``decision`` -- a well-formed one, else ``None`` -- ranks no backend of runs in the ``goal`` order,
-    else the cost order a cost cap gives, as an unrouted call does; a router's own ranking is kept.
+    A method ``decision`` -- a well-formed one, else ``None`` -- does not rank runs in the ``goal`` order, else the
+    cost order a cost cap gives, as an unrouted call does; a router's own ranking is kept.
     """
-    order = static_order(found)
-    providers: Mapping[Any, Any] = getattr(decision, "providers", None) or {}
-    attempts = getattr(decision, "attempts", None)
-    # Set, a decision's attempts replace its providers: a method is ranked where the merge keeps one of them.
-    if attempts:
-        excluded = reasoned(found.candidates, getattr(decision, "exclude", None) or {})
-        ranked = {t for t in {c.tool for c in found.candidates} if ranks(found.candidates, t, attempts, excluded)}
-    else:
-        ranked = {t for t, n in providers.items() if n}
-    unranked = {**found.cost_order, **goal}
-    order.update({tool: list(names) for tool, names in unranked.items() if tool not in ranked})
-    return order, {tool for tool in goal if tool not in ranked}
+    ranked = _ranked(found, decision)
+    unranked = {tool: names for tool, names in {**found.cost_order, **goal}.items() if tool not in ranked}
+    return static_order(found) | {tool: list(names) for tool, names in unranked.items()}
 
 
 def decided(
@@ -107,16 +113,17 @@ def decided(
     if failure is None and none_answered(decision) == ROUTER_TIMEOUT:
         failure = ROUTER_TIMEOUT  # a composite out of time: a timeout, its members still recorded
     usable = None if failure is not None or not well_formed(decision) else decision
-    order, by_goal = _base_order(found, usable, _goal_order(req))
+    goal = _goal_order(req)
     merged = merge(
         req,
         decision,
-        order,
+        _base_order(found, usable, goal),
         failure=failure,
         caller_set=caller_set,
         url_check=url_check,
         requests=found.requests,
     )
+    by_goal = merged.tool in goal and merged.tool not in _ranked(found, usable)
     params = dict(merged.params)
     fields = merged.record()
     fields["ignored"] = {
@@ -127,7 +134,7 @@ def decided(
         fields["reason"] = None  # no router: the static order is no router's empty answer
     out = DecisionRecord(
         router=router,
-        prefer=req.prefer if merged.tool in by_goal else _ranked_by(decision),
+        prefer=req.prefer if by_goal else _ranked_by(decision),
         offered=[candidate.id for candidate in req.candidates],
         dropped={**(refused or {}), **found.dropped} or None,
         unmeasured=list(found.unmeasured) or None,

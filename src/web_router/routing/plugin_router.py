@@ -8,7 +8,8 @@ which this router carries, so ``route_tools``, ``measured_costs`` and the rest r
 
 A ``route()`` that raises, answers what is not plain JSON, or answers no decision of this schema is a router
 failure, as a router service's is: ``router_error``, or ``router_invalid`` for an answer that is no decision. The
-call runs on the static order, and ``fail_on_router_error=True`` raises :class:`~web_router.RouterError` instead.
+call runs on the static order, or by its own goal, and ``fail_on_router_error=True`` raises
+:class:`~web_router.RouterError` instead.
 """
 
 from __future__ import annotations

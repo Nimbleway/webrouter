@@ -125,7 +125,7 @@ def _by_preference(key: str, takes: Collection[str], config: dict[str, Any]) -> 
     if "optimize_for" in takes or "prefer" not in takes or "optimize_for" not in config:
         return config
     goal = config.pop("optimize_for")
-    return config if goal is None else config | {"prefer": preference(None, goal)}
+    return config if goal is None else config | {"prefer": preference(config.get("prefer"), goal)}
 
 
 def _fitted(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[str, Any]:

@@ -53,7 +53,8 @@ extra leaves the process. Every
 [vendor mode](/vendor-modes#a-router-picks-modes) included), `exclude`, `params`, `confidence` and `reason`. A router gets 50 ms unless it
 sets a `timeout_s` attribute. One that raises, runs out of time or answers
 something else leaves the static order -- `auto`'s, as in
-[Working with no credentials](/providers#working-with-no-credentials) --
+[Working with no credentials](/providers#working-with-no-credentials) -- or the order of the call's own
+[`optimize_for`](#optimizing-for-cost-speed-or-quality),
 and `fail_on_router_error=True` raises `RouterError` instead.
 
 Its answer is merged. The method is the first in `tools` that has a backend
@@ -208,8 +209,8 @@ so does `remote`, which sends it as `RouteRequest.prefer`. Each member of a
 `fallback` keeps its own, unless the call sets one. The `data-driven` router takes
 `optimize_for` too, and ranks search by its own provider table: see
 [Which search backend](/smart-routing#which-search-backend). The record names the preference of the router whose
-ranking the call used: `None` when that router has none, failed or decided
-nothing, unless the call set a goal.
+ranking the call used, and `None` when that router names none. When the router ranks no backend of the method,
+or fails, it names the call's own goal, if any.
 
 **Accuracy scores (experimental).** With no `accuracy=`, `accurate` ranks by
 the scores web-router ships: each search and answer backend's share of correct
@@ -234,7 +235,7 @@ sends it, `exa:exa-deep` that vendor mode; anything not listed, and a candidate
 whose `measured` is `False`, is unknown. A method, backend or mode that is not
 real, a mode not spelled the way the backend spells it, or a score outside 0
 to 1 raises `ConfigurationError`, and so does `accurate` with `accuracy={}`, or a
-`preferred` router given scores at `cheap` or `fast`, which never reads them.
+`preferred` router given scores at any goal but `quality`, which alone reads them.
 A model router at `accurate` shows the shipped scores, or yours, beside each
 option; given scores with no `prefer`, it shows them to the model as one
 more fact about each option, without asking it to favour them. A
@@ -675,7 +676,7 @@ field may be left out or `null`):
   most 64 KiB, with at most 64 entries in any one list or mapping of the
   decision or of a method's `params` (one level down) -- a missing `schema`
   included -- is `router_invalid`. Either
-  way the static order runs, the record's `reason` says which, and
+  way the static order runs, or the call's `optimize_for` order, the record's `reason` says which, and
   `fail_on_router_error=True` raises `RouterError` instead. The service's
   `reason` and `exclude` reasons are cut to 300 characters, a name it sets
   (candidate id, provider, option) longer than 128 characters is dropped, and

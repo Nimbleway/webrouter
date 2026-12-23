@@ -100,7 +100,7 @@ class SyncSearch(_SearchPlan):
         data_apis: bool = True,
         data_apis_only: bool = False,
         configured_only: bool = False,
-        **names: Unpack[CallNames],
+        **names: Unpack[CallNames[SearchProvider]],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default).
 
@@ -153,7 +153,7 @@ class AsyncSearch(_SearchPlan):
         data_apis: bool = True,
         data_apis_only: bool = False,
         configured_only: bool = False,
-        **names: Unpack[CallNames],
+        **names: Unpack[CallNames[SearchProvider]],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default), with the data APIs that match.
 

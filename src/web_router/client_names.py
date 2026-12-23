@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any, Generic, TypeVar, cast
 
 from web_router.routing.contract import OptimizeFor
 from web_router.routing.goal import checked_goal
 from web_router.types_vendor import VendorNames, vendor_names
 
+_BackendT = TypeVar("_BackendT")
 
-class CallNames(VendorNames, total=False):
+
+class CallNames(VendorNames[_BackendT], Generic[_BackendT], total=False):
     """The vendor names, and the goal, a routed method takes."""
 
     optimize_for: OptimizeFor | None
@@ -17,13 +19,13 @@ class CallNames(VendorNames, total=False):
 
 
 def call_names(
-    provider: Any, provider_options: dict[str, Any] | None, names: CallNames
-) -> tuple[Any, dict[str, Any] | None, OptimizeFor | None]:
+    provider: str | _BackendT | None, provider_options: dict[str, Any] | None, names: CallNames[_BackendT]
+) -> tuple[str | _BackendT | None, dict[str, Any] | None, OptimizeFor | None]:
     """A routed method's provider and options, as :func:`~.types_vendor.vendor_names` reads them, and its goal.
 
     Raises:
         TypeError: for both names of one option, or a keyword the method does not take.
         InvalidParameterError: for an ``optimize_for`` that is not one of the four goals.
     """
-    vendor = cast("VendorNames", {name: value for name, value in names.items() if name != "optimize_for"})
+    vendor = cast("VendorNames[_BackendT]", {name: value for name, value in names.items() if name != "optimize_for"})
     return *vendor_names(provider, provider_options, vendor), checked_goal(names.get("optimize_for"))

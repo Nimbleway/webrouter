@@ -59,7 +59,7 @@ class SyncCore(_CoreLookup, SyncRouted):
         budget: Budget | None = None,
         data_apis: bool = True,
         configured_only: bool = False,
-        **names: Unpack[CallNames],
+        **names: Unpack[CallNames[ExtractProvider]],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -106,7 +106,7 @@ class AsyncCore(_CoreLookup, AsyncRouted):
         budget: Budget | None = None,
         data_apis: bool = True,
         configured_only: bool = False,
-        **names: Unpack[CallNames],
+        **names: Unpack[CallNames[ExtractProvider]],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 

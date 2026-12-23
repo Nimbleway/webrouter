@@ -7,7 +7,7 @@ these are the ones to use in new code. Imports nothing of ours at run time.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, ClassVar, Final, Protocol, TypedDict, runtime_checkable
+from typing import TYPE_CHECKING, Any, Final, Generic, TypedDict, TypeVar
 
 MSG_BOTH_NAMES: Final = "pass {new}= or {old}=, not both: they are two names for one option."
 
@@ -16,17 +16,13 @@ MSG_VENDOR_NEEDED: Final = "pass vendor=, the backend the run was started on."
 MSG_UNKNOWN_OPTIONS: Final = "unexpected keyword argument(s): {names}"
 
 
-@runtime_checkable
-class _Backend(Protocol):
-    """A built backend, by the one thing every kind of them has."""
-
-    name: ClassVar[str]
+_BackendT = TypeVar("_BackendT")
 
 
-class VendorNames(TypedDict, total=False):
-    """The vendor names every method takes."""
+class VendorNames(TypedDict, Generic[_BackendT], total=False):
+    """The vendor names every method takes, ``_BackendT`` being the class of a built backend it accepts."""
 
-    vendor: str | _Backend | None
+    vendor: str | _BackendT | None
     """What ``provider`` takes: a name, a vendor mode's id, ``"auto"`` or a built backend."""
     vendor_options: dict[str, Any] | None
     """What ``provider_options`` takes: the vendor's own params, passed on untranslated."""
@@ -44,7 +40,7 @@ class NamesVendor:
         return self.provider
 
 
-def one_vendor(provider: Any, vendor: Any) -> Any:
+def one_vendor(provider: str | _BackendT | None, vendor: str | _BackendT | None) -> str | _BackendT | None:
     """The backend a call names, under either name.
 
     Raises:
@@ -56,8 +52,8 @@ def one_vendor(provider: Any, vendor: Any) -> Any:
 
 
 def vendor_names(
-    provider: Any, provider_options: dict[str, Any] | None, names: VendorNames
-) -> tuple[Any, dict[str, Any] | None]:
+    provider: str | _BackendT | None, provider_options: dict[str, Any] | None, names: VendorNames[_BackendT]
+) -> tuple[str | _BackendT | None, dict[str, Any] | None]:
     """A method's provider and options, whichever names they were passed under.
 
     Raises:
@@ -73,8 +69,8 @@ def vendor_names(
 
 
 def started_on(
-    provider: Any, provider_options: dict[str, Any] | None, names: VendorNames
-) -> tuple[Any, dict[str, Any] | None]:
+    provider: str | _BackendT | None, provider_options: dict[str, Any] | None, names: VendorNames[_BackendT]
+) -> tuple[str | _BackendT | None, dict[str, Any] | None]:
     """The backend a run was started on, which reattaching needs, and its options: as :func:`vendor_names`.
 
     Raises:

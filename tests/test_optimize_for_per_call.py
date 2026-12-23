@@ -149,7 +149,23 @@ class _Failing:
         raise RuntimeError("down")
 
 
-@pytest.mark.parametrize("router", [_Failing(), _Asked()], ids=["fails", "ranks nothing"])
+class _Ranks:
+    """A router that ranks one backend of whatever method it is asked about."""
+
+    def __init__(self, named: str, *, excluded: bool = False) -> None:
+        self.named, self.excluded = named, excluded
+
+    def route(self, req: RouteRequest) -> RouteDecision:
+        tool = req.pinned_tool or "search"
+        exclude = {f"{tool}:{self.named}": "no"} if self.excluded else {}
+        return RouteDecision(providers={tool: [self.named]}, exclude=exclude)
+
+
+@pytest.mark.parametrize(
+    "router",
+    [_Failing(), _Asked(), _Ranks("not-offered"), _Ranks("first", excluded=True)],
+    ids=["fails", "ranks nothing", "ranks one not offered", "excludes what it ranks"],
+)
 async def test_a_router_that_ranks_nothing_leaves_the_calls_goal_in_force(
     router: Any, tool: Tool, called: list[str], priced: Table
 ) -> None:
@@ -209,3 +225,10 @@ async def test_cheapest_first_follows_the_calls_goal(tool: Tool, called: list[st
     priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
     await _call(wr(WebRouter, router=cheapest_first, route_tools=[tool.name]), tool.name, optimize_for="speed")
     assert order(called)[0] == "second"
+
+
+async def test_a_routers_own_ranking_is_kept_over_the_calls_goal(tool: Tool, called: list[str], priced: Table) -> None:
+    priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
+    response = await _call(wr(WebRouter, router=_Ranks("third")), tool.name, optimize_for="speed")
+    assert order(called)[0] == "third"
+    assert response.decision.optimize_for is None

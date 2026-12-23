@@ -139,12 +139,13 @@ def preference(prefer: object, optimize_for: object) -> Prefer | None:
     Warns of the older name, ``prefer``, with a :class:`DeprecationWarning` at the caller's line.
 
     Raises:
-        ConfigurationError: for an unknown value of the one that counts.
+        ConfigurationError: for an unknown value of either.
     """
-    if prefer is not None:
-        warn_prefer(prefer)
+    older = checked_prefer(prefer)
+    if older is not None:
+        warn_prefer(older)
     if optimize_for is None:
-        return checked_prefer(prefer)
+        return older
     if isinstance(optimize_for, str) and optimize_for in PREFER_OF:
         return PREFER_OF[cast("OptimizeFor", optimize_for)]
     raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=", ".join(map(repr, PREFER_OF)), got=optimize_for))

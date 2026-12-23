@@ -144,7 +144,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[LiveDataProvider]],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted, fetched for this call.
 
@@ -207,7 +207,7 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[LiveDataProvider]],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted. As on the sync router."""
         provider, provider_options = vendor_names(provider, provider_options, names)
