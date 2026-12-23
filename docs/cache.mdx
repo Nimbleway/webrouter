@@ -229,6 +229,9 @@ else:
 A model of your own is stored as given, so clear anything that belongs to one caller first.
 `alookup` and `astore` take an async store.
 
+`lookup` does not read a `provider` param. If your call pins a vendor mode, as `exa:exa-instant` does, pass that mode
+as `mode`: the key spec's [pinned ids](/cache-key-spec#pinned-ids) says how. A router does this itself.
+
 The payload of a hit is as stored: its query is spelled as the call that fetched it spelled it, and it carries no
 cost. A router replaces both on its own hits; your service does so itself.
 
