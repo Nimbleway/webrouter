@@ -3013,7 +3013,7 @@
             }
           },
           {
-            "description": "Return the backend's untouched payloads in 'raw'.",
+            "description": "Return the backend's untouched payloads in 'raw'. Left out by default, and from any response where a backend did not answer.",
             "in": "query",
             "name": "include_raw",
             "required": false,
@@ -3262,7 +3262,7 @@
             }
           },
           {
-            "description": "Return the backend's untouched payloads in 'raw'.",
+            "description": "Return the backend's untouched payloads in 'raw'. Left out by default, and from any response where a backend did not answer.",
             "in": "query",
             "name": "include_raw",
             "required": false,
