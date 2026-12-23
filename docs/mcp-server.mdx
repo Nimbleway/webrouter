@@ -1140,10 +1140,12 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   key for never runs on the server's own key. Errors for a caller name only
   the caller's own configuration.
 - **No cache unless you give one.** These routers do not read `WEB_ROUTER_CACHE`.
-  To cache a caller's results, build their router with
-  `cache=Cache(store, scope=caller.id)`. The [scope](/cache#scope) keeps one
-  caller's stored results from another when they use the same store. A store
-  you pass in is yours to close.
+  To cache for your callers, build one async store outside `tools_for`:
+  `AsyncRedisCacheStore(url)` for several replicas, or
+  `AsyncSqliteCacheStore(path)` for one machine. Give each caller's router
+  `cache=Cache(store, scope=caller.id)`: the [scope](/cache#scope) keeps one
+  caller's stored results from another. No router closes that store, so call
+  `await store.aclose()` when the app stops.
 - **The server's ceiling holds each caller; its router does not.**
   `WEB_ROUTER_MCP_MAX_COST_USD` and `WEB_ROUTER_MCP_TIME_LIMIT_S` cap each
   caller on each replica, not all callers together. A caller's spending and
