@@ -78,12 +78,11 @@ class _Planner(PlanRun, Estimating):
         tool: ToolName | None,
         screen: tuple[list[str], dict[str, str]],
         allowed_tools: Collection[str] | None = None,
-        optimize_for: OptimizeFor | None = None,
+        goal: OptimizeFor | None = None,
     ) -> _PlanFor:
         """The router ``prompt``'s plan asks, what it is shown, the URLs kept, and those the URL policy refused."""
         if tool is not None and allowed_tools is not None and tool not in allowed_tools:
             raise ValueError(MSG_PLAN_PIN_NOT_ALLOWED.format(tool=tool, allowed=", ".join(sorted(allowed_tools))))
-        goal = checked_goal(optimize_for)
         router = self._router or goal_router(goal)
         budget = limited(budget, self)  # a shared budget in force caps the plan as it caps a call
         kept, refused = screen
@@ -153,8 +152,9 @@ class SyncPlan(_Planner, SyncRouted):
             ValueError: for a ``tool`` pinned outside ``allowed_tools``.
             InvalidParameterError: for an unknown ``optimize_for``.
         """
+        goal = checked_goal(optimize_for)  # before the URL policy may look a host up
         with self._priced():
-            parts = self._plan_request(prompt, budget, tool, self._screen(prompt), allowed_tools, optimize_for)
+            parts = self._plan_request(prompt, budget, tool, self._screen(prompt), allowed_tools, goal)
             outcome = None if parts.router is None else parts.router.call(parts.req)
             return self._planned(parts, outcome)
 
@@ -194,9 +194,10 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
         optimize_for: OptimizeFor | None = None,
     ) -> Plan:
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
+        goal = checked_goal(optimize_for)
         with self._priced():
             parts = self._plan_request(
-                prompt, budget, tool, await asyncio.to_thread(self._screen, prompt), allowed_tools, optimize_for
+                prompt, budget, tool, await asyncio.to_thread(self._screen, prompt), allowed_tools, goal
             )
             outcome = None if parts.router is None else await parts.router.acall(parts.req)
             return self._planned(parts, outcome)

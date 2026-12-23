@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import socket
 import warnings
 from typing import Any
 
@@ -184,6 +185,20 @@ async def test_run_refuses_an_unknown_goal(router_cls: type, made: bool) -> None
         result = router_cls().run(plan, optimize_for="cheap")
         if inspect.isawaitable(result):
             await result
+
+
+@pytest.mark.parametrize("router_cls", ROUTERS)
+@pytest.mark.parametrize("name", ["plan", "run"])
+async def test_an_unknown_goal_is_refused_before_a_url_is_looked_up(
+    monkeypatch: pytest.MonkeyPatch, router_cls: type, name: str
+) -> None:
+    looked_up: list[Any] = []
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: looked_up.append(args) or [])
+    with pytest.raises(InvalidParameterError, match="'balanced', 'cost', 'speed', 'quality'"):
+        result = getattr(router_cls(url_policy="public_only"), name)("https://example.com", optimize_for="cheap")
+        if inspect.isawaitable(result):
+            await result
+    assert looked_up == []
 
 
 def test_a_plan_ordered_by_a_goal_is_offered_no_vendor_modes(monkeypatch: pytest.MonkeyPatch) -> None:
