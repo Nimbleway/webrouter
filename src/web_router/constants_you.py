@@ -158,26 +158,36 @@ MSG_YOU_SEARCH_DOMAINS = (
     f" {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains or {YOU_DOMAIN_LIMITS['exclude_domains']:,}"
     " exclude_domains."
 )
-"""Why ``you`` refuses a domain with a path, both domain lists at once, or a list past its limit; ``you-mcp`` too."""
+"""Why ``you`` refuses a domain with a path, both domain lists at once, or a list past its limit."""
 
-# The MCP tool `you-search` (tools/list on api.you.com/mcp?profile=free, and
-# keyless calls on 2026-11-09): it has no country, language or include_domains
-# argument; it reads them from `loc:`, `lang:` and `site:` in the query, strips
-# them (metadata.query came back without them), and several `site:` keep each
-# site. An inline site: cannot be combined with its exclude_domains argument.
+# The MCP tool `you-search` (tools/list on api.you.com/mcp/free, and keyless calls
+# on 2026-12-23) takes `query`, `count` and `freshness` alone, and ignores any other
+# argument in silence, as it does the `_meta` and X-Search-* overrides You.com documents.
+# It reads `loc:`, `lang:` and `site:` in the query and strips them (metadata.query
+# came back without them), and several `site:` keep each site. `-site:` stays in the
+# query and is applied: seven queries excluding 1 to 25 sites returned none of them.
 
 # Checked keyless on 2026-11-20: a site: with a path keeps the host and drops the
-# path (site:github.com/python returned 0 of 10 results under /python, Exa 10 of
-# 10), and exclude_domains=["github.com/python"] dropped every github.com result.
+# path (site:github.com/python returned 0 of 10 results under /python, Exa 10 of 10).
 
 MSG_YOU_MCP_SITE_HOST = (
-    "include_domains goes into the query as site:, which You.com matches on the host alone and not on a path,"
-    " so each must be a host name with no path (github.com, not github.com/python), and at most"
-    f" {YOU_DOMAIN_LIMITS['include_domains']:,} of them."
+    "A domain filter goes into the query as site: or -site:, which You.com matches on the host alone and not on a"
+    " path, so each must be a host name with no path (github.com, not github.com/python); it also searches with one"
+    f" domain list, not both, and at most {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains."
 )
-"""Why ``you-mcp`` refuses an ``include_domains`` value with a path, one that is not a host name, or too many."""
+"""Why ``you-mcp`` refuses a domain that has a path or is not a host name, both lists at once, or too many."""
 
-YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count", "exclude_domains": "exclude_domains"}
+YOU_MCP_QUERY_MAX_CHARS = 400
+YOU_MCP_QUERY_MAX_WORDS = 50
+"""The longest query ``you-search`` takes, each ``-site:`` counted; a longer one is an error naming the limit."""
+
+MSG_YOU_MCP_QUERY_TOO_LONG = (
+    "You.com's keyless search takes a query of at most {chars} characters and {words} words, and this one would be"
+    " {length} characters and {count} words with each excluded domain in it as -site:. Exclude fewer domains, shorten"
+    " the query, or use another provider."
+)
+
+YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count"}
 """Normalized parameter -> argument of ``you-search``; the other filters go into the query, below."""
 
 YOU_MCP_LANGUAGE = "lang:{language}"

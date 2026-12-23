@@ -93,7 +93,7 @@ def refused_domains(
     return refused | over
 
 
-def unsited_domains(request: SearchRequest, names: Sequence[str] = DOMAIN_LISTS) -> dict[str, list[str]]:
-    """Each of ``names`` holding a value :func:`site_operators` would refuse, for a ``refused_options`` to report."""
-    lists = {name: getattr(request, name) or [] for name in names}
+def unsited_domains(request: SearchRequest) -> dict[str, list[str]]:
+    """Each domain list holding a value :func:`site_operators` would refuse, for a ``refused_options`` to report."""
+    lists = {name: getattr(request, name) or [] for name in DOMAIN_LISTS}
     return {name: domains for name, domains in lists.items() if not all(map(_SITE_DOMAIN.fullmatch, domains))}
