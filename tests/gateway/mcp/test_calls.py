@@ -82,6 +82,12 @@ def test_every_rest_method_but_live_data_has_a_shape() -> None:
     assert set(METHODS) - set(SHAPERS) == {"live_data"}
 
 
+async def test_live_data_called_over_mcp_is_refused_before_any_backend(rig: Rig, vendor: FakeVendor) -> None:
+    async with rig.client(rig.app()) as client:
+        refused(await call(client, "live_data", {"source": "books_pdp", "inputs": {}}), "method_not_allowed")
+    assert not vendor.ledger.calls and not spends(rig)
+
+
 async def test_the_list_names_each_method_and_fetch_raw_with_no_raw_switch(rig: Rig) -> None:
     async with rig.client(rig.app()) as client:
         assert await listed(client) == ["search", "extract", "answer", "fetch_raw"]
