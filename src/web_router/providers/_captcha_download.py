@@ -1,8 +1,9 @@
 """A solver's pinned extension, downloaded once per user and kept.
 
-What is cached is the release's own archive, which is checked against the pinned hash each time it is used, because
-the caller's key is written into the copy made from it. A held lock means a download is running, and a temporary
-folder without one is a download that stopped, which the next one clears away.
+What is cached is the release's own archive. Each use reads it once, checks those bytes against the pinned hash and
+unpacks the same bytes, because the caller's key is written into the copy: nothing that happens to the file afterwards
+can put the key into something else. A held lock means a download is running, which stays in memory until its hash
+matches and is only then written.
 """
 
 from __future__ import annotations
@@ -10,10 +11,8 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
-import shutil
 import stat
 import sys
-import tempfile
 import threading
 from concurrent.futures import Future
 from pathlib import Path
@@ -21,25 +20,26 @@ from pathlib import Path
 import httpx
 
 from web_router.constants_captcha import (
-    EXTENSION_CACHE_ARCHIVE,
+    CAPTCHA_SOLVER_OPTION,
     EXTENSION_CACHE_DIR,
     EXTENSION_CACHE_LOCK,
+    EXTENSION_CACHE_PARTIAL,
     EXTENSION_CACHE_ROOT_BY_PLATFORM,
     EXTENSION_CACHE_ROOT_DEFAULT,
-    EXTENSION_CACHE_TEMP_PREFIX,
     EXTENSION_CACHE_WAIT,
     EXTENSION_DOWNLOAD_LIMIT,
     EXTENSION_DOWNLOAD_TIMEOUT,
     MSG_CAPTCHA_CACHE_INVALID,
+    MSG_CAPTCHA_CACHE_NO_HOME,
     MSG_CAPTCHA_CACHE_NOT_OWN,
     MSG_CAPTCHA_CACHE_WRITABLE,
     MSG_CAPTCHA_DOWNLOAD_FAILED,
     MSG_CAPTCHA_DOWNLOAD_HASH,
+    MSG_CAPTCHA_DOWNLOAD_PROXY,
     MSG_CAPTCHA_DOWNLOAD_SIZE,
     MSG_CAPTCHA_DOWNLOAD_STOPPED,
     MSG_CAPTCHA_DOWNLOAD_WAIT,
     MSG_CAPTCHA_DOWNLOADING,
-    ExtensionRelease,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
@@ -49,12 +49,12 @@ from web_router.providers._local_claim import claim_guard
 _LOG = logging.getLogger(__name__)
 _OTHERS = stat.S_IRWXG | stat.S_IRWXO
 _OTHERS_WRITE = stat.S_IWGRP | stat.S_IWOTH
-_FLIGHTS: dict[Path, Future[Path]] = {}
+_FLIGHTS: dict[Path, Future[bytes]] = {}
 _FLIGHTS_LOCK = threading.Lock()
 
 
-def extension_source(solver: ResolvedSolver) -> Path:
-    """The extension to copy: the caller's own, else the pinned release from this user's cache.
+def extension_source(solver: ResolvedSolver) -> Path | bytes:
+    """The extension to copy: the caller's own path, else the pinned release's archive, read and checked.
 
     Calls that find the cache empty together share one download, and its error if it fails.
 
@@ -66,22 +66,25 @@ def extension_source(solver: ResolvedSolver) -> Path:
         return solver.source
     extension = solver.extension
     archive = _cache() / f"{extension.name}-{extension.release.version}.zip"
-    if _finished(extension, archive):
-        return archive
+    if not archive.is_absolute():  # expanduser() leaves "~" in place when it finds no home.
+        raise _failed(extension, MSG_CAPTCHA_CACHE_NO_HOME)
+    cached = _cached(extension, archive)
+    if cached is not None:
+        return cached
     with _FLIGHTS_LOCK:
         running = _FLIGHTS.get(archive)
         flight = running or _FLIGHTS.setdefault(archive, Future())
     if running is not None:
         return running.result()
     try:
-        _fetch(extension, archive)
+        data = _fetch(extension, archive)
     except BaseException as exc:
         # An interrupt is this caller's own; the others are told the download failed.
         flight.set_exception(exc if isinstance(exc, Exception) else _failed(extension, MSG_CAPTCHA_DOWNLOAD_STOPPED))
         raise
     else:
-        flight.set_result(archive)
-        return archive
+        flight.set_result(data)
+        return data
     finally:
         with _FLIGHTS_LOCK:
             del _FLIGHTS[archive]
@@ -94,106 +97,107 @@ def _cache() -> Path:
     return Path(root) / EXTENSION_CACHE_DIR
 
 
-def _finished(extension: SolverExtension, archive: Path) -> bool:
-    """Whether an earlier download is there to use: private to this user, and still the pinned release.
+def _cached(extension: SolverExtension, archive: Path) -> bytes | None:
+    """The pinned release from an earlier download, or None if the cache holds anything else.
 
     Raises:
-        ConfigurationError: if another user owns it or can change it, since the cache's root can be a shared folder.
+        ConfigurationError: if another user owns the cache or can write to it, since its root can be a shared folder.
     """
     try:
-        folder, entry = archive.parent.stat(), archive.lstat()
-        if sys.platform != "win32":
-            _refuse_shared(extension, archive.parent, folder)
-            _refuse_shared(extension, archive, entry)
-        if not stat.S_ISREG(entry.st_mode) or _open_to_others(entry):
-            return False
-        return _digest(archive) == extension.release.sha256
+        _require_private(extension, archive.parent)
+        with archive.open("rb") as file:
+            private = _owner_only(os.fstat(file.fileno()))  # The file that is read, whatever its path leads to by now.
+            data = file.read(EXTENSION_DOWNLOAD_LIMIT + 1)
     except FileNotFoundError:
-        return False
+        return None
     except OSError as exc:
         raise _failed(extension, describe(exc)) from exc
+    return data if private and _pinned(extension, data) else None
 
 
-def _refuse_shared(extension: SolverExtension, path: Path, found: os.stat_result) -> None:
-    """Refuse what another user controls, and close this user's own folder to everyone else.
+def _require_private(extension: SolverExtension, cache: Path) -> None:
+    """Refuse a folder another user controls, before anything in it is read or written.
 
-    Root counts as this user, because a container image can hold what root downloaded while building it. Others may
-    then read it but not write to it.
+    Root counts as this user, because a container image can hold what root downloaded while building it.
     """
+    if sys.platform == "win32":
+        return
+    found = cache.stat()
     if found.st_uid not in (0, os.getuid()):
-        raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_OWN.format(path=path))
-    if found.st_uid != os.getuid():
-        if found.st_mode & _OTHERS_WRITE and not stat.S_ISLNK(found.st_mode):
-            raise _failed(extension, MSG_CAPTCHA_CACHE_WRITABLE.format(path=path))
-    elif stat.S_ISDIR(found.st_mode) and found.st_mode & _OTHERS:
-        path.chmod(0o700)
+        raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_OWN.format(path=cache))
+    if found.st_mode & _OTHERS_WRITE:
+        raise _failed(extension, MSG_CAPTCHA_CACHE_WRITABLE.format(path=cache))
 
 
-def _open_to_others(entry: os.stat_result) -> bool:
-    """Whether this user's own archive is open to others, who may have changed it or hold it open still."""
-    return sys.platform != "win32" and entry.st_uid == os.getuid() and bool(entry.st_mode & _OTHERS)
+def _owner_only(archive: os.stat_result) -> bool:
+    """Whether the archive is closed to others, or root's, which others may read."""
+    if sys.platform == "win32":
+        return True
+    if archive.st_uid == os.getuid():
+        return not archive.st_mode & _OTHERS
+    return archive.st_uid == 0
 
 
-def _digest(archive: Path) -> str:
-    with archive.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
+def _pinned(extension: SolverExtension, data: bytes) -> bool:
+    return hashlib.sha256(data).hexdigest() == extension.release.sha256
 
 
-def _fetch(extension: SolverExtension, archive: Path) -> None:
-    """Put the release at ``archive``, unless another process does so first."""
+def _fetch(extension: SolverExtension, archive: Path) -> bytes:
+    """Download the release and keep it at ``archive``, unless another process does so first."""
     cache = archive.parent
     try:
         cache.mkdir(mode=0o700, parents=True, exist_ok=True)
         with claim_guard(cache / EXTENSION_CACHE_LOCK, EXTENSION_CACHE_WAIT):
-            if _finished(extension, archive):
-                return
-            for stopped in cache.glob(f"{EXTENSION_CACHE_TEMP_PREFIX}*"):
-                shutil.rmtree(stopped, ignore_errors=True)
-            work = Path(tempfile.mkdtemp(prefix=EXTENSION_CACHE_TEMP_PREFIX, dir=cache))
-            try:
-                _LOG.info(MSG_CAPTCHA_DOWNLOADING, extension.label, extension.release.version, extension.release.url)
-                _download(extension, work / EXTENSION_CACHE_ARCHIVE)
-                _replace_invalid(extension, work, archive)
-            finally:
-                shutil.rmtree(work, ignore_errors=True)
+            cached = _cached(extension, archive)
+            if cached is not None:
+                return cached
+            if os.path.lexists(archive):
+                _LOG.warning(MSG_CAPTCHA_CACHE_INVALID, extension.label, archive)
+            _LOG.info(MSG_CAPTCHA_DOWNLOADING, extension.label, extension.release.version, extension.release.url)
+            data = _download(extension)
+            partial = archive.with_suffix(EXTENSION_CACHE_PARTIAL)
+            partial.unlink(missing_ok=True)  # Left by a process killed while writing it.
+            create = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+            with open(os.open(partial, create, 0o600), "wb") as file:
+                file.write(data)
+            partial.replace(archive)
+            return data
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
+    except httpx.InvalidURL:
+        pass
     except (httpx.HTTPError, OSError, ImportError, ValueError) as exc:
         # The last two are a proxy in the environment that httpx cannot use.
         raise _failed(extension, describe(exc)) from exc
+    # Outside the except: the release's own address is fixed, so the one refused is the proxy's, and httpx's error can
+    # quote part of its password, which would ride along on __context__.
+    raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_PROXY)
 
 
-def _replace_invalid(extension: SolverExtension, work: Path, archive: Path) -> None:
-    """Move the download in ``work`` to ``archive``, over whatever :func:`_finished` would not use there."""
-    if os.path.lexists(archive):
-        _LOG.warning(MSG_CAPTCHA_CACHE_INVALID, extension.label, archive)
-        if archive.is_dir() and not archive.is_symlink():
-            archive.rename(work / archive.name)  # A file cannot replace a folder. It goes when ``work`` does.
-    (work / EXTENSION_CACHE_ARCHIVE).replace(archive)
-
-
-def _download(extension: SolverExtension, archive: Path) -> None:
-    release: ExtensionRelease = extension.release
-    digest, size = hashlib.sha256(), 0
+def _download(extension: SolverExtension) -> bytes:
+    received = bytearray()
     # Redirects are followed because the release host sends one, and no credential goes along.
-    with (
-        httpx.stream("GET", release.url, follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT) as response,
-        open(os.open(archive, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb") as file,
-    ):
+    with httpx.stream(
+        "GET", extension.release.url, follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT
+    ) as response:
         response.raise_for_status()
         for chunk in response.iter_bytes():
-            size += len(chunk)
-            if size > EXTENSION_DOWNLOAD_LIMIT:
+            received += chunk
+            if len(received) > EXTENSION_DOWNLOAD_LIMIT:
                 raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_SIZE)
-            digest.update(chunk)
-            file.write(chunk)
-    if digest.hexdigest() != release.sha256:
+    data = bytes(received)
+    if not _pinned(extension, data):
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_HASH)
+    return data
 
 
 def _failed(extension: SolverExtension, reason: str) -> ConfigurationError:
     return ConfigurationError(
         MSG_CAPTCHA_DOWNLOAD_FAILED.format(
-            label=extension.label, url=extension.release.url, reason=reason, env_var=extension.env_path
+            label=extension.label,
+            url=extension.release.url,
+            reason=reason,
+            env_var=extension.env_path,
+            option=CAPTCHA_SOLVER_OPTION,
         )
     )

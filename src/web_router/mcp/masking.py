@@ -17,6 +17,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from pydantic import SecretStr
+
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
 from web_router.constants_captcha import SOLVER_EXTENSIONS
 from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
@@ -26,6 +28,7 @@ from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
 from web_router.mcp.redaction import secret_field
 from web_router.mcp.shaping import render
+from web_router.types_captcha import CaptchaSolver
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.masking import answer_masker, map_strings, mask
 
@@ -34,7 +37,7 @@ _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
 credential, and an error about a malformed one must show it."""
 
 _SOLVER_KEYS = frozenset(solver.env_key for solver in SOLVER_EXTENSIONS.values())
-"""CAPTCHA solvers' keys: read from the server's own environment only, so no credential table names them."""
+"""CAPTCHA solvers' keys in the server's environment: no credential table names them."""
 
 CREDENTIAL_SETTINGS = frozenset({"username", "zone"})
 """Provider settings read from a credential variable whose name marks no secret (``OXYLABS_USERNAME``,
@@ -73,6 +76,10 @@ def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
     elif isinstance(value, list | tuple):
         for each in value:
             yield from _secret_values(each, secret)
+    elif isinstance(value, CaptchaSolver):
+        yield from _secret_values(value.api_key, True)
+    elif isinstance(value, SecretStr):
+        yield from _secret_values(value.get_secret_value(), secret)
     elif secret and isinstance(value, str) and value.strip():  # a blank one is no key, and would mask every space
         yield value
 

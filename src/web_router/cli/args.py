@@ -67,7 +67,7 @@ def pairs(values: list[str] | None, *, typed: bool = True) -> dict[str, Any] | N
             continue
         try:
             parsed[key] = _loads(text)
-        except ValueError:  # not JSON, or not finite: the text as given
+        except (ValueError, RecursionError):
             parsed[key] = text
     return parsed
 
@@ -88,9 +88,7 @@ def json_value(text: str | None, what: str) -> Any:
         return _loads(text)
     except _NotFinite as exc:
         raise CliInputError(MSG_NOT_FINITE.format(what=what, value=exc)) from None
-    except json.JSONDecodeError as exc:
-        raise CliInputError(MSG_BAD_JSON.format(what=what, error=exc)) from None
-    except ValueError as exc:  # an integer past Python's digit limit: still the caller's text
+    except (ValueError, RecursionError) as exc:
         raise CliInputError(MSG_BAD_JSON.format(what=what, error=exc)) from None
 
 

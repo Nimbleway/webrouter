@@ -90,12 +90,6 @@ CAPTCHA_SOLVER_OPTION = "captcha_solver"
 CAPTCHA_EXTENSIONS_DIR = "extensions"
 """Under a session's root, one folder per solver."""
 
-CAPTCHA_STAGING_PREFIX = ".staging-"
-"""Starts the name of the folder a copy is prepared in, beside the one it is then renamed to."""
-
-CAPTCHA_REPLACED_DIR = "replaced"
-"""In that folder: the copy being replaced, until the new one is in place."""
-
 EXTENSION_MANIFEST = "manifest.json"
 
 MSG_CAPTCHA_NO_KEY = (
@@ -115,24 +109,41 @@ MSG_CAPTCHA_LAYOUT_V3 = "reCAPTCHA v3 setting in {file}"
 
 MSG_CAPTCHA_LAYOUT_READABLE = "readable {file}"
 
-MSG_CAPTCHA_UNSAFE_ZIP = "{label}'s extension .zip holds an entry outside its own folder, so it was not unpacked."
+MSG_CAPTCHA_UNSAFE_ZIP = (
+    "{label}'s extension .zip holds a link or an entry outside its own folder, so it was not unpacked."
+)
 
 MSG_CAPTCHA_BAD_ZIP = "{label}'s extension .zip could not be read; it may be damaged or incomplete."
 
+MSG_CAPTCHA_OVERLAP = (
+    "{label}'s extension at {path} holds the browser session's folder, so nothing was copied. Keep your own copy "
+    "outside the browser profile."
+)
+
+MSG_CAPTCHA_NOT_PLAIN = (
+    "{label}'s extension holds {path}, which is a link or a special file, so it was not copied. Put the file or folder "
+    "itself there, or use the .zip."
+)
+
+MSG_CAPTCHA_OCCUPIED = "{label}'s extension was not copied, because {path} already exists. It was left as it is."
+
+MSG_CAPTCHA_NOT_REMOVED = (
+    "{label}'s extension could not be copied, and what was copied could not be removed ({left}). It may hold your "
+    "{label} key, so delete {path}. The copy failed with: {error}"
+)
+
 MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
 
-MSG_CAPTCHA_OVERLAP = (
-    "{label}'s extension at {path} shares a folder with the copy each session makes and replaces, so nothing was "
-    "copied. Keep your own copy outside the browser profile."
+MSG_CAPTCHA_NOT_RECORDED = (
+    "the browser holding {label}'s key could not be recorded for later cleanup, so it was stopped: {error}"
 )
 
-MSG_CAPTCHA_BAD_SETTING = (
-    "provider_config={{'local': {{'{option}': ...}}}} is not a CAPTCHA solver's settings: {problems}"
-)
+MSG_CAPTCHA_BAD_SETTING = "{option!r} for provider 'local' is not a CAPTCHA solver's settings: {problems}"
 
 MSG_CAPTCHA_KEY_REJECTED = (
-    "{label} did not accept the key for solve_captchas=True ({reason}), so no browser was opened. Check {env_var}, or "
-    "the 'api_key' in provider_config={{'local': {{'{option}': ...}}}}, and the account's balance."
+    "{label} did not accept the key for solve_captchas=True ({reason}), so no browser was opened. Check the "
+    "account's balance and the key. Set {env_var} -- or "
+    "provider_config={{'local': {{'{option}': {{'api_key': ...}}}}}} -- to change it."
 )
 
 MSG_CAPTCHA_NO_BALANCE = "the account has no balance and no package"
@@ -141,7 +152,7 @@ MSG_CAPTCHA_KEY_UNCHECKED = "Could not check the %s key before opening the brows
 
 MSG_CAPTCHA_NOT_LOADED = (
     "{label}'s extension did not load, so the browser was stopped. Google Chrome ignores extensions loaded this way: "
-    "run `uvx playwright install chromium`, and point CHROME_PATH, if it is set, at a Chromium."
+    "run `uvx playwright install chromium`, and if a browser path is set for 'local', point it at a Chromium."
 )
 
 MSG_CAPTCHA_NO_CHROMIUM = (
@@ -171,9 +182,8 @@ EXTENSION_CACHE_DIR = "web-router/extensions"
 """Under that root: one archive per solver and version, as released, so its pinned hash can be checked at each use."""
 
 EXTENSION_CACHE_LOCK = ".lock"
-EXTENSION_CACHE_TEMP_PREFIX = ".incomplete-"
-EXTENSION_CACHE_ARCHIVE = "extension.zip"
-"""In a temporary folder of that prefix: the download, until it is checked and moved to its own name."""
+EXTENSION_CACHE_PARTIAL = ".partial"
+"""Ends the archive's name while it is written."""
 
 EXTENSION_CACHE_WAIT = 60.0
 """Seconds to wait while another process downloads."""
@@ -187,19 +197,26 @@ EXTENSION_DOWNLOAD_LIMIT = 50_000_000
 MSG_CAPTCHA_DOWNLOADING = "Downloading %s's extension %s, once for this user, from %s"
 
 MSG_CAPTCHA_DOWNLOAD_FAILED = (
-    "Could not download {label}'s browser extension from {url}: {reason}. No browser was opened. To use a copy of "
-    "your own, point {env_var} at its unpacked folder or .zip."
+    "Could not download {label}'s browser extension from {url}: {reason}. No browser was opened. Set {env_var} "
+    "-- or provider_config={{'local': {{'{option}': {{'extension_path': ...}}}}}} -- to an unpacked folder or .zip of "
+    "your own to use that instead."
 )
 
 MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-router was tested with"
+
+MSG_CAPTCHA_DOWNLOAD_PROXY = "the proxy set for this process is not a valid URL"
 
 MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
 
 MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
 
-MSG_CAPTCHA_CACHE_NOT_OWN = "{path} is there already, and belongs to another user"
+MSG_CAPTCHA_CACHE_NO_HOME = "this user has no home folder to keep it in"
 
-MSG_CAPTCHA_CACHE_WRITABLE = "{path} is there already, and other users can change it"
+MSG_CAPTCHA_CACHE_NOT_OWN = "another user owns its cache folder {path}. Delete that folder, or have that user delete it"
+
+MSG_CAPTCHA_CACHE_WRITABLE = (
+    "other users can write to its cache folder {path}. Delete that folder, or close it to them with `chmod go-w`"
+)
 
 MSG_CAPTCHA_CACHE_INVALID = (
     "The cached copy of %s's extension at %s is not private or not the pinned release. Replacing it."
