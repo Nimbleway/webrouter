@@ -48,7 +48,7 @@ async def test_alookup_and_astore_on_an_async_store() -> None:
 def test_freshness_is_the_smallest_of_the_calls_the_rule_and_the_ceiling() -> None:
     cache, clock = _cache(max_age=lambda tool, params: 100.0 if params.get("index") == "news" else 1_000.0)
     news = {**Q, "index": "news"}
-    cache.store(cache.lookup("search", news), _response("brave"), "brave")
+    cache.store(cache.lookup("search", news), _response("brave").model_copy(update={"index": "news"}), "brave")
     cache.store(cache.lookup("search", Q), _response("brave"), "brave")
     clock.now += 150
 

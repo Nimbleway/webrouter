@@ -8,10 +8,12 @@ Only WebRouter's own response types are cleared: a registered tool's own model i
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 
 from pydantic import BaseModel
 
+from web_router.constants_cache import CACHE_DEFAULT_SEARCH_INDEX
 from web_router.constants_cost import COST_CACHED
 from web_router.types import (
     BrowseResponse,
@@ -61,8 +63,15 @@ def held(response: Any) -> Any:
     return response.model_copy(update=blank).model_copy(deep=True)  # a store that keeps objects shares nothing
 
 
-def storable(response: Any) -> bool:
-    """Whether a response may be stored: never an answer the vendor stopped early, nor a page with an error status."""
+def storable(response: Any, params: Mapping[str, Any]) -> bool:
+    """Whether the response to a call with ``params`` may be stored: only one that is what its key says.
+
+    Never an answer the vendor stopped early, a page with an error status, or a search the general web answered
+    in place of the index it named (:attr:`~web_router.SearchResponse.index`).
+    """
+    if isinstance(response, SearchResponse):
+        general = CACHE_DEFAULT_SEARCH_INDEX
+        return (response.index or general) == (params.get("index") or general)
     if isinstance(response, AnswerResponse):
         return response.outcome != "partial"
     if isinstance(response, ExtractedDocument):

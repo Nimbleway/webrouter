@@ -150,8 +150,8 @@ class Cache:
 
         It is stored without what belonged to the call that fetched it -- its request id, raw payload and routing
         decision -- so no hit ever carries one caller's identity to another; a registered tool's own model is stored
-        as given, so clear what is one caller's first. An answer the vendor stopped early, or a
-        page with an error status, is not stored.
+        as given, so clear what is one caller's first. A response that is not what its key says is not stored: an
+        answer the vendor stopped early, a page with an error status, or a search whose ``index`` is not the one asked.
         """
         try:
             writes = self._writes(looked, payload, vendor)  # inside too: a payload that cannot be copied is not stored
@@ -296,7 +296,7 @@ class Cache:
         return now - entry.fetched_at.timestamp() < plan.allowed_s
 
     def _writes(self, looked: CacheLookup, payload: Any, vendor: str) -> list[tuple[str, CacheEntry[Any]]] | None:
-        if looked.key is None or not storable(payload):
+        if looked.key is None or not storable(payload, looked.params):
             return None
         entry = self._entry(looked.tool, held(payload), vendor, looked.requested)
         if not self.per_vendor:
