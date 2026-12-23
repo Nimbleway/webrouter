@@ -41,6 +41,7 @@ FAILURES_FIELD = "failures"
 ERROR_FIELD = "error"
 KIND_FIELD = "kind"
 EXTRA_FIELD = "extra"
+INPUT_FIELD = "input"
 UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer", "mode"})
 """Library arguments the Gateway does not take: an untranslated vendor passthrough, a saved browser identity on the
 server's disk, a routing preference, which this release does not support yet, and a vendor mode, which only a pinned

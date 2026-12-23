@@ -14,10 +14,12 @@ from web_router_gateway.api.constants import MSG_WITHHELD
 async def test_a_failed_inputs_words_are_withheld_and_its_code_kept(
     client: httpx.AsyncClient, include_raw: bool
 ) -> None:
-    response = await client.post("/v1/live_data", json={**RUN, "source": FLAWED, "include_raw": include_raw})
+    inputs = {**RUN["inputs"], "error": "mine"}  # the caller's own, echoed back as is
+    body = {**RUN, "source": FLAWED, "inputs": inputs, "include_raw": include_raw}
+    response = await client.post("/v1/live_data", json=body)
     assert response.status_code == 200 and VENDOR_WORDS not in response.text
     extra = response.json()["extra"]
-    assert extra["errors"] == [{"input": RUN["inputs"], "error": MSG_WITHHELD, "error_code": "dead_page"}]
+    assert extra["errors"] == [{"input": inputs, "error": MSG_WITHHELD, "error_code": "dead_page"}]
     assert extra["results"] == [{"_warnings": MSG_WITHHELD}] and "raw" not in response.json()
 
 

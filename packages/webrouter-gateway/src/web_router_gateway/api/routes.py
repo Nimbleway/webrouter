@@ -121,7 +121,7 @@ def _withheld(value: Any) -> bool:
     for key, inner in list(pairs):
         if key in c.BACKEND_WORDS:
             value[key], found = c.MSG_WITHHELD, True
-        else:
+        elif key != c.INPUT_FIELD:  # a failed input's echo is the caller's own
             found = _withheld(inner) or found
     return found
 
