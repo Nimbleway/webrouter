@@ -87,8 +87,9 @@ def test_lite_sends_no_extraction_and_cuts_the_snippets(provider: YouMcpProvider
 def test_a_query_past_the_limit_is_refused_unsent(
     transport: httpx.MockTransport, sent: list[httpx.Request], query: str, excluded: list[str] | None, size: str
 ) -> None:
-    with pytest.raises(ProviderError, match=size):
+    with pytest.raises(ProviderError, match=size) as caught:
         YouMcpProvider(transport=transport).search(SearchRequest(query=query, exclude_domains=excluded))
+    assert caught.value.kind == "bad_request" and not caught.value.retryable
     assert not sent
 
 
@@ -111,6 +112,8 @@ def test_operators_the_tool_strips_do_not_count_toward_the_limit(provider: YouMc
     assert provider._build_payload(request)["query"] == f"{query} -site:a.com lang:EN loc:US"
     fifty_words = " ".join(["w"] * 50)
     assert provider._build_payload(SearchRequest(query=fifty_words))["query"] == fifty_words
+    indented = "a" + " " * 400 + "b"  # You.com counts a run of whitespace as one space
+    assert provider._build_payload(SearchRequest(query=indented))["query"] == indented
 
 
 def test_filters_go_inline_or_as_tool_arguments(provider: YouMcpProvider) -> None:

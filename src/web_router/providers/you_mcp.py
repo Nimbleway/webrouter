@@ -45,6 +45,7 @@ from web_router.providers._search_text import DOMAIN_LISTS, site_operators, unsi
 from web_router.providers._utils import build_payload, mapped
 from web_router.providers.you import YouProvider
 from web_router.types import SearchDepth, SearchRequest
+from web_router.types_errors import ERROR_KIND_BAD_REQUEST
 
 
 class YouMcpProvider(McpSearchMixin, YouProvider):
@@ -97,14 +98,17 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     def _query(self, request: SearchRequest) -> str:
         # You.com counts -site: toward its limit, and not the operators added below, which the tool strips first.
+        # Operators the caller typed in the query are counted here too, so a query near the limit may be refused early.
         counted_query = " ".join([request.query, *site_operators(None, request.exclude_domains)])
-        length, words = len(counted_query), len(counted_query.split())
-        if length > YOU_MCP_QUERY_MAX_CHARS or words > YOU_MCP_QUERY_MAX_WORDS:
+        words = counted_query.split()
+        length = len(" ".join(words))
+        if length > YOU_MCP_QUERY_MAX_CHARS or len(words) > YOU_MCP_QUERY_MAX_WORDS:
             raise ProviderError(
                 self.name,
                 MSG_YOU_MCP_QUERY_TOO_LONG.format(
-                    chars=YOU_MCP_QUERY_MAX_CHARS, words=YOU_MCP_QUERY_MAX_WORDS, length=length, count=words
+                    chars=YOU_MCP_QUERY_MAX_CHARS, words=YOU_MCP_QUERY_MAX_WORDS, length=length, count=len(words)
                 ),
+                kind=ERROR_KIND_BAD_REQUEST,
             )
         operators = site_operators(request.include_domains, joiner=" ")
         if request.locale and (language := language_tag(request.locale)):
