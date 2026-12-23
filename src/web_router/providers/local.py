@@ -27,14 +27,12 @@ from pydantic import SecretStr
 
 from web_router.constants import (
     LOCAL_BROWSER_ENDED_MEMORY,
-    LOCAL_BROWSER_KILL_TIMEOUT,
     LOCAL_BROWSER_LOG_FILE,
     LOCAL_BROWSER_LOG_TAIL,
     LOCAL_BROWSER_PROFILE_DIR,
     LOCAL_BROWSER_STARTUP_POLL,
     LOCAL_BROWSER_STARTUP_TIMEOUT,
     LOCAL_BROWSER_TEMP_PREFIX,
-    LOCAL_BROWSER_TERMINATE_TIMEOUT,
     LOCAL_BROWSER_USER_DATA_ARG,
     LOCAL_CDP_URL,
     LOCAL_DEVTOOLS_LISTENING_PATTERN,
@@ -55,9 +53,11 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._executable import executable_for
 from web_router.providers._local_captcha import (
     confirm_loaded,
     ready_solver,
+    record_browser,
     solver_setting,
     stage_owned,
     with_extension,
@@ -65,7 +65,7 @@ from web_router.providers._local_captcha import (
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_find import find_browser as find_browser
 from web_router.providers._local_find import find_chromium
-from web_router.providers._local_lifeline import launch
+from web_router.providers._local_lifeline import launch, stop
 from web_router.providers._local_profile import SavedProfile, discard, saved_profile_name
 from web_router.providers._local_switches import browser_arguments
 from web_router.providers._local_temp_profile import remove_profile, warn_if_left
@@ -111,11 +111,9 @@ class LocalBrowserProvider(BrowserProvider):
     fails the open rather than handing back a page of another size. A stock
     local browser has no stealth or proxy.
 
-    ``solve_captchas=True`` loads CapSolver's extension with the caller's own
-    key, from ``captcha_solver`` or ``CAPSOLVER_API_KEY``. Discovery then takes
-    Chromium only, because Google Chrome ignores the extension, and the key is
-    checked before the browser starts. It is refused with a saved profile,
-    where the key would stay on disk.
+    ``solve_captchas=True`` loads CapSolver's extension with the caller's own key, from ``captcha_solver`` or
+    ``CAPSOLVER_API_KEY``. Discovery then takes Chromium only, because Google Chrome ignores the extension,
+    and the key is checked last. It is refused with a saved profile, where the key would stay on disk.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -151,7 +149,8 @@ class LocalBrowserProvider(BrowserProvider):
         name = saved_profile_name(request.profile, request.persist_profile)
         if name is not None and request.solve_captchas:
             raise ConfigurationError(MSG_CAPTCHA_SAVED_PROFILE)
-        executable = (find_chromium if request.solve_captchas else find_browser)(self.executable_path)
+        find = find_chromium if request.solve_captchas else find_browser
+        executable = executable_for(find, self.executable_path, self.reads_environment)
         arguments = browser_arguments(request)
         solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
         saved = SavedProfile(name) if name is not None else None
@@ -173,6 +172,8 @@ class LocalBrowserProvider(BrowserProvider):
         try:
             if saved is not None:
                 saved.track_browser(process.pid)
+            else:
+                record_browser(solver[0] if solver else None, root, process.pid)
             port, path = self._wait_for_devtools(launched, executable)
             launched.endpoint = (port, path) if saved else None
             if solver and extension:
@@ -204,11 +205,12 @@ class LocalBrowserProvider(BrowserProvider):
             launched.timer.start()
 
     def _failed_start(self, launched: Launched) -> None:
+        # Tracked first, so close() retries a browser that will not stop or a folder that will not go.
+        session_id = uuid.uuid4().hex
+        self._track(launched, session_id, None)
         try:
-            _warn_cleanup(launched, _end(launched))
+            self._end_session(session_id, "failed")
         except Exception:
-            with self._lock:
-                self._sessions[uuid.uuid4().hex] = launched
             _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
     async def _aopen(self, request: BrowserRequest) -> BrowserSession:
@@ -381,11 +383,14 @@ def _end(launched: Launched) -> OSError | None:
         launched.cleanup_failed = False
         return None
     try:
-        _stop(launched.process)
+        stop(launched.process)
     finally:
         if launched.process.stdin is not None:
             launched.process.stdin.close()
         leftover = remove_profile(launched.root)
+        if launched.process.poll() is None:
+            # The error on its way out says the browser would not stop, not that its folder is still there.
+            _warn_cleanup(launched, leftover)
     return leftover
 
 
@@ -402,20 +407,9 @@ def _stop_saved(launched: Launched) -> None:
     process = launched.process
     close_browser(process, launched.endpoint)
     try:
-        _stop(process)
+        stop(process)
     except (OSError, subprocess.TimeoutExpired):
         raise ProviderError(PROVIDER_LOCAL, MSG_LOCAL_PROFILE_STOP_FAILED) from None
-
-
-def _stop(process: subprocess.Popen[bytes]) -> None:
-    if process.poll() is not None:
-        return
-    process.terminate()
-    try:
-        process.wait(timeout=LOCAL_BROWSER_TERMINATE_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait(timeout=LOCAL_BROWSER_KILL_TIMEOUT)
 
 
 def _stop_all(sessions: dict[str, Launched], lock: threading.Lock) -> None:
@@ -426,4 +420,4 @@ def _stop_all(sessions: dict[str, Launched], lock: threading.Lock) -> None:
         # Runs at interpreter exit, where there is nobody to raise to: one
         # browser that will not stop must not leave the others running.
         with contextlib.suppress(Exception):
-            _end(launched)
+            _warn_cleanup(launched, _end(launched))

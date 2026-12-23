@@ -20,8 +20,10 @@ from tests.providers.captcha_extension_helpers import (
     CONFIG,
     KEY,
     MANIFEST,
+    contents,
     extension,
     no_solver_environment,
+    root,
     zipped,
 )
 from web_router._environment import environment
@@ -29,7 +31,7 @@ from web_router.exceptions import ConfigurationError
 from web_router.providers._captcha_extension import ResolvedSolver, resolve_solver, stage_extension
 from web_router.types_captcha import CaptchaSolver
 
-__all__ = ["extension", "no_solver_environment"]
+__all__ = ["extension", "no_solver_environment", "root"]
 
 pytestmark = pytest.mark.usefixtures("no_solver_environment")
 
@@ -42,12 +44,6 @@ def _stage(source: Path, root: Path, key: str = KEY) -> Path:
 
 def _mode(path: Path) -> int:
     return stat.S_IMODE(path.stat().st_mode)
-
-
-def _contents(folder: Path) -> dict[str, bytes | None]:
-    """Every path under ``folder`` and what a file there holds."""
-    found = sorted(folder.rglob("*"))
-    return {str(path.relative_to(folder)): path.read_bytes() if path.is_file() else None for path in found}
 
 
 # -- Where the key and the extension come from -------------------------------
@@ -131,86 +127,34 @@ def test_only_the_owner_can_read_the_copy(extension: Path, tmp_path: Path) -> No
     assert {_mode(folder) for folder in (staged.parent, staged, staged / "assets")} == {0o700}
 
 
-def test_staging_again_replaces_the_copy(extension: Path, tmp_path: Path) -> None:
-    staged = _stage(extension, tmp_path, key="first")
-    (staged / "left-over.js").write_text("")
-
-    assert _stage(extension, tmp_path, key="second") == staged
-
-    assert '"second"' in (staged / CAPSOLVER.config_file).read_text()
-    assert not (staged / "left-over.js").exists()
-
-
 def test_an_untested_version_is_used_with_a_warning(
     extension: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    _stage(extension, tmp_path)
+    for session in ("tested", "untested"):
+        (tmp_path / session).mkdir()
+    _stage(extension, tmp_path / "tested")
     assert caplog.text == ""
     (extension / "manifest.json").write_text(json.dumps({**MANIFEST, "version": "9.0.0"}))
-    _stage(extension, tmp_path)
+    _stage(extension, tmp_path / "untested")
     assert "extension 9.0.0 was not tested" in caplog.text
 
 
 # -- An extension that cannot be staged --------------------------------------
 
 
-def test_a_copy_the_session_would_replace_is_refused_and_kept(extension: Path, tmp_path: Path) -> None:
-    staged = _stage(extension, tmp_path)
-    before = _contents(tmp_path)
-    with pytest.raises(ConfigurationError, match="outside the browser profile"):
-        _stage(staged, tmp_path)
-    assert _contents(tmp_path) == before
-
-
 def test_a_session_folder_inside_the_extension_is_refused_and_the_extension_left_alone(extension: Path) -> None:
-    before = _contents(extension)
+    before = contents(extension)
     with pytest.raises(ConfigurationError, match="outside the browser profile"):
         _stage(extension, extension)
-    assert _contents(extension) == before
-
-
-def test_a_damaged_zip_keeps_the_copy_already_there(extension: Path, tmp_path: Path) -> None:
-    root = tmp_path / "session"
-    root.mkdir()
-    _stage(extension, root, key="first")
-    before = _contents(root)
-    archive = tmp_path / "extension.zip"
-    archive.write_bytes(b"not a zip")
-
-    with pytest.raises(ConfigurationError, match="could not be read"):
-        _stage(archive, root, key="second")
-
-    assert _contents(root) == before
+    assert contents(extension) == before
 
 
 @pytest.mark.parametrize("missing", ["manifest.json", CAPSOLVER.config_file])
-def test_an_incomplete_extension_leaves_nothing_staged(missing: str, extension: Path, tmp_path: Path) -> None:
-    root = tmp_path / "session"
-    root.mkdir()
+def test_an_incomplete_extension_leaves_nothing_staged(missing: str, extension: Path, root: Path) -> None:
     os.remove(extension / missing)
     with pytest.raises(ConfigurationError, match="unsupported extension layout"):
         _stage(extension, root)
-    assert _contents(root) == {}
-
-
-def test_a_copy_that_cannot_be_put_in_place_brings_the_old_one_back(
-    extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root = tmp_path / "session"
-    root.mkdir()
-    target = _stage(extension, root, key="first")
-    before, rename = _contents(root), Path.rename
-
-    def refuse_the_new_one(self: Path, to: Path) -> Path:
-        if to == target and self.name == target.name:
-            raise PermissionError("in use")
-        return rename(self, to)
-
-    monkeypatch.setattr(Path, "rename", refuse_the_new_one)
-    with pytest.raises(ConfigurationError, match="could not be copied"):
-        _stage(extension, root, key="second")
-
-    assert _contents(root) == before
+    assert contents(root) == {}
 
 
 @pytest.mark.parametrize("missing", ["manifest.json", CAPSOLVER.config_file])
@@ -266,9 +210,23 @@ def test_a_zip_with_a_damaged_entry_is_a_configuration_error(extension: Path, tm
 
 
 def test_a_config_that_is_not_text_is_an_unsupported_layout(extension: Path, tmp_path: Path) -> None:
-    (extension / CAPSOLVER.config_file).write_bytes(b"\xff\xfe")
-    with pytest.raises(ConfigurationError, match=r"unsupported extension layout.*readable"):
+    (extension / CAPSOLVER.config_file).write_bytes(b"\xff\xfe" + KEY.encode())
+    with pytest.raises(ConfigurationError, match=r"unsupported extension layout.*readable") as raised:
         _stage(extension, tmp_path)
+    assert raised.value.__context__ is None, "the decoding error holds the file, and the key the caller had in it"
+
+
+def test_an_encrypted_zip_is_a_configuration_error(extension: Path, root: Path, tmp_path: Path) -> None:
+    archive = tmp_path / "extension.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.write(extension / "manifest.json", "manifest.json")
+    data = bytearray(archive.read_bytes())
+    data[6] |= 1  # The entry's encryption flag, here and in the central directory.
+    data[data.index(b"PK\x01\x02") + 8] |= 1
+    archive.write_bytes(data)
+    with pytest.raises(ConfigurationError, match="could not be read"):
+        _stage(archive, root)
+    assert contents(root) == {}
 
 
 def test_the_config_keeps_unix_line_ends(extension: Path, tmp_path: Path) -> None:

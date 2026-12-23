@@ -32,7 +32,6 @@ from web_router.providers import _local_captcha, _local_cdp, _local_find
 from web_router.providers._local_find import find_chromium
 from web_router.providers.auto_browser import AutoBrowserProvider
 from web_router.providers.local import LocalBrowserProvider
-from web_router.registry import get_browser_provider_class
 from web_router.types import BrowserRequest
 
 __all__ = ["extension", "no_solver_environment"]
@@ -231,6 +230,16 @@ def test_a_proxy_httpx_cannot_use_leaves_the_key_unchecked(
     assert "Could not check the CapSolver key" in caplog.text
 
 
+@pytest.mark.parametrize(("variable", "value"), [("SSL_CERT_FILE", "/nonexistent.pem"), ("HTTPS_PROXY", "http://a:b")])
+def test_an_environment_httpx_cannot_use_leaves_the_key_unchecked(
+    variable: str, value: str, extension: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:1")  # nothing listens there, so no request leaves
+    monkeypatch.setenv(variable, value)
+    _local_captcha.check_key(_local_captcha.resolve_solver(CaptchaSolver(api_key=KEY, extension_path=extension)))
+    assert "Could not check the CapSolver key" in caplog.text
+
+
 def test_a_wrong_setting_is_named_without_its_value() -> None:
     with pytest.raises(ConfigurationError, match="apikey") as raised:
         LocalBrowserProvider(captcha_solver={"apikey": KEY})
@@ -315,5 +324,6 @@ def test_auto_does_not_choose_local_to_solve_captchas(
     assert FakeProcess.instances == []
 
 
-def test_lightpanda_maps_no_solver() -> None:
-    assert "solve_captchas" not in get_browser_provider_class("lightpanda").supported_parameters
+def test_auto_opens_local_when_solving_is_turned_off(launch: Any) -> None:
+    with AutoBrowserProvider(chain=["local"]).open(BrowserRequest(solve_captchas=False)) as browser:
+        assert browser.session.provider == "local"

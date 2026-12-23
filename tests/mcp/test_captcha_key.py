@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from tests.providers.captcha_extension_helpers import CAPSOLVER, no_solver_environment
-from web_router.exceptions import ConfigurationError
-from web_router.mcp.masking import mask_configured
+from web_router import CaptchaSolver, constants_captcha
+from web_router._environment import environment
+from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.mcp.masking import mask_configured, masking_too
 from web_router.mcp.messages import error_text
 from web_router.providers._captcha_extension import resolve_solver
 
@@ -28,3 +32,27 @@ def test_the_key_is_masked_in_errors_and_results(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv(CAPSOLVER.env_key, "CAP-0123456789abcdef")
     assert "0123456789abcdef" not in error_text(ConfigurationError("rejected CAP-0123456789abcdef"))
     assert mask_configured({"text": "clientKey CAP-0123456789abcdef"}) != {"text": "clientKey CAP-0123456789abcdef"}
+
+
+def test_a_callers_solver_errors_name_only_their_own_configuration() -> None:
+    fields = {
+        "label": "CapSolver",
+        "env_var": CAPSOLVER.env_key,
+        "option": "captcha_solver",
+        "reason": "x",
+        "problems": "y",
+    }
+    with environment(False):
+        shown = [
+            error_text(ConfigurationError(constants_captcha.MSG_CAPTCHA_KEY_REJECTED.format(**fields))),
+            error_text(ConfigurationError(constants_captcha.MSG_CAPTCHA_BAD_SETTING.format(**fields))),
+            error_text(ProviderError("local", constants_captcha.MSG_CAPTCHA_NOT_LOADED.format(**fields))),
+        ]
+    for text in shown:
+        assert not re.search(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b", text) and "provider_config" not in text, text
+
+
+@pytest.mark.parametrize("solver", [{"api_key": "CAP-0123456789abcdef"}, CaptchaSolver(api_key="CAP-0123456789abcdef")])
+def test_a_callers_own_solver_key_is_masked_however_it_was_given(solver: object) -> None:
+    with masking_too({"local": {"captcha_solver": solver}}):
+        assert "0123456789abcdef" not in str(mask_configured({"text": "clientKey CAP-0123456789abcdef"}))

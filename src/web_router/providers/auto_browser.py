@@ -180,7 +180,9 @@ class AutoBrowserProvider(BrowserProvider):
         missing: set[str] = set()
         for position, (provider_name, _) in enumerate(self._chain):
             member_cls = get_browser_provider_class(provider_name)
-            named_only = wanted & _NAMED_ONLY.get(provider_name, frozenset())
+            named_only = {
+                name for name in wanted & _NAMED_ONLY.get(provider_name, frozenset()) if getattr(request, name)
+            }
             lacks = (wanted - member_cls.supported_parameters) | named_only
             refuses = member_cls.refused_values(request)
             needs = member_cls.unmet_requirements(request)

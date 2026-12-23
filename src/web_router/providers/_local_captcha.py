@@ -30,6 +30,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_LOADED,
     MSG_CAPTCHA_NO_BALANCE,
     MSG_CAPTCHA_NOT_LOADED,
+    MSG_CAPTCHA_NOT_RECORDED,
     MSG_CAPTCHA_STAGE_FAILED,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
@@ -37,7 +38,7 @@ from web_router.providers._captcha_download import extension_source
 from web_router.providers._captcha_extension import ResolvedSolver, read_manifest, resolve_solver, stage_extension
 from web_router.providers._local_cdp import CdpConnection, CdpError
 from web_router.providers._local_switches import switch_name
-from web_router.providers._local_temp_profile import write_owner
+from web_router.providers._local_temp_profile import record_owner, write_owner
 from web_router.types_captcha import CaptchaSolver
 
 _LOG = logging.getLogger(__name__)
@@ -86,8 +87,8 @@ def check_key(solver: ResolvedSolver) -> None:
             extension.balance_url, json={"clientKey": solver.api_key.get_secret_value()}, timeout=BALANCE_TIMEOUT
         )
         reason = _refusal(response.json(), extension.rejected_codes)
-    except (httpx.HTTPError, ImportError, ValueError, TypeError, KeyError, AttributeError) as exc:
-        # ImportError is a SOCKS proxy in the environment without the package httpx needs for one.
+    except Exception as exc:
+        # Anything but an answer, such as a proxy or a certificate file in the environment that httpx cannot use.
         # The type alone: the answer can hold package tokens.
         _LOG.warning(MSG_CAPTCHA_KEY_UNCHECKED, extension.label, type(exc).__name__)
         return
@@ -114,7 +115,7 @@ def stage_owned(solver: ResolvedSolver, source: Path, root: Path) -> Path:
     """Stage the extension in a temporary session's ``root``, which first records this process as its owner.
 
     The key is on disk from here on, so a process killed before its browser starts must leave a folder that the next
-    launch's sweep removes. The launch then records the browser's own PID.
+    launch's sweep removes. :func:`record_browser` then names the browser itself.
 
     Raises:
         ConfigurationError: if the owner cannot be recorded, or the extension cannot be staged.
@@ -124,6 +125,21 @@ def stage_owned(solver: ResolvedSolver, source: Path, root: Path) -> Path:
     except OSError as exc:
         raise ConfigurationError(MSG_CAPTCHA_STAGE_FAILED.format(label=solver.extension.label, error=exc)) from exc
     return stage_extension(solver, source, root)
+
+
+def record_browser(solver: ResolvedSolver | None, root: Path, pid: int) -> None:
+    """Name a temporary session's browser in its owner record. Without a solver this is best effort.
+
+    Raises:
+        ConfigurationError: if a solver's session cannot be recorded: were this process killed, its key would stay.
+    """
+    if solver is None:
+        record_owner(root, pid)
+        return
+    try:
+        write_owner(root, pid)
+    except OSError as exc:
+        raise ConfigurationError(MSG_CAPTCHA_NOT_RECORDED.format(label=solver.extension.label, error=exc)) from exc
 
 
 def with_extension(arguments: list[str], folder: Path) -> list[str]:

@@ -22,6 +22,7 @@ from web_router.constants_local import (
     LOCAL_PID_NAMESPACE_LINK,
     LOCAL_PROFILE_REMOVE_DELAY,
     LOCAL_PROFILE_REMOVE_RETRIES,
+    MSG_LOCAL_NO_PID_NAMESPACE,
     MSG_LOCAL_NOT_SWEPT,
     MSG_LOCAL_OWNER_NOT_RECORDED,
 )
@@ -44,10 +45,10 @@ def remove_profile(root: Path) -> OSError | None:
 
 
 def _remove_once(root: Path) -> OSError | None:
-    # The browser's own folder and a solver's key first, and the owner record with the root last: a removal stopped
-    # partway then leaves a root the next launch's sweep can still recognize and remove.
+    # A solver's key first, so a profile that cannot be removed never keeps it, and the owner record with the root last:
+    # a removal stopped partway then leaves a root the next launch's sweep can still recognize and remove.
     extensions = root / CAPTCHA_EXTENSIONS_DIR
-    for path in (root / LOCAL_BROWSER_PROFILE_DIR, *([extensions] if extensions.exists() else []), root):
+    for path in (*([extensions] if extensions.exists() else []), root / LOCAL_BROWSER_PROFILE_DIR, root):
         try:
             shutil.rmtree(path)
         except FileNotFoundError:
@@ -77,9 +78,20 @@ def record_owner(root: Path, browser_pid: int) -> None:
 
 def write_owner(root: Path, browser_pid: int) -> None:
     """:func:`record_owner` for a root that must not be left without the note: it raises the ``OSError``."""
+    namespace = _pid_namespace()
+    if namespace is None:
+        raise OSError(MSG_LOCAL_NO_PID_NAMESPACE)
     pending = root / f".{LOCAL_BROWSER_OWNER_FILE}-{uuid.uuid4().hex}"
-    pending.write_text(json.dumps([os.getpid(), browser_pid, _pid_namespace()]), encoding="utf-8")
+    pending.write_text(json.dumps([os.getpid(), browser_pid, namespace]), encoding="utf-8")
     pending.replace(root / LOCAL_BROWSER_OWNER_FILE)
+
+
+def forget_owner(root: Path) -> None:
+    """Drop the note before a browser starts: until its PID is in one, a sweep could remove its profile under it.
+
+    The browser can outlive this process, always on Windows, and a root without a note is never swept.
+    """
+    (root / LOCAL_BROWSER_OWNER_FILE).unlink(missing_ok=True)
 
 
 def sweep_abandoned() -> None:

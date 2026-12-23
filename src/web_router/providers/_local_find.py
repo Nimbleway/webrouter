@@ -8,6 +8,7 @@ import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from web_router._environment import env_value
 from web_router.constants import (
     ENV_LOCAL_BROWSER_PATH,
     ENV_PLAYWRIGHT_BROWSERS_PATH,
@@ -50,7 +51,7 @@ def find_chromium(explicit: str | None = None) -> str:
 
 
 def _find(explicit: str | None, candidates: Iterator[str], none_found: str) -> str:
-    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (os.environ.get(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
+    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (env_value(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
     found = named_executable(named, lambda path, source: MSG_LOCAL_BAD_PATH.format(path=path, source=source))
     if found is not None:
         return found
