@@ -141,7 +141,7 @@
               "integrations/hermes-agent",
               "integrations/opencode",
               "integrations/gsd-core",
-              "integrations/links/gpt-researcher",
+              "integrations/gpt-researcher",
               "integrations/links/goose"
             ]
           },
@@ -229,6 +229,10 @@
     {
       "source": "/install",
       "destination": "/quickstart"
+    },
+    {
+      "source": "/integrations/links/gpt-researcher",
+      "destination": "/integrations/gpt-researcher"
     }
   ]
 }
