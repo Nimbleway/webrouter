@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import patch
 
 import pytest
 
@@ -36,6 +37,26 @@ async def test_a_provider_timeout_keeps_its_cause(timeout: float | None) -> None
         assert error.original.args == ("backend deadline",)
         assert error.__cause__ is error.original
         assert report["fake"].ok
+
+
+async def test_zero_timeout_skips_the_search_provider() -> None:
+    provider = FakeProvider()
+    async with AsyncWebRouter() as router:
+        with patch.object(provider, "asearch", wraps=provider.asearch) as search:
+            report = await router.benchmark("q", providers=[provider], timeout=0)
+
+    search.assert_not_called()
+    assert isinstance(report["fake"].error, BenchmarkTimeoutError)
+
+
+async def test_zero_timeout_skips_the_extract_provider() -> None:
+    provider = FakeExtractProvider()
+    async with AsyncWebRouter() as router:
+        with patch.object(provider, "aextract", wraps=provider.aextract) as extract:
+            report = await router.benchmark_extract("https://example.com", providers=[provider], timeout=0)
+
+    extract.assert_not_called()
+    assert isinstance(report["fake"].error, BenchmarkTimeoutError)
 
 
 class _Cancelled(FakeExtractProvider):
