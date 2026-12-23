@@ -109,6 +109,9 @@ class Record:
     for other calls."""
     text_stamp: int | None = field(default=None, repr=False, compare=False)
     """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
+    text_unmoved: int | None = field(default=None, repr=False, compare=False)
+    """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
+    no offset given out is in doubt."""
 
 
 class HandleStore:

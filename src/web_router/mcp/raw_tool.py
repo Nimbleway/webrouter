@@ -13,7 +13,9 @@ from web_router.constants import MCP_ARG_MAX_CHARS, MCP_BROWSER_TOOLS, MCP_TOOL_
 from web_router.constants_fetch_raw import (
     MCP_ARG_TEXT,
     MCP_MSG_NO_TEXT,
+    MCP_MSG_TEXT_MOVED,
     MCP_MSG_TEXT_NEXT_PAGE,
+    MCP_MSG_TEXT_NOT_BOOLEAN,
     MCP_MSG_TEXT_PAGE,
     MCP_TEXT_PAGE_MAX_CHARS,
 )
@@ -58,7 +60,10 @@ async def fetch_raw_tool(tools: WebRouterTools, arguments: Mapping[str, Any]) ->
     page of a read page's text instead of its payload.
     """
     record = tools.record(MCP_TOOL_FETCH_RAW, arguments)
-    if arguments.get(MCP_ARG_TEXT) is True:
+    as_text: object = arguments.get(MCP_ARG_TEXT)
+    if as_text is not None and not isinstance(as_text, bool):
+        raise ValueError(MCP_MSG_TEXT_NOT_BOOLEAN.format(name=MCP_ARG_TEXT, value=as_text))
+    if as_text:
         if record.text is None:
             raise ValueError(MCP_MSG_NO_TEXT.format(handle=record.handle))
         return _text_page(record, _masked_text(record, record.text), arguments)
@@ -78,11 +83,17 @@ def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[
     """One page of a read page's text, from ``offset``: what a cut result left out, with nothing repeated.
 
     Capped at :data:`MCP_TEXT_PAGE_MAX_CHARS` whatever ``max_chars`` asks, so one call cannot flood the context.
+
+    Raises:
+        ValueError: for an offset past the end, or one that masking a credential loaded since has moved.
     """
     offset = _page_argument(arguments, MCP_ARG_OFFSET, minimum=0) or 0
     asked = _page_argument(arguments, MCP_ARG_MAX_CHARS, minimum=MIN_PAGE_CHARS) or max_response_chars()
+    if record.text_unmoved is not None and offset > record.text_unmoved:
+        raise ValueError(MCP_MSG_TEXT_MOVED.format(offset=offset, handle=record.handle, restart=record.text_unmoved))
     if offset >= len(text):
         raise ValueError(MCP_MSG_RAW_PAST_END.format(offset=offset, handle=record.handle, total=len(text)))
+    record.text_unmoved = None  # read from text that did not move, so the offsets given from here on are right
     end = _page_end(text, offset, min(asked, MCP_TEXT_PAGE_MAX_CHARS))
     note = MCP_MSG_TEXT_PAGE.format(start=offset, end=end, total=len(text))
     if end < len(text):
@@ -94,11 +105,19 @@ def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[
 
 
 def _masked_text(record: Record, text: str) -> str:
-    """``record``'s page text, masked again only when a credential was added or changed since it was."""
-    if record.text_stamp != (stamp := configured_stamp()):
-        record.text = text = mask_configured(text)
-        record.text_stamp = stamp
-    return text
+    """``record``'s page text, masked again only when a credential was added or changed since it was.
+
+    A mask rarely has its credential's length, so offsets given out before may point elsewhere in the new text:
+    ``text_unmoved`` keeps how far they still hold.
+    """
+    if record.text_stamp == (stamp := configured_stamp()):
+        return text
+    masked: str = mask_configured(text)
+    if masked != text:
+        unmoved = next((at for at, (old, new) in enumerate(zip(text, masked, strict=False)) if old != new), len(masked))
+        record.text_unmoved = unmoved if record.text_unmoved is None else min(unmoved, record.text_unmoved)
+    record.text, record.text_stamp = masked, stamp
+    return masked
 
 
 def _masked(record: Record) -> tuple[Any, str | None]:

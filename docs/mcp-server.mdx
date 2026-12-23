@@ -999,8 +999,10 @@ as text, not as the backend's JSON. Its note gives the `offset` where the shown
 text stopped: `fetch_raw` with `text=true` and that `offset` returns the next
 part of the page text, at most 20,000 characters a call, with nothing repeated,
 and its own `next_offset` until the end. A cut read of several pages pages their
-text joined under each URL. Without `text`, `fetch_raw` returns the payload as
-above.
+text joined under each URL. If `load_env` adds a key that masking then removes
+from text before your `offset`, the call is refused and names the offset to
+continue from, so nothing is skipped. `text` must be `true` or `false`; without
+it, `fetch_raw` returns the payload as above.
 
 Everything else — parameter names, provider selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
