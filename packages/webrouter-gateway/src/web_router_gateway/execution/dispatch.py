@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,6 +22,8 @@ from web_router_gateway.execution.settlement import Settled, settle_call
 from web_router_gateway.requests import ClaimError, NotSent
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
+SAFE_LABEL = re.compile(r"[A-Za-z0-9_]{1,64}")
+"""How a logged attempt may say it failed: an HTTP status, an error class or a code, never a backend's own text."""
 
 log = logging.getLogger(__name__)
 
@@ -87,10 +90,28 @@ async def dispatch(
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
             raise
     settled = _settled(call, response, results, holds, started)
+    log_failures(request_id, settled)  # before settling, so a store that fails here leaves the reason logged
     await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
     if response is not None:
         return Dispatched(response, settled), HTTP_OK
     return Dispatched(None, settled), HTTP_BAD_GATEWAY if holds.refused is None else holds.refused.status
+
+
+def log_failures(request_id: str, settled: Settled) -> None:
+    """Tell the operator which backends failed and how, so a refused key reads apart from an outage.
+
+    A call no backend answered is a warning; failed attempts a fallback made up for are info. Each attempt is named
+    by its backend and its label alone: no key, URL, header or text the backend sent.
+    """
+    failed = ", ".join(f"{r.provider}={_label(r.error)}" for r in settled.results if r.error is not None)
+    if settled.selected is None:
+        log.warning("request %s: no backend answered this %s call: %s", request_id, settled.method, failed or "none")
+    elif failed:
+        log.info("request %s: %s answered this %s call after %s", request_id, settled.selected, settled.method, failed)
+
+
+def _label(error: str) -> str:
+    return error if SAFE_LABEL.fullmatch(error) else "unknown"
 
 
 def unsent(results: list[AttemptResult]) -> bool:
