@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, cast
 from web_router.client_cache import checked_max_age
 from web_router.client_caching import AsyncCaching, SyncCaching
 from web_router.client_requests import with_timeout
-from web_router.client_search_plan import Matching, SearchPlan, search_options
+from web_router.client_search_plan import Matching, SearchPlan, WebSearch, search_options
 from web_router.constants_cache import CACHE_BYPASS_DATA_APIS_ONLY
 from web_router.data_api_discovery import warm_catalog
 from web_router.types import SearchResponse
@@ -82,6 +82,9 @@ class SyncSearch(SearchPlan, SyncCaching):
         )
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
+        return self._searched(plan, budget, max_age)
+
+    def _searched(self, plan: WebSearch, budget: Budget | None, max_age: float | None) -> SearchResponse:
         router = cast("WebRouter", self)
         cached = partial(self._cached, "search", max_age)
         response = router._routed(plan.chain, plan.request, budget, plan.chain.search, cached)
@@ -129,6 +132,9 @@ class AsyncSearch(SearchPlan, AsyncCaching):
         )
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
+        return await self._searched(plan, budget, max_age)
+
+    async def _searched(self, plan: WebSearch, budget: Budget | None, max_age: float | None) -> SearchResponse:
         router = cast("AsyncWebRouter", self)
         cached = partial(self._acached, "search", max_age)
         response = await router._arouted(plan.chain, plan.request, budget, plan.chain.asearch, cached)
