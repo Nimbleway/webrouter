@@ -58,8 +58,9 @@ the `https://` address and its port.
 
 ## Make a first call
 
-A fresh stack holds no vendor key. Until `gateway.yaml` defines a credential set, every call gets a
-503 `credentials_unavailable`. These steps make one search through Exa, which bills it to your Exa key:
+A fresh stack holds no vendor key. Until `gateway.yaml` defines a credential set, a search with a valid
+virtual key gets a 503 `credentials_unavailable`. These steps make one search through Exa, which bills it
+to your Exa key:
 
 1. Add the key to `gateway.env` in this folder, as one line: `EXA_API_KEY=<your Exa key>`.
 2. Add a credential and a credential set to `gateway.yaml`:
@@ -80,6 +81,9 @@ A fresh stack holds no vendor key. Until `gateway.yaml` defines a credential set
    curl https://localhost/v1/search --cacert <(docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt) \
      -H "Authorization: Bearer <the virtual key>" -H 'content-type: application/json' -d '{"query": "hello"}'
    ```
+
+   With your own domain, call its `https://` address instead and leave out `--cacert`: its certificate
+   comes from Let's Encrypt.
 
 ## Configure it
 
