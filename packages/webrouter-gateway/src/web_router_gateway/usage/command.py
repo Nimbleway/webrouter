@@ -31,6 +31,8 @@ MSG_NO_TEAM_RECORDED = "not in any team's usage: {charges} charge(s), {spent} US
 MSG_NO_ROWS = "no usage recorded for team {team!r} from {first} to {last}"
 MSG_REVERSED = "--from {first} is after --to {last}"
 EXIT_USAGE = 2
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r", "\n")
+"""What makes a spreadsheet run a cell as a formula."""
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -59,7 +61,7 @@ def run_team_usage(args: argparse.Namespace) -> int:
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(COLUMNS)
     for row in rows:
-        labels = (row.day, row.owner, row.provider, row.method, row.outcome)
+        labels = (row.day, _as_text(row.owner), row.provider, row.method, row.outcome)
         out.writerow((*labels, row.charges, _usd(row.spent_micros), row.assumed_charges, _usd(row.assumed_micros)))
     if not rows:
         print(f"{PROG}: {MSG_NO_ROWS.format(team=args.team, first=args.first, last=args.last)}", file=sys.stderr)
@@ -67,6 +69,11 @@ def run_team_usage(args: argparse.Namespace) -> int:
         spent, assumed = _usd(sum(r.spent_micros for r in nobodys)), _usd(sum(r.assumed_micros for r in nobodys))
         print(f"{PROG}: {MSG_NO_TEAM_RECORDED.format(charges=charges, spent=spent, assumed=assumed)}", file=sys.stderr)
     return 0
+
+
+def _as_text(owner: str | None) -> str | None:
+    """The owner, the one column that holds free text, with a ``'`` in front of what would run as a formula."""
+    return f"'{owner}" if owner and owner.startswith(FORMULA_STARTS) else owner
 
 
 def _usd(micros: int) -> str:

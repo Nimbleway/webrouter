@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 from dataclasses import replace
 
 import pytest
@@ -10,6 +12,7 @@ from sqlalchemy import Connection
 from tests.gateway.accounting.db import Store
 from tests.gateway.usage.helpers import CALL, DAY, NEXT_DAY, charge, on, recover
 from web_router_gateway import budgets
+from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
 from web_router_gateway.cli import main
 from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.usage import command, roll_up, rollup
@@ -75,6 +78,20 @@ def test_events_that_keep_arriving_cannot_keep_the_report_from_printing(
 
     assert main(RED) == 0
     assert capsys.readouterr().out == HEADER + f"{DAY},,exa,search,answered,2,0.000200,0,0.000000\n"
+
+
+@pytest.mark.parametrize("lead", ["", "=", "+", "-", "@", "\t", "\r", "\n"])
+def test_an_owner_that_a_spreadsheet_would_run_as_a_formula_is_printed_as_text(
+    store: Store, capsys: pytest.CaptureFixture[str], lead: str
+) -> None:
+    owner = f"{lead}1+1"
+    key = create_key(store.engine, "key", owner=owner)
+    charge(store, "r", 100, on(DAY, replace(CALL, key_id=key.kid, team_id=DEFAULT_TEAM)))
+
+    assert main(("team-usage", DEFAULT_TEAM, *RED[2:])) == 0
+
+    (row,) = csv.DictReader(io.StringIO(capsys.readouterr().out, newline=""))
+    assert row["owner"] == (f"'{owner}" if lead else owner)
 
 
 def test_a_team_with_no_usage_is_named_instead_of_reading_as_no_spend(
