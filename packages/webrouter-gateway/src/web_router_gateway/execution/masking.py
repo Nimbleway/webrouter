@@ -38,10 +38,12 @@ def _model(model: BaseModel) -> BaseModel:
 
 
 def _value(owner: type[BaseModel], name: str, value: Any) -> Any:
-    if isinstance(value, BaseModel):
+    """``value`` masked: a model the field declares is walked; anything else, a model in ``raw`` too, is payload."""
+    declared = _models(owner.model_fields[name].annotation)
+    if isinstance(value, declared):
         return _model(value)
-    if isinstance(value, list | tuple) and any(isinstance(item, BaseModel) for item in value):
-        items = [_model(item) if isinstance(item, BaseModel) else item for item in value]
+    if isinstance(value, list | tuple) and declared and all(isinstance(item, declared) for item in value):
+        items = [_model(item) for item in value]
         return value if all(a is b for a, b in zip(items, value, strict=True)) else type(value)(items)
     served = to_jsonable_python(value)
     cleaned = mask_configured(served)
@@ -71,6 +73,13 @@ def _choices(annotation: Any) -> set[Any]:
     if origin in (typing.Union, types.UnionType):
         return set().union(*(_choices(arg) for arg in typing.get_args(annotation)))
     return set(typing.get_args(annotation)) if origin is Literal else set()
+
+
+def _models(annotation: Any) -> tuple[type[BaseModel], ...]:
+    """The models ``annotation`` names, in unions and lists at any depth; ``Any`` names none."""
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return (annotation,)
+    return tuple(model for arg in typing.get_args(annotation) for model in _models(arg))
 
 
 @functools.cache

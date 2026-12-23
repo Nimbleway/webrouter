@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from pydantic import BaseModel, ConfigDict
 
 from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.live_data import SOURCE
@@ -18,7 +19,7 @@ from tests.gateway.isolation.accounts import CHAIN
 from tests.gateway.mcp.conftest import call
 from tests.gateway.mcp.test_calls import spends
 from web_router.types import SearchResponse
-from web_router.types_live_data import LiveDataSource
+from web_router.types_live_data import LiveDataResponse, LiveDataSource
 from web_router.types_options import SafeSearchRecord
 from web_router_gateway.api.routes import METHODS
 from web_router_gateway.execution.masking import masked
@@ -95,3 +96,18 @@ def test_a_nested_record_keeps_its_own_field_names() -> None:
     record = SafeSearchRecord(requested="strict", vendor_level="high", sent="x", confirmed=None)
     response = SearchResponse(provider=CHAIN[0], query="q", safe_search=record)
     assert masked(response, _masking(zone="sent")).safe_search == record
+
+
+class _Sdk(BaseModel):
+    """A vendor SDK's object a provider left in a free-form payload: open to any field, one required date."""
+
+    model_config = ConfigDict(extra="allow")
+    when: datetime
+
+
+@pytest.mark.parametrize("listed", [False, True])
+def test_a_model_inside_a_payload_is_masked_as_payload(listed: bool) -> None:
+    sdk = _Sdk(when=datetime(2024, 5, 1, tzinfo=UTC), token="k7", k7="seen")  # type: ignore[call-arg]
+    response = LiveDataResponse(provider=CHAIN[0], source=SOURCE, raw=[sdk] if listed else sdk)
+    served = masked(response, _masking(zone="2024")).model_dump_json()
+    assert "k7" not in served and "2024" not in served and '"***":"seen"' in served
