@@ -68,7 +68,7 @@ async def test_a_call_that_outlives_its_hold_keeps_it_when_recovery_runs(
     async with stalled(rig, request_id, monkeypatch):
         with rig.engine.connect() as connection:
             first_expiry = _expiry(connection, request_id)
-        while time.time() < first_expiry + 1:  # the first expiry has passed
+        while time.time() < first_expiry + SHORT_HOLD + 1:  # past what one renewal alone would have bought
             await asyncio.sleep(0.05)
         recovered = _recover(rig, int(time.time()) + ORPHAN_GRACE_SECONDS)
     assert recovered == []

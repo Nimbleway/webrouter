@@ -120,4 +120,6 @@ async def test_a_failing_store_is_logged_and_tried_again_at_the_next_interval(
             while len(tries) < 2:  # the pass at start, then the one after an interval
                 await asyncio.sleep(0.01)
     recovering.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await recovering
     assert "could not recover abandoned budget holds" in caplog.text
