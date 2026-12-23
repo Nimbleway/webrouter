@@ -482,8 +482,8 @@ MSG_TAVILY_TOO_LITTLE_TIME = (
 # search payload it returns is the same shape, which is why YouMcpProvider reuses YouProvider's normalization.
 
 YOU_MCP_BASE_URL = "https://api.you.com"
-YOU_MCP_SEARCH_PATH = "/mcp?profile=free"
-"""``profile=free`` is the anonymous tier. Verified live: no key, no handshake."""
+YOU_MCP_SEARCH_PATH = "/mcp/free"
+"""The anonymous tier. Verified live: no key, no handshake."""
 
 YOU_MCP_SEARCH_TOOL = "you-search"
 
