@@ -153,7 +153,10 @@ class AsyncCaching(RouterCache):
         """Store ``pages``, all under one key, one after another, so the last is what stays, as on the sync router."""
         for index, where, page in pages:
             if self._cache is not None and fetched is not None:
-                stored[index] = await self._cache.astore(where, page, vendors.of(page, fetched.provider))
+                stored[index] = said = await self._cache.astore(where, page, vendors.of(page, fetched.provider))
+                if said.reason == CACHE_REASON_STORE_ERROR:  # asked once, as on the sync router
+                    stored.update((left, said) for left, _, _ in pages if left not in stored)
+                    break
 
 
 def _hit(looked: CacheLookup, request: Any, started: float) -> Any:
