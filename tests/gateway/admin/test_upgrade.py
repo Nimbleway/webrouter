@@ -16,7 +16,7 @@ from tests.gateway.usage.helpers import DAY, catch_up, charge, on, recover, tota
 from web_router_gateway.admin.keys import find_key
 from web_router_gateway.auth import Plane, records
 from web_router_gateway.storage import SCHEMA_VERSION, migrate
-from web_router_gateway.storage.compat import read_state
+from web_router_gateway.storage.compat import check, read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.models import metadata
@@ -52,6 +52,12 @@ def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -
         assert records.load(connection, Plane.DATA, data.kid) is not None
         assert records.load(connection, Plane.ADMIN, admin.kid) is not None
     assert find_key(bare, "ci").kid == data.kid
+
+
+def test_a_schema_without_the_usage_tables_is_refused(bare: Engine) -> None:
+    _migrate_to(bare, "0008")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 8"):
+        check(read_state(connection))
 
 
 def test_spend_recorded_before_the_upgrade_counts_as_usage(bare: Engine, target: Target) -> None:
