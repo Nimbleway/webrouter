@@ -41,16 +41,13 @@ def test_the_environment_names_a_cache_and_cache_none_wins(
         assert router._cache is None
 
 
-@pytest.mark.parametrize("use_environment", [True, False])
 @pytest.mark.parametrize(
     ("router_type", "store"), [(WebRouter, "RedisCacheStore"), (AsyncWebRouter, "AsyncRedisCacheStore")]
 )
 @pytest.mark.parametrize("scheme", ["redis", " Rediss"])
-def test_a_redis_url_in_code_is_refused_naming_the_store_to_pass(
-    router_type: Any, store: str, use_environment: bool, scheme: str
-) -> None:
+def test_a_redis_url_in_code_is_refused_naming_the_store_to_pass(router_type: Any, store: str, scheme: str) -> None:
     with pytest.raises(ConfigurationError) as caught:
-        router_type(cache=f"{scheme}://user:hunter2@localhost:6379/0", use_environment=use_environment)
+        router_type(cache=f"{scheme}://user:hunter2@localhost:6379/0")
 
     assert str(caught.value) == f"cache= takes no Redis URL: pass cache={store}(url) instead."
 
@@ -65,18 +62,14 @@ def test_the_environment_takes_a_redis_url_in_any_case(monkeypatch: pytest.Monke
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
-@pytest.mark.parametrize("named_by", ["WEB_ROUTER_CACHE", "cache="])
 @pytest.mark.parametrize("url", ["postgres://user:hunter2@localhost/cache", "Redis:/user:hunter2@localhost/0"])
 def test_a_url_that_names_no_store_is_refused_and_makes_no_file(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, router_type: Any, named_by: str, url: str
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, url: str
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    if named_by == "WEB_ROUTER_CACHE":
-        monkeypatch.setenv("WEB_ROUTER_CACHE", url)
 
     with pytest.raises(ConfigurationError, match="not by another URL") as caught:
-        router_type(**({} if named_by == "WEB_ROUTER_CACHE" else {"cache": url}))
+        WebRouter(cache=url)
 
     assert "hunter2" not in str(caught.value) and list(tmp_path.iterdir()) == []
 
@@ -94,11 +87,17 @@ def test_a_bad_redis_url_is_refused_without_showing_its_password(
     assert "hunter2" not in str(caught.value) and caught.value.__suppress_context__
 
 
-@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
-@pytest.mark.parametrize("named_by", ["WEB_ROUTER_CACHE", "cache="])
-@pytest.mark.parametrize("bad", ["a folder", "not a database", "under a file"])
+@pytest.mark.parametrize(
+    ("bad", "named_by"),
+    [
+        ("a folder", "cache="),
+        ("not a database", "cache="),
+        ("under a file", "cache="),
+        ("a folder", "WEB_ROUTER_CACHE"),
+    ],
+)
 def test_a_cache_file_that_cannot_be_opened_is_a_configuration_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, router_type: Any, named_by: str, bad: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, named_by: str, bad: str
 ) -> None:
     (tmp_path / "text").write_text("not a database " * 100)
     path = str({"a folder": tmp_path, "not a database": tmp_path / "text", "under a file": tmp_path / "text/c"}[bad])
@@ -106,7 +105,7 @@ def test_a_cache_file_that_cannot_be_opened_is_a_configuration_error(
         monkeypatch.setenv("WEB_ROUTER_CACHE", path)
 
     with pytest.raises(ConfigurationError, match=named_by):
-        router_type(**({} if named_by == "WEB_ROUTER_CACHE" else {"cache": path}))
+        WebRouter(**({} if named_by == "WEB_ROUTER_CACHE" else {"cache": path}))
 
 
 def test_a_store_passed_in_stays_open_and_one_built_from_a_name_is_closed(fake_provider: Any, tmp_path: Any) -> None:

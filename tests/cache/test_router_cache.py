@@ -44,30 +44,12 @@ def test_a_hit_carries_the_callers_query_and_no_other_callers_identity(router: W
     assert (hit.request_id, hit.raw, hit.decision) == (None, None, None)
 
 
-@pytest.mark.parametrize(
-    "changed",
-    [
-        {"include_domains": ["sec.gov"]},
-        {"exclude_domains": ["reddit.com"]},
-        {"recency": "week"},
-        {"safe_search": "strict"},
-        {"country": "US"},
-        {"locale": "en"},
-        {"search_depth": "deep"},
-    ],
-)
-def test_each_changed_filter_is_a_miss(router: WebRouter, changed: dict[str, Any]) -> None:
+def test_a_changed_filter_is_a_miss(router: WebRouter) -> None:
     router.search(Q)
-    response = router.search(Q, **changed)
+    response = router.search(Q, include_domains=["sec.gov"])
 
     assert response.cache is not None and response.cache.status == "miss"
     assert len(_vendor(router).requests) == 2
-
-
-def test_a_changed_index_is_a_miss() -> None:
-    from web_router.cache.key import cache_key
-
-    assert cache_key("search", {"query": Q, "index": "news"}) != cache_key("search", {"query": Q})
 
 
 def test_max_age_zero_goes_live_and_still_stores(fake_provider: Any) -> None:

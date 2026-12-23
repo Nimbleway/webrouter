@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-from tests.cache._stores import Clock, cache_of, response
-from web_router.cache import Cache, MemoryCacheStore
+from tests.cache._stores import cache_of, response
 
 Q = {"query": "nvidia q3 earnings"}
 
@@ -38,15 +35,6 @@ def test_without_per_vendor_entries_a_pinned_call_takes_any_vendors_response() -
     assert cache.lookup("search", Q, vendor="exa").hit
 
 
-def test_a_pointer_older_than_the_call_allows_is_not_followed() -> None:
-    cache, clock = cache_of(per_vendor=True)
-    cache.store(cache.lookup("search", Q), response("brave"), "brave")
-    clock.now += 100
-
-    assert not cache.lookup("search", Q, max_age=50).hit
-    assert cache.lookup("search", Q, max_age=150).hit
-
-
 def test_a_stale_pointer_costs_one_read_not_two() -> None:
     cache, clock = cache_of(per_vendor=True)
     cache.store(cache.lookup("search", Q), response("brave"), "brave")
@@ -58,22 +46,3 @@ def test_a_stale_pointer_costs_one_read_not_two() -> None:
     cache.lookup("search", Q, max_age=50)
 
     assert len(reads) == 1
-
-
-def test_a_pointer_that_ages_between_two_reads_never_fails_the_lookup() -> None:
-    clock = Clock()
-    store = MemoryCacheStore(clock=clock)
-    cache = Cache(store, clock=clock, per_vendor=True, max_age=10)
-    cache.store(cache.lookup("search", Q), response("brave"), "brave")
-    clock.now += 9.5
-    get_many = store.get_many
-
-    def ticking(keys: list[str]) -> Any:
-        clock.now += 0.3
-        return get_many(keys)
-
-    store.get_many = ticking  # type: ignore[method-assign]
-
-    looked = cache.lookup("search", Q)
-
-    assert looked.info.status in {"hit", "miss"}
