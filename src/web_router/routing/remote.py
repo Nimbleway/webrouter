@@ -84,7 +84,8 @@ class RemoteRouter(PoolCloser):
             prefer: Sent as the request's ``prefer``, ``cheap``, ``fast`` or ``accurate``; the service ranks by
                 its own data. The decision record names it unless the service answers with its own.
             optimize_for: The goal, by the name to use in new code: ``cost``, ``speed`` or ``quality``, sent as
-                ``prefer``'s value for it; ``balanced`` sends none. It wins over ``prefer``.
+                ``prefer``'s value for it. ``balanced`` sets none, so a request's own ``prefer`` stands. It wins over
+                ``prefer``.
 
         Raises:
             ConfigurationError: for httpx not installed, a URL :func:`~.remote_url.checked_url` refuses, a

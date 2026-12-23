@@ -54,12 +54,8 @@ from web_router.types_page import PageSnapshot as PageSnapshot
 from web_router.types_page import PageState as PageState
 from web_router.types_page import Screenshot as Screenshot
 from web_router.types_provider import Provider as Provider
+from web_router.types_provider import provider_name as provider_name
 from web_router.types_vendor import NamesVendor
-
-
-def provider_name(provider: str | Provider) -> str:
-    """Normalize a provider argument to the plain lowercase name used for lookup."""
-    return str(provider).lower()
 
 
 class NormalizedRequest(BaseModel):
@@ -85,7 +81,8 @@ class NormalizedRequest(BaseModel):
     def normalized_parameters(cls) -> frozenset[str]:
         """Every optional parameter a provider may declare support for.
 
-        Derived from the model rather than listed by hand, so a new field joins the shared surface by itself.
+        Derived from the model rather than listed by hand, so adding a field is
+        enough to make it part of the shared surface.
         """
         return frozenset(cls.model_fields) - cls.always_sent
 

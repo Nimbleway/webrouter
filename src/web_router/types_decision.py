@@ -57,7 +57,7 @@ Prefer = Literal["cheap", "fast", "accurate"]
 preference orders and never caps: a :class:`~web_router.Budget` caps."""
 
 OptimizeFor = Literal["balanced", "cost", "speed", "quality"]
-"""What a router puts first, by the name and values to use in new code: ``balanced`` is the default order, and
+"""What a router puts first, by the name and values to use in new code: ``balanced`` states no preference, and
 the others are :data:`Prefer`'s ``cheap``, ``fast`` and ``accurate``."""
 
 PREFER_OF: Final[Mapping[OptimizeFor, Prefer | None]] = MappingProxyType(

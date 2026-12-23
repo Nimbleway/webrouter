@@ -19,12 +19,13 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 |---|---|---|
 | `vendor=` | `provider=` | every method that sends a call to a vendor you can pick |
 | `vendor_options=` | `provider_options=` | the methods that take vendor-specific options |
-| `response.vendor`, `error.vendor` | `.provider` | responses, and errors that name one |
+| `response.vendor`, `error.vendor` | `.provider` | responses, jobs, browser handles, live data sources, benchmark rows, and errors that name one |
 | `--vendor` | `--provider` | the CLI |
 | `VendorName` | `Provider` | the enum of names |
 | `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
 
-Passing both names of one option to a method raises `TypeError`. The MCP tools list `vendor` and still take
+Passing both names of one option to a method raises `TypeError`; for `estimate()`, `provider="auto"` counts as
+unset. The MCP tools list `vendor` and still take
 `provider`, but not both in one call. A client that checks arguments against the listed schema before sending
 them refuses `provider` itself. Their results carry both names.
 

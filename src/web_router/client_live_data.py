@@ -111,7 +111,8 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         page and description, name and site matches first (Nimble, Bright
         Data, Oxylabs). The page's ``search`` says which happened.
         """
-        provider, keywords = one_vendor(provider, vendor), _keywords(query)
+        provider = one_vendor(provider, vendor)
+        keywords = _keywords(query)
         if provider is None:
             return search_every_backend(self, keywords, limit=limit, offset=offset)
         backend = self.get_live_data_provider(provider)
@@ -178,7 +179,8 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
         vendor: str | Provider | LiveDataProvider | None = None,
     ) -> LiveDataSourcePage:
         """List one page of live data sources, or of those matching ``query``. As on the sync router."""
-        provider, keywords = one_vendor(provider, vendor), _keywords(query)
+        provider = one_vendor(provider, vendor)
+        keywords = _keywords(query)
         if provider is None:
             return await asearch_every_backend(self, keywords, limit=limit, offset=offset)
         backend = self.get_live_data_provider(provider)

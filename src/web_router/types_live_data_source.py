@@ -12,6 +12,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from web_router.live_data_compat import warn_renamed
+from web_router.types_vendor import NamesVendor
 
 
 class LiveDataSample(BaseModel):
@@ -29,7 +30,7 @@ class LiveDataSample(BaseModel):
     output: Any = Field(default=None, description="What that run returned, shaped by output_schema.")
 
 
-class LiveDataSource(BaseModel):
+class LiveDataSource(NamesVendor, BaseModel):
     """One live data source a backend holds, as the backend describes it.
 
     What a caller needs to run it is :attr:`input_schema`, and what comes back
@@ -73,7 +74,7 @@ class LiveDataSource(BaseModel):
     raw: dict[str, Any] | None = Field(default=None, description="The provider's untouched description of it.")
 
 
-class LiveDataSourcePage(BaseModel):
+class LiveDataSourcePage(NamesVendor, BaseModel):
     """One page of a vendor's live data sources, tagged with the provider that served it.
 
     Backends page their catalogues, so this carries where in the catalogue the
