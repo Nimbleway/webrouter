@@ -19,7 +19,7 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 |---|---|---|
 | `vendor=` | `provider=` | every method that sends a call to a vendor you can pick |
 | `vendor_options=` | `provider_options=` | the methods that take vendor-specific options |
-| `response.vendor`, `error.vendor` | `.provider` | responses, jobs, browser handles, live data sources, benchmark rows, and errors that name one |
+| `response.vendor`, `error.vendor` | `.provider` | responses, jobs, browser handles, live data sources, benchmark, evaluation and spend rows, and errors that name one |
 | `--vendor` | `--provider` | the CLI |
 | `VendorName` | `Provider` | the enum of names |
 | `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
@@ -40,6 +40,13 @@ These keep the older word and have no `vendor` form:
 - Comparisons: `benchmark(providers=...)` and `evaluate(providers=...)`.
 - The `*_providers()` and `register_*provider()` functions.
 - The `provider` argument of the framework tools, and the `provider` field of JSON the CLI prints.
+
+These keep the older word and have no `vendor` form:
+
+- Settings: `provider_config`, `WebRouter(provider=...)`.
+- Comparisons: `benchmark(providers=...)` and `evaluate(providers=...)`.
+- The `*_providers()` and `register_*provider()` functions.
+- The `provider` field of JSON the CLI prints.
 
 ```python
 from web_router import WebRouter

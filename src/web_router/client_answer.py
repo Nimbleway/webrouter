@@ -79,7 +79,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted):
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[AnswerProvider]],
     ) -> AnswerResponse:
         """Ask ``provider`` one question and return its written answer with the sources it rests on.
 
@@ -130,7 +130,7 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted):
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
-        **names: Unpack[VendorNames],
+        **names: Unpack[VendorNames[AnswerProvider]],
     ) -> AnswerResponse:
         """Ask ``provider`` one question and await its written answer, as on the sync router, ``timeout`` included."""
         provider, provider_options = vendor_names(provider, provider_options, names)

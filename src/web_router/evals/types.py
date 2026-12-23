@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
 from web_router.constants import MSG_EVALS_ROW_OUTCOME
+from web_router.types_vendor import NamesVendor
 
 Grade = Literal["correct", "incorrect", "not_attempted"]
 """The SimpleQA grades: the answer contains the gold, contradicts it, or does neither."""
@@ -20,7 +21,7 @@ FailedAt = Literal["search", "synthesis", "grading"]
 """Where a row stopped: the backend's call, or one of the judge's two."""
 
 
-class EvaluationRow(BaseModel):
+class EvaluationRow(NamesVendor, BaseModel):
     """One provider's answer to one question, and the grade it got.
 
     A row whose call or judging failed carries the error under :attr:`error`
@@ -67,7 +68,7 @@ class EvaluationRow(BaseModel):
         return self.grade == "correct"
 
 
-class ProviderScore(BaseModel):
+class ProviderScore(NamesVendor, BaseModel):
     """One provider's column in the report."""
 
     model_config = ConfigDict(extra="forbid")

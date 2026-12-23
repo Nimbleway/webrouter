@@ -129,10 +129,11 @@ def preference(prefer: object, optimize_for: object) -> Prefer | None:
     """The preference a router ranks by, from either name: ``optimize_for`` wins, and ``balanced`` is none.
 
     Raises:
-        ConfigurationError: for an unknown value of the one that counts.
+        ConfigurationError: for an unknown value of either.
     """
+    older = checked_prefer(prefer)
     if optimize_for is None:
-        return checked_prefer(prefer)
+        return older
     if isinstance(optimize_for, str) and optimize_for in PREFER_OF:
         return PREFER_OF[cast("OptimizeFor", optimize_for)]
     raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=", ".join(map(repr, PREFER_OF)), got=optimize_for))
