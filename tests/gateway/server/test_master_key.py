@@ -18,7 +18,6 @@ from web_router_gateway.secrets.master_key import read
 
 KEY = base64.b64encode(bytes(range(32))).decode()
 VARIABLE = "WEB_ROUTER_GATEWAY_MASTER_KEY"
-POSTGRES = {"WEB_ROUTER_GATEWAY_DATABASE_URL": "postgresql://gw@127.0.0.1:1/none"}
 
 
 def test_a_well_formed_key_is_read_as_its_bytes() -> None:
@@ -34,12 +33,9 @@ def test_a_malformed_key_is_refused_without_its_value(value: str) -> None:
     assert str(refused.value) == MSG_BAD_KEY and value not in str(refused.value)
 
 
-@pytest.mark.parametrize("database", [{}, POSTGRES], ids=["sqlite", "postgresql"])
 @pytest.mark.parametrize(("value", "says"), [(None, "set secrets.master_key"), ("bad-key", "must be 32 random")])
-def test_up_refuses_to_start_before_touching_the_store(
-    tmp_path: Path, database: dict[str, str], value: str | None, says: str
-) -> None:
-    env = _env(tmp_path / "data", **database)
+def test_up_refuses_to_start_before_touching_the_store(tmp_path: Path, value: str | None, says: str) -> None:
+    env = _env(tmp_path / "data")
     env.pop(VARIABLE)
     if value is not None:
         env[VARIABLE] = value

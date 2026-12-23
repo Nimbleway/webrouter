@@ -33,7 +33,7 @@ from web_router.constants_lightpanda import (
     PROVIDER_LIGHTPANDA,
 )
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
-from web_router.providers._executable import named_executable
+from web_router.providers._executable import executable_for, named_executable
 from web_router.providers.local import Launched, LocalBrowserProvider, log_text
 from web_router.types import BrowserRequest, BrowserSession
 
@@ -63,7 +63,7 @@ class LightpandaBrowserProvider(LocalBrowserProvider):
             )
         if request.provider_options:
             raise UnsupportedParameterError(self.name, {"provider_options"}, detail=MSG_LIGHTPANDA_NO_PROVIDER_OPTIONS)
-        executable = find_lightpanda(self.executable_path)
+        executable = executable_for(find_lightpanda, self.executable_path, self.reads_environment)
         root = Path(tempfile.mkdtemp(prefix=LIGHTPANDA_TEMP_PREFIX))
         try:
             # A file, not a pipe: a pipe nobody drains fills up and stalls the server, and the file can be quoted.
