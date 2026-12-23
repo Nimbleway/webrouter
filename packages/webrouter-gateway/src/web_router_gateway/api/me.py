@@ -7,6 +7,7 @@ usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), rea
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -21,8 +22,9 @@ from web_router.constants import DELEGATING_PROVIDERS
 from web_router_gateway.admin.budgets import read_usage
 from web_router_gateway.admin.keys import key_by_kid
 from web_router_gateway.admin.views import budget_view, usd
+from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import ServedGrant
-from web_router_gateway.api.routes import METHODS, NO_STORE_HEADERS, REQUEST_ID, _principal, error_response
+from web_router_gateway.api.routes import METHODS, NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.execution.grants import backend
 from web_router_gateway.limits import Limiter
@@ -47,6 +49,8 @@ def me_route(
             return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
+        except asyncio.CancelledError as cancel:  # as on a call: only a stop past its grace is answered
+            return stopped(cancel, request_id, c.MSG_STOPPING_READ)
 
     return Route(ME_PATH, me, methods=["GET"])
 

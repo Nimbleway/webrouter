@@ -9,7 +9,7 @@ from web_router_gateway.api.me import ME_PATH
 ME_CODES = frozenset(
     {
         *("invalid_key", "key_expired", "key_disabled", "ip_not_allowed", "not_ready", "key_not_allowed"),
-        *("rate_limited", "concurrency_limited", "credentials_unavailable", "internal_error"),
+        *("rate_limited", "concurrency_limited", "credentials_unavailable", "internal_error", "gateway_stopping"),
     }
 )
 """The refusals a read of the caller's own key can meet: a key turned away or not yet checkable, one over its rate

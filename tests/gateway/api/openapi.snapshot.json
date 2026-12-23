@@ -3501,7 +3501,7 @@
                 }
               }
             },
-            "description": "Codes: credentials_unavailable, not_ready.",
+            "description": "Codes: credentials_unavailable, gateway_stopping, not_ready.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
