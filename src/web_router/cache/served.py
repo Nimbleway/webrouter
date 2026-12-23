@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from web_router.cache.caller import as_callers
+from web_router.cache.caller import as_callers, without_dropped
 from web_router.cache.key_specs import normalized_url
 from web_router.cache.lookup import CacheLookup
 from web_router.constants import DELEGATING_PROVIDERS
@@ -100,5 +100,5 @@ def served_page(looked: CacheLookup) -> ExtractedDocument:
     """
     page: ExtractedDocument = looked.entry.payload  # type: ignore[union-attr]
     asked = looked.params["url"]
-    url = asked if as_keyed(page.url) == as_keyed(asked) else page.url
+    url = asked if as_keyed(page.url) == as_keyed(asked) else without_dropped(page.url)
     return page.model_copy(update={"url": url, "cache": looked.info, "data_apis": []}, deep=True)

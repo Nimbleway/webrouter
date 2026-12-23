@@ -49,8 +49,9 @@ MSG_EXTRACT_RAW_PDF: Final = "the backend returned the PDF file's raw bytes, not
 EXTRACT_NOT_THE_PAGE: Final = frozenset({MSG_EXTRACT_TRACKER_PIXEL, MSG_EXTRACT_RAW_PDF})
 """The warnings of a page that is not the one asked for: ``auto`` fails its URL on to the next member even when none
 is left."""
-EXTRACT_DOUBTFUL: Final = EXTRACT_NOT_THE_PAGE | {MSG_EXTRACT_NEAR_EMPTY, MSG_EXTRACT_OFF_SITE}
-"""The warnings of a page another backend may read better: a cache never keeps it."""
+EXTRACT_FAILED_OVER: Final = EXTRACT_NOT_THE_PAGE | {MSG_EXTRACT_OFF_SITE}
+"""The warnings of a page ``auto`` tries another backend for: a cache never keeps it. A near-empty page is not among
+them, since some real answers are that short."""
 
 _PDF_SCALAR: Final = r"(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)|true|false|null|/[^\s/<>\[\]()%]+|\d+\s+\d+\s+R)"
 """A PDF object's body when it is a single value: a number, a boolean, null, a name or a reference (``5 0 R``)."""

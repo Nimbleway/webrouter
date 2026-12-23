@@ -22,7 +22,11 @@ class PageVendors:
         self.answers: list[ExtractResponse] = []
 
     def of(self, page: ExtractedDocument, default: str) -> str:
-        """The backend that read ``page``; ``default``, the response's own, when no member's answer holds it."""
+        """The backend that read ``page``; ``default``, the response's own, when no member's answer holds it.
+
+        Their order does not matter: a page passed over for a later member's is one the cache never stores
+        (:data:`~web_router.constants_extract.EXTRACT_FAILED_OVER`).
+        """
         for answer in self.answers:
             if any(read.url == page.url and read.content == page.content for read in answer.documents):
                 return answer.provider

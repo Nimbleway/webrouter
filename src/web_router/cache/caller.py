@@ -16,8 +16,7 @@ from pydantic import BaseModel
 from web_router._empty import empty_answer, empty_page, empty_search
 from web_router.constants_cache import CACHE_DEFAULT_SEARCH_INDEX, CACHE_URL_ROUTE
 from web_router.constants_cost import COST_CACHED
-from web_router.constants_extract import EXTRACT_DOUBTFUL
-from web_router.constants_params import PARAMS_SOURCE_ROUTER
+from web_router.constants_extract import EXTRACT_FAILED_OVER
 from web_router.types import (
     BrowseResponse,
     ExtractedDocument,
@@ -79,21 +78,21 @@ def without_dropped(url: str) -> str:
 def storable(response: Any, params: Mapping[str, Any]) -> bool:
     """Whether the response to a call with ``params`` may be stored: only one that is what its key says.
 
-    Never an empty search, page or answer, since a live chain goes on past one to a backend that may do better. Nor
-    an answer the vendor stopped early, a page with an error status, one that is near-empty, off the site asked for, a
-    tracking pixel or a PDF's raw bytes, a search the general web answered in place of the index it named
-    (:attr:`~web_router.SearchResponse.index`), or one an attached router ran with a depth or count of its own.
+    Never an empty search, page or answer, or a page ``auto`` tries another backend for, since that one may do better.
+    Nor an answer the vendor stopped early, a page with an error status, or a search the general web answered in place
+    of the index it named (:attr:`~web_router.SearchResponse.index`).
+
+    What the call left open is no reason to refuse: the backend, the vendor mode, and the depth or count an attached
+    router chose are each a valid answer to it. A router never replaces an option the caller set.
     """
     if isinstance(response, SearchResponse):
         general = CACHE_DEFAULT_SEARCH_INDEX
-        altered = response.decision is not None and response.decision.params_source == PARAMS_SOURCE_ROUTER
-        answered = (response.index or general) == (params.get("index") or general)
-        return answered and not (altered or empty_search(response))
+        return not empty_search(response) and (response.index or general) == (params.get("index") or general)
     if isinstance(response, AnswerResponse):
         return not empty_answer(response) and response.outcome != "partial"
     if isinstance(response, ExtractedDocument):
         failed = response.status_code is not None and response.status_code >= 400
-        return not (failed or empty_page(response) or EXTRACT_DOUBTFUL & {*response.warnings})
+        return not (failed or empty_page(response) or EXTRACT_FAILED_OVER & {*response.warnings})
     return True
 
 

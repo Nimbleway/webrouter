@@ -16,7 +16,6 @@ from web_router.constants_extract import (
     MSG_EXTRACT_RAW_PDF,
     MSG_EXTRACT_TRACKER_PIXEL,
 )
-from web_router.routing import RouteDecision, RouteRequest
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
 
@@ -81,16 +80,15 @@ async def test_a_blank_answer_is_not_stored(fake_answer_provider: Any, build: Bu
     [
         (A, "%PDF-1.7 " * 9, MSG_EXTRACT_RAW_PDF),
         (A, "words " * 20, MSG_EXTRACT_TRACKER_PIXEL),
-        (A, "Loading...", MSG_EXTRACT_NEAR_EMPTY),
         ("https://elsewhere.test/", "Another site. " * 9, MSG_EXTRACT_OFF_SITE),
     ],
-    ids=["raw pdf", "tracking pixel", "near-empty", "off-site"],
+    ids=["raw pdf", "tracking pixel", "off-site"],
 )
-async def test_a_page_another_backend_may_read_better_is_not_stored(
+async def test_a_page_auto_tries_another_backend_for_is_not_stored(
     fake_extract_provider: Any, build: Build, url: str, content: str, warning: str
 ) -> None:
     router = build("fake")
-    named = [] if warning in (MSG_EXTRACT_NEAR_EMPTY, MSG_EXTRACT_OFF_SITE) else [warning]  # the router finds these two
+    named = [] if warning == MSG_EXTRACT_OFF_SITE else [warning]  # the router finds that one itself
     page = ExtractedDocument(url=url, content=content, format="markdown", warnings=named)
     router.get_extract_provider("fake")._respond = lambda request, urls: ExtractResponse(
         provider="fake", documents=[page]
@@ -101,26 +99,20 @@ async def test_a_page_another_backend_may_read_better_is_not_stored(
     assert [page.cache.status for page in pages] == ["miss", "miss"]
 
 
-async def test_a_search_a_router_gave_its_own_options_is_not_stored(fake_provider: Any, build: Build) -> None:
-    class Fewer:
-        def __init__(self) -> None:
-            self.params: dict[Any, dict[str, Any]] = {"search": {"max_results": 2, "search_depth": "deep"}}
-
-        def route(self, request: RouteRequest) -> RouteDecision:
-            return RouteDecision(providers={"search": ["fake"]}, params=self.params)
-
-    ranker = Fewer()
-    router = build("auto", router={"router": ranker, "provider_config": {"auto": {"chain": ["fake"]}}})
-    altered = [await of(router.search(Q)) for _ in range(2)]
-    ranker.params = {}
-    plain = [await of(router.search(Q)) for _ in range(2)]
-
-    assert altered[0].decision.params == {"max_results": 2, "search_depth": "deep"}
-    assert [one.cache.status for one in (*altered, *plain)] == ["miss", "miss", "miss", "hit"]
-
-
 def test_an_index_named_general_is_the_general_web() -> None:
     general = SearchResponse(provider="brave", query=Q, results=[SearchResult(url=A)])
 
     assert storable(general, {"index": "general"}) and storable(general, {})
     assert not storable(general, {"index": "news"})
+
+
+async def test_a_page_as_short_as_a_one_line_reply_is_stored(fake_extract_provider: Any, build: Build) -> None:
+    router = build("fake")
+    page = ExtractedDocument(url=A, content='{"ok": true}', format="markdown")
+    router.get_extract_provider("fake")._respond = lambda request, urls: ExtractResponse(
+        provider="fake", documents=[page]
+    )
+    await of(router.extract(A))
+    [hit] = (await of(router.extract(A))).documents
+
+    assert (hit.cache.status, hit.content, hit.warnings) == ("hit", '{"ok": true}', [MSG_EXTRACT_NEAR_EMPTY])
