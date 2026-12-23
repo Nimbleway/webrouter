@@ -3,8 +3,9 @@
 ``direct`` mode, the default, uses the socket peer and ignores every forwarding header. ``forwarded``
 mode reads ``X-Forwarded-For`` only when the socket peer is a trusted proxy: it walks the hops right
 to left across repeated fields in wire order, skips trusted proxies and stops at the first untrusted
-address, which is the client. Hops farther left are the client's own claims and are never read, or
-even split out of the header. The walk skips at most ``MAX_TRUSTED_HOPS`` trusted proxies, whatever the header's size.
+address, which is the client. Hops farther left are the client's own claims and are never read. The
+header is split at most ``MAX_TRUSTED_HOPS + 1`` times from the right, so the walk skips at most
+``MAX_TRUSTED_HOPS`` trusted proxies, whatever the header's size.
 
 When no client can be established, the address is ``None`` and ``reason`` says why. The proxy's own
 address is never put in its place, and no other header is consulted.
@@ -53,7 +54,8 @@ class ClientIpResolver:
         fields = [value for name, value in headers if name.lower() == FORWARDED_FOR]
         if not fields:
             return ClientAddress(None, Unresolved.MISSING_HEADER)
-        return self._walk(_hops_right_to_left(fields))
+        hops = b",".join(fields).rsplit(b",", MAX_TRUSTED_HOPS + 1)
+        return self._walk(hop.decode("latin-1") for hop in reversed(hops))
 
     def _walk(self, hops: Iterator[str]) -> ClientAddress:
         for read, hop in enumerate(hops):
@@ -65,13 +67,3 @@ class ClientIpResolver:
             if not contains(self.trusted, address):
                 return ClientAddress(address)
         return ClientAddress(None, Unresolved.NO_CLIENT)
-
-
-def _hops_right_to_left(fields: list[bytes]) -> Iterator[str]:
-    """Each hop of the fields joined in wire order, last first, cut out only as the walk reaches it."""
-    for field in reversed(fields):
-        end = len(field)
-        while end >= 0:
-            start = field.rfind(b",", 0, end)
-            yield field[start + 1 : end].decode("latin-1")
-            end = start

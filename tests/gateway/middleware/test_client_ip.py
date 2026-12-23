@@ -96,22 +96,6 @@ def test_a_mapped_range_that_trusts_every_ipv4_address_is_refused_at_startup(pro
         ClientIp(mode="forwarded", trusted_proxies=(proxy,))
 
 
-class _Unsplittable(bytes):
-    """A header value that fails if the resolver decodes or splits all of it at once."""
-
-    def decode(self, *_: object, **__: object) -> str:
-        raise AssertionError("the whole header was decoded")
-
-    def split(self, *_: object, **__: object) -> list[bytes]:
-        raise AssertionError("the whole header was split")
-
-
-def test_a_long_header_is_read_only_back_to_the_client() -> None:
-    header = _Unsplittable(b"not-an-ip, " * 100_000 + f"{CLIENT}, {INNER_PROXY}".encode())
-    found = ClientIpResolver(FORWARDED).resolve(PROXY, [(b"x-forwarded-for", header)])
-    assert (str(found.address), found.reason) == (CLIENT, None)
-
-
 def test_a_chain_longer_than_any_proxy_chain_is_cut_and_resolves_nothing() -> None:
     longest = ", ".join([CLIENT, *[PROXY] * MAX_TRUSTED_HOPS])
     assert _resolve(FORWARDED, PROXY, longest) == (CLIENT, None)

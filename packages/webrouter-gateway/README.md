@@ -128,14 +128,14 @@ A key with `--allow-cidr` ranges answers only clients inside them. Any other cli
 
 - **`direct`, the default**, uses the connection's peer address and ignores `X-Forwarded-For`.
 - **`forwarded`** reads `X-Forwarded-For` only on a connection from a `trusted_proxies` address. It walks
-  the hops from the right, skips trusted proxies, and takes the first untrusted hop as the client. More
-  than 32 trusted proxies in front of the client, or a header with no untrusted hop, leaves the client
-  unresolved, so a key with ranges is refused.
+  the hops from the right, skips trusted proxies, and takes the first untrusted hop as the client. A
+  connection from any other address, more than 32 trusted hops in `X-Forwarded-For`, or a header with no
+  untrusted hop leaves the client unresolved, so a key with ranges is refused.
 
-Behind a reverse proxy, run `forwarded` with only that proxy's address in `trusted_proxies`. Configure
-the proxy to overwrite any `X-Forwarded-For` the client sent, never to append to it. Never add a load
-balancer or node range to a key's ranges: source NAT puts that address on every call, so the key would
-accept any client behind it.
+Behind a reverse proxy, run `forwarded` with only that proxy's address in `trusted_proxies`. The proxy
+may append to `X-Forwarded-For` or overwrite it: hops left of the first untrusted one are never read.
+Never add a load balancer or node range to a key's ranges: source NAT puts that address on every call,
+so the key would accept any client behind it.
 
 ### Outbound proxy and CA
 

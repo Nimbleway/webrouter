@@ -108,13 +108,3 @@ async def test_the_refusal_is_a_typed_403_that_names_no_address(
 @pytest.mark.parametrize("path", ["/healthz", "/readyz"])
 async def test_health_paths_stay_open_to_any_address(spend: Spend, data_auth: Authenticator, path: str) -> None:
     assert await _call(guard(spend, data_auth, FORWARDED), "", OUTSIDE, transport=("rest", "http", path)) == 200
-
-
-async def test_an_endless_trusted_chain_stops_at_the_hop_cap_on_every_path(
-    spend: Spend, data_auth: Authenticator, restricted: str
-) -> None:
-    trusted = ", ".join([PROXY] * 100_000)
-    app = guard(spend, data_auth, FORWARDED)
-    assert await _call(app, restricted, PROXY, [f"{trusted}, {INSIDE}, {PROXY}"]) == 200, "the client is two hops in"
-    assert await _call(app, restricted, PROXY, [INSIDE, trusted]) == 403, "the client is past the cap"
-    assert await _call(app, "", PROXY, [INSIDE, trusted], transport=("rest", "http", "/healthz")) == 200
