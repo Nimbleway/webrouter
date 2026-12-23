@@ -28,7 +28,7 @@ MSG_CANNOT_BIND = "cannot listen for {field} on {host}:{port}: {reason}"
 MSG_SAME_SOCKET = (
     "server.data ({data}) and server.admin ({admin}) would share a socket; give the admin listener its own port"
 )
-MSG_UNSET_SECRET = (
+MSG_UNSET_VARIABLE = (
     "warning: {name} is not set or is empty, so every call that leases a credential set holding credential "
     "{credential} fails until up restarts with it set"
 )
