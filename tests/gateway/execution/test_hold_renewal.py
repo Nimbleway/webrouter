@@ -54,10 +54,6 @@ def _recover(rig: Rig, now: int) -> list[str]:
         return recover_orphans(connection, now, sink=record)
 
 
-def _expiry(connection: Connection, request_id: str) -> int:
-    return int(connection.execute(select(holds.c.expires_at).where(holds.c.id == request_id)).scalar_one())
-
-
 async def test_a_call_that_outlives_its_hold_keeps_it_when_recovery_runs(
     rig: Rig, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -67,7 +63,7 @@ async def test_a_call_that_outlives_its_hold_keeps_it_when_recovery_runs(
     request_id = new_id()
     async with stalled(rig, request_id, monkeypatch):
         with rig.engine.connect() as connection:
-            first_expiry = _expiry(connection, request_id)
+            first_expiry = int(connection.execute(select(holds.c.expires_at)).scalar_one())  # the call's one hold
         while time.time() < first_expiry + SHORT_HOLD + 1:  # past what one renewal alone would have bought
             await asyncio.sleep(0.05)
         recovered = _recover(rig, int(time.time()) + ORPHAN_GRACE_SECONDS)
@@ -84,7 +80,7 @@ async def test_a_call_settling_after_recovery_charged_it_ends_at_its_actual_cost
     request_id = new_id()
     async with stalled(rig, request_id, monkeypatch) as call:
         with rig.engine.connect() as connection:
-            expiry = _expiry(connection, request_id)
+            expiry = int(connection.execute(select(holds.c.expires_at)).scalar_one())  # the call's one hold
         assert _recover(rig, expiry + ORPHAN_GRACE_SECONDS + 1) == [request_id]
     executed = call.result()
     with rig.engine.connect() as connection:
