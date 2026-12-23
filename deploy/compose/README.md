@@ -98,6 +98,8 @@ to your Exa key:
   missing value still lets the Gateway start, and calls through a credential set that holds it fail.
 - Vendor keys go in `gateway.env`, one `NAME=value` per line, and gateway.yaml refers to them as
   `env:NAME`. That file and `secrets/` are in `.gitignore`. The image holds no key.
+- Run `chmod 600 gateway.env`, and the same on `.env` if you create one. With a usual umask, other users
+  on the host can read a new file, unlike `secrets/`. Compose still reads them as you.
 - After a change to `gateway.env`, run `docker compose up -d --wait`. It recreates the Gateway, which
   reads both files again. `restart` keeps the old container, so it never sees the new key.
 - Durable state lives in named volumes: `postgres-data` and `caddy-data` (certificates and Caddy's
@@ -112,8 +114,11 @@ Back up the database with `pg_dump`, to a folder outside this checkout:
 
 ```bash
 mkdir -p ~/backups
-docker compose exec -T postgres pg_dump -U gateway -Fc gateway > ~/backups/gateway.dump
+(umask 077 && docker compose exec -T postgres pg_dump -U gateway -Fc gateway > ~/backups/gateway.dump)
 ```
+
+The `umask 077` makes the dump readable only by you. The parentheses keep it from changing your shell's
+umask.
 
 The dump holds the hashed keys, budgets, spend records, the domains each call reached and the stored
 credentials. The credentials stay encrypted with the master key, but treat the dump as sensitive.
@@ -171,7 +176,7 @@ project (ports 8080 and 8443) with a throwaway key, then removes it:
 
 The run always uses the project `webrouter-gateway-smoke`, the image tag `webrouter-gateway:smoke` and
 `compose.yaml` alone, whatever the shell exports or an override file adds. So it never removes a real
-deployment's volumes or replaces its image. It needs `uv` on the host and leaves the
+deployment's volumes or replaces its image. It needs `uv` and `unzip` on the host and leaves the
 `webrouter-gateway:smoke` image behind. It fails when `gateway.yaml` has a `stored: true` credential,
 because its new database holds none.
 `KEEP=1 ./smoke.sh` leaves the project running. It uses the same fixed `edge` subnet as the real stack, so stop a running
