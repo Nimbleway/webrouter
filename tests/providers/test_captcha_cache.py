@@ -157,12 +157,33 @@ def test_a_folder_a_planted_link_leads_to_keeps_its_mode(solver: ResolvedSolver,
     assert stat.S_IMODE(served.stat().st_mode) == 0o755
 
 
+def _archive_owned_by(owner: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = os.fstat
+
+    def owned(file: int) -> os.stat_result:
+        found = real(file)
+        return os.stat_result((*found[:4], owner, *found[5:]))
+
+    monkeypatch.setattr(os, "fstat", owned)
+
+
+@posix_only
+def test_an_archive_another_user_owns_is_downloaded_again(
+    solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    extension_source(solver)
+    _archive_owned_by(os.getuid() + 1, monkeypatch)
+    assert extension_source(solver) == host.body
+    assert host.requests == 2
+
+
 @pytest.mark.skipif(sys.platform == "win32" or os.getuid() == 0, reason="needs an owner that is not root")
 @pytest.mark.parametrize(("mode", "used"), [(0o755, True), (0o775, False), (0o757, False)])
 def test_roots_cache_is_used_unless_others_can_write_to_it(
     mode: int, used: bool, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     extension_source(solver)
+    (cache / ARCHIVE).chmod(0o644)
     cache.chmod(mode)
     real = Path.stat
 
@@ -171,6 +192,7 @@ def test_roots_cache_is_used_unless_others_can_write_to_it(
         return os.stat_result((*found[:4], 0, *found[5:])) if self == cache else found
 
     monkeypatch.setattr(Path, "stat", as_root)
+    _archive_owned_by(0, monkeypatch)
     if used:
         assert extension_source(solver) == host.body
     else:
