@@ -41,11 +41,10 @@ from web_router.constants_you import (
 from web_router.exceptions import ProviderError
 from web_router.providers._language import language_tag
 from web_router.providers._mcp import McpSearchMixin
-from web_router.providers._search_text import DOMAIN_LISTS, site_operators, unsited_domains
+from web_router.providers._search_text import DOMAIN_LISTS, check_query_size, site_operators, unsited_domains
 from web_router.providers._utils import build_payload, mapped
 from web_router.providers.you import YouProvider
 from web_router.types import SearchDepth, SearchRequest
-from web_router.types_errors import ERROR_KIND_BAD_REQUEST
 
 
 class YouMcpProvider(McpSearchMixin, YouProvider):
@@ -100,16 +99,13 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
         # You.com counts -site: toward its limit, and not the operators added below, which the tool strips first.
         # Operators the caller typed in the query are counted here too, so a query near the limit may be refused early.
         counted_query = " ".join([request.query, *site_operators(None, request.exclude_domains)])
-        words = counted_query.split()
-        length = len(" ".join(words))
-        if length > YOU_MCP_QUERY_MAX_CHARS or len(words) > YOU_MCP_QUERY_MAX_WORDS:
-            raise ProviderError(
-                self.name,
-                MSG_YOU_MCP_QUERY_TOO_LONG.format(
-                    chars=YOU_MCP_QUERY_MAX_CHARS, words=YOU_MCP_QUERY_MAX_WORDS, length=length, count=len(words)
-                ),
-                kind=ERROR_KIND_BAD_REQUEST,
-            )
+        check_query_size(
+            self.name,
+            " ".join(counted_query.split()),
+            chars=YOU_MCP_QUERY_MAX_CHARS,
+            words=YOU_MCP_QUERY_MAX_WORDS,
+            message=MSG_YOU_MCP_QUERY_TOO_LONG,
+        )
         operators = site_operators(request.include_domains, joiner=" ")
         if request.locale and (language := language_tag(request.locale)):
             operators.append(YOU_MCP_LANGUAGE.format(language=language))

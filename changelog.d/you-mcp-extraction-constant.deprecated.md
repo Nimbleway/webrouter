@@ -1,0 +1,1 @@
+`web_router.constants.YOU_MCP_EXTRACTION_BY_DEPTH` is deprecated: it stays importable for one release and is removed in the following release. Nothing reads it, because You.com's new free endpoint takes no `extraction` argument.

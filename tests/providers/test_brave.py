@@ -95,8 +95,9 @@ def test_effort_is_refused(provider: BraveProvider) -> None:
 )
 def test_a_query_past_braves_limits_is_refused_never_cut(provider: BraveProvider, request_: SearchRequest) -> None:
     """600 characters and 75 words, operators included."""
-    with pytest.raises(ProviderError, match="at most 600 characters and 75 words"):
+    with pytest.raises(ProviderError, match="at most 600 characters and 75 words") as caught:
         provider._build_payload(request_)
+    assert caught.value.kind == "bad_request" and not caught.value.retryable
 
 
 def test_highlight_markup_is_stripped(provider: BraveProvider) -> None:
