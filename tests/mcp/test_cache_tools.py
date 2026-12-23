@@ -53,6 +53,17 @@ def test_a_cache_adds_max_age_to_the_tools_it_serves_and_nothing_else(
     assert added == {name: {"max_age"} for name in CACHED_TOOLS}
 
 
+def test_a_caller_with_their_own_configuration_is_offered_max_age_only_with_their_own_cache(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(CACHE_ENV, "memory")  # the server's, which such a caller's router never reads
+    without = WebRouterTools(AsyncWebRouter(use_environment=False))
+    with_cache = WebRouterTools(AsyncWebRouter(use_environment=False, cache=AsyncMemoryCacheStore()))
+
+    assert not [name for name, offered in _offered(without).items() if "max_age" in offered]
+    assert {name for name, offered in _offered(with_cache).items() if "max_age" in offered} == set(CACHED_TOOLS)
+
+
 async def test_a_repeat_search_says_it_came_from_the_cache(cached: WebRouterTools) -> None:
     first = _payload(await call_tool(cached, MCP_TOOL_SEARCH, {"query": "hello"}))
     second = _payload(await call_tool(cached, MCP_TOOL_SEARCH, {"query": "hello", "max_age": 3600}))

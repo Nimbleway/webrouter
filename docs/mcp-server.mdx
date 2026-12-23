@@ -1139,6 +1139,11 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   The app refuses one that reads the environment, so a backend a caller has no
   key for never runs on the server's own key. Errors for a caller name only
   the caller's own configuration.
+- **No cache unless you give one.** These routers do not read `WEB_ROUTER_CACHE`.
+  To cache a caller's results, build their router with
+  `cache=Cache(store, scope=caller.id)`. The [scope](/cache#scope) keeps one
+  caller's stored results from another when they use the same store. A store
+  you pass in is yours to close.
 - **The server's ceiling holds each caller; its router does not.**
   `WEB_ROUTER_MCP_MAX_COST_USD` and `WEB_ROUTER_MCP_TIME_LIMIT_S` cap each
   caller on each replica, not all callers together. A caller's spending and
