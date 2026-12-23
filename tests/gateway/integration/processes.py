@@ -13,7 +13,7 @@ import itertools
 import json
 import signal
 import sys
-from collections.abc import AsyncIterator, Iterable
+from collections.abc import AsyncIterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -74,7 +74,7 @@ class Pair:
     """
 
     rig: Rig
-    grants: dict[str, tuple[str, list[str] | None]]
+    grants: dict[str, str]
     tmp: Path
     serving: list[GatewayProcess] = field(default_factory=list)
     dead: list[list[dict[str, Any]]] = field(default_factory=list)
@@ -104,10 +104,10 @@ class Pair:
         self.serving.remove(process)
         self.dead.append(await process.killed())
 
-    def key(self, credential_set: str, backends: Iterable[str] | None = None) -> tuple[str, Principal]:
+    def key(self, credential_set: str) -> tuple[str, Principal]:
         """A new virtual key of the rig's team on ``credential_set``: its token and principal."""
         minted = create_virtual_key(self.rig.engine, team=TEAM)
-        self.grants[minted.kid] = (credential_set, None if backends is None else sorted(backends))
+        self.grants[minted.kid] = credential_set
         return minted.token, Principal(Plane.DATA, minted.kid, TEAM, None, None, frozenset())
 
     async def merge(self, vendor: FakeVendor) -> None:

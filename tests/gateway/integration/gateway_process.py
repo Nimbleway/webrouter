@@ -1,9 +1,9 @@
 """One Gateway process of the two-process tests: authentication, the executor and recovery over a shared database.
 
 ``python -m tests.gateway.integration.gateway_process <url> <grants> <books>``: ``url`` is the PostgreSQL database
-the processes share, ``grants`` a JSON map of key id to ``[credential set, backends or null]``, and ``books`` the
-file the process writes its fake vendor's books to when it dies at an armed point. It reads one JSON command per
-line, ``{"id": n, "op": ..., ...}``, runs each as it arrives, and writes
+the processes share, ``grants`` a JSON map of key id to its credential set, and ``books`` the file the process
+writes its fake vendor's books to when it dies at an armed point. It reads one JSON command per line,
+``{"id": n, "op": ..., ...}``, runs each as it arrives, and writes
 ``{"id": n, "result": ...}``, or ``"error"``, when one ends.
 A closed gate holds every vendor call on arrival until it opens, so a test sees the racing copies refused first.
 """
@@ -23,7 +23,6 @@ from tests.fixtures.fake_provider.ledger import Call as Booked
 from tests.fixtures.fake_provider.vendor import Accept
 from tests.gateway.integration.conftest import Rig
 from tests.gateway.integration.kill_child import _arm
-from tests.gateway.integration.test_poisoning import POISONED
 from tests.gateway.isolation.accounts import ALIASES, CHAIN, FIRST, async_router
 from tests.gateway.isolation.gateway_adapter import GatewayPool
 from tests.gateway.storage.conftest import postgres_target
@@ -99,9 +98,6 @@ class _Process:
         """One recovery pass, as ``up`` runs it as it starts and every minute after."""
         return await asyncio.to_thread(recovery._recover, self.rig.engine)
 
-    async def poison(self, credential_set: str) -> None:
-        self.rig.gateway.rotate(credential_set, POISONED)
-
     async def booked(self) -> list[dict[str, Any]]:
         return [asdict(call) for call in self.vendor.ledger.calls]
 
@@ -117,10 +113,7 @@ async def _answer(process: _Process, command: dict[str, Any]) -> None:
 
 
 async def main(url: str, grants: str, books: str) -> None:
-    by_kid = {
-        kid: Grant(cset, providers=None if only is None else frozenset(only))
-        for kid, (cset, only) in json.loads(grants).items()
-    }
+    by_kid = {kid: Grant(cset) for kid, cset in json.loads(grants).items()}
     vendor = _GatedVendor()
     with vendor.installed(*CHAIN, methods=["search"]):
         process = _Process(url, by_kid, Path(books), vendor)
