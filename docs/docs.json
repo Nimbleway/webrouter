@@ -101,7 +101,8 @@
             "pages": [
               "configuration",
               "names",
-              "errors"
+              "errors",
+              "cache-key-spec"
             ]
           }
         ]
