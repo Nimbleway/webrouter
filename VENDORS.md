@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-692 vendors, 9725 endpoints.
+694 vendors, 9731 endpoints.
 
 ### advertising
 
@@ -313,6 +313,7 @@ Companies, funding, jobs, technographics and business registries.
 | [Sumble](https://docs.sumble.com/api/api) `sumble` | Organization, people, job post and team data: what companies use, who works there and buying signals. | 10 read | key in header | `SUMBLE_API_KEY` | docs 2026-11-08 |
 | [The Companies API](https://www.thecompaniesapi.com/api) `thecompaniesapi` | Company enrichment from a domain, email or social URL, plus segmentation search over millions of companies. | 10 read | key in header | `THECOMPANIESAPI_API_TOKEN` | docs 2026-11-08 |
 | [TheirStack](https://theirstack.com/en/docs/what-is-theirstack) `theirstack` | Job postings and company technographics: search jobs and companies by hiring signals, technologies and firmographics. | 9 read | key in header | `THEIRSTACK_API_KEY` | docs 2026-11-08 |
+| [The Jobs API](https://thejobsapi.com/docs) `thejobsapi` | Search job postings in the US, Canada, the UK, Australia and Germany. Track new openings, edits and closures by country. | 5 read | key in header | `THEJOBSAPI_KEY` | docs 2026-12-22 |
 | [The Org](https://developers.theorg.com/api) `theorg` | Org charts and people data: company org charts, executives and reporting lines, people and job search with filters, and work email or LinkedIn lookups. | 17 read | key in header | `THEORG_API_KEY` | docs 2026-12-09 |
 | [Consolidated Screening List (trade.gov)](https://developer.trade.gov/) `trade-gov` | US export screening: one search over the Commerce, State and Treasury restricted-party lists (SDN, Entity List, Denied Persons, ITAR Debarred and more), from the International Trade Administration. | 2 read | key in header | `TRADE_GOV_API_KEY` | docs 2026-11-09 |
 | [Trustpilot](https://developers.trustpilot.com/) `trustpilot` | Trustpilot's public review data: business units by domain or name, TrustScores, service and product reviews, and categories. | 35 read | key in header | `TRUSTPILOT_API_KEY` | docs 2026-12-09 |
@@ -543,6 +544,7 @@ Your email, SMS, call and chat history.
 | [AgentMail](https://docs.agentmail.to/) `agentmail` | Email inboxes for AI agents: list inboxes and read their messages and threads. | 5 read | key in header | `AGENTMAIL_API_KEY` | docs 2026-11-09 |
 | [AgentPhone](https://docs.agentphone.to/api-reference.md) `agentphone` | Phone numbers for AI agents: SMS/iMessage/WhatsApp messages, conversations, voice calls with transcripts, and usage. | 8 read | key in header | `AGENTPHONE_API_KEY` | docs 2026-11-09 |
 | [Gong](https://gong.app.gong.io/settings/api/documentation) `gong` | Your company's Gong data: calls and transcripts, users, activity and interaction stats, scorecards, trackers, library, Engage flows and CRM objects. | 44 read | HTTP Basic | `GONG_ACCESS_KEY`, `GONG_ACCESS_KEY_SECRET` | docs 2026-12-09 |
+| [Humanless](https://usehumanless.com/docs/api.md) `humanless` | Audit delivery and access events for agent email inboxes and SMS numbers without retrieving message contents. | 1 read | key in header | `HUMANLESS_API_KEY` | docs 2026-12-22 |
 | [Resend](https://resend.com/docs/api-reference/introduction.md) `resend` | Transactional email: sent and received emails, delivery metrics, domains, request logs and usage. | 8 read | key in header | `RESEND_API_KEY` | docs 2026-11-09 |
 | [Saperly](https://saperly.com/docs) `saperly` | Phone carrier for AI agents: numbers, SMS, outbound voice calls with transcripts, consent records and usage. | 8 read | key in header | `SAPERLY_API_KEY` | docs 2026-11-09 |
 | [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api) `sendgrid` | Twilio SendGrid email: delivery statistics, email activity, bounces and spam reports, and credit balance. | 6 read | key in header | `SENDGRID_API_KEY` | docs 2026-11-09 |
