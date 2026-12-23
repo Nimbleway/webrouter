@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from tests.fixtures.fake_provider.live_data import FLAWED, VENDOR_WORDS
+from tests.fixtures.fake_provider.live_data import EMPTY, FLAWED, VENDOR_WORDS
 from tests.gateway.api.test_live_data import RUN
 from web_router.types_live_data import LiveDataResponse
 from web_router_gateway.api.constants import MSG_WITHHELD
@@ -29,5 +29,5 @@ async def test_a_failed_inputs_words_are_withheld_and_its_code_kept(
 
 async def test_an_answer_without_backend_words_keeps_its_extra_and_raw(client: httpx.AsyncClient) -> None:
     body = (await client.post("/v1/live_data", json={**RUN, "include_raw": True})).json()
-    assert body["extra"] == {} and body["document"]["warnings"] == [] and "attempt_id" in body["raw"]
+    assert body["extra"] == EMPTY and body["document"]["warnings"] == [] and "attempt_id" in body["raw"]
     LiveDataResponse.model_validate(body)

@@ -32,6 +32,8 @@ GONE = "retired_pdp"
 FLAWED = "flawed_pdp"
 """A source whose run answers with a failed input's row, parser notes and warnings in ``extra``, and a page with a
 warning, each in :data:`VENDOR_WORDS`; every other source's page has no warnings."""
+EMPTY = {"error": "", "_errors": None, "warnings": {}}
+"""What every other source's run carries in ``extra``: the backend's words, each empty."""
 PARTIAL_OFFSET = 7
 """A listing from this offset comes back with one part of the backend naming :data:`VENDOR_WORDS` as its failure."""
 VENDOR_WORDS = "vendor-internal-detail-7f3a"
@@ -85,7 +87,7 @@ class FakeLiveData(LiveDataProvider):
             inputs=dict(request.inputs),
             data={"title": self.name},
             request_id=call.attempt_id,
-            extra={"errors": [failed], "results": [notes], "warnings": [VENDOR_WORDS]} if flawed else {},
+            extra={"errors": [failed], "results": [notes], "warnings": [VENDOR_WORDS]} if flawed else dict(EMPTY),
             document=ExtractedDocument(
                 url="", content="", format="markdown", warnings=[VENDOR_WORDS] if flawed else []
             ),
