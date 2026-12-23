@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from tests.cache._routers import A, B, Build, Q, of
+from tests.conftest import FakeProvider
 from web_router import (
     ExtractedDocument,
     ExtractResponse,
@@ -16,6 +17,7 @@ from web_router import (
     UnsupportedParameterError,
 )
 from web_router.cache.key import cache_key
+from web_router.registry import register_provider, unregister_provider
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
 
@@ -53,17 +55,29 @@ async def test_a_hit_is_cut_to_the_count_asked(fake_provider: Any, build: Build)
     assert more.cache.status == "miss"
 
 
-async def test_a_list_a_vendor_capped_never_serves_a_longer_one(fake_provider: Any, build: Build) -> None:
-    router = build("fake")
-    vendor = router.get_provider("fake")
-    vendor._respond = lambda request: SearchResponse(
-        provider="fake", query=request.query, results=[SearchResult(url=A)] * min(request.max_results, 20)
-    )
-    await of(router.search(Q, max_results=50))
-    again = await of(router.search(Q, max_results=50))
-    held = await of(router.search(Q, max_results=20))
+async def test_a_capped_vendors_list_is_served_again_but_never_for_more_or_for_another_vendor(build: Build) -> None:
+    def returning(name: str, cap: int) -> type[FakeProvider]:
+        def respond(self: Any, request: Any) -> SearchResponse:
+            found = [SearchResult(url=A)] * min(request.max_results, cap)
+            return SearchResponse(provider=name, query=request.query, results=found)
 
-    assert (again.cache.status, held.cache.status, len(held.results)) == ("miss", "hit", 20)
+        return type(name.title(), (FakeProvider,), {"name": name, "_respond": respond})
+
+    register_provider("capped", returning("capped", 20))
+    register_provider("uncapped", returning("uncapped", 100))
+    try:
+        router = build("capped")
+        await of(router.search(Q, max_results=50))
+        same = await of(router.search(Q, max_results=50))
+        more = await of(router.search(Q, max_results=60))
+        other = await of(router.search(Q, max_results=50, provider="uncapped"))
+    finally:
+        unregister_provider("capped")
+        unregister_provider("uncapped")
+
+    assert (same.cache.status, len(same.results)) == ("hit", 20)
+    assert more.cache.status == "miss"
+    assert (other.cache.status, len(other.results)) == ("miss", 50)
 
 
 @pytest.mark.parametrize(

@@ -52,17 +52,22 @@ def test_entries_are_written_with_the_ceiling_as_their_ttl() -> None:
     assert cache.cache_store.get_many([cache.lookup("search", Q).key]) == [None]
 
 
-def test_a_stored_list_serves_only_a_count_it_holds() -> None:
+@pytest.mark.parametrize("vendor", [None, "brave", "exa"])
+def test_a_short_list_answers_its_own_call_again_and_never_one_for_more(vendor: str | None) -> None:
     cache, _ = cache_of()
     cache.store(cache.lookup("search", Q, requested=10), response("brave", results=4), "brave")
-    default = {**Q, "country": "US"}
-    cache.store(cache.lookup("search", default), response("brave", results=4), "brave")
 
-    assert [cache.lookup("search", Q, requested=wanted).hit for wanted in (3, 4, 5, 10, None)] == [
-        *(True, True),
-        *(False, False, False),  # four may be all there is, or all the vendor returns; no count is its own default
-    ]
-    assert [cache.lookup("search", default, requested=wanted).hit for wanted in (4, 5, None)] == [True, False, True]
+    served = [cache.lookup("search", Q, requested=wanted, vendor=vendor).hit for wanted in (4, 5, 10, 11, None)]
+
+    again = vendor != "exa"  # four may be all that brave returns, so a call that names another vendor goes live
+    assert served == [True, again, again, False, False]
+
+
+def test_a_list_fetched_with_no_count_serves_the_same_call_and_no_more_than_it_holds() -> None:
+    cache, _ = cache_of()
+    cache.store(cache.lookup("search", Q), response("brave", results=4), "brave")
+
+    assert [cache.lookup("search", Q, requested=wanted).hit for wanted in (4, 5, None)] == [True, False, True]
 
 
 def test_an_uncacheable_call_is_a_bypass_and_stores_nothing() -> None:

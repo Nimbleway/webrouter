@@ -78,7 +78,7 @@ def _passes(entry: CacheEntry[Any], params: Mapping[str, Any], checks: Sequence[
 
 
 def _serves(plan: CacheLookup, entry: CacheEntry[Any], now: float) -> bool:
-    return entry.tool == plan.tool and _fresh(plan, entry, now) and fits(entry, plan.requested)
+    return entry.tool == plan.tool and _fresh(plan, entry, now) and fits(entry, plan.requested, plan.vendor)
 
 
 def _fresh(plan: CacheLookup, entry: CacheEntry[Any], now: float) -> bool:
