@@ -2,10 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from web_router import InvalidParameterError
 from web_router.exceptions import MissingParameterError, UnsupportedFormatError, UnsupportedParameterError
+from web_router.routing.candidates import REQUEST_OF
+from web_router.types import NormalizedRequest
+from web_router.types_live_data import LiveDataRequest
 
-OPERATIONS = ("search", "extract", "answer")
+LIVE_DATA = "live_data"
+REQUESTS: Mapping[str, type[NormalizedRequest]] = {
+    "search": REQUEST_OF["search"],
+    "extract": REQUEST_OF["extract"],
+    "answer": REQUEST_OF["answer"],
+    LIVE_DATA: LiveDataRequest,
+}
+"""Each method the pipeline serves, to the library's request model for it."""
+OPERATIONS = tuple(REQUESTS)
 """The methods the pipeline serves."""
 
 HOLD_SECONDS = 600

@@ -1,4 +1,4 @@
-"""The URLs a caller hands ``extract`` directly, checked before anything is priced, held or sent.
+"""The URLs a caller hands ``extract`` or ``live_data`` directly, checked before anything is priced, held or sent.
 
 Each URL must be an http(s) URL whose host every parser reads the same way; unless the policy allows private
 networks, it must then pass the library's
@@ -9,12 +9,26 @@ quotes the URL, which may carry a signed query.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from web_router.routing.url_policy import ambiguous_host, any_web_url, public_only
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.config.schema_policy import PolicyRule
+
+
+def named_urls(params: Mapping[str, Any]) -> list[str]:
+    """The URLs a call's ``params`` name: an extract's ``urls``, and each http(s) string a live data run's
+    ``inputs`` holds, alone or in a list, at its top level."""
+    found = [str(url) for url in params.get(c.URLS_FIELD) or ()]
+    for value in (params.get(c.INPUTS_FIELD) or {}).values():
+        found += [one for one in (value if isinstance(value, list) else [value]) if _web(one)]
+    return found
+
+
+def _web(value: object) -> bool:
+    return isinstance(value, str) and value.strip().lower().startswith(c.WEB_SCHEMES)
 
 
 def check_urls(urls: Sequence[str], rule: PolicyRule) -> None:
