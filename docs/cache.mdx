@@ -117,25 +117,30 @@ in the query fold together, and the order of domain filters does not matter; the
   format it does not return.
 - **Search result counts.** A stored list serves a call for as many results as it holds, or fewer. A list shorter
   than the count it was fetched for also serves a call for up to that count, unless the call names another
-  vendor. A call for more goes live.
+  vendor. A call for more goes live. A call that names no count is served only a list fetched with none.
 - **Extract, page by page.** Each URL is stored on its own, under the format it was returned in. A call for
   several URLs fetches only those the cache does not hold. If fetching them fails, the cached pages come back
   with the rest listed in `failures`. When the cache serves every page, the response's `provider` is `cache`,
   and each page's `cache.vendor` names its vendor.
-- **Never stored:** errors, an empty search, a blank page or answer, an answer the vendor says it stopped early,
-  and a page with an error status. Nor is a page `auto` tries another backend for, such as one from another site,
-  or a search the general web answered in place of the `index` the call named. Calls with vendor options or a saved
-  profile are not stored either.
 - **A cached page** has the URL your call asked for, or the one a redirect led to, and an empty `extra`. It
   never shows the `#section` of another call's URL.
 - **Checked on every hit.** A stored response is served only if it passes the cache's checks; see
   [Checks on every hit](#checks-on-every-hit).
 
+These are never stored:
+
+- An error, an empty search, or a blank page or answer.
+- An answer the vendor says it stopped early.
+- A page with an error status, or one `auto` tries another backend for, such as a page from another site.
+- A search the general web answered in place of the `index` the call named.
+- The response to a call with vendor options or a saved profile.
+
 A store that fails is logged, and the call goes live. A store that fails while it is read is not written to in
 the same call. Caching never fails a router's call.
 
 A stored response does not record the vendor mode, the depth or the count a router chose. So a call that names
-none of them may be served what a router chose for another call.
+none of them may be served what a router chose for another call, and an `admit` hook that refuses only that mode
+does not stop the hit.
 
 ## Checks on every hit
 
@@ -165,9 +170,6 @@ is then stored over the entry. A check sees stored responses only: it does not f
 A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and
 about the one a call pinned with `provider=` names. If either is refused, the response is not served and the call
 goes live. There it reaches only the backends the caller may use, and a call that names a refused one fails.
-
-Since a stored response does not record a vendor mode a router chose, a hook that refuses only that mode does not
-stop the hit.
 
 ## Stores
 
@@ -252,7 +254,7 @@ The payload of a hit is as stored: its query is spelled as the call that fetched
 cost. A router replaces both on its own hits; your service does so itself.
 
 The `search`, `extract` and `answer` tools store a `SearchResponse`, an `ExtractedDocument` (one page) and an
-`AnswerResponse`; `store` raises pydantic's `ValidationError` for anything else. To cache another shape,
+`AnswerResponse`. Anything else is not stored, and the block `store` returns has the reason `store_error`. To cache another shape,
 [register your own tool](/cache-key-spec#register-a-tool): an unregistered name is never cached.
 
 ## Command line and MCP server
