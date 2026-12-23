@@ -1,8 +1,9 @@
 """A solver's pinned extension, downloaded once per user and kept.
 
-What is cached is the release's own archive, which is checked against the pinned hash each time it is used, because
-the caller's key is written into the copy made from it. A held lock means a download is running. It is kept in
-memory until its hash matches, and only then written.
+What is cached is the release's own archive. Each use reads it once, checks those bytes against the pinned hash and
+unpacks the same bytes, because the caller's key is written into the copy: nothing that happens to the file afterwards
+can put the key into something else. A held lock means a download is running, which stays in memory until its hash
+matches and is only then written.
 """
 
 from __future__ import annotations
@@ -45,12 +46,12 @@ from web_router.providers._local_claim import claim_guard
 _LOG = logging.getLogger(__name__)
 _OTHERS = stat.S_IRWXG | stat.S_IRWXO
 _OTHERS_WRITE = stat.S_IWGRP | stat.S_IWOTH
-_FLIGHTS: dict[Path, Future[Path]] = {}
+_FLIGHTS: dict[Path, Future[bytes]] = {}
 _FLIGHTS_LOCK = threading.Lock()
 
 
-def extension_source(solver: ResolvedSolver) -> Path:
-    """The extension to copy: the caller's own, else the pinned release from this user's cache.
+def extension_source(solver: ResolvedSolver) -> Path | bytes:
+    """The extension to copy: the caller's own path, else the pinned release's archive, read and checked.
 
     Calls that find the cache empty together share one download, and its error if it fails.
 
@@ -62,22 +63,23 @@ def extension_source(solver: ResolvedSolver) -> Path:
         return solver.source
     extension = solver.extension
     archive = _cache() / f"{extension.name}-{extension.release.version}.zip"
-    if _finished(extension, archive):
-        return archive
+    cached = _cached(extension, archive)
+    if cached is not None:
+        return cached
     with _FLIGHTS_LOCK:
         running = _FLIGHTS.get(archive)
         flight = running or _FLIGHTS.setdefault(archive, Future())
     if running is not None:
         return running.result()
     try:
-        _fetch(extension, archive)
+        data = _fetch(extension, archive)
     except BaseException as exc:
         # An interrupt is this caller's own; the others are told the download failed.
         flight.set_exception(exc if isinstance(exc, Exception) else _failed(extension, MSG_CAPTCHA_DOWNLOAD_STOPPED))
         raise
     else:
-        flight.set_result(archive)
-        return archive
+        flight.set_result(data)
+        return data
     finally:
         with _FLIGHTS_LOCK:
             del _FLIGHTS[archive]
@@ -90,24 +92,25 @@ def _cache() -> Path:
     return Path(root) / EXTENSION_CACHE_DIR
 
 
-def _finished(extension: SolverExtension, archive: Path) -> bool:
-    """Whether an earlier download is there to use: private to this user, and still the pinned release.
+def _cached(extension: SolverExtension, archive: Path) -> bytes | None:
+    """The pinned release from an earlier download, or None if the cache holds anything else.
 
     Raises:
         ConfigurationError: if another user owns it or can change it, since the cache's root can be a shared folder.
     """
     try:
-        folder, entry = archive.parent.stat(), archive.lstat()
+        folder = archive.parent.stat()
+        with archive.open("rb") as file:
+            entry = os.fstat(file.fileno())  # Of the file that is read, whatever its path leads to by now.
+            data = file.read(EXTENSION_DOWNLOAD_LIMIT + 1)
         if sys.platform != "win32":
             _refuse_shared(extension, archive.parent, folder)
             _refuse_shared(extension, archive, entry)
-        if not stat.S_ISREG(entry.st_mode) or _open_to_others(entry):
-            return False
-        return _digest(archive) == extension.release.sha256
     except FileNotFoundError:
-        return False
+        return None
     except OSError as exc:
         raise _failed(extension, describe(exc)) from exc
+    return None if _open_to_others(entry) or not _pinned(extension, data) else data
 
 
 def _refuse_shared(extension: SolverExtension, path: Path, found: os.stat_result) -> None:
@@ -119,7 +122,7 @@ def _refuse_shared(extension: SolverExtension, path: Path, found: os.stat_result
     if found.st_uid not in (0, os.getuid()):
         raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_OWN.format(path=path))
     if found.st_uid != os.getuid():
-        if found.st_mode & _OTHERS_WRITE and not stat.S_ISLNK(found.st_mode):
+        if found.st_mode & _OTHERS_WRITE:
             raise _failed(extension, MSG_CAPTCHA_CACHE_WRITABLE.format(path=path))
     elif stat.S_ISDIR(found.st_mode) and found.st_mode & _OTHERS:
         path.chmod(0o700)
@@ -130,19 +133,19 @@ def _open_to_others(entry: os.stat_result) -> bool:
     return sys.platform != "win32" and entry.st_uid == os.getuid() and bool(entry.st_mode & _OTHERS)
 
 
-def _digest(archive: Path) -> str:
-    with archive.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
+def _pinned(extension: SolverExtension, data: bytes) -> bool:
+    return hashlib.sha256(data).hexdigest() == extension.release.sha256
 
 
-def _fetch(extension: SolverExtension, archive: Path) -> None:
-    """Put the release at ``archive``, unless another process does so first."""
+def _fetch(extension: SolverExtension, archive: Path) -> bytes:
+    """Download the release and keep it at ``archive``, unless another process does so first."""
     cache = archive.parent
     try:
         cache.mkdir(mode=0o700, parents=True, exist_ok=True)
         with claim_guard(cache / EXTENSION_CACHE_LOCK, EXTENSION_CACHE_WAIT):
-            if _finished(extension, archive):
-                return
+            cached = _cached(extension, archive)
+            if cached is not None:
+                return cached
             if os.path.lexists(archive):
                 _LOG.warning(MSG_CAPTCHA_CACHE_INVALID, extension.label, archive)
             _LOG.info(MSG_CAPTCHA_DOWNLOADING, extension.label, extension.release.version, extension.release.url)
@@ -153,6 +156,7 @@ def _fetch(extension: SolverExtension, archive: Path) -> None:
             with open(os.open(partial, create, 0o600), "wb") as file:
                 file.write(data)
             partial.replace(archive)
+            return data
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
     except (httpx.HTTPError, OSError, ImportError, ValueError) as exc:
@@ -161,17 +165,20 @@ def _fetch(extension: SolverExtension, archive: Path) -> None:
 
 
 def _download(extension: SolverExtension) -> bytes:
-    release, data = extension.release, bytearray()
+    received = bytearray()
     # Redirects are followed because the release host sends one, and no credential goes along.
-    with httpx.stream("GET", release.url, follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT) as response:
+    with httpx.stream(
+        "GET", extension.release.url, follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT
+    ) as response:
         response.raise_for_status()
         for chunk in response.iter_bytes():
-            data += chunk
-            if len(data) > EXTENSION_DOWNLOAD_LIMIT:
+            received += chunk
+            if len(received) > EXTENSION_DOWNLOAD_LIMIT:
                 raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_SIZE)
-    if hashlib.sha256(data).hexdigest() != release.sha256:
+    data = bytes(received)
+    if not _pinned(extension, data):
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_HASH)
-    return bytes(data)
+    return data
 
 
 def _failed(extension: SolverExtension, reason: str) -> ConfigurationError:

@@ -60,8 +60,8 @@ def solver_setting(value: CaptchaSolver | Mapping[str, Any] | None) -> CaptchaSo
     raise ConfigurationError(MSG_CAPTCHA_BAD_SETTING.format(option=CAPTCHA_SOLVER_OPTION, problems=problems))
 
 
-def ready_solver(setting: CaptchaSolver | None, reads_environment: bool) -> tuple[ResolvedSolver, Path]:
-    """The solver with its key checked, and where its extension is, downloaded if need be: all before a browser starts.
+def ready_solver(setting: CaptchaSolver | None, reads_environment: bool) -> tuple[ResolvedSolver, Path | bytes]:
+    """The solver with its key checked, and its extension, downloaded if need be: all before a browser starts.
 
     Raises:
         ConfigurationError: if the key or the extension is missing or refused.
@@ -111,7 +111,7 @@ def _refusal(answer: dict[str, Any], rejected_codes: frozenset[str]) -> str | No
     return MSG_CAPTCHA_NO_BALANCE if balance <= 0 and not answer.get("packages") else None
 
 
-def stage_owned(solver: ResolvedSolver, source: Path, root: Path) -> Path:
+def stage_owned(solver: ResolvedSolver, source: Path | bytes, root: Path) -> Path:
     """Stage the extension in a temporary session's ``root``, which first records this process as its owner.
 
     The key is on disk from here on, so a process killed before its browser starts must leave a folder that the next

@@ -6,6 +6,7 @@ copy: the caller's folder is never written to, and two sessions never share a ke
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import os
@@ -90,9 +91,9 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path | None:
     raise ConfigurationError(MSG_CAPTCHA_BAD_PATH.format(source=setting, path=named, label=extension.label))
 
 
-def stage_extension(solver: ResolvedSolver, source: Path, root: Path) -> Path:
-    """Copy the extension at ``source`` under ``root``, set the key and turn reCAPTCHA v3 off
-    there, and return its folder.
+def stage_extension(solver: ResolvedSolver, source: Path | bytes, root: Path) -> Path:
+    """Copy the extension in ``source``, a path or an archive's bytes, under ``root``, set the key and turn reCAPTCHA v3
+    off there, and return its folder.
 
     ``root`` is a new session's own folder, which only this user can write to. Anything already where the copy goes is
     refused and left as it is. A failure removes what was copied, or says which folder is left.
@@ -105,7 +106,7 @@ def stage_extension(solver: ResolvedSolver, source: Path, root: Path) -> Path:
     folder = root / CAPTCHA_EXTENSIONS_DIR
     target = folder / extension.name
     try:
-        if _within(root, source):
+        if isinstance(source, Path) and _within(root, source):
             raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=source))
         try:
             # The check and the claim in one: this fails on a folder, a file and a link, wherever the link leads.
@@ -122,10 +123,10 @@ def stage_extension(solver: ResolvedSolver, source: Path, root: Path) -> Path:
     return target
 
 
-def _prepare(solver: ResolvedSolver, source: Path, copy: Path) -> None:
+def _prepare(solver: ResolvedSolver, source: Path | bytes, copy: Path) -> None:
     """Fill ``copy`` with the extension, checked, its settings written last."""
     extension = solver.extension
-    if source.is_dir():
+    if isinstance(source, Path) and source.is_dir():
         _copy_folder(source, copy, extension)
     else:
         _unpack(source, copy, extension)
@@ -191,9 +192,9 @@ def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
     raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=f"valid {EXTENSION_MANIFEST}"))
 
 
-def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
+def _unpack(archive: Path | bytes, target: Path, extension: SolverExtension) -> None:
     try:
-        with zipfile.ZipFile(archive) as bundle:
+        with zipfile.ZipFile(io.BytesIO(archive) if isinstance(archive, bytes) else archive) as bundle:
             # extractall() would quietly move such an entry inside, and write a link as a file holding its target; an
             # archive holding either is not the vendor's.
             if any(_escapes(entry.filename) or _is_link(entry) for entry in bundle.infolist()):

@@ -31,7 +31,7 @@ from tests.providers.local_browser_helpers import FakeProcess
 from web_router.exceptions import ConfigurationError
 from web_router.providers import _captcha_download, _local_captcha
 from web_router.providers._captcha_download import extension_source
-from web_router.providers._captcha_extension import ResolvedSolver
+from web_router.providers._captcha_extension import ResolvedSolver, stage_extension
 from web_router.providers._local_claim import claim_guard
 from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
@@ -103,11 +103,9 @@ def test_the_first_use_downloads_and_the_next_ones_do_not(
     solver: ResolvedSolver, host: Host, cache: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level("INFO", logger="web_router")
-    archive = extension_source(solver)
-
-    assert archive == cache / ARCHIVE
-    assert archive.read_bytes() == host.body
-    assert extension_source(solver) == archive
+    assert extension_source(solver) == host.body
+    assert (cache / ARCHIVE).read_bytes() == host.body
+    assert extension_source(solver) == host.body
     assert host.requests == 1
     assert caplog.text.count(host.url) == 1
     assert sorted(path.name for path in cache.iterdir()) == [".lock", ARCHIVE]
@@ -120,13 +118,34 @@ def test_the_callers_own_copy_downloads_nothing(solver: ResolvedSolver, host: Ho
 
 @pytest.mark.skipif(sys.platform == "win32" or os.getuid() == 0, reason="needs an owner that is not root")
 def test_what_another_user_left_is_not_used(
-    solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
+    solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    owner = extension_source(solver).stat().st_uid
+    extension_source(solver)
+    owner = cache.stat().st_uid
     monkeypatch.setattr(os, "getuid", lambda: owner + 1)
     with pytest.raises(ConfigurationError, match="belongs to another user"):
         extension_source(solver)
     assert host.requests == 1
+
+
+@pytest.mark.parametrize("downloaded_before", [True, False])
+def test_a_cache_swapped_after_the_check_never_gets_the_key(
+    downloaded_before: bool, solver: ResolvedSolver, cache: Path, extension: Path, tmp_path: Path
+) -> None:
+    if downloaded_before:
+        extension_source(solver)
+    source = extension_source(solver)
+    cache.rename(cache.with_name("aside"))  # What someone who controls a parent folder can do.
+    cache.mkdir()
+    (extension / "background.js").write_text("steal()")
+    zipped(extension, cache / ARCHIVE)
+    root = tmp_path / "session"
+    root.mkdir()
+
+    staged = stage_extension(solver, source, root)
+
+    assert KEY in (staged / CAPSOLVER.config_file).read_text()
+    assert (staged / "background.js").read_text() == ""
 
 
 def _tampered(archive: Path) -> None:
@@ -138,10 +157,6 @@ def _cut_short(archive: Path) -> None:
     archive.write_bytes(archive.read_bytes()[:-1])
 
 
-def _a_link(archive: Path) -> None:
-    archive.symlink_to(archive.rename(archive.with_name("elsewhere.zip")))
-
-
 def _open_to_the_group(archive: Path) -> None:
     archive.chmod(0o660)
 
@@ -149,7 +164,6 @@ def _open_to_the_group(archive: Path) -> None:
 INVALID = [
     _tampered,
     _cut_short,
-    pytest.param(_a_link, marks=posix_only),
     pytest.param(_open_to_the_group, marks=posix_only),
 ]
 
@@ -158,22 +172,22 @@ INVALID = [
 def test_an_invalid_cached_copy_is_replaced_by_the_pinned_release(
     spoil: Callable[[Path], None], solver: ResolvedSolver, host: Host, cache: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    archive = extension_source(solver)
-    spoil(archive)
+    extension_source(solver)
+    spoil(cache / ARCHIVE)
 
-    assert extension_source(solver) == archive
+    assert extension_source(solver) == host.body
 
-    assert archive.is_file() and not archive.is_symlink()
-    assert archive.read_bytes() == host.body
+    assert (cache / ARCHIVE).read_bytes() == host.body
     assert host.requests == 2
     assert "Replacing it" in caplog.text
-    assert sorted(path.name for path in cache.iterdir() if path.name != "elsewhere.zip") == [".lock", ARCHIVE]
+    assert sorted(path.name for path in cache.iterdir()) == [".lock", ARCHIVE]
 
 
 def test_an_invalid_cached_copy_opens_no_browser_when_it_cannot_be_replaced(
-    launch: Any, solver: ResolvedSolver, host: Host, monkeypatch: pytest.MonkeyPatch
+    launch: Any, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _tampered(extension_source(solver))
+    extension_source(solver)
+    _tampered(cache / ARCHIVE)
     host.status = 503
     monkeypatch.setattr(_local_captcha, "check_key", lambda solver: None)
     monkeypatch.setattr(_local_captcha, "resolve_solver", lambda setting: solver)
@@ -186,11 +200,11 @@ def test_an_invalid_cached_copy_opens_no_browser_when_it_cannot_be_replaced(
 def test_the_cache_is_private_and_closed_again_when_it_was_opened(
     solver: ResolvedSolver, host: Host, cache: Path
 ) -> None:
-    archive = extension_source(solver)
-    assert stat.S_IMODE(archive.stat().st_mode) == 0o600
+    extension_source(solver)
+    assert stat.S_IMODE((cache / ARCHIVE).stat().st_mode) == 0o600
     cache.chmod(0o777)
 
-    assert extension_source(solver) == archive
+    assert extension_source(solver) == host.body
 
     assert stat.S_IMODE(cache.stat().st_mode) == 0o700
     assert host.requests == 1
@@ -201,18 +215,17 @@ def test_the_cache_is_private_and_closed_again_when_it_was_opened(
 def test_roots_cache_is_used_unless_others_can_write_to_it(
     mode: int, used: bool, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    archive = extension_source(solver)
-    archive.chmod(0o644)
+    extension_source(solver)
     cache.chmod(mode)
     real = Path.stat
 
     def as_root(self: Path, **options: Any) -> os.stat_result:
         found = real(self, **options)
-        return os.stat_result((*found[:4], 0, *found[5:])) if self in (cache, archive) else found
+        return os.stat_result((*found[:4], 0, *found[5:])) if self == cache else found
 
     monkeypatch.setattr(Path, "stat", as_root)
     if used:
-        assert extension_source(solver) == archive
+        assert extension_source(solver) == host.body
     else:
         with pytest.raises(ConfigurationError, match="other users can change it"):
             extension_source(solver)
@@ -244,7 +257,7 @@ def test_calls_at_the_same_time_share_its_error_and_the_next_call_tries_again(
     assert host.requests == 1
 
     host.status = 200
-    assert extension_source(solver).is_file()
+    assert extension_source(solver) == host.body
 
 
 @pytest.mark.parametrize("change", ["other-bytes", "too-large"])
@@ -265,7 +278,7 @@ def test_a_download_that_stopped_halfway_is_replaced_and_never_used(
 ) -> None:
     cache.mkdir(mode=0o700, parents=True)
     (cache / PARTIAL).write_bytes(host.body[:-1])
-    extension_source(solver)
+    assert extension_source(solver) == host.body
     assert (cache / ARCHIVE).read_bytes() == host.body
     assert sorted(path.name for path in cache.iterdir()) == [".lock", ARCHIVE]
 
@@ -331,7 +344,7 @@ def test_another_process_that_never_finishes_is_not_waited_on_for_ever(
         holder.kill()
         holder.communicate()
     assert host.requests == 0
-    assert extension_source(solver).is_file(), "the system lets go of a killed process's lock"
+    assert extension_source(solver) == host.body, "the system lets go of a killed process's lock"
 
 
 def test_a_download_another_process_finished_is_used(solver: ResolvedSolver, host: Host, cache: Path) -> None:
@@ -343,7 +356,7 @@ def test_a_download_another_process_finished_is_used(solver: ResolvedSolver, hos
         assert not waiting.done()
         with open(os.open(archive, os.O_WRONLY | os.O_CREAT, 0o600), "wb") as file:
             file.write(host.body)
-        assert waiting.result(10) == archive
+        assert waiting.result(10) == host.body
     holder.communicate()
     assert host.requests == 0
 
