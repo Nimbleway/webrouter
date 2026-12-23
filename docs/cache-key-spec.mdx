@@ -10,8 +10,9 @@ same key. No raw query text or URL appears in a key. Search, extract and answer 
 browse are never cached.
 
 `web_router.cache_key()` is the reference implementation. A service in another language that follows this
-page and passes the [test vectors](#test-vectors) reads and writes the same entries. The cache is
-experimental: a change to the spec moves the [key version](#versions).
+page and passes the [test vectors](#test-vectors) computes the same keys. This page covers the key only, not
+how an entry is stored or when one may be served. The cache is experimental: a change to the spec moves the
+[key version](#versions).
 
 ```python
 from web_router import cache_key
