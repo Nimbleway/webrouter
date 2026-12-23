@@ -3683,14 +3683,13 @@ MCP_MSG_DROPPED = " {dropped} of {total} items left out."
 
 MCP_MSG_OVERSIZED = (
     "{field} is {size} characters and cannot be cut without changing what it means, so it was left out "
-    "to fit a context window. Call fetch_raw with handle {handle!r} for the backend's untouched payload."
+    "to fit a context window.{rest}"
 )
 """A field that is never shortened -- a schema, a record -- did not fit even on its own."""
 
 MCP_MSG_SAMPLES_OMITTED = (
     "sample_inputs of {count} templates were too large for a listing row and were left out whole. "
-    "Call template for one template's samples, or fetch_raw with handle {handle!r} for the backend's "
-    "untouched payload."
+    "Call template for one template's samples{rest}."
 )
 """Sample inputs left out of a catalogue page, said once for the page so the note does not grow with its rows."""
 

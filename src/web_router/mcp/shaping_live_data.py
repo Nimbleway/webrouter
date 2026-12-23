@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.constants import MCP_MIN_FIELD_CHARS, MCP_MSG_OVERSIZED, MCP_MSG_SAMPLES_OMITTED
+from web_router.constants_mcp_context import MCP_MSG_RAW_HINT_OVERSIZED, MCP_MSG_RAW_HINT_SAMPLES
 from web_router.mcp.shaping import _fit, redact, render
 from web_router.mcp.shaping_fit import _leading_records
 from web_router.types_live_data import LiveDataResponse, LiveDataSource, LiveDataSourcePage
@@ -46,7 +47,8 @@ def shape_live_data_sources(page: LiveDataSourcePage, handle: str, *, budget: in
             row["sample_inputs"] = None
             omitted += 1
     # One note for the page, whatever the count: a note per row would itself crowd out the rows.
-    extra_note = " " + MCP_MSG_SAMPLES_OMITTED.format(count=omitted, handle=handle) if omitted else ""
+    raw = MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle)
+    extra_note = " " + MCP_MSG_SAMPLES_OMITTED.format(count=omitted, rest=raw) if omitted else ""
     fitted = _fit(
         payload, templates, ("description",), handle=handle, budget=budget, extra_note=extra_note, untrusted=False
     )
@@ -128,6 +130,7 @@ def _bounded(
     filling a context window. The largest goes first so the smaller ones
     stay whenever dropping it is enough.
     """
+    raw = MCP_MSG_RAW_HINT_OVERSIZED.format(handle=handle)
     by_size = sorted(fields, key=lambda field: _size(field[0].get(field[1])), reverse=True)
     for container, key in by_size:
         if len(render(payload)) <= budget:
@@ -135,7 +138,7 @@ def _bounded(
         value = container.get(key)
         if value is None:
             continue
-        note = MCP_MSG_OVERSIZED.format(field=key, size=_size(value), handle=handle)
+        note = MCP_MSG_OVERSIZED.format(field=key, size=_size(value), rest=raw)
         container[key] = None
         payload["truncated"] = True
         payload["note"] = f"{payload['note']} {note}" if payload.get("note") else note

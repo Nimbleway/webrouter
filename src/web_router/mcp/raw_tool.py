@@ -14,7 +14,8 @@ from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
     MCP_MSG_RAW_BAD_PAGE,
-    MCP_MSG_RAW_HINT,
+    MCP_MSG_RAW_HINT_SAMPLES,
+    MCP_MSG_RAW_HINTS,
     MCP_MSG_RAW_NEXT_PAGE,
     MCP_MSG_RAW_NOT_SERVED,
     MCP_MSG_RAW_PAGE,
@@ -150,7 +151,18 @@ def _page(record: Record, offset: int, max_chars: int) -> dict[str, Any]:
     return {**paged, "total_chars": total, "note": note}
 
 
-def without_raw_hint(payload: dict[str, Any], served: frozenset[str]) -> None:
-    """Swap a cut result's pointer to ``fetch_raw`` for a plain one when this server does not serve it."""
-    if MCP_TOOL_FETCH_RAW not in served and isinstance(note := payload.get("note"), str):
-        payload["note"] = note.replace(MCP_MSG_RAW_HINT, MCP_MSG_RAW_NOT_SERVED)
+def without_raw_hints(payload: dict[str, Any]) -> None:
+    """Take every pointer to ``fetch_raw`` out of a shaped result, for a caller who cannot call it.
+
+    A result can carry several, so what it says instead is said once. ``data`` is read because a data API's binary
+    answer is described there; every pointer but one names the result's own handle, so no answer's text matches.
+    """
+    handle = payload.get("handle")
+    for key in ("note", "data"):
+        if not isinstance(text := payload.get(key), str):
+            continue
+        kept = text.replace(MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle), "")
+        rest = kept
+        for hint in MCP_MSG_RAW_HINTS:
+            rest = rest.replace(hint.format(handle=handle), "")
+        payload[key] = kept if rest == kept else rest + MCP_MSG_RAW_NOT_SERVED
