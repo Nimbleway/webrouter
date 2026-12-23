@@ -77,7 +77,7 @@
   ],
   "source": [
     "https://you.com/docs/agents/mcp-server",
-    "you-search tool, from tools/list on https://api.you.com/mcp?profile=free"
+    "you-search tool, from tools/list on https://api.you.com/mcp/free"
   ],
   "verified": {
     "max_results": "live: tests/test_integration_surface.py::test_max_results_is_an_upper_bound",

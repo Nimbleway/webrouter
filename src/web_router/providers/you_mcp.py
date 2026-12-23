@@ -2,7 +2,7 @@
 
 This is a different service from :mod:`web_router.providers.you`, not a mode of
 it: the REST search API at ``ydc-index.io`` is paid and returns 402 without a
-key, while ``api.you.com/mcp?profile=free`` is open. The transport differs too
+key, while ``api.you.com/mcp/free`` is open. The transport differs too
 -- JSON-RPC wrapped in server-sent events rather than a plain JSON body, carried
 by :class:`~web_router.providers._mcp.McpSearchMixin`.
 

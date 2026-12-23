@@ -160,8 +160,8 @@ MSG_YOU_SEARCH_DOMAINS = (
 )
 """Why ``you`` refuses a domain with a path, both domain lists at once, or a list past its limit; ``you-mcp`` too."""
 
-# The MCP tool `you-search` (tools/list on api.you.com/mcp?profile=free, and
-# keyless calls on 2026-11-09): it has no country, language or include_domains
+# The MCP tool `you-search` (tools/list and keyless calls on 2026-11-09, at
+# api.you.com/mcp?profile=free, since moved to /mcp/free): it has no country, language or include_domains
 # argument; it reads them from `loc:`, `lang:` and `site:` in the query, strips
 # them (metadata.query came back without them), and several `site:` keep each
 # site. An inline site: cannot be combined with its exclude_domains argument.

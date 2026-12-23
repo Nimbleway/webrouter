@@ -37,6 +37,21 @@ def test_no_credential_is_required() -> None:
     assert YouMcpProvider().api_key is None
 
 
+def test_the_search_is_posted_to_the_free_endpoint() -> None:
+    """The old address, /mcp?profile=free, answers 307, and a redirect is never followed."""
+    sent: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return _sse({"result": {"content": [{"type": "text", "text": json.dumps({"results": {}})}]}})
+
+    provider = YouMcpProvider(transport=httpx.MockTransport(handler))
+    provider.search(SearchRequest(query="hi"))
+
+    assert [str(request.url) for request in sent] == ["https://api.you.com/mcp/free"]
+    assert provider._client.follow_redirects is False
+
+
 def test_the_search_is_wrapped_in_a_jsonrpc_tool_call(provider: YouMcpProvider) -> None:
     body = provider._call_kwargs(SearchRequest(query="hi", max_results=3))["json"]
 
