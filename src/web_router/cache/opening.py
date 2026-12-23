@@ -10,9 +10,8 @@ from web_router.constants_cache import (
     CACHE_ENV,
     CACHE_ENV_MEMORY,
     CACHE_REDIS_SCHEMES,
-    CACHE_REDIS_URL_SHOWN,
-    MSG_CACHE_BAD_ARG,
     MSG_CACHE_NOT_OPENED,
+    MSG_CACHE_REDIS_URL,
 )
 from web_router.exceptions import ConfigurationError
 
@@ -50,7 +49,8 @@ def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
     if text == CACHE_ENV_MEMORY:
         return AsyncMemoryCacheStore() if asynchronous else MemoryCacheStore()
     if text.startswith(CACHE_REDIS_SCHEMES):
+        store = AsyncRedisCacheStore if asynchronous else RedisCacheStore
         if not allow_redis:
-            raise ConfigurationError(MSG_CACHE_BAD_ARG.format(value=CACHE_REDIS_URL_SHOWN))
-        return AsyncRedisCacheStore(text) if asynchronous else RedisCacheStore(text)
+            raise ConfigurationError(MSG_CACHE_REDIS_URL.format(store=store.__name__))
+        return store(text)
     return AsyncSqliteCacheStore(text) if asynchronous else SqliteCacheStore(text)

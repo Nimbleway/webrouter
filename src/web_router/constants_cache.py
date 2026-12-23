@@ -217,7 +217,8 @@ MSG_CACHE_WANTS_SYNC: Final = (
 MSG_CACHE_NOT_OPENED: Final = "The cache that {source} names could not be opened: {error}"
 CACHE_ARG_SHOWN: Final = "cache="
 """How an error names the argument, where the environment did not name the cache."""
-CACHE_REDIS_URL_SHOWN: Final = "<a Redis URL, which only WEB_ROUTER_CACHE takes>"
+MSG_CACHE_REDIS_URL: Final = "cache= takes no Redis URL: pass cache={store}(url) instead."
+"""Names no variable, so a router that reads no environment adds no hint about one."""
 CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
 MSG_CACHE_BAD_ARG: Final = (
     "cache= takes a CacheStore, an AsyncCacheStore, a Cache, a file path or 'memory', got {value!r}."

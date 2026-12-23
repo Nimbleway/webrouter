@@ -41,9 +41,17 @@ def test_the_environment_names_a_cache_and_cache_none_wins(
         assert router._cache is None
 
 
-def test_a_redis_url_is_read_only_from_the_environment() -> None:
-    with pytest.raises(ConfigurationError, match="cache="):
-        WebRouter(cache="redis://localhost:6379/0")
+@pytest.mark.parametrize("use_environment", [True, False])
+@pytest.mark.parametrize(
+    ("router_type", "store"), [(WebRouter, "RedisCacheStore"), (AsyncWebRouter, "AsyncRedisCacheStore")]
+)
+def test_a_redis_url_in_code_is_refused_naming_the_store_to_pass(
+    router_type: Any, store: str, use_environment: bool
+) -> None:
+    with pytest.raises(ConfigurationError) as caught:
+        router_type(cache="redis://user:hunter2@localhost:6379/0", use_environment=use_environment)
+
+    assert str(caught.value) == f"cache= takes no Redis URL: pass cache={store}(url) instead."
 
 
 @pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
