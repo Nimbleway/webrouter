@@ -254,7 +254,8 @@ The payload of a hit is as stored: its query is spelled as the call that fetched
 cost. A router replaces both on its own hits; your service does so itself.
 
 The `search`, `extract` and `answer` tools store a `SearchResponse`, an `ExtractedDocument` (one page) and an
-`AnswerResponse`. Anything else is not stored, and the block `store` returns has the reason `store_error`. To cache another shape,
+`AnswerResponse`. `store` never raises for a payload: one it cannot keep, such as one of another shape, is reported
+as `store_error`, and the log names the error. To cache another shape,
 [register your own tool](/cache-key-spec#register-a-tool): an unregistered name is never cached.
 
 ## Command line and MCP server
