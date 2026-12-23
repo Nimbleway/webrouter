@@ -13,7 +13,8 @@ ME_CODES = frozenset(
     }
 )
 """The refusals a read of the caller's own key can meet: a key turned away or not yet checkable, one over its rate
-limits, a grant a call would fail to read too (a team without credentials), and a store that failed the read."""
+limits, a grant a call would fail to read too (a team without credentials), a store that failed the read, and a stop
+that cut the read off."""
 
 NULLABLE_STRING = {"type": ["string", "null"]}
 _STRING, _MAYBE_STRING, _MAYBE_INTEGER = {"type": "string"}, NULLABLE_STRING, {"type": ["integer", "null"]}
