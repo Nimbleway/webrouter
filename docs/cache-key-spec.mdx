@@ -42,7 +42,7 @@ It is written in one canonical form:
 - In a string, `"` and `\` are escaped, and so are the control characters below U+0020: `\b`, `\f`, `\n`,
   `\r` and `\t` in their short form, the rest as `\u00XX` in lowercase hex. Nothing else is escaped.
 - Values are strings, whole numbers, `true`, `false`, `null` and lists of strings. A spec that returns any
-  other value is refused.
+  other value is refused. Keep a whole number within 2^53 - 1 either way: JavaScript rounds a larger one.
 - Text with a lone surrogate has no UTF-8 form, and is refused.
 
 Every field a spec keys is always present, as `null` when the call left it unset.
@@ -82,7 +82,7 @@ A search key holds these fields:
 | `effort` | As given, or `null` |
 | `mode` | The vendor mode a [pinned id](#pinned-ids) set, resolved by the caller before keying, or `null` |
 
-Every value but the domain lists is text; a value of another type is refused with `ValueError`. Trimming removes the space and the C0 controls (U+0000 to U+001F) from both ends. Sorting
+Every value but the domain lists is text; a value of another type is refused with `ValueError`. One domain may be given as text instead of a list of one. Trimming removes the space and the C0 controls (U+0000 to U+001F) from both ends. Sorting
 compares code points, as Python sorts text; JavaScript's default sort compares UTF-16 units, which orders
 characters past U+FFFF differently.
 
@@ -151,9 +151,15 @@ The URL is normalized in these steps:
 7. Keep a fragment that starts with `/` or `!`, as sent: it is a route, and names another page. Drop any
    other, as in `#section`.
 
-A URL with no host, a host in brackets that is not an IPv6 address, a `\` in the host, or a port outside that
-range is refused with `ValueError`. A browser reads that `\` as `/`, so what follows it is a path, whose case
-counts.
+These are refused with `ValueError`:
+
+- No host, or one that is only dots.
+- A `:`, `[`, `]` or `\` in a host without brackets, so `https://a:b:80/` is refused rather than split at its
+  last colon. A browser reads the `\` as `/`, so what follows it is a path, whose case counts.
+- A host in brackets that is not an IPv6 address, whose last 32 bits may be a dotted IPv4 address with no
+  leading zeros. A zone is any text that is not empty and holds no second `%`.
+- Anything but a port between a closing bracket and the path, query or fragment.
+- A port that is not ASCII digits, or is outside that range.
 
 Nothing else changes. Percent-encoding, `.` and `..` segments and international host names are kept as
 sent, so the path, the query and a route keep their case and order. A WHATWG URL parser, such as JavaScript's `URL`,
@@ -174,11 +180,22 @@ A call the spec will not key raises `UncacheableCallError`, whose `reason` is on
 | `tool` | No spec is registered for the tool |
 
 A param the spec does not know makes the call uncacheable rather than ignored. A new param that changes
-the response is then never served from another call's entry.
+the response is then never served from another call's entry. An unknown param
+set to `null` counts as unset; one set to `false`, `0` or an empty value counts as set. `provider_options`,
+`data_apis_only` and `profile` refuse a call only when they are neither false nor empty.
 
 A call the spec cannot key raises `ValueError` instead. That is a blank query, a URL that is not `http` or
 `https`, an extract with no format, an empty scope, a value of the wrong type, or text with a lone
 surrogate.
+
+A call that breaks more than one rule is refused for the first one in this order:
+
+1. The scope.
+2. The tool.
+3. `data_apis_only` or `profile`.
+4. `provider_options`.
+5. A param the spec does not know.
+6. A value it cannot key.
 
 ## Test vectors
 
