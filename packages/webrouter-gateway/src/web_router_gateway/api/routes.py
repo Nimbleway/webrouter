@@ -3,8 +3,9 @@
 Each route reads one JSON body, checks it against its method's body model, checks every URL it names (an extract's
 ``urls``, a live data run's URL inputs) against the key's URL policy, and hands the call to the :class:`Executor`.
 Success answers with the library's response model, ``raw`` left out unless the body asked for it, and the usage
-headers. A live data answer's ``extra`` keeps each failed input's ``error_code`` and ``input`` but not the backend's
-own words, which no ``include_raw`` brings back: ``raw`` is dropped from such an answer. Any refusal answers with
+headers. A live data answer's ``extra`` keeps each failed input's ``error_code`` and ``input``, but neither it nor the
+page's ``document`` keeps the backend's own words, which no ``include_raw`` brings back: ``raw`` is dropped from
+such an answer. Any refusal answers with
 the registry's error body. Every answer carries ``X-WebRouter-Request-Id`` and is never cached.
 """
 
@@ -105,7 +106,9 @@ def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONRespons
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
     for failure in body.get(c.FAILURES_FIELD) or ():
         failure[c.ERROR_FIELD] = c.MSG_FAILURE.format(kind=failure[c.KIND_FIELD])
-    if parsed.call.method == LIVE_DATA and _withheld(body.get(c.EXTRA_FIELD)):
+    if parsed.call.method == LIVE_DATA and any(
+        [_withheld(body.get(c.EXTRA_FIELD)), _withheld(body.get(c.DOCUMENT_FIELD))]
+    ):
         body.pop(c.RAW_FIELD, None)  # the backend's payload holds the same words
     headers = {**NO_STORE_HEADERS, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
     source = getattr(response, "cost_source", None)
@@ -115,7 +118,8 @@ def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONRespons
 
 
 def _withheld(value: Any) -> bool:
-    """Whether ``value``, part of a live data answer's ``extra``, held a backend's own words; each is replaced."""
+    """Whether ``value``, part of a live data answer's ``extra`` or ``document``, held a backend's own words; each
+    is replaced."""
     found = False
     pairs = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
     for key, inner in list(pairs):

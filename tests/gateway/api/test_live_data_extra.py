@@ -1,4 +1,4 @@
-"""A live data answer's ``extra``: a failed input's code and input are kept, the backend's own words never are."""
+"""A live data answer's ``extra`` and page: a failed input's code and input are kept, the backend's words never are."""
 
 from __future__ import annotations
 
@@ -20,7 +20,9 @@ async def test_a_failed_inputs_words_are_withheld_and_its_code_kept(
     assert response.status_code == 200 and VENDOR_WORDS not in response.text
     extra = response.json()["extra"]
     assert extra["errors"] == [{"input": inputs, "error": MSG_WITHHELD, "error_code": "dead_page"}]
-    assert extra["results"] == [{"_warnings": MSG_WITHHELD}] and "raw" not in response.json()
+    assert extra["results"] == [{"_errors": MSG_WITHHELD, "_warnings": MSG_WITHHELD}]
+    assert extra["warnings"] == response.json()["document"]["warnings"] == MSG_WITHHELD
+    assert "raw" not in response.json()
 
 
 async def test_an_answer_without_backend_words_keeps_its_extra_and_raw(client: httpx.AsyncClient) -> None:

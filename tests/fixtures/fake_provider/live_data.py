@@ -9,7 +9,7 @@ from tests.fixtures.fake_provider.ledger import Call
 
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.providers.base import LiveDataProvider
-from web_router.types import ExtractFormat
+from web_router.types import ExtractedDocument, ExtractFormat
 from web_router.types_live_data import (
     LIVE_DATA_PARAMETERS,
     LiveDataRequest,
@@ -30,7 +30,8 @@ MISSING = "missing_pdp"
 GONE = "retired_pdp"
 """A source the backend answers it lacks only once its run request has reached it, as a vendor's 404 does."""
 FLAWED = "flawed_pdp"
-"""A source whose run answers with a failed input's row and a parser note in ``extra``, both in :data:`VENDOR_WORDS`."""
+"""A source whose run answers with a failed input's row, parser notes and warnings in ``extra``, and a page with a
+warning, each in :data:`VENDOR_WORDS`."""
 PARTIAL_OFFSET = 7
 """A listing from this offset comes back with one part of the backend naming :data:`VENDOR_WORDS` as its failure."""
 VENDOR_WORDS = "vendor-internal-detail-7f3a"
@@ -77,13 +78,17 @@ class FakeLiveData(LiveDataProvider):
         self._described(request.source)
         flawed = request.source == FLAWED
         failed = {"input": dict(request.inputs), "error": VENDOR_WORDS, "error_code": "dead_page"}
+        notes = {"_errors": [VENDOR_WORDS], "_warnings": [VENDOR_WORDS]}
         return LiveDataResponse(
             provider=self.name,
             source=request.source,
             inputs=dict(request.inputs),
             data={"title": self.name},
             request_id=call.attempt_id,
-            extra={"errors": [failed], "results": [{"_warnings": [VENDOR_WORDS]}]} if flawed else {},
+            extra={"errors": [failed], "results": [notes], "warnings": [VENDOR_WORDS]} if flawed else {},
+            document=ExtractedDocument(url="", content="", format="markdown", warnings=[VENDOR_WORDS])
+            if flawed
+            else None,
             raw={"attempt_id": call.attempt_id, **({"rows": [failed]} if flawed else {})},
         )
 

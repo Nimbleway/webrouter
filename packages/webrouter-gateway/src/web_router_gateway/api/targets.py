@@ -27,9 +27,9 @@ def input_urls(inputs: object) -> list[str]:
     """Every string ``inputs`` holds, in lists and objects (keys too) at any depth, that names a fetchable scheme.
 
     The MCP ``live_data`` tool finds URLs in the same inputs with ``url_values`` (``web_router/mcp/urls.py``), by
-    other rules, on purpose. Here a caller who holds a key names each URL itself, so every input or key that is
-    itself a URL is checked. A model calling the MCP tool can be steered by a page it read, so that tool also checks
-    each word inside free text.
+    other rules, on purpose, and each finds some the other does not. Here a caller who holds a key names each URL
+    itself, so every input or key that is itself a URL is checked, however it is spelled. A model calling the MCP
+    tool can be steered by a page it read, so that tool checks each word inside free text, but not keys.
 
     Raises:
         ApiError: ``inputs`` nests deeper than ``MAX_INPUT_DEPTH`` or holds more than ``MAX_INPUT_VALUES`` values,

@@ -74,9 +74,9 @@ and hold 1000 values, keys included.
 A source the library refuses without sending any request is a 400, neither sent nor charged. One found missing
 by a request (the backend's 404 on the run, or `merchant`'s registry lookup) is settled as any failed attempt is,
 at its estimate.
-A run's `extra` keeps each failed input's `error_code` and `input`, but the backend's own words in it (Bright
-Data's failed rows, Oxylabs' parser notes, Nimble's warnings) are replaced with the Gateway's, and `raw` is left
-out of that answer even with `include_raw=true`.
+A run's `extra` keeps each failed input's `error_code` and `input`, but the backend's own words in it and in its
+page's `document` (a Bright Data failed row's `error`, Oxylabs' parser notes, Nimble's warnings) are replaced with
+the Gateway's, and an answer that held any leaves out `raw` even with `include_raw=true`.
 A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
 hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
 failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes
