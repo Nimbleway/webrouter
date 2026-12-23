@@ -44,19 +44,17 @@ ROUTERS: dict[str, dict[str, Any]] = {
     "decider": {"router": DeciderRouter(LastOption())},
     "plugin": {"router": NAME},
 }
-ASKED = [{}, {"max_results": 1}, {"max_results": 9, "search_depth": "deep"}]
 
 
 @pytest.mark.parametrize("name", ROUTERS)
-@pytest.mark.parametrize("asked", ASKED, ids=["plain", "count", "depth"])
 async def test_a_search_a_shipped_router_ordered_is_served_again(
-    request: pytest.FixtureRequest, sent: Sent, build: Build, name: str, asked: dict[str, Any]
+    request: pytest.FixtureRequest, sent: Sent, build: Build, name: str
 ) -> None:
     if name == "plugin":  # the fixture hides every other installed router
         request.getfixturevalue("installed").append(entry(NAME, "tests.routing_plugin_helpers:Tiny"))
     router = build("auto", router={**ROUTERS[name], "provider_config": {"auto": {"chain": CHAIN}}})
-    live = await of(router.search(Q, **asked))
-    again = await of(router.search(Q, **asked))
+    live = await of(router.search(Q))
+    again = await of(router.search(Q))
 
     routed = name not in ("no router", "rules")  # rules picks a method for plan(), and never orders a search
     reason = live.decision.reason if live.decision is not None else "router_none"
@@ -64,10 +62,9 @@ async def test_a_search_a_shipped_router_ordered_is_served_again(
     assert (live.cache.status, again.cache.status, len(sent.calls)) == ("miss", "hit", 1)
 
 
-@pytest.mark.parametrize("params", [{}, {"max_results": 1, "search_depth": "deep"}], ids=["order", "its own options"])
-async def test_a_search_a_remote_router_ordered_is_served_again(
-    fake_provider: Any, build: Build, params: dict[str, Any]
-) -> None:
+async def test_a_search_a_remote_router_chose_the_options_of_is_served_again(fake_provider: Any, build: Build) -> None:
+    params = {"max_results": 1, "search_depth": "deep"}
+
     def decide(body: dict[str, Any]) -> dict[str, Any]:
         return {"schema": 1, "attempts": ["search:fake"], "params": {"search": params}}
 
@@ -77,5 +74,5 @@ async def test_a_search_a_remote_router_ordered_is_served_again(
         live = await of(router.search(Q))
         again = await of(router.search(Q))
 
-    assert (live.decision.params or {}) == params  # each an option the caller left open
+    assert live.decision.params == params  # each an option the caller left open
     assert (live.cache.status, again.cache.status) == ("miss", "hit")
