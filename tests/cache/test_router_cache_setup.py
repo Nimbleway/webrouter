@@ -9,7 +9,7 @@ import pytest
 
 from tests.cache._routers import Q
 from web_router import AsyncWebRouter, ConfigurationError, WebRouter
-from web_router.cache import AsyncMemoryCacheStore, MemoryCacheStore
+from web_router.cache import AsyncMemoryCacheStore, MemoryCacheStore, RedisCacheStore
 
 
 def test_the_developers_own_cache_never_reaches_a_test(fake_provider: Any) -> None:
@@ -45,13 +45,40 @@ def test_the_environment_names_a_cache_and_cache_none_wins(
 @pytest.mark.parametrize(
     ("router_type", "store"), [(WebRouter, "RedisCacheStore"), (AsyncWebRouter, "AsyncRedisCacheStore")]
 )
+@pytest.mark.parametrize("scheme", ["redis", " Rediss"])
 def test_a_redis_url_in_code_is_refused_naming_the_store_to_pass(
-    router_type: Any, store: str, use_environment: bool
+    router_type: Any, store: str, use_environment: bool, scheme: str
 ) -> None:
     with pytest.raises(ConfigurationError) as caught:
-        router_type(cache="redis://user:hunter2@localhost:6379/0", use_environment=use_environment)
+        router_type(cache=f"{scheme}://user:hunter2@localhost:6379/0", use_environment=use_environment)
 
     assert str(caught.value) == f"cache= takes no Redis URL: pass cache={store}(url) instead."
+
+
+def test_the_environment_takes_a_redis_url_in_any_case(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    pytest.importorskip("redis")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("WEB_ROUTER_CACHE", "REDIS://user:Hunter2@localhost:6379/0")
+
+    with WebRouter() as router:
+        assert isinstance(router._cache.cache_store, RedisCacheStore)  # type: ignore[union-attr]
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
+@pytest.mark.parametrize("named_by", ["WEB_ROUTER_CACHE", "cache="])
+@pytest.mark.parametrize("url", ["postgres://user:hunter2@localhost/cache", "Redis:/user:hunter2@localhost/0"])
+def test_a_url_that_names_no_store_is_refused_and_makes_no_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, router_type: Any, named_by: str, url: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    if named_by == "WEB_ROUTER_CACHE":
+        monkeypatch.setenv("WEB_ROUTER_CACHE", url)
+
+    with pytest.raises(ConfigurationError, match="not by another URL") as caught:
+        router_type(**({} if named_by == "WEB_ROUTER_CACHE" else {"cache": url}))
+
+    assert "hunter2" not in str(caught.value) and list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])

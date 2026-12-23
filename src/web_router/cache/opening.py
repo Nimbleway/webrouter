@@ -10,6 +10,7 @@ from web_router.constants_cache import (
     CACHE_ENV,
     CACHE_ENV_MEMORY,
     CACHE_REDIS_SCHEMES,
+    MSG_CACHE_BAD_URL,
     MSG_CACHE_NOT_OPENED,
     MSG_CACHE_REDIS_URL,
 )
@@ -46,6 +47,9 @@ def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
     )
 
     text = os.fspath(cache)
+    scheme, separator, rest = text.strip().partition("://")
+    if separator:  # a URL, never a path: as one it would make a folder named after the URL, password and all
+        text = f"{scheme.lower()}://{rest}"
     if text == CACHE_ENV_MEMORY:
         return AsyncMemoryCacheStore() if asynchronous else MemoryCacheStore()
     if text.startswith(CACHE_REDIS_SCHEMES):
@@ -53,4 +57,6 @@ def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
         if not allow_redis:
             raise ConfigurationError(MSG_CACHE_REDIS_URL.format(store=store.__name__))
         return store(text)
+    if separator or scheme.lower().startswith(("redis:", "rediss:")):  # pathlib makes a URL's "//" one slash
+        raise ConfigurationError(MSG_CACHE_BAD_URL)
     return AsyncSqliteCacheStore(text) if asynchronous else SqliteCacheStore(text)

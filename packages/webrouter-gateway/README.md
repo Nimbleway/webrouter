@@ -66,6 +66,14 @@ failed settle or release). `up` looks for such holds as it starts and then every
 after its call last renewed it. A call still running that is charged this way, because the store missed its
 renewals or the clock jumped, is corrected to its actual cost when it settles.
 
+## Usage
+
+`webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
+team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
+stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
+one that starts with `=`, is printed with a `'` in front.
+
 ## Configuration
 
 Everything is optional. With no file, the Gateway uses its defaults and the `WEB_ROUTER_GATEWAY_*`
