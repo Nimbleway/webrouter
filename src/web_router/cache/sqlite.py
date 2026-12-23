@@ -49,11 +49,10 @@ from web_router.constants_cache import (
     CACHE_SQLITE_BUSY_TIMEOUT_S,
     CACHE_SQLITE_MEMORY,
     CACHE_SWEEP_EVERY,
-    MSG_CACHE_SQLITE_TOO_SMALL,
-    MSG_CACHE_UNMARKED,
     SQLITE_CACHE_MAX_BYTES,
     SQLITE_CACHE_MIN_BYTES,
 )
+from web_router.constants_cache_messages import MSG_CACHE_SQLITE_TOO_SMALL, MSG_CACHE_UNMARKED
 from web_router.exceptions import ConfigurationError
 from web_router.exceptions_cache import CacheEntryTooLargeError
 from web_router.types_cache import CacheEntry

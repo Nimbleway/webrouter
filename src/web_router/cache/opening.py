@@ -5,15 +5,8 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from web_router.constants_cache import (
-    CACHE_ARG_SHOWN,
-    CACHE_ENV,
-    CACHE_ENV_MEMORY,
-    CACHE_REDIS_SCHEMES,
-    MSG_CACHE_BAD_URL,
-    MSG_CACHE_NOT_OPENED,
-    MSG_CACHE_REDIS_URL,
-)
+from web_router.constants_cache import CACHE_ARG_SHOWN, CACHE_ENV, CACHE_ENV_MEMORY, CACHE_REDIS_SCHEMES
+from web_router.constants_cache_messages import MSG_CACHE_BAD_URL, MSG_CACHE_NOT_OPENED, MSG_CACHE_REDIS_URL
 from web_router.exceptions import ConfigurationError
 
 

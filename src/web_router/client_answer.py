@@ -11,7 +11,7 @@ from typing import Any
 
 from web_router._environment import environment
 from web_router._validation import refused_as_parameter
-from web_router.client_cache import AsyncCaching, SyncCaching
+from web_router.client_caching import AsyncCaching, SyncCaching
 from web_router.client_requests import with_timeout
 from web_router.providers.answer import AnswerProvider
 from web_router.registry_answer import create_answer_provider, default_answer_provider

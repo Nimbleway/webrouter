@@ -9,75 +9,25 @@ never called (see :mod:`web_router.data_api_discovery`).
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, NamedTuple, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from web_router.client_cache import AsyncCaching, SyncCaching, checked_max_age
-from web_router.client_requests import build_search_request, with_timeout
+from web_router.client_cache import checked_max_age
+from web_router.client_caching import AsyncCaching, SyncCaching
+from web_router.client_requests import with_timeout
+from web_router.client_search_plan import Matching, SearchPlan, search_options
 from web_router.constants_cache import CACHE_BYPASS_DATA_APIS_ONLY
-from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
-from web_router.providers._auto_index import refuse_index
+from web_router.data_api_discovery import warm_catalog
 from web_router.types import SearchResponse
 
 if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter, WebRouter
     from web_router.providers.base import SearchProvider
     from web_router.routing import Budget
-    from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchIndex, SearchRequest
+    from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchIndex
     from web_router.types_options import SafeSearch
-    from web_router.vendors.catalog import VendorCatalog
 
 
-class _SearchPlan:
-    """What both routers share: the data-APIs-only answer, or what a web search needs to run and be matched."""
-
-    def _search_plan(
-        self,
-        query: str,
-        provider: str | Provider | SearchProvider | None,
-        max_results: int | None,
-        budget: Budget | None,
-        options: dict[str, Any],
-        matching: _Matching,
-    ) -> SearchResponse | _WebSearch:
-        router = cast("WebRouter", self)
-        data_apis, configured_only = matching.data_apis, matching.configured_only
-        if matching.data_apis_only:
-            return matches_only(
-                query,
-                router.vendor_credential_source(),
-                data_apis=data_apis,
-                configured_only=configured_only,
-                max_results=max_results,
-                web_options={**options, "provider": provider, "budget": budget},
-            )
-        # The catalog is read before the backend is called, so a broken one is known before anything is billed.
-        catalog = load_catalog(data_apis)
-        request = build_search_request(query, max_results=max_results, **options)
-        return _WebSearch(refuse_index(router, provider, request), request, catalog, configured_only)
-
-    def _with_matches(self, response: SearchResponse, plan: _WebSearch) -> SearchResponse:
-        source = cast("WebRouter", self).vendor_credential_source()
-        return with_matches(response, source, catalog=plan.catalog, configured_only=plan.configured_only)
-
-
-class _Matching(NamedTuple):
-    """Which data APIs a search lists beside, or instead of, the web results."""
-
-    data_apis: bool
-    data_apis_only: bool
-    configured_only: bool
-
-
-@dataclass(frozen=True)
-class _WebSearch:
-    chain: SearchProvider
-    request: SearchRequest
-    catalog: VendorCatalog | None
-    configured_only: bool
-
-
-class SyncSearch(_SearchPlan, SyncCaching):
+class SyncSearch(SearchPlan, SyncCaching):
     def search(
         self,
         query: str,
@@ -122,10 +72,12 @@ class SyncSearch(_SearchPlan, SyncCaching):
         """
         budget = with_timeout(budget, timeout)
         checked_max_age(max_age)  # here too, since a data_apis_only search never reaches the cache
-        options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
+        options = search_options(
+            search_depth, include_domains, exclude_domains, country, locale, recency, effort, index
+        )
         options |= {"safe_search": safe_search, "provider_options": provider_options}
         plan = self._search_plan(
-            query, provider, max_results, budget, options, _Matching(data_apis, data_apis_only, configured_only)
+            query, provider, max_results, budget, options, Matching(data_apis, data_apis_only, configured_only)
         )
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
@@ -140,7 +92,7 @@ class SyncSearch(_SearchPlan, SyncCaching):
         return self._with_matches(response, plan)
 
 
-class AsyncSearch(_SearchPlan, AsyncCaching):
+class AsyncSearch(SearchPlan, AsyncCaching):
     async def search(
         self,
         query: str,
@@ -172,10 +124,12 @@ class AsyncSearch(_SearchPlan, AsyncCaching):
         budget = with_timeout(budget, timeout)
         checked_max_age(max_age)  # here too, since a data_apis_only search never reaches the cache
         await asyncio.to_thread(warm_catalog, data_apis or data_apis_only)  # the first read is file IO
-        options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
+        options = search_options(
+            search_depth, include_domains, exclude_domains, country, locale, recency, effort, index
+        )
         options |= {"safe_search": safe_search, "provider_options": provider_options}
         plan = self._search_plan(
-            query, provider, max_results, budget, options, _Matching(data_apis, data_apis_only, configured_only)
+            query, provider, max_results, budget, options, Matching(data_apis, data_apis_only, configured_only)
         )
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
@@ -188,25 +142,3 @@ class AsyncSearch(_SearchPlan, AsyncCaching):
             lambda: router._arouted(plan.chain, plan.request, budget, plan.chain.asearch),
         )
         return self._with_matches(response, plan)
-
-
-def _options(
-    search_depth: SearchDepth | None,
-    include_domains: list[str] | None,
-    exclude_domains: list[str] | None,
-    country: str | None,
-    locale: str | None,
-    recency: Recency | None,
-    effort: ResearchEffort | None,
-    index: SearchIndex | None,
-) -> dict[str, Any]:
-    return {
-        "search_depth": search_depth,
-        "include_domains": include_domains,
-        "exclude_domains": exclude_domains,
-        "country": country,
-        "locale": locale,
-        "recency": recency,
-        "effort": effort,
-        "index": index,
-    }

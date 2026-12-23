@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from threading import Lock
 from typing import Any
 
@@ -12,6 +13,7 @@ from tests.cache._stores import Clock
 from web_router import AnswerResponse, ExtractedDocument, SearchResponse, SearchResult
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore, SearchCacheEntry
 from web_router.cache.caller import held
+from web_router.types_cache import AnswerCacheEntry
 from web_router.types_cache_info import CacheInfo
 from web_router.types_decision import DecisionRecord
 
@@ -169,15 +171,11 @@ def test_a_pointer_older_than_the_call_allows_is_not_followed() -> None:
 def test_an_entry_of_another_tool_under_the_same_key_is_not_served() -> None:
     cache, _ = _cache()
     looked = cache.lookup("search", Q)
-    cache.cache_store.set(looked.key, cache._entry("answer", _answer(), "exa", None), 60)
+    answer = AnswerResponse(provider="exa", query=Q["query"], answer="x")
+    fetched_at = datetime.fromtimestamp(cache._clock(), UTC)
+    cache.cache_store.set(looked.key, AnswerCacheEntry(vendor="exa", fetched_at=fetched_at, payload=answer), 60)
 
     assert not cache.lookup("search", Q).hit
-
-
-def _answer() -> Any:
-    from web_router import AnswerResponse
-
-    return AnswerResponse(provider="exa", query=Q["query"], answer="x")
 
 
 async def test_an_async_store_that_fails_is_a_miss_on_read_and_on_write() -> None:

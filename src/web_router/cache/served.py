@@ -10,9 +10,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from web_router.cache.cache import CacheLookup
 from web_router.cache.caller import as_callers, without_dropped
 from web_router.cache.key_specs import normalized_url
+from web_router.cache.lookup import CacheLookup
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_cache import CACHE_REASON_GOVERNANCE
 from web_router.exceptions import WebRouterError

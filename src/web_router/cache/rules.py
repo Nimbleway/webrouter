@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-from web_router.constants_cache import MSG_CACHE_BAD_MAX_AGE
+from web_router.constants_cache_messages import MSG_CACHE_BAD_MAX_AGE
 from web_router.types_cache import CacheEntry
 
 

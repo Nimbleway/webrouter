@@ -19,10 +19,8 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from web_router.cache.key_specs import answer_key_params, extract_key_params, search_key_params
-from web_router.constants_cache import (
-    CACHE_BYPASS_TOOL,
-    CACHE_KEY_VERSION,
-    CACHE_TOOL_NAME,
+from web_router.constants_cache import CACHE_BYPASS_TOOL, CACHE_KEY_VERSION, CACHE_TOOL_NAME
+from web_router.constants_cache_messages import (
     MSG_CACHE_KEY_DOCUMENT,
     MSG_CACHE_SCOPE,
     MSG_CACHE_TOOL_NAME,

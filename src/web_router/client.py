@@ -169,12 +169,8 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
         # Rows the sync benchmark() gave up on whose calls still run; close() waits for them, never shutting one.
         self._stragglers = Stragglers()
         with environment(use_environment):  # a router named here reads its key now, as it is built
-            self._init_cache(cache, asynchronous=self._async_cache)
-            try:
-                self._attach_router(router, route_tools, fail_on_router_error, url_policy, router_config, route_modes)
-            except BaseException:
-                self._discard_cache()  # built here from a path, and this router is never returned to close it
-                raise
+            routing = (router, route_tools, fail_on_router_error, url_policy, router_config, route_modes)
+            self._init_cache(cache, then=lambda: self._attach_router(*routing))
 
     def _config_for(self, key: str) -> dict[str, Any]:
         """Constructor kwargs for one backend: see :func:`~web_router.client_config.config_for`."""

@@ -133,8 +133,9 @@ src/web_router/
 │                        and evaluate, accuracy on top of benchmark)
 ├── client_answer.py    answer() and get_answer_provider(), mixed into both routers
 ├── client_research.py  research() and submit_research(), mixed into both routers
-├── client_cache.py     cache=: the cache a router is built with (or WEB_ROUTER_CACHE names), and the
-│                       lookup around search, extract and answer, before the call is routed
+├── client_cache.py     cache=: the cache a router is built with, or WEB_ROUTER_CACHE names
+├── client_caching.py   the lookup around search, extract and answer, before the call is routed
+├── client_search_plan.py what a search needs before it runs, on either router
 ├── client_search.py    search(), with timeout=, mixed into both routers: the web results, plus the
 │                       data APIs that match, from data_api_discovery.py (types_data_api.py's DataApiMatch)
 ├── client_core.py      extract(), with timeout=, mixed into both routers: the pages, plus the data APIs
@@ -173,13 +174,16 @@ src/web_router/
 │   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
 │   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass;
 │   │                   cache.py (Cache: scope, freshness on read, per-vendor entries, fail-open),
+│   │                   lookup.py (one lookup: its key and age limit, and the entries a response to it
+│   │                   is written as), judging.py (whether an entry found may be served),
 │   │                   checks.py (governance every hit passes: safe_search, and the caller's own),
 │   │                   caller.py (what is stored, and a hit made the caller's: its query, zero cost,
 │   │                   no other caller's request id, raw payload or decision), served.py (the
 │   │                   router's side: the params a call is keyed by, a hit as its response),
 │   │                   pages.py (which URL each page of an extract answers, and hits merged with live
 │   │                   pages) and opening.py (the store a path, "memory" or WEB_ROUTER_CACHE names)
-├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
+├── constants_cache.py  the cache's defaults; constants_cache_messages.py what it says, and
+│                       exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
 ├── client_scope.py     the BudgetScope / AsyncBudgetScope budget() returns

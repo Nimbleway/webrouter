@@ -6,7 +6,11 @@ reverse.
 
 from __future__ import annotations
 
-from web_router.constants_cache import MSG_CACHE_TOO_LARGE, MSG_CACHE_UNCACHEABLE, MSG_CACHE_UNCACHEABLE_PARAM
+from web_router.constants_cache_messages import (
+    MSG_CACHE_TOO_LARGE,
+    MSG_CACHE_UNCACHEABLE,
+    MSG_CACHE_UNCACHEABLE_PARAM,
+)
 from web_router.exceptions import WebRouterError
 
 

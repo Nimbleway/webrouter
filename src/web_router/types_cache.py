@@ -12,7 +12,8 @@ from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter
 
-from web_router.constants_cache import CACHE_ENTRY_VERSION, MSG_CACHE_OTHER_VERSION
+from web_router.constants_cache import CACHE_ENTRY_VERSION
+from web_router.constants_cache_messages import MSG_CACHE_OTHER_VERSION
 from web_router.types import ExtractedDocument, SearchResponse
 from web_router.types_answer import AnswerResponse
 from web_router.types_cache_info import CacheInfo, CacheMatch, CacheStatus

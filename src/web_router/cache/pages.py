@@ -9,8 +9,9 @@ from dataclasses import replace
 from time import monotonic
 from typing import Any, cast
 
-from web_router.cache.cache import Cache, CacheLookup
+from web_router.cache.cache import Cache
 from web_router.cache.caller import marked
+from web_router.cache.lookup import CacheLookup
 from web_router.cache.served import as_keyed, request_params, served_page
 from web_router.constants_cache import CACHE_PROVIDER, CACHE_REASON_UNMATCHED
 from web_router.constants_cost import COST_CACHED
@@ -26,6 +27,12 @@ def page_params(chain: Any, request: Any) -> tuple[list[dict[str, Any]], str]:
     params.pop("urls")
     params["format"] = resolved = chain.format_of(request)
     return [{**params, "url": url} for url in request.urls], resolved
+
+
+def missed_pages(request: Any, looked: list[CacheLookup]) -> tuple[list[int], Any]:
+    """The positions of the URLs the cache does not hold, and ``request`` for those alone."""
+    misses = [index for index, one in enumerate(looked) if not one.hit]
+    return misses, request.model_copy(update={"urls": [request.urls[index] for index in misses]})
 
 
 def stored_under(
@@ -117,8 +124,11 @@ def merged_pages(
 
 def hits_only(
     urls: list[str], looked: list[CacheLookup], misses: list[int], exc: Exception, started: float
-) -> ExtractResponse:
-    """The pages the cache held, when fetching the rest failed: each of those a failure, as a live call reports it."""
+) -> ExtractResponse | None:
+    """The pages the cache held, when fetching the rest failed: each of those a failure, as a live call reports it.
+    None when it held none, and the failure is the call's."""
+    if len(misses) == len(looked):
+        return None
     known = {failure.url: failure for failure in getattr(exc, "url_failures", ())}
     failures = [known.get(url) or ExtractFailure.from_error(url, exc) for url in (urls[index] for index in misses)]
     return _all_hits([served_page(one) for one in looked if one.hit], failures, started)

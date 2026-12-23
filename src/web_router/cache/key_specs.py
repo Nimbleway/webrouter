@@ -29,12 +29,14 @@ from web_router.constants_cache import (
     CACHE_WHITESPACE,
     EXTRACT_KEYED,
     EXTRACT_UNKEYED,
+    SEARCH_KEYED,
+    SEARCH_UNKEYED,
+)
+from web_router.constants_cache_messages import (
     MSG_CACHE_EXTRACT_FORMAT,
     MSG_CACHE_KEY_VALUE,
     MSG_CACHE_QUERY,
     MSG_CACHE_URL,
-    SEARCH_KEYED,
-    SEARCH_UNKEYED,
 )
 from web_router.exceptions_cache import UncacheableCallError
 

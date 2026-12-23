@@ -12,14 +12,8 @@ import math
 import zlib
 from typing import Any
 
-from web_router.constants_cache import (
-    CACHE_LOGGER,
-    CACHE_MAX_EXPANDED_BYTES,
-    CACHE_UNREADABLE_SIZE,
-    MSG_CACHE_BAD_LIMIT,
-    MSG_CACHE_BAD_TTL,
-    MSG_CACHE_UNREADABLE,
-)
+from web_router.constants_cache import CACHE_LOGGER, CACHE_MAX_EXPANDED_BYTES, CACHE_UNREADABLE_SIZE
+from web_router.constants_cache_messages import MSG_CACHE_BAD_LIMIT, MSG_CACHE_BAD_TTL, MSG_CACHE_UNREADABLE
 from web_router.exceptions import ConfigurationError
 from web_router.exceptions_cache import CacheEntryTooLargeError
 from web_router.types_cache import CacheEntry, entry_from
