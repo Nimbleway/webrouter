@@ -35,7 +35,8 @@ for result in webrouter.search("LlamaIndex agents", max_results=3):
     print(result.metadata["provider"], result.metadata["title"], result.metadata["url"])
 
 pages = webrouter.extract(["https://docs.python.org/3/whatsnew/3.13.html"])
-print(pages[0].metadata["provider"], pages[0].text[:300])
+for page in pages:
+    print(page.metadata["provider"], page.text[:300])
 ```
 
 The setup works when you see three results and the start of the Python page. `provider` names the
@@ -80,8 +81,9 @@ from llama_index.readers.webrouter import WebRouterWebReader
 reader = WebRouterWebReader()
 documents = reader.load_data(["https://docs.python.org/3/whatsnew/3.13.html"])
 
-print(documents[0].metadata["title"], documents[0].metadata["provider"])
-print(documents[0].text[:300])
+for document in documents:
+    print(document.metadata["title"], document.metadata["provider"])
+    print(document.text[:300])
 ```
 
 Each document uses its URL as the document ID. The text is Markdown by default. Pass
@@ -92,7 +94,12 @@ Pages that could not be read are left out and logged as warnings, in both the re
 
 ## Use a provider key
 
-Both packages ignore provider keys in your environment. To use one, pass it in `provider_config`:
+Both packages ignore provider keys in your environment. To use one, pass it in `provider_config`.
+This example reads a Tavily key that you set first:
+
+```bash
+export TAVILY_API_KEY="your-tavily-key"
+```
 
 ```python
 import os
@@ -113,7 +120,7 @@ webrouter = WebRouterToolSpec(
 
 ## Credentials and data
 
-- Search queries and page URLs go to the backend that serves the call. See
+- Search queries and page URLs go to each backend WebRouter tries, until one answers. See
   [Free web access](/free-web-access) for the keyless ones.
 - A key you pass goes only to its own provider.
 
