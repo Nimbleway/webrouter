@@ -8,9 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import SecretStr
 
 from tests.providers.fake_devtools import FakeDevTools
 from web_router.constants_captcha import SOLVER_EXTENSIONS, SOLVER_SITES_VARIABLES
+from web_router.providers._captcha_extension import ResolvedSolver, stage_extension
 from web_router.providers.local import LocalBrowserProvider
 
 CAPSOLVER = SOLVER_EXTENSIONS["capsolver"]
@@ -75,6 +77,11 @@ def no_solver_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """None of CapSolver's variables set, whatever this machine exports."""
     for name in (CAPSOLVER.env_key, CAPSOLVER.env_path, SITES_VARIABLE):
         monkeypatch.delenv(name, raising=False)
+
+
+def stage(source: Path, root: Path, key: str = KEY) -> Path:
+    """The extension in ``source``, staged under ``root`` with a test key and site."""
+    return stage_extension(ResolvedSolver(CAPSOLVER, SecretStr(key), (SITE,), source), source, root)
 
 
 def zipped(folder: Path, archive: Path) -> Path:

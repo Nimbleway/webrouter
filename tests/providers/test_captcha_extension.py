@@ -26,11 +26,12 @@ from tests.providers.captcha_extension_helpers import (
     extension,
     no_solver_environment,
     root,
+    stage,
     zipped,
 )
 from web_router._environment import environment
 from web_router.exceptions import ConfigurationError
-from web_router.providers._captcha_extension import ResolvedSolver, resolve_solver, stage_extension
+from web_router.providers._captcha_extension import ResolvedSolver, resolve_solver
 from web_router.types_captcha import CaptchaSolver
 
 __all__ = ["extension", "no_solver_environment", "root"]
@@ -38,10 +39,6 @@ __all__ = ["extension", "no_solver_environment", "root"]
 pytestmark = pytest.mark.usefixtures("no_solver_environment")
 
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="Windows has no owner-only mode bits")
-
-
-def _stage(source: Path, root: Path, key: str = KEY) -> Path:
-    return stage_extension(ResolvedSolver(CAPSOLVER, SecretStr(key), (SITE,), source), source, root)
 
 
 def _mode(path: Path) -> int:
@@ -141,7 +138,7 @@ def test_a_path_that_is_no_folder_or_zip_names_where_it_came_from(name: str, tmp
 def test_only_the_manifest_and_two_settings_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
 
-    staged = _stage(source, tmp_path)
+    staged = stage(source, tmp_path)
 
     assert staged == tmp_path / "extensions" / "capsolver"
     changed = CONFIG.replace("apiKey: ''", f'apiKey: "{KEY}"').replace("RecaptchaV3: true", "RecaptchaV3: false")
@@ -153,7 +150,7 @@ def test_only_the_manifest_and_two_settings_change_in_the_copy(packed: bool, ext
 
 
 def test_a_key_cannot_break_out_of_its_quotes(extension: Path, tmp_path: Path) -> None:
-    staged = _stage(extension, tmp_path, key=r"a\1'\"b")
+    staged = stage(extension, tmp_path, key=r"a\1'\"b")
 
     assert r"""apiKey: "a\\1'\\\"b",""" in (staged / CAPSOLVER.config_file).read_text()
 
@@ -163,7 +160,7 @@ def test_a_key_cannot_break_out_of_its_quotes(extension: Path, tmp_path: Path) -
 def test_only_the_owner_can_read_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
 
-    staged = _stage(source, tmp_path)
+    staged = stage(source, tmp_path)
 
     assert _mode(staged / CAPSOLVER.config_file) == 0o600
     assert _mode(staged.parent) == 0o700, "the folder that closes everything under it to other users"
@@ -174,10 +171,10 @@ def test_an_untested_version_is_used_with_a_warning(
 ) -> None:
     for session in ("tested", "untested"):
         (tmp_path / session).mkdir()
-    _stage(extension, tmp_path / "tested")
+    stage(extension, tmp_path / "tested")
     assert caplog.text == ""
     (extension / "manifest.json").write_text(json.dumps({**MANIFEST, "version": "9.0.0"}))
-    _stage(extension, tmp_path / "untested")
+    stage(extension, tmp_path / "untested")
     assert "extension 9.0.0 was not tested" in caplog.text
 
 
@@ -187,7 +184,7 @@ def test_an_untested_version_is_used_with_a_warning(
 def test_a_session_folder_inside_the_extension_is_refused_and_the_extension_left_alone(extension: Path) -> None:
     before = contents(extension)
     with pytest.raises(ConfigurationError, match="outside the browser profile"):
-        _stage(extension, extension)
+        stage(extension, extension)
     assert contents(extension) == before
 
 
@@ -199,7 +196,7 @@ def test_an_incomplete_extension_is_an_unsupported_layout_and_leaves_nothing_sta
     os.remove(extension / missing)
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
     with pytest.raises(ConfigurationError, match=rf"unsupported extension layout.*{missing}"):
-        _stage(source, root)
+        stage(source, root)
     assert contents(root) == {}
 
 
@@ -211,7 +208,7 @@ def test_a_config_without_a_setting_it_changes_is_an_unsupported_layout(
 ) -> None:
     (extension / CAPSOLVER.config_file).write_text(CONFIG.replace(setting, "renamed"))
     with pytest.raises(ConfigurationError, match=rf"unsupported extension layout.*{named}") as raised:
-        _stage(extension, tmp_path)
+        stage(extension, tmp_path)
     assert KEY not in str(raised.value)
 
 
@@ -224,7 +221,7 @@ def test_a_zip_reaching_outside_its_folder_is_refused(entry: str, extension: Pat
         bundle.writestr(entry, "")
 
     with pytest.raises(ConfigurationError, match="outside its own folder"):
-        _stage(archive, tmp_path)
+        stage(archive, tmp_path)
 
     assert not (tmp_path / "extensions" / "capsolver").exists()
 
@@ -233,7 +230,7 @@ def test_a_damaged_zip_is_a_configuration_error(tmp_path: Path) -> None:
     archive = tmp_path / "extension.zip"
     archive.write_bytes(b"not a zip")
     with pytest.raises(ConfigurationError, match="could not be read"):
-        _stage(archive, tmp_path)
+        stage(archive, tmp_path)
 
 
 @pytest.mark.parametrize("method", [zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])
@@ -246,13 +243,13 @@ def test_a_zip_with_a_damaged_entry_is_a_configuration_error(method: int, extens
     data[start + 9 : start + 25] = b"\xff" * 16  # Past the 9 bytes of LZMA settings, so the data itself is damaged.
     archive.write_bytes(data)
     with pytest.raises(ConfigurationError, match="could not be read"):
-        _stage(archive, tmp_path)
+        stage(archive, tmp_path)
 
 
 def test_a_config_that_is_not_text_is_an_unsupported_layout(extension: Path, tmp_path: Path) -> None:
     (extension / CAPSOLVER.config_file).write_bytes(b"\xff\xfe" + KEY.encode())
     with pytest.raises(ConfigurationError, match=r"unsupported extension layout.*readable") as raised:
-        _stage(extension, tmp_path)
+        stage(extension, tmp_path)
     assert raised.value.__context__ is None, "the decoding error holds the file, and the key the caller had in it"
 
 
@@ -265,14 +262,14 @@ def test_an_encrypted_zip_is_a_configuration_error(extension: Path, root: Path, 
     data[data.index(b"PK\x01\x02") + 8] |= 1
     archive.write_bytes(data)
     with pytest.raises(ConfigurationError, match="could not be read"):
-        _stage(archive, root)
+        stage(archive, root)
     assert contents(root) == {}
 
 
 def test_the_config_keeps_unix_line_ends(extension: Path, tmp_path: Path) -> None:
     """Whatever the platform or the caller's copy uses: the solver's own parser drops newlines but not returns."""
     (extension / CAPSOLVER.config_file).write_bytes(CONFIG.replace("\n", "\r\n").encode())
-    staged = _stage(extension, tmp_path)
+    staged = stage(extension, tmp_path)
     assert b"\r" not in (staged / CAPSOLVER.config_file).read_bytes()
 
 

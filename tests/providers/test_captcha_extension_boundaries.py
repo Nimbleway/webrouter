@@ -12,31 +12,25 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from pydantic import SecretStr
 
-from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, SITE, contents, extension, root, zipped
+from tests.providers.captcha_extension_helpers import KEY, contents, extension, root, stage, zipped
 from web_router.exceptions import ConfigurationError
-from web_router.providers._captcha_extension import ResolvedSolver, stage_extension
 
 __all__ = ["extension", "root"]
 
 needs_links = pytest.mark.skipif(sys.platform == "win32", reason="making a symlink takes a privilege on Windows")
 
 
-def _stage(source: Path, root: Path, key: str = KEY) -> Path:
-    return stage_extension(ResolvedSolver(CAPSOLVER, SecretStr(key), (SITE,), source), source, root)
-
-
 @pytest.mark.parametrize("source", ["folder", "damaged zip", "the copy itself"])
 def test_a_copy_already_there_is_refused_and_kept(source: str, extension: Path, root: Path, tmp_path: Path) -> None:
-    staged = _stage(extension, root, "first")
+    staged = stage(extension, root, "first")
     before = contents(root)
     damaged = tmp_path / "extension.zip"
     damaged.write_bytes(b"not a zip")
     sources = {"folder": extension, "damaged zip": damaged, "the copy itself": staged}
 
     with pytest.raises(ConfigurationError, match="already exists") as raised:
-        _stage(sources[source], root, "second")
+        stage(sources[source], root, "second")
 
     assert str(root / "extensions") in str(raised.value)
     assert contents(root) == before
@@ -54,7 +48,7 @@ def test_an_extensions_folder_that_leads_outside_the_session_is_refused(
     (root / "extensions").symlink_to(outside)
 
     with pytest.raises(ConfigurationError, match="already exists"):
-        _stage(extension, root)
+        stage(extension, root)
 
     assert (root / "extensions").readlink() == outside
     assert outside.exists() is not dangling
@@ -76,7 +70,7 @@ def test_a_link_or_special_file_in_the_extension_is_refused(
         entry.symlink_to({"file": outside / "private.txt", "folder": outside, "dangling": tmp_path / "gone"}[kind])
 
     with pytest.raises(ConfigurationError, match="link or a special file") as raised:
-        _stage(extension, root)
+        stage(extension, root)
 
     assert str(entry) in str(raised.value)
     assert contents(root) == {}
@@ -91,7 +85,7 @@ def test_a_folder_that_holds_no_extension_is_refused_before_anything_is_copied(
     monkeypatch.setattr(shutil, "copyfile", lambda file, copy: copied.append(file))
 
     with pytest.raises(ConfigurationError, match=r"no manifest\.json"):
-        _stage(wrong, root)
+        stage(wrong, root)
 
     assert copied == []
     assert contents(root) == {}
@@ -105,7 +99,7 @@ def test_a_junction_in_the_extension_is_refused(extension: Path, root: Path, tmp
     _winapi.CreateJunction(str(tmp_path / "outside"), str(extension / "assets" / "entry"))
 
     with pytest.raises(ConfigurationError, match="link or a special file"):
-        _stage(extension, root)
+        stage(extension, root)
 
     assert contents(root) == {}
 
@@ -115,7 +109,7 @@ def test_the_extension_folder_itself_may_be_a_link(extension: Path, root: Path, 
     link = tmp_path / "link"
     link.symlink_to(extension)
 
-    staged = _stage(link, root)
+    staged = stage(link, root)
 
     assert not staged.is_symlink()
     assert contents(staged).keys() == contents(extension).keys()
@@ -130,7 +124,7 @@ def test_a_link_in_a_zip_is_refused(extension: Path, root: Path, tmp_path: Path)
         bundle.writestr(entry, str(tmp_path / "outside"))
 
     with pytest.raises(ConfigurationError, match="holds a link"):
-        _stage(archive, root)
+        stage(archive, root)
 
     assert contents(root) == {}
 
@@ -143,7 +137,7 @@ def test_a_disk_that_fills_while_unpacking_is_not_called_a_damaged_zip(
 
     monkeypatch.setattr(zipfile.ZipFile, "extractall", full)
     with pytest.raises(ConfigurationError, match=r"could not be copied.*No space left"):
-        _stage(zipped(extension, tmp_path / "extension.zip"), root)
+        stage(zipped(extension, tmp_path / "extension.zip"), root)
     assert contents(root) == {}
 
 
@@ -168,7 +162,7 @@ def stuck(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.usefixtures("stuck")
 def test_a_copy_that_cannot_be_removed_is_named_without_the_key(extension: Path, root: Path) -> None:
     with pytest.raises(ConfigurationError, match="could not be removed") as raised:
-        _stage(extension, root)
+        stage(extension, root)
 
     assert f"delete {root / 'extensions'}." in str(raised.value)
     assert isinstance(raised.value.__cause__, OSError)
@@ -185,7 +179,7 @@ def test_an_interrupt_stays_one_and_names_the_copy_left(
 
     monkeypatch.setattr(os, "open", interrupt)
     with pytest.raises(KeyboardInterrupt) as raised:
-        _stage(extension, root)
+        stage(extension, root)
 
     assert f"delete {root / 'extensions'}." in raised.value.__notes__[0]
 
@@ -210,7 +204,7 @@ def test_a_read_only_extension_leaves_nothing_when_copying_fails(
     monkeypatch.setattr(shutil, "copyfile", fail_on_the_second)
     try:
         with pytest.raises(ConfigurationError, match="unreadable"):
-            _stage(source, root)
+            stage(source, root)
     finally:
         for name in ("one", "two"):
             (source / name).chmod(0o700)

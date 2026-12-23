@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from concurrent.futures import Future
 from pathlib import Path
 
 import pytest
@@ -50,6 +51,19 @@ def test_an_interrupted_call_leaves_no_download_running(
     with pytest.raises(KeyboardInterrupt):
         extension_source(solver)
     assert host.dropped.wait(1)
+
+
+def test_a_download_that_ends_after_the_deadline_is_not_used(
+    solver: ResolvedSolver, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def late(downloads: list[Future[bytes]], _: float) -> tuple[set[Future[bytes]], set[Future[bytes]]]:
+        downloads[0].result(5)  # It ends between the wait running out and the caller looking.
+        return set(), set(downloads)
+
+    monkeypatch.setattr(_captcha_download, "wait", late)
+    with pytest.raises(ConfigurationError, match="it was not complete after"):
+        extension_source(solver)
+    assert [path.name for path in cache.iterdir()] == [".lock"]
 
 
 def test_a_process_waiting_on_a_download_outlasts_it() -> None:
