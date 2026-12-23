@@ -13,6 +13,7 @@ from typing import Any, TypeVar, cast
 
 from pydantic import BaseModel
 
+from web_router._empty import empty_answer, empty_page, empty_search
 from web_router.constants_cache import CACHE_DEFAULT_SEARCH_INDEX
 from web_router.constants_cost import COST_CACHED
 from web_router.types import (
@@ -66,16 +67,17 @@ def held(response: Any) -> Any:
 def storable(response: Any, params: Mapping[str, Any]) -> bool:
     """Whether the response to a call with ``params`` may be stored: only one that is what its key says.
 
-    Never an answer the vendor stopped early, a page with an error status, or a search the general web answered
+    Never an empty search, page or answer, since a live chain goes on past one to a backend that may do better. Nor
+    an answer the vendor stopped early, a page with an error status, or a search the general web answered
     in place of the index it named (:attr:`~web_router.SearchResponse.index`).
     """
     if isinstance(response, SearchResponse):
         general = CACHE_DEFAULT_SEARCH_INDEX
-        return (response.index or general) == (params.get("index") or general)
+        return not empty_search(response) and (response.index or general) == (params.get("index") or general)
     if isinstance(response, AnswerResponse):
-        return response.outcome != "partial"
+        return not empty_answer(response) and response.outcome != "partial"
     if isinstance(response, ExtractedDocument):
-        return response.status_code is None or response.status_code < 400
+        return not empty_page(response) and (response.status_code is None or response.status_code < 400)
     return True
 
 

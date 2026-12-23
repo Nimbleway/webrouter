@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from tests.cache._routers import Q
-from web_router import SearchResponse, WebRouter
+from web_router import SearchResponse, SearchResult, WebRouter
 from web_router.cache import Cache, MemoryCacheStore
 from web_router.cache.checks import DEFAULT_CHECKS
 from web_router.types_options import SafeSearchRecord
@@ -22,7 +22,7 @@ def router(fake_provider: Any) -> Any:
 
 
 def _response(vendor: str, **fields: Any) -> SearchResponse:
-    return SearchResponse(provider=vendor, query=Q, results=[], **fields)
+    return SearchResponse(provider=vendor, query=Q, results=[SearchResult(url="https://example.com")], **fields)
 
 
 @pytest.mark.parametrize(("confirmed", "status"), [("strict", "hit"), ("off", "miss")])

@@ -379,6 +379,8 @@ src/web_router/
 │                       descriptions, environment variables and messages
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
 ├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
+├── _empty.py           empty_response() and its parts: the answer nobody could use, which a chain
+│                       goes on past and the response cache never keeps
 ├── _urls.py            urls_in(): the URLs written in a query's prose; host_of(): a
 │                       URL shown as its scheme and host only
 ├── _hosts.py           a URL host's kind -- loopback, cloud metadata, private -- in

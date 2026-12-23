@@ -150,8 +150,9 @@ class Cache:
 
         It is stored without what belonged to the call that fetched it -- its request id, raw payload and routing
         decision -- so no hit ever carries one caller's identity to another; a registered tool's own model is stored
-        as given, so clear what is one caller's first. A response that is not what its key says is not stored: an
-        answer the vendor stopped early, a page with an error status, or a search whose ``index`` is not the one asked.
+        as given, so clear what is one caller's first. An empty response is not stored, nor
+        one that is not what its key says: an answer the vendor stopped early, a page with an error status, or a
+        search whose ``index`` is not the one asked.
         """
         try:
             writes = self._writes(looked, payload, vendor)  # inside too: a payload that cannot be copied is not stored
