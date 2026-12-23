@@ -91,7 +91,9 @@ An integration appears in three places that must agree: its page, the sidebar an
 1. Pick the kind of page.
    - A guide, `docs/integrations/<name>.mdx`, when the setup is documented here.
    - A link page, `docs/integrations/links/<name>.mdx`, when it lives elsewhere (a package, an
-     example README, a directory listing). Its whole content is frontmatter: `title` and `url`.
+     example README, a directory listing). Its whole content is frontmatter: `title`, `description`
+     and `url`. The `description` is what `llms.txt` shows an agent, so say what the integration
+     does with WebRouter and whether it needs a key, in the style of the guide descriptions.
 2. Pick the group: Frameworks and SDKs, Models, Agents, Apps and no-code, or Listings.
 3. Add the page path to that group in `docs/docs.json`.
 4. Add an `IntegrationTile` to the same section of `docs/integrations/overview.mdx`, in the same

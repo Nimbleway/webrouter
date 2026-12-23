@@ -25,7 +25,8 @@ From this folder, with Docker and Compose v2.24 or later:
 ./init-secrets.sh
 export WEB_ROUTER_GATEWAY_MASTER_KEY='<your master key>'
 docker compose up -d --wait
-curl https://localhost/readyz --cacert <(docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt)
+docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > root.crt
+curl https://localhost/readyz --cacert root.crt
 ```
 
 `init-secrets.sh` writes the PostgreSQL password and the Gateway's database URL into `secrets/`. It runs
@@ -41,6 +42,11 @@ folder, and with neither, it stops and names the variable. With a malformed key,
 before it opens the database, so the Gateway never becomes healthy and Docker keeps restarting it, and
 `docker compose logs gateway` names the problem. The Gateway never creates or replaces the key. Once
 it encrypts credentials, the Gateway refuses any other key.
+
+These steps run the project `webrouter-gateway` with the image tag `webrouter-gateway:local`. Compose
+builds that tag when it is missing, and `--build` replaces it. Set `COMPOSE_PROJECT_NAME` and
+`WEB_ROUTER_GATEWAY_IMAGE` to use others. Only one such stack runs on a host at a time: the `edge`
+network has the fixed subnet 172.31.240.0/29, and a second one cannot take it.
 
 For a real host, point a DNS name at it and set that name. Caddy then gets a certificate from Let's
 Encrypt on first start, and needs ports 80 and 443 open:
@@ -73,17 +79,22 @@ to your Exa key:
    ```
 
 3. Load both files: `docker compose up -d --wait`.
-4. Create a virtual key. The command prints it once:
-   `docker compose exec -T gateway webrouter-gateway admin keys create first-key`.
-5. Call `/v1/search` with that key:
+4. Create a virtual key that may spend at most $1 a day. The command prints it once:
+   `docker compose exec -T gateway webrouter-gateway admin keys create first-key --limit 1 --period day`.
+   Spend is counted only against a budget, so `keys usage` shows none for a key without one.
+5. Call `/v1/search` with that key and the `root.crt` saved above:
 
    ```bash
-   curl https://localhost/v1/search --cacert <(docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt) \
+   curl https://localhost/v1/search --cacert root.crt \
      -H "Authorization: Bearer <the virtual key>" -H 'content-type: application/json' -d '{"query": "hello"}'
    ```
 
    With your own domain, call its `https://` address instead and leave out `--cacert`: its certificate
    comes from Let's Encrypt.
+6. See what the key spent: `docker compose exec -T gateway webrouter-gateway admin keys usage first-key`.
+
+With Exa as the only backend, an extract call needs `"format": "text"` or `"provider": "exa"`. Exa
+returns page text, not markdown, and without either the call gets a 422 `no_backend_configured`.
 
 ## Configure it
 
@@ -96,8 +107,12 @@ to your Exa key:
   `docker compose run --rm -T gateway check-credentials`. While the database holds no stored credential
   at all, a missing value makes the Gateway exit and restart again and again. Once it holds one, a
   missing value still lets the Gateway start, and calls through a credential set that holds it fail.
+  `run` needs a free address on the small `edge` network. If it fails with "no available IPv4
+  addresses", stop another container on that network, or the Gateway, and run it again.
 - Vendor keys go in `gateway.env`, one `NAME=value` per line, and gateway.yaml refers to them as
   `env:NAME`. That file and `secrets/` are in `.gitignore`. The image holds no key.
+- Run `chmod 600 gateway.env`, and the same on `.env` if you create one. With a usual umask, other users
+  on the host can read a new file, unlike `secrets/`. Compose still reads them as you.
 - After a change to `gateway.env`, run `docker compose up -d --wait`. It recreates the Gateway, which
   reads both files again. `restart` keeps the old container, so it never sees the new key.
 - Durable state lives in named volumes: `postgres-data` and `caddy-data` (certificates and Caddy's
@@ -112,8 +127,11 @@ Back up the database with `pg_dump`, to a folder outside this checkout:
 
 ```bash
 mkdir -p ~/backups
-docker compose exec -T postgres pg_dump -U gateway -Fc gateway > ~/backups/gateway.dump
+(umask 077 && docker compose exec -T postgres pg_dump -U gateway -Fc gateway > ~/backups/gateway.dump)
 ```
+
+The `umask 077` makes the dump readable only by you. The parentheses keep it from changing your shell's
+umask.
 
 The dump holds the hashed keys, budgets, spend records, the domains each call reached and the stored
 credentials. The credentials stay encrypted with the master key, but treat the dump as sensitive.
@@ -157,8 +175,8 @@ nc -vz webrouter.example.com 4001                  # fails: port 4001 is not pub
 
 ## Check it
 
-`WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./smoke.sh` runs five checks on a throwaway
-project (ports 8080 and 8443) with a throwaway key, then removes it:
+`WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./smoke.sh` needs `curl` on the host. It runs
+five checks on a throwaway project (ports 8080 and 8443) with a throwaway key, then removes it:
 
 1. A start from empty volumes: `migrate` creates the schema and every service becomes healthy. `up`
    refuses a malformed master key with code 2.
@@ -171,7 +189,7 @@ project (ports 8080 and 8443) with a throwaway key, then removes it:
 
 The run always uses the project `webrouter-gateway-smoke`, the image tag `webrouter-gateway:smoke` and
 `compose.yaml` alone, whatever the shell exports or an override file adds. So it never removes a real
-deployment's volumes or replaces its image. It needs `uv` on the host and leaves the
+deployment's volumes or replaces its image. It needs `uv` and `unzip` on the host and leaves the
 `webrouter-gateway:smoke` image behind. It fails when `gateway.yaml` has a `stored: true` credential,
 because its new database holds none.
 `KEEP=1 ./smoke.sh` leaves the project running. It uses the same fixed `edge` subnet as the real stack, so stop a running
@@ -183,5 +201,6 @@ deployment on the same host before running it.
 docker build -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local .   # from the repository root
 ```
 
-`docker compose build` does the same. The image runs as uid 10001, holds no browser, and installs both
+`docker compose build` does the same, but Compose reads the whole file first, so
+`WEB_ROUTER_GATEWAY_MASTER_KEY` must be set, as above. The image runs as uid 10001, holds no browser, and installs both
 wheels from `uv.lock`. Set `WEB_ROUTER_GATEWAY_IMAGE` to run another tag.
