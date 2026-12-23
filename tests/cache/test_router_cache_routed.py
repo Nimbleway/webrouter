@@ -53,7 +53,8 @@ async def test_a_search_a_shipped_router_ordered_is_served_again(
     again = await of(router.search(Q, **asked))
 
     routed = name not in ("no router", "rules")  # rules picks a method for plan(), and never orders a search
-    assert (live.decision is not None and live.decision.reason != "router_error") == routed
+    reason = live.decision.reason if live.decision is not None else "router_none"
+    assert (not reason.startswith("router_")) == routed  # router_error, router_timeout: the static order ran instead
     assert (live.cache.status, again.cache.status, len(sent.calls)) == ("miss", "hit", 1)
 
 
