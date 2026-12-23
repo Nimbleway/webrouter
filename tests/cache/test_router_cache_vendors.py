@@ -36,16 +36,3 @@ async def test_a_page_auto_passed_over_never_names_the_vendor_of_the_one_it_kept
 
     assert live.documents[0].content.startswith("second")
     assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
-
-
-async def test_a_page_two_vendors_read_alike_names_the_one_auto_kept(members: None, build: Build) -> None:
-    router = build("auto", router=AUTO)
-    chain = router.get_extract_provider("auto")
-    elsewhere = ExtractedDocument(url="https://elsewhere.test/", content="Another site. " * 9, format="markdown")
-    for position, name in enumerate(("first", "second")):  # an off-site page is passed over while a member is left
-        answer = ExtractResponse(provider=name, documents=[elsewhere])
-        chain._member(position)._respond = lambda request, urls, answer=answer: answer
-    await of(router.extract(A))
-    hit = await of(router.extract(A))
-
-    assert (hit.documents[0].cache.status, hit.documents[0].cache.vendor) == ("hit", "second")
