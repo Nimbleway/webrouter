@@ -1166,7 +1166,8 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   for in `provider_config`. An unknown name is refused when called. Every option
   a tool declares is listed with every choice, such as `live_data`'s `format`,
   whatever the server's backends serve. Omit `provider` and automatic routing uses the caller's
-  backends too. The resource does not name the caller's own backends yet.
+  backends too. The resource lists, per method, the backends the caller's own
+  `provider_config` unlocks.
 
 ### In Docker
 
