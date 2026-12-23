@@ -75,7 +75,7 @@ a router, `response.decision` lists each with its estimate and seconds, and
 | Method | $0 backends | Cheapest listed | Notes |
 | --- | --- | --- | --- |
 | `search` | `you-mcp`, `exa-mcp`, `parallel-mcp` (keyless) | `deepseek`, $0.00075 | Keyless Nimble, Tavily and Keenable report $0, but a cost cap checks them at their keyed price, $0.005, $0.008 and $0.004 |
-| `extract` | `liteparse`, `obscura`, `youtube-captions` (local) | `deepseek`, $0.00075 a page | Keyless Nimble, Tavily, Firecrawl and Keenable report $0, but a cost cap checks them at their keyed price, $0.001, $0.008, $0.005 and $0.004 a page; keyless Jina is free at 20 requests a minute but billed by tokens with a key, so a cost cap skips it |
+| `extract` | `liteparse`, `obscura`, `youtube-captions` (local) | `deepseek`, $0.00075 a page | Keyless Nimble, Tavily, Firecrawl and Keenable report $0, but a cost cap checks them at their keyed price, $0.001, $0.0016, $0.002 and $0.004 a page; keyless Jina is free at 20 requests a minute but billed by tokens with a key, so a cost cap skips it |
 | `answer` | none | `perplexity`, about $0.0012 (measured) | Then Brave ($0.004 plus tokens, a floor a cap skips), Exa and You.com ($0.005) |
 | `research` | none | `parallel`, $0.005 a run at `effort="low"` | Nimble at its default and at `max`, and You.com, have no known price; Perplexity is billed by tokens |
 | `browse` | none | `browser-use`, $0.01 a task plus steps | A direct call with the data-driven router sees only the list-price floor, unless its `route_tools` includes `browse`. A data-driven plan can use the [measured cost per run](#cheapest-first-under-a-cost-cap) |
@@ -124,7 +124,7 @@ its estimate and when a refused attempt counts nothing.
   `parallel-mcp`) are priced $0, so a cost cap does not skip them. Keyless
   Nimble, Tavily, Firecrawl and Keenable answer with `cost_usd` 0 and
   `cost_source="keyless"`, and a budget settles them to $0. Before the call a budget checks the keyed price and skips a backend that does not fit.
-  Search costs $0.005, $0.008 or $0.004. A page costs $0.001, $0.008, $0.005 or $0.004.
+  Search costs $0.005, $0.008 or $0.004. A page costs $0.001, $0.0016, $0.002 or $0.004.
 - **Unknown p90.** Under a time cap, a backend with no measured p90 runs
   within the time left; `strict=True` skips it instead. Research's p90 comes
   from the effort table first, then the price list.

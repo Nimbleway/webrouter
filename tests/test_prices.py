@@ -71,6 +71,21 @@ def test_estimate_is_the_cost_of_one_call() -> None:
     assert prices.estimate("linkup", "extract") == pytest.approx(0.001)
 
 
+@pytest.mark.parametrize(
+    ("provider", "method", "mode", "usd"),
+    [
+        ("tavily", "extract", None, 0.0016),
+        ("tavily", "extract", "tavily-advanced", 0.0032),
+        ("firecrawl", "extract", None, 0.002),
+        ("firecrawl", "search", None, 0.004),
+    ],
+)
+def test_credit_priced_calls_cost_their_share_of_a_credit(
+    provider: str, method: str, mode: str | None, usd: float
+) -> None:
+    assert prices.estimate(provider, method, mode) == pytest.approx(usd)
+
+
 def test_deep_search_with_full_content_costs_more_than_fast() -> None:
     # Deep sends full_content (Nimble) or full_page (You.com), billed per page on top of the depth price.
     for provider in ("nimble", "you"):
