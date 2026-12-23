@@ -8,7 +8,7 @@ import pytest
 from pydantic import BaseModel
 
 from tests.cache._stores import cache_of, response
-from web_router import AnswerResponse, ExtractedDocument
+from web_router import AnswerResponse, ExtractedDocument, SearchResponse, SearchResult
 from web_router.cache import AsyncMemoryCacheStore, Cache, MemoryCacheStore
 from web_router.cache.caller import held
 from web_router.types_cache_info import CacheInfo
@@ -64,14 +64,14 @@ def test_a_stored_response_keeps_no_callers_identity() -> None:
 
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
 async def test_a_response_that_cannot_be_copied_is_not_stored_and_never_fails_the_call(asynchronous: bool) -> None:
-    page = ExtractedDocument(url="https://example.com/", content="x", format="markdown", extra={"lock": Lock()})
-    params = {"url": page.url, "format": "markdown"}
+    found = SearchResult(url="https://example.com/", extra={"lock": Lock()})
+    locked = SearchResponse(provider="brave", query=Q["query"], results=[found])
     if asynchronous:
         cache = Cache(AsyncMemoryCacheStore())
-        info = await cache.astore(await cache.alookup("extract", params), page, "jina")
+        info = await cache.astore(await cache.alookup("search", Q), locked, "brave")
     else:
         cache = Cache(MemoryCacheStore())
-        info = cache.store(cache.lookup("extract", params), page, "jina")
+        info = cache.store(cache.lookup("search", Q), locked, "brave")
 
     assert (info.status, info.reason) == ("miss", "store_error")
 

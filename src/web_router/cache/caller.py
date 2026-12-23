@@ -49,12 +49,12 @@ _OURS = (
 """The models whose fields mean what the names above say. Another service's ``raw`` or ``cost_usd`` is its own."""
 
 
-def held(response: Any, asked: str | None = None) -> Any:
+def held(response: Any) -> Any:
     """``response`` as it is stored: without what belongs to the call that fetched it.
 
-    A page fetched for the URL ``asked`` keeps no fragment its key drops: what follows a ``#`` is the caller's own, a
-    token say. A backend may repeat the URL in the page's ``extra``, so a page asked for with one is stored without
-    its ``extra``. A model that is not WebRouter's is copied whole, and anything else is returned as it is.
+    A page keeps no fragment its key drops, since what follows a ``#`` is the caller's own, a token say. Nor does it
+    keep ``extra``: backends put the URL as it was sent there, their id for the job and the cookies they were set.
+    A model that is not WebRouter's is copied whole, and anything else is returned as it is.
     """
     if not isinstance(response, BaseModel):
         return response
@@ -64,21 +64,16 @@ def held(response: Any, asked: str | None = None) -> Any:
     blank: dict[str, Any] = {name: None for name in (*_PER_CALLER, *_PER_CALL) if name in fields}
     if "data_apis" in fields:
         blank["data_apis"] = []  # matched again, locally, on every call
-    if isinstance(response, ExtractedDocument) and any(_dropped(url) for url in (asked or "", response.url)):
+    if isinstance(response, ExtractedDocument):
         blank |= {"url": without_dropped(response.url), "extra": {}}
     # Blanked before the deep copy, so a raw payload is never copied only to be dropped.
     return response.model_copy(update=blank).model_copy(deep=True)  # a store that keeps objects shares nothing
 
 
-def _dropped(url: str) -> str:
-    """The fragment of ``url`` that no key holds: every one but a hash route (``#/pricing``)."""
-    fragment = url.partition("#")[2]
-    return "" if fragment.startswith(CACHE_URL_ROUTE) else fragment
-
-
 def without_dropped(url: str) -> str:
-    """``url`` without a fragment its key drops."""
-    return url.partition("#")[0] if _dropped(url) else url
+    """``url`` without a fragment its key drops: every one but a hash route (``#/pricing``)."""
+    page, _, fragment = url.partition("#")
+    return url if fragment.startswith(CACHE_URL_ROUTE) else page
 
 
 def storable(response: Any, params: Mapping[str, Any]) -> bool:

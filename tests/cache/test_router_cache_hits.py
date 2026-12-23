@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -15,9 +16,13 @@ from web_router import (
     SearchResult,
     UnsupportedFormatError,
     UnsupportedParameterError,
+    WebRouter,
 )
 from web_router.cache.key import cache_key
+from web_router.cache.served import permitted, request_params
+from web_router.providers.exa import ExaProvider
 from web_router.registry import register_provider, unregister_provider
+from web_router.types import SearchRequest
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
 
@@ -81,28 +86,30 @@ async def test_a_capped_vendors_list_is_served_again_but_never_for_more_or_for_a
 
 
 @pytest.mark.parametrize(
-    "first", [A + "#access_token=SECRET", A.replace("https://example.com", "HTTPS://Example.com:443")]
+    ("first", "asked"),
+    [
+        (A + "#access_token=SECRET", A),
+        ("HTTPS://Example.com:443/a", A),
+        ("HTTPS://Example.com/a#/pricing", A + "#/pricing"),
+    ],
+    ids=["fragment", "spelling", "hash route"],
 )
-async def test_a_hit_page_carries_nothing_of_the_first_callers_url(
-    fake_extract_provider: Any, build: Build, first: str
+async def test_a_hit_page_carries_nothing_of_the_first_call(
+    fake_extract_provider: Any, build: Build, first: str, asked: str
 ) -> None:
     router = build("fake")
     vendor = router.get_extract_provider("fake")
-    respond = vendor._respond
+    extra = {"metadata": {"sourceURL": first, "scrapeId": "job-7"}, "set-cookie": "session=1"}
+    page = ExtractedDocument(url=first, content="words " * 20, format="markdown", extra=extra)
+    vendor._respond = lambda request, urls: ExtractResponse(provider="fake", documents=[page])
+    [live] = (await of(router.extract(first))).documents
+    key = cache_key("extract", {"url": asked, "format": "markdown"})
+    [entry] = await of(router._cache.cache_store.get_many([key]))
+    [hit] = (await of(router.extract(asked))).documents
 
-    def echoing(request: Any, urls: list[str]) -> Any:
-        [page] = respond(request, urls).documents
-        extra = {"metadata": {"sourceURL": urls[0]}} if "#" in urls[0] else {"lang": "en"}
-        return ExtractResponse(provider="fake", documents=[page.model_copy(update={"extra": extra})])
-
-    vendor._respond = echoing
-    await of(router.extract(first))
-    entry = (await of(router._cache.cache_store.get_many([cache_key("extract", {"url": A, "format": "markdown"})])))[0]
-    [hit] = (await of(router.extract(A))).documents
-
-    assert (hit.cache.status, hit.url) == ("hit", A)
+    assert live.extra == extra
+    assert (hit.cache.status, hit.url, hit.extra, entry.payload.extra) == ("hit", asked, {}, {})
     assert "SECRET" not in entry.model_dump_json() + hit.model_dump_json()
-    assert hit.extra == ({} if "#" in first else {"lang": "en"})
 
 
 async def test_a_hit_page_keeps_the_url_a_redirect_took_it_to(fake_extract_provider: Any, build: Build) -> None:
@@ -129,3 +136,14 @@ async def test_a_backend_that_refuses_the_request_refuses_its_hit(
         await of(router.search(Q, recency="week"))
     with pytest.raises(UnsupportedFormatError):
         await of(router.extract([A, B], format="html"))
+
+
+def test_a_backend_is_asked_about_a_hit_in_the_mode_a_pinned_id_sets(monkeypatch: pytest.MonkeyPatch) -> None:
+    modes: list[str | None] = []
+    monkeypatch.setattr(ExaProvider, "validate", lambda self, request: modes.append(request.mode))
+    with WebRouter(cache="memory", provider_config={"exa": {"api_key": "unused"}}) as router:
+        chain, request = router.get_provider("exa:exa-instant"), SearchRequest(query=Q)
+        looked = replace(router._cache.keyed("search", {"query": Q}), entry=object())  # type: ignore[union-attr]
+        permitted(looked, "search", chain, request)
+
+    assert modes == [request_params(chain, request)["mode"]] and modes[0]

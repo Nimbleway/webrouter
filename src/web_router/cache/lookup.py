@@ -93,7 +93,7 @@ def writes(
     if looked.key is None or not storable(payload, looked.params):
         return None
     kind = ENTRY_TYPES.get(looked.tool, CacheEntry[Any])
-    kept = held(payload, looked.params.get("url"))
+    kept = held(payload)
     fields = {"vendor": vendor, "fetched_at": now, "requested": looked.requested, "payload": kept}
     if kind is CacheEntry[Any]:
         fields["tool"] = looked.tool
