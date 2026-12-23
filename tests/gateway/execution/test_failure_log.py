@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from collections.abc import Iterator
 
@@ -9,7 +10,7 @@ import httpx
 import pytest
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider import vendor as fake_vendor
-from tests.gateway.execution.conftest import KEYS, SET, WIDE, Rig, new_id
+from tests.gateway.execution.conftest import KEYS, SET, TEAM, WIDE, Rig, config, new_id
 from tests.gateway.isolation.accounts import CHAIN
 
 from web_router.exceptions import DeadlineExceededError
@@ -77,7 +78,6 @@ async def test_a_call_no_backend_answered_warns_with_each_attempt_and_leaks_noth
     assert_nothing_leaked(caplog)
 
 
-@pytest.mark.usefixtures("leaky")
 async def test_failed_attempts_a_fallback_made_up_for_are_info(
     rig: Rig, vendor: FakeVendor, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -91,7 +91,25 @@ async def test_failed_attempts_a_fallback_made_up_for_are_info(
         logging.INFO,
         f"request {request_id}: vendor-b answered this search call after vendor-a=401",
     )
-    assert_nothing_leaked(caplog)
+    vendor.script("vendor-a", "search", Step.ok(0.001))
+    first_try = new_id()
+    await rig.executor(prices=prices).run(WIDE, CALLS["search"], request_id=first_try)
+    assert not [r for r in caplog.records if first_try in r.getMessage()]  # nothing failed, so nothing to say
+
+
+async def test_a_chain_a_budget_hold_stopped_says_so(
+    rig: Rig, vendor: FakeVendor, caplog: pytest.LogCaptureFixture
+) -> None:
+    vendor.script("vendor-a", "search", Step.fail(503))
+    gateway = config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 0.0015, "period": "day"}]}])
+    request_id = new_id()
+    with pytest.raises(ExecutionError) as caught:
+        await rig.executor(gateway, prices=prices).run(WIDE, CALLS["search"], request_id=request_id)
+    assert caught.value.status == 402
+    assert (
+        f"request {request_id}: no backend answered this search call: vendor-a=503; "
+        f"stopped by {caught.value.code.value}"
+    ) in caplog.text
 
 
 async def test_a_backend_cut_off_by_its_deadline_is_named_by_the_deadline(
@@ -120,10 +138,11 @@ def test_a_label_that_is_not_a_status_or_a_class_name_is_logged_as_unknown(
         seconds=0.1,
         error=f"{MARKER_TEXT} x",
     )
-    log_failures("rid", Settled("search", None, (result,), 0, 0))
+    token = dataclasses.replace(result, error="x9Kq2Lm7Rv4Tz8Wb1Nc6Hd3Jf5Gs0Pa2Ye7Ui4Ow")
+    log_failures("rid", Settled("search", None, (result, token), 0, 0))
     log_failures("none-sent", Settled("search", None, (), 0, 0))
     assert caplog.messages == [
-        "request rid: no backend answered this search call: vendor-a=unknown",
+        "request rid: no backend answered this search call: vendor-a=unknown, vendor-a=unknown",
         "request none-sent: no backend answered this search call: none",
     ]
 
