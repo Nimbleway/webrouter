@@ -18,7 +18,7 @@ from web_router.types import ExtractResponse, SearchResponse
 from web_router.types_answer import AnswerResponse
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
-from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, me_paths
+from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, NULLABLE_STRING, me_paths
 from web_router_gateway.api.registry import ERRORS
 from web_router_gateway.api.routes import METHODS, REQUEST_ID
 from web_router_gateway.requests.errors import STATUS_PATH
@@ -58,7 +58,6 @@ ERROR_SCHEMA = {
 }
 
 
-_NULLABLE_STRING = {"type": ["string", "null"]}
 STATUS_SCHEMA = {
     "type": "object",
     "required": ["request_id", "operation", "state", "created_at", "completed_at", "status_code"],
@@ -67,7 +66,7 @@ STATUS_SCHEMA = {
         "operation": {"type": "string"},
         "state": {"type": "string", "enum": [state.value for state in ClaimState]},
         "created_at": {"type": "string", "format": "date-time"},
-        "completed_at": {**_NULLABLE_STRING, "format": "date-time"},
+        "completed_at": {**NULLABLE_STRING, "format": "date-time"},
         "status_code": {"type": ["integer", "null"]},
     },
 }

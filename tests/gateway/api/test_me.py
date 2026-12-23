@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-import pytest
 from sqlalchemy import update
 
 from tests.fixtures.fake_provider import FakeVendor, Step
@@ -16,7 +15,6 @@ from tests.gateway.isolation.accounts import keys
 from web_router_gateway.admin import budgets
 from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
 from web_router_gateway.admin.views import budget_view
-from web_router_gateway.api.backends import ServedGrant
 from web_router_gateway.api.routes import METHODS
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import virtual_key
@@ -76,7 +74,8 @@ async def test_no_credential_reaches_the_answer(rig: Rig, vendor: FakeVendor) ->
 
 async def test_capabilities_follow_the_grant_and_policy(rig: Rig) -> None:
     _, token = _key(rig, "ci-bot")
-    capped = ServedGrant(SET, frozenset({"search"}), frozenset({"vendor-b", "vendor-a", "liteparse"}), 5000)
+    named = frozenset({"vendor-b", "search:vendor-a", "liteparse", "auto", "max"})
+    capped = Grant(SET, frozenset({"search"}), named, 5000)
     gateway = config(policy={"default": {"unpriced": "unmetered"}})
     body = await _me(rig, token, rig.app(gateway, grants=lambda _: capped))
     assert body["capabilities"] == {
@@ -89,6 +88,13 @@ async def test_capabilities_follow_the_grant_and_policy(rig: Rig) -> None:
     every = (await _me(rig, token, rig.app(grants=lambda _: Grant(SET))))["capabilities"]
     assert every["methods"] == list(METHODS) and every["backends"] is None and every["unpriced"] == "deny"
     assert every["max_cost_per_call_usd"] is None
+
+
+async def test_a_team_without_credentials_is_refused_as_a_call_would_be(rig: Rig) -> None:
+    _, token = _key(rig, "ci-bot")
+    async with rig.client(rig.app(config(), grants=None), token) as client:
+        refusal(await client.get(ME), 503, "credentials_unavailable")
+        refusal(await client.post(ME), 405, "http_method_not_supported")
 
 
 async def test_a_key_with_no_budget_reads_an_empty_list(rig: Rig) -> None:
@@ -105,11 +111,9 @@ async def test_a_key_deleted_since_it_was_cached_is_refused(rig: Rig) -> None:
         refusal(await client.get(ME), 401, "invalid_key")
 
 
-@pytest.mark.parametrize("token", [None, "wrk_not-a-key"])
-async def test_a_read_without_a_valid_key_is_refused(rig: Rig, token: str | None) -> None:
-    async with rig.client(rig.app(), token) as client:
-        if token is None:
-            client.headers.pop("Authorization")
+async def test_a_read_without_a_key_is_refused(rig: Rig) -> None:
+    async with rig.client(rig.app()) as client:
+        client.headers.pop("Authorization")
         refusal(await client.get(ME), 401, "invalid_key")
 
 

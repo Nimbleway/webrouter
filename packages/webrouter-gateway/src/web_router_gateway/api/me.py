@@ -8,6 +8,7 @@ usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), rea
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import Engine
@@ -16,19 +17,24 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from web_router.constants import DELEGATING_PROVIDERS
 from web_router_gateway.admin.budgets import read_usage
 from web_router_gateway.admin.keys import key_by_kid
 from web_router_gateway.admin.views import budget_view, usd
+from web_router_gateway.api.backends import ServedGrant
 from web_router_gateway.api.routes import METHODS, NO_STORE_HEADERS, REQUEST_ID, _principal, error_response
-from web_router_gateway.auth import AuthCode, AuthError
-from web_router_gateway.execution import Grant, Grants
+from web_router_gateway.auth import AuthCode, AuthError, Principal
+from web_router_gateway.execution.grants import backend
 from web_router_gateway.limits import Limiter
 
 ME_PATH = "/v1/me"
 
 
-def me_route(engine: Engine, grants: Grants, limiter: Limiter, *, unpriced: str, timezone: str) -> Route:
-    """The ``GET`` route; ``grants`` must be the executor's own, so it shows what a call would be allowed."""
+def me_route(
+    engine: Engine, grants: Callable[[Principal], ServedGrant], limiter: Limiter, *, unpriced: str, timezone: str
+) -> Route:
+    """The ``GET`` route; ``grants`` must be the executor's own, so it shows what a call would be allowed, and a
+    grant a call would fail to read (a team without credentials) fails this read the same way."""
 
     async def me(request: Request) -> Response:
         request_id = uuid.uuid4().hex
@@ -45,13 +51,14 @@ def me_route(engine: Engine, grants: Grants, limiter: Limiter, *, unpriced: str,
     return Route(ME_PATH, me, methods=["GET"])
 
 
-def capabilities(grant: Grant, unpriced: str) -> dict[str, Any]:
-    """What ``grant`` lets its key call: ``backends`` is ``None`` when it may use any backend this Gateway serves."""
-    refused: frozenset[str] = getattr(grant, "refused", frozenset())
+def capabilities(grant: ServedGrant, unpriced: str) -> dict[str, Any]:
+    """What ``grant`` lets its key call: ``backends`` is ``None`` when it may use any backend this Gateway serves,
+    else each backend a call may name, by its registry name; ``auto`` and the other routers are left out."""
+    named = None if grant.providers is None else {backend(one) for one in grant.providers}
     cap = grant.max_cost_micros
     return {
         "methods": [method for method in METHODS if grant.methods is None or method in grant.methods],
-        "backends": None if grant.providers is None else sorted(grant.providers - refused),
+        "backends": None if named is None else sorted(named - grant.refused - DELEGATING_PROVIDERS),
         "max_cost_per_call_micros": cap,
         "max_cost_per_call_usd": None if cap is None else usd(cap),
         "unpriced": unpriced,

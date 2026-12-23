@@ -10,6 +10,7 @@ with 422 ``no_backend_configured`` before anything is priced.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from web_router_gateway.api import constants as c
@@ -35,10 +36,10 @@ class ServedGrant(Grant):
             raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_BACKEND)
 
 
-def serving(grants: Grants) -> Grants:
+def serving(grants: Grants) -> Callable[[Principal], ServedGrant]:
     """``grants`` narrowed by :class:`ServedGrant`: never a backend that fetches from this host."""
 
-    def grant(principal: Principal) -> Grant:
+    def grant(principal: Principal) -> ServedGrant:
         base = grants(principal)
         return ServedGrant(**{field.name: getattr(base, field.name) for field in dataclasses.fields(Grant)})
 

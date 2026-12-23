@@ -2375,7 +2375,7 @@
                 }
               }
             },
-            "description": "Codes: ip_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed."
           },
           "429": {
             "content": {
@@ -2386,6 +2386,34 @@
               }
             },
             "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: credentials_unavailable, not_ready.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
