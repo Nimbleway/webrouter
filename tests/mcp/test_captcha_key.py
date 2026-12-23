@@ -42,14 +42,21 @@ def test_a_callers_solver_errors_name_only_their_own_configuration() -> None:
         "reason": "x",
         "problems": "y",
     }
+    download = {
+        **fields,
+        "url": CAPSOLVER.release.url,
+        "reason": constants_captcha.MSG_CAPTCHA_CACHE_WRITABLE.format(path="/cache"),
+    }
     with environment(False):
         shown = [
+            error_text(ConfigurationError(constants_captcha.MSG_CAPTCHA_DOWNLOAD_FAILED.format(**download))),
             error_text(ConfigurationError(constants_captcha.MSG_CAPTCHA_KEY_REJECTED.format(**fields))),
             error_text(ConfigurationError(constants_captcha.MSG_CAPTCHA_BAD_SETTING.format(**fields))),
             error_text(ProviderError("local", constants_captcha.MSG_CAPTCHA_NOT_LOADED.format(**fields))),
         ]
     for text in shown:
         assert not re.search(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b", text) and "provider_config" not in text, text
+    assert "chmod go-w" in shown[0] and "No browser was opened" in shown[0]
 
 
 @pytest.mark.parametrize("solver", [{"api_key": "CAP-0123456789abcdef"}, CaptchaSolver(api_key="CAP-0123456789abcdef")])

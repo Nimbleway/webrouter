@@ -197,8 +197,9 @@ EXTENSION_DOWNLOAD_LIMIT = 50_000_000
 MSG_CAPTCHA_DOWNLOADING = "Downloading %s's extension %s, once for this user, from %s"
 
 MSG_CAPTCHA_DOWNLOAD_FAILED = (
-    "Could not download {label}'s browser extension from {url}: {reason}. No browser was opened. To use a copy of "
-    "your own, point {env_var} at its unpacked folder or .zip."
+    "Could not download {label}'s browser extension from {url}: {reason}. No browser was opened. Set {env_var} "
+    "-- or provider_config={{'local': {{'{option}': {{'extension_path': ...}}}}}} -- to an unpacked folder or .zip of "
+    "your own to use that instead."
 )
 
 MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-router was tested with"
@@ -214,7 +215,7 @@ MSG_CAPTCHA_CACHE_NO_HOME = "this user has no home folder to keep it in"
 MSG_CAPTCHA_CACHE_NOT_OWN = "another user owns its cache folder {path}. Delete that folder, or have that user delete it"
 
 MSG_CAPTCHA_CACHE_WRITABLE = (
-    "other users can write to its cache folder {path}. Delete that folder, or take that away with `chmod go-w`"
+    "other users can write to its cache folder {path}. Delete that folder, or close it to them with `chmod go-w`"
 )
 
 MSG_CAPTCHA_CACHE_INVALID = (

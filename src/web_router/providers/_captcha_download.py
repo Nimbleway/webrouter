@@ -20,6 +20,7 @@ from pathlib import Path
 import httpx
 
 from web_router.constants_captcha import (
+    CAPTCHA_SOLVER_OPTION,
     EXTENSION_CACHE_DIR,
     EXTENSION_CACHE_LOCK,
     EXTENSION_CACHE_PARTIAL,
@@ -191,6 +192,10 @@ def _download(extension: SolverExtension) -> bytes:
 def _failed(extension: SolverExtension, reason: str) -> ConfigurationError:
     return ConfigurationError(
         MSG_CAPTCHA_DOWNLOAD_FAILED.format(
-            label=extension.label, url=extension.release.url, reason=reason, env_var=extension.env_path
+            label=extension.label,
+            url=extension.release.url,
+            reason=reason,
+            env_var=extension.env_path,
+            option=CAPTCHA_SOLVER_OPTION,
         )
     )
