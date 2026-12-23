@@ -1,0 +1,101 @@
+---
+title: "AstrBot"
+description: "Add keyless WebRouter web search and page reading to AstrBot, plus cited answers and research with your own provider key."
+---
+
+The [WebRouter plugin for AstrBot](https://github.com/yogev-nimble/astrbot_plugin_webrouter#english)
+adds web search and page reading to [AstrBot](https://astrbot.app), a chatbot framework for messaging
+apps. Both work with no API key. With your own provider key, the plugin also answers questions with
+sources and runs longer research.
+
+WebRouter runs inside AstrBot. Calls made with your key are billed by that provider.
+
+## Prerequisites
+
+- AstrBot 4.16 or later.
+- For the model tools, a model that can call tools. The chat commands do not use AstrBot's model.
+- No WebRouter account or provider key for search and page reading.
+
+## Install
+
+1. In the AstrBot WebUI, open **Extensions > Plugins**. If the menus are in Chinese, switch to English
+   with the language button on the login page.
+2. Choose the **Install (+)** button, then **Install from URL**.
+3. Enter the repository address and choose **Install**:
+
+```text
+https://github.com/yogev-nimble/astrbot_plugin_webrouter
+```
+
+AstrBot also installs the [`webrouter`](https://pypi.org/project/webrouter/) package. The plugin then
+appears under **Installed** as **WebRouter 联网搜索**, with no loading error.
+
+## Check that it works
+
+Send this in a chat connected to AstrBot:
+
+```text
+/webrouter AstrBot plugins
+```
+
+The bot replies with numbered titles and links. The last line, such as `(via nimble)`, names the
+backend that answered. If you changed AstrBot's `/` prefix, use yours.
+
+## Use it in a chat
+
+The model can call two tools on its own:
+
+- `webrouter_search` returns titles, links and snippets.
+- `webrouter_extract` reads one public page as Markdown.
+
+If AstrBot's built-in web search is also on, the model sees two sets of search tools. Keep one.
+
+You can also use three commands:
+
+| Command | Short form | What it does | Needs a key |
+|---|---|---|---|
+| `/webrouter <query>` | `/wr` | Searches the web. | No |
+| `/webrouter_answer <question>` | `/wra` | Gives a short answer with sources. | Yes |
+| `/webrouter_research <topic>` | `/wrr` | Writes a longer report with sources, which can take minutes. | Yes |
+
+Only AstrBot admins can run `/webrouter_research` by default, since each run is billed.
+
+## Add your own keys
+
+1. On the plugin's card, choose **Configure**.
+2. Next to **服务密钥** (`provider_keys`), choose **Modify**.
+3. In **New key**, enter the provider's name, such as `exa`, and choose **Add**.
+4. Enter your API key as the value and choose **Confirm**.
+5. Choose **Save and Close**. The plugin reloads with the key.
+
+The key you need depends on what you use:
+
+- Answers need a key for `exa`, `linkup`, `parallel`, `perplexity` or `you`.
+- Research needs a key for `nimble`, `parallel`, `perplexity`, `linkup` or `you`.
+- Search and page reading use your keys too. Most providers with a key are tried before the free ones.
+
+The plugin ignores provider keys in AstrBot's environment.
+
+## Settings
+
+The settings dialog shows Chinese labels only. This table matches each label to its setting:
+
+| Label in the dialog | Setting | Default | What it does |
+|---|---|---|---|
+| 搜索服务 | `provider` | `auto` | Names one provider to use. With `auto`, WebRouter picks. |
+| 默认搜索结果数量 | `max_results` | `5` | Sets how many results a search returns, from 1 to 20. |
+| 请求超时时间（秒） | `timeout` | `30` | Limits each search, page read or answer, in seconds. |
+| 启用网页读取工具 | `enable_extract` | on | Turns `webrouter_extract` on or off. |
+| 网页正文最大返回字符数 | `max_content_chars` | `8000` | Cuts page text at this many characters. |
+| 深度研究强度 | `research_effort` | `low` | Sets how deep research goes: `low`, `medium`, `high` or `max`. Higher costs more. |
+| 深度研究超时时间（秒） | `research_timeout` | `600` | Limits a research run, in seconds. |
+| 仅管理员可使用深度研究 | `research_admin_only` | on | Lets only admins run research. |
+
+## Credentials and data
+
+- Queries and page URLs go to the backend that serves the call. See
+  [Free web access](/free-web-access) for the keyless ones.
+- Each key goes only to its own provider.
+- `webrouter_extract` refuses addresses that are not public, such as `localhost` or a private network.
+
+[Back to Integrations](/integrations/overview).
