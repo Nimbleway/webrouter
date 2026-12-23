@@ -1,4 +1,4 @@
-"""The data listener's ASGI app: key authentication, request status and the REST routes.
+"""The data listener's ASGI app: key authentication, request status, the REST routes and ``/mcp``.
 
 :func:`build_data_app` wires one :class:`Executor` under the transport's backend rule (never a backend that fetches
 from the Gateway's own host) and returns the app a server runs.
@@ -27,6 +27,7 @@ from web_router_gateway.auth.middleware import App
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution import Executor, Grants, Prices, grant_for
 from web_router_gateway.limits import Limiter
+from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
 from web_router_gateway.middleware.asgi import guard
 from web_router_gateway.providers import RouterPool
 from web_router_gateway.requests import ClaimStore, RequestStatusApp
@@ -55,6 +56,7 @@ def build_data_app(
 
     limiter = Limiter.from_config(config)
     routes = [*operation_routes(executor, served, config.policy.default, limiter), Route(c.OPENAPI_PATH, openapi)]
+    routes.append(Route(MCP_PATH, McpApp(GatewayTools(executor, served, config.policy.default, limiter))))
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     return guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)
