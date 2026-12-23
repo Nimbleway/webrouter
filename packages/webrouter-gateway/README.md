@@ -32,9 +32,8 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits.
-If the process is killed or crashes during a call, that call's budget hold can stay held and count
-against its key's budgets: `up` does not yet recover such holds.
+A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
+running (see below), which on PostgreSQL can wait on a locked row.
 Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
 `--stop-timeout` (or `stop_grace_period` in Compose) above 20.
 
@@ -47,7 +46,7 @@ records are gone. A completed call's record expires 24 hours after it; a call wh
 keeps its record. Once a credential is stored in the database, the key cannot change
 (see [The master key](#the-master-key)).
 
-Its container image is built from `packages/webrouter-gateway/Dockerfile`.
+Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
 ## Keys
 
@@ -61,6 +60,11 @@ key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the los
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
 against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
 from the admin API at `/admin/v1/keys/NAME/usage`.
+A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
+hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
+failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes
+after its call last renewed it. A call still running that is charged this way, because the store missed its
+renewals or the clock jumped, is corrected to its actual cost when it settles.
 
 ## Configuration
 
