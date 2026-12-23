@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
+import functools
+import types
+import typing
+from typing import Annotated, Any, Literal
 
-from pydantic import ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic_core import PydanticUndefined, to_jsonable_python
 
 from web_router import AsyncWebRouter
 from web_router.mcp.masking import mask_configured, masking_too
@@ -14,24 +18,62 @@ def masked(response: Any, router: AsyncWebRouter) -> Any:
     """``response``, raw payload included, with every credential value ``router`` holds masked, as written and encoded.
 
     ``router`` is the one this call leased, so its keys are the ones the call used: another caller's, or a key
-    replaced since, play no part. It masks the JSON the caller is served, so a tuple or an object in a payload
-    is masked too. A field with fixed choices keeps its value -- a ``zone`` named ``news`` is no secret there.
+    replaced since, play no part. The answer's own field names are never masked; every value is, and so is every
+    key inside a free-form payload (``raw``, ``extra``, a record), at any depth, as the caller is served it. A
+    value that no longer fits its field once masked keeps it only when it is one of the field's fixed choices (a
+    ``zone`` named ``news`` is no secret there); any other, a date say, takes the field's default, never itself.
     """
     with masking_too(router._config, router._vendor_credentials):
-        served = response.model_dump(mode="json")
-        cleaned = mask_configured(served)
+        return _model(response)
+
+
+def _model(model: BaseModel) -> BaseModel:
+    updates = {}
+    for name in type(model).model_fields:
+        value = getattr(model, name)
+        cleaned = _value(type(model), name, value)
+        if cleaned is not value:
+            updates[name] = cleaned
+    return model.model_copy(update=updates) if updates else model
+
+
+def _value(owner: type[BaseModel], name: str, value: Any) -> Any:
+    if isinstance(value, BaseModel):
+        return _model(value)
+    if isinstance(value, list | tuple) and any(isinstance(item, BaseModel) for item in value):
+        items = [_model(item) if isinstance(item, BaseModel) else item for item in value]
+        return value if all(a is b for a, b in zip(items, value, strict=True)) else type(value)(items)
+    served = to_jsonable_python(value)
+    cleaned = mask_configured(served)
     if cleaned == served:
-        return response
+        return value
     try:
-        return type(response).model_validate(cleaned)
-    except ValidationError as error:
-        for problem in error.errors():
-            _restore(cleaned, served, problem["loc"])
-        return type(response).model_validate(cleaned)
+        return _adapter(owner, name).validate_python(cleaned)
+    except ValidationError:
+        return _unfit(owner, name, value)
 
 
-def _restore(cleaned: Any, served: Any, loc: tuple[int | str, ...]) -> None:
-    """Put ``served``'s value back at ``loc`` in ``cleaned``: only a field that would not validate masked."""
-    for step in loc[:-1]:
-        cleaned, served = cleaned[step], served[step]
-    cleaned[loc[-1]] = served[loc[-1]]
+def _unfit(owner: type[BaseModel], name: str, value: Any) -> Any:
+    """What a field holds when its masked value no longer fits it: its value only if a fixed choice, else empty."""
+    field = owner.model_fields[name]
+    if any(value == choice for choice in _choices(field.annotation)):  # a payload need not hash
+        return value
+    if field.default is PydanticUndefined and field.default_factory is None:  # a required str, list or dict fits
+        raise ValueError(f"{owner.__name__}.{name} has no empty value")  # any mask, so no response model gets here
+    return field.get_default(call_default_factory=True, validated_data={})
+
+
+def _choices(annotation: Any) -> set[Any]:
+    """The fixed values ``annotation`` allows: its ``Literal`` values, the only fixed choices an answer has."""
+    origin = typing.get_origin(annotation)
+    if origin is Annotated:
+        return _choices(typing.get_args(annotation)[0])
+    if origin in (typing.Union, types.UnionType):
+        return set().union(*(_choices(arg) for arg in typing.get_args(annotation)))
+    return set(typing.get_args(annotation)) if origin is Literal else set()
+
+
+@functools.cache
+def _adapter(owner: type[BaseModel], name: str) -> TypeAdapter[Any]:
+    annotation: Any = owner.model_fields[name].annotation
+    return TypeAdapter(annotation)
