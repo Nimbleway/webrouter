@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -126,8 +128,20 @@ def test_database_secrets_are_mounted_files(compose: dict[str, Any]) -> None:
         for name, value in (service.get("environment") or {}).items():
             assert "PASSWORD" not in name or name.endswith("_FILE")
             assert "postgresql://" not in str(value)
-    assert {"secrets/", "gateway.env"} <= set((COMPOSE_DIR / ".gitignore").read_text().split())
+    assert {"secrets/", "gateway.env", ".env", "*.dump"} <= set((COMPOSE_DIR / ".gitignore").read_text().split())
     assert "chmod 0700 secrets" in (COMPOSE_DIR / "init-secrets.sh").read_text().splitlines()
+
+
+@pytest.mark.skipif(shutil.which("openssl") is None, reason="init-secrets.sh needs openssl")
+def test_init_secrets_keeps_an_existing_password(tmp_path: Path) -> None:
+    # The database volume was created with the first password: a second run must not replace it.
+    script = shutil.copy(COMPOSE_DIR / "init-secrets.sh", tmp_path)
+    secrets = tmp_path / "secrets"
+    subprocess.run(["bash", script], check=True, capture_output=True)
+    first = (secrets / "postgres_password").read_text()
+    subprocess.run(["bash", script], check=True, capture_output=True)
+    assert (secrets / "postgres_password").read_text() == first
+    assert first.strip() in (secrets / "database_url").read_text()
 
 
 def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:

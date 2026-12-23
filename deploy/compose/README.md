@@ -56,11 +56,37 @@ own local CA. `WEB_ROUTER_GATEWAY_HTTP_PORT` and `WEB_ROUTER_GATEWAY_HTTPS_PORT`
 ports. Caddy's redirect from HTTP always points at port 443, so with another HTTPS port, give clients
 the `https://` address and its port.
 
+## Make a first call
+
+A fresh stack holds no vendor key. Until `gateway.yaml` defines a credential set, every call gets a
+503 `credentials_unavailable`. These steps make one search through Exa, which bills it to your Exa key:
+
+1. Add the key to `gateway.env` in this folder, as one line: `EXA_API_KEY=<your Exa key>`.
+2. Add a credential and a credential set to `gateway.yaml`:
+
+   ```yaml
+   credentials:
+     - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
+   credential_sets:
+     - { id: default, members: [exa-main] }
+   ```
+
+3. Load both files: `docker compose up -d --wait`.
+4. Create a virtual key. The command prints it once:
+   `docker compose exec -T gateway webrouter-gateway admin keys create first-key`.
+5. Call `/v1/search` with that key:
+
+   ```bash
+   curl https://localhost/v1/search --cacert <(docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt) \
+     -H "Authorization: Bearer <the virtual key>" -H 'content-type: application/json' -d '{"query": "hello"}'
+   ```
+
 ## Configure it
 
 - `gateway.yaml` is mounted read-only. What it sets cannot be changed at runtime, so it can stay in git.
   Add credentials, lanes and teams there (see [the Gateway README](../../packages/webrouter-gateway/README.md)).
-  After an edit, run `docker compose restart gateway`: `up -d` does not restart it for a changed file.
+  After an edit to `gateway.yaml` alone, run `docker compose restart gateway`: `up -d` does not restart
+  it for a changed file.
 - For a new `stored: true` credential, store its value before that restart:
   `docker compose run --rm -T gateway set-credential exa-main api_key < key.txt`. Then run
   `docker compose run --rm -T gateway check-credentials`. While the database holds no stored credential
@@ -68,11 +94,41 @@ the `https://` address and its port.
   missing value still lets the Gateway start, and calls through a credential set that holds it fail.
 - Vendor keys go in `gateway.env`, one `NAME=value` per line, and gateway.yaml refers to them as
   `env:NAME`. That file and `secrets/` are in `.gitignore`. The image holds no key.
+- After a change to `gateway.env`, run `docker compose up -d --wait`. It recreates the Gateway, which
+  reads both files again. `restart` keeps the old container, so it never sees the new key.
 - Durable state lives in named volumes: `postgres-data` and `caddy-data` (certificates and Caddy's
   CA). `docker compose down` keeps them. `down -v` deletes them.
 - The Gateway trusts forwarded client addresses from Caddy's fixed address (`172.31.240.2` on the `edge`
   network) and nowhere else, and Caddy replaces any `X-Forwarded-For` a client sends. If that subnet clashes
   with one of yours, change it in `compose.yaml` and `gateway.yaml` together.
+
+## Back up and restore
+
+Back up the database with `pg_dump`, to a folder outside this checkout:
+
+```bash
+docker compose exec -T postgres pg_dump -U gateway -Fc gateway > ~/backups/gateway.dump
+```
+
+The dump holds the hashed keys, budgets, spend records and stored credentials. The credentials stay
+encrypted with the master key, but treat the dump as sensitive. `*.dump` is in `.gitignore`, so a dump
+written here is not committed by accident.
+
+To restore, use a stack with the same `secrets/` and master key, and an empty database volume:
+
+```bash
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U gateway -d gateway --clean --if-exists < ~/backups/gateway.dump
+docker compose up -d --wait
+```
+
+## Upgrade
+
+1. Back up the database, as above.
+2. Pull the new version: `git pull`.
+3. Rebuild and restart: `docker compose up -d --build --wait`. Without `--build`, Compose keeps running
+   the image it built before, with no error. `migrate` brings the schema up to date before the Gateway
+   starts.
 
 ## Reach the admin listener
 
