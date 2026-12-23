@@ -217,6 +217,10 @@ MSG_CACHE_WANTS_SYNC: Final = (
 MSG_CACHE_NOT_OPENED: Final = "The cache that {source} names could not be opened: {error}"
 CACHE_ARG_SHOWN: Final = "cache="
 """How an error names the argument, where the environment did not name the cache."""
+MSG_CACHE_BAD_URL: Final = (
+    "A cache is named by a file path, 'memory' or a redis:// or rediss:// URL, not by another URL."
+)
+"""Shows none of the URL, which may hold a password."""
 MSG_CACHE_REDIS_URL: Final = "cache= takes no Redis URL: pass cache={store}(url) instead."
 """Names no variable, so a router that reads no environment adds no hint about one."""
 CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
