@@ -41,6 +41,7 @@ from web_router.constants_captcha import (
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
+from web_router.providers._captcha_sites import limit_to_sites, named_sites
 from web_router.types_captcha import CaptchaSolver
 
 _OWNER_ONLY = 0o600
@@ -54,18 +55,20 @@ _NO_EXTENSION = (
 
 @dataclass(frozen=True)
 class ResolvedSolver:
-    """A solver ready to stage: whose extension, the key to write, and where the extension is."""
+    """A solver ready to stage: whose extension, the key to write, the sites it runs on, and where the extension is."""
 
     extension: SolverExtension
     api_key: SecretStr
+    sites: tuple[str, ...]
     source: Path
 
 
 def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
-    """The solver's key and extension, each from ``solver`` first and then its environment variable.
+    """The solver's key, sites and extension, each from ``solver`` first and then its environment variable.
 
     Raises:
-        ConfigurationError: if there is no key, no extension, or none where one was named.
+        ConfigurationError: if there is no key, no site, no extension, or none where one was named; or if a site is not
+            a host.
     """
     solver = solver or CaptchaSolver()
     extension = SOLVER_EXTENSIONS[solver.name]
@@ -74,7 +77,8 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
         raise ConfigurationError(
             MSG_CAPTCHA_NO_KEY.format(label=extension.label, env_var=extension.env_key, option=CAPTCHA_SOLVER_OPTION)
         )
-    return ResolvedSolver(extension, SecretStr(key), _source(solver, extension))
+    sites = named_sites(solver, extension)  # Before the extension is looked for.
+    return ResolvedSolver(extension, SecretStr(key), sites, _source(solver, extension))
 
 
 def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
@@ -93,7 +97,8 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
 
 
 def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
-    """Copy the extension under ``root``, set the key and turn reCAPTCHA v3 off there, and return its folder.
+    """Copy the extension under ``root``, limit it to the solver's sites, set the key and turn reCAPTCHA v3 off there,
+    and return its folder.
 
     ``root`` is a new session's own folder, which only this user can write to. Anything already where the copy goes is
     refused and left as it is. A failure removes what was copied, or says which folder is left.
@@ -132,7 +137,9 @@ def _prepare(solver: ResolvedSolver, copy: Path) -> None:
         _copy_folder(solver.source, copy, extension)
     else:
         _unpack(solver.source, copy, extension)
-    read_manifest(copy, extension)
+    manifest = read_manifest(copy, extension)
+    limit_to_sites(manifest, solver.sites, extension)
+    (copy / EXTENSION_MANIFEST).write_text(json.dumps(manifest))
     _write_settings(copy, solver)
 
 

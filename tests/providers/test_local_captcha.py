@@ -20,6 +20,7 @@ from tests.providers.captcha_extension_helpers import (
     CAPSOLVER,
     KEY,
     MANIFEST,
+    SITE,
     extension,
     no_solver_environment,
     solver_devtools,
@@ -208,7 +209,8 @@ def test_a_solver_that_never_answers_cannot_hold_up_the_open(extension: Path, mo
         raise httpx.ReadTimeout("no answer")
 
     monkeypatch.setattr(_local_captcha.httpx, "post", post)
-    _local_captcha.check_key(_local_captcha.resolve_solver(CaptchaSolver(api_key=KEY, extension_path=extension)))
+    solver = CaptchaSolver(api_key=KEY, sites=(SITE,), extension_path=extension)
+    _local_captcha.check_key(_local_captcha.resolve_solver(solver))
     assert len(allowed) == 1 and isinstance(allowed[0], float) and 0 < allowed[0] <= 10
 
 
@@ -249,7 +251,8 @@ def test_an_environment_httpx_cannot_use_leaves_the_key_unchecked(
 ) -> None:
     monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:1")  # nothing listens there, so no request leaves
     monkeypatch.setenv(variable, value)
-    _local_captcha.check_key(_local_captcha.resolve_solver(CaptchaSolver(api_key=KEY, extension_path=extension)))
+    solver = CaptchaSolver(api_key=KEY, sites=(SITE,), extension_path=extension)
+    _local_captcha.check_key(_local_captcha.resolve_solver(solver))
     assert "Could not check the CapSolver key" in caplog.text
 
 

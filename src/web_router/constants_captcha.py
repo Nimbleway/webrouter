@@ -27,6 +27,7 @@ class SolverExtension:
     label: str
     env_key: str
     env_path: str
+    env_sites: str
     release: ExtensionRelease
     config_file: str
     key_pattern: str
@@ -45,6 +46,7 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         label="CapSolver",
         env_key="CAPSOLVER_API_KEY",
         env_path="CAPSOLVER_EXTENSION_PATH",
+        env_sites="CAPSOLVER_SITES",
         release=ExtensionRelease(
             version="1.17.2",
             url="https://github.com/capsolver/capsolver-browser-extension/releases/download/v1.17.2/"
@@ -92,9 +94,36 @@ CAPTCHA_EXTENSIONS_DIR = "extensions"
 
 EXTENSION_MANIFEST = "manifest.json"
 
+EXTENSION_SITE_PATTERN = "{scheme}://{host}/*"
+"""A manifest's match pattern for every page of a host, on any port."""
+
+EXTENSION_EVERY_SITE = r"<all_urls>|(?:\*|https?)://\*/.*"
+
+EXTENSION_ONE_SITE = r"(\*|https?)://((?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+)/.*"
+"""A match pattern for one site's pages: group 1 is its scheme, group 2 its host. ``*.com`` is not one."""
+
+EXTENSION_INJECTING_PERMISSIONS = frozenset({"scripting", "userScripts"})
+"""What lets an extension run scripts on pages its manifest does not list, so limiting the manifest is not enough."""
+
+SITE_WILDCARD = "*."
+
+SITE_NAME = r"(?:[a-z0-9_-]{1,63}\.)*(?!(?:[0-9]+|0x[0-9a-f]*)$)[a-z0-9_-]{1,63}"
+"""A host name in the ASCII form a browser gives it. One ending in a number is read as an IP address instead."""
+
 MSG_CAPTCHA_NO_KEY = (
     "solve_captchas=True on provider 'local' needs your {label} key: set {env_var} -- or "
     "provider_config={{'local': {{'{option}': {{'api_key': ...}}}}}} -- to it."
+)
+
+MSG_CAPTCHA_NO_SITES = (
+    "solve_captchas=True on provider 'local' solves only on the sites you name, and none is named. Set {env_var} -- or "
+    "provider_config={{'local': {{'{option}': {{'sites': [...]}}}}}} -- to their hosts, such as example.com, or "
+    "*.example.com for its subdomains too."
+)
+
+MSG_CAPTCHA_BAD_SITE = (
+    "{source} holds {entry!r}, which is not a site CAPTCHAs can be solved on. Name a host, such as example.com, "
+    "localhost or an IP address, without a scheme, path or port; *.example.com covers its subdomains too."
 )
 
 MSG_CAPTCHA_BAD_PATH = (
@@ -106,6 +135,8 @@ MSG_CAPTCHA_LAYOUT = "unsupported extension layout: {label}'s extension has no {
 MSG_CAPTCHA_LAYOUT_KEY = "API key setting in {file}"
 
 MSG_CAPTCHA_LAYOUT_V3 = "reCAPTCHA v3 setting in {file}"
+
+MSG_CAPTCHA_LAYOUT_SITES = "list of sites that can be limited in {file}"
 
 MSG_CAPTCHA_LAYOUT_READABLE = "readable {file}"
 

@@ -6,16 +6,29 @@ A leaf: it imports nothing of ours, so any module may import it.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, SecretStr
 
 CaptchaSolverName = Literal["capsolver"]
 """The solvers whose browser extension the ``local`` provider can load."""
 
 
+def site_list(value: Any) -> Any:
+    """A comma-separated string as its entries, so that one host given alone is not read letter by letter."""
+    if not isinstance(value, str):
+        return value
+    return value.split(",") if value.strip() else ()
+
+
 class CaptchaSolver(BaseModel):
     """The solver extension a ``local`` browser loads for ``solve_captchas=True``.
+
+    It runs on ``sites`` only, because a page it runs on can read the key. One
+    exception: once a named site has been opened, reCAPTCHA and hCaptcha frames
+    on other sites are solved too, and billed, for the rest of the session.
+    Their scripts run inside the CAPTCHA vendor's own frame and cannot see
+    which site embeds it.
 
     A field left unset is read from the solver's own environment variable, unless
     the router was built with ``use_environment=False``. The key is the caller's
@@ -27,6 +40,11 @@ class CaptchaSolver(BaseModel):
 
     name: CaptchaSolverName = "capsolver"
     api_key: SecretStr | None = Field(default=None, description="The caller's key for the solver.")
+    sites: Annotated[tuple[str, ...], BeforeValidator(site_list)] = Field(
+        default=(),
+        description="The hosts to solve on, each exact, such as 'example.com', 'localhost' or an IP address. "
+        "'*.example.com' is that host and its subdomains.",
+    )
     extension_path: Path | None = Field(
         default=None, description="The solver's extension on this machine: an unpacked folder, or a .zip."
     )
