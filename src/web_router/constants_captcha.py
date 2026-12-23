@@ -161,6 +161,9 @@ MSG_CAPTCHA_NO_CHROMIUM = (
     "provider_config={{'local': {{'{option}': ...}}}} -- at one."
 )
 
+MSG_CAPTCHA_NAMED_ONLY = "serves {names} only when it is named"
+"""Why ``auto`` passes over ``local`` for ``solve_captchas``."""
+
 MSG_CAPTCHA_LOADED = "Loaded %s's extension %s in a local browser."
 
 MSG_CAPTCHA_SAVED_PROFILE = (

@@ -28,6 +28,7 @@ from web_router.constants import (
     MSG_AUTO_BROWSER_UNSUPPORTED,
     PROVIDER_AUTO,
 )
+from web_router.constants_captcha import MSG_CAPTCHA_NAMED_ONLY
 from web_router.exceptions import MissingParameterError, ProviderError, UnsupportedParameterError, WebRouterError
 from web_router.providers._chain import (
     RECOVERABLE,
@@ -49,8 +50,6 @@ _NAMED_ONLY: dict[str, frozenset[str]] = {"local": frozenset({"solve_captchas"})
 ``local`` solves CAPTCHAs with a third party's extension, billed to a second key: a caller who never named it has
 not asked for either.
 """
-
-_MSG_NAMED_ONLY = "serves {names} only when it is named"
 
 
 class AutoBrowserProvider(BrowserProvider):
@@ -243,4 +242,4 @@ class AutoBrowserProvider(BrowserProvider):
 def _unserved(unmapped: Collection[str], named_only: Collection[str]) -> list[str]:
     """Why ``auto`` passes over a member for these options: it has no mapping, or serves them only when named."""
     reasons = [MSG_AUTO_BROWSER_UNMAPPED.format(names=_quoted(unmapped))] if unmapped else []
-    return reasons + ([_MSG_NAMED_ONLY.format(names=_quoted(named_only))] if named_only else [])
+    return reasons + ([MSG_CAPTCHA_NAMED_ONLY.format(names=_quoted(named_only))] if named_only else [])
