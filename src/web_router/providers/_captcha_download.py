@@ -96,41 +96,41 @@ def _cached(extension: SolverExtension, archive: Path) -> bytes | None:
     """The pinned release from an earlier download, or None if the cache holds anything else.
 
     Raises:
-        ConfigurationError: if another user owns it or can change it, since the cache's root can be a shared folder.
+        ConfigurationError: if another user owns the cache or can write to it, since its root can be a shared folder.
     """
     try:
-        folder = archive.parent.stat()
+        _require_private(extension, archive.parent)
         with archive.open("rb") as file:
-            entry = os.fstat(file.fileno())  # Of the file that is read, whatever its path leads to by now.
+            private = _owner_only(os.fstat(file.fileno()))  # The file that is read, whatever its path leads to by now.
             data = file.read(EXTENSION_DOWNLOAD_LIMIT + 1)
-        if sys.platform != "win32":
-            _refuse_shared(extension, archive.parent, folder)
-            _refuse_shared(extension, archive, entry)
     except FileNotFoundError:
         return None
     except OSError as exc:
         raise _failed(extension, describe(exc)) from exc
-    return None if _open_to_others(entry) or not _pinned(extension, data) else data
+    return data if private and _pinned(extension, data) else None
 
 
-def _refuse_shared(extension: SolverExtension, path: Path, found: os.stat_result) -> None:
-    """Refuse what another user controls, and close this user's own folder to everyone else.
+def _require_private(extension: SolverExtension, cache: Path) -> None:
+    """Refuse a folder another user controls, before anything in it is read or written.
 
-    Root counts as this user, because a container image can hold what root downloaded while building it. Others may
-    then read it but not write to it.
+    Root counts as this user, because a container image can hold what root downloaded while building it.
     """
+    if sys.platform == "win32":
+        return
+    found = cache.stat()
     if found.st_uid not in (0, os.getuid()):
-        raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_OWN.format(path=path))
-    if found.st_uid != os.getuid():
-        if found.st_mode & _OTHERS_WRITE:
-            raise _failed(extension, MSG_CAPTCHA_CACHE_WRITABLE.format(path=path))
-    elif stat.S_ISDIR(found.st_mode) and found.st_mode & _OTHERS:
-        path.chmod(0o700)
+        raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_OWN.format(path=cache))
+    if found.st_mode & _OTHERS_WRITE:
+        raise _failed(extension, MSG_CAPTCHA_CACHE_WRITABLE.format(path=cache))
 
 
-def _open_to_others(entry: os.stat_result) -> bool:
-    """Whether this user's own archive is open to others, who may have changed it or hold it open still."""
-    return sys.platform != "win32" and entry.st_uid == os.getuid() and bool(entry.st_mode & _OTHERS)
+def _owner_only(archive: os.stat_result) -> bool:
+    """Whether the archive is closed to others, or root's, which others may read."""
+    if sys.platform == "win32":
+        return True
+    if archive.st_uid == os.getuid():
+        return not archive.st_mode & _OTHERS
+    return archive.st_uid == 0
 
 
 def _pinned(extension: SolverExtension, data: bytes) -> bool:

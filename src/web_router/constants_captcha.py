@@ -207,9 +207,11 @@ MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
 
 MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
 
-MSG_CAPTCHA_CACHE_NOT_OWN = "{path} is there already, and belongs to another user"
+MSG_CAPTCHA_CACHE_NOT_OWN = "another user owns its cache folder {path}. Delete that folder, or have that user delete it"
 
-MSG_CAPTCHA_CACHE_WRITABLE = "{path} is there already, and other users can change it"
+MSG_CAPTCHA_CACHE_WRITABLE = (
+    "other users can write to its cache folder {path}. Delete that folder, or take that away with `chmod go-w`"
+)
 
 MSG_CAPTCHA_CACHE_INVALID = (
     "The cached copy of %s's extension at %s is not private or not the pinned release. Replacing it."

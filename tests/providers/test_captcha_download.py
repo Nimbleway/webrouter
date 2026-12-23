@@ -117,15 +117,18 @@ def test_the_callers_own_copy_downloads_nothing(solver: ResolvedSolver, host: Ho
 
 
 @pytest.mark.skipif(sys.platform == "win32" or os.getuid() == 0, reason="needs an owner that is not root")
+@pytest.mark.parametrize("archive_there", [True, False])
 def test_what_another_user_left_is_not_used(
-    solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
+    archive_there: bool, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    extension_source(solver)
-    owner = cache.stat().st_uid
-    monkeypatch.setattr(os, "getuid", lambda: owner + 1)
-    with pytest.raises(ConfigurationError, match="belongs to another user"):
+    cache.mkdir(mode=0o700, parents=True)
+    if archive_there:
         extension_source(solver)
-    assert host.requests == 1
+    before, asked, owner = sorted(cache.iterdir()), host.requests, cache.stat().st_uid
+    monkeypatch.setattr(os, "getuid", lambda: owner + 1)
+    with pytest.raises(ConfigurationError, match="another user owns"):
+        extension_source(solver)
+    assert host.requests == asked and sorted(cache.iterdir()) == before
 
 
 @pytest.mark.parametrize("downloaded_before", [True, False])
@@ -197,17 +200,37 @@ def test_an_invalid_cached_copy_opens_no_browser_when_it_cannot_be_replaced(
 
 
 @posix_only
-def test_the_cache_is_private_and_closed_again_when_it_was_opened(
-    solver: ResolvedSolver, host: Host, cache: Path
+def test_the_cache_is_created_private(solver: ResolvedSolver, cache: Path) -> None:
+    extension_source(solver)
+    assert stat.S_IMODE(cache.stat().st_mode) == 0o700
+    assert stat.S_IMODE((cache / ARCHIVE).stat().st_mode) == 0o600
+
+
+@posix_only
+@pytest.mark.parametrize("mode", [0o770, 0o707])
+def test_a_cache_others_can_write_to_is_refused_with_the_way_to_fix_it(
+    mode: int, solver: ResolvedSolver, host: Host, cache: Path
 ) -> None:
     extension_source(solver)
-    assert stat.S_IMODE((cache / ARCHIVE).stat().st_mode) == 0o600
-    cache.chmod(0o777)
+    cache.chmod(mode)
 
-    assert extension_source(solver) == host.body
+    with pytest.raises(ConfigurationError, match="other users can write") as raised:
+        extension_source(solver)
 
-    assert stat.S_IMODE(cache.stat().st_mode) == 0o700
-    assert host.requests == 1
+    assert str(cache) in str(raised.value) and "chmod go-w" in str(raised.value)
+    assert stat.S_IMODE(cache.stat().st_mode) == mode and host.requests == 1
+
+
+@posix_only
+def test_a_folder_a_planted_link_leads_to_keeps_its_mode(solver: ResolvedSolver, cache: Path, tmp_path: Path) -> None:
+    served = tmp_path / "served"
+    served.mkdir()
+    served.chmod(0o755)
+    cache.parent.mkdir()
+    cache.symlink_to(served)
+    for _ in range(2):
+        extension_source(solver)
+    assert stat.S_IMODE(served.stat().st_mode) == 0o755
 
 
 @pytest.mark.skipif(sys.platform == "win32" or os.getuid() == 0, reason="needs an owner that is not root")
@@ -227,7 +250,7 @@ def test_roots_cache_is_used_unless_others_can_write_to_it(
     if used:
         assert extension_source(solver) == host.body
     else:
-        with pytest.raises(ConfigurationError, match="other users can change it"):
+        with pytest.raises(ConfigurationError, match="other users can write"):
             extension_source(solver)
     assert host.requests == 1
 
