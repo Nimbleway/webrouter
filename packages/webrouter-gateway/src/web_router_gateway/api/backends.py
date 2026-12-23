@@ -26,8 +26,8 @@ class ServedGrant(Grant):
 
     refused: frozenset[str] = c.LOCAL_FETCH_BACKENDS
 
-    def allows(self, method: str, provider: str) -> bool:
-        return backend(provider) not in self.refused and super().allows(method, provider)
+    def reaches(self, name: str) -> bool:
+        return name not in self.refused and super().reaches(name)
 
     def check(self, method: str, provider: str) -> None:
         """The grant's own check first (403), then 422 for a named backend this Gateway never runs."""

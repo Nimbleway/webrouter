@@ -18,7 +18,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from web_router.constants import DELEGATING_PROVIDERS
 from web_router_gateway.admin.budgets import read_usage
 from web_router_gateway.admin.keys import key_by_kid
 from web_router_gateway.admin.views import budget_view, usd
@@ -26,7 +25,6 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import ServedGrant
 from web_router_gateway.api.routes import METHODS, NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
 from web_router_gateway.auth import AuthCode, AuthError, Principal
-from web_router_gateway.execution.grants import backend
 from web_router_gateway.limits import Limiter
 
 ME_PATH = "/v1/me"
@@ -56,14 +54,13 @@ def me_route(
 
 
 def capabilities(grant: ServedGrant, unpriced: str) -> dict[str, Any]:
-    """What ``grant`` lets its key call: ``backends`` is ``None`` when it may use any backend this Gateway serves,
-    else each backend a call may name. The grant matches a call by registry name, so an entry spelled otherwise
-    (``search:exa``) allows nothing and is left out, as are ``auto`` and the other routers."""
-    named = None if grant.providers is None else {one for one in grant.providers if backend(one) == one}
+    """What ``grant`` lets its key call, by the grant's own rules: ``backends`` is ``None`` when it does not narrow
+    them."""
+    named = grant.callable_backends()
     cap = grant.max_cost_micros
     return {
-        "methods": [method for method in METHODS if grant.methods is None or method in grant.methods],
-        "backends": None if named is None else sorted(named - grant.refused - DELEGATING_PROVIDERS),
+        "methods": grant.callable_methods(METHODS),
+        "backends": None if named is None else sorted(named),
         "max_cost_per_call_micros": cap,
         "max_cost_per_call_usd": None if cap is None else usd(cap),
         "unpriced": unpriced,
