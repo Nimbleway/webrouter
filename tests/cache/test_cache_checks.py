@@ -93,10 +93,12 @@ def test_a_hit_drops_another_callers_identity_even_when_the_store_kept_it(router
     store = router._cache.cache_store  # type: ignore[union-attr]
     [key] = list(store._slots)
     entry = store.get_many([key])[0]
-    payload = entry.payload.model_copy(update={"request_id": "theirs", "raw": {"theirs": True}, "query": "theirs"})
+    matches = router.search("datadog metrics api").data_apis
+    theirs = {"request_id": "theirs", "raw": {"theirs": True}, "query": "theirs", "data_apis": matches}
+    payload = entry.payload.model_copy(update=theirs)
     store.set(key, entry.model_copy(update={"payload": payload}), 60)
 
-    hit = router.search(Q)
+    hit = router.search(Q, data_apis=False)
 
     assert hit.cache is not None and hit.cache.status == "hit"
-    assert (hit.request_id, hit.raw, hit.query) == (None, None, Q)
+    assert matches and (hit.request_id, hit.raw, hit.query, hit.data_apis) == (None, None, Q, [])

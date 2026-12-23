@@ -5,6 +5,7 @@ Shared by both routers, whose own code (:mod:`web_router.client_cache`) reads th
 
 from __future__ import annotations
 
+from dataclasses import replace
 from time import monotonic
 from typing import Any, cast
 
@@ -37,9 +38,10 @@ def stored_under(
     resolved: str,
 ) -> CacheLookup:
     """Where a live page is stored: under the format it came back in, which is the one asked for but need not be."""
-    if page.format is None or page.format == resolved:
-        return looked[index]
-    return cache.keyed("extract", {**params[index], "format": page.format})
+    one = looked[index]
+    if one.key is None or page.format is None or page.format == resolved:
+        return one
+    return replace(one, key=cache.keyed("extract", {**params[index], "format": page.format}).key)
 
 
 def paired(urls: list[str], misses: list[int], live: ExtractResponse | None) -> dict[int, ExtractedDocument]:
@@ -56,8 +58,9 @@ def paired(urls: list[str], misses: list[int], live: ExtractResponse | None) -> 
     for index in misses:
         asked.setdefault(_as_keyed(urls[index]), []).append(index)
     failed = [_as_keyed(failure.url) for failure in live.failures]
-    owned = owners([_as_keyed(page.url) for page in live.documents], list(asked), also_claimed=failed)
-    doubted = _doubted(asked, owned)
+    named = [_as_keyed(page.url) for page in live.documents]
+    owned = owners(named, list(asked), also_claimed=failed)
+    doubted = _doubted(asked, owned, named)
     pairs: dict[int, ExtractedDocument] = {}
     for page, owner in zip(live.documents, owned, strict=True):
         waiting = [index for index in asked.get(owner or "", ()) if index not in pairs]
@@ -66,16 +69,20 @@ def paired(urls: list[str], misses: list[int], live: ExtractResponse | None) -> 
     return dict(sorted(pairs.items()))
 
 
-def _doubted(asked: dict[str, list[int]], owned: list[str | None]) -> set[str]:
+def _doubted(asked: dict[str, list[int]], owned: list[str | None], named: list[str]) -> set[str]:
     """The URLs whose pages may be another's: a vendor that drops a trailing slash, say, gives two pages one name.
 
     That shows as a URL with no page beside one with more pages than it was asked for, or one the vendor may have
     rewritten it into. A failure proves nothing here: a URL no page is named for is reported failed either way.
+    A page ``named`` with its hash route is that route's own: no rewrite of another URL adds one.
     """
     pageless = {bare_url(url) for url in asked if url not in owned}
     if not pageless:
         return set()
-    return {url for url in asked if owned.count(url) > len(asked[url]) or bare_url(url) in pageless}
+    routes = {name for name in named if "#" in name}
+    return {
+        url for url in asked if owned.count(url) > len(asked[url]) or (bare_url(url) in pageless and url not in routes)
+    }
 
 
 def _as_keyed(url: str) -> str:

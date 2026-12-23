@@ -53,9 +53,11 @@ def test_a_page_in_another_format_is_stored_under_the_format_it_holds(fake_extra
         router.extract(A)  # asked for markdown, given text
         as_text = router.extract(A, format="text")
         as_markdown = router.extract(A)
+        fresh = router.extract(A, max_age=0)
 
     assert as_text.documents[0].cache.status == "hit"  # type: ignore[union-attr]
     assert as_markdown.documents[0].cache.status == "miss"  # type: ignore[union-attr]
+    assert fresh.documents[0].cache.reason == "max_age_0"  # type: ignore[union-attr]
 
 
 def test_an_extract_with_a_saved_profile_reports_a_bypass(fake_extract_provider: Any) -> None:

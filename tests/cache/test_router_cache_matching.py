@@ -11,6 +11,8 @@ from web_router import ExtractedDocument, ExtractFailure, ExtractResponse, WebRo
 from web_router.cache import MemoryCacheStore
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
+HOME = "https://example.com/"
+ROUTE, OTHER_ROUTE = HOME + "#/pricing", HOME + "#!/docs"
 
 
 def _respelled(vendor: Any, spell: Any) -> None:
@@ -130,3 +132,45 @@ async def test_urls_that_differ_by_a_slash_are_kept_apart_when_the_vendor_does(
 
     assert response.urls == [A + "/", A]
     assert (await _held(router, A), await _held(router, A + "/")) == ("bare", "slashed")
+
+
+async def test_hash_routes_are_kept_apart_when_the_vendor_names_them(fake_extract_provider: Any, build: Build) -> None:
+    router = _answers(build("fake"), [(ROUTE, "one"), (OTHER_ROUTE, "two"), (HOME, "home")])
+    await of(router.extract([ROUTE, OTHER_ROUTE, HOME]))
+
+    assert [await _held(router, url) for url in (ROUTE, OTHER_ROUTE, HOME)] == ["one", "two", "home"]
+
+
+async def test_a_named_hash_route_is_stored_though_another_failed(fake_extract_provider: Any, build: Build) -> None:
+    router = _answers(build("fake"), [(OTHER_ROUTE, "two")], failed=(ROUTE,))
+    await of(router.extract([ROUTE, OTHER_ROUTE]))
+
+    assert (await _held(router, OTHER_ROUTE), await _held(router, ROUTE)) == ("two", None)
+
+
+@pytest.mark.parametrize("asked", [[ROUTE, OTHER_ROUTE], [ROUTE, HOME], [HOME, ROUTE]])
+@pytest.mark.parametrize("count", [1, 2])
+async def test_pages_that_lost_their_hash_route_are_stored_for_no_url(
+    fake_extract_provider: Any, build: Build, asked: list[str], count: int
+) -> None:
+    router = _answers(build("fake"), [(HOME, "first"), (HOME, "second")][:count])
+    await of(router.extract(asked))
+
+    assert [await _held(router, url) for url in asked] == [None, None]
+
+
+async def test_a_lone_hash_route_is_stored_though_the_vendor_drops_it(fake_extract_provider: Any, build: Build) -> None:
+    router = _answers(build("fake"), [(HOME, "route")])
+    await of(router.extract(ROUTE))
+
+    assert (await _held(router, ROUTE), await _held(router, HOME)) == ("route", None)
+
+
+async def test_a_url_with_no_key_is_fetched_live_beside_the_cached_ones(
+    fake_extract_provider: Any, build: Build
+) -> None:
+    router = build("fake")
+    await of(router.extract(A))
+    pages = (await of(router.extract(["https://example.com\\Docs", A]))).documents
+
+    assert [(page.cache.status, page.cache.reason) for page in pages] == [("bypass", "unkeyable"), ("hit", None)]
