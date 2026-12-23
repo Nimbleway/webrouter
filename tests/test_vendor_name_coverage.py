@@ -47,6 +47,19 @@ def test_every_method_that_takes_a_provider_takes_a_vendor(router: type) -> None
         assert {"vendor", "names"} & set(inspect.signature(getattr(router, name)).parameters), name
 
 
+def _takes_vendor_names(name: str) -> bool:
+    return bool({"provider", "names"} & set(inspect.signature(getattr(WebRouter, name)).parameters))
+
+
+@pytest.mark.parametrize("name", [n for n in dir(WebRouter) if not n.startswith("_") and _takes_vendor_names(n)])
+def test_every_method_reads_both_names(name: str) -> None:
+    """A method that dropped ``vendor`` would not notice that it was given both."""
+    parameters = list(inspect.signature(getattr(WebRouter, name)).parameters.values())[1:]
+    required = [p for p in parameters if p.default is p.empty and p.kind is p.POSITIONAL_OR_KEYWORD]
+    with WebRouter() as router, pytest.raises(TypeError, match="vendor"):
+        getattr(router, name)(*["q" for _ in required], vendor="exa", provider="tavily")
+
+
 def test_every_error_with_a_provider_names_its_vendor() -> None:
     for error in (getattr(web_router, name) for name in web_router.__all__):
         if not (isinstance(error, type) and issubclass(error, WebRouterError)):
