@@ -166,14 +166,19 @@ MSG_YOU_SEARCH_DOMAINS = (
 # It reads `loc:`, `lang:` and `site:` in the query and strips them (metadata.query
 # came back without them), and several `site:` keep each site. `-site:` stays in the
 # query and is applied: seven queries excluding 1 to 25 sites returned none of them.
+# A trailing slash on either is the host it follows.
 
 # Checked keyless on 2026-11-20: a site: with a path keeps the host and drops the
 # path (site:github.com/python returned 0 of 10 results under /python, Exa 10 of 10).
+# On 2026-12-23 a -site: with a path was applied for one path and ignored for another:
+# "coffee" lost en.wikipedia.org/wiki/Coffee to -site:en.wikipedia.org/wiki, and kept
+# it with -site:en.wikipedia.org/wiki/Coffee.
 
 MSG_YOU_MCP_SITE_HOST = (
-    "A domain filter goes into the query as site: or -site:, which You.com matches on the host alone and not on a"
-    " path, so each must be a host name with no path (github.com, not github.com/python); it also searches with one"
-    f" domain list, not both, and at most {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains."
+    "A domain filter goes into the query as site: or -site:, where You.com does not reliably apply a path, so"
+    " each must be a host name with no path (github.com, not github.com/python); it also searches with one"
+    f" domain list, not both, and at most {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains,"
+    " or as many exclude_domains as fit its query limit."
 )
 """Why ``you-mcp`` refuses a domain that has a path or is not a host name, both lists at once, or too many."""
 

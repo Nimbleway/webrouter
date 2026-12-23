@@ -1,4 +1,4 @@
-"""You.com over MCP: a domain filter with a path is refused, since You.com matches either list on the host alone."""
+"""You.com over MCP: a domain filter with a path is refused, since You.com does not reliably apply the path."""
 
 from __future__ import annotations
 
@@ -21,10 +21,7 @@ from web_router.types import SearchRequest
 def test_a_domain_filter_with_a_path_is_refused_before_anything_is_sent(
     transport: httpx.MockTransport, sent: list[httpx.Request], field: str, domains: list[str]
 ) -> None:
-    """You.com matches site: and exclude_domains on the host alone (checked live), so a path would be dropped.
-
-    An include with a path served pages outside it; an exclude with a path dropped the whole host.
-    """
+    """Checked live: an include with a path served pages outside it, and an exclude with one was sometimes ignored."""
     provider = YouMcpProvider(transport=transport)
 
     with pytest.raises(UnsupportedParameterError, match="no path") as caught:
@@ -55,14 +52,13 @@ def test_auto_passes_over_you_mcp_for_a_domain_with_a_path(field: str) -> None:
     }
 
 
-def test_a_bare_host_with_a_trailing_slash_is_still_served() -> None:
-    """A trailing slash names no path, so it is the host it follows."""
-    assert YouMcpProvider.refused_values(SearchRequest(query="hi", include_domains=["github.com/"])) == {}
+@pytest.mark.parametrize("field", ["include_domains", "exclude_domains"])
+def test_a_bare_host_with_a_trailing_slash_is_still_served(field: str) -> None:
+    """A trailing slash names no path, so it is the host it follows; checked live for site: and -site:."""
+    assert YouMcpProvider.refused_values(SearchRequest(query="hi", **{field: ["github.com/"]})) == {}
 
 
-def test_an_exclude_given_as_a_url_with_a_path_is_refused_too() -> None:
-    """exclude_domains is a tool argument, so a bare-host URL goes as given; one with a path would still lose it."""
-    assert YouMcpProvider.refused_values(SearchRequest(query="hi", exclude_domains=["https://example.com/"])) == {}
-    assert YouMcpProvider.refused_values(SearchRequest(query="hi", exclude_domains=["https://example.com/a"])) == {
-        "exclude_domains": ["https://example.com/a"]
-    }
+@pytest.mark.parametrize("url", ["https://example.com/", "https://example.com/a"])
+def test_an_exclude_given_as_a_url_is_refused(url: str) -> None:
+    """exclude_domains goes into the query as -site:, which takes a host name and no scheme."""
+    assert YouMcpProvider.refused_values(SearchRequest(query="hi", exclude_domains=[url])) == {"exclude_domains": [url]}
