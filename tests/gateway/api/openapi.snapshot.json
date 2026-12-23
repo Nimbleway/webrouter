@@ -51,7 +51,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -946,7 +946,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -1262,7 +1262,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
             "title": "Include Raw",
             "type": "boolean"
           },
@@ -1855,7 +1855,7 @@
           },
           "include_raw": {
             "default": false,
-            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL.",
+            "description": "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL or input.",
             "title": "Include Raw",
             "type": "boolean"
           },

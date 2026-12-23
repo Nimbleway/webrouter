@@ -37,6 +37,7 @@ URL_IGNORED = dict.fromkeys(map(ord, "\t\n\r"))
 FAILURES_FIELD = "failures"
 ERROR_FIELD = "error"
 KIND_FIELD = "kind"
+EXTRA_FIELD = "extra"
 UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer", "mode"})
 """Library arguments the Gateway does not take: an untranslated vendor passthrough, a saved browser identity on the
 server's disk, a routing preference, which this release does not support yet, and a vendor mode, which only a pinned
@@ -82,5 +83,9 @@ MSG_INTERNAL = "the Gateway failed to serve this request"
 MSG_STOPPING = "the Gateway stopped before this call finished; the backend may already have run it and charged for it"
 CUT_OFF_AT_STOP = "Task cancelled, timeout graceful shutdown exceeded"
 """The message uvicorn cancels a request with once a stop's grace runs out; no other cancellation carries it."""
+BACKEND_WORDS = frozenset({"error", "_errors", "warnings", "_warnings"})
+"""The keys under which a live data backend puts its own words in ``extra``: Bright Data's failed inputs, Oxylabs'
+parser notes, Nimble's warnings."""
+MSG_WITHHELD = "withheld: the backend's own words; see error_code where given"
 MSG_FAILURE = "the backend could not return this URL ({kind}); see kind"
 """Stands in for a failed URL's text: the caller gets a fixed message, never the backend's own words."""

@@ -28,7 +28,8 @@ PROVIDER_DESCRIPTION = (
 )
 LIVE_DATA_PROVIDER_DESCRIPTION = "The live data backend that runs the source, in any case; one this key may call."
 INCLUDE_RAW_DESCRIPTION = (
-    "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL."
+    "Return the backends' untouched payloads in 'raw'; left out by default, and from any response with a failed URL"
+    " or input."
 )
 
 

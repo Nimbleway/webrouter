@@ -1,0 +1,26 @@
+"""A live data answer's ``extra``: a failed input's code and input are kept, the backend's own words never are."""
+
+from __future__ import annotations
+
+import httpx
+import pytest
+
+from tests.fixtures.fake_provider.live_data import FLAWED, VENDOR_WORDS
+from tests.gateway.api.test_live_data import RUN
+from web_router_gateway.api.constants import MSG_WITHHELD
+
+
+@pytest.mark.parametrize("include_raw", [False, True])
+async def test_a_failed_inputs_words_are_withheld_and_its_code_kept(
+    client: httpx.AsyncClient, include_raw: bool
+) -> None:
+    response = await client.post("/v1/live_data", json={**RUN, "source": FLAWED, "include_raw": include_raw})
+    assert response.status_code == 200 and VENDOR_WORDS not in response.text
+    extra = response.json()["extra"]
+    assert extra["errors"] == [{"input": RUN["inputs"], "error": MSG_WITHHELD, "error_code": "dead_page"}]
+    assert extra["results"] == [{"_warnings": MSG_WITHHELD}] and "raw" not in response.json()
+
+
+async def test_an_answer_without_backend_words_keeps_its_extra_and_raw(client: httpx.AsyncClient) -> None:
+    body = (await client.post("/v1/live_data", json={**RUN, "include_raw": True})).json()
+    assert body["extra"] == {} and "attempt_id" in body["raw"]

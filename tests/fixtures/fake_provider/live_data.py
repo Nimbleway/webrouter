@@ -29,6 +29,8 @@ MISSING = "missing_pdp"
 """A source the backend says it does not hold, before any call is made."""
 GONE = "retired_pdp"
 """A source the backend answers it lacks only once its run request has reached it, as a vendor's 404 does."""
+FLAWED = "flawed_pdp"
+"""A source whose run answers with a failed input's row and a parser note in ``extra``, both in :data:`VENDOR_WORDS`."""
 PARTIAL_OFFSET = 7
 """A listing from this offset comes back with one part of the backend naming :data:`VENDOR_WORDS` as its failure."""
 VENDOR_WORDS = "vendor-internal-detail-7f3a"
@@ -73,13 +75,16 @@ class FakeLiveData(LiveDataProvider):
                 self.name, GONE, original=httpx.HTTPStatusError("404", request=answer.request, response=answer)
             )
         self._described(request.source)
+        flawed = request.source == FLAWED
+        failed = {"input": dict(request.inputs), "error": VENDOR_WORDS, "error_code": "dead_page"}
         return LiveDataResponse(
             provider=self.name,
             source=request.source,
             inputs=dict(request.inputs),
             data={"title": self.name},
             request_id=call.attempt_id,
-            raw={"attempt_id": call.attempt_id},
+            extra={"errors": [failed], "results": [{"_warnings": [VENDOR_WORDS]}]} if flawed else {},
+            raw={"attempt_id": call.attempt_id, **({"rows": [failed]} if flawed else {})},
         )
 
     def _run(self, request: LiveDataRequest) -> LiveDataResponse:
