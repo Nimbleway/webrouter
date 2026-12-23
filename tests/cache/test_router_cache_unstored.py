@@ -9,6 +9,7 @@ import pytest
 from tests._search_index_fakes import Sent, sent_fixture  # noqa: F401  the backends with an index, on a stub
 from tests.cache._routers import A, Build, Q, of
 from web_router import AnswerResponse, ExtractedDocument, ExtractResponse, SearchResponse, SearchResult
+from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
 
@@ -66,3 +67,17 @@ async def test_a_blank_answer_is_not_stored(fake_answer_provider: Any, build: Bu
     again = await of(router.answer(Q))
 
     assert blank.answer == "" and [one.cache.status for one in (blank, full, again)] == ["miss", "miss", "hit"]
+
+
+async def test_a_page_auto_would_never_return_is_not_stored(fake_extract_provider: Any, build: Build) -> None:
+    router = build("fake")
+    vendor = router.get_extract_provider("fake")
+    vendor._respond = lambda request, urls: ExtractResponse(
+        provider="fake",
+        documents=[
+            ExtractedDocument(url=A, content="%PDF-1.7 " * 9, format="markdown", warnings=[MSG_EXTRACT_RAW_PDF])
+        ],
+    )
+    pages = [(await of(router.extract(A))).documents[0] for _ in range(2)]
+
+    assert [page.cache.status for page in pages] == ["miss", "miss"]
