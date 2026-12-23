@@ -27,9 +27,9 @@ INCLUDE_RAW_FIELD = "include_raw"
 RAW_FIELD = "raw"
 URLS_FIELD = "urls"
 INPUTS_FIELD = "inputs"
-FETCHABLE_SCHEMES = ("http:", "https:", "ftp:", "file:", "ws:", "wss:", "gopher:")
+FETCHABLE_SCHEMES = ("http:", "https:", "ftp:", "file:", "ws:", "wss:", "gopher:", "//", "\\\\")
 """A live data input that starts with one of these is a URL the call names, and is checked as one: the check
-refuses all but a well-formed http(s) URL."""
+refuses all but a well-formed http(s) URL, so a scheme-relative ``//host`` is refused too."""
 URL_TRIMMED = "".join(map(chr, range(0x21)))
 """What a URL parser trims from a URL's ends: control characters and space."""
 URL_IGNORED = dict.fromkeys(map(ord, "\t\n\r"))
@@ -58,7 +58,7 @@ MSG_QUERY_TWICE = "a query parameter is given more than once"
 MAX_INPUT_DEPTH = 8
 """How deep a live data run's ``inputs`` may nest lists and objects."""
 MAX_INPUT_VALUES = 1000
-"""The most values, at every depth, a live data run's ``inputs`` may hold, counting the objects and lists."""
+"""The most values, at every depth, a live data run's ``inputs`` may hold, counting keys, objects and lists."""
 MSG_INPUTS_TOO_LARGE = f"inputs may nest at most {MAX_INPUT_DEPTH} deep and hold at most {MAX_INPUT_VALUES} values"
 MSG_PART_UNANSWERED = "this part of the backend did not answer"
 MAX_SOURCES_PAGE = 100

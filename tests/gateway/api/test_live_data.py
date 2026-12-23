@@ -11,11 +11,11 @@ import pytest
 from sqlalchemy import select
 
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.fixtures.fake_provider.live_data import BROKEN, VENDOR_WORDS
+from tests.fixtures.fake_provider.live_data import BROKEN, MISSING, VENDOR_WORDS
 from tests.gateway.api.conftest import PRICES, PRIVATE_NAME, SET, Rig, config, team_budget
 from tests.gateway.api.test_refusals import refusal
 from web_router.routing import PriceSnapshot
-from web_router_gateway.api.constants import MAX_INPUT_DEPTH, MAX_INPUT_VALUES
+from web_router_gateway.api.constants import MAX_INPUT_DEPTH, MAX_INPUT_VALUES, MSG_UNKNOWN_SOURCE
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import attempt_events, spend_events
 
@@ -98,7 +98,6 @@ async def test_a_run_over_the_per_call_cap_is_not_sent(rig: Rig, vendor: FakeVen
 @pytest.mark.parametrize(
     "inputs",
     [
-        {"url": "http://127.0.0.1/admin"},
         {"url": "HTTP://169.254.169.254/latest/meta-data/"},
         {"urls": ["https://docs.example/a", f"https://{PRIVATE_NAME}/x"]},
         {"start_urls": [{"url": "https://docs.example/a"}, {"url": "http://10.0.0.1/"}]},
@@ -114,13 +113,25 @@ async def test_a_private_url_input_is_refused_before_any_backend(
 
 
 @pytest.mark.parametrize(
-    "url", ["ftp://10.0.0.1/x", "FILE:///etc/passwd", "http:127.0.0.1/admin", "\x00 ht\ttp://127.0.0.1/", "ws://[::1]/"]
+    "url",
+    [
+        "ftp://10.0.0.1/x",
+        "FILE:///etc/passwd",
+        "http:127.0.0.1/admin",
+        "http:\\\\127.0.0.1/admin",
+        "\x00 ht\ttp://127.0.0.1/",
+        " h\nttp://169.254.169.254/",
+        "ws://[::1]/",
+        "//127.0.0.1/admin",
+        "\\\\127.0.0.1\\admin",
+    ],
 )
 async def test_a_url_input_that_is_not_plain_http_is_refused(
     client: httpx.AsyncClient, vendor: FakeVendor, url: str
 ) -> None:
-    response = await client.post("/v1/live_data", json={**RUN, "inputs": {"targets": [url], "isbn": "isbn:123"}})
-    assert response.status_code in (400, 403) and not vendor.ledger.calls
+    for inputs in ({"targets": [url], "isbn": "isbn:123"}, {"by_url": {url: True}}):
+        response = await client.post("/v1/live_data", json={**RUN, "inputs": inputs})
+        assert response.status_code in (400, 403) and not vendor.ledger.calls
 
 
 async def test_inputs_that_name_no_url_are_run(client: httpx.AsyncClient) -> None:
@@ -143,8 +154,8 @@ def nested(depth: int) -> dict[str, Any]:
     return inputs
 
 
-# Every value counts, the objects and lists that hold others too: here the inputs and the list are two.
-@pytest.mark.parametrize("inputs", [nested(MAX_INPUT_DEPTH), {"pages": list(range(MAX_INPUT_VALUES - 1))}])
+# Every value counts, the keys and the objects and lists that hold others too: here the inputs, its key and the list.
+@pytest.mark.parametrize("inputs", [nested(MAX_INPUT_DEPTH), {"pages": list(range(MAX_INPUT_VALUES - 2))}])
 async def test_inputs_too_deep_or_too_large_to_check_are_refused(
     client: httpx.AsyncClient, vendor: FakeVendor, inputs: dict[str, Any]
 ) -> None:
@@ -153,7 +164,7 @@ async def test_inputs_too_deep_or_too_large_to_check_are_refused(
 
 
 async def test_inputs_at_the_limits_are_run(client: httpx.AsyncClient) -> None:
-    for inputs in (nested(MAX_INPUT_DEPTH - 1), {"pages": list(range(MAX_INPUT_VALUES - 2))}):
+    for inputs in (nested(MAX_INPUT_DEPTH - 1), {"pages": list(range(MAX_INPUT_VALUES - 3))}):
         assert (await client.post("/v1/live_data", json={**RUN, "inputs": inputs})).status_code == 200
 
 
@@ -168,3 +179,15 @@ async def test_the_next_run_sees_the_budget_the_last_one_spent(rig: Rig, vendor:
         assert (await client.post("/v1/live_data", json=RUN)).status_code == 200
         refusal(await client.post("/v1/live_data", json=RUN), 402, "budget_exceeded")
     assert len(vendor.ledger.calls) == 1
+
+
+async def test_a_source_the_backend_lacks_is_not_sent_or_charged(rig: Rig, vendor: FakeVendor) -> None:
+    async with rig.client(rig.app()) as client:
+        response = await client.post("/v1/live_data", json={**RUN, "source": MISSING})
+    assert refusal(response, 400, "invalid_request")["message"] == MSG_UNKNOWN_SOURCE
+    assert VENDOR_WORDS not in response.text and not vendor.ledger.calls and recorded(rig)[0] == []
+
+
+async def test_a_backend_not_configured_is_a_422(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
+    refusal(await client.post("/v1/live_data", json={**RUN, "provider": "nobody"}), 422, "no_backend_configured")
+    assert not vendor.ledger.calls

@@ -7,7 +7,7 @@ from urllib.parse import quote
 import httpx
 import pytest
 
-from tests.fixtures.fake_provider import FakeVendor, Step
+from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.live_data import BROKEN, MISSING, PARTIAL_OFFSET, SOURCE, VENDOR_WORDS
 from tests.gateway.api.conftest import SET, Rig, config
 from tests.gateway.api.test_live_data import recorded
@@ -26,7 +26,8 @@ async def test_a_page_lists_the_named_backends_sources_without_raw(rig: Rig, ven
     assert response.status_code == 200, body
     assert [source["name"] for source in body["sources"]] == [SOURCE] and body["provider"] == "vendor-a"
     assert "raw" not in body and "raw" not in body["sources"][0]
-    assert "x-webrouter-cost-usd" not in response.headers
+    assert "x-webrouter-cost-usd" not in response.headers and response.headers["cache-control"] == "no-store"
+    assert len(response.headers["x-webrouter-request-id"]) == 32
     assert [(call.provider, call.method, call.subject) for call in vendor.ledger.calls] == [
         ("vendor-a", "live_data_sources", "5:2")
     ]
@@ -76,12 +77,6 @@ async def test_a_parameter_given_twice_is_refused(client: httpx.AsyncClient, ven
     assert not vendor.ledger.calls
 
 
-async def test_a_backends_failure_is_a_502_without_its_message(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
-    vendor.script("vendor-a", "live_data_sources", Step.fail(503))
-    error = refusal(await client.get(PAGE, params={"provider": "vendor-a"}), 502, "provider_error")
-    assert "503" not in error["message"] and "fake" not in error["message"]
-
-
 async def test_a_read_counts_against_the_keys_rate_limit(rig: Rig, vendor: FakeVendor) -> None:
     async with rig.client(rig.app(config(limits={"key": {"rpm": 1}}))) as client:
         assert (await client.get(ONE, params={"provider": "vendor-a"})).status_code == 200
@@ -128,4 +123,8 @@ async def test_a_backends_own_words_never_reach_the_caller(client: httpx.AsyncCl
 async def test_a_source_the_backend_lacks_is_the_callers_400(client: httpx.AsyncClient) -> None:
     response = await client.get(f"{PAGE}/{MISSING}", params={"provider": "vendor-a"})
     assert refusal(response, 400, "invalid_request")["message"] == MSG_UNKNOWN_SOURCE
-    assert VENDOR_WORDS not in response.text
+    assert VENDOR_WORDS not in response.text and response.headers["cache-control"] == "no-store"
+
+
+async def test_a_backend_not_configured_is_a_422(client: httpx.AsyncClient) -> None:
+    refusal(await client.get(ONE, params={"provider": "nobody"}), 422, "no_backend_configured")

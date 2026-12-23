@@ -90,8 +90,8 @@ def _handler(
             async with limiter.admit(principal), executor.lease(grant) as router:
                 try:
                     found = await read(router, query, request)
-                except LiveDataSourceNotFoundError:  # the caller's mistake, said without the backend's words
-                    raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_UNKNOWN_SOURCE) from None
+                except LiveDataSourceNotFoundError:  # the caller's mistake, which the registry words as a 400
+                    raise
                 except ProviderError as error:  # its message can quote the backend's answer
                     raise ExecutionError(ExecutionCode.PROVIDER_ERROR) from error
             return JSONResponse(

@@ -24,7 +24,7 @@ def named_urls(params: Mapping[str, Any]) -> list[str]:
 
 
 def input_urls(inputs: object) -> list[str]:
-    """Every string ``inputs`` holds, in lists and objects at any depth, that names a fetchable scheme.
+    """Every string ``inputs`` holds, in lists and objects (keys too) at any depth, that names a fetchable scheme.
 
     Raises:
         ApiError: ``inputs`` nests deeper than ``MAX_INPUT_DEPTH`` or holds more than ``MAX_INPUT_VALUES`` values,
@@ -36,7 +36,7 @@ def input_urls(inputs: object) -> list[str]:
         if depth > c.MAX_INPUT_DEPTH or count > c.MAX_INPUT_VALUES:
             raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_INPUTS_TOO_LARGE)
         if isinstance(value, dict):
-            pending += [(one, depth + 1) for one in value.values()]
+            pending += [(one, depth + 1) for pair in value.items() for one in pair]
         elif isinstance(value, list):
             pending += [(one, depth + 1) for one in value]
         elif _web(value):

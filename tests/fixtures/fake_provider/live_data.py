@@ -25,7 +25,7 @@ SOURCE = "books_pdp"
 BROKEN = "broken_pdp"
 """A source whose run or description fails with :data:`VENDOR_WORDS` in the error."""
 MISSING = "missing_pdp"
-"""A source the backend says it does not hold."""
+"""A source the backend says it does not hold, before any call is made."""
 PARTIAL_OFFSET = 7
 """A listing from this offset comes back with one part of the backend naming :data:`VENDOR_WORDS` as its failure."""
 VENDOR_WORDS = "vendor-internal-detail-7f3a"
@@ -54,11 +54,13 @@ class FakeLiveData(LiveDataProvider):
             provider=self.name, sources=[self._source()], raw={"items": [SOURCE]}, failures=failures
         )
 
+    def _known(self, name: str) -> None:
+        if name == MISSING:
+            raise LiveDataSourceNotFoundError(self.name, name, hint=VENDOR_WORDS)
+
     def _described(self, name: str) -> LiveDataSource:
         if name == BROKEN:
             raise LiveDataJobError(self.name, VENDOR_WORDS, job_id=VENDOR_WORDS)
-        if name == MISSING:
-            raise LiveDataSourceNotFoundError(self.name, name, hint=VENDOR_WORDS)
         return self._source()
 
     def _respond(self, request: LiveDataRequest, call: Call) -> LiveDataResponse:
@@ -73,9 +75,11 @@ class FakeLiveData(LiveDataProvider):
         )
 
     def _run(self, request: LiveDataRequest) -> LiveDataResponse:
+        self._known(request.source)
         return self._respond(request, self.vendor.serve(self.name, "live_data", self.api_key, request.source))
 
     async def _arun(self, request: LiveDataRequest) -> LiveDataResponse:
+        self._known(request.source)
         call = await self.vendor.aserve(self.name, "live_data", self.api_key, request.source)
         return self._respond(request, call)
 
@@ -88,9 +92,11 @@ class FakeLiveData(LiveDataProvider):
         return self._page(offset)
 
     def _get(self, name: str) -> LiveDataSource:
+        self._known(name)
         self.vendor.serve(self.name, "live_data_source", self.api_key, name)
         return self._described(name)
 
     async def _aget(self, name: str) -> LiveDataSource:
+        self._known(name)
         await self.vendor.aserve(self.name, "live_data_source", self.api_key, name)
         return self._described(name)
