@@ -100,9 +100,10 @@ async def test_a_call_that_finished_before_a_stop_answers_its_result(
     assert answer["result"]["_meta"]["webrouter/cost_usd"]
 
 
+@pytest.mark.parametrize("cancels", [1, 2])
 @pytest.mark.parametrize("transport", ["rest", "mcp"])
 async def test_a_stop_while_the_answer_is_masked_still_answers_the_charged_call(
-    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, transport: str
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, transport: str, cancels: int
 ) -> None:
     """The call has sent and is charged by the time its answer is masked: a stop then must not lose it."""
     from web_router_gateway.execution import pipeline
@@ -126,8 +127,9 @@ async def test_a_stop_while_the_answer_is_masked_still_answers_the_charged_call(
 
         posting = asyncio.ensure_future(answered())
         await asyncio.to_thread(entered.wait, 5)
-        posting.cancel(CUT_OFF_AT_STOP)
-        await asyncio.sleep(0.05)  # the stop reaches the call while its answer is still being masked
+        for _ in range(cancels):  # each cancel reaches the call while its answer is still being masked
+            posting.cancel(CUT_OFF_AT_STOP)
+            await asyncio.sleep(0.05)
         release.set()
         response, cancelling = await posting
     assert len(vendor.ledger.calls) == 1 and len(spends(rig)) == 1

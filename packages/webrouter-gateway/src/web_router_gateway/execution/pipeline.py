@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import functools
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -106,15 +106,7 @@ class Executor:
             raise sent.refused
         if done.response is None:
             raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
-        masking = asyncio.ensure_future(
-            asyncio.to_thread(masked, done.response, router)
-        )  # off the loop: payloads are large
-        try:
-            answer = await asyncio.shield(masking)
-        except asyncio.CancelledError:  # the call is charged by now: a stop does not take its answer away
-            if (task := asyncio.current_task()) is not None:
-                task.uncancel()
-            answer = await masking
+        answer = await outliving_cancels(asyncio.to_thread(masked, done.response, router))  # off the loop: it is large
         return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros))
 
     async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
@@ -178,3 +170,14 @@ class Executor:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
             with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
                 yield router
+
+
+async def outliving_cancels(work: Awaitable[Any]) -> Any:
+    """``work``'s result, however many cancels land meanwhile: a call charged by then keeps its answer at a stop."""
+    running = asyncio.ensure_future(work)
+    while not running.done():
+        try:
+            await asyncio.shield(running)
+        except asyncio.CancelledError:
+            cast(asyncio.Task[Any], asyncio.current_task()).uncancel()
+    return running.result()

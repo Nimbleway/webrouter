@@ -30,6 +30,7 @@ from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.auth.middleware import Message, Receive, Scope, Send
 from web_router_gateway.body import BodyRefused, read_body
 from web_router_gateway.errors import NO_STORE
+from web_router_gateway.execution.pipeline import outliving_cancels
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.tools import GatewayTools
 
@@ -74,7 +75,7 @@ class McpApp:
         except asyncio.CancelledError as cancel:  # as on REST: a caller that hangs up cancels nothing; a stop does
             for call in calls:  # each call sees the one cancel a REST call sees, and is waited for
                 call.cancel(*cancel.args)
-            await asyncio.gather(*calls, return_exceptions=True)
+            await outliving_cancels(asyncio.gather(*calls, return_exceptions=True))
             if started or not cut_off_at_stop(cancel):  # an answer already under way cannot be replaced
                 raise
             finished = _finished(body, calls)
