@@ -23,8 +23,7 @@ from web_router_gateway.auth import KeyCache
 from web_router_gateway.auth.middleware import App
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.constants import PROG, REF_ENV
-from web_router_gateway.providers import RouterPool, gateway_pool
-from web_router_gateway.providers.factory import LoopCloser
+from web_router_gateway.providers import LoopCloser, RouterPool, gateway_pool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.secrets import master_key
 from web_router_gateway.server.constants import MSG_UNSET_SECRET

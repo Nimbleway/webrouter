@@ -62,6 +62,7 @@ def test_a_stop_during_a_call_settles_its_hold_before_the_process_exits(
     call.start()
     _wait_for(Path(env[STARTED_VARIABLE]))
     process.send_signal(signal.SIGTERM)
+    process.send_signal(signal.SIGINT)  # a second signal waits like the first
     call.join(timeout=STARTUP_SECONDS)
     assert process.wait(timeout=STARTUP_SECONDS) == 0
     reply = replies[0]
