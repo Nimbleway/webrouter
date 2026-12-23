@@ -203,6 +203,8 @@ MSG_CAPTCHA_DOWNLOAD_FAILED = (
 
 MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-router was tested with"
 
+MSG_CAPTCHA_DOWNLOAD_PROXY = "the proxy set for this process is not a valid URL"
+
 MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
 
 MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"

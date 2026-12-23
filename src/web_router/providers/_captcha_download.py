@@ -34,6 +34,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_CACHE_WRITABLE,
     MSG_CAPTCHA_DOWNLOAD_FAILED,
     MSG_CAPTCHA_DOWNLOAD_HASH,
+    MSG_CAPTCHA_DOWNLOAD_PROXY,
     MSG_CAPTCHA_DOWNLOAD_SIZE,
     MSG_CAPTCHA_DOWNLOAD_STOPPED,
     MSG_CAPTCHA_DOWNLOAD_WAIT,
@@ -162,6 +163,9 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
             return data
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
+    except httpx.InvalidURL:
+        # The release's own address is fixed, so this is the proxy's, and the error can quote part of its password.
+        raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_PROXY) from None
     except (httpx.HTTPError, OSError, ImportError, ValueError) as exc:
         # The last two are a proxy in the environment that httpx cannot use.
         raise _failed(extension, describe(exc)) from exc

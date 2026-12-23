@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import zipfile
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -413,10 +414,13 @@ def test_a_proxy_httpx_cannot_use_is_a_configuration_error(
         extension_source(solver)
 
 
+@pytest.mark.parametrize(
+    "proxy", ["unknown://user:proxy-password@127.0.0.1:1", "http://user:proxy-password/more@127.0.0.1:1"]
+)
 def test_a_proxys_password_stays_out_of_the_error(
-    solver: ResolvedSolver, cache: Path, monkeypatch: pytest.MonkeyPatch
+    proxy: str, solver: ResolvedSolver, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ALL_PROXY", "unknown://user:proxy-password@127.0.0.1:1")
+    monkeypatch.setenv("ALL_PROXY", proxy)
     with pytest.raises(ConfigurationError) as raised:
         extension_source(solver)
-    assert "proxy-password" not in str(raised.value)
+    assert "proxy-password" not in "".join(traceback.format_exception(raised.value))
