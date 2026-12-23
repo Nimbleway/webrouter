@@ -31,7 +31,7 @@ async def _attempt(executor: Executor, request_id: str, retry_key: str | None) -
 
 
 async def test_racing_retries_of_one_key_are_sent_once(rig: Rig, vendor: FakeVendor) -> None:
-    vendor.script("vendor-a", "search", Step.ok(0.001, delay_s=1.0))
+    vendor.script("vendor-a", "search", Step.ok(0.001, delay_s=3.0))
     executor = rig.executor()
     request_ids = [f"retry-{n:02d}" for n in range(COPIES)]
 
