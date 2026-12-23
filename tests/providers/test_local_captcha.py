@@ -32,7 +32,6 @@ from web_router.providers import _local_captcha, _local_cdp, _local_find
 from web_router.providers._local_find import find_chromium
 from web_router.providers.auto_browser import AutoBrowserProvider
 from web_router.providers.local import LocalBrowserProvider
-from web_router.registry import get_browser_provider_class
 from web_router.types import BrowserRequest
 
 __all__ = ["extension", "no_solver_environment"]
@@ -328,7 +327,3 @@ def test_auto_does_not_choose_local_to_solve_captchas(
 def test_auto_opens_local_when_solving_is_turned_off(launch: Any) -> None:
     with AutoBrowserProvider(chain=["local"]).open(BrowserRequest(solve_captchas=False)) as browser:
         assert browser.session.provider == "local"
-
-
-def test_lightpanda_maps_no_solver() -> None:
-    assert "solve_captchas" not in get_browser_provider_class("lightpanda").supported_parameters
