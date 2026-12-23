@@ -11,13 +11,13 @@ on a lock for instance, a stop waits for that pass to end before ``up`` exits.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 
 from sqlalchemy import Engine
 
 from web_router_gateway.budgets import recover_orphans
+from web_router_gateway.periodic import every
 from web_router_gateway.server.constants import RECOVERY_INTERVAL_SECONDS
 from web_router_gateway.storage.events import record
 
@@ -26,21 +26,13 @@ log = logging.getLogger(__name__)
 
 async def recover_every_interval(engine: Engine) -> None:
     """Run a pass now, then one every :data:`RECOVERY_INTERVAL_SECONDS`, until cancelled."""
-    while True:
-        await _pass(engine)
-        await asyncio.sleep(RECOVERY_INTERVAL_SECONDS)
-
-
-async def _pass(engine: Engine) -> None:
-    try:
-        recovered = await asyncio.to_thread(_recover, engine)
-    except Exception:
-        log.warning("could not recover abandoned budget holds; trying again later", exc_info=True)
-        return
-    if recovered:
-        log.warning("charged %d abandoned budget holds at their estimate", recovered)
+    await every(RECOVERY_INTERVAL_SECONDS, _recover, engine, what="recover abandoned budget holds", at_start=True)
 
 
 def _recover(engine: Engine) -> int:
+    """Charge every expired hold; return how many, never ``False``, so a pass that charged none keeps the loop."""
     with engine.connect() as connection:
-        return len(recover_orphans(connection, int(time.time()), sink=record))
+        recovered = len(recover_orphans(connection, int(time.time()), sink=record))
+    if recovered:
+        log.warning("charged %d abandoned budget holds at their estimate", recovered)
+    return recovered

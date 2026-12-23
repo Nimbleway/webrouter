@@ -22,6 +22,7 @@ from sqlalchemy.exc import OperationalError
 from tests.gateway.server.conftest import FAKE_UP, Up, _search, _try, _wait_for
 from tests.gateway.server.fake_up import GATE_VARIABLE, PASSED_VARIABLE, SLOW, STARTED_VARIABLE
 from tests.gateway.server.test_up import STARTUP_SECONDS, _start, _wait_ready
+from web_router_gateway import periodic
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.server import recovery
 from web_router_gateway.storage.models import budget_reservations as holds
@@ -114,7 +115,7 @@ async def test_a_failing_store_is_logged_and_tried_again_at_the_next_interval(
             raise OperationalError("select", {}, Exception("store down"))
 
     monkeypatch.setattr(recovery, "RECOVERY_INTERVAL_SECONDS", 0.01)
-    with caplog.at_level(logging.WARNING, logger=recovery.__name__):
+    with caplog.at_level(logging.WARNING, logger=periodic.__name__):
         recovering = asyncio.create_task(recovery.recover_every_interval(Down()))  # type: ignore[arg-type]
         async with asyncio.timeout(5):
             while len(tries) < 2:  # the pass at start, then the one after an interval

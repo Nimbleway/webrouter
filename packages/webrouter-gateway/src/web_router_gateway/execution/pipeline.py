@@ -32,8 +32,9 @@ from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
 from web_router_gateway.execution.hold import estimate_call, plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
+from web_router_gateway.periodic import every
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
-from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call, renew_every
+from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call
 
 log = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ class Executor:
                 hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal)
             )
             renewing = asyncio.create_task(
-                renew_every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="a call's budget holds")
+                every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
             )
             sent = Sent()
             send = functools.partial(self._send, principal, router, call, holds, sent, request_id)
