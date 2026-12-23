@@ -111,7 +111,9 @@ def refusal(error: BaseException, request_id: str) -> CallToolResult:
     if retry_after is not None:
         failure = dataclasses.replace(failure, details={**failure.details, m.FIELD_RETRY_AFTER: int(retry_after)})
     body = failure.body(request_id)
-    return CallToolResult(content=[TextContent(text=json.dumps(body))], is_error=True, _meta=_meta(request_id))
+    return CallToolResult(
+        content=[TextContent(text=json.dumps(body))], is_error=True, _meta={m.META_REQUEST_ID: request_id}
+    )
 
 
 def _method_tool(method: str) -> Tool:
@@ -123,8 +125,4 @@ def _method_tool(method: str) -> Tool:
 def _result(name: str, payload: dict[str, Any], request_id: str) -> CallToolResult:
     text = render_masked(tool_output(name, payload).payload)
     content: list[ContentBlock] = [TextContent(text=text)]
-    return CallToolResult(content=content, structured_content=json.loads(text), _meta=_meta(request_id))
-
-
-def _meta(request_id: str) -> dict[str, Any]:
-    return {m.META_REQUEST_ID: request_id}
+    return CallToolResult(content=content, structured_content=json.loads(text), _meta={m.META_REQUEST_ID: request_id})

@@ -24,7 +24,7 @@ class KeyHandles:
         self, records: int = MAX_RECORDS, raw_bytes: int = MAX_STORED_RAW_BYTES, one_raw: int = MAX_RAW_BYTES
     ) -> None:
         self.records, self.raw_bytes, self.one_raw = records, raw_bytes, one_raw
-        self.tag = f"{secrets.token_hex(4)}-"
+        self.tag = f"{secrets.token_hex(8)}-"
         self._issued: OrderedDict[str, int] = OrderedDict()
         self._kept: OrderedDict[tuple[str, str], tuple[Record, int]] = OrderedDict()
         self._bytes = 0

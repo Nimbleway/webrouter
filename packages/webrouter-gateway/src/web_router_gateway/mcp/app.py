@@ -8,6 +8,7 @@ on its own, with no session kept between requests, and the tools are resolved fo
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from contextvars import ContextVar
 from typing import Any
@@ -18,12 +19,13 @@ from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolRequestParams, CallToolResult, ListToolsResult, PaginatedRequestParams
 from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from web_router_gateway._version import __version__
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.calls import cut_off_at_stop
 from web_router_gateway.api.registry import ApiCode, ApiError
-from web_router_gateway.api.routes import error_response
+from web_router_gateway.api.routes import NO_STORE_HEADERS, error_response
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.auth.middleware import Message, Receive, Scope, Send
 from web_router_gateway.body import BodyRefused, read_body
@@ -75,7 +77,21 @@ class McpApp:
             await asyncio.gather(*calls, return_exceptions=True)
             if started or not cut_off_at_stop(cancel):  # an answer already under way cannot be replaced
                 raise
+            finished = _finished(body, calls)
+            if finished is not None:  # the stop landed while the SDK handed on a finished call: answer it
+                await JSONResponse(finished, headers=NO_STORE_HEADERS)(scope, receive, send)
+                return
             await _refuse(ApiError(ApiCode.GATEWAY_STOPPING, c.MSG_STOPPING), scope, receive, send)
+
+
+def _finished(body: bytes, calls: list[asyncio.Future[CallToolResult]]) -> dict[str, Any] | None:
+    """The JSON-RPC answer of the request's call, if it finished before the stop cut the request off."""
+    done = [call for call in calls if call.done() and not call.cancelled() and call.exception() is None]
+    if not done:
+        return None
+    request = json.loads(body)  # a call ran, so the SDK read this body as one JSON-RPC request
+    result = done[0].result().model_dump(mode="json", by_alias=True, exclude_none=True)
+    return {"jsonrpc": "2.0", "id": request.get("id"), "result": result}
 
 
 async def _refuse(error: ApiError, scope: Scope, receive: Receive, send: Send) -> None:

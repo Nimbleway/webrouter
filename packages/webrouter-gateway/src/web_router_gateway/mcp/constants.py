@@ -34,7 +34,7 @@ MAX_RECORDS = 4096
 """How many results the handle store keeps across every key, the oldest dropped first."""
 MAX_RAW_BYTES = 4 << 20
 """The largest raw payload kept for ``fetch_raw``, as JSON bytes; a larger one is not kept."""
-MAX_STORED_RAW_BYTES = 256 << 20
+MAX_STORED_RAW_BYTES = 64 << 20
 """How many bytes of raw payload the handle store keeps in all, the oldest dropped first."""
 
 MSG_UNKNOWN_HANDLE = (

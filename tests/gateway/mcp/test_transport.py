@@ -73,3 +73,27 @@ async def test_a_stop_after_the_answer_started_sends_no_second_response(monkeypa
     with pytest.raises(asyncio.CancelledError):
         await app({"type": "http", "method": "POST", "path": "/mcp", "headers": []}, receive, send)
     assert [message["type"] for message in sent] == ["http.response.start"]
+
+
+async def test_a_call_that_finished_before_a_stop_answers_its_result(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stop that lands while the SDK hands on a finished, charged call's result must not answer it as stopped."""
+    handle = StreamableHTTPSessionManager.handle_request
+
+    async def stopped_while_answering(self: Any, scope: Any, receive: Any, send: Callable[..., Any]) -> None:
+        async def cut_off(message: dict[str, Any]) -> None:
+            if message["type"] == "http.response.start":
+                raise asyncio.CancelledError(CUT_OFF_AT_STOP)
+            await send(message)
+
+        await handle(self, scope, receive, cut_off)
+
+    monkeypatch.setattr(StreamableHTTPSessionManager, "handle_request", stopped_while_answering)
+    async with rig.client(rig.app()) as client:
+        response = await client.post("/mcp", json={**SEARCH, "id": 7}, headers=ACCEPT)
+    assert len(vendor.ledger.calls) == 1 and len(spends(rig)) == 1
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store", response.text
+    answer = response.json()
+    assert answer["id"] == 7 and answer["result"]["isError"] is False
+    assert answer["result"]["_meta"]["webrouter/cost_usd"]
