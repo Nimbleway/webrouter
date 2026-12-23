@@ -107,7 +107,7 @@ MSG_NO_SUCH_INDEX = (
 """Follows :data:`~web_router.constants.MSG_UNSUPPORTED_VALUES` when the provider named has no such index."""
 
 MSG_INDEX_REFUSES = (
-    "Its {index!r} index does not take {names}: drop {names}, leave index unset, or name another provider -- see "
+    "Its {index!r} index does not take {names}: drop {names}, leave index unset, or name another vendor -- see "
     "https://docs.webrouter.net/search#vertical-indexes."
 )
 """Follows the same fact for a shared option the provider maps, but not beside this index."""

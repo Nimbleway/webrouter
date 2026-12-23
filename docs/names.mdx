@@ -27,7 +27,7 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 Passing both names of one option to a method raises `TypeError`; for `estimate()`, `provider="auto"` counts as
 unset. The MCP tools list `vendor` and still take
 `provider`, but not both in one call. A client that checks arguments against the listed schema before sending
-them refuses `provider` itself. Their results carry both names.
+them refuses `provider` itself. The tools' results carry both names.
 
 `VendorNotFoundError` catches every unknown vendor. It has two kinds. `ProviderNotFoundError` is a
 name the method you called does not serve. `DataApiNotFoundError` is a vendor or endpoint the
@@ -40,13 +40,6 @@ These keep the older word and have no `vendor` form:
 - Comparisons: `benchmark(providers=...)` and `evaluate(providers=...)`.
 - The `*_providers()` and `register_*provider()` functions.
 - The `provider` argument of the framework tools, and the `provider` field of JSON the CLI prints.
-
-These keep the older word and have no `vendor` form:
-
-- Settings: `provider_config`, `WebRouter(provider=...)`.
-- Comparisons: `benchmark(providers=...)` and `evaluate(providers=...)`.
-- The `*_providers()` and `register_*provider()` functions.
-- The `provider` field of JSON the CLI prints.
 
 ```python
 from web_router import WebRouter

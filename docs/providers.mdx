@@ -323,7 +323,7 @@ the option:
 ```python
 router = WebRouter(provider_config={"auto": {"chain": {"search": ["perplexity", "brave"]}}})
 router.search("...", search_depth="deep")
-# UnsupportedParameterError: Provider 'auto' does not support search_depth='deep'. No backend
+# UnsupportedParameterError: Vendor 'auto' does not support search_depth='deep'. No backend
 # in its chain maps it, so nothing was searched: perplexity (will not serve
 # search_depth='deep'), brave (will not serve search_depth='deep'). ...
 ```

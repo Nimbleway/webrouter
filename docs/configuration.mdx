@@ -78,7 +78,7 @@ MCP server is the one place a `.env` is read for you; see
 which of these the current environment actually satisfies: a backend needing two variables only when it has both.
 
 WebRouter does not log or store keys, and a backend's `__repr__` omits them so
-a stray log of a backend does not leak one. Their clients also never follow redirects:
+a stray log of a backend does not leak one. Backend clients also never follow redirects:
 `httpx` drops the standard `Authorization` header when a redirect leaves the
 host, but it keeps custom credential headers such as `X-API-Key`, which several
 vendors use. So a backend sending a credential rejects

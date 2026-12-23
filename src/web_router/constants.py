@@ -1970,7 +1970,7 @@ MSG_NIMBLE_RESEARCH_BAD_JOB_ID = (
 )
 
 MSG_NIMBLE_CLIENT_AND_KEY = (
-    "Pass async_client or api_key to a Nimble provider, not both: the client already carries its "
+    "Pass async_client or api_key to a Nimble backend, not both: the client already carries its "
     "credential, and a key beside it would replace that credential on every request."
 )
 
@@ -1985,7 +1985,7 @@ MSG_SYNC_ROUTER_ASYNC_CLIENT = (
 )
 
 MSG_NIMBLE_ASYNC_CLIENT_ONLY = (
-    "This Nimble provider was given an async_client and builds no sync client of its own, "
+    "This Nimble backend was given an async_client and builds no sync client of its own, "
     "so it serves async calls only: call it through AsyncWebRouter or its async methods, "
     "or construct it with api_key instead of async_client."
 )
@@ -2272,28 +2272,28 @@ MSG_AUTO_BROWSER_OWNS_NOTHING = (
 # --- Error messages ---------------------------------------------------------
 
 MSG_NO_API_KEY = (
-    "No API key for provider {provider!r}. Set the {env_var} environment variable, "
+    "No API key for vendor {provider!r}. Set the {env_var} environment variable, "
     "or pass provider_config={{{provider!r}: {{'api_key': ...}}}} when constructing the router."
 )
 
 MSG_MISSING_SETTING = (
-    "Provider {provider!r} needs a {setting}. Set the {env_var} environment variable, "
+    "Vendor {provider!r} needs a {setting}. Set the {env_var} environment variable, "
     "or pass provider_config={{{provider!r}: {{{setting!r}: ...}}}} when constructing the router."
 )
 
-MSG_UNKNOWN_PROVIDER = "Unknown provider {name!r}. Available providers: {available}."
+MSG_UNKNOWN_PROVIDER = "Unknown vendor {name!r}. Available vendors: {available}."
 
 INSTALL_EXTRA = 'pip install "webrouter[{extra}]" (or uv sync --extra {extra} in a web-router clone)'
-MSG_PROVIDER_NOT_INSTALLED = "Provider {name!r} requires an optional dependency. Install it with: " + INSTALL_EXTRA
+MSG_PROVIDER_NOT_INSTALLED = "Vendor {name!r} requires an optional dependency. Install it with: " + INSTALL_EXTRA
 
-MSG_UNSUPPORTED_PARAMETERS = "Provider {provider!r} does not map {names}."
+MSG_UNSUPPORTED_PARAMETERS = "Vendor {provider!r} does not map {names}."
 
 MSG_UNSUPPORTED_PARAMETERS_ADVICE = (
     "Pass it through provider_options if the underlying API supports it, or add the mapping -- see CONTRIBUTING.md."
 )
 """Follows :data:`MSG_UNSUPPORTED_PARAMETERS` unless the raiser has better advice, as ``auto`` does."""
 
-MSG_UNSUPPORTED_VALUES = "Provider {provider!r} does not support {names}."
+MSG_UNSUPPORTED_VALUES = "Vendor {provider!r} does not support {names}."
 """:data:`MSG_UNSUPPORTED_PARAMETERS` for a backend that maps the option but not the value it was set to."""
 
 MSG_OPTION_VALUE = "{name}={value!r}"
@@ -2301,19 +2301,19 @@ MSG_OPTION_VALUE = "{name}={value!r}"
 
 MSG_UNSUPPORTED_STEALTH = (
     "It serves {levels}. Ask for one of those, leave stealth unset for the backend's own default, or "
-    "name a provider that serves the level -- see https://docs.webrouter.net/browser"
+    "name a vendor that serves the level -- see https://docs.webrouter.net/browser"
 )
 """Follows :data:`MSG_UNSUPPORTED_VALUES` for a stealth level: another level is never served in its place."""
 
-MSG_UNSUPPORTED_FORMAT = "Provider {provider!r} cannot return {requested!r} content; it returns {supported}."
+MSG_UNSUPPORTED_FORMAT = "Vendor {provider!r} cannot return {requested!r} content; it returns {supported}."
 
 MSG_UNSUPPORTED_FORMAT_ADVICE = (
-    "Ask for one of those, name a provider that returns {requested!r}, or add the mapping -- see CONTRIBUTING.md."
+    "Ask for one of those, name a vendor that returns {requested!r}, or add the mapping -- see CONTRIBUTING.md."
 )
 """Follows :data:`MSG_UNSUPPORTED_FORMAT` unless the raiser has better advice, as ``auto`` does."""
 
 MSG_UNSUPPORTED_PROXY_COUNTRY = (
-    "It has no proxy there. Ask for a country in its proxy_countries, name a provider that has one "
+    "It has no proxy there. Ask for a country in its proxy_countries, name a vendor that has one "
     "there, or leave proxy_country unset."
 )
 """Follows :data:`MSG_UNSUPPORTED_VALUES` for a country. Lists none, unlike a level refusal: a list runs to hundreds."""
@@ -2335,7 +2335,7 @@ MSG_JOB_CANCELLED = "the run was cancelled before it answered"
 MSG_JOB_UNKNOWN_STATE = "the backend reported an unrecognized run state {state!r}"
 
 MSG_JOB_NOT_RESUMABLE = (
-    "Provider {provider!r} answers inside the request that starts the run, so there is nothing "
+    "Vendor {provider!r} answers inside the request that starts the run, so there is nothing "
     "to poll afterwards. Wait for the answer in one call, or name a backend that tracks runs."
 )
 
@@ -2348,12 +2348,12 @@ MSG_RESEARCH_CANCELLED = MSG_JOB_CANCELLED
 MSG_RESEARCH_UNKNOWN_STATE = MSG_JOB_UNKNOWN_STATE
 
 MSG_RESEARCH_NOT_RESUMABLE = (
-    "Provider {provider!r} answers inside the request that starts the run, so there is nothing "
+    "Vendor {provider!r} answers inside the request that starts the run, so there is nothing "
     "to poll afterwards. Call research() and let it wait, or name a backend that tracks runs."
 )
 
 MSG_RESEARCH_TIMEOUT = (
-    "Research run {job_id!r} on provider {provider!r} had not finished after {timeout:g}s. "
+    "Research run {job_id!r} on vendor {provider!r} had not finished after {timeout:g}s. "
     "The run itself is unaffected -- pass a longer timeout, or use submit_research() and poll "
     "the job yourself."
 )
@@ -2361,19 +2361,19 @@ MSG_RESEARCH_TIMEOUT = (
 MSG_BROWSE_FAILED = "browse task failed: {error}"
 
 MSG_BROWSE_NOT_RESUMABLE = (
-    "Provider {provider!r} answers inside the request that starts the task, so there is nothing "
+    "Vendor {provider!r} answers inside the request that starts the task, so there is nothing "
     "to poll afterwards. Call browse() and let it wait, or name a backend that tracks tasks."
 )
 
 MSG_BROWSE_TIMEOUT = (
-    "Browse task {job_id!r} on provider {provider!r} had not finished after {timeout:g}s. "
+    "Browse task {job_id!r} on vendor {provider!r} had not finished after {timeout:g}s. "
     "The task itself is unaffected -- pass a longer timeout, or use submit_browse() and poll "
     "the job yourself."
 )
 
-MSG_MISSING_PARAMETERS = "Provider {provider!r} cannot start without {names}, and the request left it unset."
+MSG_MISSING_PARAMETERS = "Vendor {provider!r} cannot start without {names}, and the request left it unset."
 
-MSG_MISSING_PARAMETERS_ADVICE = "Set it, or name a provider that does not need it."
+MSG_MISSING_PARAMETERS_ADVICE = "Set it, or name a vendor that does not need it."
 """Follows :data:`MSG_MISSING_PARAMETERS` unless the raiser has better advice."""
 
 MSG_BROWSER_FAILED = "browser session failed: {error}"
@@ -2396,36 +2396,36 @@ about defaults would only mislead.
 """
 
 MSG_BROWSER_CO_REQUIRED = (
-    "It is needed beside {values}: set it, leave {options} unset, or name a provider that does not need it."
+    "It is needed beside {values}: set it, leave {options} unset, or name a vendor that does not need it."
 )
 """Follows :data:`MSG_MISSING_PARAMETERS` for an option a backend serves only beside another."""
 
 MSG_BROWSER_NO_FIELD_FOR_VALUE = (
     "this backend's field table lists no {value} -- it lists {listed} -- so no session was opened. "
-    "The provider accepted a value its own table cannot send, which is a bug in the provider."
+    "The backend accepted a value its own table cannot send, which is a bug in the backend."
 )
 
 MSG_BROWSER_FIELD_COLLISION = (
     "this backend's field table sends {parameter!r} to {field} and {other!r} to {other_field}, so one "
-    "would overwrite the other; no session was opened. The table is wrong, which is a bug in the provider."
+    "would overwrite the other; no session was opened. The table is wrong, which is a bug in the backend."
 )
 """Two rows -- or two fields of one row -- at one path, or one nested inside a value the other places whole."""
 
 MSG_BROWSER_FIELD_CASE_NOT_TEXT = (
     "this backend's field table sets a case for {parameter!r}, whose value {value!r} is not text; "
-    "no session was opened. The table is wrong, which is a bug in the provider."
+    "no session was opened. The table is wrong, which is a bug in the backend."
 )
 
 BROWSER_FIELD_CASES: dict[str, Callable[[str], str]] = {"upper": str.upper, "lower": str.lower}
 """A :class:`~web_router.types.BrowserField`'s ``case`` -> what it does to the value, a country code in practice."""
 
 MSG_LOCAL_NO_BROWSER = (
-    "Provider 'local' found no Chromium-family browser on this machine. Install Google Chrome or "
+    "Vendor 'local' found no Chromium-family browser on this machine. Install Google Chrome or "
     "Chromium, run `uvx playwright install chromium`, or point {env_var} -- or "
     "provider_config={{'local': {{'{option}': ...}}}} -- at one."
 )
 
-MSG_LOCAL_BAD_PATH = "Provider 'local' was pointed at {path!r} by {source}, and no executable file is there."
+MSG_LOCAL_BAD_PATH = "Vendor 'local' was pointed at {path!r} by {source}, and no executable file is there."
 
 MSG_LOCAL_DID_NOT_START = "the browser at {path!r} did not start listening for DevTools: {detail}"
 
@@ -2435,13 +2435,13 @@ MSG_LOCAL_STARTUP_TIMEOUT = "it was still silent after {timeout:g}s"
 
 MSG_LOCAL_LOG_TAIL = "{detail}; its output ended with:\n{tail}"
 
-MSG_LOCAL_UNKNOWN_SESSION = "no session {session_id!r} was opened by this provider"
+MSG_LOCAL_UNKNOWN_SESSION = "no session {session_id!r} was opened by this vendor"
 
 MSG_LOCAL_CLEANUP_FAILED = "could not fully stop {count} browser(s): {errors}"
 
 MSG_LOCAL_PROFILE_LEFT = (
     "the browser was stopped, but its temporary profile at {path} could not be removed ({error}); it holds "
-    "that session's cookies and storage. Releasing the session again, or closing the provider, retries it"
+    "that session's cookies and storage. Releasing the session again, or closing the backend, retries it"
 )
 
 MSG_LOCAL_VIEWPORT_FAILED = "the browser at {path!r} would not size its page to {width}x{height}: {detail}"
@@ -2451,12 +2451,12 @@ MSG_LOCAL_VIEWPORT_NO_PAGE = "it opened no page to size"
 MSG_LOCAL_CDP_CLOSED = "it closed the DevTools connection"
 
 MSG_LOCAL_VIEWPORT_SWITCH = (
-    "provider_options sets {names}, which size the window that 'viewport' sizes for provider 'local'; "
+    "provider_options sets {names}, which size the window that 'viewport' sizes for vendor 'local'; "
     "set the size in one place only"
 )
 
 MSG_LOCAL_RESERVED_SWITCH = (
-    "provider_options may not set {names} for provider 'local': web-router sets them itself, to find "
+    "provider_options may not set {names} for vendor 'local': web-router sets them itself, to find "
     "the session or to apply a normalized option"
 )
 
@@ -2511,17 +2511,17 @@ BROWSER_SECRET_PLACEHOLDER = "<cdp_url>"
 MSG_BROWSER_UNKNOWN_STATE = "the backend reported an unrecognized session state {state!r}"
 
 MSG_BROWSER_NO_STATE = (
-    "Provider {provider!r} cannot report where a session is. Release it when you are done "
+    "Vendor {provider!r} cannot report where a session is. Release it when you are done "
     "rather than asking, or name a backend that reports session state."
 )
 
 MSG_BROWSER_RELEASE_MASKED = (
-    "Browser session {session_id!r} on provider {provider!r} could not be released while the block "
+    "Browser session {session_id!r} on vendor {provider!r} could not be released while the block "
     "holding it was already raising, and may still be open: {error}"
 )
 
 MSG_BROWSER_LEAKED = (
-    "Browser session {session_id!r} on provider {provider!r} was garbage-collected without being "
+    "Browser session {session_id!r} on vendor {provider!r} was garbage-collected without being "
     "released, and stays open -- and billed -- until the backend times it out. Use the handle as a "
     "context manager, or call release() on it."
 )
@@ -2549,30 +2549,30 @@ NIMBLE_LIVE_DATA_FAILED_STATUS_FLOOR = 400
 """The first HTTP status that means the site did not serve the page; everything from here up is a failed run."""
 
 MSG_REDIRECTS_WITH_CREDENTIAL = (
-    "Provider {provider!r} refuses follow_redirects=True while it is sending a credential. "
+    "Vendor {provider!r} refuses follow_redirects=True while it is sending a credential. "
     "On a redirect to another host, httpx drops a standard Authorization header but keeps a custom "
     "one such as X-API-Key, so a redirect could hand that host your API key. Point base_url at the "
     "host you mean to call instead."
 )
 
-MSG_DEADLINE_EXCEEDED = "Provider {provider!r} had not answered within the call's {seconds:g}s deadline."
+MSG_DEADLINE_EXCEEDED = "Vendor {provider!r} had not answered within the call's {seconds:g}s deadline."
 
 MSG_DEADLINE_TRIED = " Before it ran out: {failures}."
 """Follows :data:`MSG_DEADLINE_EXCEEDED` when an ``auto`` chain or an extract tried something first."""
 
 MSG_BENCHMARK_TIMEOUT = (
-    "Provider {provider!r} had not answered the comparison's call after {timeout:g}s. The comparison "
+    "Vendor {provider!r} had not answered the comparison's call after {timeout:g}s. The comparison "
     "went on without it -- pass a longer timeout to wait, or leave it out of `providers`."
 )
 """Shared by a search and an extract row: there is no query in an extract, so it says "call"."""
 
 MSG_BENCHMARK_NO_PROVIDERS = (
-    "benchmark() needs at least one provider to compare: `providers` named none, or it was left unset and no "
+    "benchmark() needs at least one vendor to compare: `providers` named none, or it was left unset and no "
     "search backend is configured here."
 )
 
 MSG_BENCHMARK_EXTRACT_NO_PROVIDERS = (
-    "benchmark_extract() needs at least one provider to compare: `providers` named none, or it was left unset and "
+    "benchmark_extract() needs at least one vendor to compare: `providers` named none, or it was left unset and "
     "no extract backend is configured here."
 )
 

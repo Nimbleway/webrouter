@@ -14,7 +14,7 @@ JobReattach = Literal["lookup"]
 REATTACH_LOOKUP: JobReattach = "lookup"
 
 MSG_REATTACH_UNSUPPORTED = (
-    "Provider {provider!r} cannot reattach to run {job_id!r}: {reason} Nothing was started or billed."
+    "Vendor {provider!r} cannot reattach to run {job_id!r}: {reason} Nothing was started or billed."
 )
 
 MSG_REATTACH_NOT_TRACKED = "it answers inside the request that starts the run, so there is no run to come back to."

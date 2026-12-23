@@ -54,7 +54,7 @@ MSG_NEEDS_PROFILE = (
     "provider_config={{'merchant': {{'agent_profile_url': ...}}}} or set " + ENV_MERCHANT_AGENT_PROFILE_URL + "."
 )
 MSG_REDIRECTS_REFUSED = (
-    "Provider 'merchant' refuses follow_redirects=True: the route's host is checked before the call, and a "
+    "Vendor 'merchant' refuses follow_redirects=True: the route's host is checked before the call, and a "
     "redirect (307, 308) would send the search and the caller's agent profile URL to a host that was never checked."
 )
 MSG_STORE_ERROR = "{domain} answered the call with an error: {detail}"

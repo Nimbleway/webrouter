@@ -79,7 +79,7 @@ BRAVE_QUERY_MAX_WORDS = 75
 MSG_BRAVE_QUERY_TOO_LONG = (
     "Brave takes a query of at most {chars} characters and {words} words, and this one would be {length} "
     "characters and {count} words; include_domains and exclude_domains are sent inside the query and count "
-    "toward it. Shorten the query, drop a filter, or use another provider."
+    "toward it. Shorten the query, drop a filter, or use another vendor."
 )
 
 MSG_BRAVE_SEARCH_VALUES = (
@@ -87,7 +87,7 @@ MSG_BRAVE_SEARCH_VALUES = (
     + ", ".join(sorted(BRAVE_COUNTRIES))
     + ", and locale at a language "
     "it lists (pt and zh alone are refused, as each could be either of two). Ask for one of those, leave it "
-    "unset, or name another provider -- see the search table at https://docs.webrouter.net/providers#search."
+    "unset, or name another vendor -- see the search table at https://docs.webrouter.net/providers#search."
 )
 
 BRAVE_REFUSED_KEY_CODE = "SUBSCRIPTION_TOKEN_INVALID"

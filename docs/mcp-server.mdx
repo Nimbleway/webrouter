@@ -717,7 +717,7 @@ for when the model is the agent: it opens a session, looks at the page, and
 decides every click itself.
 
 ```
-browser_open(vendor="local")              -> {"session_id": "browser-Xq3…", "state": "open", …}
+browser_open(vendor="local")                -> {"session_id": "browser-Xq3…", "state": "open", …}
 browser_goto(session_id, url="https://news.ycombinator.com")
 browser_snapshot(session_id)                -> the tree, each element tagged [ref=e14]
 browser_click(session_id, ref="e14")        # or selector="a.morelink"
@@ -1002,7 +1002,7 @@ the library would also offer `provider_config`, which is code, the server says
 how to add the key through MCP instead:
 
 ```
-No API key for provider 'tavily'. Set the TAVILY_API_KEY environment variable.
+No API key for vendor 'tavily'. Set the TAVILY_API_KEY environment variable.
 Through this server: the user puts the key in their .env, and you call
 `load_env` with the path they give; or it is set where the server starts, and
 the server is restarted.

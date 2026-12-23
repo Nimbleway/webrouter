@@ -53,8 +53,8 @@ returning a different one under the same name**, because code that pipes
 
 ```python
 WebRouter(VendorName.TAVILY).extract("https://example.com", format="html")
-# UnsupportedFormatError: Provider 'tavily' cannot return 'html' content; it
-# returns 'markdown', 'text'. Ask for one of those, name a provider that returns
+# UnsupportedFormatError: Vendor 'tavily' cannot return 'html' content; it
+# returns 'markdown', 'text'. Ask for one of those, name a vendor that returns
 # 'html', or add the mapping -- see CONTRIBUTING.md.
 ```
 

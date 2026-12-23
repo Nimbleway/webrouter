@@ -46,7 +46,7 @@ def _for_caller(tool: Tool) -> Tool:
     description = tool.description or ""
     properties = tool.input_schema["properties"]
     # The data API tools have a ``vendor`` of their own, a catalog's slug: only a method's tool takes a backend.
-    if tool.name not in METHODS or (MCP_ARG_VENDOR not in properties and MCP_MSG_NO_BACKEND not in description):
+    if tool.name not in METHODS:
         return tool
     declared = MCP_TOOL_PROPERTIES.get(tool.name, {})
     return tool.model_copy(

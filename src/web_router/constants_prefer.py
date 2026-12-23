@@ -28,7 +28,7 @@ MSG_SCORES_UNUSED = (
 
 MSG_ACCURACY_FILE = "accuracy= could not read {path!r} as JSON: {why}."
 
-MSG_ACCURACY_SHAPE = "accuracy= takes {{method: {{provider or provider:mode: score}}}}; got {got!r} at {where}."
+MSG_ACCURACY_SHAPE = "accuracy= takes {{method: {{provider or vendor:mode: score}}}}; got {got!r} at {where}."
 
 MSG_ACCURACY_METHOD = "accuracy= names {got!r}, not a routed method; known: {known}."
 

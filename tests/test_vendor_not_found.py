@@ -23,7 +23,7 @@ def test_an_unknown_backend_keeps_its_message_and_attributes() -> None:
     error = web_router.ProviderNotFoundError("nobody", ["exa", "brave", "exa"])
 
     assert (error.name, error.available) == ("nobody", ["brave", "exa"])
-    assert str(error) == "Unknown provider 'nobody'. Available providers: brave, exa." and error.args == (str(error),)
+    assert str(error) == "Unknown vendor 'nobody'. Available vendors: brave, exa." and error.args == (str(error),)
 
 
 @pytest.mark.parametrize("name", ["nobody", "nobody.metrics.query"])
