@@ -13,7 +13,6 @@ import shutil
 import stat
 import sys
 import zipfile
-import zlib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
@@ -79,7 +78,9 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
 
 
 def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
-    if solver.extension_path is not None:
+    # Path("") is Path("."), so "." counts as unset too, unless an extension is there.
+    unset = solver.extension_path == Path() and not Path(EXTENSION_MANIFEST).is_file()
+    if solver.extension_path is not None and not unset:
         named, setting = str(solver.extension_path), f"{CAPTCHA_SOLVER_OPTION}.extension_path"
     else:
         named, setting = env_value(extension.env_path), extension.env_path
@@ -126,10 +127,11 @@ def _prepare(solver: ResolvedSolver, copy: Path) -> None:
     """Fill ``copy`` with the extension, checked, its settings written last."""
     extension = solver.extension
     if solver.source.is_dir():
+        if not (solver.source / EXTENSION_MANIFEST).is_file():  # Before copying: a wrong folder may be a whole home.
+            raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=EXTENSION_MANIFEST))
         _copy_folder(solver.source, copy, extension)
     else:
         _unpack(solver.source, copy, extension)
-    _restrict_folders(copy)
     read_manifest(copy, extension)
     _write_settings(copy, solver)
 
@@ -156,7 +158,7 @@ def _copy_folder(source: Path, copy: Path, extension: SolverExtension) -> None:
     ``source`` may be a link itself: it is the folder the caller named. Modes are not copied, because a read-only folder
     could not be removed again.
     """
-    copy.mkdir(mode=_OWNER_ONLY_DIR)
+    copy.mkdir()
     with os.scandir(source) as entries:
         for entry in entries:
             if entry.is_dir(follow_symlinks=False) and not _is_junction(entry):
@@ -197,8 +199,11 @@ def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
             if any(_escapes(entry.filename) or _is_link(entry) for entry in bundle.infolist()):
                 raise ConfigurationError(MSG_CAPTCHA_UNSAFE_ZIP.format(label=extension.label))
             bundle.extractall(target)
-    except (zipfile.BadZipFile, zlib.error, RuntimeError) as exc:
-        # RuntimeError is an encrypted entry, or one packed with a method Python does not have.
+    except ConfigurationError:
+        raise
+    except Exception as exc:  # Each compression method has its own error for damage, and encryption another.
+        if isinstance(exc, OSError) and exc.errno is not None:
+            raise  # The disk's, such as a full one. bzip2 reports damage as an OSError without a number.
         raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
 
 
@@ -216,11 +221,6 @@ def _within(path: Path, folder: Path) -> bool:
     """Whether ``path`` is ``folder`` or lies under it, however either is spelled."""
     path = path.resolve()
     return folder.exists() and any(parent.exists() and parent.samefile(folder) for parent in (path, *path.parents))
-
-
-def _restrict_folders(target: Path) -> None:
-    for folder, _, _ in os.walk(target):
-        os.chmod(folder, _OWNER_ONLY_DIR)
 
 
 def _write_settings(target: Path, solver: ResolvedSolver) -> None:
