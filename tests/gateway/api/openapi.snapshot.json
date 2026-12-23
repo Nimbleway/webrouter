@@ -142,6 +142,18 @@
             "description": "The written answer. Every backend sets it, to '' when it wrote nothing.",
             "title": "Answer"
           },
+          "cache": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CacheInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Whether the cache served this response (`hit`), fetched it live (`miss`) or was not used (`bypass`), and how old a hit is. None when the router has no cache."
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/Citation"
@@ -272,6 +284,106 @@
           "query"
         ],
         "title": "AnswerResponse",
+        "type": "object"
+      },
+      "CacheInfo": {
+        "additionalProperties": false,
+        "description": "Whether one search, or one page of an extract, came from the cache, and how old it is.",
+        "properties": {
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Seconds since the stored response was fetched; a hit only.",
+            "title": "Age S"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the stored response was fetched; a hit only.",
+            "title": "Fetched At"
+          },
+          "layer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Which part of a layered store served the hit; set only by a store that has layers.",
+            "title": "Layer"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "const": "exact",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How a hit matched the call; None unless a hit.",
+            "title": "Match"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why the cache was bypassed, or why a live response was not stored, e.g. 'too_large'.",
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "hit",
+              "miss",
+              "bypass"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The vendor that sent the stored response; a hit only.",
+            "title": "Vendor"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CacheInfo",
         "type": "object"
       },
       "Citation": {
@@ -1151,6 +1263,18 @@
         "additionalProperties": false,
         "description": "One fetched page, normalized across providers.",
         "properties": {
+          "cache": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CacheInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Whether the cache served this response (`hit`), fetched it live (`miss`) or was not used (`bypass`), and how old a hit is. None when the router has no cache."
+          },
           "content": {
             "default": "",
             "description": "The page body, in the representation :attr:`format` names.",
@@ -1551,6 +1675,18 @@
             "default": null,
             "description": "Synthesized answer, when the provider returned one.",
             "title": "Answer"
+          },
+          "cache": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CacheInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Whether the cache served this response (`hit`), fetched it live (`miss`) or was not used (`bypass`), and how old a hit is. None when the router has no cache."
           },
           "cost_source": {
             "anyOf": [
