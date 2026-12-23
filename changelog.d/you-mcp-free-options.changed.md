@@ -1,0 +1,1 @@
+The keyless `you-mcp` now serves `search_depth` at `lite` only: You.com's free endpoint returns snippets, whatever size is asked for, so `auto` passes it over for `fast` and `deep`. `exclude_domains` goes into the query as `-site:`, because the endpoint ignores it as an argument, so each entry must be a host name and the whole query must fit 400 characters.

@@ -60,22 +60,18 @@ def test_the_search_is_wrapped_in_a_jsonrpc_tool_call(provider: YouMcpProvider) 
     assert body["params"]["arguments"] == {"query": "hi", "count": 3}
 
 
-@pytest.mark.parametrize(
-    ("depth", "expected"),
-    [("lite", "none"), ("fast", "highlights"), ("deep", "full_page")],
-)
-def test_depth_maps_onto_the_bare_extraction_enum(provider: YouMcpProvider, depth: str, expected: str) -> None:
-    """The MCP tool rejects the object form the REST API wants."""
-    assert provider._build_payload(SearchRequest(query="hi", search_depth=depth))["extraction"] == expected
+def test_lite_sends_no_extraction_setting(provider: YouMcpProvider) -> None:
+    """The free endpoint ignores ``extraction`` in silence: every value returned the same snippets."""
+    assert provider._build_payload(SearchRequest(query="hi", search_depth="lite")) == {"query": "hi"}
 
 
-def test_lite_says_none_rather_than_staying_silent(provider: YouMcpProvider) -> None:
-    """This endpoint extracts highlights by default, so lite has to opt out explicitly."""
-    assert provider._build_payload(SearchRequest(query="hi", search_depth="lite"))["extraction"] == "none"
+@pytest.mark.parametrize("depth", ["fast", "deep"])
+def test_a_depth_past_a_snippet_is_refused(depth: str) -> None:
+    assert YouMcpProvider.refused_values(SearchRequest(query="hi", search_depth=depth)) == {"search_depth": depth}
 
 
 def test_filters_go_inline_or_as_tool_arguments(provider: YouMcpProvider) -> None:
-    """you-search has no country, language or include_domains argument: it maps loc:, lang: and site: itself."""
+    """The free endpoint's arguments are query, count and freshness; every other filter is a query operator."""
     request = SearchRequest(
         query="hi", include_domains=["a.com", "b.org"], locale="pt-BR", country="br", recency="month"
     )
@@ -83,9 +79,8 @@ def test_filters_go_inline_or_as_tool_arguments(provider: YouMcpProvider) -> Non
         "query": "hi site:a.com site:b.org lang:PT-BR loc:BR",
         "freshness": "month",
     }
-    assert provider._build_payload(SearchRequest(query="hi", exclude_domains=["b.com"])) == {
-        "query": "hi",
-        "exclude_domains": ["b.com"],
+    assert provider._build_payload(SearchRequest(query="hi", exclude_domains=["b.com", "c.org"])) == {
+        "query": "hi -site:b.com -site:c.org",
     }
 
 

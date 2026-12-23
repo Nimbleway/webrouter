@@ -487,16 +487,9 @@ YOU_MCP_SEARCH_PATH = "/mcp/free"
 
 YOU_MCP_SEARCH_TOOL = "you-search"
 
-YOU_MCP_EXTRACTION_BY_DEPTH: dict[SearchDepth, str] = {
-    # The MCP tool takes extraction as a bare enum, where the REST API takes an
-    # object -- sending REST's {"extraction_mode": ...} here is rejected as
-    # 'expected one of "none"|"highlights"|"full_page"'. `lite` must say "none"
-    # rather than stay silent, because this endpoint extracts highlights by
-    # default and would otherwise return a full excerpt for the cheapest depth.
-    "lite": "none",
-    "fast": "highlights",
-    "deep": "full_page",
-}
+YOU_MCP_DEPTH_LEVELS: frozenset[SearchDepth] = frozenset({"lite"})
+"""The free endpoint takes no extraction setting: every search returns snippets, which ``lite`` cuts to size."""
+
 MCP_JSONRPC_VERSION = "2.0"
 MCP_ACCEPT = "application/json, text/event-stream"
 """Streamable HTTP lets a server answer either way; Exa and You.com stream, Parallel replies in plain JSON."""

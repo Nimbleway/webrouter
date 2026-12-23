@@ -164,20 +164,28 @@ MSG_YOU_SEARCH_DOMAINS = (
 # api.you.com/mcp?profile=free, since moved to /mcp/free): it has no country, language or include_domains
 # argument; it reads them from `loc:`, `lang:` and `site:` in the query, strips
 # them (metadata.query came back without them), and several `site:` keep each
-# site. An inline site: cannot be combined with its exclude_domains argument.
+# site.
+
+# Checked keyless on 2026-12-23 at /mcp/free: its arguments are query, count and
+# freshness alone. It ignores exclude_domains and extraction without an error
+# (the excluded host came back; every extraction value gave the same snippets),
+# while `-site:` in the query does exclude. `-site:` stays in the query, which it
+# refuses past 400 characters; `site:` does not count towards that. A path in
+# `-site:` kept the rest of the host in the one search tried, too little to
+# serve it on, so a path is refused in both lists.
 
 # Checked keyless on 2026-11-20: a site: with a path keeps the host and drops the
 # path (site:github.com/python returned 0 of 10 results under /python, Exa 10 of
 # 10), and exclude_domains=["github.com/python"] dropped every github.com result.
 
 MSG_YOU_MCP_SITE_HOST = (
-    "include_domains goes into the query as site:, which You.com matches on the host alone and not on a path,"
-    " so each must be a host name with no path (github.com, not github.com/python), and at most"
-    f" {YOU_DOMAIN_LIMITS['include_domains']:,} of them."
+    "A domain filter goes into the query as site: or -site:, and You.com matches site: on the host alone, not on a"
+    " path, so each must be a host name with no path (github.com, not github.com/python); it takes one domain list,"
+    f" not both, and at most {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains."
 )
-"""Why ``you-mcp`` refuses an ``include_domains`` value with a path, one that is not a host name, or too many."""
+"""Why ``you-mcp`` refuses a domain with a path, one that is not a host name, both lists at once, or too many."""
 
-YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count", "exclude_domains": "exclude_domains"}
+YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count"}
 """Normalized parameter -> argument of ``you-search``; the other filters go into the query, below."""
 
 YOU_MCP_LANGUAGE = "lang:{language}"

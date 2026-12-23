@@ -24,7 +24,7 @@ from web_router.constants import (
     MSG_MCP_NO_RESULT,
     PROVIDER_YOU_MCP,
     YOU_MCP_BASE_URL,
-    YOU_MCP_EXTRACTION_BY_DEPTH,
+    YOU_MCP_DEPTH_LEVELS,
     YOU_MCP_SEARCH_PATH,
     YOU_MCP_SEARCH_TOOL,
 )
@@ -39,27 +39,27 @@ from web_router.constants_you import (
 from web_router.exceptions import ProviderError
 from web_router.providers._language import language_tag
 from web_router.providers._mcp import McpSearchMixin
-from web_router.providers._search_text import site_operators, unsited_domains
+from web_router.providers._search_text import DOMAIN_LISTS, site_operators, unsited_domains
 from web_router.providers._utils import build_payload, mapped
 from web_router.providers.you import YouProvider
-from web_router.types import SearchRequest
+from web_router.types import SearchDepth, SearchRequest
 
 
 class YouMcpProvider(McpSearchMixin, YouProvider):
     """Routes searches to You.com's anonymous MCP endpoint.
 
-    It maps what the REST provider maps and refuses the same values: ``country``,
-    ``locale`` and ``include_domains`` travel in the query as ``loc:``, ``lang:``
-    and ``site:``, which the tool takes out and applies, and the rest are its
-    arguments.
+    It maps what the REST provider maps and refuses the same values, and
+    every ``search_depth`` but ``lite``, since it returns snippets alone. ``country``,
+    ``locale`` and the domain lists travel in the query as ``loc:``, ``lang:``,
+    ``site:`` and ``-site:``; ``max_results`` and ``recency`` are its arguments.
     """
 
     name: ClassVar[str] = PROVIDER_YOU_MCP
     mcp_tool: ClassVar[str] = YOU_MCP_SEARCH_TOOL
-    # include_domains travels as site:, so its refusal names that; exclude's, inherited, covers a path and both lists.
+    depth_levels: ClassVar[frozenset[SearchDepth]] = YOU_MCP_DEPTH_LEVELS
     refusal_reasons: ClassVar[dict[str, str]] = {
         **YouProvider.refusal_reasons,
-        "include_domains": MSG_YOU_MCP_SITE_HOST,
+        **dict.fromkeys(DOMAIN_LISTS, MSG_YOU_MCP_SITE_HOST),
     }
 
     base_url: ClassVar[str] = YOU_MCP_BASE_URL
@@ -68,16 +68,14 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     @classmethod
     def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
-        """The REST API's refusals, and an ``include_domains`` that cannot go in as ``site:``."""
-        return {**super().refused_options(request), **unsited_domains(request, ("include_domains",))}
+        """The REST API's refusals, and a domain that cannot go in as ``site:`` or ``-site:``."""
+        return {**super().refused_options(request), **unsited_domains(request)}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
-        extraction = mapped(YOU_MCP_EXTRACTION_BY_DEPTH, request.search_depth)
         return build_payload(
             request,
             YOU_MCP_PARAM_NAMES,
             query=self._query(request),
-            extraction=extraction,
             **{YOU_FRESHNESS_FIELD: mapped(YOU_RECENCY, request.recency)},
         )
 
@@ -95,7 +93,7 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     @staticmethod
     def _query(request: SearchRequest) -> str:
-        operators = site_operators(request.include_domains, joiner=" ")
+        operators = site_operators(request.include_domains, request.exclude_domains, joiner=" ")
         if request.locale and (language := language_tag(request.locale)):
             operators.append(YOU_MCP_LANGUAGE.format(language=language))
         if request.country:

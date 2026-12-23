@@ -21,9 +21,9 @@ from web_router.types import SearchRequest
 def test_a_domain_filter_with_a_path_is_refused_before_anything_is_sent(
     transport: httpx.MockTransport, sent: list[httpx.Request], field: str, domains: list[str]
 ) -> None:
-    """You.com matches site: and exclude_domains on the host alone (checked live), so a path would be dropped.
+    """You.com matches site: on the host alone (checked live), so an include with a path served pages outside it.
 
-    An include with a path served pages outside it; an exclude with a path dropped the whole host.
+    An exclude with a path is refused too: how -site: reads one is not established.
     """
     provider = YouMcpProvider(transport=transport)
 
@@ -60,9 +60,9 @@ def test_a_bare_host_with_a_trailing_slash_is_still_served() -> None:
     assert YouMcpProvider.refused_values(SearchRequest(query="hi", include_domains=["github.com/"])) == {}
 
 
-def test_an_exclude_given_as_a_url_with_a_path_is_refused_too() -> None:
-    """exclude_domains is a tool argument, so a bare-host URL goes as given; one with a path would still lose it."""
-    assert YouMcpProvider.refused_values(SearchRequest(query="hi", exclude_domains=["https://example.com/"])) == {}
-    assert YouMcpProvider.refused_values(SearchRequest(query="hi", exclude_domains=["https://example.com/a"])) == {
-        "exclude_domains": ["https://example.com/a"]
+@pytest.mark.parametrize("domain", ["https://example.com/", "https://example.com/a"])
+def test_an_exclude_given_as_a_url_is_refused_too(domain: str) -> None:
+    """exclude_domains goes into the query as -site:, so like include_domains each must be a host name."""
+    assert YouMcpProvider.refused_values(SearchRequest(query="hi", exclude_domains=[domain])) == {
+        "exclude_domains": [domain]
     }

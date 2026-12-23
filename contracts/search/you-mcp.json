@@ -24,13 +24,13 @@
     },
     "search_depth": {
       "lite": {
-        "body.params.arguments.extraction": "none"
+        "unchanged": "no wire change"
       },
       "fast": {
-        "body.params.arguments.extraction": "highlights"
+        "refused": "UnsupportedParameterError"
       },
       "deep": {
-        "body.params.arguments.extraction": "full_page"
+        "refused": "UnsupportedParameterError"
       }
     },
     "include_domains": {
@@ -40,9 +40,7 @@
     },
     "exclude_domains": {
       "sample": {
-        "body.params.arguments.exclude_domains": [
-          "example.org"
-        ]
+        "body.params.arguments.query": "probe query -site:example.org"
       }
     },
     "country": {
@@ -90,28 +88,28 @@
   },
   "vendor_options": {
     "offset": {
-      "status": "passthrough",
-      "note": "0-9, in multiples of count."
+      "status": "not_supported",
+      "note": "Not among the arguments you-search lists on /mcp/free (tools/list on 2026-12-23)."
     },
     "safesearch": {
-      "status": "passthrough",
-      "note": "off | moderate | strict; unset, the API's moderate applies."
+      "status": "not_supported",
+      "note": "Not among the arguments you-search lists on /mcp/free (tools/list on 2026-12-23)."
     },
     "knowledge": {
-      "status": "passthrough",
-      "note": "core, the only mode and the default; knowledge results stay in raw."
+      "status": "not_supported",
+      "note": "Not among the arguments you-search lists on /mcp/free (tools/list on 2026-12-23)."
     },
     "extraction_source": {
-      "status": "passthrough",
-      "note": "cache | fetch | blend; full_page extraction only."
+      "status": "not_supported",
+      "note": "Not among the arguments you-search lists on /mcp/free (tools/list on 2026-12-23)."
     },
     "crawl_timeout": {
-      "status": "passthrough",
-      "note": "1-60 seconds; full_page extraction only."
+      "status": "not_supported",
+      "note": "Not among the arguments you-search lists on /mcp/free (tools/list on 2026-12-23)."
     },
     "include_domains": {
       "status": "not_supported",
-      "note": "Not an argument of you-search; the shared include_domains is sent as inline site: operators in the query, which the tool maps to it and strips (seen keyless on 2026-11-09, two sites both kept). It cannot be combined with exclude_domains, so the pair is refused."
+      "note": "Not an argument of you-search; the shared include_domains is sent as inline site: operators in the query, which the tool maps to it and strips (seen keyless on 2026-11-09, two sites both kept). The pair with exclude_domains is refused."
     },
     "boost_domains": {
       "status": "not_supported",
@@ -124,6 +122,14 @@
     "language": {
       "status": "not_supported",
       "note": "Not an argument of you-search; the shared locale is sent as an inline lang: operator with the REST API's tag (lang:PT-BR was stripped and answered). Values off the REST list are refused before the call."
+    },
+    "exclude_domains": {
+      "status": "not_supported",
+      "note": "Ignored by you-search on /mcp/free (on 2026-12-23 the excluded host came back); the shared exclude_domains is sent as inline -site: operators, which do exclude and count towards its 400-character query limit."
+    },
+    "extraction": {
+      "status": "not_supported",
+      "note": "Ignored by you-search on /mcp/free: none, highlights and full_page returned the same snippets on 2026-12-23, so search_depth is served at lite alone."
     }
   }
 }
