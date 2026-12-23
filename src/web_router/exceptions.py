@@ -263,6 +263,7 @@ class DeadlineExceededError(WebRouterError):
         self.provider = provider
         self.seconds = seconds
         self.kind = ERROR_KIND_TIMEOUT  # as a ProviderError's, so an extract's late URL is a `timeout` failure
+        self.tried_errors: Mapping[str, BaseException] = {}  # each member's error, when a chain ran out of time
         message = MSG_DEADLINE_EXCEEDED.format(provider=provider, seconds=seconds)
         # A failure's own text may end in a period already; the message adds its own.
         super().__init__(message + (MSG_DEADLINE_TRIED.format(failures=tried.rstrip(".")) if tried else ""))

@@ -10,13 +10,20 @@ rather than raise, as the sync path does.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
 from web_router.exceptions import DeadlineExceededError
+
+
+def members_deadline_error(provider: str, seconds: float, tried: Mapping[str, BaseException]) -> DeadlineExceededError:
+    """A chain's deadline naming each member it tried; their errors stay on ``tried_errors`` for the MCP server."""
+    error = DeadlineExceededError(provider, seconds, tried="; ".join(f"{n}: {e}" for n, e in tried.items()) or None)
+    error.tried_errors = dict(tried)
+    return error
 
 
 @dataclass
@@ -30,12 +37,12 @@ class InFlight:
     cut_off: Callable[[], None] | None = None
     """Reports the attempt a cancellation ended as cut off: called only when the deadline did the cancelling."""
 
-    def tried(self, seconds: float) -> str | None:
-        """Each member's reason, the one in flight last as cut off at the deadline; ``None`` when nothing ran."""
-        reasons = {name: str(exc) for name, exc in self.failures.items()}
+    def tried(self, seconds: float) -> dict[str, BaseException]:
+        """Each member's error, the one in flight last as cut off at the deadline; empty when nothing ran."""
+        errors = dict(self.failures)
         if self.member is not None:
-            reasons[self.member] = str(DeadlineExceededError(self.member, seconds))
-        return "; ".join(f"{name}: {reason}" for name, reason in reasons.items()) or None
+            errors[self.member] = DeadlineExceededError(self.member, seconds)
+        return errors
 
 
 _IN_FLIGHT: ContextVar[InFlight | None] = ContextVar("web_router_in_flight", default=None)

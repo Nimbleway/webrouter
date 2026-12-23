@@ -3,7 +3,7 @@
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
 operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
-the `gateway.yaml` loader and its storage, and `up` opens its listeners with no routes yet.
+the `gateway.yaml` loader, its storage, and the REST API that `up` serves.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -25,12 +25,27 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
 `/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
-serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)); the data
-listener serves no other route yet.
+serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
+listener serves the REST API under `/v1`, to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
-exit code 1. SIGTERM closes both listeners and exits 0.
+exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
+rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
+A second signal does not shorten these waits.
+If the process is killed or crashes during a call, that call's budget hold can stay held and count
+against its key's budgets: `up` does not yet recover such holds.
+Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
+`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
+
+`up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
+`WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
+exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
+each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
+Changing the master key makes retries of requests signed with the old one fail with a 503 until those
+records are gone. A completed call's record expires 24 hours after it; a call whose outcome is uncertain
+keeps its record. Once a credential is stored in the database, the key cannot change
+(see [The master key](#the-master-key)).
 
 Its container image is built from `packages/webrouter-gateway/Dockerfile`.
 
@@ -42,8 +57,10 @@ to accept calls only from those client ranges. A key's ranges cannot be changed:
 the key and create a new key under a new name.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
-key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Data calls
-do not open budget windows yet, so `keys usage` shows $0 spent until they do.
+key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
+call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
+against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
+from the admin API at `/admin/v1/keys/NAME/usage`.
 
 ## Configuration
 
@@ -57,6 +74,8 @@ server:
   client_ip: { mode: direct, trusted_proxies: [] }
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
+secrets:
+  master_key: env:WEB_ROUTER_GATEWAY_MASTER_KEY
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
 credential_sets:
@@ -67,7 +86,10 @@ credential_sets:
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
-  refused rather than trimmed.
+  refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
+  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
+  Each call that uses a credential set holding that credential fails with a 503 until `up` restarts with
+  the variable set.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
@@ -99,8 +121,7 @@ that setting, the file's reference is used and the variable is ignored.
 
 The `limits` section caps how many calls each virtual key and each team may run at once
 (`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
-permits before it resolves a URL or calls a provider. `webrouter-gateway up` does not serve these
-routes yet.
+permits before it resolves a URL or calls a provider.
 
 ```yaml
 limits:
@@ -214,8 +235,8 @@ separately from the database.
 
 - Create the key with `openssl rand -base64 32`, and set `secrets.master_key` to a variable or file that
   holds it. The Gateway never creates one: without it, `set-credential` exits with code 2.
-- With a `stored: true` credential in `gateway.yaml`, `up` exits with code 2 if the key is missing or is
-  not the one that encrypted the database.
+- `up` exits with code 2 if the key is missing or malformed, and, with a `stored: true` credential in
+  `gateway.yaml`, if it is not the one that encrypted the database.
 
 To restore, put the database and the key on the new host and run `check-credentials` before sending
 traffic. It fails unless the key opens every `stored: true` credential.
