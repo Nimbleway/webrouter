@@ -38,8 +38,9 @@ The Gateway also needs a master key: 32 random bytes in base64. Create it once w
 `openssl rand -base64 32`, and keep it in your secret manager, apart from `secrets/` and the volumes.
 Export it in every shell that runs `docker compose`. Compose also reads it from a `.env` file in this
 folder, and with neither, it stops and names the variable. With a malformed key, `up` exits with code 2
-before it opens the database, so `docker compose up --wait` fails. The Gateway never creates or replaces
-the key. Once it encrypts credentials, the Gateway refuses any other key.
+before it opens the database, so the Gateway never becomes healthy and Docker keeps restarting it, and
+`docker compose logs gateway` names the problem. The Gateway never creates or replaces the key. Once
+it encrypts credentials, the Gateway refuses any other key.
 
 For a real host, point a DNS name at it and set that name. Caddy then gets a certificate from Let's
 Encrypt on first start, and needs ports 80 and 443 open:
@@ -88,7 +89,7 @@ From another machine, open an SSH session to the host first. The admin port is n
 Any machine that resolves the domain reaches the data routes through Caddy and nothing else:
 
 ```bash
-curl https://webrouter.example.com/readyz         # {"status":"ready"}
+curl https://webrouter.example.com/readyz         # {"status": "ready"}
 curl -o /dev/null -w '%{http_code}\n' https://webrouter.example.com/admin/v1   # 404
 nc -vz webrouter.example.com 4001                  # fails: port 4001 is not published
 ```

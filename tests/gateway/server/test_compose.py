@@ -142,7 +142,7 @@ def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:
 
 
 def test_compose_waits_for_the_gateway_to_stop(compose: dict[str, Any]) -> None:
-    # Open requests get GRACEFUL_SHUTDOWN_SECONDS, then each call cut off gets CUT_OFF_SETTLE_SECONDS to settle.
+    # Open requests get GRACEFUL_SHUTDOWN_SECONDS, then the calls cut off get CUT_OFF_SETTLE_SECONDS together.
     grace = compose["services"]["gateway"].get("stop_grace_period", "")
     assert re.fullmatch(r"\d+s", grace), "set stop_grace_period in seconds"
     assert int(grace[:-1]) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS

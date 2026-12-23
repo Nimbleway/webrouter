@@ -40,8 +40,19 @@ compose down -v --remove-orphans >/dev/null 2>&1 || true
 compose up -d --wait --quiet-pull
 compose logs migrate | grep -c "migrated .* to schema version" >/dev/null || fail "migrate did not create the schema"
 # A malformed master key stops `up` with code 2 before it opens the database, and is never printed.
+# The time limit makes an `up` that accepts the key and serves fail here instead of hanging the run.
 bad_key=not-a-master-key code=0
-out="$(compose run --rm --no-deps -T -e WEB_ROUTER_GATEWAY_MASTER_KEY="$bad_key" gateway up 2>&1)" || code=$?
+limit() {  # SIGTERM after $1 seconds: the docker CLI ignores SIGALRM
+  local seconds=$1 pid timer code=0
+  shift
+  "$@" & pid=$!
+  { sleep "$seconds"; kill "$pid"; } >/dev/null 2>&1 & timer=$!
+  wait "$pid" || code=$?
+  kill "$timer" 2>/dev/null || true
+  return "$code"
+}
+out="$(limit 60 docker compose run --rm --no-deps -T -e WEB_ROUTER_GATEWAY_MASTER_KEY="$bad_key" gateway up 2>&1)" ||
+  code=$?
 [[ $code == 2 && $out == *"must be 32 random"* && $out != *"$bad_key"* ]] || fail "up accepted a malformed key"
 pass "fresh start: migrate created the schema, every service is healthy, a malformed key is refused"
 
