@@ -79,6 +79,38 @@ def test_a_missing_extension_names_the_variable() -> None:
         resolve_solver(CaptchaSolver(api_key=SecretStr(KEY)))
 
 
+@pytest.mark.parametrize("path", ["", "."])
+def test_an_empty_path_in_code_counts_as_unset(
+    path: str, monkeypatch: pytest.MonkeyPatch, extension: Path, root: Path
+) -> None:
+    monkeypatch.chdir(root)
+    solver = CaptchaSolver.model_validate({"api_key": KEY, "extension_path": path})
+    with pytest.raises(ConfigurationError, match=CAPSOLVER.env_path):
+        resolve_solver(solver)
+
+    monkeypatch.setenv(CAPSOLVER.env_path, str(extension))
+    assert resolve_solver(solver).source == extension
+
+
+def test_the_working_folder_can_be_named_when_it_holds_the_extension(
+    monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(extension)
+    monkeypatch.setenv(CAPSOLVER.env_path, str(tmp_path / "elsewhere"))
+    assert resolve_solver(CaptchaSolver(api_key=SecretStr(KEY), extension_path=Path("."))).source.samefile(extension)
+
+
+@pytest.mark.parametrize("name", ["vendor", "extension.ZIP"])
+def test_a_path_may_start_at_the_home_folder(
+    name: str, monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
+) -> None:
+    zipped(extension, tmp_path / "extension.ZIP")
+    for variable in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(variable, str(tmp_path))
+    solver = resolve_solver(CaptchaSolver(api_key=SecretStr(KEY), extension_path=Path("~") / name))
+    assert solver.source == tmp_path / name
+
+
 @pytest.mark.parametrize("option", ["key", "path"])
 def test_neither_variable_is_read_when_the_environment_is_off(
     option: str, monkeypatch: pytest.MonkeyPatch, extension: Path
@@ -138,19 +170,16 @@ def test_a_session_folder_inside_the_extension_is_refused_and_the_extension_left
     assert contents(extension) == before
 
 
+@pytest.mark.parametrize("packed", [False, True], ids=["folder", "zip"])
 @pytest.mark.parametrize("missing", ["manifest.json", CAPSOLVER.config_file])
-def test_an_incomplete_extension_leaves_nothing_staged(missing: str, extension: Path, root: Path) -> None:
+def test_an_incomplete_extension_is_an_unsupported_layout_and_leaves_nothing_staged(
+    missing: str, packed: bool, extension: Path, root: Path, tmp_path: Path
+) -> None:
     os.remove(extension / missing)
-    with pytest.raises(ConfigurationError, match="unsupported extension layout"):
-        stage_extension(_resolved(extension), root)
-    assert contents(root) == {}
-
-
-@pytest.mark.parametrize("missing", ["manifest.json", CAPSOLVER.config_file])
-def test_a_missing_file_is_an_unsupported_layout(missing: str, extension: Path, tmp_path: Path) -> None:
-    os.remove(extension / missing)
+    source = zipped(extension, tmp_path / "extension.zip") if packed else extension
     with pytest.raises(ConfigurationError, match=rf"unsupported extension layout.*{missing}"):
-        stage_extension(_resolved(extension), tmp_path)
+        stage_extension(_resolved(source), root)
+    assert contents(root) == {}
 
 
 @pytest.mark.parametrize(

@@ -78,7 +78,9 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
 
 
 def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
-    if solver.extension_path is not None:
+    # Path("") is Path("."), so "." counts as unset too, unless an extension is there.
+    unset = solver.extension_path == Path() and not Path(EXTENSION_MANIFEST).is_file()
+    if solver.extension_path is not None and not unset:
         named, setting = str(solver.extension_path), f"{CAPTCHA_SOLVER_OPTION}.extension_path"
     else:
         named, setting = env_value(extension.env_path), extension.env_path
@@ -125,6 +127,8 @@ def _prepare(solver: ResolvedSolver, copy: Path) -> None:
     """Fill ``copy`` with the extension, checked, its settings written last."""
     extension = solver.extension
     if solver.source.is_dir():
+        if not (solver.source / EXTENSION_MANIFEST).is_file():  # Before copying: a wrong folder may be a whole home.
+            raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=EXTENSION_MANIFEST))
         _copy_folder(solver.source, copy, extension)
     else:
         _unpack(solver.source, copy, extension)
