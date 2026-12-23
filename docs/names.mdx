@@ -19,12 +19,13 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 |---|---|---|
 | `vendor=` | `provider=` | every method that sends a call to a vendor you can pick |
 | `vendor_options=` | `provider_options=` | the methods that take vendor-specific options |
-| `response.vendor`, `error.vendor` | `.provider` | responses, and errors that name one |
+| `response.vendor`, `error.vendor` | `.provider` | responses, jobs, browser handles, live data sources, benchmark rows, and errors that name one |
 | `--vendor` | `--provider` | the CLI |
 | `VendorName` | `Provider` | the enum of names |
 | `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
 
-Passing both names of one option to a method raises `TypeError`. `Vendor` and `VendorNotFoundError` belong to the
+Passing both names of one option to a method raises `TypeError`; for `estimate()`, `provider="auto"` counts as
+unset. The MCP tools' arguments and the LangChain and other framework tools still take `provider`. `Vendor` and `VendorNotFoundError` belong to the
 [data API catalog](/vendors), and `ProviderNotFoundError` has no second name.
 
 ```python

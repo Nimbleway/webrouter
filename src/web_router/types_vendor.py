@@ -7,7 +7,7 @@ these are the ones to use in new code. Imports nothing of ours at run time.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Final, TypedDict
+from typing import TYPE_CHECKING, Any, ClassVar, Final, Protocol, TypedDict, runtime_checkable
 
 MSG_BOTH_NAMES: Final = "pass {new}= or {old}=, not both: they are two names for one option."
 
@@ -16,10 +16,17 @@ MSG_VENDOR_NEEDED: Final = "pass vendor=, the backend the run was started on."
 MSG_UNKNOWN_OPTIONS: Final = "unexpected keyword argument(s): {names}"
 
 
+@runtime_checkable
+class _Backend(Protocol):
+    """A built backend, by the one thing every kind of them has."""
+
+    name: ClassVar[str]
+
+
 class VendorNames(TypedDict, total=False):
     """The vendor names every method takes."""
 
-    vendor: Any
+    vendor: str | _Backend | None
     """What ``provider`` takes: a name, a vendor mode's id, ``"auto"`` or a built backend."""
     vendor_options: dict[str, Any] | None
     """What ``provider_options`` takes: the vendor's own params, passed on untranslated."""

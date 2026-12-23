@@ -13,13 +13,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from typing_extensions import Unpack
+
 from web_router.client_requests import JsonSchema, build_browse_request, build_research_request
 from web_router.providers.base import BrowseJob, BrowseProvider, ResearchJob, ResearchProvider
 from web_router.types import Provider, ResearchEffort
 from web_router.types_vendor import VendorNames, started_on
-
-if TYPE_CHECKING:
-    from typing_extensions import Unpack
 
 
 class _ReattachLookup:

@@ -349,3 +349,8 @@ class _DeadlineMixin:
         early would read as one the deadline cut off.
         """
         return await aslotted(self, deadline, lambda: self._aextract(request, urls), _within)
+
+
+def _deadline_for(timeout: float | None) -> float | None:
+    """The monotonic instant a call with this budget runs out, or ``None`` for no budget."""
+    return None if timeout is None else time.monotonic() + timeout

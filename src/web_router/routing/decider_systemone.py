@@ -64,6 +64,6 @@ def systemone_router(**config: Any) -> DeciderRouter:
     """What ``router="systemone"`` builds from ``router_config``: a :class:`DeciderRouter` on a System One API.
 
     ``config`` is :class:`SystemOneDecider`'s keyword arguments, checked against its signature when built by name,
-    and the router's own ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
+    and the router's own ``optimize_for``, ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
     """
     return decider_router(SystemOneDecider, config)

@@ -155,14 +155,15 @@ the goal; `accuracy=` (below) is the data for one goal.
 
 | `optimize_for` | Runs first | Older name |
 |---|---|---|
-| `"balanced"` | the default order | no `prefer` |
+| `"balanced"` | no preference: the router's own default order | no `prefer` |
 | `"cost"` | the lowest estimated cost, $0 first | `prefer="cheap"` |
 | `"speed"` | the lowest p90 latency | `prefer="fast"` |
 | `"quality"` | the highest accuracy score the router holds | `prefer="accurate"` |
 
-`prefer` keeps working, and `optimize_for` wins when both are given. The rest of
-this page uses the older values, which a decision record's `prefer` and a router
-service's requests still carry; the record's `optimize_for` gives the goal's name.
+`prefer` keeps working, and `optimize_for` wins when both are given. The next
+paragraphs use the older values, which a decision record's `prefer` and a router
+service's requests still carry; the record's `optimize_for` gives the goal's name,
+or `None` for `balanced`.
 
 `cheap` and `fast` rank by the prices and p90 latencies web-router ships, and
 `accurate` by the accuracy scores it ships for search and answer, or by scores you bring. A backend with no

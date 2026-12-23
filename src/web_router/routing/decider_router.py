@@ -133,11 +133,11 @@ class DeciderRouter:
                 a request's own ``prefer`` -- one a router service was sent -- is asked.
             accuracy: Scores shown beside each option (:mod:`.accuracy`); at ``accurate``, the shipped ones unless set.
             optimize_for: The goal, by the name to use in new code: ``cost``, ``speed`` or ``quality`` for ``prefer``'s
-                three, ``balanced`` for none. It wins over ``prefer``.
+                three. ``balanced`` sets none, so a request's own ``prefer`` stands. It wins over ``prefer``.
 
         Raises:
             ConfigurationError: for a decider with neither method, a ``timeout_s`` that is not a positive
-                number of seconds, an unknown ``prefer``, ``accurate`` with empty scores, or scores refused.
+                number of seconds, an unknown goal or ``prefer``, ``accurate`` with empty scores, or scores refused.
         """
         self.prefer = preference(prefer, optimize_for)
         self._accuracy = accuracy_scores(accuracy)

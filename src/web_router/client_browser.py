@@ -12,12 +12,12 @@ from typing import TYPE_CHECKING, Any, cast
 from typing_extensions import Unpack
 
 from web_router.client_requests import build_browser_request
+from web_router.providers.base import AsyncBrowserHandle, BrowserHandle, BrowserProvider
+from web_router.types import Provider, StealthLevel, Viewport
 from web_router.types_vendor import VendorNames, vendor_names
 
 if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter, WebRouter
-    from web_router.providers.base import AsyncBrowserHandle, BrowserHandle, BrowserProvider
-    from web_router.types import Provider, StealthLevel, Viewport
 
 
 class SyncBrowser:

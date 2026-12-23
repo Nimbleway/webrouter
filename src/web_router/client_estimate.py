@@ -53,16 +53,18 @@ class Estimating(RouterSetup):
             target: A :class:`~web_router.routing.Plan`, as ``plan()`` returns it, or a
                 :class:`~web_router.SearchRequest`, :class:`~web_router.ExtractRequest`, answer, research or
                 browse request, as its method would send it.
-            provider: For a request, the backend it is sent to; ``auto`` by default. Ignored for a plan.
+            provider: For a request, the backend it is sent to; ``auto``, the default, names none. Ignored for a plan.
             vendor: The same as ``provider``, by the name to use in new code.
             budget: The call's budget: a candidate it leaves out is not estimated.
 
         Raises:
             InvalidParameterError: for a ``target`` that is neither.
-            TypeError: for both ``provider`` and ``vendor``.
+            TypeError: for a backend in both ``provider`` and ``vendor``.
         """
         named = None if provider == PROVIDER_AUTO else provider  # the default names none, so vendor= may
-        provider, snapshot = one_vendor(named, vendor) or PROVIDER_AUTO, snapshot_in_force()
+        chosen = one_vendor(named, vendor)
+        provider = PROVIDER_AUTO if chosen is None else chosen
+        snapshot = snapshot_in_force()
         with pinned_snapshot(snapshot):  # one snapshot for every figure, as the call's ledger keeps one
             budget = limited(budget, self)  # a shared budget in force caps the estimate as it caps the call
             if isinstance(target, Plan):

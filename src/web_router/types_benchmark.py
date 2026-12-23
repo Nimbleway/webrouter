@@ -13,13 +13,14 @@ from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
 from web_router.types import ExtractResponse, SearchResponse
+from web_router.types_vendor import NamesVendor
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 _RowT = TypeVar("_RowT", bound="_BenchmarkRow[Any]")
 _SelfRowT = TypeVar("_SelfRowT", bound="_BenchmarkRow[Any]")
 
 
-class _BenchmarkRow(BaseModel, Generic[_ResponseT]):
+class _BenchmarkRow(NamesVendor, BaseModel, Generic[_ResponseT]):
     """One provider's row in a comparison: what the same request got from it, and how fast.
 
     Exactly one of :attr:`response` and :attr:`error` is set. The error is the

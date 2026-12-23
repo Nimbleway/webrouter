@@ -88,7 +88,7 @@ from web_router.exceptions import (
 from web_router.live_data_compat import TemplateMethods
 from web_router.modes import ModeDeclarations
 from web_router.providers._credential import _CredentialMixin
-from web_router.providers._deadline import _DeadlineMixin, _is_timeout, _job_window, current_deadline
+from web_router.providers._deadline import _deadline_for, _DeadlineMixin, _is_timeout, _job_window, current_deadline
 from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
 from web_router.providers._left_out import left_out
@@ -809,6 +809,8 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
         """The backend running it."""
         return self._provider.name
 
+    vendor = provider
+
     @property
     def state(self) -> JobState:
         """Where the run was the last time anyone looked, without asking again."""
@@ -1493,6 +1495,8 @@ class _Handle:
         """The backend serving it."""
         return self._provider.name
 
+    vendor = provider
+
     @property
     def session_id(self) -> str:
         """The backend's own id for this session."""
@@ -1846,11 +1850,6 @@ def _translate_state(provider: str, reported: str, states: Mapping[str, _StateT]
         return states[reported]
     except KeyError as exc:
         raise ProviderError(provider, message.format(state=reported)) from exc
-
-
-def _deadline_for(timeout: float | None) -> float | None:
-    """The monotonic instant a call with this budget runs out, or ``None`` for no budget."""
-    return None if timeout is None else time.monotonic() + timeout
 
 
 def _passed(deadline: float | None) -> bool:
