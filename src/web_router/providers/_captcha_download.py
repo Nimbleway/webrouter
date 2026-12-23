@@ -165,11 +165,13 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
     except httpx.InvalidURL:
-        # The release's own address is fixed, so this is the proxy's, and the error can quote part of its password.
-        raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_PROXY) from None
+        pass
     except (httpx.HTTPError, OSError, ImportError, ValueError) as exc:
         # The last two are a proxy in the environment that httpx cannot use.
         raise _failed(extension, describe(exc)) from exc
+    # Outside the except: the release's own address is fixed, so the one refused is the proxy's, and httpx's error can
+    # quote part of its password, which would ride along on __context__.
+    raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_PROXY)
 
 
 def _download(extension: SolverExtension) -> bytes:

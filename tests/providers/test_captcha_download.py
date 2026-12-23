@@ -205,3 +205,4 @@ def test_a_proxys_password_stays_out_of_the_error(
     with pytest.raises(ConfigurationError) as raised:
         extension_source(solver)
     assert "proxy-password" not in "".join(traceback.format_exception(raised.value))
+    assert "proxy-password" not in str(raised.value.__context__)
