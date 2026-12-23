@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from collections.abc import Callable
 from typing import Any, cast
 
@@ -97,3 +98,37 @@ async def test_a_call_that_finished_before_a_stop_answers_its_result(
     answer = response.json()
     assert answer["id"] == 7 and answer["result"]["isError"] is False
     assert answer["result"]["_meta"]["webrouter/cost_usd"]
+
+
+@pytest.mark.parametrize("transport", ["rest", "mcp"])
+async def test_a_stop_while_the_answer_is_masked_still_answers_the_charged_call(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, transport: str
+) -> None:
+    """The call has sent and is charged by the time its answer is masked: a stop then must not lose it."""
+    from web_router_gateway.execution import pipeline
+
+    entered, release, mask = threading.Event(), threading.Event(), pipeline.masked
+
+    def slow_mask(response: Any, router: Any) -> Any:
+        entered.set()
+        release.wait(5)
+        return mask(response, router)
+
+    monkeypatch.setattr(pipeline, "masked", slow_mask)
+    async with rig.client(rig.app()) as client:
+        if transport == "rest":
+            sent = client.post("/v1/search", json={"query": "q"})
+        else:
+            sent = client.post("/mcp", json={**SEARCH, "id": 3}, headers=ACCEPT)
+
+        async def answered() -> tuple[Any, int]:  # the app runs in this task, so its cancel count shows here
+            return await sent, cast(asyncio.Task[Any], asyncio.current_task()).cancelling()
+
+        posting = asyncio.ensure_future(answered())
+        await asyncio.to_thread(entered.wait, 5)
+        posting.cancel(CUT_OFF_AT_STOP)
+        await asyncio.sleep(0.05)  # the stop reaches the call while its answer is still being masked
+        release.set()
+        response, cancelling = await posting
+    assert len(vendor.ledger.calls) == 1 and len(spends(rig)) == 1
+    assert response.status_code == 200 and cancelling == 0, response.text

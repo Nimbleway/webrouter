@@ -106,7 +106,15 @@ class Executor:
             raise sent.refused
         if done.response is None:
             raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
-        answer = await asyncio.to_thread(masked, done.response, router)  # a large payload would hold up the loop
+        masking = asyncio.ensure_future(
+            asyncio.to_thread(masked, done.response, router)
+        )  # off the loop: payloads are large
+        try:
+            answer = await asyncio.shield(masking)
+        except asyncio.CancelledError:  # the call is charged by now: a stop does not take its answer away
+            if (task := asyncio.current_task()) is not None:
+                task.uncancel()
+            answer = await masking
         return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros))
 
     async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
