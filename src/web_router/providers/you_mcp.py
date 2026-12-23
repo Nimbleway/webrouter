@@ -97,14 +97,14 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     @staticmethod
     def _query(request: SearchRequest) -> str:
-        excluded = " ".join([request.query, *site_operators(None, request.exclude_domains)])
-        # Measured without the operators the tool strips. A long query with no exclusion is left to You.com's own error.
-        words = len(excluded.split())
-        if request.exclude_domains and (len(excluded) > YOU_MCP_QUERY_MAX_CHARS or words > YOU_MCP_QUERY_MAX_WORDS):
+        # You.com counts -site: toward its limit, and not the operators added below, which the tool strips first.
+        counted_query = " ".join([request.query, *site_operators(None, request.exclude_domains)])
+        length, words = len(counted_query), len(counted_query.split())
+        if length > YOU_MCP_QUERY_MAX_CHARS or words > YOU_MCP_QUERY_MAX_WORDS:
             raise InvalidParameterError(
-                "exclude_domains",
+                "query",
                 MSG_YOU_MCP_QUERY_TOO_LONG.format(
-                    chars=YOU_MCP_QUERY_MAX_CHARS, words=YOU_MCP_QUERY_MAX_WORDS, length=len(excluded), count=words
+                    chars=YOU_MCP_QUERY_MAX_CHARS, words=YOU_MCP_QUERY_MAX_WORDS, length=length, count=words
                 ),
             )
         operators = site_operators(request.include_domains, joiner=" ")
@@ -112,4 +112,4 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
             operators.append(YOU_MCP_LANGUAGE.format(language=language))
         if request.country:
             operators.append(YOU_MCP_COUNTRY.format(country=request.country.upper()))
-        return " ".join([excluded, *operators])
+        return " ".join([counted_query, *operators])

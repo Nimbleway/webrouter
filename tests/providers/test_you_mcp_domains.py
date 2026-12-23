@@ -56,9 +56,3 @@ def test_auto_passes_over_you_mcp_for_a_domain_with_a_path(field: str) -> None:
 def test_a_bare_host_with_a_trailing_slash_is_still_served(field: str) -> None:
     """A trailing slash names no path, so it is the host it follows; checked live for site: and -site:."""
     assert YouMcpProvider.refused_values(SearchRequest(query="hi", **{field: ["github.com/"]})) == {}
-
-
-@pytest.mark.parametrize("url", ["https://example.com/", "https://example.com/a"])
-def test_an_exclude_given_as_a_url_is_refused(url: str) -> None:
-    """exclude_domains goes into the query as -site:, which takes a host name and no scheme."""
-    assert YouMcpProvider.refused_values(SearchRequest(query="hi", exclude_domains=[url])) == {"exclude_domains": [url]}

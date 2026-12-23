@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
+from web_router import WebRouter
 from web_router.exceptions import ProviderError, UnsupportedParameterError
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers.you_mcp import YouMcpProvider
@@ -75,15 +76,33 @@ def test_lite_sends_no_extraction_and_cuts_the_snippets(provider: YouMcpProvider
 
 
 @pytest.mark.parametrize(
-    ("query", "excluded"),
-    [("hi", [f"site{i}.example.com" for i in range(20)]), ("w " * 49, ["a.com", "b.com"])],
-    ids=["400-characters", "50-words"],
+    ("query", "excluded", "size"),
+    [
+        ("w" * 401, None, "401 characters and 1 words"),
+        ("w" * 389, ["a.com"], "401 characters and 2 words"),
+        (" ".join(["w"] * 51), None, "101 characters and 51 words"),
+        (" ".join(["w"] * 50), ["a.com"], "111 characters and 51 words"),
+    ],
+    ids=["characters", "characters-with-exclusion", "words", "words-with-exclusion"],
 )
-def test_exclusions_that_make_the_query_too_long_are_refused_unsent(
-    transport: httpx.MockTransport, sent: list[httpx.Request], query: str, excluded: list[str]
+def test_a_query_past_the_limit_is_refused_unsent(
+    transport: httpx.MockTransport, sent: list[httpx.Request], query: str, excluded: list[str] | None, size: str
 ) -> None:
-    with pytest.raises(InvalidParameterError, match="exclude_domains"):
+    with pytest.raises(InvalidParameterError, match=size) as caught:
         YouMcpProvider(transport=transport).search(SearchRequest(query=query, exclude_domains=excluded))
+    assert caught.value.field == "query"
+    assert not sent
+
+
+def test_auto_passes_over_you_mcp_when_exclusions_take_the_query_past_its_limit(
+    transport: httpx.MockTransport, sent: list[httpx.Request], fake_provider: Any
+) -> None:
+    chain = [("you-mcp", {"transport": transport}), "fake"]
+    router = WebRouter(provider_config={"auto": {"chain": {"search": chain}}})
+
+    response = router.search("hi", exclude_domains=[f"site{i}.example.com" for i in range(20)])
+
+    assert response.provider == "fake"
     assert not sent
 
 
@@ -92,6 +111,8 @@ def test_operators_the_tool_strips_do_not_count_toward_the_limit(provider: YouMc
     request = SearchRequest(query=query, exclude_domains=["a.com"], locale="en", country="us")
 
     assert provider._build_payload(request)["query"] == f"{query} -site:a.com lang:EN loc:US"
+    fifty_words = " ".join(["w"] * 50)
+    assert provider._build_payload(SearchRequest(query=fifty_words))["query"] == fifty_words
 
 
 def test_filters_go_inline_or_as_tool_arguments(provider: YouMcpProvider) -> None:
@@ -235,8 +256,6 @@ def test_normalization_is_inherited_from_the_rest_provider(provider: YouMcpProvi
 @pytest.mark.integration
 def test_live_keyless_search_returns_results() -> None:
     """No skipif: this endpoint needs no credential, which is the whole point."""
-    from web_router import WebRouter
-
     with WebRouter("you-mcp") as router:
         response = router.search("nimbleway", max_results=3)
 
@@ -248,8 +267,6 @@ def test_live_keyless_search_returns_results() -> None:
 @pytest.mark.integration
 def test_live_inline_operators_are_taken_out_of_the_query() -> None:
     """Look at raw metadata.query: site:, lang: and loc: must be gone from it, and every result on the site."""
-    from web_router import WebRouter
-
     with WebRouter("you-mcp") as router:
         response = router.search(
             "asyncio tutorial", max_results=5, include_domains=["docs.python.org"], locale="en", country="US"
@@ -263,8 +280,6 @@ def test_live_inline_operators_are_taken_out_of_the_query() -> None:
 @pytest.mark.integration
 def test_live_several_excluded_sites_stay_out() -> None:
     """All three lead this query unfiltered."""
-    from web_router import WebRouter
-
     excluded = ["realpython.com", "docs.python.org", "datacamp.com"]
     with WebRouter("you-mcp") as router:
         response = router.search("asyncio tutorial", max_results=10, exclude_domains=excluded)
