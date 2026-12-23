@@ -12,9 +12,14 @@ routes: `search`, `extract`, `answer`, `research` and a vendor's live data (`liv
 request in words.
 
 It runs as a subprocess of your own client, on your own machine, and reads your
-own credentials out of your own environment. There is no hosted service in the
-middle and nothing to sign up for: each key is sent only to its own provider,
+own credentials out of your own environment. Calls go straight from there to each
+provider, with nothing to sign up for: each key is sent only to its own provider,
 and to nothing else.
+
+<Info>
+  Prefer not to run it yourself? [Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs
+  WebRouter for you: one Nimble key reaches many providers, with no vendor accounts or keys to manage.
+</Info>
 
 For a team, the same server also runs as one shared HTTP service, alone or in
 Docker: see [Serve over HTTP for a team](#serve-over-http-for-a-team).
