@@ -127,8 +127,9 @@ def test_a_request_with_no_goal_is_the_payload_it_was() -> None:
         lambda: PreferredRouter("cheap"),
         lambda: WebRouter(router="preferred", router_config={"prefer": "cheap"}),
         lambda: resolve_router("data-driven", {"prefer": "cheap"}),
+        lambda: resolve_router("data-driven", {"prefer": "cheap", "optimize_for": "speed"}),
     ],
-    ids=["class", "name", "takes only prefer"],
+    ids=["class", "name", "takes only prefer", "given both"],
 )
 def test_prefer_warns_once_at_the_callers_line(build: Any) -> None:
     with pytest.warns(DeprecationWarning, match="optimize_for='cost'") as caught:

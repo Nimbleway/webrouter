@@ -19,6 +19,8 @@ from web_router.providers.exa import ExaProvider
 from web_router.providers.tavily import TavilyProvider
 from web_router.registry import get_provider_class
 from web_router.routing.attempts import Attempt
+from web_router.routing.candidates import CandidateSet
+from web_router.routing.decide import _base_order, _ranked
 from web_router.routing.pricing import attempt_cost
 from web_router.types import SearchRequest, SearchResponse, SearchResult
 
@@ -95,3 +97,8 @@ def hooked(seen: list[str]) -> dict[str, Callable[..., Any]]:
         seen.append(f"failed {tool}:{provider}")
 
     return {"before_attempt": before, "on_failure": failed}
+
+
+def ranked_order(found: CandidateSet, decision: RouteDecision) -> list[str]:
+    """The search order the merge starts from, once ``decision`` ranked what it could, with no goal on the call."""
+    return _base_order(found, _ranked(found, decision), {})["search"]

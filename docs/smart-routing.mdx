@@ -60,7 +60,8 @@ and `fail_on_router_error=True` raises `RouterError` instead.
 Its answer is merged. The method is the first in `tools` that has a backend
 left, else search: without a research key, the snippet's "compare" rule plans
 a search. The backends are its ranking first, then the static order; a router
-that ranks none of them leaves `auto`'s order, cheapest first under a cost cap
+that ranks none of them leaves the order of the call's own [`optimize_for`](#optimizing-for-cost-speed-or-quality),
+else `auto`'s, cheapest first under a cost cap
 ([Cost and budgets](/budgets#cheapest-first-under-a-cost-cap)). Only
 `exclude` removes a backend, never the last one, and a router may set only
 search's `max_results` and `search_depth`, research's `effort`, and the URLs
@@ -866,7 +867,7 @@ config, or a router function or object, sync or async. Each keeps its own
 `timeout_s` (50 ms when it declares none) and is given the smaller of that and
 the time left. A member that times out, raises, answers something other than a
 decision, or answers a decision that decides nothing is passed over, and the
-next is asked. When none decides anything, the call runs on the static order,
+next is asked. When none decides anything, the call runs on the static order, or by its own `optimize_for`,
 recorded as `router_empty`, or `router_timeout` when the time ran out before
 one did (the members asked are recorded either way); with
 `fail_on_router_error=True` it raises `RouterError` with that code instead. It

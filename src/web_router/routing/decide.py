@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import Any, cast, get_args
 
 from web_router._urls import shown
@@ -68,26 +67,29 @@ def _ranked(found: CandidateSet, decision: RouteDecision | None) -> set[ToolName
     """The methods ``decision`` ranks: those the merge keeps one of its attempts or providers of.
 
     Set, a decision's attempts replace its providers. A backend that was not offered, or that the decision
-    itself excludes, ranks nothing.
+    itself excludes, ranks nothing; nor does a vendor mode under ``providers``, which the merge does not run by name.
     """
     if decision is None:
         return set()
+    backends = {candidate.id for candidate in found.candidates if candidate.is_backend}
     named = decision.attempts or [
-        candidate_id(tool, name) for tool, names in (decision.providers or {}).items() for name in names
+        cid
+        for tool, names in (decision.providers or {}).items()
+        for name in names
+        if (cid := candidate_id(tool, name)) in backends
     ]
     excluded = reasoned(found.candidates, decision.exclude or {})
     return {t for t in {c.tool for c in found.candidates} if ranks(found.candidates, t, named, excluded)}
 
 
 def _base_order(
-    found: CandidateSet, decision: RouteDecision | None, goal: Mapping[ToolName, list[str]] = MappingProxyType({})
+    found: CandidateSet, ranked: Collection[ToolName], goal: Mapping[ToolName, list[str]]
 ) -> dict[ToolName, list[str]]:
     """The order the merge starts from.
 
-    A method ``decision`` -- a well-formed one, else ``None`` -- does not rank runs in the ``goal`` order, else the
-    cost order a cost cap gives, as an unrouted call does; a router's own ranking is kept.
+    A method not in ``ranked``, the ones a router's decision ranks, runs in the ``goal`` order, else the cost order a
+    cost cap gives, as an unrouted call does; a router's own ranking is kept.
     """
-    ranked = _ranked(found, decision)
     unranked = {tool: names for tool, names in {**found.cost_order, **goal}.items() if tool not in ranked}
     return static_order(found) | {tool: list(names) for tool, names in unranked.items()}
 
@@ -113,17 +115,18 @@ def decided(
     if failure is None and none_answered(decision) == ROUTER_TIMEOUT:
         failure = ROUTER_TIMEOUT  # a composite out of time: a timeout, its members still recorded
     usable = None if failure is not None or not well_formed(decision) else decision
-    goal = _goal_order(req)
+    ranked = _ranked(found, usable)
+    goal = _goal_order(req) if any(c.tool not in ranked for c in req.candidates) else {}
     merged = merge(
         req,
         decision,
-        _base_order(found, usable, goal),
+        _base_order(found, ranked, goal),
         failure=failure,
         caller_set=caller_set,
         url_check=url_check,
         requests=found.requests,
     )
-    by_goal = merged.tool in goal and merged.tool not in _ranked(found, usable)
+    by_goal = merged.tool in goal and merged.tool not in ranked
     params = dict(merged.params)
     fields = merged.record()
     fields["ignored"] = {

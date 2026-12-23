@@ -120,12 +120,13 @@ def _by_preference(key: str, takes: Collection[str], config: dict[str, Any]) -> 
     An installed package's factory never warns of ``prefer`` itself, so it is warned of here, whether or not it
     takes ``optimize_for`` too. A built-in warns when it is built, and a router you registered names its own options.
     """
+    renames = "prefer" in takes and "optimize_for" not in takes
+    goal = config.pop("optimize_for", None) if renames else None
+    if goal is not None:
+        return config | {"prefer": preference(config.get("prefer"), goal)}  # warns of the older name itself
     if "prefer" in takes and config.get("prefer") is not None and is_plugin(key):
         warn_prefer(config["prefer"])
-    if "optimize_for" in takes or "prefer" not in takes or "optimize_for" not in config:
-        return config
-    goal = config.pop("optimize_for")
-    return config if goal is None else config | {"prefer": preference(config.get("prefer"), goal)}
+    return config
 
 
 def _fitted(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[str, Any]:

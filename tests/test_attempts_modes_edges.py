@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.attempts_helpers import INSTANT, TAVILY, fake_backends, routed
+from tests.attempts_helpers import INSTANT, TAVILY, fake_backends, ranked_order, routed
 from tests.candidates_helpers import clear_keys, set_keys
 from web_router import AllProvidersFailedError, Budget, Candidate, RouteDecision, RouteRequest
 from web_router.providers._pinning import pinned_request
@@ -17,7 +17,6 @@ from web_router.registry import get_provider_class
 from web_router.routing.attempts import Attempt, admits, refunded
 from web_router.routing.budget import budget_scope
 from web_router.routing.candidates import CandidateSet
-from web_router.routing.decide import _base_order
 from web_router.routing.merge import merge
 from web_router.routing.url_policy import any_web_url
 from web_router.types import SearchRequest
@@ -88,7 +87,7 @@ def test_the_cost_order_ranks_a_method_exactly_when_the_merge_keeps_an_attempt(
     decision = RouteDecision(attempts=[INSTANT], exclude=exclude)
     found = CandidateSet(candidates=candidates, cost_order={"search": ["by-cost"]})  # marks where it applies
     kept = "exa:exa-instant" in _merged(candidates, decision).providers  # type: ignore[attr-defined]
-    assert (_base_order(found, decision)["search"] != ["by-cost"]) is kept
+    assert (ranked_order(found, decision) != ["by-cost"]) is kept
 
 
 def test_an_empty_answer_in_a_mode_moves_on_without_calling_the_backend_again(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -102,14 +101,18 @@ def test_an_empty_answer_in_a_mode_moves_on_without_calling_the_backend_again(mo
 def test_an_excluded_attempt_is_no_ranking_so_the_cost_order_applies(excluded: str) -> None:
     found = CandidateSet(candidates=(EXA, EXA_INSTANT, *OTHERS), cost_order={"search": ["tavily", "exa", "brave"]})
     decision = RouteDecision(attempts=[INSTANT], exclude={excluded: "no"})
-    assert _base_order(found, decision)["search"] == ["tavily", "exa", "brave"]
-    assert _base_order(found, RouteDecision(attempts=[INSTANT]))["search"] == ["exa", "tavily", "brave"], "control"
+    assert ranked_order(found, decision) == ["tavily", "exa", "brave"]
+    assert ranked_order(found, RouteDecision(attempts=[INSTANT])) == [
+        "exa",
+        "tavily",
+        "brave",
+    ], "control"
 
 
 @pytest.mark.parametrize("exclude", [{INSTANT: " "}, {"search:exa": "no", "search:tavily": "no", "search:brave": "no"}])
 def test_an_exclusion_the_merge_ignores_does_not_unrank_an_attempt(exclude: dict[str, str]) -> None:
     found = CandidateSet(candidates=(EXA, EXA_INSTANT, *OTHERS), cost_order={"search": ["tavily", "exa", "brave"]})
-    assert _base_order(found, RouteDecision(attempts=[INSTANT], exclude=exclude))["search"] == [
+    assert ranked_order(found, RouteDecision(attempts=[INSTANT], exclude=exclude)) == [
         "exa",
         "tavily",
         "brave",
@@ -141,3 +144,9 @@ def test_a_depth_is_not_priced_on_a_backend_that_runs_only_in_modes() -> None:
     assert merged.params == {"search_depth": "deep"}  # type: ignore[attr-defined]
     bare = _merged((EXA,), RouteDecision(attempts=["search:exa"], params=decision.params), Budget(max_cost_usd=0.015))
     assert "params.search.search_depth" in bare.notes.ignored, "control: the default mode is priced"  # type: ignore[attr-defined]
+
+
+def test_a_vendor_mode_under_providers_is_no_ranking_so_the_cost_order_applies() -> None:
+    found = CandidateSet(candidates=(EXA, EXA_INSTANT, *OTHERS), cost_order={"search": ["tavily", "exa", "brave"]})
+    assert ranked_order(found, RouteDecision(providers={"search": ["exa:exa-instant"]})) == ["tavily", "exa", "brave"]
+    assert ranked_order(found, RouteDecision(providers={"search": ["exa"]})) == ["exa", "tavily", "brave"], "control"
