@@ -76,7 +76,7 @@ async def test_the_hits_are_kept_when_the_misses_run_out_of_time_or_money(
     def routed(*args: Any) -> Any:
         raise error
 
-    router._routed = router._arouted = routed
+    router._run_live = router._arun_live = routed
     response = await of(router.extract([A, B]))
 
     assert response.urls == [A] and [failure.url for failure in response.failures] == [B]

@@ -9,6 +9,7 @@ never called (see :mod:`web_router.data_api_discovery`).
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import TYPE_CHECKING, Any, cast
 
 from web_router.client_cache import checked_max_age
@@ -82,13 +83,8 @@ class SyncSearch(SearchPlan, SyncCaching):
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
         router = cast("WebRouter", self)
-        response = self._cached(
-            "search",
-            plan.chain,
-            plan.request,
-            max_age,
-            lambda: router._routed(plan.chain, plan.request, budget, plan.chain.search),
-        )
+        cached = partial(self._cached, "search", max_age)
+        response = router._routed(plan.chain, plan.request, budget, plan.chain.search, cached)
         return self._with_matches(response, plan)
 
 
@@ -134,11 +130,6 @@ class AsyncSearch(SearchPlan, AsyncCaching):
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
         router = cast("AsyncWebRouter", self)
-        response = await self._acached(
-            "search",
-            plan.chain,
-            plan.request,
-            max_age,
-            lambda: router._arouted(plan.chain, plan.request, budget, plan.chain.asearch),
-        )
+        cached = partial(self._acached, "search", max_age)
+        response = await router._arouted(plan.chain, plan.request, budget, plan.chain.asearch, cached)
         return self._with_matches(response, plan)

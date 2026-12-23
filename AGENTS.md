@@ -327,7 +327,7 @@ src/web_router/
 │   ├── in_loop.py      the sync router's warning when called on a thread running an event loop
 │   ├── routed.py       the routers' mixin every routable call runs through: whether
 │   │                   to ask the router (route_tools, auto only), its candidates, and
-│   │                   the budget's scope around it
+│   │                   the budget's scope around it. A cache hit comes out of it too
 │   ├── route_tools.py  the tools that ask the router: the caller's route_tools, else
 │   │                   the router's own, else all five; read once; route_modes likewise;
 │   │                   a router's extra_modes and prefer checked

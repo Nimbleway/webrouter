@@ -7,6 +7,7 @@ mixins, so ``router.answer`` and ``router.get_answer_provider`` are where they a
 from __future__ import annotations
 
 import threading
+from functools import partial
 from typing import Any
 
 from web_router._environment import environment
@@ -109,9 +110,8 @@ class SyncAnswer(_AnswerLookup, SyncRouted, SyncCaching):
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)
-        return self._cached(
-            "answer", chain, request, max_age, lambda: self._routed(chain, request, budget, chain.answer)
-        )
+        cached = partial(self._cached, "answer", max_age)
+        return self._routed(chain, request, budget, chain.answer, cached)  # type: ignore[no-any-return]
 
 
 class AsyncAnswer(_AnswerLookup, AsyncRouted, AsyncCaching):
@@ -144,6 +144,4 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted, AsyncCaching):
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)
-        return await self._acached(
-            "answer", chain, request, max_age, lambda: self._arouted(chain, request, budget, chain.aanswer)
-        )
+        return await self._arouted(chain, request, budget, chain.aanswer, partial(self._acached, "answer", max_age))

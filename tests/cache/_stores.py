@@ -61,14 +61,14 @@ class FakeRedis:
         self.calls: list[tuple[str, Any]] = []
         self.closed = False
 
-    def _live(self, key: str) -> bytes | None:
+    def _run_live(self, key: str) -> bytes | None:
         value = self.data.get(key)
         return value[0] if value and value[1] > self.clock() * 1000 else None
 
     def mget(self, keys: list[str]) -> list[bytes | None]:
         self.calls.append(("mget", keys))
         assert keys, "a real server refuses an MGET with no keys"
-        return [self._live(key) for key in keys]
+        return [self._run_live(key) for key in keys]
 
     def set(self, key: str, value: bytes, *, px: int) -> bool:
         self.calls.append(("set", (key, px)))

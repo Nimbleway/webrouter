@@ -1,7 +1,8 @@
 """The lookup around search, extract and answer, mixed into both routers.
 
-It runs before the call is routed, so a hit asks no router, reserves no budget and calls no vendor: it is logged at
-zero cost from the ``cached`` source. The cache itself is :mod:`web_router.client_cache`'s.
+A routed call (:mod:`web_router.routing.routed`) runs through it, and it runs the live part. So whatever wraps a routed
+call sees a hit too, which asks no router, reserves no budget and calls no vendor: it is logged at zero cost from the
+``cached`` source. The cache itself is :mod:`web_router.client_cache`'s.
 """
 
 from __future__ import annotations
@@ -37,12 +38,12 @@ class SyncCaching(RouterCache):
         def _spent(self, response: Any, method: str) -> Any: ...
 
     def _cached(
-        self, tool: str, chain: Any, request: Any, max_age: float | None, run: Callable[[], _ResponseT]
+        self, tool: str, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], _ResponseT]
     ) -> _ResponseT:
-        """``run()``'s response, unless the cache holds one fresh enough for this call; stored when it may be."""
+        """What the cache holds, when fresh enough for this call; else the ``live`` response, stored when it may be."""
         checked_max_age(max_age)
         if self._cache is None:
-            return run()
+            return live(request)
         started = monotonic()
         requested = getattr(request, "max_results", None)
         looked = self._cache.lookup(
@@ -52,39 +53,39 @@ class SyncCaching(RouterCache):
         hit = _hit(looked, request, started)
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
-        response: Any = run()
+        response: Any = live(request)
         return cast("_ResponseT", marked(response, self._cache.store(looked, response, response.provider)))
 
     def _cached_pages(
-        self, chain: Any, request: Any, max_age: float | None, run: Callable[[Any], ExtractResponse]
+        self, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], ExtractResponse]
     ) -> ExtractResponse:
         """An extract: each page the cache holds is served from it, and only the rest are fetched live."""
         checked_max_age(max_age)
         if self._cache is None:
-            return run(request)
+            return live(request)
         started, (params, resolved) = monotonic(), page_params(chain, request)
         looked = self._cache.lookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         looked = permitted_pages(looked, chain, request)
         misses, missed = missed_pages(request, looked)
         try:
             with noting_vendors() as vendors:
-                live = run(missed) if misses else None
+                fetched = live(missed) if misses else None
         except _LIVE_FAILED as exc:
             hits = hits_only(request.urls, looked, misses, exc, started)
             if hits is None:
                 raise
             return cast("ExtractResponse", self._spent(hits, "extract"))
-        pairs = paired(request.urls, misses, live)
+        pairs = paired(request.urls, misses, fetched)
         stored: dict[int, CacheInfo] = {}
         for index, page in pairs.items():
-            if live is not None:
+            if fetched is not None:
                 where = stored_under(self._cache, looked, params, index, page, resolved)
-                stored[index] = said = self._cache.store(where, page, vendors.of(page, live.provider))
+                stored[index] = said = self._cache.store(where, page, vendors.of(page, fetched.provider))
                 if said.reason == CACHE_REASON_STORE_ERROR:  # asked once: a store that times out would do so per page
                     stored = dict.fromkeys(pairs, said) | stored
                     break
-        merged = merged_pages(looked, live, pairs, stored, started)
-        return self._spent(merged, "extract") if live is None else merged
+        merged = merged_pages(looked, fetched, pairs, stored, started)
+        return self._spent(merged, "extract") if fetched is None else merged
 
 
 class AsyncCaching(RouterCache):
@@ -95,12 +96,12 @@ class AsyncCaching(RouterCache):
         def _spent(self, response: Any, method: str) -> Any: ...
 
     async def _acached(
-        self, tool: str, chain: Any, request: Any, max_age: float | None, run: Callable[[], Awaitable[_ResponseT]]
+        self, tool: str, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], Awaitable[_ResponseT]]
     ) -> _ResponseT:
         """:meth:`SyncCaching._cached` on the async router."""
         checked_max_age(max_age)
         if self._cache is None:
-            return await run()
+            return await live(request)
         started = monotonic()
         requested = getattr(request, "max_results", None)
         looked = await self._cache.alookup(
@@ -110,49 +111,49 @@ class AsyncCaching(RouterCache):
         hit = _hit(looked, request, started)
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
-        response: Any = await run()
+        response: Any = await live(request)
         return cast("_ResponseT", marked(response, await self._cache.astore(looked, response, response.provider)))
 
     async def _acached_pages(
-        self, chain: Any, request: Any, max_age: float | None, run: Callable[[Any], Awaitable[ExtractResponse]]
+        self, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], Awaitable[ExtractResponse]]
     ) -> ExtractResponse:
         """:meth:`SyncCaching._cached_pages` on the async router."""
         checked_max_age(max_age)
         if self._cache is None:
-            return await run(request)
+            return await live(request)
         started, (params, resolved) = monotonic(), page_params(chain, request)
         looked = await self._cache.alookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         looked = permitted_pages(looked, chain, request)
         misses, missed = missed_pages(request, looked)
         try:
             with noting_vendors() as vendors:
-                live = await run(missed) if misses else None
+                fetched = await live(missed) if misses else None
         except _LIVE_FAILED as exc:
             hits = hits_only(request.urls, looked, misses, exc, started)
             if hits is None:
                 raise
             return cast("ExtractResponse", self._spent(hits, "extract"))
-        pairs = paired(request.urls, misses, live)
+        pairs = paired(request.urls, misses, fetched)
         stored: dict[int, CacheInfo] = {}
         under: dict[str | None, list[tuple[int, CacheLookup, ExtractedDocument]]] = {}
         for index, page in pairs.items():
             where = stored_under(self._cache, looked, params, index, page, resolved)
             under.setdefault(where.key, []).append((index, where, page))
-        await asyncio.gather(*(self._astore_in_order(stored, same, vendors, live) for same in under.values()))
-        merged = merged_pages(looked, live, pairs, stored, started)
-        return self._spent(merged, "extract") if live is None else merged
+        await asyncio.gather(*(self._astore_in_order(stored, same, vendors, fetched) for same in under.values()))
+        merged = merged_pages(looked, fetched, pairs, stored, started)
+        return self._spent(merged, "extract") if fetched is None else merged
 
     async def _astore_in_order(
         self,
         stored: dict[int, CacheInfo],
         pages: list[tuple[int, CacheLookup, ExtractedDocument]],
         vendors: PageVendors,
-        live: ExtractResponse | None,
+        fetched: ExtractResponse | None,
     ) -> None:
         """Store ``pages``, all under one key, one after another, so the last is what stays, as on the sync router."""
         for index, where, page in pages:
-            if self._cache is not None and live is not None:
-                stored[index] = await self._cache.astore(where, page, vendors.of(page, live.provider))
+            if self._cache is not None and fetched is not None:
+                stored[index] = await self._cache.astore(where, page, vendors.of(page, fetched.provider))
 
 
 def _hit(looked: CacheLookup, request: Any, started: float) -> Any:
