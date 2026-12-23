@@ -82,8 +82,8 @@ def check_key(solver: ResolvedSolver) -> None:
             extension.balance_url, json={"clientKey": solver.api_key.get_secret_value()}, timeout=BALANCE_TIMEOUT
         )
         reason = _refusal(response.json(), extension.rejected_codes)
-    except (httpx.HTTPError, ImportError, ValueError, TypeError, KeyError, AttributeError) as exc:
-        # ImportError is a SOCKS proxy in the environment without the package httpx needs for one.
+    except Exception as exc:
+        # Anything but an answer, such as a proxy or a certificate file in the environment that httpx cannot use.
         # The type alone: the answer can hold package tokens.
         _LOG.warning(MSG_CAPTCHA_KEY_UNCHECKED, extension.label, type(exc).__name__)
         return

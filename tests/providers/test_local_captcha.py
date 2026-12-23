@@ -231,6 +231,16 @@ def test_a_proxy_httpx_cannot_use_leaves_the_key_unchecked(
     assert "Could not check the CapSolver key" in caplog.text
 
 
+@pytest.mark.parametrize(("variable", "value"), [("SSL_CERT_FILE", "/nonexistent.pem"), ("HTTPS_PROXY", "http://a:b")])
+def test_an_environment_httpx_cannot_use_leaves_the_key_unchecked(
+    variable: str, value: str, extension: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:1")  # nothing listens there, so no request leaves
+    monkeypatch.setenv(variable, value)
+    _local_captcha.check_key(_local_captcha.resolve_solver(CaptchaSolver(api_key=KEY, extension_path=extension)))
+    assert "Could not check the CapSolver key" in caplog.text
+
+
 def test_a_wrong_setting_is_named_without_its_value() -> None:
     with pytest.raises(ConfigurationError, match="apikey") as raised:
         LocalBrowserProvider(captcha_solver={"apikey": KEY})
