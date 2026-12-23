@@ -13,22 +13,23 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+import pytest
 from sqlalchemy import update
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider.ledger import UNKNOWN
 from tests.gateway.integration.conftest import Rig
+from tests.gateway.integration.gateway_process import SENT
 from tests.gateway.integration.kill_child import CHARGE_USD
-from tests.gateway.integration.processes import pair, target
+from tests.gateway.integration.processes import ok, pair
 from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
 from tests.gateway.isolation.accounts import alias
 from web_router_gateway.execution import ExecutionCode
 from web_router_gateway.storage.models import budget_reservations as holds
 
-__all__ = ["target"]
+pytestmark = pytest.mark.parametrize("target", ["postgres"], indirect=True)  # several processes need one server
 
 PER_KEY = 4
-SENT = "sent"
 DOWN_SECONDS = 3600
 
 
@@ -41,7 +42,7 @@ async def test_no_process_falls_back_where_a_key_may_not_go_or_carries_a_set_poi
         processes = [await gateways.start(), await gateways.start()]
         refusals = [asdict(Step.fail(503) if n % 2 else Step.ok(0.001)) for n in range(4 * PER_KEY)]
         await gateways.each("script", provider="vendor-a", steps=refusals)
-        await gateways.each("script", provider="vendor-b", steps=[asdict(Step.ok(0.002))] * (2 * PER_KEY))
+        await gateways.each("script", provider="vendor-b", steps=ok(0.002, 2 * PER_KEY))
         keys = {narrow_key.kid: narrow, wide_key.kid: wide}
         calls = {f"{kid}-{label}-{n}": kid for label in ("before", "after") for kid in keys for n in range(PER_KEY)}
 
@@ -89,14 +90,14 @@ async def test_a_killed_process_leaves_the_other_serving_and_recovery_in_both_ch
     async with pair(rig, tmp_path) as gateways:
         token, key = gateways.key("s2")
         first, second = await gateways.start(), await gateways.start()
-        await gateways.each("script", provider="vendor-a", steps=[asdict(Step.ok(CHARGE_USD))] * 2)
+        await gateways.each("script", provider="vendor-a", steps=ok(CHARGE_USD, 2))
 
         await first.ask("arm", point="before_send")
         killed = asyncio.ensure_future(first.ask("run", token=token, subject="unsent", request_id="unsent"))
         await gateways.kill(first)
         assert await second.ask("run", token=token, subject="served-1", request_id="served-1") == SENT
         restarted = await gateways.start()
-        await restarted.ask("script", provider="vendor-a", steps=[asdict(Step.ok(CHARGE_USD))])
+        await restarted.ask("script", provider="vendor-a", steps=ok(CHARGE_USD, 1))
         await second.ask("arm", point="after_commit")
         committed = asyncio.ensure_future(second.ask("run", token=token, subject="committed", request_id="committed"))
         await gateways.kill(second)

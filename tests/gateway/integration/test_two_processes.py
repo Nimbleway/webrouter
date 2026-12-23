@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import asyncio
 import time
-from dataclasses import asdict
 from pathlib import Path
 
-from tests.fixtures.fake_provider import FakeVendor, Step
+import pytest
+
+from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.test_key_budgets import windows
 from tests.gateway.integration.conftest import Rig
-from tests.gateway.integration.processes import all_but, pair, target
+from tests.gateway.integration.gateway_process import SENT
+from tests.gateway.integration.processes import all_but, ok, pair
 from tests.gateway.integration.trace import checked, ledger_problems, micros, traces, violations
 from tests.gateway.isolation.accounts import alias
 from web_router_gateway.admin.budgets import set_budget
@@ -24,14 +26,9 @@ from web_router_gateway.auth.cache import VERSION_CHECK_SECONDS
 from web_router_gateway.execution import ExecutionCode
 from web_router_gateway.requests import ClaimCode
 
-__all__ = ["target"]
+pytestmark = pytest.mark.parametrize("target", ["postgres"], indirect=True)  # several processes need one server
 
 PER_PROCESS = 6
-SENT = "sent"
-
-
-def _ok(count: int) -> list[dict[str, object]]:
-    return [asdict(Step.ok(0.001))] * count
 
 
 async def test_one_retry_key_sent_to_both_processes_at_once_is_sent_and_charged_once(
@@ -40,7 +37,7 @@ async def test_one_retry_key_sent_to_both_processes_at_once_is_sent_and_charged_
     async with pair(rig, tmp_path) as gateways:
         token, key = gateways.key("s2")
         processes = [await gateways.start(), await gateways.start()]
-        await gateways.each("script", provider="vendor-a", steps=_ok(1))
+        await gateways.each("script", provider="vendor-a", steps=ok(0.001, 1))
         await gateways.each("gate", open_=False)
         ids = [f"retry-{n:02d}" for n in range(2 * PER_PROCESS)]
         racing = [
@@ -72,7 +69,7 @@ async def test_a_hard_key_budget_holds_while_both_processes_take_its_calls_at_on
         token, key = gateways.key("s2")
         set_budget(rig.engine, key.kid, "day", 3500, hard=True)  # room for 3 holds of 0.001
         processes = [await gateways.start(), await gateways.start()]
-        await gateways.each("script", provider="vendor-a", steps=_ok(PER_PROCESS))
+        await gateways.each("script", provider="vendor-a", steps=ok(0.001, PER_PROCESS))
         await gateways.each("gate", open_=False)
         subjects = [f"budget-{n:02d}" for n in range(2 * PER_PROCESS)]
         racing = [
@@ -98,7 +95,7 @@ async def test_a_key_disabled_through_one_process_is_refused_by_the_other_within
     async with pair(rig, tmp_path) as gateways:
         token, key = gateways.key("s2")
         disabling, serving = await gateways.start(), await gateways.start()
-        await serving.ask("script", provider="vendor-a", steps=_ok(1))
+        await serving.ask("script", provider="vendor-a", steps=ok(0.001, 1))
         assert await serving.ask("run", token=token, subject="before", request_id="before") == SENT  # now cached
 
         assert await disabling.ask("disable", kid=key.kid)

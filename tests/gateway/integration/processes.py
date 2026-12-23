@@ -14,17 +14,15 @@ import json
 import signal
 import sys
 from collections.abc import AsyncIterator, Iterable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-import pytest
-
-from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import TEAM
 from tests.gateway.integration.conftest import Rig
 from tests.gateway.integration.trace import replay
-from tests.gateway.storage.conftest import DATABASE_VARIABLE, Target, postgres_target
+from tests.gateway.storage.conftest import DATABASE_VARIABLE
 from web_router_gateway.auth import Plane, Principal, create_virtual_key
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -132,15 +130,12 @@ async def all_but(gateways: Pair, calls: list[asyncio.Future[str]], held: int) -
     Fails if a held call got past a gate: with the gates closed, nothing may be booked yet.
     """
     async with asyncio.timeout(ANSWER_SECONDS):
-        while sum(call.done() for call in calls) < len(calls) - held:
-            await asyncio.wait([call for call in calls if not call.done()], return_when=asyncio.FIRST_COMPLETED)
-        while sum(await gateways.each("parked")) < held:
-            pass
-    assert sum(not call.done() for call in calls) == held, "more calls got through than the test lets wait"
+        while sum(call.done() for call in calls) + (parked := sum(await gateways.each("parked"))) < len(calls):
+            pass  # each round trip to the processes yields to the calls
+    assert parked == held, f"{parked} calls got through, {held} expected"
     assert await gateways.each("booked") == [[]] * len(gateways.serving), "a call got past a closed gate"
 
 
-@pytest.fixture
-def target(postgres_database: str) -> Target:
-    """PostgreSQL only: the case of several Gateway processes on one database."""
-    return postgres_target(postgres_database)
+def ok(charge_usd: float, count: int) -> list[dict[str, Any]]:
+    """``count`` successful vendor answers, each charging ``charge_usd``, as the ``script`` command takes them."""
+    return [asdict(Step.ok(charge_usd))] * count
