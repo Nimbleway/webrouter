@@ -33,11 +33,11 @@ def _idna(netloc: str) -> str:
         return netloc
     userinfo, at, hostport = netloc.rpartition("@")
     host, colon, port = hostport.partition(":")
-    ascii_host = _browser_idna(host)
+    ascii_host = browser_idna(host)
     return netloc if ascii_host is None else f"{userinfo}{at}{ascii_host}{colon}{port}"
 
 
-def _browser_idna(host: str) -> str | None:
+def browser_idna(host: str) -> str | None:
     """``host`` as the URL Standard maps it (UTS #46, non-transitional), or ``None`` where it cannot be.
 
     Python's own ``idna`` codec is IDNA 2003, which maps ``faß.de`` to ``fass.de`` where a browser, and a

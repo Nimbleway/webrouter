@@ -15,7 +15,6 @@ import shutil
 import stat
 import sys
 import zipfile
-import zlib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
@@ -45,6 +44,7 @@ from web_router.constants_captcha import (
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
+from web_router.providers._captcha_sites import limit_to_sites, named_sites
 from web_router.types_captcha import CaptchaSolver
 
 _LOG = logging.getLogger(__name__)
@@ -55,18 +55,21 @@ _OWNER_ONLY_DIR = 0o700
 
 @dataclass(frozen=True)
 class ResolvedSolver:
-    """A solver found: whose extension, the key to write, and the caller's own copy of it if they named one."""
+    """A solver ready to stage: whose extension, the key to write, the sites it runs on, and the caller's own copy."""
 
     extension: SolverExtension
     api_key: SecretStr
+    sites: tuple[str, ...]
     source: Path | None
+    """``None`` when the caller named no extension, so it is downloaded."""
 
 
 def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
-    """The solver's key and extension, each from ``solver`` first and then its environment variable.
+    """The solver's key, sites and extension, each from ``solver`` first and then its environment variable.
 
     Raises:
-        ConfigurationError: if there is no key, or no extension where one was named.
+        ConfigurationError: if there is no key, no site, or no extension where one was named; or if a site is not a
+            host.
     """
     solver = solver or CaptchaSolver()
     extension = SOLVER_EXTENSIONS[solver.name]
@@ -75,11 +78,14 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
         raise ConfigurationError(
             MSG_CAPTCHA_NO_KEY.format(label=extension.label, env_var=extension.env_key, option=CAPTCHA_SOLVER_OPTION)
         )
-    return ResolvedSolver(extension, SecretStr(key), _source(solver, extension))
+    sites = named_sites(solver, extension)  # Before the extension is looked for.
+    return ResolvedSolver(extension, SecretStr(key), sites, _source(solver, extension))
 
 
 def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path | None:
-    if solver.extension_path is not None:
+    # Path("") is Path("."), so "." counts as unset too, unless an extension is there.
+    unset = solver.extension_path == Path() and not Path(EXTENSION_MANIFEST).is_file()
+    if solver.extension_path is not None and not unset:
         named, setting = str(solver.extension_path), f"{CAPTCHA_SOLVER_OPTION}.extension_path"
     else:
         named, setting = env_value(extension.env_path), extension.env_path
@@ -92,8 +98,8 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path | None:
 
 
 def stage_extension(solver: ResolvedSolver, source: Path | bytes, root: Path) -> Path:
-    """Copy the extension in ``source``, a path or an archive's bytes, under ``root``, set the key and turn reCAPTCHA v3
-    off there, and return its folder.
+    """Copy the extension in ``source``, a path or an archive's bytes, under ``root``, limit it to the solver's sites,
+    set the key and turn reCAPTCHA v3 off there, and return its folder.
 
     ``root`` is a new session's own folder, which only this user can write to. Anything already where the copy goes is
     refused and left as it is. A failure removes what was copied, or says which folder is left.
@@ -127,13 +133,16 @@ def _prepare(solver: ResolvedSolver, source: Path | bytes, copy: Path) -> None:
     """Fill ``copy`` with the extension, checked, its settings written last."""
     extension = solver.extension
     if isinstance(source, Path) and source.is_dir():
+        if not (source / EXTENSION_MANIFEST).is_file():  # Before copying: a wrong folder may be a whole home.
+            raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=EXTENSION_MANIFEST))
         _copy_folder(source, copy, extension)
     else:
         _unpack(source, copy, extension)
-    _restrict_folders(copy)
-    version = read_manifest(copy, extension)["version"]
-    if version != extension.release.version:
-        _LOG.warning(MSG_CAPTCHA_UNTESTED_VERSION, extension.label, version, extension.release.version)
+    manifest = read_manifest(copy, extension)
+    if manifest["version"] != extension.release.version:
+        _LOG.warning(MSG_CAPTCHA_UNTESTED_VERSION, extension.label, manifest["version"], extension.release.version)
+    limit_to_sites(manifest, solver.sites, extension)
+    (copy / EXTENSION_MANIFEST).write_text(json.dumps(manifest))
     _write_settings(copy, solver)
 
 
@@ -159,7 +168,7 @@ def _copy_folder(source: Path, copy: Path, extension: SolverExtension) -> None:
     ``source`` may be a link itself: it is the folder the caller named. Modes are not copied, because a read-only folder
     could not be removed again.
     """
-    copy.mkdir(mode=_OWNER_ONLY_DIR)
+    copy.mkdir()
     with os.scandir(source) as entries:
         for entry in entries:
             if entry.is_dir(follow_symlinks=False) and not _is_junction(entry):
@@ -200,8 +209,11 @@ def _unpack(archive: Path | bytes, target: Path, extension: SolverExtension) -> 
             if any(_escapes(entry.filename) or _is_link(entry) for entry in bundle.infolist()):
                 raise ConfigurationError(MSG_CAPTCHA_UNSAFE_ZIP.format(label=extension.label))
             bundle.extractall(target)
-    except (zipfile.BadZipFile, zlib.error, RuntimeError) as exc:
-        # RuntimeError is an encrypted entry, or one packed with a method Python does not have.
+    except ConfigurationError:
+        raise
+    except Exception as exc:  # Each compression method has its own error for damage, and encryption another.
+        if isinstance(exc, OSError) and exc.errno is not None:
+            raise  # The disk's, such as a full one. bzip2 reports damage as an OSError without a number.
         raise ConfigurationError(MSG_CAPTCHA_BAD_ZIP.format(label=extension.label)) from exc
 
 
@@ -219,11 +231,6 @@ def _within(path: Path, folder: Path) -> bool:
     """Whether ``path`` is ``folder`` or lies under it, however either is spelled."""
     path = path.resolve()
     return folder.exists() and any(parent.exists() and parent.samefile(folder) for parent in (path, *path.parents))
-
-
-def _restrict_folders(target: Path) -> None:
-    for folder, _, _ in os.walk(target):
-        os.chmod(folder, _OWNER_ONLY_DIR)
 
 
 def _write_settings(target: Path, solver: ResolvedSolver) -> None:

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr
 
-from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, contents, extension, root, zipped
+from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, SITE, contents, extension, root, zipped
 from web_router.exceptions import ConfigurationError
 from web_router.providers._captcha_extension import ResolvedSolver, stage_extension
 
@@ -24,7 +24,7 @@ needs_links = pytest.mark.skipif(sys.platform == "win32", reason="making a symli
 
 
 def _stage(source: Path, root: Path, key: str = KEY) -> Path:
-    return stage_extension(ResolvedSolver(CAPSOLVER, SecretStr(key), source), source, root)
+    return stage_extension(ResolvedSolver(CAPSOLVER, SecretStr(key), (SITE,), source), source, root)
 
 
 @pytest.mark.parametrize("source", ["folder", "damaged zip", "the copy itself"])
@@ -82,6 +82,21 @@ def test_a_link_or_special_file_in_the_extension_is_refused(
     assert contents(root) == {}
 
 
+def test_a_folder_that_holds_no_extension_is_refused_before_anything_is_copied(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wrong, copied = tmp_path / "wrong", []
+    wrong.mkdir()
+    (wrong / "private.txt").write_text("private")
+    monkeypatch.setattr(shutil, "copyfile", lambda file, copy: copied.append(file))
+
+    with pytest.raises(ConfigurationError, match=r"no manifest\.json"):
+        _stage(wrong, root)
+
+    assert copied == []
+    assert contents(root) == {}
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="junctions are a Windows folder link")
 def test_a_junction_in_the_extension_is_refused(extension: Path, root: Path, tmp_path: Path) -> None:
     import _winapi
@@ -117,6 +132,18 @@ def test_a_link_in_a_zip_is_refused(extension: Path, root: Path, tmp_path: Path)
     with pytest.raises(ConfigurationError, match="holds a link"):
         _stage(archive, root)
 
+    assert contents(root) == {}
+
+
+def test_a_disk_that_fills_while_unpacking_is_not_called_a_damaged_zip(
+    extension: Path, root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(*args: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(zipfile.ZipFile, "extractall", full)
+    with pytest.raises(ConfigurationError, match=r"could not be copied.*No space left"):
+        _stage(zipped(extension, tmp_path / "extension.zip"), root)
     assert contents(root) == {}
 
 
@@ -172,9 +199,10 @@ def test_a_read_only_extension_leaves_nothing_when_copying_fails(
         (source / name).mkdir(parents=True)
         (source / name / "file.js").write_text("")
         (source / name).chmod(0o500)
+    (source / "manifest.json").write_text("{}")
 
     def fail_on_the_second(file: str, copy: Path) -> None:
-        copied.append(file)
+        copied.extend([file] if file.endswith("file.js") else [])
         if len(copied) == 2:
             raise PermissionError(errno.EACCES, "unreadable", file)
         copyfile(file, copy)
