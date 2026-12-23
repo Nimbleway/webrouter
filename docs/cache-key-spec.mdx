@@ -185,13 +185,19 @@ A service caches its own tool by registering a spec for it. The spec takes the c
 fields its key holds.
 
 ```python
-from web_router.cache import register_cache_tool
+from web_router.cache import UncacheableCallError, register_cache_tool
 
 def serp_key(params):
+    for name, value in params.items():
+        if value is not None and name not in ("query", "country"):
+            raise UncacheableCallError("unkeyed_param", param=name)
     return {"query": params["query"].lower(), "country": params.get("country")}
 
 register_cache_tool("serp.google", serp_key)
 ```
+
+Refuse a param the spec does not know, as the built-in specs do. Were `page` ignored here, page 2 of a search
+would get page 1's key.
 
 A tool name is lowercase words dotted by service. `search`, `extract` and `answer` cannot be replaced, because
 every service shares their keys. `pointer` cannot be registered, because the cache keeps its own entries
