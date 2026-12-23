@@ -57,7 +57,18 @@ ME_SCHEMA = _object(
     {
         "key": _object(_KEY_FIELDS),
         "capabilities": _object(_CAPABILITY_FIELDS),
-        "budgets": {"type": "array", "items": _object(_BUDGET_FIELDS)},
+        "budgets": {
+            "type": "array",
+            "items": _object(_BUDGET_FIELDS),
+            "description": "The key's own budgets. A call is also held against its team's budgets, so it can be"
+            " refused while these show room, when its estimate is more than the team has left.",
+        },
+        "team_budget_used_up": {
+            "type": ["boolean", "null"],
+            "description": "Whether a budget of the key's team refuses every call this period; null when the team"
+            " has none. False does not mean the next call fits: one estimated above what the team has left is"
+            " refused too.",
+        },
     }
 )
 

@@ -58,9 +58,7 @@ def build_data_app(
     limiter = Limiter.from_config(config)
     routes = [*operation_routes(executor, served, config.policy.default, limiter), Route(c.OPENAPI_PATH, openapi)]
     routes += discovery_routes(executor, served, limiter)
-    routes.append(
-        me_route(engine, served, limiter, unpriced=config.policy.default.unpriced, timezone=config.budgets.timezone)
-    )
+    routes.append(me_route(engine, served, limiter, config))
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     return guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)

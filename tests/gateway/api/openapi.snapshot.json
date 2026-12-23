@@ -1692,6 +1692,7 @@
       "Me": {
         "properties": {
           "budgets": {
+            "description": "The key's own budgets. A call is also held against its team's budgets, so it can be refused while these show room, when its estimate is more than the team has left.",
             "items": {
               "properties": {
                 "hard": {
@@ -1834,12 +1835,20 @@
               "team"
             ],
             "type": "object"
+          },
+          "team_budget_used_up": {
+            "description": "Whether a budget of the key's team refuses every call this period; null when the team has none. False does not mean the next call fits: one estimated above what the team has left is refused too.",
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
           "budgets",
           "capabilities",
-          "key"
+          "key",
+          "team_budget_used_up"
         ],
         "type": "object"
       },

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import Engine
@@ -25,13 +26,15 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import ServedGrant
 from web_router_gateway.api.routes import METHODS, NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
 from web_router_gateway.auth import AuthCode, AuthError, Principal
+from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.execution.windows import team_budget_used_up
 from web_router_gateway.limits import Limiter
 
 ME_PATH = "/v1/me"
 
 
 def me_route(
-    engine: Engine, grants: Callable[[Principal], ServedGrant], limiter: Limiter, *, unpriced: str, timezone: str
+    engine: Engine, grants: Callable[[Principal], ServedGrant], limiter: Limiter, config: GatewayConfig
 ) -> Route:
     """The ``GET`` route; ``grants`` must be the executor's own, so it shows what a call would be allowed, and a
     grant a call would fail to read (a team without credentials) fails this read the same way."""
@@ -42,8 +45,8 @@ def me_route(
             principal = _principal(request)
             grant = grants(principal)
             async with limiter.admit(principal):
-                own = await run_in_threadpool(_own, engine, principal.kid, timezone)
-            body = {**own, "capabilities": capabilities(grant, unpriced)}
+                own = await run_in_threadpool(_own, engine, config, principal)
+            body = {**own, "capabilities": capabilities(grant, config.policy.default.unpriced)}
             return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
@@ -67,9 +70,13 @@ def capabilities(grant: ServedGrant, unpriced: str) -> dict[str, Any]:
     }
 
 
-def _own(engine: Engine, kid: str, timezone: str) -> dict[str, Any]:
-    key = key_by_kid(engine, kid)
+def _own(engine: Engine, config: GatewayConfig, principal: Principal) -> dict[str, Any]:
+    key = key_by_kid(engine, principal.kid)
     if key is None:  # deleted since the key cache last read it
         raise AuthError(AuthCode.INVALID_KEY)
+    zone, now = config.budgets.timezone, datetime.now(UTC)
+    with engine.connect() as connection:
+        team_used_up = team_budget_used_up(connection, config, principal.team, now)
     shown = {"kid": key.kid, "name": key.name, "team": key.team, "owner": key.owner}
-    return {"key": shown, "budgets": [budget_view(one) for one in read_usage(engine, kid, timezone=timezone)]}
+    budgets = [budget_view(one) for one in read_usage(engine, principal.kid, timezone=zone, now=now)]
+    return {"key": shown, "budgets": budgets, "team_budget_used_up": team_used_up}
