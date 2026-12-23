@@ -182,9 +182,8 @@ EXTENSION_CACHE_DIR = "web-router/extensions"
 """Under that root: one archive per solver and version, as released, so its pinned hash can be checked at each use."""
 
 EXTENSION_CACHE_LOCK = ".lock"
-EXTENSION_CACHE_TEMP_PREFIX = ".incomplete-"
-EXTENSION_CACHE_ARCHIVE = "extension.zip"
-"""In a temporary folder of that prefix: the download, until it is checked and moved to its own name."""
+EXTENSION_CACHE_PARTIAL = ".partial"
+"""Ends the archive's name while it is written."""
 
 EXTENSION_CACHE_WAIT = 60.0
 """Seconds to wait while another process downloads."""

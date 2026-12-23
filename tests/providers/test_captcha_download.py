@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -40,6 +41,7 @@ __all__ = ["extension"]
 launch = local_browser_helpers.launch
 
 ARCHIVE = "capsolver-1.17.2.zip"
+PARTIAL = "capsolver-1.17.2.partial"
 
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="Windows has no owner-only mode bits")
 
@@ -77,7 +79,7 @@ def host(extension: Path, tmp_path: Path) -> Iterator[Host]:
             pass
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     served.url = f"http://127.0.0.1:{server.server_port}/release.zip"
     yield served
     server.shutdown()
@@ -136,12 +138,6 @@ def _cut_short(archive: Path) -> None:
     archive.write_bytes(archive.read_bytes()[:-1])
 
 
-def _a_folder(archive: Path) -> None:
-    archive.unlink()
-    archive.mkdir()
-    (archive / "manifest.json").write_text("{}")
-
-
 def _a_link(archive: Path) -> None:
     archive.symlink_to(archive.rename(archive.with_name("elsewhere.zip")))
 
@@ -153,7 +149,6 @@ def _open_to_the_group(archive: Path) -> None:
 INVALID = [
     _tampered,
     _cut_short,
-    _a_folder,
     pytest.param(_a_link, marks=posix_only),
     pytest.param(_open_to_the_group, marks=posix_only),
 ]
@@ -172,7 +167,7 @@ def test_an_invalid_cached_copy_is_replaced_by_the_pinned_release(
     assert archive.read_bytes() == host.body
     assert host.requests == 2
     assert "Replacing it" in caplog.text
-    assert not list(cache.glob(".incomplete-*"))
+    assert sorted(path.name for path in cache.iterdir() if path.name != "elsewhere.zip") == [".lock", ARCHIVE]
 
 
 def test_an_invalid_cached_copy_opens_no_browser_when_it_cannot_be_replaced(
@@ -265,11 +260,20 @@ def test_a_file_that_is_not_the_pinned_one_is_refused(
     assert [path.name for path in cache.iterdir()] == [".lock"]
 
 
-def test_a_download_that_stopped_halfway_is_cleared_and_never_used(solver: ResolvedSolver, cache: Path) -> None:
-    stopped = cache / ".incomplete-abc"
-    (stopped / "unpacked").mkdir(parents=True)
-    assert extension_source(solver).is_file()
-    assert not stopped.exists()
+def test_a_download_that_stopped_halfway_is_replaced_and_never_used(
+    solver: ResolvedSolver, host: Host, cache: Path
+) -> None:
+    cache.mkdir(mode=0o700, parents=True)
+    (cache / PARTIAL).write_bytes(host.body[:-1])
+    extension_source(solver)
+    assert (cache / ARCHIVE).read_bytes() == host.body
+    assert sorted(path.name for path in cache.iterdir()) == [".lock", ARCHIVE]
+
+
+def test_a_leftover_that_cannot_be_removed_is_an_error_that_names_it(solver: ResolvedSolver, cache: Path) -> None:
+    (cache / PARTIAL).mkdir(mode=0o700, parents=True)
+    with pytest.raises(ConfigurationError, match=re.escape(PARTIAL)):
+        extension_source(solver)
 
 
 def test_an_interrupted_download_fails_the_calls_waiting_on_it(

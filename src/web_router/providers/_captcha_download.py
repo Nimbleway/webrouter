@@ -1,8 +1,8 @@
 """A solver's pinned extension, downloaded once per user and kept.
 
 What is cached is the release's own archive, which is checked against the pinned hash each time it is used, because
-the caller's key is written into the copy made from it. A held lock means a download is running, and a temporary
-folder without one is a download that stopped, which the next one clears away.
+the caller's key is written into the copy made from it. A held lock means a download is running. It is kept in
+memory until its hash matches, and only then written.
 """
 
 from __future__ import annotations
@@ -10,10 +10,8 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
-import shutil
 import stat
 import sys
-import tempfile
 import threading
 from concurrent.futures import Future
 from pathlib import Path
@@ -21,12 +19,11 @@ from pathlib import Path
 import httpx
 
 from web_router.constants_captcha import (
-    EXTENSION_CACHE_ARCHIVE,
     EXTENSION_CACHE_DIR,
     EXTENSION_CACHE_LOCK,
+    EXTENSION_CACHE_PARTIAL,
     EXTENSION_CACHE_ROOT_BY_PLATFORM,
     EXTENSION_CACHE_ROOT_DEFAULT,
-    EXTENSION_CACHE_TEMP_PREFIX,
     EXTENSION_CACHE_WAIT,
     EXTENSION_DOWNLOAD_LIMIT,
     EXTENSION_DOWNLOAD_TIMEOUT,
@@ -39,7 +36,6 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_DOWNLOAD_STOPPED,
     MSG_CAPTCHA_DOWNLOAD_WAIT,
     MSG_CAPTCHA_DOWNLOADING,
-    ExtensionRelease,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
@@ -147,15 +143,16 @@ def _fetch(extension: SolverExtension, archive: Path) -> None:
         with claim_guard(cache / EXTENSION_CACHE_LOCK, EXTENSION_CACHE_WAIT):
             if _finished(extension, archive):
                 return
-            for stopped in cache.glob(f"{EXTENSION_CACHE_TEMP_PREFIX}*"):
-                shutil.rmtree(stopped, ignore_errors=True)
-            work = Path(tempfile.mkdtemp(prefix=EXTENSION_CACHE_TEMP_PREFIX, dir=cache))
-            try:
-                _LOG.info(MSG_CAPTCHA_DOWNLOADING, extension.label, extension.release.version, extension.release.url)
-                _download(extension, work / EXTENSION_CACHE_ARCHIVE)
-                _replace_invalid(extension, work, archive)
-            finally:
-                shutil.rmtree(work, ignore_errors=True)
+            if os.path.lexists(archive):
+                _LOG.warning(MSG_CAPTCHA_CACHE_INVALID, extension.label, archive)
+            _LOG.info(MSG_CAPTCHA_DOWNLOADING, extension.label, extension.release.version, extension.release.url)
+            data = _download(extension)
+            partial = archive.with_suffix(EXTENSION_CACHE_PARTIAL)
+            partial.unlink(missing_ok=True)  # Left by a process killed while writing it.
+            create = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+            with open(os.open(partial, create, 0o600), "wb") as file:
+                file.write(data)
+            partial.replace(archive)
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
     except (httpx.HTTPError, OSError, ImportError, ValueError) as exc:
@@ -163,32 +160,18 @@ def _fetch(extension: SolverExtension, archive: Path) -> None:
         raise _failed(extension, describe(exc)) from exc
 
 
-def _replace_invalid(extension: SolverExtension, work: Path, archive: Path) -> None:
-    """Move the download in ``work`` to ``archive``, over whatever :func:`_finished` would not use there."""
-    if os.path.lexists(archive):
-        _LOG.warning(MSG_CAPTCHA_CACHE_INVALID, extension.label, archive)
-        if archive.is_dir() and not archive.is_symlink():
-            archive.rename(work / archive.name)  # A file cannot replace a folder. It goes when ``work`` does.
-    (work / EXTENSION_CACHE_ARCHIVE).replace(archive)
-
-
-def _download(extension: SolverExtension, archive: Path) -> None:
-    release: ExtensionRelease = extension.release
-    digest, size = hashlib.sha256(), 0
+def _download(extension: SolverExtension) -> bytes:
+    release, data = extension.release, bytearray()
     # Redirects are followed because the release host sends one, and no credential goes along.
-    with (
-        httpx.stream("GET", release.url, follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT) as response,
-        open(os.open(archive, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb") as file,
-    ):
+    with httpx.stream("GET", release.url, follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT) as response:
         response.raise_for_status()
         for chunk in response.iter_bytes():
-            size += len(chunk)
-            if size > EXTENSION_DOWNLOAD_LIMIT:
+            data += chunk
+            if len(data) > EXTENSION_DOWNLOAD_LIMIT:
                 raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_SIZE)
-            digest.update(chunk)
-            file.write(chunk)
-    if digest.hexdigest() != release.sha256:
+    if hashlib.sha256(data).hexdigest() != release.sha256:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_HASH)
+    return bytes(data)
 
 
 def _failed(extension: SolverExtension, reason: str) -> ConfigurationError:
