@@ -46,6 +46,11 @@ def test_a_key_set_with_the_newline_of_its_file_is_masked(variable: str, monkeyp
     assert key not in mask_configured({"key": f"{key}\n"})["key"], "echoed as it was set"
 
 
+def test_a_short_padded_key_is_masked_as_it_was_set_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(CAPSOLVER.env_key, " CAP-7x")
+    assert "CAP-7x" not in mask_configured({"url": "/balance?key=%20CAP-7x"})["url"]
+
+
 def test_a_blank_key_masks_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(CAPSOLVER.env_key, " ")
     assert "two words" in error_text(ConfigurationError("two words"))
