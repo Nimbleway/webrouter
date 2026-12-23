@@ -21,6 +21,7 @@ import pytest
 
 from tests.providers.captcha_download_helpers import ARCHIVE, PARTIAL, Host, cache, host, solver
 from tests.providers.captcha_extension_helpers import CAPSOLVER, extension
+from web_router._environment import environment
 from web_router.exceptions import ConfigurationError
 from web_router.providers import _captcha_download
 from web_router.providers._captcha_download import extension_source
@@ -83,8 +84,10 @@ def test_a_file_that_is_not_the_pinned_one_is_refused(
         host.body += b"x"
     else:
         monkeypatch.setattr(_captcha_download, "EXTENSION_DOWNLOAD_LIMIT", 10)
-    with pytest.raises(ConfigurationError, match="not the release" if change == "other-bytes" else "too large"):
+    reason = "not the release" if change == "other-bytes" else "too large"
+    with environment(False), pytest.raises(ConfigurationError, match=reason) as raised:
         extension_source(solver)
+    assert "use_environment=False" in str(raised.value), "the variable it names is not read here"
     assert [path.name for path in cache.iterdir()] == [".lock"]
 
 

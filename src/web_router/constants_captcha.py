@@ -192,8 +192,8 @@ EXTENSION_DOWNLOAD_TIMEOUT = 15.0
 """Seconds without an answer or a byte before the download is given up."""
 
 EXTENSION_DOWNLOAD_DEADLINE = 45.0
-"""Seconds the whole download may take. Below ``EXTENSION_CACHE_WAIT``, so a process waiting on it gets the file, or its
-own try if this one failed."""
+"""Seconds the whole download may take. Below ``EXTENSION_CACHE_WAIT``, so a process waiting on one download gets the
+file, or its own try if that one failed."""
 
 EXTENSION_DOWNLOAD_LIMIT = 50_000_000
 """Bytes read at most; the pinned release is about 2 MB."""

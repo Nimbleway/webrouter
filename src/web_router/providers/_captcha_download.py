@@ -8,6 +8,7 @@ matches and is only then written.
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import logging
 import os
@@ -181,7 +182,7 @@ def _download(extension: SolverExtension) -> bytes:
 
     httpx limits each read and not their sum, so a host that sends a byte at a time, headers included, would hold the
     caller and the lock. The download therefore runs in a thread that can be left behind: it writes no file, and stops
-    at the next chunk it receives.
+    at the first part of the body it receives after that, or when a read times out.
     """
     download: Future[bytes] = Future()
     given_up = threading.Event()
@@ -192,7 +193,8 @@ def _download(extension: SolverExtension) -> bytes:
         except BaseException as exc:
             download.set_exception(exc)
 
-    threading.Thread(target=run, daemon=True).start()
+    # In the caller's context, which says whether the environment is read: an error's advice depends on it.
+    threading.Thread(target=contextvars.copy_context().run, args=(run,), daemon=True).start()
     try:
         wait([download], EXTENSION_DOWNLOAD_DEADLINE)
     finally:
