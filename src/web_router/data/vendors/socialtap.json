@@ -3,7 +3,7 @@
   "name": "SocialTap",
   "category": "social",
   "summary": "Public social media data in one schema: profiles, posts, comments, transcripts and search on TikTok, Instagram, YouTube, X, LinkedIn, Reddit and Threads, and ad library search.",
-  "docs_url": "https://socialtap.dev/docs/?ref=oss-webrouter",
+  "docs_url": "https://socialtap.dev/docs/",
   "pricing_url": "https://socialtap.dev/pricing/",
   "base_url": "https://socialtap.dev",
   "auth": {
@@ -24,7 +24,7 @@
     ]
   },
   "notes": [
-    "Billed in credits per successful call, per page on lists; failed calls are free. Transcripts made by speech-to-text and LinkedIn answers from a data partner cost more. socialtap.account.get shows the balance and is free.",
+    "Billed in credits per successful call, per page on lists; failed calls are free. Transcripts made by speech-to-text and LinkedIn answers from a data partner cost more. socialtap.account.get shows the balance and is free. A call that succeeds after WebRouter times out is still charged; retry with max_age to get its stored answer free.",
     "Every answer is {data, page, meta} with the same fields on every platform; null means the platform does not show a value.",
     "Lists page with cursor: pass page.next_cursor from the previous answer until page.has_more is false. Each page is billed.",
     "max_age=<seconds> lets a stored answer that old or newer stand in for a live call; a cache hit is free.",
@@ -79,7 +79,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -120,7 +120,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -156,7 +156,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -197,7 +197,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -247,7 +247,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "video.transcript",
@@ -294,7 +294,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -330,7 +330,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -371,7 +371,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -407,7 +407,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -448,7 +448,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -493,7 +493,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "video.transcript",
@@ -530,7 +530,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -591,7 +591,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -627,7 +627,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -677,7 +677,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -727,7 +727,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "video.transcript",
@@ -799,7 +799,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -835,7 +835,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -876,7 +876,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -913,7 +913,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -949,7 +949,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -1001,7 +1001,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -1056,7 +1056,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -1119,7 +1119,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -1181,7 +1181,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -1222,7 +1222,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -1272,7 +1272,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -1328,7 +1328,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "ads.library.search",
@@ -1394,7 +1394,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "ads.library.search",
@@ -1450,7 +1450,7 @@
         "max_credits": {
           "in": "query",
           "type": "integer",
-          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
+          "description": "The most this call may be charged, in credits (at least 1). Work that would cost more doesn't start; the call stops free with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "ads.library.search",
