@@ -30,34 +30,27 @@ from web_router.types import SearchRequest
 ROUTERS = [WebRouter, AsyncWebRouter]
 
 
-def _named_by_provider(router: type) -> list[str]:
-    methods = inspect.getmembers(router, inspect.isfunction)
-    return [
-        name
-        for name, method in methods
-        if not name.startswith("_") and "provider" in inspect.signature(method).parameters
+METHODS_WITH_A_VENDOR = [
+    name
+    for name, method in inspect.getmembers(WebRouter, inspect.isfunction)
+    if not name.startswith("_") and {"provider", "names"} & set(inspect.signature(method).parameters)
+]
+
+
+@pytest.mark.parametrize("router_cls", ROUTERS)
+@pytest.mark.parametrize("name", METHODS_WITH_A_VENDOR)
+async def test_every_method_reads_both_names(router_cls: type, name: str) -> None:
+    """A method that dropped ``vendor`` would call it unexpected, not a second name for ``provider``."""
+    method = getattr(router_cls(), name)
+    required = [
+        p
+        for p in inspect.signature(method).parameters.values()
+        if p.default is p.empty and p.kind is p.POSITIONAL_OR_KEYWORD
     ]
-
-
-@pytest.mark.parametrize("router", ROUTERS)
-def test_every_method_that_takes_a_provider_takes_a_vendor(router: type) -> None:
-    named = _named_by_provider(router)
-    assert {"estimate", "live_data_source", "live_data_sources", "reattach_browse", "reattach_research"} <= set(named)
-    for name in named:
-        assert {"vendor", "names"} & set(inspect.signature(getattr(router, name)).parameters), name
-
-
-def _takes_vendor_names(name: str) -> bool:
-    return bool({"provider", "names"} & set(inspect.signature(getattr(WebRouter, name)).parameters))
-
-
-@pytest.mark.parametrize("name", [n for n in dir(WebRouter) if not n.startswith("_") and _takes_vendor_names(n)])
-def test_every_method_reads_both_names(name: str) -> None:
-    """A method that dropped ``vendor`` would not notice that it was given both."""
-    parameters = list(inspect.signature(getattr(WebRouter, name)).parameters.values())[1:]
-    required = [p for p in parameters if p.default is p.empty and p.kind is p.POSITIONAL_OR_KEYWORD]
-    with WebRouter() as router, pytest.raises(TypeError, match="vendor"):
-        getattr(router, name)(*["q" for _ in required], vendor="exa", provider="tavily")
+    with pytest.raises(TypeError, match="not both"):
+        result = method(*["q" for _ in required], vendor="exa", provider="tavily")
+        if inspect.isawaitable(result):
+            await result
 
 
 def test_every_error_with_a_provider_names_its_vendor() -> None:
