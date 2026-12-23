@@ -3509,11 +3509,11 @@ MCP_TOOL_PROPERTIES: dict[str, dict[str, dict[str, Any]]] = {
     MCP_TOOL_BUDGET_STATUS: {},
     **VENDOR_MCP_PROPERTIES,
 }
-"""Each tool's input schema, minus the ``vendor`` argument.
+"""Each tool's input schema, minus the ``vendor`` argument that picks a backend.
 
-``vendor`` is left out because its enum is generated per install from the
-backends actually configured there -- see
-:func:`web_router.mcp.tools.WebRouterTools.list_tools`.
+It is left out because its enum is generated per install from the backends configured there (see
+:func:`web_router.mcp.tools.WebRouterTools.list_tools`). The data API tools' own ``vendor``, a
+catalog name, is in theirs.
 """
 
 MCP_TOOL_REQUIRED: dict[str, tuple[str, ...]] = {

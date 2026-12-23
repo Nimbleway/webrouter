@@ -178,6 +178,9 @@ print(response.data["info"]["version"])
 
 ## Routing and fallback
 
+Some settings keep an older word for vendor, `provider`: see
+[Names and options](https://docs.webrouter.net/names).
+
 For search, extract, answer, research and the browser methods, name no
 vendor and `auto` serves the call: every vendor you hold a key for, in the
 order committed [benchmark results](benchmarks/providers/README.md) rank them,
