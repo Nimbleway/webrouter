@@ -366,7 +366,7 @@ publishing fails, use the PR description instead, as described after the steps.
 1. Capture the page on the PR's base branch and on your branch (`make docs-preview` serves the
    docs site locally) at the same viewport size, and in the same theme when possible. A new page,
    and any tile or logo, needs only an After screenshot. On a long page, capture the section that
-   changed. Save the files outside the repo.
+   changed. Save the files in a folder outside the repo.
 
    If a full-page screenshot turns black below the first screen, resize the viewport to the page's
    full height, keep the width and theme, and take a regular viewport screenshot. Check it down to
@@ -395,12 +395,16 @@ publishing fails, use the PR description instead, as described after the steps.
    </table>
    ```
 
-3. Publish it with GitHub's `gh` extension, with one `--attach` for each image you have:
+3. Publish it with GitHub's `gh` extension, with one `--attach` for each image you have. Run this and
+   the later commands from your checkout of the PR, so they find the repository and the commit. The
+   image paths inside `docs-screenshots.md` stay relative to that file:
 
    ```bash
    gh extension install github/gh-pr-artifact
+   shots=/path/to/screenshots
    gh pr-artifact publish <PR number> --name docs-screenshots \
-     --body-file docs-screenshots.md --attach ./before.png --attach ./after.png
+     --body-file "$shots/docs-screenshots.md" \
+     --attach "$shots/before.png" --attach "$shots/after.png"
    ```
 
 4. Link it from the PR description. `gh pr-artifact list <PR number> --json url` prints the link. It
