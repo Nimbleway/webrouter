@@ -53,8 +53,9 @@ def me_route(
 
 def capabilities(grant: ServedGrant, unpriced: str) -> dict[str, Any]:
     """What ``grant`` lets its key call: ``backends`` is ``None`` when it may use any backend this Gateway serves,
-    else each backend a call may name, by its registry name; ``auto`` and the other routers are left out."""
-    named = None if grant.providers is None else {backend(one) for one in grant.providers}
+    else each backend a call may name. The grant matches a call by registry name, so an entry spelled otherwise
+    (``search:exa``) allows nothing and is left out, as are ``auto`` and the other routers."""
+    named = None if grant.providers is None else {one for one in grant.providers if backend(one) == one}
     cap = grant.max_cost_micros
     return {
         "methods": [method for method in METHODS if grant.methods is None or method in grant.methods],

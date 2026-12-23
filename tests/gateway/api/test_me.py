@@ -15,7 +15,6 @@ from tests.gateway.isolation.accounts import keys
 from web_router_gateway.admin import budgets
 from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
 from web_router_gateway.admin.views import budget_view
-from web_router_gateway.api.routes import METHODS
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import virtual_key
 
@@ -74,7 +73,7 @@ async def test_no_credential_reaches_the_answer(rig: Rig, vendor: FakeVendor) ->
 
 async def test_capabilities_follow_the_grant_and_policy(rig: Rig) -> None:
     _, token = _key(rig, "ci-bot")
-    named = frozenset({"vendor-b", "search:vendor-a", "liteparse", "auto", "max"})
+    named = frozenset({"vendor-b", "vendor-a", "search:exa", "liteparse", "auto", "max"})
     capped = Grant(SET, frozenset({"search"}), named, 5000)
     gateway = config(policy={"default": {"unpriced": "unmetered"}})
     body = await _me(rig, token, rig.app(gateway, grants=lambda _: capped))
@@ -86,7 +85,11 @@ async def test_capabilities_follow_the_grant_and_policy(rig: Rig) -> None:
         "unpriced": "unmetered",
     }
     every = (await _me(rig, token, rig.app(grants=lambda _: Grant(SET))))["capabilities"]
-    assert every["methods"] == list(METHODS) and every["backends"] is None and every["unpriced"] == "deny"
+    assert (
+        every["methods"] == ["search", "extract", "answer"]
+        and every["backends"] is None
+        and every["unpriced"] == "deny"
+    )
     assert every["max_cost_per_call_usd"] is None
 
 
