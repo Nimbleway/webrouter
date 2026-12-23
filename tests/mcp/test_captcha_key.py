@@ -48,7 +48,7 @@ def test_a_key_set_with_the_newline_of_its_file_is_masked(variable: str, monkeyp
 
 def test_a_blank_key_masks_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(CAPSOLVER.env_key, " ")
-    assert mask_configured({"text": "two words"}) == {"text": "two words"}
+    assert "two words" in error_text(ConfigurationError("two words"))
 
 
 def test_a_callers_solver_errors_name_only_their_own_configuration() -> None:
