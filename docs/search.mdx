@@ -79,11 +79,11 @@ Three levels, each defined by size, mapped onto each backend's own knobs. A
 backend whose longest body is short of a page refuses `deep` rather than serving
 less under its name.
 
-| Depth | What you get | Nimble | Tavily | You.com, You.com MCP | Exa, Exa MCP | WebIQ | Parallel | Perplexity | Keenable | Brave | DeepSeek |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `lite` | A snippet, up to about 500 characters | `lite` | `basic`, cut to 500 | no extraction, cut to 500 | highlights ≤ 500, cut to 500 | passage ≤ 500 | excerpts ≤ 500, cut to 500 | 100 tokens a page | snippet ≤ 500 | its snippets, cut to 500 | its default |
-| `fast` | A truncated body, a few thousand characters | `standard` | `advanced` | `highlights` | text ≤ 3,000 | passage ≤ 3,000 | excerpts ≤ 3,000 | 1,024 tokens a page | snippet ≤ 3,000 | refused | refused |
-| `deep` | The whole page | `standard` + `full_content` | `advanced` + raw content | `full_page` | whole text | `text` | refused | refused | refused | refused | `need_content` |
+| Depth | What you get | Nimble | Tavily | You.com | You.com MCP | Exa, Exa MCP | WebIQ | Parallel | Perplexity | Keenable | Brave | DeepSeek |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `lite` | A snippet, up to about 500 characters | `lite` | `basic`, cut to 500 | no extraction, cut to 500 | its snippets, cut to 500 | highlights ≤ 500, cut to 500 | passage ≤ 500 | excerpts ≤ 500, cut to 500 | 100 tokens a page | snippet ≤ 500 | its snippets, cut to 500 | its default |
+| `fast` | A truncated body, a few thousand characters | `standard` | `advanced` | `highlights` | refused | text ≤ 3,000 | passage ≤ 3,000 | excerpts ≤ 3,000 | 1,024 tokens a page | snippet ≤ 3,000 | refused | refused |
+| `deep` | The whole page | `standard` + `full_content` | `advanced` + raw content | `full_page` | refused | whole text | `text` | refused | refused | refused | refused | `need_content` |
 
 Octen serves `fast` (`full_content` at its default of 2,048 tokens a page) and `deep` (100,000 tokens, its
 maximum), and refuses `lite`: its default highlight runs to about 2,000 characters. Linkup, AgentCore,
@@ -248,13 +248,13 @@ each result's `extra` (Nimble's company records are under `extra["entities"]`).
 
 Each of these raises `UnsupportedParameterError` before anything is sent. A
 query too long for its operators raises `ProviderError` instead, or
-`InvalidParameterError` on Firecrawl. `auto` moves on to the next eligible
+`InvalidParameterError` on Firecrawl and You.com MCP. `auto` moves on to the next eligible
 backend.
 
 | Backend | Refused |
 | --- | --- |
 | Nimble | `recency` at `search_depth="lite"`, which does not filter by it |
-| You.com, You.com MCP | A `country` off its 36 codes; a `locale` off its 51-language list (`pt` or `zh` alone; give `pt-BR`, `zh-TW`); both domain lists at once; a path in either list (`github.com/python`, not `github.com`), since You.com matches both on the host alone; more than 500 `include_domains` or 5,000 `exclude_domains` |
+| You.com, You.com MCP | A `country` off its 36 codes; a `locale` off its 51-language list (`pt` or `zh` alone; give `pt-BR`, `zh-TW`); both domain lists at once; a path in either list (`github.com/python`, not `github.com`), since You.com does not reliably apply the path; more than 500 `include_domains`, or on You.com 5,000 `exclude_domains` |
 | Brave | A `country` off its 37 codes; a `locale` off the same language list; a query past 600 characters or 75 words with its `site:` operators |
 | Tavily | A `country` off the 166 it names, or with a `topic` other than general (`country` is a ranking boost there; `locale` is a filter) |
 | Parallel | A `country` off its 37 codes; both domain lists at once; more than 200 domains |
@@ -266,4 +266,4 @@ backend.
 | Firecrawl | Both domain lists at once; a domain entry that is not a host name (`github.com`, not `github.com/python` or `https://github.com`); a query past 2,048 characters with its `site:` operators |
 | DeepSeek | A query past 128 characters with its operators |
 | Brave, DeepSeek | A domain filter that is not a host name, optionally with a path, because it goes into the query as `site:` |
-| You.com MCP | An `include_domains` entry that is not a host name, because it goes into the query as `site:` |
+| You.com MCP | A domain filter that is not a host name (`github.com`, not `https://github.com`), because it goes into the query as `site:` or `-site:`; `exclude_domains` that take the query past 400 characters or 50 words |
