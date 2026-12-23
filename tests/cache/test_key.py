@@ -159,6 +159,20 @@ def test_a_refused_url_never_shows_in_its_error(url: str) -> None:
     assert "secretpw" not in str(caught.value) and "::g" not in str(caught.value)
 
 
+def test_a_refused_value_never_shows_in_its_error() -> None:
+    with pytest.raises(ValueError, match="include_domains") as caught:
+        cache_key("search", {**QUERY, "include_domains": ["secret.example", 5]})
+    assert "secret" not in str(caught.value)
+
+    register_cache_tool("test.values", lambda params: {"terms": ("secret", "query")})
+    try:
+        with pytest.raises(ValueError, match="terms") as caught:
+            cache_key("test.values", {})
+    finally:
+        unregister_cache_tool("test.values")
+    assert "secret" not in str(caught.value)
+
+
 @pytest.mark.parametrize(
     "name", ["Serp.Google", "serp..google", "serp google", "", "1serp", "serp-google", "serp.1google"]
 )

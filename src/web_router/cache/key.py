@@ -99,14 +99,14 @@ def key_document(tool: str, params: Mapping[str, Any], *, scope: str | None = No
 def _check_fields(fields: object) -> None:
     """Hold what a spec returns to the values every language writes alike; a float or a nested object is refused."""
     if not isinstance(fields, dict) or not all(isinstance(name, str) for name in fields):
-        raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name="params", value=fields))
+        raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name="params", got=type(fields).__name__))
     for name, value in fields.items():
         plain = (
             value is None or isinstance(value, str | bool) or (isinstance(value, int) and not isinstance(value, bool))
         )
         listed = isinstance(value, list) and all(isinstance(item, str) for item in value)
         if not (plain or listed):
-            raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name=name, value=value))
+            raise ValueError(MSG_CACHE_KEY_DOCUMENT.format(name=name, got=type(value).__name__))
 
 
 def cache_key(tool: str, params: Mapping[str, Any], *, scope: str | None = None) -> str:

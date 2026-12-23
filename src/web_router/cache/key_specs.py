@@ -153,7 +153,7 @@ def _text(params: Mapping[str, Any], name: str) -> str | None:
     value = params.get(name)
     if value is None or isinstance(value, str):
         return value
-    raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="text", value=value))
+    raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="text", got=type(value).__name__))
 
 
 def _domains(params: Mapping[str, Any], name: str) -> list[str] | None:
@@ -162,7 +162,7 @@ def _domains(params: Mapping[str, Any], name: str) -> list[str] | None:
     if listed is None:
         return None
     if not isinstance(listed, list | tuple) or not all(isinstance(domain, str) for domain in listed):
-        raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="a list of text", value=value))
+        raise ValueError(MSG_CACHE_KEY_VALUE.format(name=name, kind="a list of only text", got=type(value).__name__))
     # Sorted by code point, as Python sorts text; JavaScript's default sort compares UTF-16 units instead.
     cleaned = {domain.strip(CACHE_URL_EDGE).lower().rstrip(".") for domain in listed}
     return sorted(domain for domain in cleaned if domain) or None

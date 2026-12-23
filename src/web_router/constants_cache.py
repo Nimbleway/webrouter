@@ -173,10 +173,10 @@ MSG_CACHE_TOOL_RESERVED: Final = "The cache tool name {tool!r} is reserved for t
 MSG_CACHE_SCOPE: Final = "A cache scope is text that is not empty, or None for none; got {scope!r}."
 MSG_CACHE_QUERY: Final = "A cache key needs a query, as text with more than white space in it."
 MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a valid host and port."
-MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}, got {value!r}."
+MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}; got a value of type {got}."
 MSG_CACHE_KEY_DOCUMENT: Final = (
-    "A key spec returned {value!r} for {name!r}: a key holds only text, whole numbers, true, false, None and "
-    "lists of text."
+    "A key spec returned a {got} for {name!r} that a key cannot hold: it takes only text, whole numbers, true, "
+    "false, None and lists of text."
 )
 MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is returned in, resolved before keying."
 MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."
