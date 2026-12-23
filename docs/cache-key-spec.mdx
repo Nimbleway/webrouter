@@ -47,6 +47,23 @@ It is written in one canonical form:
 
 Every field a spec keys is always present, as `null` when the call left it unset.
 
+### Pinned ids
+
+A search, an answer and an extract leave `provider` out of the key without reading it. When an id pins a
+[vendor mode](/vendor-modes#the-id), as `exa:exa-instant` does, the caller resolves it before keying. Passed
+only as `provider`, it gets the key of a call with no mode, and could be served that call's response.
+
+Pass the mode as `mode`, in its canonical order and with the call's depth in it, and pass that depth as the
+depth param too:
+
+| Call | `mode` | `search_depth` |
+| --- | --- | --- |
+| `exa:exa-instant` | `exa-instant` | unset |
+| `exa:exa-instant+lite`, or `exa:exa-instant` with a `search_depth` of `lite` | `exa-instant+lite` | `lite` |
+| `exa:exa-highlights`, whose content stands for the `lite` depth | `exa-highlights` | `lite` |
+
+An effort in the mode is passed as `effort` in the same way.
+
 ## Search
 
 A search key holds these fields:
@@ -63,7 +80,7 @@ A search key holds these fields:
 | `locale` | Trimmed and lowercased, or `null` |
 | `safe_search` | As given (`off`, `moderate` or `strict`), or `null`; `off` keys apart from unset, which leaves the vendor's default |
 | `effort` | As given, or `null` |
-| `mode` | The vendor mode a pinned id set, or `null` |
+| `mode` | The vendor mode a [pinned id](#pinned-ids) set, resolved by the caller before keying, or `null` |
 
 Every value but the domain lists is text; a value of another type is refused with `ValueError`. Trimming removes the space and the C0 controls (U+0000 to U+001F) from both ends. Sorting
 compares code points, as Python sorts text; JavaScript's default sort compares UTF-16 units, which orders
@@ -86,7 +103,7 @@ A query with no word left is refused with `ValueError`. Case and compatibility f
 
 These params stay out of the key: `max_results`, `provider`, `timeout`, `max_age`, `budget`, `data_apis`
 and `configured_only`. The vendor is stored with the response, not keyed, so one vendor's response serves a
-call another vendor would have served.
+call another vendor would have served; a [pinned id](#pinned-ids)'s mode is keyed.
 
 ## Answer
 
@@ -113,7 +130,7 @@ An extract call is keyed one URL at a time, so a call for several pages can mix 
 | --- | --- |
 | `url` | See [the URL](#the-url) |
 | `format` | The format the page is returned in, resolved by the caller before keying; required |
-| `mode` | The vendor mode a pinned id set, or `null` |
+| `mode` | The vendor mode a [pinned id](#pinned-ids) set, resolved by the caller before keying, or `null` |
 
 These params stay out of the key: `provider`, `timeout`, `max_age`, `budget`, `data_apis` and
 `configured_only`.

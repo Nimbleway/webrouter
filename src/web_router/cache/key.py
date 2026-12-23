@@ -113,7 +113,12 @@ def cache_key(tool: str, params: Mapping[str, Any], *, scope: str | None = None)
     """The key a ``tool`` call with ``params`` is stored under: 64 lowercase hex digits.
 
     ``params`` are the call's params by name, as the tool's spec reads them. ``scope`` is the caller's: a team,
-    an agent, an account, or None for none. It is hashed as given, so two scopes never share a key. Raises
+    an agent, an account, or None for none. It is hashed as given, so two scopes never share a key.
+
+    ``provider`` is left out of a search's, an answer's and an extract's key without being read, so resolve an id
+    that pins a vendor mode first: key ``exa:exa-instant`` by passing ``mode="exa-instant"``.
+
+    Raises
     :class:`~web_router.exceptions_cache.UncacheableCallError`, with its ``reason``, for a tool with no spec
     or a call its spec will not cache, and ``ValueError`` for one it cannot key: a blank query, a URL that is
     not http or https, an extract with no format, an empty scope, or a value of the wrong type.
