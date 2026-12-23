@@ -11,6 +11,8 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
+import idna
+
 from web_router._environment import env_value
 from web_router.constants_captcha import (
     CAPTCHA_SOLVER_OPTION,
@@ -29,7 +31,6 @@ from web_router.constants_captcha import (
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError
-from web_router.providers._url_match import browser_idna
 from web_router.types_captcha import CaptchaSolver, site_list
 
 
@@ -60,7 +61,11 @@ def _site(entry: str) -> str | None:
     wildcard = SITE_WILDCARD if host.startswith(SITE_WILDCARD) else ""
     host = host.removeprefix(wildcard)
     if not host.isascii():
-        host = browser_idna(host) or ""
+        try:
+            # Strict, with no fallback to Python's older codec, which can name another host and give it the key.
+            host = idna.encode(host, uts46=True, transitional=False).decode("ascii")
+        except idna.IDNAError:
+            return None
     host = host.removesuffix(".")  # Chrome matches a host with and without its final dot alike.
     address = None if wildcard else _address(host)
     if address is not None:
