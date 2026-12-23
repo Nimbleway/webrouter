@@ -67,11 +67,11 @@ def test_the_environment_takes_a_redis_url_in_any_case(monkeypatch: pytest.Monke
 
 @pytest.mark.parametrize("router_type", [WebRouter, AsyncWebRouter])
 @pytest.mark.parametrize("named_by", ["WEB_ROUTER_CACHE", "cache="])
-def test_a_url_of_another_scheme_is_refused_and_makes_no_file(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, router_type: Any, named_by: str
+@pytest.mark.parametrize("url", ["postgres://user:hunter2@localhost/cache", "Redis:/user:hunter2@localhost/0"])
+def test_a_url_that_names_no_store_is_refused_and_makes_no_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, router_type: Any, named_by: str, url: str
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    url = "postgres://user:hunter2@localhost/cache"
     if named_by == "WEB_ROUTER_CACHE":
         monkeypatch.setenv("WEB_ROUTER_CACHE", url)
 

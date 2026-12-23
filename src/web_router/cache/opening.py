@@ -57,6 +57,6 @@ def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
         if not allow_redis:
             raise ConfigurationError(MSG_CACHE_REDIS_URL.format(store=store.__name__))
         return store(text)
-    if separator:
+    if separator or scheme.lower().startswith(("redis:", "rediss:")):  # pathlib makes a URL's "//" one slash
         raise ConfigurationError(MSG_CACHE_BAD_URL)
     return AsyncSqliteCacheStore(text) if asynchronous else SqliteCacheStore(text)
