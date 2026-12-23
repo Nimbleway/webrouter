@@ -74,15 +74,24 @@ def _doubted(asked: dict[str, list[int]], owned: list[str | None], named: list[s
 
     That shows as a URL with no page beside one with more pages than it was asked for, or one the vendor may have
     rewritten it into. A failure proves nothing here: a URL no page is named for is reported failed either way.
-    A page ``named`` with its hash route is that route's own: no rewrite of another URL adds one.
+    A page ``named`` with a hash route is doubted only beside a pageless URL of the same route: a vendor may drop a
+    route or respell it, never add one.
     """
-    pageless = {bare_url(url) for url in asked if url not in owned}
+    pageless = {(bare_url(url), _route(url)) for url in asked if url not in owned}
     if not pageless:
         return set()
-    routes = {name for name in named if "#" in name}
-    return {
-        url for url in asked if owned.count(url) > len(asked[url]) or (bare_url(url) in pageless and url not in routes)
-    }
+    pages = {page for page, _ in pageless}
+
+    def mistakable(url: str) -> bool:
+        routed = "#" in url and url in named
+        return (bare_url(url), _route(url)) in pageless if routed else bare_url(url) in pages
+
+    return {url for url in asked if owned.count(url) > len(asked[url]) or mistakable(url)}
+
+
+def _route(url: str) -> str:
+    """``url``'s hash route as a vendor may respell it: any case, with or without a trailing slash."""
+    return url.partition("#")[2].lower().rstrip("/")
 
 
 def _as_keyed(url: str) -> str:

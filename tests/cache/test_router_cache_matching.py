@@ -148,12 +148,24 @@ async def test_a_named_hash_route_is_stored_though_another_failed(fake_extract_p
     assert (await _held(router, OTHER_ROUTE), await _held(router, ROUTE)) == ("two", None)
 
 
-@pytest.mark.parametrize("asked", [[ROUTE, OTHER_ROUTE], [ROUTE, HOME], [HOME, ROUTE]])
-@pytest.mark.parametrize("count", [1, 2])
-async def test_pages_that_lost_their_hash_route_are_stored_for_no_url(
-    fake_extract_provider: Any, build: Build, asked: list[str], count: int
+@pytest.mark.parametrize(
+    "respelled", [ROUTE + "/", ROUTE.upper().replace("HTTPS://EXAMPLE.COM", "https://example.com")]
+)
+async def test_two_spellings_of_one_hash_route_are_not_told_apart_when_one_is_missing(
+    fake_extract_provider: Any, build: Build, respelled: str
 ) -> None:
-    router = _answers(build("fake"), [(HOME, "first"), (HOME, "second")][:count])
+    router = _answers(build("fake"), [(ROUTE, "either")], failed=(respelled,))
+    await of(router.extract([respelled, ROUTE]))
+
+    assert (await _held(router, ROUTE), await _held(router, respelled)) == (None, None)
+
+
+@pytest.mark.parametrize("asked", [[ROUTE, OTHER_ROUTE], [ROUTE, HOME], [HOME, ROUTE]])
+@pytest.mark.parametrize(("count", "failed"), [(1, ()), (2, ()), (1, (ROUTE,))])
+async def test_pages_that_lost_their_hash_route_are_stored_for_no_url(
+    fake_extract_provider: Any, build: Build, asked: list[str], count: int, failed: tuple[str, ...]
+) -> None:
+    router = _answers(build("fake"), [(HOME, "first"), (HOME, "second")][:count], failed=failed)
     await of(router.extract(asked))
 
     assert [await _held(router, url) for url in asked] == [None, None]
