@@ -3831,20 +3831,28 @@ version = "0.1.0.dev0"
 source = { editable = "packages/webrouter-gateway" }
 dependencies = [
     { name = "alembic" },
+    { name = "cryptography" },
+    { name = "httpx" },
     { name = "packaging" },
     { name = "pg8000" },
     { name = "pyyaml" },
     { name = "sqlalchemy" },
+    { name = "starlette" },
+    { name = "uvicorn" },
     { name = "webrouter", extra = ["mcp"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
+    { name = "cryptography", specifier = ">=42" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "packaging", specifier = ">=23.0" },
     { name = "pg8000", specifier = ">=1.31" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "sqlalchemy", specifier = ">=2.0.30" },
+    { name = "starlette", specifier = ">=0.40" },
+    { name = "uvicorn", specifier = ">=0.30" },
     { name = "webrouter", extras = ["mcp"], editable = "." },
 ]
 

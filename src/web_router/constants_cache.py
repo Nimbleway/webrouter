@@ -155,13 +155,16 @@ CACHE_URL_REMOVED: Final = re.compile("[\t\n\r]")
 """Removed anywhere in a URL before it is read, as a browser's address bar removes them."""
 
 CACHE_URL_PARTS: Final = re.compile(
-    r"(?P<scheme>[^:/?#]+)://(?:(?P<userinfo>[^/?#]*)@)?(?P<host>\[[^\[\]@/?#]*\]|[^\[\]:@/?#]*)(?::(?P<port>[0-9]*))?"
-    r"(?P<path>/[^?#]*)?(?:\?(?P<query>[^#]*))?(?:#.*)?"
+    r"(?P<scheme>[^:/?#]+)://(?:(?P<userinfo>[^/?#]*)@)?(?P<host>\[[^\[\]@/?#]*\]|[^\[\]:@/?#\\]*)(?::(?P<port>[0-9]*))?"
+    r"(?P<path>/[^?#]*)?(?:\?(?P<query>[^#]*))?(?:#(?P<fragment>.*))?"
 )
 """A URL split as the key spec's page splits one. Not ``urlsplit()``, whose answer changes between Python releases:
 3.11.0 reads the port ``+80``, 3.11.3 any text in brackets, and every one refuses a host NFKC would rewrite."""
 
 CACHE_URL_MAX_PORT: Final = 65535
+
+CACHE_URL_ROUTE: Final = ("/", "!")
+"""How a fragment that names a page starts, ``#/pricing`` or ``#!pricing``: a key keeps it, and drops any other."""
 
 CACHE_URL_EDGE: Final = "".join(chr(code) for code in range(0x21))
 """Trimmed from both ends of a URL, a domain, a country or a locale: the C0 controls and the space."""
@@ -190,13 +193,13 @@ CACHE_UNREADABLE_SIZE: Final = "cut short, or too large once expanded"
 MSG_CACHE_TOOL_NAME: Final = "A cache tool is lowercase words dotted by service, e.g. 'serp.google'; got {tool!r}."
 MSG_CACHE_TOOL_TAKEN: Final = "The cache tool {tool!r} is already registered."
 MSG_CACHE_TOOL_RESERVED: Final = "The cache tool name {tool!r} is reserved for the cache's own entries."
-MSG_CACHE_SCOPE: Final = "A cache scope is text that is not empty, or None for none; got {scope!r}."
+MSG_CACHE_SCOPE: Final = "A cache scope is text that is not empty, or None for none; got {got}."
 MSG_CACHE_QUERY: Final = "A cache key needs a query, as text with more than white space in it."
 MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a valid host and port."
-MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}, got {value!r}."
+MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}; got a value of type {got}."
 MSG_CACHE_KEY_DOCUMENT: Final = (
-    "A key spec returned {value!r} for {name!r}: a key holds only text, whole numbers, true, false, None and "
-    "lists of text."
+    "A key spec returned a value of type {got} for {name!r}, which a key cannot hold: it takes only text, whole "
+    "numbers, true, false, None and lists of text."
 )
 MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is returned in, resolved before keying."
 MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."

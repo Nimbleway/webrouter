@@ -2,8 +2,8 @@
 
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
-operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command
-and the `gateway.yaml` loader, and serves no traffic yet.
+operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
+the `gateway.yaml` loader and its storage, and `up` opens its listeners with no routes yet.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -18,6 +18,32 @@ uv sync --all-packages
 uv run webrouter-gateway --help
 uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 ```
+
+## Run
+
+`webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
+PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
+`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)); the data
+listener serves no other route yet.
+The admin listener binds loopback only. The data listener binds anything else only when
+`server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
+terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
+exit code 1. SIGTERM closes both listeners and exits 0.
+
+Its container image is built from `packages/webrouter-gateway/Dockerfile`.
+
+## Keys
+
+`webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
+NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
+to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
+the key and create a new key under a new name.
+
+If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
+key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Data calls
+do not open budget windows yet, so `keys usage` shows $0 spent until they do.
 
 ## Configuration
 
@@ -37,7 +63,7 @@ credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL and every credential value
+- **Secrets are references, never values.** The database URL, the master key and every credential value
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
@@ -63,10 +89,139 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 | `WEB_ROUTER_GATEWAY_DATA_DIR` | `data_dir` |
 | `WEB_ROUTER_GATEWAY_LOG_LEVEL` | `logging.level` |
 | `WEB_ROUTER_GATEWAY_DATABASE_URL` | `database.url`, as a reference to the variable |
+| `WEB_ROUTER_GATEWAY_MASTER_KEY` | `secrets.master_key`, as a reference to the variable |
 
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
-than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
-gives a reference for `database.url`, the file's reference is used and the variable is ignored.
+than a silent override. The last two are the exception: when the file already gives a reference for
+that setting, the file's reference is used and the variable is ignored.
+
+### Limits
+
+The `limits` section caps how many calls each virtual key and each team may run at once
+(`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
+permits before it resolves a URL or calls a provider. `webrouter-gateway up` does not serve these
+routes yet.
+
+```yaml
+limits:
+  key:  { max_concurrency: 4, rpm: 60 }
+  team: { max_concurrency: 16 }
+  wait_seconds: 2
+teams:
+  - { id: research, limits: { max_concurrency: 32, rpm: 600 } }
+```
+
+- **Each process counts alone.** Counts live in one Gateway process's memory, so N replicas allow up
+  to N times each limit, and a restart clears every count.
+- **A team's own `limits` replace the whole team default.** A team that sets only `max_concurrency`
+  has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
+- **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
+  60, default 0) for its key and team slots together. A call already over a rate is refused at once,
+  and one whose rate filled while it waited is refused when its slots come free.
+- **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
+  (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
+
+### Outbound proxy and CA
+
+HTTP calls to vendors follow the standard variables of the Gateway's process:
+
+| Variable | Sets |
+| --- | --- |
+| `HTTPS_PROXY` | The proxy these calls go through, as `http://host:port` or `http://user:password@host:port` |
+| `NO_PROXY` | Hosts called directly, comma-separated |
+| `SSL_CERT_FILE` | A PEM file of the CAs to trust, in place of the built-in public ones |
+
+- Certificates are always verified. Behind a proxy that re-signs TLS, `SSL_CERT_FILE` needs the proxy's
+  CA, and the public ones too if any host is called directly.
+- In `NO_PROXY`, `corp.example` covers the host and its subdomains, and `.corp.example` only the
+  subdomains. `*.corp.example` and ranges such as `10.0.0.0/8` match nothing.
+- A value no HTTP client can be built from is refused when the router pool is created, by the variable's name and
+  never its value. When the proxy stops or refuses, the HTTP call fails; it is never sent directly.
+- `HTTP_PROXY` and `ALL_PROXY` are read too. A proxy variable's lower-case form, such as `https_proxy`,
+  wins when both are set.
+- The connection that drives a remote browser does not use the proxy. Allow direct access to its host,
+  or leave the browser backends unconfigured.
+
+[Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
+backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
+a `token_url` also needs that URL's host, and one with a `hosts` map needs each host in it.
+
+## Health, readiness and metrics
+
+`up` answers two probes on both listeners and serves Prometheus metrics on the admin listener:
+
+- `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
+- `/readyz` is readiness. It answers `200 {"status":"ready"}` as soon as `up` answers at all, and
+  `503` when a local SQLite file cannot be used. After a stop signal, new connections are refused; a
+  probe already in flight may see `503 {"status":"draining"}`.
+- When a shared PostgreSQL database fails, `/readyz` answers `200 {"status":"degraded"}`, so the
+  replica stays in rotation instead of dropping out with the database.
+- `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
+  probe timeout.
+- `/metrics` is Prometheus text, readable only with a scrape token. The token is a separate read-only
+  bearer, never an admin key. `/metrics` answers `404` until a token is set or when
+  `telemetry.prometheus` is `false`, `401` for any other bearer, and `503` with `Retry-After: 1`
+  when the token takes more than a second to read.
+
+```yaml
+telemetry:
+  scrape_tokens: [env:WEB_ROUTER_GATEWAY_SCRAPE_TOKEN]   # up to two, so a token can rotate
+```
+
+The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
+references let Prometheus move to a new token before the old one is removed.
+
+The admin listener binds to loopback only, so run Prometheus or its agent on the same host, or as a
+sidecar that shares the Gateway's network namespace.
+
+Every label value is a fixed word from the Gateway's code: a phase, a dependency name or a failure
+reason.
+
+Every metric's help text names how to combine it across replicas:
+
+- **Counters**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
+- **Per-replica gauges** (phase, dependency state): read per replica; sum them for
+  a fleet count.
+
+## Credentials in the database
+
+The Gateway's database can hold a credential, encrypted, in place of a variable or file. In
+`gateway.yaml`, give the credential `stored: true` instead of `values`:
+
+```yaml
+secrets:
+  master_key: file:/run/secrets/master   # 32 random bytes in base64: openssl rand -base64 32
+credentials:
+  - { id: exa-main, vendor: exa, stored: true }
+```
+
+Then store its value. The commands read the file that `WEB_ROUTER_GATEWAY_CONFIG` names:
+
+```bash
+webrouter-gateway migrate
+webrouter-gateway set-credential exa-main api_key             # asks for the value, hidden
+webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per name from a file
+webrouter-gateway check-credentials
+```
+
+`set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
+owns the database.
+
+### The master key
+
+The master key encrypts every stored credential. Without it they cannot be recovered, so back it up
+separately from the database.
+
+- Create the key with `openssl rand -base64 32`, and set `secrets.master_key` to a variable or file that
+  holds it. The Gateway never creates one: without it, `set-credential` exits with code 2.
+- With a `stored: true` credential in `gateway.yaml`, `up` exits with code 2 if the key is missing or is
+  not the one that encrypted the database.
+
+To restore, put the database and the key on the new host and run `check-credentials` before sending
+traffic. It fails unless the key opens every `stored: true` credential.
+
+If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
+other key.
 
 ## Reuse boundary
 

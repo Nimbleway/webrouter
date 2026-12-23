@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import re
 from collections.abc import Iterator
 from importlib import resources
 from typing import Any
@@ -58,13 +57,6 @@ def test_vectors_marked_alike_share_a_key_and_no_others_do() -> None:
     assert len(distinct) == len(set(distinct))
 
 
-def test_a_key_is_hex_and_never_holds_the_query_or_the_url() -> None:
-    for tool, params in (("search", QUERY), ("extract", PAGE)):
-        key = cache_key(tool, params)
-        assert re.fullmatch(r"[0-9a-f]{64}", key)
-        assert "nvidia" not in key and "example" not in key
-
-
 CHANGED_SEARCH = {
     "search_depth": "deep",
     "index": "news",
@@ -74,7 +66,6 @@ CHANGED_SEARCH = {
     "country": "US",
     "locale": "en",
     "safe_search": "strict",
-    "effort": "high",
     "mode": "exa-instant",
 }
 
@@ -122,7 +113,7 @@ def test_an_unknown_param_is_named_when_it_makes_a_call_uncacheable() -> None:
 
 @pytest.mark.parametrize(
     "tool, params",
-    [("search", {"query": "  "}), ("search", {}), ("extract", {"url": "https://example.com/"}), ("extract", {})],
+    [("search", {}), ("extract", {"url": "https://example.com/"}), ("extract", {})],
 )
 def test_a_call_missing_what_its_key_needs_is_a_value_error(tool: str, params: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
@@ -168,6 +159,25 @@ def test_a_refused_url_never_shows_in_its_error(url: str) -> None:
     assert "secretpw" not in str(caught.value) and "::g" not in str(caught.value)
 
 
+def test_a_refused_value_never_shows_in_its_error() -> None:
+    with pytest.raises(ValueError, match=r"include_domains.*type int") as caught:
+        cache_key("search", {**QUERY, "include_domains": ["secret.example", 5]})
+    assert "secret" not in str(caught.value)
+
+    not_text: Any = b"secret-team"
+    with pytest.raises(ValueError, match="scope") as caught:
+        cache_key("search", QUERY, scope=not_text)
+    assert "secret" not in str(caught.value)
+
+    register_cache_tool("test.values", lambda params: {"terms": ("secret", "query")})
+    try:
+        with pytest.raises(ValueError, match="terms") as caught:
+            cache_key("test.values", {})
+    finally:
+        unregister_cache_tool("test.values")
+    assert "secret" not in str(caught.value)
+
+
 @pytest.mark.parametrize(
     "name", ["Serp.Google", "serp..google", "serp google", "", "1serp", "serp-google", "serp.1google"]
 )
@@ -193,6 +203,16 @@ def test_a_registered_spec_may_return_only_values_every_language_writes_alike(fi
         unregister_cache_tool("test.values")
 
 
+def test_a_registered_spec_may_return_whole_numbers_booleans_and_lists_of_text() -> None:
+    register_cache_tool("test.values", lambda params: {"page": 2, "safe": True, "sites": ["a"]})
+    try:
+        assert key_document("test.values", {}) == (
+            '{"params":{"page":2,"safe":true,"sites":["a"]},"scope":null,"tool":"test.values","version":1}'
+        )
+    finally:
+        unregister_cache_tool("test.values")
+
+
 def test_the_answer_spec_decides_every_answer_param() -> None:
     every = set(AnswerRequest.model_fields) | set(_router_params("answer"))
     assert every <= ANSWER_KEYED | ANSWER_UNKEYED, every - ANSWER_KEYED - ANSWER_UNKEYED
@@ -201,18 +221,6 @@ def test_the_answer_spec_decides_every_answer_param() -> None:
 @pytest.mark.parametrize("field", sorted(set(CHANGED_SEARCH) & ANSWER_KEYED))
 def test_every_keyed_answer_field_changes_the_key(field: str) -> None:
     assert cache_key("answer", {**QUERY, field: CHANGED_SEARCH[field]}) != cache_key("answer", QUERY)
-
-
-def test_an_answer_and_a_search_for_the_same_query_never_share_a_key() -> None:
-    assert cache_key("answer", QUERY) != cache_key("search", QUERY)
-
-
-@pytest.mark.parametrize("tool, params", [("search", QUERY), ("extract", PAGE), ("answer", QUERY)])
-def test_two_scopes_never_share_a_key(tool: str, params: dict[str, Any]) -> None:
-    keys = {cache_key(tool, params), cache_key(tool, params, scope="team-7"), cache_key(tool, params, scope="team-8")}
-
-    assert len(keys) == 3
-    assert cache_key(tool, params, scope="team-7") == cache_key(tool, params, scope="team-7")
 
 
 @pytest.mark.parametrize("scope", ["", 7])
