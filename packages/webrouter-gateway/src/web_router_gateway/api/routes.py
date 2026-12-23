@@ -5,8 +5,8 @@ Each route reads one JSON body, checks it against its method's body model, check
 Success answers with the library's response model, ``raw`` left out unless the body asked for it, and the usage
 headers. A live data answer's ``extra`` keeps each failed input's ``error_code`` and ``input``, but neither it nor the
 page's ``document`` keeps the backend's own words, which no ``include_raw`` brings back: ``raw`` is dropped from
-such an answer. Any refusal answers with
-the registry's error body. Every answer carries ``X-WebRouter-Request-Id`` and is never cached.
+such an answer. Any refusal answers with the registry's error body. Every answer carries ``X-WebRouter-Request-Id``
+and is never cached.
 """
 
 from __future__ import annotations
@@ -124,7 +124,8 @@ def _withheld(value: Any) -> bool:
     pairs = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
     for key, inner in list(pairs):
         if key in c.BACKEND_WORDS:
-            value[key], found = c.MSG_WITHHELD, True
+            if inner:  # an empty value says nothing; a list stays a list, so the answer keeps its schema
+                value[key], found = [c.MSG_WITHHELD] if isinstance(inner, list) else c.MSG_WITHHELD, True
         elif key != c.INPUT_FIELD:  # a failed input's echo is the caller's own
             found = _withheld(inner) or found
     return found
