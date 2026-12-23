@@ -42,6 +42,7 @@ def test_a_domain_filter_that_is_not_a_host_name_is_refused_unsent(
 def test_you_mcp_refuses_an_exclude_filter_that_is_not_a_host_name_since_it_goes_in_as_site() -> None:
     sent: list[httpx.Request] = []
     provider = YouMcpProvider(transport=httpx.MockTransport(lambda r: sent.append(r) or httpx.Response(200)))
-    with pytest.raises(UnsupportedParameterError, match="host name"):
+    with pytest.raises(UnsupportedParameterError, match="host name") as raised:
         provider.search(SearchRequest(query="hi", exclude_domains=["https://example.com"]))
+    assert "-site:" in str(raised.value)
     assert not sent

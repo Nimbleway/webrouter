@@ -170,7 +170,8 @@ MSG_YOU_SEARCH_DOMAINS = (
 # freshness alone. It ignores exclude_domains and extraction without an error
 # (the excluded host came back; every extraction value gave the same snippets),
 # while `-site:` in the query does exclude. `-site:` stays in the query, which it
-# refuses past 400 characters; `site:` does not count towards that. A path in
+# refuses past 400 characters or 50 words with an error, so `auto` moves on;
+# `site:` does not count towards the 400. A path in
 # `-site:` kept the rest of the host in the one search tried, too little to
 # serve it on, so a path is refused in both lists.
 
