@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import inspect
+from pathlib import Path
 from typing import Any, get_type_hints
 
 import pytest
-from pydantic import BaseModel
 
 import web_router
+from tests.test_evals import FakeJudge
 from web_router import (
     AsyncBrowserHandle,
     AsyncWebRouter,
@@ -22,9 +23,10 @@ from web_router import (
     WebRouter,
     WebRouterError,
 )
+from web_router.evals.datasets import Dataset, Question
 from web_router.evals.types import EvaluationRow, ProviderScore
 from web_router.exceptions_reattach import ReattachUnsupportedError
-from web_router.spend import SpendEntry
+from web_router.spend import SpendEntry, SpendLog
 from web_router.types import SearchRequest
 
 ROUTERS = [WebRouter, AsyncWebRouter]
@@ -106,9 +108,17 @@ def test_a_methods_annotations_are_readable_at_run_time(router: type, method: st
     assert "return" in get_type_hints(getattr(router, method))
 
 
-@pytest.mark.parametrize("row", [EvaluationRow, ProviderScore, SpendEntry])
-def test_report_rows_name_their_vendor(row: type[BaseModel]) -> None:
-    named: Any = row.model_construct(provider="exa")
+def test_spend_lines_and_report_rows_name_the_vendor_that_served(tmp_path: Path, fake_provider: Any) -> None:
+    router = WebRouter("fake")
+    log = router.log_spend(tmp_path / "spend.jsonl")
+    assert isinstance(log, SpendLog)
+    router.search("q")
+    logged = log.entries()
+    dataset = Dataset(name="one", questions=[Question(question="q", answer="a")])
+    report = router.evaluate(dataset, providers=["fake"], judge=FakeJudge({"q": "a"}))
 
-    assert named.vendor == "exa"
-    assert "vendor" not in named.model_dump(warnings=False)
+    produced = [*logged, *report.rows, *report.scores]
+
+    assert [type(row) for row in produced] == [SpendEntry, EvaluationRow, ProviderScore]
+    assert [row.vendor for row in produced] == ["fake"] * 3
+    assert not any("vendor" in row.model_dump() for row in produced)
