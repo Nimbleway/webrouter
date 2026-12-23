@@ -28,8 +28,6 @@ from web_router.spend import SpendEntry
 from web_router.types import SearchRequest
 
 ROUTERS = [WebRouter, AsyncWebRouter]
-DEPRECATED = {"run_template", "templates", "template"}
-"""The older live data names, which keep the arguments they were released with."""
 
 
 def _named_by_provider(router: type) -> list[str]:
@@ -37,7 +35,7 @@ def _named_by_provider(router: type) -> list[str]:
     return [
         name
         for name, method in methods
-        if not name.startswith("_") and name not in DEPRECATED and "provider" in inspect.signature(method).parameters
+        if not name.startswith("_") and "provider" in inspect.signature(method).parameters
     ]
 
 

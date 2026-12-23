@@ -135,7 +135,6 @@ class _Unasked(enum.Enum):
 
 _UNASKED = _Unasked.UNASKED
 """A handle's control URL before the backend was asked for it: not the ``None`` of a backend that has none."""
-_StateT = TypeVar("_StateT", bound=str)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
 _ResponseT = TypeVar("_ResponseT")
 _ResponseT_co = TypeVar("_ResponseT_co", covariant=True)
