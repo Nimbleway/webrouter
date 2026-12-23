@@ -137,6 +137,8 @@ def test_init_secrets_keeps_an_existing_password(tmp_path: Path) -> None:
     # The database volume was created with the first password: a second run must not replace it.
     script = shutil.copy(COMPOSE_DIR / "init-secrets.sh", tmp_path)
     secrets = tmp_path / "secrets"
+    secrets.mkdir()
+    secrets.chmod(0o755)  # an existing, looser folder: only the script's chmod makes it 0700
     subprocess.run(["bash", script], check=True, capture_output=True)
     first = (secrets / "postgres_password").read_text()
     subprocess.run(["bash", script], check=True, capture_output=True)
