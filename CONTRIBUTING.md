@@ -357,71 +357,64 @@ is enough, leave them out.
 - A reviewer can ask for any other screenshot by saying what they need to see. A missing screenshot
   that this table does not ask for never holds a PR.
 
-When the PR needs them, add them to its description before you ask for review:
+When the PR needs them, publish them as a
+[pull request artifact](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts)
+before you ask for review. An artifact sits in the PR's Artifacts tab and belongs to one commit, so a
+reviewer knows which version it shows. Artifacts are in public preview; the last paragraph is the
+fallback.
 
 1. Capture the page on the PR's base branch and on your branch (`make docs-preview` serves the
    docs site locally) at the same viewport size, and in the same theme when possible. A new page or
-   tile has only an After screenshot and uses the one-column table below.
-2. Drag both files into the PR description editor. GitHub hosts them and inserts a
-   `https://github.com/user-attachments/assets/...` URL for each. Don't commit them.
-3. Add one table per page between the `before-and-after` markers. Use an HTML table, not a
-   Markdown one: GitHub sizes Markdown table columns unevenly and centers the shorter image. Give
-   both cells the same width and `valign="top"`, and both images the same width and a
-   descriptive alt text:
+   tile has only an After screenshot. On a long page, capture the section that changed. Save the
+   files outside the repo.
+2. Next to the images, write `docs-screenshots.md` with one heading and one table per page. Keep the
+   blank lines around each image: GitHub uploads only images written in Markdown, not `<img>` tags.
+   An After screenshot on its own needs no table.
 
-```html
-<!-- before-and-after:start -->
-<table>
-  <thead>
-    <tr>
-      <th align="center">Before (Integrations overview, desktop dark)</th>
-      <th align="center">After (Integrations overview, desktop dark)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/BEFORE-ID" width="400" alt="Integrations overview before the change"></td>
-      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/AFTER-ID" width="400" alt="Integrations overview after the change"></td>
-    </tr>
-  </tbody>
-</table>
-<!-- before-and-after:end -->
-```
+   ```markdown
+   ## Integrations overview (desktop, dark)
 
-   For a new page, use a one-column table instead of an empty Before column. Name the page in the
-   header. The cell spans the width of a Before/After pair and centers the screenshot; `height`
-   keeps a long page from taking over the description. Every table goes between the same pair of
-   markers, so a PR that only adds a page pastes this block as is, and a PR with both kinds puts
-   all its tables inside one pair:
+   <table>
+   <tr><th width="410">Before</th><th width="410">After</th></tr>
+   <tr>
+   <td width="410" valign="top">
 
-```html
-<!-- before-and-after:start -->
-<table>
-  <thead>
-    <tr>
-      <th align="center" width="820">New page · Hermes Agent guide (desktop dark)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="820"><img src="https://github.com/user-attachments/assets/NEW-PAGE-ID" height="535" alt="New Hermes Agent integration guide in desktop dark mode"></td>
-    </tr>
-  </tbody>
-</table>
-<!-- before-and-after:end -->
-```
+   ![Integrations overview before the change](./before.png)
 
-4. Save the description, reload the PR, and check that both images load at the same width and
-   start on the same line.
+   </td>
+   <td width="410" valign="top">
+
+   ![Integrations overview after the change](./after.png)
+
+   </td>
+   </tr>
+   </table>
+   ```
+
+3. Publish it with GitHub's `gh` extension, one `--attach` per image:
+
+   ```bash
+   gh extension install github/gh-pr-artifact
+   gh pr-artifact publish <PR number> --name docs-screenshots \
+     --body-file docs-screenshots.md --attach ./before.png --attach ./after.png
+   ```
+
+4. Link it from the PR description. `gh pr-artifact list <PR number> --json url` prints the link. It
+   opens only for a reader who is signed in and has turned on "Pull Request Artifacts" under
+   Feature preview in the GitHub profile menu, so say that next to the link.
+5. Publish again after every push. The Artifacts list shows only what belongs to the latest commit,
+   so a push hides the screenshots. Recapture the pages that changed since, then run the same
+   command: the same name adds a new version.
 
 If a full-page screenshot shows a seam at the viewport boundary (the page background stops and
 turns black below the first screen), keep the same desktop width and theme for Before and After,
 measure the rendered document height, resize the viewport to that height, and take a regular
 viewport screenshot instead. Check both images down to the footer before you upload them.
 
-[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the Before/After table,
-[#530](https://github.com/Nimbleway/webrouter/pull/530) shows full-length pages captured this way,
-and [#531](https://github.com/Nimbleway/webrouter/pull/531) shows a new page.
+**On a fork PR, or when publishing fails,** put the screenshots in the PR description. Uploading
+from `gh` needs write access to this repo, but the description editor does not. Paste the same
+Markdown there, and drag each image in to replace its `./before.png` or `./after.png` path with the
+URL GitHub generates.
 
 ### Merging
 

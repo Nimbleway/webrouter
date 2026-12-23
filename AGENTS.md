@@ -1724,12 +1724,10 @@ Most docs changes need no screenshot. Check the table in
 a new full page, a redesigned page, an Integrations tile or logo, or a change to how the site looks needs
 one; a text edit does not. When you review a PR, do not ask for a screenshot the table does not call for.
 
-When one is needed, follow the same section for how to capture the pages, the table format and the check.
-Save the files outside the repo.
-`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
-upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
-to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
-the reload check.
+When one is needed, the same section says how to capture the pages and publish them as a pull request
+artifact. Publish it yourself with `gh pr-artifact`, with the human's OK, and link it from the
+description. After every push, publish it again: a push hides it from the Artifacts list. If you cannot
+publish (a fork PR has no write access), hand the files to the human to drag into the description.
 
 ### Merging
 
