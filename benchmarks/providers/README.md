@@ -77,20 +77,20 @@ mode with that day's default, not with `sealqa-hard-254`: every default rose
 since October (Perplexity 48 to 85), and these scans withheld the set's own
 pages from the judge, which October's did not. With 254 questions, a gap under
 about 8 correct (3 points) is noise. Price is the list price per 1,000
-searches at the scan's 5 results; where it grows with results (Exa, Nimble
+searches at the scan's 5 results; where it grows with results (Nimble
 `deep`, You.com `deep`), the 10-result upper bound in `prices.json` follows in
 brackets. p90 is what `make latency` wrote to `prices.json` (a default's pools its earlier
 runs too). A failed search counts as a miss.
 
 | Backend | Setup | Correct | vs default | $/1k | p90 |
 | --- | --- | --- | --- | --- | --- |
-| Exa | default | 63 | | 12 (17) | 6.3s |
-| | `exa-deep-reasoning` | 88 | +25 | 20 (25) | 11.1s |
-| | `exa-deep` | 86 | +23 | 17 (22) | 7.8s |
-| | `exa-highlights` | 76 | +13 | 12 (17) | 3.8s |
-| | `exa-deep-lite` | 66 | +3 | 17 (22) | 2.9s |
-| | `exa-fast` | 59 | -4 | 12 (17) | 0.7s |
-| | `exa-instant` | 51 | -12 | 9 (14) | 0.6s |
+| Exa | default | 63 | | 7 | 6.3s |
+| | `exa-deep-reasoning` | 88 | +25 | 15 | 11.1s |
+| | `exa-deep` | 86 | +23 | 12 | 7.8s |
+| | `exa-highlights` | 76 | +13 | 7 | 3.8s |
+| | `exa-deep-lite` | 66 | +3 | 12 | 2.9s |
+| | `exa-fast` | 59 | -4 | 7 | 0.7s |
+| | `exa-instant` | 51 | -12 | 4 | 0.6s |
 | Parallel | default | 68 | | unknown | 3.1s |
 | | `parallel-advanced` | 85 | +17 | 5 | 3.9s |
 | | `parallel-basic` | 64 | -4 | 5 | 3.3s |
