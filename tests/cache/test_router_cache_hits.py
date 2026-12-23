@@ -123,15 +123,19 @@ async def test_a_hit_page_keeps_the_url_a_redirect_took_it_to(fake_extract_provi
     assert (hit.cache.status, hit.url) == ("hit", "https://example.com/moved")
 
 
-def test_a_page_another_service_stored_with_a_fragment_is_served_without_it(fake_extract_provider: Any) -> None:
+def test_a_page_another_service_stored_is_served_without_its_first_callers_fragment_or_extra(
+    fake_extract_provider: Any,
+) -> None:
     with WebRouter("fake", cache="memory") as router:
         router.extract(A)
         looked = router._cache.lookup("extract", {"url": A, "format": "markdown"})  # type: ignore[union-attr]
-    theirs = looked.entry.payload.model_copy(update={"url": "https://example.com/moved#access_token=SECRET"})
+    theirs = looked.entry.payload.model_copy(
+        update={"url": "https://example.com/moved#access_token=SECRET", "extra": {"set-cookie": "session=1"}}
+    )
 
     page = served_page(replace(looked, entry=looked.entry.model_copy(update={"payload": theirs})))
 
-    assert page.url == "https://example.com/moved"
+    assert (page.url, page.extra) == ("https://example.com/moved", {})
 
 
 async def test_a_backend_that_refuses_the_request_refuses_its_hit(
