@@ -17,13 +17,11 @@ from web_router.cache._codec import checked_ttl, decode_many, encode, positive_b
 from web_router.constants_cache import (
     CACHE_MAX_ENTRY_BYTES,
     CACHE_REDIS_TIMEOUT_S,
-    REDIS_CACHE_PREFIX,
-    REDIS_REQUIREMENT,
-)
-from web_router.constants_cache_messages import (
     MSG_CACHE_NO_REDIS,
     MSG_CACHE_REDIS_ARGS,
     MSG_CACHE_REDIS_DECODES,
+    REDIS_CACHE_PREFIX,
+    REDIS_REQUIREMENT,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.types_cache import CacheEntry

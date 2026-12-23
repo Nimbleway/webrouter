@@ -14,17 +14,13 @@ the wheel depends on no server package. 5.0.0's asyncio client has no ``aclose()
 
 CACHE_DEFAULT_MAX_AGE_S: Final = 86_400.0
 """The oldest response a cache serves when nothing asks for fresher: 24 hours, for every tool."""
-
 CACHE_CEILING_S: Final = 86_400.0
 """The longest any entry is kept, and the time to live it is written with: no call is served anything older."""
-
 CACHE_ENV: Final = "WEB_ROUTER_CACHE"
 """Turns a router's cache on when it is built without ``cache=``: a file path, ``memory``, or a Redis URL."""
-
 CACHE_ENV_MEMORY: Final = "memory"
 CACHE_REDIS_SCHEMES: Final = ("redis://", "rediss://")
 """The URL schemes ``WEB_ROUTER_CACHE`` reads as a Redis server rather than a file path."""
-
 CACHE_REASON_TOO_LARGE: Final = "too_large"
 CACHE_REASON_STORE_ERROR: Final = "store_error"
 CACHE_REASON_MAX_AGE_0: Final = "max_age_0"
@@ -34,6 +30,9 @@ CACHE_REASON_UNMATCHED: Final = "unmatched"
 """A live page the vendor returned under a URL that cannot be told to be one asked for: returned, never stored."""
 CACHE_PROVIDER: Final = "cache"
 """The ``provider`` of an extract whose every page the cache served; each page's ``cache.vendor`` names its vendor."""
+CACHE_ARG_SHOWN: Final = "cache="
+"""How an error names the argument, where the environment did not name the cache."""
+CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
 
 CACHE_ENTRY_VERSION: Final = 1
 """The envelope version a store writes; an entry of another version reads as a miss, never as a guess."""
@@ -177,7 +176,32 @@ CACHE_BYPASS_UNKEYED: Final = "unkeyed_param"
 
 CACHE_LOGGER: Final = "web_router.cache"
 
+MSG_CACHE_NO_REDIS: Final = (
+    "RedisCacheStore needs the redis client, which is installed apart from web-router: pip install '{requirement}'"
+)
+MSG_CACHE_REDIS_ARGS: Final = "RedisCacheStore takes a url or a client, not both and not neither."
+MSG_CACHE_REDIS_DECODES: Final = (
+    "RedisCacheStore needs a client that returns bytes: build it without decode_responses=True."
+)
+MSG_CACHE_TOO_LARGE: Final = "The entry is {size} bytes, over the {limit} this store takes for one entry."
+MSG_CACHE_BAD_LIMIT: Final = "{name} must be a positive number of bytes, got {value!r}."
+MSG_CACHE_SQLITE_TOO_SMALL: Final = "SqliteCacheStore needs max_bytes of at least {floor}, got {value!r}."
+MSG_CACHE_BAD_TTL: Final = "ttl_s must be a positive number of seconds, got {value!r}."
+MSG_CACHE_UNMARKED: Final = "A SQLite cache could not record a read, so eviction may drop entries still in use: %s"
 CACHE_UNREADABLE_SIZE: Final = "cut short, or too large once expanded"
-CACHE_ARG_SHOWN: Final = "cache="
-"""How an error names the argument, where the environment did not name the cache."""
-CACHE_REASON_RULE_ERROR: Final = "max_age_rule"
+MSG_CACHE_TOOL_NAME: Final = "A cache tool is lowercase words dotted by service, e.g. 'serp.google'; got {tool!r}."
+MSG_CACHE_TOOL_TAKEN: Final = "The cache tool {tool!r} is already registered."
+MSG_CACHE_TOOL_RESERVED: Final = "The cache tool name {tool!r} is reserved for the cache's own entries."
+MSG_CACHE_SCOPE: Final = "A cache scope is text that is not empty, or None for none; got {got}."
+MSG_CACHE_QUERY: Final = "A cache key needs a query, as text with more than white space in it."
+MSG_CACHE_URL: Final = "An extract key needs one http or https URL with a valid host and port."
+MSG_CACHE_KEY_VALUE: Final = "The cache key's {name} must be {kind}; got a value of type {got}."
+MSG_CACHE_KEY_DOCUMENT: Final = (
+    "A key spec returned a value of type {got} for {name!r}, which a key cannot hold: it takes only text, whole "
+    "numbers, true, false, None and lists of text."
+)
+MSG_CACHE_EXTRACT_FORMAT: Final = "An extract key needs the format the page is returned in, resolved before keying."
+MSG_CACHE_UNCACHEABLE: Final = "This call is not cached: {reason}."
+MSG_CACHE_UNCACHEABLE_PARAM: Final = "This call is not cached: {reason} {param!r}."
+MSG_CACHE_OTHER_VERSION: Final = "Not a cache entry of the version this package reads."
+MSG_CACHE_UNREADABLE: Final = "A cache entry could not be read and was treated as a miss: %s"

@@ -182,7 +182,7 @@ src/web_router/
 │   │                   router's side: the params a call is keyed by, a hit as its response),
 │   │                   pages.py (which URL each page of an extract answers, and hits merged with live
 │   │                   pages) and opening.py (the store a path, "memory" or WEB_ROUTER_CACHE names)
-├── constants_cache.py  the cache's defaults; constants_cache_messages.py what it says, and
+├── constants_cache.py  the cache's defaults; constants_cache_messages.py what a router's says, and
 │                       exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
