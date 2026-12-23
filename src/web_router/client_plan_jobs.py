@@ -20,6 +20,7 @@ from web_router.routing.contract import Budget
 from web_router.routing.decide import router_set
 from web_router.routing.eligible import budget_dropped
 from web_router.routing.plan_type import Plan
+from web_router.routing.price_snapshot import snapshot_in_force
 from web_router.routing.pricing import measured_costs_in_force
 from web_router.routing.record import stamp
 from web_router.routing.routed import AsyncRouted
@@ -83,6 +84,7 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
                     started=started,
                     router=self,
                     costs=costs,
+                    snapshot=snapshot_in_force(),
                     ledger=scope.ledger,
                 )
             )

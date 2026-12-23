@@ -1,0 +1,610 @@
+{
+  "vendor": "lemmy",
+  "name": "Lemmy",
+  "category": "social",
+  "summary": "Keyless reads of a Lemmy instance, the federated link-aggregator and forum: posts, comments, communities, user profiles, search, the moderation log and the instance's federation links.",
+  "docs_url": "https://join-lemmy.org/docs/contributors/04-api.html",
+  "base_url": "https://{instance}",
+  "settings": {
+    "instance": {
+      "env": [
+        "LEMMY_INSTANCE"
+      ],
+      "default": "lemmy.ml",
+      "choices": [
+        "lemmy.ml",
+        "lemmy.world",
+        "sh.itjust.works",
+        "programming.dev",
+        "lemmy.dbzer0.com",
+        "feddit.org",
+        "lemmy.blahaj.zone",
+        "lemmy.zip",
+        "lemmy.ca"
+      ],
+      "description": "Which Lemmy instance to read (the host); each serves its own copy of the federated content it knows."
+    }
+  },
+  "notes": [
+    "Keyless: these reads work without logging in. Calls that need a user's login token (inbox, saved or liked content, reports, admin lists) and every write are not in this entry.",
+    "This is the v3 API of Lemmy 0.19, which the listed instances run; Lemmy 1.0 moves to /api/v4.",
+    "Ids are local to the instance: a post, comment, community or person has a different id on each instance. Name communities and users as name or name@instance to be portable.",
+    "Pages are numbered from 1 with limit at most 50; post.list also returns next_page, a cursor for page_cursor.",
+    "Each instance sets its own rate limits; a call over the limit is refused with an error."
+  ],
+  "sites": [
+    "lemmy.ml",
+    "lemmy.world",
+    "join-lemmy.org"
+  ],
+  "sources": [
+    "https://join-lemmy.org/docs/contributors/04-api.html",
+    "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html",
+    "https://github.com/LemmyNet/lemmy-js-client/blob/release/v0.19/src/http.ts"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "lemmy.site.get",
+      "name": "Get the instance's site info",
+      "summary": "The instance's name, description, rules, admins, version, languages, custom emojis and taglines.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/site",
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getSite",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getSite"
+      }
+    },
+    {
+      "id": "lemmy.site.federated_instances",
+      "name": "List federated instances",
+      "summary": "Instances this one links to, allows or blocks, with their software and version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/federated_instances",
+      "notes": [
+        "The answer is large on big instances: every linked instance is listed."
+      ],
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getFederatedInstances",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getFederatedInstances"
+      }
+    },
+    {
+      "id": "lemmy.modlog.get",
+      "name": "Get the moderation log",
+      "summary": "Moderator and admin actions: removed or locked posts, removed comments, bans, community changes and purges, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/modlog",
+      "params": {
+        "mod_person_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only actions by this moderator's person id."
+        },
+        "community_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only actions in this community."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; at most 50."
+        },
+        "type_": {
+          "in": "query",
+          "type": "string",
+          "description": "Kind of action.",
+          "enum": [
+            "All",
+            "ModRemovePost",
+            "ModLockPost",
+            "ModFeaturePost",
+            "ModRemoveComment",
+            "ModRemoveCommunity",
+            "ModBanFromCommunity",
+            "ModAddCommunity",
+            "ModTransferCommunity",
+            "ModAdd",
+            "ModBan",
+            "ModHideCommunity",
+            "AdminPurgePerson",
+            "AdminPurgeCommunity",
+            "AdminPurgePost",
+            "AdminPurgeComment"
+          ]
+        },
+        "other_person_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only actions on this person."
+        },
+        "post_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only actions on this post."
+        },
+        "comment_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only actions on this comment."
+        }
+      },
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getModlog",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getModlog"
+      }
+    },
+    {
+      "id": "lemmy.search",
+      "name": "Search posts, comments, communities and users",
+      "summary": "Posts, comments, communities and users matching a query, across what this instance knows of the federated network.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text.",
+          "required": true,
+          "example": "rust"
+        },
+        "community_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only within this community id."
+        },
+        "community_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Only within this community, as name or name@instance."
+        },
+        "creator_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only content by this person id."
+        },
+        "type_": {
+          "in": "query",
+          "type": "string",
+          "description": "What to search; default All.",
+          "enum": [
+            "All",
+            "Comments",
+            "Posts",
+            "Communities",
+            "Users",
+            "Url"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "Active",
+            "Hot",
+            "New",
+            "Old",
+            "TopDay",
+            "TopWeek",
+            "TopMonth",
+            "TopYear",
+            "TopAll",
+            "MostComments",
+            "NewComments",
+            "TopHour",
+            "TopSixHour",
+            "TopTwelveHour",
+            "TopThreeMonths",
+            "TopSixMonths",
+            "TopNineMonths",
+            "Controversial",
+            "Scaled"
+          ]
+        },
+        "listing_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Which posts count: All (federated), Local (this instance only); Subscribed and ModeratorView need a signed-in user.",
+          "enum": [
+            "All",
+            "Local",
+            "Subscribed",
+            "ModeratorView"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; at most 50."
+        },
+        "post_title_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Match post titles only."
+        }
+      },
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#search",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#search"
+      }
+    },
+    {
+      "id": "lemmy.community.get",
+      "name": "Get a community",
+      "summary": "A community's details, counts, moderators and languages, by id or name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/community",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Community id on this instance."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Community name, or name@instance for a remote one. Give id or name.",
+          "example": "rust"
+        }
+      },
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getCommunity",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getCommunity"
+      }
+    },
+    {
+      "id": "lemmy.community.list",
+      "name": "List communities",
+      "summary": "Communities known to the instance, filtered and sorted, with subscriber and activity counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/community/list",
+      "params": {
+        "type_": {
+          "in": "query",
+          "type": "string",
+          "description": "Which posts count: All (federated), Local (this instance only); Subscribed and ModeratorView need a signed-in user.",
+          "enum": [
+            "All",
+            "Local",
+            "Subscribed",
+            "ModeratorView"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "Active",
+            "Hot",
+            "New",
+            "Old",
+            "TopDay",
+            "TopWeek",
+            "TopMonth",
+            "TopYear",
+            "TopAll",
+            "MostComments",
+            "NewComments",
+            "TopHour",
+            "TopSixHour",
+            "TopTwelveHour",
+            "TopThreeMonths",
+            "TopSixMonths",
+            "TopNineMonths",
+            "Controversial",
+            "Scaled"
+          ]
+        },
+        "show_nsfw": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include NSFW communities."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; at most 50."
+        }
+      },
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#listCommunities",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#listCommunities"
+      }
+    },
+    {
+      "id": "lemmy.post.get",
+      "name": "Get a post",
+      "summary": "One post with its community, creator, counts and cross-posts, by post id or a comment id in it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/post",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Post id on this instance.",
+          "example": 56240460
+        },
+        "comment_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Find the post that holds this comment instead."
+        }
+      },
+      "notes": [
+        "Post, comment and person ids are local to each instance: the same post has a different id on another instance."
+      ],
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getPost",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getPost"
+      }
+    },
+    {
+      "id": "lemmy.post.list",
+      "name": "List posts",
+      "summary": "Posts from the instance's feeds or one community, sorted, with community, creator and counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/post/list",
+      "params": {
+        "type_": {
+          "in": "query",
+          "type": "string",
+          "description": "Which posts count: All (federated), Local (this instance only); Subscribed and ModeratorView need a signed-in user.",
+          "enum": [
+            "All",
+            "Local",
+            "Subscribed",
+            "ModeratorView"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "Active",
+            "Hot",
+            "New",
+            "Old",
+            "TopDay",
+            "TopWeek",
+            "TopMonth",
+            "TopYear",
+            "TopAll",
+            "MostComments",
+            "NewComments",
+            "TopHour",
+            "TopSixHour",
+            "TopTwelveHour",
+            "TopThreeMonths",
+            "TopSixMonths",
+            "TopNineMonths",
+            "Controversial",
+            "Scaled"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; at most 50."
+        },
+        "community_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only posts in this community id."
+        },
+        "community_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Only posts in this community, as name or name@instance."
+        },
+        "show_nsfw": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include NSFW posts."
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous answer's next_page; prefer it to page for deep paging."
+        }
+      },
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getPosts",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getPosts"
+      }
+    },
+    {
+      "id": "lemmy.comment.list",
+      "name": "List comments",
+      "summary": "Comments of a post, a comment subtree, a community or the instance, sorted, as a flat list with each comment's path.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/comment/list",
+      "params": {
+        "type_": {
+          "in": "query",
+          "type": "string",
+          "description": "Which posts count: All (federated), Local (this instance only); Subscribed and ModeratorView need a signed-in user.",
+          "enum": [
+            "All",
+            "Local",
+            "Subscribed",
+            "ModeratorView"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "Hot",
+            "Top",
+            "New",
+            "Old",
+            "Controversial"
+          ]
+        },
+        "max_depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "Deepest reply level to return."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; at most 50."
+        },
+        "community_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only comments in this community id."
+        },
+        "community_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Only comments in this community, as name or name@instance."
+        },
+        "post_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only comments on this post."
+        },
+        "parent_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only replies under this comment."
+        }
+      },
+      "notes": [
+        "Comments come flat; rebuild the tree from comment.path (ids joined by dots, starting at 0)."
+      ],
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getComments",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getComments"
+      }
+    },
+    {
+      "id": "lemmy.comment.get",
+      "name": "Get a comment",
+      "summary": "One comment with its post, community, creator and counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/comment",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Comment id on this instance.",
+          "required": true,
+          "example": 525977
+        }
+      },
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getComment",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getComment"
+      }
+    },
+    {
+      "id": "lemmy.person.get",
+      "name": "Get a user's profile and content",
+      "summary": "A user's profile, counts, moderated communities, and their posts and comments, by person id or username.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/user",
+      "params": {
+        "person_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Person id on this instance."
+        },
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "Username, or name@instance for a remote user. Give person_id or username.",
+          "example": "nutomic"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "Active",
+            "Hot",
+            "New",
+            "Old",
+            "TopDay",
+            "TopWeek",
+            "TopMonth",
+            "TopYear",
+            "TopAll",
+            "MostComments",
+            "NewComments",
+            "TopHour",
+            "TopSixHour",
+            "TopTwelveHour",
+            "TopThreeMonths",
+            "TopSixMonths",
+            "TopNineMonths",
+            "Controversial",
+            "Scaled"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; at most 50."
+        },
+        "community_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only content in this community."
+        }
+      },
+      "docs_url": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getPersonDetails",
+      "verified": {
+        "docs": "https://join-lemmy.org/lemmy-js-client-docs/v0.19/classes/LemmyHttp.html#getPersonDetails"
+      }
+    }
+  ]
+}

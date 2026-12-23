@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from pydantic import SecretStr
 
+from web_router._environment import env_value
 from web_router.constants import (
     ENV_LOCAL_BROWSER_PATH,
     ENV_PLAYWRIGHT_BROWSERS_PATH,
@@ -79,9 +80,11 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.providers._executable import named_executable
+from web_router.providers._executable import executable_for, named_executable
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
-from web_router.providers._local_profile import SavedProfile, remove_profile, saved_profile_name, warn_if_left
+from web_router.providers._local_lifeline import launch
+from web_router.providers._local_profile import SavedProfile, saved_profile_name
+from web_router.providers._local_temp_profile import remove_profile, warn_if_left
 from web_router.providers.base import BrowserProvider
 from web_router.types import BrowserRequest, BrowserSession, BrowserState, Viewport
 
@@ -128,7 +131,7 @@ class LocalBrowserProvider(BrowserProvider):
     switches are reserved, as are sizing switches beside ``viewport``.
 
     Async opens use a worker thread. Cancellation cannot stop that thread;
-    recorded browsers are stopped by close() or at process exit.
+    recorded browsers are stopped by close(), at exit, or on POSIX by dying with this process.
     """
 
     name: ClassVar[str] = PROVIDER_LOCAL
@@ -142,13 +145,13 @@ class LocalBrowserProvider(BrowserProvider):
         self._sessions: dict[str, Launched] = {}
         self._ended: OrderedDict[str, BrowserState] = OrderedDict()
         self._lock = threading.Lock()
-        # A browser outlives the Python process that started it, so one left
-        # open is stopped at exit rather than lingering headless and unseen.
+        # On Windows a browser outlives the process that started it, and on POSIX it is ended
+        # gracefully this way rather than by its lifeline closing, so one left open is stopped at exit.
         self._finalizer = weakref.finalize(self, _stop_all, self._sessions, self._lock)
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
-        executable = find_browser(self.executable_path)
+        executable = executable_for(find_browser, self.executable_path, self.reads_environment)
         arguments = _arguments(request)
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))
@@ -157,7 +160,7 @@ class LocalBrowserProvider(BrowserProvider):
         try:
             if saved is not None:
                 saved.track_browser(-1)
-            process = _launch(command, root, private=saved is not None)
+            process = launch(command, root, private=saved is not None)
         except BaseException:
             if saved:
                 try:
@@ -325,10 +328,9 @@ def find_browser(explicit: str | None = None) -> str:
     """The Chromium-family executable the ``local`` provider would launch.
 
     Raises:
-        ConfigurationError: if ``explicit`` or ``CHROME_PATH`` names no
-            executable, or if none is installed where one is looked for.
+        ConfigurationError: if ``explicit`` or ``CHROME_PATH`` names no executable, or none is where one is looked for.
     """
-    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (os.environ.get(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
+    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (env_value(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
     found = named_executable(named, lambda path, source: MSG_LOCAL_BAD_PATH.format(path=path, source=source))
     if found is not None:
         return found
@@ -420,15 +422,6 @@ def _switches(options: dict[str, Any]) -> list[str]:
     return switches
 
 
-def _launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen[bytes]:
-    if private:
-        return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # Output goes to a file rather than a pipe: a pipe nobody drains fills up
-    # and stalls the browser, and the file is still there to quote on failure.
-    with open(root / LOCAL_BROWSER_LOG_FILE, "wb") as log:
-        return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
-
-
 def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, private: bool) -> None:
     """Resize the browser's window around a page of exactly ``viewport``, over its CDP endpoint."""
     try:
@@ -471,7 +464,12 @@ def _end(launched: Launched) -> OSError | None:
     if launched.timer is not None:
         launched.timer.cancel()
     if launched.saved:
-        _stop_saved(launched)
+        try:
+            _stop_saved(launched)
+        finally:
+            # Only after the graceful close, which flushes the profile: closed first, the browser exits on its own.
+            if launched.process.stdin is not None:
+                launched.process.stdin.close()
         launched.cleanup_failed = True
         try:
             launched.saved.release()
@@ -482,6 +480,8 @@ def _end(launched: Launched) -> OSError | None:
     try:
         _stop(launched.process)
     finally:
+        if launched.process.stdin is not None:
+            launched.process.stdin.close()
         leftover = remove_profile(launched.root)
     return leftover
 

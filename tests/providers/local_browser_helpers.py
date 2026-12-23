@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import os
 import subprocess
 import tempfile
 import threading
@@ -38,6 +40,7 @@ class FakeProcess:
     ) -> None:
         self.command = command
         self.pid = 4242
+        self.stdin = io.BytesIO() if kwargs.get("stdin") == subprocess.PIPE else None
         self.returncode: int | None = None
         self.terminated = self.killed = False
         self.stubborn = stubborn or undying
@@ -118,6 +121,14 @@ def eventually(condition: Any, within: float = 2.0) -> bool:
             return True
         time.sleep(0.01)
     return bool(condition())
+
+
+def gone(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
 
 
 def installed_browser() -> str | None:

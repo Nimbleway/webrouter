@@ -117,6 +117,9 @@ src/web_router/
 │                       live data's contract, apart on the same terms
 ├── types_cost.py       elapsed_s, cost_usd and cost_source: the fields every routable
 │                       response carries, as Annotated aliases; imports nothing of ours
+├── types_cache.py      CacheEntry, SearchCacheEntry, ExtractCacheEntry, CachePointer: what a cache
+│                       store holds; it imports types, never the reverse
+├── types_cache_info.py CacheInfo, the `cache` block a response carries; imports nothing of ours
 ├── types_citation.py   Citation, apart so types.py stops growing; types re-exports it
 ├── types_page.py       PageState/PageSnapshot/Screenshot + PageLoadState/PageFormat:
 │                       what a browser handle's page actions return; imports nothing of ours
@@ -148,6 +151,8 @@ src/web_router/
 ├── client_handles.py   the browser sessions a router hands out, tracked for close()
 
 ├── client_plan.py      plan() and run(), prompt-level routing, mixed into both routers
+├── client_estimate.py estimate(): a typed call's or a plan's cost before it runs, mixed into
+│                       both routers
 ├── client_benchmark.py benchmark(), benchmark_extract() and evaluate(), mixed into
 │                       both routers
 ├── client_budget.py    budget(), mixed into both routers
@@ -155,6 +160,16 @@ src/web_router/
 ├── spend.py            SpendEntry, SpendLog (a JSON-lines file), SpendRow and spend_report():
 │                       the spend log and its report by day, backend and method
 ├── spend_record.py     the entry a router writes after each call, and a failing sink only warned about
+├── cache/              the opt-in response cache (experimental): protocols.py (CacheStore,
+│   │                   AsyncCacheStore), memory.py, sqlite.py and redis.py (the
+│   │                   built-in stores, each sync and async; Redis needs `redis` installed apart),
+│   │                   _sqlite_db.py (the SQLite file, its statements and its write transaction),
+│   │                   _sqlite_bounds.py (its sweep, eviction and vacuum),
+│   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss),
+│   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
+│   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
+│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass
+├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
 ├── client_scope.py     the BudgetScope / AsyncBudgetScope budget() returns
@@ -246,6 +261,9 @@ src/web_router/
 │   │                   cost, else the pricing rule's estimate
 │   ├── pricing.py      the one cost and p90 rule: price list, floor, provider_options and
 │   │                   results past a row's price unknown, research's p90 from the effort table
+│   ├── price_snapshot.py the frozen prices one call is estimated and charged by: the list
+│   │                   and any approved overrides, with a version
+│   ├── estimate.py     CostEstimate: expected cost, upper bound, unpriced attempts, planning cost
 │   ├── invoke.py       router=: the two forms a router takes, called sync or async on
 │   │                   its own thread or loop within its timeout, and the failure policy
 │   ├── _runner.py      the worker thread and private loop a router runs on, the wait
@@ -338,6 +356,9 @@ src/web_router/
 │   ├── merge_urls.py   a router's words with every URL cut to its scheme and host
 │   ├── url_policy.py   url_policy: the URLs a plan or a router may send, a hostname
 │   │                   check before dispatch (no DNS, no redirects)
+│   ├── url_targets.py  a URL this machine fetches: one lookup, pinned to its answer
+│   │                   (LiteParse's fetch is its only caller and checks each redirect itself)
+│   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
 │   ├── preferred.py    PreferredRouter: the built-in router ordering every call by cost, p90 or scores
 │   └── cost_order.py   auto's order under a cost cap with no router: cheapest first within each
@@ -551,7 +572,9 @@ src/web_router/
 tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         tests/mcp/ the server, tests/max_extract/ the race
                         (its conftest holds the fake members), tests/budget/
-                        the per-call and shared budgets (its conftest the priced chain).
+                        the per-call and shared budgets (its conftest the priced chain),
+                        tests/gateway/isolation/ the contract a pool of routers shared
+                        between keys keeps under concurrency and key rotation.
                         routing_helpers.py holds the router tests' fake members,
                         wr(), Ranker and the tool, called and priced fixtures;
                         routing_remote_helpers.py starts the reference router
@@ -1240,7 +1263,9 @@ one-URL-per-call backend behave like a batching one.
 `make check`: at most 50 statements (`PLR0915`) and a cyclomatic complexity of
 at most 10 (`C901`). The few functions over either today carry a
 `# noqa: C901` or `# noqa: PLR0915`; such a `noqa` may be removed once its
-function is split, but never added to new code. Files are limited by the shape
+function is split, but never added to new code. Review, not a check, limits
+nesting in new code: a block sits at most 3 levels deep in its function, tests
+included; return early or split it out. Files are limited by the shape
 test, `tests/test_shape.py`: a Python file under `src/web_router/`,
 `packages/webrouter-gateway/src/`, `scripts/`, `benchmarks/` or `tests/` is at most
 400 lines. Files already longer are grandfathered in
@@ -1260,6 +1285,13 @@ request.
 
 **Reuse before you write.** Before adding a helper, grep for an existing one
 and use it.
+
+**Add no surface without a caller.** A new config key, option, hook, helper or API field needs a
+caller in the same pull request, or in a named pull request of its stack. Every released key is a promise.
+
+**Every claim matches the code.** A statement in the docs, the changelog, a docstring or an error
+message says what the code does today, or is reworded. Behavior a user depends on has a test. An error
+that names a setting names one the code reads.
 
 **No hardcoded literals in logic.** Endpoints, environment variable names,
 timeouts, header names and message templates belong in a constants module,
@@ -1670,6 +1702,11 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 `Fixed in <sha>: <what>` or `Not fixing: <reason>`. Qodo does not review drafts on its own, so a
 `/agentic_review` comment on the draft is a good way to ask for one.
 
+Keep the diff to the change: no docstring rewraps, drive-by cleanups or reformatting of code it
+does not need. If the PR conflicts with its base, merge the base before asking for review, since CI
+does not run on a conflicted PR. Name in the description any open PRs that touch the same code and
+how they fit.
+
 ### Docs writing
 
 Before you write or edit a page under `docs/` or an example README, read
@@ -1685,13 +1722,11 @@ Older pages still fail it, so it is not part of `make check`: run it on your pag
 
 ### Docs screenshots
 
-A PR that changes a page under `docs/` shows each changed page before and after in its description.
-Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
-for how to capture the pages, the table format and the check. Save the files outside the repo.
-`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
-upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
-to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
-the reload check.
+Most docs changes need no screenshot; a text edit never does.
+[Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes) lists
+the ones that do, and how to capture and publish them. Publish them yourself, with the human's OK; if you
+cannot, hand the files to the human to drag into the PR description. When you review a PR, do not ask for
+a screenshot that section does not call for.
 
 ### Merging
 
@@ -1710,7 +1745,10 @@ Don't commit drafts, decks, PDFs or images for feedback; open a
 
 ## Secrets
 
-Never commit API keys, write them into tests, or paste them into code. Keys come
+Never commit API keys, write them into tests, or paste them into code. No error or log, in the
+library or over MCP, prints a value that can hold a credential (a key, a DSN, a URL with userinfo or
+a query, a whole config file): name the setting, or print only the parts known to be safe.
+`shaping.redact` is MCP's last guard. Keys come
 from the environment (`NIMBLE_API_KEY`, `TAVILY_API_KEY`, `YOU_API_KEY`,
 `BRAVE_SEARCH_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY`,
 `PERPLEXITY_API_KEY`, `LINKUP_API_KEY`, `WEBIQ_API_KEY`, `KEENABLE_API_KEY`, `DEEPSEEK_API_KEY`, `FIRECRAWL_API_KEY`, `OXYLABS_USERNAME` +
