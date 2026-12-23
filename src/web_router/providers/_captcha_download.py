@@ -196,10 +196,10 @@ def _download(extension: SolverExtension) -> bytes:
     # In the caller's context, which says whether the environment is read: an error's advice depends on it.
     threading.Thread(target=contextvars.copy_context().run, args=(run,), daemon=True).start()
     try:
-        wait([download], EXTENSION_DOWNLOAD_DEADLINE)
+        finished, _ = wait([download], EXTENSION_DOWNLOAD_DEADLINE)
     finally:
         given_up.set()
-    if not download.done():
+    if not finished:  # Not download.done(): one that ends after the wait is late too.
         raise _too_slow(extension)
     return download.result()
 
