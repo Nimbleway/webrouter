@@ -14,7 +14,7 @@ import os
 import stat
 import sys
 import threading
-from concurrent.futures import Future
+from concurrent.futures import Future, wait
 from pathlib import Path
 
 import httpx
@@ -27,6 +27,7 @@ from web_router.constants_captcha import (
     EXTENSION_CACHE_ROOT_BY_PLATFORM,
     EXTENSION_CACHE_ROOT_DEFAULT,
     EXTENSION_CACHE_WAIT,
+    EXTENSION_DOWNLOAD_DEADLINE,
     EXTENSION_DOWNLOAD_LIMIT,
     EXTENSION_DOWNLOAD_TIMEOUT,
     MSG_CAPTCHA_CACHE_INVALID,
@@ -37,6 +38,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_DOWNLOAD_HASH,
     MSG_CAPTCHA_DOWNLOAD_PROXY,
     MSG_CAPTCHA_DOWNLOAD_SIZE,
+    MSG_CAPTCHA_DOWNLOAD_SLOW,
     MSG_CAPTCHA_DOWNLOAD_STOPPED,
     MSG_CAPTCHA_DOWNLOAD_WAIT,
     MSG_CAPTCHA_DOWNLOADING,
@@ -175,6 +177,32 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
 
 
 def _download(extension: SolverExtension) -> bytes:
+    """The release, checked, or an error once ``EXTENSION_DOWNLOAD_DEADLINE`` has passed.
+
+    httpx limits each read and not their sum, so a host that sends a byte at a time, headers included, would hold the
+    caller and the lock. The download therefore runs in a thread that can be left behind: it writes no file, and stops
+    at the next chunk it receives.
+    """
+    download: Future[bytes] = Future()
+    given_up = threading.Event()
+
+    def run() -> None:
+        try:
+            download.set_result(_receive(extension, given_up))
+        except BaseException as exc:
+            download.set_exception(exc)
+
+    threading.Thread(target=run, daemon=True).start()
+    try:
+        wait([download], EXTENSION_DOWNLOAD_DEADLINE)
+    finally:
+        given_up.set()
+    if not download.done():
+        raise _too_slow(extension)
+    return download.result()
+
+
+def _receive(extension: SolverExtension, given_up: threading.Event) -> bytes:
     received = bytearray()
     # Redirects are followed because the release host sends one, and no credential goes along.
     with httpx.stream(
@@ -182,6 +210,8 @@ def _download(extension: SolverExtension) -> bytes:
     ) as response:
         response.raise_for_status()
         for chunk in response.iter_bytes():
+            if given_up.is_set():
+                raise _too_slow(extension)
             received += chunk
             if len(received) > EXTENSION_DOWNLOAD_LIMIT:
                 raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_SIZE)
@@ -189,6 +219,10 @@ def _download(extension: SolverExtension) -> bytes:
     if not _pinned(extension, data):
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_HASH)
     return data
+
+
+def _too_slow(extension: SolverExtension) -> ConfigurationError:
+    return _failed(extension, MSG_CAPTCHA_DOWNLOAD_SLOW.format(timeout=EXTENSION_DOWNLOAD_DEADLINE))
 
 
 def _failed(extension: SolverExtension, reason: str) -> ConfigurationError:

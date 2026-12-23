@@ -191,6 +191,10 @@ EXTENSION_CACHE_WAIT = 60.0
 EXTENSION_DOWNLOAD_TIMEOUT = 15.0
 """Seconds without an answer or a byte before the download is given up."""
 
+EXTENSION_DOWNLOAD_DEADLINE = 45.0
+"""Seconds the whole download may take. Below ``EXTENSION_CACHE_WAIT``, so a process waiting on it gets the file, or its
+own try if this one failed."""
+
 EXTENSION_DOWNLOAD_LIMIT = 50_000_000
 """Bytes read at most; the pinned release is about 2 MB."""
 
@@ -207,6 +211,8 @@ MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-rou
 MSG_CAPTCHA_DOWNLOAD_PROXY = "the proxy set for this process is not a valid URL"
 
 MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
+
+MSG_CAPTCHA_DOWNLOAD_SLOW = "it was not complete after {timeout:g}s"
 
 MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
 
