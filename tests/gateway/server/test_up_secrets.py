@@ -32,7 +32,12 @@ def test_up_warns_of_each_unset_secret_by_name_and_still_becomes_ready(tmp_path:
         called = _search(env, token)
     finally:
         process.send_signal(signal.SIGTERM)
-        _, stderr = process.communicate(timeout=STARTUP_SECONDS)
+        try:
+            _, stderr = process.communicate(timeout=STARTUP_SECONDS)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.communicate()
     warned = [line for line in stderr.splitlines() if "warning:" in line]
     assert ready == 200
     if unset is None:
@@ -43,13 +48,16 @@ def test_up_warns_of_each_unset_secret_by_name_and_still_becomes_ready(tmp_path:
     assert not any(key in stderr for key in KEYS.values())
 
 
-def test_a_blank_variable_is_warned_of_like_an_unset_one_and_a_file_reference_is_not_checked(
+def test_a_blank_variable_warns_once_per_credential_using_it_and_a_file_reference_is_not_checked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     for name, key in KEYS.items():
         monkeypatch.setenv(_var(name), "  " if name == "vendor-a" else key)
     config = load_config(str(_config(tmp_path))).config
     from_file = Credential(id="from-file", vendor="vendor-a", values={"api_key": f"file:{tmp_path / 'missing'}"})
-    warn_unset_secrets(config.model_copy(update={"credentials": (*config.credentials, from_file)}))
+    same_variable = Credential(id="same-variable", vendor="vendor-a", values={"api_key": f"env:{_var('vendor-a')}"})
+    credentials = (*config.credentials, from_file, same_variable)
+    warn_unset_secrets(config.model_copy(update={"credentials": credentials}))
     warned = capsys.readouterr().err.splitlines()
-    assert len(warned) == 1 and _var("vendor-a") in warned[0]
+    assert len(warned) == 2 and all(_var("vendor-a") in line for line in warned)
+    assert any("credential same-variable " in line for line in warned)
