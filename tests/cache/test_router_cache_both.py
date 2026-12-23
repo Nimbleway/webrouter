@@ -140,8 +140,10 @@ async def test_the_event_loop_warning_names_the_callers_line(
     ):
         router.search(Q)
         router.extract(A)
+        again = router.search(Q)  # a hit, with a cache
 
-    assert [warning.filename for warning in warned] == [__file__, __file__]
+    assert (again.cache is not None and again.cache.status == "hit") == (cache is not None)
+    assert [warning.filename for warning in warned] == [__file__] * 3
 
 
 async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extract_provider: Any) -> None:
