@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -132,6 +134,64 @@ def test_no_key_is_written_when_the_owner_cannot_be_recorded(
     assert staged == [] and FakeProcess.instances == []
 
 
+def _removal_failing(monkeypatch: pytest.MonkeyPatch, *names: str) -> None:
+    """Removing a folder whose name starts with one of ``names`` fails, as one held open on Windows does."""
+    real = _local_temp_profile.shutil.rmtree
+
+    def rmtree(path: Any, *args: Any, **kwargs: Any) -> None:
+        if Path(path).name.startswith(names):
+            raise PermissionError(13, "in use", str(path))
+        real(path, *args, **kwargs)
+
+    monkeypatch.setattr(_local_temp_profile.shutil, "rmtree", rmtree)
+
+
+def test_a_profile_that_cannot_be_removed_does_not_keep_the_key(launch: Any, extension: Path, tmp_path: Path) -> None:
+    launch["port"] = solver_devtools(MANIFEST).port
+    provider = solver_provider(extension)
+    browser = provider.open(SOLVE)
+    with pytest.MonkeyPatch.context() as patched, pytest.warns(RuntimeWarning, match="could not be removed"):
+        _removal_failing(patched, "profile")
+        browser.release()
+    assert _holding_the_key(tmp_path) == []
+    provider.close()
+
+
+def test_a_key_left_by_a_failed_start_is_removed_by_close(
+    launch: Any, extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_local_cdp, "LOCAL_CDP_TIMEOUT", 0.3)
+    launch["port"] = solver_devtools().port
+    provider = solver_provider(extension)
+    with (
+        pytest.MonkeyPatch.context() as patched,
+        pytest.warns(RuntimeWarning, match="could not be removed"),
+        pytest.raises(ProviderError),
+    ):
+        _removal_failing(patched, "extensions")
+        provider.open(SOLVE)
+    assert len(_holding_the_key(tmp_path)) == 1
+    provider.close()
+    assert _holding_the_key(tmp_path) == []
+
+
+@pytest.mark.parametrize("ending", ["release", "exit"])
+def test_a_key_that_stays_is_reported_with_its_folder(ending: str, launch: Any, extension: Path) -> None:
+    launch["port"] = solver_devtools(MANIFEST).port
+    launch["undying"] = ending == "release"
+    provider = solver_provider(extension)
+    browser = provider.open(SOLVE)
+    root = next(iter(provider._sessions.values())).root
+    with pytest.MonkeyPatch.context() as patched, pytest.warns(RuntimeWarning, match=re.escape(str(root))):
+        _removal_failing(patched, "extensions")
+        if ending == "exit":
+            provider._finalizer()
+        else:
+            with pytest.raises(ProviderError):
+                browser.release()
+    shutil.rmtree(root)
+
+
 def test_nothing_is_staged_when_linux_does_not_name_the_pid_namespace(
     launch: Any, extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -181,3 +241,20 @@ def test_a_browser_whose_pid_cannot_be_recorded_is_never_swept_and_does_not_stay
     with pytest.raises(ConfigurationError, match="No space left on device"):
         provider.open(SOLVE)
     assert exited(started[0]) and list(sessions.iterdir()) == []
+
+
+def test_a_key_left_by_a_failed_launch_is_logged_with_its_folder(
+    launch: Any, extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def refuse(*args: Any, **kwargs: Any) -> None:
+        raise PermissionError("not allowed to run")
+
+    monkeypatch.setattr(local, "launch", refuse)
+    provider = solver_provider(extension)
+    with pytest.MonkeyPatch.context() as patched, pytest.raises(ProviderError):
+        _removal_failing(patched, "extensions")
+        provider.open(SOLVE)
+    (left,) = _holding_the_key(tmp_path)
+    root = left.parents[3]
+    assert str(root) in caplog.text and "solver's key" in caplog.text
+    shutil.rmtree(root)

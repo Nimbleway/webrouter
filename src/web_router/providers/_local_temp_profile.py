@@ -45,10 +45,10 @@ def remove_profile(root: Path) -> OSError | None:
 
 
 def _remove_once(root: Path) -> OSError | None:
-    # The browser's own folder and a solver's key first, and the owner record with the root last: a removal stopped
-    # partway then leaves a root the next launch's sweep can still recognize and remove.
+    # A solver's key first, so a profile that cannot be removed never keeps it, and the owner record with the root last:
+    # a removal stopped partway then leaves a root the next launch's sweep can still recognize and remove.
     extensions = root / CAPTCHA_EXTENSIONS_DIR
-    for path in (root / LOCAL_BROWSER_PROFILE_DIR, *([extensions] if extensions.exists() else []), root):
+    for path in (*([extensions] if extensions.exists() else []), root / LOCAL_BROWSER_PROFILE_DIR, root):
         try:
             shutil.rmtree(path)
         except FileNotFoundError:

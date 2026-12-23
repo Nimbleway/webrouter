@@ -2440,8 +2440,8 @@ MSG_LOCAL_UNKNOWN_SESSION = "no session {session_id!r} was opened by this provid
 MSG_LOCAL_CLEANUP_FAILED = "could not fully stop {count} browser(s): {errors}"
 
 MSG_LOCAL_PROFILE_LEFT = (
-    "the browser was stopped, but its temporary profile at {path} could not be removed ({error}); it holds "
-    "that session's cookies and storage. Releasing the session again, or closing the provider, retries it"
+    "the temporary local browser profile at {path} could not be removed ({error}); it holds that session's cookies, "
+    "and its CAPTCHA solver's key if it had one. Delete the folder if it is still there after the provider closes"
 )
 
 MSG_LOCAL_VIEWPORT_FAILED = "the browser at {path!r} would not size its page to {width}x{height}: {detail}"

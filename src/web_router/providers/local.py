@@ -209,7 +209,7 @@ class LocalBrowserProvider(BrowserProvider):
         session_id = uuid.uuid4().hex
         self._track(launched, session_id, None)
         try:
-            _warn_cleanup(launched, _end(launched))
+            self._end_session(session_id, "failed")
         except Exception:
             _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
@@ -388,6 +388,9 @@ def _end(launched: Launched) -> OSError | None:
         if launched.process.stdin is not None:
             launched.process.stdin.close()
         leftover = remove_profile(launched.root)
+        if launched.process.poll() is None:
+            # The error on its way out says the browser would not stop, not that its folder is still there.
+            _warn_cleanup(launched, leftover)
     return leftover
 
 
@@ -417,4 +420,4 @@ def _stop_all(sessions: dict[str, Launched], lock: threading.Lock) -> None:
         # Runs at interpreter exit, where there is nobody to raise to: one
         # browser that will not stop must not leave the others running.
         with contextlib.suppress(Exception):
-            _end(launched)
+            _warn_cleanup(launched, _end(launched))
