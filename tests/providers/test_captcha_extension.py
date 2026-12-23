@@ -19,6 +19,7 @@ from tests.providers.captcha_extension_helpers import (
     CONFIG,
     KEY,
     SITE,
+    SITES_VARIABLE,
     contents,
     extension,
     no_solver_environment,
@@ -51,7 +52,7 @@ def _mode(path: Path) -> int:
 def test_the_environment_supplies_the_key_and_the_extension(monkeypatch: pytest.MonkeyPatch, extension: Path) -> None:
     monkeypatch.setenv(CAPSOLVER.env_key, KEY)
     monkeypatch.setenv(CAPSOLVER.env_path, str(extension))
-    monkeypatch.setenv(CAPSOLVER.env_sites, SITE)
+    monkeypatch.setenv(SITES_VARIABLE, SITE)
 
     solver = resolve_solver()
 

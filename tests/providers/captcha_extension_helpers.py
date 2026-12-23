@@ -10,10 +10,11 @@ from typing import Any
 import pytest
 
 from tests.providers.fake_devtools import FakeDevTools
-from web_router.constants_captcha import SOLVER_EXTENSIONS
+from web_router.constants_captcha import SOLVER_EXTENSIONS, SOLVER_SITES_VARIABLES
 from web_router.providers.local import LocalBrowserProvider
 
 CAPSOLVER = SOLVER_EXTENSIONS["capsolver"]
+SITES_VARIABLE = SOLVER_SITES_VARIABLES["capsolver"]
 KEY = "captcha-test-key"
 CONFIG = """export const defaultConfig = {
   // API key
@@ -72,7 +73,7 @@ def root(tmp_path: Path) -> Path:
 @pytest.fixture
 def no_solver_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """None of CapSolver's variables set, whatever this machine exports."""
-    for name in (CAPSOLVER.env_key, CAPSOLVER.env_path, CAPSOLVER.env_sites):
+    for name in (CAPSOLVER.env_key, CAPSOLVER.env_path, SITES_VARIABLE):
         monkeypatch.delenv(name, raising=False)
 
 

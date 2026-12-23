@@ -24,11 +24,11 @@ def site_list(value: Any) -> Any:
 class CaptchaSolver(BaseModel):
     """The solver extension a ``local`` browser loads for ``solve_captchas=True``.
 
-    It runs on ``sites`` only, because a page it runs on can read the key. One
-    exception: once a named site has been opened, reCAPTCHA and hCaptcha frames
-    on other sites are solved too, and billed, for the rest of the session.
-    Their scripts run inside the CAPTCHA vendor's own frame and cannot see
-    which site embeds it.
+    It runs on ``sites`` only, because a page it runs on can read the key. So
+    can any page on a CAPTCHA vendor's host, such as ``google.com``, whose
+    frames it works in. Those frames cannot see which site embeds them: once a
+    named site has been opened, reCAPTCHA and hCaptcha on other sites are
+    solved too, and billed, for the rest of the session.
 
     A field left unset is read from the solver's own environment variable, unless
     the router was built with ``use_environment=False``. The key is the caller's

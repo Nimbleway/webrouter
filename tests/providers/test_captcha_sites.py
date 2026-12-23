@@ -16,6 +16,7 @@ from tests.providers.captcha_extension_helpers import (
     CAPSOLVER,
     KEY,
     MANIFEST,
+    SITES_VARIABLE,
     contents,
     extension,
     no_solver_environment,
@@ -100,9 +101,9 @@ def test_a_site_is_read_as_chrome_spells_it(named: str, read: str, extension: Pa
 def test_an_entry_that_is_no_host_is_refused_by_name(
     given: str, entry: str, extension: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(CAPSOLVER.env_sites, f"good.example,{entry}")
+    monkeypatch.setenv(SITES_VARIABLE, f"good.example,{entry}")
     sites = ["good.example", entry] if given == "in code" else ()
-    source = "captcha_solver.sites" if given == "in code" else CAPSOLVER.env_sites
+    source = "captcha_solver.sites" if given == "in code" else SITES_VARIABLE
     with pytest.raises(ConfigurationError) as raised:
         _sites(extension, sites)
 
@@ -115,14 +116,14 @@ def test_a_string_is_read_as_a_comma_separated_list(sites: str, extension: Path)
 
 
 def test_sites_in_code_win_over_the_environment(extension: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(CAPSOLVER.env_sites, "one.example, two.example,one.example")
+    monkeypatch.setenv(SITES_VARIABLE, "one.example, two.example,one.example")
     assert _sites(extension, ["code.example"]) == ("code.example",)
     for unset in ((), "", " "):
         assert _sites(extension, unset) == ("one.example", "two.example")
 
 
 def test_the_variable_is_not_read_when_the_environment_is_off(extension: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(CAPSOLVER.env_sites, "example.com")
+    monkeypatch.setenv(SITES_VARIABLE, "example.com")
     with environment(False), pytest.raises(ConfigurationError, match="none is named"):
         _sites(extension)
 
@@ -149,11 +150,11 @@ def test_a_missing_site_is_reported_before_the_extension_is_looked_for(tmp_path:
 def test_the_refusal_names_both_settings_and_an_mcp_client_only_the_variable(extension: Path) -> None:
     with pytest.raises(ConfigurationError) as raised:
         _sites(extension)
-    assert CAPSOLVER.env_sites in str(raised.value) and "{'captcha_solver': {'sites': [...]}}" in str(raised.value)
+    assert SITES_VARIABLE in str(raised.value) and "{'captcha_solver': {'sites': [...]}}" in str(raised.value)
     shown = error_text(raised.value)
-    assert CAPSOLVER.env_sites in shown and "provider_config" not in shown and "load_env" not in shown
+    assert SITES_VARIABLE in shown and "provider_config" not in shown and "load_env" not in shown
     with environment(False):
-        assert CAPSOLVER.env_sites not in error_text(raised.value)
+        assert SITES_VARIABLE not in error_text(raised.value)
 
 
 # -- What the staged manifest opens, and to whom -----------------------------

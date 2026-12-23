@@ -25,6 +25,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_NO_SITES,
     SITE_NAME,
     SITE_WILDCARD,
+    SOLVER_SITES_VARIABLES,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError
@@ -38,11 +39,12 @@ def named_sites(solver: CaptchaSolver, extension: SolverExtension) -> tuple[str,
     Raises:
         ConfigurationError: if none is named, or naming the entry that is not a host.
     """
+    variable = SOLVER_SITES_VARIABLES[extension.name]
     entries, source = solver.sites, f"{CAPTCHA_SOLVER_OPTION}.sites"
     if not entries:
-        entries, source = site_list(env_value(extension.env_sites)), extension.env_sites
+        entries, source = site_list(env_value(variable)), variable
     if not entries:
-        raise ConfigurationError(MSG_CAPTCHA_NO_SITES.format(env_var=extension.env_sites, option=CAPTCHA_SOLVER_OPTION))
+        raise ConfigurationError(MSG_CAPTCHA_NO_SITES.format(env_var=variable, option=CAPTCHA_SOLVER_OPTION))
     sites = []
     for entry in entries:
         site = _site(entry)

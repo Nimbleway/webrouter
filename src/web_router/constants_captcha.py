@@ -27,7 +27,6 @@ class SolverExtension:
     label: str
     env_key: str
     env_path: str
-    env_sites: str
     release: ExtensionRelease
     config_file: str
     key_pattern: str
@@ -46,7 +45,6 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         label="CapSolver",
         env_key="CAPSOLVER_API_KEY",
         env_path="CAPSOLVER_EXTENSION_PATH",
-        env_sites="CAPSOLVER_SITES",
         release=ExtensionRelease(
             version="1.17.2",
             url="https://github.com/capsolver/capsolver-browser-extension/releases/download/v1.17.2/"
@@ -65,6 +63,9 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
 CapSolver answers an unknown key with ``ERROR_KEY_DOES_NOT_EXIST`` (checked live on 2026-12-22); the other two codes
 are from its documentation.
 """
+
+SOLVER_SITES_VARIABLES: dict[CaptchaSolverName, str] = {"capsolver": "CAPSOLVER_SITES"}
+"""The environment variable naming the sites each solver runs on, comma-separated."""
 
 GOOGLE_CHROME_MARKERS: tuple[str, ...] = ("Google Chrome.app/", "google-chrome", "Google/Chrome/")
 """What the path of an installed Google Chrome holds, and Chromium's or Chrome for Testing's does not."""
