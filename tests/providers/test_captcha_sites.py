@@ -95,6 +95,7 @@ def test_a_site_is_read_as_chrome_spells_it(named: str, read: str, extension: Pa
         "fe80::1%eth0",
         "\uff0a.com",
         "example.com\uff0flogin",
+        "fa\u00df_.example",
     ],
 )
 @pytest.mark.parametrize("given", ["in code", "in the environment"])
