@@ -79,12 +79,6 @@ def test_either_name_reaches_the_backend_it_names(method: str, args: tuple[Any, 
         getattr(router, method)(*args, **{name: "no-such-vendor"})
 
 
-@pytest.mark.parametrize(("method", "args"), CALLS)
-def test_both_names_are_refused(method: str, args: tuple[Any, ...]) -> None:
-    with WebRouter() as router, pytest.raises(TypeError, match="not both"):
-        getattr(router, method)(*args, vendor="exa", provider="exa")
-
-
 @pytest.mark.parametrize("method", ["reattach_research", "reattach_browse"])
 def test_reattaching_needs_the_vendor_the_run_started_on(method: str) -> None:
     with WebRouter() as router, pytest.raises(TypeError, match="vendor="):

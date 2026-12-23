@@ -31,10 +31,10 @@ unset. The MCP tools' arguments and the LangChain and other framework tools stil
 These keep the older word and have no `vendor` form:
 
 - Settings: `provider_config`, `WebRouter(provider=...)`.
-- Comparisons: `benchmark(providers=...)` and `evaluate(providers=...)`.
+- Comparisons: `benchmark(providers=...)`, `benchmark_extract(providers=...)` and `evaluate(providers=...)`.
 - The `*_providers()` and `register_*provider()` functions.
 - The spend report: `report(by=["provider"])`, and that key in each `SpendRow.key`.
-- The `provider` field of `Candidate`, `AttemptResult` and `Price`, and of JSON the CLI prints.
+- The `provider` field of `Candidate`, `Attempt`, `AttemptResult` and `Price`, and of JSON the CLI prints.
 
 ```python
 from web_router import WebRouter
