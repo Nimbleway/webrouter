@@ -107,12 +107,13 @@ A fresh stack holds no vendor key. Until `gateway.yaml` defines a credential set
 Back up the database with `pg_dump`, to a folder outside this checkout:
 
 ```bash
+mkdir -p ~/backups
 docker compose exec -T postgres pg_dump -U gateway -Fc gateway > ~/backups/gateway.dump
 ```
 
-The dump holds the hashed keys, budgets, spend records and stored credentials. The credentials stay
-encrypted with the master key, but treat the dump as sensitive. `*.dump` is in `.gitignore`, so a dump
-written here is not committed by accident.
+The dump holds the hashed keys, budgets, spend records, the domains each call reached and the stored
+credentials. The credentials stay encrypted with the master key, but treat the dump as sensitive.
+`*.dump` is in `.gitignore`, so a dump written here is not committed by accident.
 
 To restore, use a stack with the same `secrets/` and master key, and an empty database volume:
 
