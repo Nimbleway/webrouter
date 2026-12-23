@@ -26,7 +26,7 @@ from web_router_gateway.constants import PROG, REF_ENV
 from web_router_gateway.providers import LoopCloser, RouterPool, gateway_pool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.secrets import master_key
-from web_router_gateway.server.constants import MSG_UNSET_SECRET
+from web_router_gateway.server.constants import MSG_UNSET_VARIABLE
 
 
 @dataclass(frozen=True)
@@ -46,7 +46,7 @@ class DataPlane:
 
 
 def open_data_plane(config: GatewayConfig, engine: Engine, digester: RequestDigester) -> DataPlane:
-    warn_unset_secrets(config)
+    warn_unset_variables(config)
     closer = LoopCloser()
     return DataPlane(config, gateway_pool(config, closer=closer, engine=engine), closer, ClaimStore(engine, digester))
 
@@ -55,7 +55,7 @@ def request_digester(config: GatewayConfig) -> RequestDigester:
     return RequestDigester((master_key.read(config),))
 
 
-def warn_unset_secrets(config: GatewayConfig) -> None:
+def warn_unset_variables(config: GatewayConfig) -> None:
     """Print one stderr line per unset or blank ``env:`` variable, naming it and its credential, never a value."""
     references = {
         (credential.id, reference.removeprefix(REF_ENV))
@@ -65,4 +65,4 @@ def warn_unset_secrets(config: GatewayConfig) -> None:
     }
     for credential, name in sorted(references):
         if not os.environ.get(name, "").strip():
-            print(f"{PROG}: {MSG_UNSET_SECRET.format(name=name, credential=credential)}", file=sys.stderr, flush=True)
+            print(f"{PROG}: {MSG_UNSET_VARIABLE.format(name=name, credential=credential)}", file=sys.stderr, flush=True)

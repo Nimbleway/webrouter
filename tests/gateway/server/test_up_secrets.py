@@ -15,7 +15,7 @@ from web_router_gateway.auth import create_virtual_key
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.config.schema_access import Credential
 from web_router_gateway.observability.constants import READY_PATH
-from web_router_gateway.server.data import warn_unset_secrets
+from web_router_gateway.server.data import warn_unset_variables
 from web_router_gateway.storage.store import open_store
 
 
@@ -57,7 +57,7 @@ def test_a_blank_variable_warns_once_per_credential_using_it_and_a_file_referenc
     from_file = Credential(id="from-file", vendor="vendor-a", values={"api_key": f"file:{tmp_path / 'missing'}"})
     same_variable = Credential(id="same-variable", vendor="vendor-a", values={"api_key": f"env:{_var('vendor-a')}"})
     credentials = (*config.credentials, from_file, same_variable)
-    warn_unset_secrets(config.model_copy(update={"credentials": credentials}))
+    warn_unset_variables(config.model_copy(update={"credentials": credentials}))
     warned = capsys.readouterr().err.splitlines()
     assert len(warned) == 2 and all(_var("vendor-a") in line for line in warned)
     assert any("credential same-variable " in line for line in warned)
