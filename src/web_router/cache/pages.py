@@ -1,6 +1,6 @@
 """An extract's pages and the cache: what each is keyed by, which URL each live page answers, and the merged response.
 
-Shared by both routers, whose own code (:mod:`web_router.client_cache`) reads the store and runs the live call.
+Shared by both routers, whose own code (:mod:`web_router.client_caching`) reads the store and runs the live call.
 """
 
 from __future__ import annotations

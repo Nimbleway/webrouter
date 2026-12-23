@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from tests.cache._routers import A, B
-from web_router import ProviderError, WebRouter
-from web_router.cache import MemoryCacheStore
+from web_router import AsyncWebRouter, ProviderError, WebRouter
+from web_router.cache import AsyncMemoryCacheStore, MemoryCacheStore
 
 
 def _failing_after_first(vendor: Any) -> None:
@@ -109,4 +109,25 @@ def test_a_store_that_fails_is_asked_once_for_an_extracts_pages(
         pages = router.extract(urls).documents
 
     assert [page.url for page in pages] == urls and len(asked) == writes
+    assert {page.cache.reason for page in pages} == {"store_error" if fails else None}  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(("fails", "writes"), [(True, 1), (False, 5)])
+async def test_an_async_store_that_fails_is_asked_once_for_a_repeated_url(
+    fake_extract_provider: Any, fails: bool, writes: int
+) -> None:
+    store, asked = AsyncMemoryCacheStore(), []
+    keep = store.set
+
+    async def counted(key: str, entry: Any, ttl_s: float) -> None:
+        asked.append(key)
+        if fails:
+            raise TimeoutError
+        await keep(key, entry, ttl_s)
+
+    store.set = counted  # type: ignore[method-assign]
+    async with AsyncWebRouter("fake", cache=store) as router:
+        pages = (await router.extract([A] * 5)).documents
+
+    assert (len(pages), len(asked)) == (5, writes)
     assert {page.cache.reason for page in pages} == {"store_error" if fails else None}  # type: ignore[union-attr]

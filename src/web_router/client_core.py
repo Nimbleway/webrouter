@@ -16,6 +16,7 @@ failures. Given beside a ``budget``, the tighter time cap holds.
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from web_router.client_caching import AsyncCaching, SyncCaching
@@ -87,9 +88,8 @@ class SyncCore(_CoreLookup, SyncRouted, SyncCaching):
         chain = self.get_extract_provider(provider)
         catalog = load_catalog(data_apis)
         limits = with_timeout(budget, timeout)
-        response = self._cached_pages(
-            chain, prepared.request, max_age, lambda request: self._routed(chain, request, limits, chain.extract)
-        )
+        cached = partial(self._cached_pages, max_age)
+        response = self._routed(chain, prepared.request, limits, chain.extract, cached)
         source = self.vendor_credential_source()
         return with_site_matches(
             prepared.with_failures(response), source, catalog=catalog, configured_only=configured_only
@@ -124,9 +124,8 @@ class AsyncCore(_CoreLookup, AsyncRouted, AsyncCaching):
         prepared = build_extract_request(urls, format=format, profile=profile, provider_options=provider_options)
         chain = self.get_extract_provider(provider)
         catalog = load_catalog(data_apis)
-        response = await self._acached_pages(
-            chain, prepared.request, max_age, lambda request: self._arouted(chain, request, budget, chain.aextract)
-        )
+        cached = partial(self._acached_pages, max_age)
+        response = await self._arouted(chain, prepared.request, budget, chain.aextract, cached)
         source = self.vendor_credential_source()
         return with_site_matches(
             prepared.with_failures(response), source, catalog=catalog, configured_only=configured_only

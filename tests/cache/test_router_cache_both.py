@@ -76,7 +76,7 @@ async def test_the_hits_are_kept_when_the_misses_run_out_of_time_or_money(
     def routed(*args: Any) -> Any:
         raise error
 
-    router._routed = router._arouted = routed
+    router._run_live = router._arun_live = routed
     response = await of(router.extract([A, B]))
 
     assert response.urls == [A] and [failure.url for failure in response.failures] == [B]
@@ -140,8 +140,10 @@ async def test_the_event_loop_warning_names_the_callers_line(
     ):
         router.search(Q)
         router.extract(A)
+        again = router.search(Q)  # a hit, with a cache
 
-    assert [warning.filename for warning in warned] == [__file__, __file__]
+    assert (again.cache is not None and again.cache.status == "hit") == (cache is not None)
+    assert [warning.filename for warning in warned] == [__file__] * 3
 
 
 async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extract_provider: Any) -> None:

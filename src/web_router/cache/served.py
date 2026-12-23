@@ -96,9 +96,12 @@ def served(looked: CacheLookup, request: Any, elapsed_s: float) -> Any:
 def served_page(looked: CacheLookup) -> ExtractedDocument:
     """One page the cache served, with its ``cache`` block, under the URL this call asked for.
 
-    A page a redirect took elsewhere keeps the URL it landed on, as it had when it was live.
+    A page a redirect took elsewhere keeps the URL it landed on, as it had when it was live. Its ``extra`` is empty,
+    whoever wrote the entry: a service that writes to the store itself may have kept another caller's cookies there.
     """
     page: ExtractedDocument = looked.entry.payload  # type: ignore[union-attr]
     asked = looked.params["url"]
     url = asked if as_keyed(page.url) == as_keyed(asked) else without_dropped(page.url)
-    return page.model_copy(update={"url": url, "cache": looked.info, "data_apis": []}, deep=True)
+    return page.model_copy(update={"url": url, "extra": {}, "cache": looked.info, "data_apis": []}).model_copy(
+        deep=True
+    )
