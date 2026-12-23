@@ -759,22 +759,29 @@ reaches the library and its error, never a silent drop.
 
 With both `provider` and `profile_alias` unset, `auto` picks a backend: the
 first cloud vendor configured here that can serve the options, and `local` after
-them. Every cloud vendor **bills for the session**, so with one configured a call
-that sets no options at all can be billed. Pass `provider="local"` for a free
-browser. `stealth` at any level (`"off"` included), `proxy_country` and
-`solve_captchas` pass over `local`, so with no cloud vendor that serves them the
-call fails. The `browser_open` description tells the model that a configured cloud
-vendor opens first and bills.
+them. Kernel is passed over here, because the server always sets a `timeout` and
+Kernel has none: name it to use it. Every cloud vendor **bills for the
+session**, so with one configured a call that sets no options at all can be
+billed. Pass `provider="local"` for a free browser. `stealth` at any level
+(`"off"` included), `proxy_country` and `solve_captchas=true` pass over `local`.
+With no cloud vendor that serves them, the call fails. The `browser_open`
+description tells the model that a configured cloud vendor may open and bill.
 
 `solve_captchas` needs the user's explicit consent, and the description asks the
-model to get it. With `provider="local"` it runs CapSolver's third-party
+model to get it. Leaving it unset does not turn solving off everywhere:
+Browserbase solves CAPTCHAs by default, and `solve_captchas=false` stops that.
+
+With `provider="local"`, `solve_captchas=true` runs CapSolver's third-party
 extension on every page the session opens, shares
 [your CapSolver key](/browser#captcha-solving-on-local) with those pages, and
 CapSolver bills your account for its solves. It works in a temporary session
 only: with `profile_alias` it is refused. Its price is unknown on every backend,
 so an active cost cap refuses it before a browser starts. Set
 `CAPSOLVER_API_KEY` in the server's own environment for it: a file the server
-loads does not carry it.
+loads does not carry it. A
+[stateless app](#callers-who-must-not-share-a-stateless-app-from-python) does not
+read that variable. There, put the key in the caller's own `provider_config`, as
+[`captcha_solver`](/browser#setting-it-up).
 
 The SDK handles raw profile names, the persistence flag, and browser
 command-line switches. MCP offers only the configured aliases below.

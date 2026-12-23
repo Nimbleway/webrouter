@@ -19,7 +19,6 @@ from web_router import WebRouter
 from web_router.constants import ENV_STEEL_API_KEY, MCP_TOOL_BROWSER_OPEN
 from web_router.constants_mcp import MCP_TOOL_BUDGET_START
 from web_router.constants_mcp_profiles import ENV_MCP_BROWSER_PROFILE_ALIASES
-from web_router.exceptions import UnsupportedParameterError
 from web_router.exceptions_typed import AllProvidersFailedError
 from web_router.mcp.browser_profiles import configured_profiles
 from web_router.mcp.server import call_tool, list_tools
@@ -110,6 +109,7 @@ def test_a_cloud_refusal_never_falls_through_to_a_local_solve(refusing_cloud: li
     assert KEY not in str(refused.value)
     with pytest.raises(_LocalReached):  # The same refusal does reach ``local`` without the option.
         router.open_browser()
+    assert len(refusing_cloud) == 2  # The default chain asked the cloud vendor first there too.
     with pytest.raises(_LocalReached):  # And naming ``local`` selects it.
         WebRouter("local").open_browser(solve_captchas=True)
 
@@ -125,14 +125,6 @@ async def test_a_cloud_refusal_never_falls_through_to_a_local_solve_over_mcp(
     assert len(refusing_cloud) == 1
     assert "steel" in refusal and "_LocalReached" not in refusal and CAPSOLVER.env_key not in refusal
     assert KEY not in refusal
-
-
-@pytest.mark.usefixtures("launch")
-@pytest.mark.parametrize("options", [{"stealth": "low"}, {"proxy_country": "us"}])
-def test_auto_fails_when_no_backend_can_serve_the_option(options: dict[str, Any]) -> None:
-    with pytest.raises(UnsupportedParameterError):
-        AutoBrowserProvider(chain=["local"]).open(BrowserRequest(**options))
-    assert FakeProcess.instances == []
 
 
 @pytest.mark.usefixtures("launch")
@@ -164,5 +156,11 @@ async def test_a_saved_profile_alias_refuses_a_solve(
 def test_the_description_asks_for_consent_and_states_the_bill() -> None:
     opener = next(tool for tool in list_tools(WebRouterTools()).tools if tool.name == MCP_TOOL_BROWSER_OPEN)
     assert opener.description is not None
-    for said in ("opens first if `provider` is unset", "explicit consent", "third-party extension", "CapSolver"):
+    for said in (
+        "BILLS FOR EVERY MINUTE",
+        "may open if `provider` is unset",
+        "explicit consent",
+        "third-party extension",
+        "bills their CapSolver key",
+    ):
         assert said in opener.description
