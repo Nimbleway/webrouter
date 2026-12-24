@@ -15,13 +15,15 @@ WebRouter maintainers support both packages.
 WebRouter runs in your process. It sends each call to one backend and tries the next if that one fails.
 If you pass a provider key, that provider bills you for the calls it serves.
 
+This guide was tested with tools 0.1.1, reader 0.1.0 and WebRouter 0.19.0.
+
 ## Install
 
 Both packages need Python 3.11 or later. Install them with the same `python` that you use to run the
 examples:
 
 ```bash
-python -m pip install "llama-index-tools-webrouter>=0.1.1" llama-index-readers-webrouter
+python -m pip install "llama-index-tools-webrouter>=0.1.1" "llama-index-readers-webrouter>=0.1.0"
 ```
 
 ## Search and read pages
@@ -42,8 +44,10 @@ for page in pages:
 ```
 
 The setup works when you see three results and the start of the Python page. `provider` names the
-backend that served each call. If no results print, try a broader query. If the page
-cannot be read, `extract` raises a `ProviderError` that gives the reason.
+backend that served each call.
+
+If no results print, no backend returned any, and some may have failed. Try a broader query, or try again
+later. When every backend fails, `search` and `extract` raise a `ProviderError` that gives the reason.
 
 ## Give the tools to an agent
 
@@ -120,8 +124,12 @@ webrouter = WebRouterToolSpec(
 )
 ```
 
-- `search_provider` and `extract_provider` send every call to the provider you name, with no
-  fallback. The reader has one `provider` option instead.
+- This example names a provider for searches only. Page reads still try several providers in order, and
+  Tavily is one of the first when you pass its key, so it bills you for the pages it reads too.
+- `search_provider` and `extract_provider` send every call to the provider you name, with no fallback.
+  The reader has one `provider` option instead. Two names differ: `auto` picks for you and falls back, and
+  `max` sends each page to every available provider at once.
+- Not every provider can read pages as Markdown, which the `extract` tool asks for. Exa cannot, for example.
 - Calls made with your key are billed to your account with that provider.
 
 [Providers](/providers) lists the names you can use.
