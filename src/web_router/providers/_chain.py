@@ -272,30 +272,6 @@ def _exhausted(
     return AllProvidersFailedError(provider, template.format(failures=detail), failures)
 
 
-def _empty_search(response: SearchResponse) -> bool:
-    """No results and no answer: nothing a caller could use."""
-    return not response.results and not (response.answer or "").strip()
-
-
-def _empty_extract(response: ExtractResponse) -> bool:
-    """Every document blank. One with text makes the answer usable, as a partial fetch is."""
-    return not any(document.content.strip() for document in response.documents)
-
-
-def _empty_answer(response: AnswerResponse) -> bool:
-    """A blank written answer: nothing a caller could use."""
-    return not (response.answer or "").strip()
-
-
-def _empty_response(response: object) -> bool:
-    """Whether ``response`` is an empty answer, the kind a one-call chain holds while it goes on; a job never is."""
-    if isinstance(response, SearchResponse):
-        return _empty_search(response)
-    if isinstance(response, ExtractResponse):
-        return _empty_extract(response)
-    return isinstance(response, AnswerResponse) and _empty_answer(response)
-
-
 _Answer = TypeVar("_Answer", SearchResponse, ExtractResponse, AnswerResponse)
 
 

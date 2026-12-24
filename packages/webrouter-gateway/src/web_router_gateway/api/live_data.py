@@ -43,7 +43,11 @@ class SourceQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: str = Field(min_length=1, description=LIVE_DATA_PROVIDER_DESCRIPTION)
-    include_raw: bool = Field(default=False, description="Return the backend's untouched payloads in 'raw'.")
+    include_raw: bool = Field(
+        default=False,
+        description="Return the backend's untouched payloads in 'raw'. Left out by default, and from any response"
+        " where a backend did not answer.",
+    )
 
 
 class SourcesQuery(SourceQuery):
