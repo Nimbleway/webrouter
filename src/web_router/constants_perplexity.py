@@ -16,6 +16,9 @@ PERPLEXITY_OUTPUT_SEARCH_RESULTS = "search_results"
 PERPLEXITY_OUTPUT_FETCH_URL_RESULTS = "fetch_url_results"
 """The output item listing the pages the agent opened: ``contents``, each a ``url``, ``title`` and ``snippet``."""
 
+PERPLEXITY_OUTPUT_PROGRAM_OUTPUT = "program_output"
+"""The output item holding what an agent's program printed, the only place a run at ``high`` effort has its pages."""
+
 PERPLEXITY_SOURCE_LISTS = {PERPLEXITY_OUTPUT_SEARCH_RESULTS: "results", PERPLEXITY_OUTPUT_FETCH_URL_RESULTS: "contents"}
 """Each output item that lists sources, and the field the list is under."""
 

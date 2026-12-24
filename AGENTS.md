@@ -590,6 +590,7 @@ src/web_router/
     ├── parallel_search.py  search, via httpx
     ├── perplexity.py   search + research, via httpx; re-exports perplexity_answer.py
     ├── perplexity_answer.py  answer, and the answer text and sources research reads
+    ├── _perplexity_programs.py  the pages an agent's programs printed, its only sources at `high` effort
     ├── linkup.py       search + extract + research, via httpx
     ├── webiq.py        search, via httpx — Microsoft AI's Web Search API
     ├── keenable.py     search, via httpx — keyless on its /public twins;
