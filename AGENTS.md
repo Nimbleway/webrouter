@@ -389,6 +389,8 @@ src/web_router/
 │                       goes on past and the response cache never keeps
 ├── _urls.py            urls_in(): the URLs written in a query's prose; host_of(): a
 │                       URL shown as its scheme and host only
+├── _hostnames.py       a hostname as a browser reads it (UTS #46), and subtree
+│                       matching; shared by URL matching and url_policy
 ├── _hosts.py           a URL host's kind -- loopback, cloud metadata, private -- in
 │                       the spellings a browser reads; shared by the MCP navigation
 │                       guard and url_policy

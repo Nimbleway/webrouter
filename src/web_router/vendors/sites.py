@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
+from web_router._hostnames import in_subtree
 from web_router.constants_vendors import VENDOR_FIND_STOP_WORDS
 from web_router.vendors.catalog import VendorCatalog, _score
 from web_router.vendors.schema import Vendor, VendorEndpoint
@@ -17,9 +18,7 @@ def vendors_for_site(catalog: VendorCatalog, url: str) -> list[Vendor]:
     ``notclips.test``.
     """
     host = (urlsplit(url).hostname or "").lower()
-    return [
-        vendor for vendor in catalog.all() if any(host == site or host.endswith(f".{site}") for site in vendor.sites)
-    ]
+    return [vendor for vendor in catalog.all() if any(in_subtree(host, site) for site in vendor.sites)]
 
 
 def site_endpoints(catalog: VendorCatalog, url: str) -> list[tuple[Vendor, VendorEndpoint]]:

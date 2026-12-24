@@ -1,0 +1,54 @@
+"""One reading of a hostname for every check that compares hosts: as a browser maps it, and by subtree.
+
+The URL Standard maps a non-ASCII name by UTS #46, non-transitional: full-width letters and digits, other
+dot characters (``。``) and case are mapped first, then each non-ASCII label is punycode-encoded. So
+``faß.de`` is ``xn--fa-hia.de`` (IDNA 2003 would say ``fass.de``), and ``127.0.0.1。`` is ``127.0.0.1``.
+Nothing here resolves DNS or falls back to IDNA 2003, and nothing knows public suffixes: ``co.uk`` reads
+as a hostname like any other.
+"""
+
+from __future__ import annotations
+
+import idna
+
+_ACE_PREFIX = "xn--"
+
+
+def browser_host(host: str) -> str | None:
+    """``host`` as a browser maps it, with one root dot dropped; ``None`` where a browser refuses it."""
+    name = browser_name(host)
+    return None if name is None else name.removesuffix(".")
+
+
+def browser_name(host: str) -> str | None:
+    """``host`` as a browser sends it, root dot kept; ``None`` where the URL Standard refuses it.
+
+    An ASCII host is only lower-cased. A non-ASCII one is mapped, then refused, as a browser refuses it,
+    where a label is empty or, once mapped, starts with ``xn--``, holds a joiner out of context, or breaks
+    the bidi rule. An emoji, which IDNA 2008 itself refuses, passes: browsers open it.
+    """
+    if host.isascii():
+        return host.lower()
+    try:
+        labels = idna.uts46_remap(host, std3_rules=False).split(".")
+        if "" in labels[:-1]:  # an empty label, which IDNA 2003 refused too; a root dot is kept
+            return None
+        return ".".join(map(_browser_label, labels))
+    except UnicodeError:  # idna.IDNAError is one
+        return None
+
+
+def _browser_label(label: str) -> str:
+    if label.isascii():
+        return label
+    joiners = (i for i, char in enumerate(label) if char in "\u200c\u200d")
+    if label.startswith(_ACE_PREFIX) or not all(idna.valid_contextj(label, i) for i in joiners):
+        raise idna.IDNAError(label)
+    idna.check_bidi(label)
+    return _ACE_PREFIX + label.encode("punycode").decode("ascii")
+
+
+def in_subtree(host: str, domain: str) -> bool:
+    """Whether ``host`` is ``domain`` or one of its subdomains: ``docs.example.com`` is under ``example.com``,
+    ``badexample.com`` is not. Both are compared as given, so map them the same way first."""
+    return host == domain or host.endswith(f".{domain}")
