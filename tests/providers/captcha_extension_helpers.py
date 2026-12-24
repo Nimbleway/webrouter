@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,11 @@ MANIFEST = {
 SITE = "example.com"
 STAGED = {**MANIFEST, "host_permissions": [f"*://{SITE}/*", "*://api.capsolver.com/*"]}
 """What the browser reports of ``MANIFEST`` once it is staged for ``SITE``."""
+
+TEST_SITES_HERE: dict[str, Any] = {"host-resolver-rules": "MAP *.test 127.0.0.1"}
+"""The switches that send a real browser to this machine for every ``.test`` site."""
+if sys.platform == "darwin":
+    TEST_SITES_HERE["use-mock-keychain"] = True  # Or macOS may ask for the login password, and pages wait for it.
 
 
 @pytest.fixture

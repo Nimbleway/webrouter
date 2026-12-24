@@ -22,6 +22,7 @@ from tests.providers.captcha_extension_helpers import (
     KEY,
     MANIFEST,
     SITE,
+    TEST_SITES_HERE,
     extension,
     no_solver_environment,
 )
@@ -146,8 +147,7 @@ def _seen_by(url: str, cdp: CdpConnection, extension_id: str) -> Any:
 def test_only_a_page_on_a_named_site_meets_the_extension_and_it_reads_no_key(extension: Path, port: int) -> None:
     solver = {"api_key": KEY, "sites": ["named.test", "*.wild.test"], "extension_path": extension}
     provider = LocalBrowserProvider(executable_path=CHROMIUM, captcha_solver=solver)
-    mapped = {"host-resolver-rules": "MAP *.test 127.0.0.1"}
-    with provider.open(BrowserRequest(solve_captchas=True, provider_options=mapped)) as browser:
+    with provider.open(BrowserRequest(solve_captchas=True, provider_options=TEST_SITES_HERE)) as browser:
         extension_id = _in_extension(browser.cdp_url, "chrome.runtime.id")
         endpoint = urlsplit(browser.cdp_url)
         assert endpoint.port is not None
@@ -182,9 +182,8 @@ def test_only_a_named_site_is_billed_even_once_it_was_visited(extension: Path, p
         (extension / script).write_text("chrome.runtime.sendMessage('solve');")
     solver = {"api_key": KEY, "sites": ["named.test"], "extension_path": extension}
     provider = LocalBrowserProvider(executable_path=CHROMIUM, captcha_solver=solver)
-    mapped = {"host-resolver-rules": "MAP *.test 127.0.0.1"}
     unnamed = ["other.test/", "vendor.test/widget/"]
-    with provider.open(BrowserRequest(solve_captchas=True, provider_options=mapped)) as browser:
+    with provider.open(BrowserRequest(solve_captchas=True, provider_options=TEST_SITES_HERE)) as browser:
         endpoint = urlsplit(browser.cdp_url)
         assert endpoint.port is not None
         with CdpConnection(endpoint.port, endpoint.path) as cdp:
@@ -254,9 +253,8 @@ def test_only_the_extensions_own_requests_to_the_solver_hold_the_key(
         (extension / "page.js").write_text("chrome.runtime.sendMessage(location.pathname);")
         solver = {"api_key": KEY, "sites": ["localhost", "named.test"], "extension_path": extension}
         provider = LocalBrowserProvider(executable_path=CHROMIUM, captcha_solver=solver)
-        mapped = {"host-resolver-rules": "MAP *.test 127.0.0.1"}
         site = f"http://localhost:{server.server_port}"
-        with provider.open(BrowserRequest(solve_captchas=True, provider_options=mapped)) as browser:
+        with provider.open(BrowserRequest(solve_captchas=True, provider_options=TEST_SITES_HERE)) as browser:
             endpoint = urlsplit(browser.cdp_url)
             assert endpoint.port is not None
             with CdpConnection(endpoint.port, endpoint.path) as cdp:
