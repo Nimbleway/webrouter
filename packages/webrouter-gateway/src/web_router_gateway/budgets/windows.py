@@ -12,7 +12,6 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.outcomes import Outcome
 from web_router_gateway.budgets.periods import Period, period_end, period_start
-from web_router_gateway.storage.models import META_ROW, meta
 from web_router_gateway.storage.models import budget_reservation_windows as links
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import budget_windows as windows
@@ -85,11 +84,12 @@ def use_window(
 ) -> int:
     """The id of the budget's current window, opened first if there is none, inside the caller's transaction.
 
-    Opening one takes a lock and looks again, so calls that disagree on the zone still open a single window.
+    Opening one locks this budget and looks again, so calls that disagree on the zone still open a single window.
+    SQLite needs no lock: it has one writer.
     """
-    _, window = current_window(connection, budget_id, period, now, zone)
-    if window is None:
-        connection.execute(select(meta.c.id).where(meta.c.id == META_ROW).with_for_update())
+    start, window = current_window(connection, budget_id, period, now, zone)
+    if window is None and connection.dialect.name == "postgresql":
+        connection.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(budget_id, 0))))
         start, window = current_window(connection, budget_id, period, now, zone)
     if window is not None:
         return window.id

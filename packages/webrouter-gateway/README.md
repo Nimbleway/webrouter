@@ -148,15 +148,16 @@ renewals or the clock jumped, is corrected to its actual cost when it settles.
 ## Usage
 
 `webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
-team's days as CSV, by key owner, provider, method and outcome. Days are UTC, whatever the
-budget time zone, and both dates are included. On SQLite, stop the Gateway first: one process owns the database.
-Charges with no recorded team go to stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
+team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
+stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
 
 A budget's period is a day, an ISO week (from Monday), a month or the key's whole lifetime. Periods start at
 local midnight in `budgets.timezone`. When `gateway.yaml` leaves it out, `webrouter-gateway admin timezone
-Europe/Berlin` sets the zone; the default is UTC. After a change, a running period ends at its old end, or when
-the date moves on in the new zone, whichever is later.
+Europe/Berlin` sets the zone; the default is UTC. `team-usage` counts UTC days whatever the zone. After a change,
+a running period ends at its old end, or when the date moves on in the new zone, whichever is later. A period that
+was already running when you upgraded to this release may end sooner, so let it finish before you change the zone.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
