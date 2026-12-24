@@ -1832,6 +1832,169 @@
         "title": "LiveDataSourcePage",
         "type": "object"
       },
+      "Me": {
+        "properties": {
+          "budgets": {
+            "description": "The key's own budgets. A call is also held against its team's budgets, so it can be refused while these show room, when its estimate is more than the team has left.",
+            "items": {
+              "properties": {
+                "hard": {
+                  "description": "Whether the budget refuses a call that would pass it.",
+                  "type": "boolean"
+                },
+                "limit_micros": {
+                  "type": "integer"
+                },
+                "limit_usd": {
+                  "type": "string"
+                },
+                "overage_micros": {
+                  "type": "integer"
+                },
+                "period": {
+                  "type": "string"
+                },
+                "period_start": {
+                  "type": "string"
+                },
+                "remaining_micros": {
+                  "type": "integer"
+                },
+                "remaining_usd": {
+                  "type": "string"
+                },
+                "reserved_micros": {
+                  "description": "Held for calls still running.",
+                  "type": "integer"
+                },
+                "spent_micros": {
+                  "type": "integer"
+                },
+                "spent_usd": {
+                  "type": "string"
+                },
+                "window_hard": {
+                  "type": "boolean"
+                },
+                "window_limit_micros": {
+                  "description": "The limit this period runs under.",
+                  "type": "integer"
+                },
+                "window_open": {
+                  "description": "Whether a call has opened this period's window yet.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "hard",
+                "limit_micros",
+                "limit_usd",
+                "overage_micros",
+                "period",
+                "period_start",
+                "remaining_micros",
+                "remaining_usd",
+                "reserved_micros",
+                "spent_micros",
+                "spent_usd",
+                "window_hard",
+                "window_limit_micros",
+                "window_open"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "capabilities": {
+            "properties": {
+              "backends": {
+                "description": "The backends this key may use; null when it is not narrowed to some. Null does not say every backend is set up: one with no credential still answers 422 no_backend_configured.",
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "max_cost_per_call_micros": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "max_cost_per_call_usd": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "methods": {
+                "description": "The calls this key may make.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "unpriced": {
+                "description": "What a call to a backend without a known price does.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "backends",
+              "max_cost_per_call_micros",
+              "max_cost_per_call_usd",
+              "methods",
+              "unpriced"
+            ],
+            "type": "object"
+          },
+          "key": {
+            "properties": {
+              "kid": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "owner": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "team": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kid",
+              "name",
+              "owner",
+              "team"
+            ],
+            "type": "object"
+          },
+          "team_budget_used_up": {
+            "description": "Whether a budget of the key's team refuses every call this period; null when the team has none. False does not mean the next call fits: one estimated above what the team has left is refused too.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "budgets",
+          "capabilities",
+          "key",
+          "team_budget_used_up"
+        ],
+        "type": "object"
+      },
       "RequestStatus": {
         "properties": {
           "completed_at": {
@@ -3014,7 +3177,7 @@
             }
           },
           {
-            "description": "Return the backend's untouched payloads in 'raw'.",
+            "description": "Return the backend's untouched payloads in 'raw'. Left out by default, and from any response where a backend did not answer.",
             "in": "query",
             "name": "include_raw",
             "required": false,
@@ -3263,7 +3426,7 @@
             }
           },
           {
-            "description": "Return the backend's untouched payloads in 'raw'.",
+            "description": "Return the backend's untouched payloads in 'raw'. Left out by default, and from any response where a backend did not answer.",
             "in": "query",
             "name": "include_raw",
             "required": false,
@@ -3430,6 +3593,90 @@
           }
         },
         "summary": "Describe one live data source"
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "The calling key alone: never another key or team, and never a credential."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: credentials_unavailable, gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The calling key, its permissions and its budgets"
       }
     },
     "/v1/requests/{request_id}": {

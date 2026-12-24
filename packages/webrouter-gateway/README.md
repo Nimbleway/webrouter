@@ -3,7 +3,7 @@
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
 operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
-the `gateway.yaml` loader, its storage, and the REST API that `up` serves.
+the `gateway.yaml` loader, its storage, and the REST API and MCP tools that `up` serves.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -26,7 +26,7 @@ PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), t
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
 `/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
-listener serves the REST API under `/v1`, to callers with a virtual key.
+listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
@@ -48,6 +48,31 @@ keeps its record. Once a credential is stored in the database, the key cannot ch
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
+## MCP
+
+The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtual key in
+`Authorization: Bearer <key>`. A tool call takes the same path as the matching REST call: the key's
+grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
+
+- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
+  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
+  now: it is not listed over MCP, and a call to it there is refused.
+- Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
+  made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
+  8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
+  counts toward the key's rate limits like a call, and any other argument is refused. As over REST, a
+  result with a failed URL keeps no payload, and failure text names only the kind of failure. Over both,
+  answers and raw payloads have configured credentials masked.
+  Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
+  another replica, does not have them.
+- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
+- A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
+  REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
+  gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
+  within the REST body limit; batches are refused. A stop that cuts a call off answers the REST 503.
+
+The admin listener serves no MCP.
+
 ## Keys
 
 `webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
@@ -59,7 +84,14 @@ If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints an
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
 against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
-from the admin API at `/admin/v1/keys/NAME/usage`.
+from the admin API at `/admin/v1/keys/NAME/usage`. A key reads its own at `GET /v1/me`: its id, name, team
+and owner, the methods and backends it may call, its per-call cap and the `unpriced` policy, and the same budget
+view. `backends` is `null` when the key is not limited to some; it does not mean every backend is set up, and a
+call to one with no credential still answers 422 `no_backend_configured`. Its `budgets` are the key's own; a call
+is also held against its team's budgets, so `team_budget_used_up` is `true` once one of them refuses every call
+this period, and `null` when the team has none. A call can still be refused while these show room, when its
+estimate is more than the team has left. It shows no other key, no team's spend and no credential.
+A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
 A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
 source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
 or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source

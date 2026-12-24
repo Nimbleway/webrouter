@@ -82,6 +82,7 @@
               "cli",
               "agent-prompt",
               "budgets",
+              "cache",
               "monthly-cost",
               "smart-routing",
               "router-plugins",
@@ -125,6 +126,7 @@
               "integrations/langchain",
               "integrations/haystack",
               "integrations/opik",
+              "integrations/graphgen",
               "integrations/links/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
@@ -145,6 +147,7 @@
               "integrations/gsd-core",
               "integrations/links/gpt-researcher",
               "integrations/links/hob",
+              "integrations/links/shibaclaw",
               "integrations/links/goose"
             ]
           },
@@ -157,7 +160,8 @@
               "integrations/deeptutor",
               "integrations/ragflow",
               "integrations/links/astrbot",
-              "integrations/links/learngraph"
+              "integrations/links/learngraph",
+              "integrations/links/orbit"
             ]
           },
           {

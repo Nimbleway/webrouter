@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Final
 
 MSG_CACHE_STORE_FAILED: Final = "The cache store failed, and the call went live: %s"
-MSG_CACHE_CHECK_FAILED: Final = "A cache check failed, and the call went live: %s"
+MSG_CACHE_CHECK_FAILED: Final = "The cache check %s failed, and the call went live: %s"
 MSG_CACHE_RULE_FAILED: Final = "The cache's max_age rule failed, and the call went live: %s"
 MSG_CACHE_BAD_MAX_AGE: Final = "max_age must be None or a number of seconds that is not negative, got {value!r}."
 MSG_CACHE_WANTS_ASYNC: Final = (

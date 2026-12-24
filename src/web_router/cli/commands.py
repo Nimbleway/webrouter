@@ -55,6 +55,7 @@ def _search_call(router: WebRouter, args: argparse.Namespace) -> Any:
         data_apis=args.data_apis,
         data_apis_only=args.data_apis_only,
         configured_only=args.configured_only,
+        max_age=args.max_age,
     )
 
 
@@ -67,6 +68,7 @@ def _extract(router: WebRouter, args: argparse.Namespace) -> Any:
         timeout=args.timeout,
         budget=_budget(args),
         optimize_for=args.optimize_for,
+        max_age=args.max_age,
     )
 
 
@@ -83,6 +85,7 @@ def _answer(router: WebRouter, args: argparse.Namespace) -> Any:
         timeout=args.timeout,
         budget=_budget(args),
         optimize_for=args.optimize_for,
+        max_age=args.max_age,
     )
 
 

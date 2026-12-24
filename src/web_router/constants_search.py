@@ -25,6 +25,15 @@ def described(model: type[BaseModel], field: str) -> str:
     return description
 
 
+MCP_ARG_MAX_AGE = "max_age"
+
+MCP_MAX_AGE_PROPERTY: dict[str, Any] = {
+    "type": "number",
+    "minimum": 0,
+    "description": "Max cache age in seconds; 0 fetches fresh.",
+}
+"""``max_age`` on the search, extract and answer tools: listed only when the server's router has a cache."""
+
 MCP_SAFE_SEARCH_PROPERTY: dict[str, Any] = {
     "type": "string",
     "enum": list(get_args(SafeSearch)),
@@ -77,6 +86,7 @@ MCP_SEARCH_PROPERTIES: dict[str, dict[str, Any]] = {
         "type": "boolean",
         "description": "Only data APIs whose credentials are set here.",
     },
+    "max_age": MCP_MAX_AGE_PROPERTY,
 }
 
 MCP_DESC_SEARCH = (

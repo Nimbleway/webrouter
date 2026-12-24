@@ -93,6 +93,8 @@ HELP = {
     "option": "A backend-specific option, KEY=VALUE; VALUE is read as JSON when it parses. Repeatable.",
     "timeout": "Seconds to wait before giving up.",
     "optimize_for": "What auto's backends are ordered by: cost, speed, quality, or balanced for the default order.",
+    "max_age": "Oldest cached response to accept, in seconds; 0 calls the vendor and still stores the response.",
+    "no_cache": "Leave the cache WEB_ROUTER_CACHE names unused for this command.",
     "max_cost": "Refuse a backend whose estimated cost would pass this many US dollars, before it runs.",
     "include_domain": "Only results from this domain. Repeatable.",
     "exclude_domain": "No results from this domain. Repeatable.",
@@ -133,4 +135,5 @@ MSG_NOT_LIST = "{what} must be a JSON array of objects"
 MSG_BAD_NUMBER = "invalid {kind} value: {value!r}"
 MSG_NOT_POSITIVE = "must be a finite number above 0, got {value}"
 MSG_NEGATIVE = "must be 0 or more, got {value}"
+MSG_BAD_AGE = "must be a finite number of seconds, 0 or more, got {value}"
 MSG_UNREADABLE = "cannot read {path}: {error}"

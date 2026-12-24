@@ -8,10 +8,10 @@ Every help string is in :data:`~web_router.constants_cli.HELP`.
 from __future__ import annotations
 
 import argparse
-import math
 from typing import Any, NoReturn, get_args
 
 from web_router._version import __version__
+from web_router.cli.numbers import age_s, count, wait_s
 from web_router.constants_cli import (
     CLI_DESCRIPTION,
     CLI_EPILOG,
@@ -19,9 +19,6 @@ from web_router.constants_cli import (
     CLI_VERSION,
     HELP,
     HELP_COMMAND,
-    MSG_BAD_NUMBER,
-    MSG_NEGATIVE,
-    MSG_NOT_POSITIVE,
 )
 from web_router.types import ExtractFormat
 from web_router.types_decision import OptimizeFor
@@ -49,26 +46,10 @@ class _Parser(argparse.ArgumentParser):
         raise UsageError(f"{self.prog}: {message}")
 
 
-def _non_negative_int(text: str) -> int:
-    """A count or a position: refused here, before anything is sent, rather than forwarded to a vendor."""
-    try:
-        value = int(text)
-    except ValueError:
-        raise argparse.ArgumentTypeError(MSG_BAD_NUMBER.format(kind="int", value=text)) from None
-    if value < 0:
-        raise argparse.ArgumentTypeError(MSG_NEGATIVE.format(value=value))
-    return value
-
-
-def _positive_finite_float(text: str) -> float:
-    """A wait in seconds: finite and above 0. research and browse would start a billed run on any other."""
-    try:
-        value = float(text)
-    except ValueError:
-        raise argparse.ArgumentTypeError(MSG_BAD_NUMBER.format(kind="float", value=text)) from None
-    if not (math.isfinite(value) and value > 0):
-        raise argparse.ArgumentTypeError(MSG_NOT_POSITIVE.format(value=text))
-    return value
+def _cache_flags(sub: argparse.ArgumentParser) -> None:
+    """``--max-age`` and ``--no-cache``, on the commands a cache serves: search, extract and answer."""
+    sub.add_argument("--max-age", type=age_s, metavar="SECONDS", help=HELP["max_age"])
+    sub.add_argument("--no-cache", action="store_true", help=HELP["no_cache"])
 
 
 def _output_flags(parser: argparse.ArgumentParser, *, default: object) -> None:
@@ -113,7 +94,7 @@ def _command(commands: _Commands[_Parser], name: str) -> _Parser:
     sub = _subcommand(commands, name)
     sub.add_argument("-p", "--provider", "--vendor", help=HELP["provider"])
     sub.add_argument("--option", action="append", metavar="KEY=VALUE", help=HELP["option"])
-    sub.add_argument("--timeout", type=_positive_finite_float, metavar="SECONDS", help=HELP["timeout"])
+    sub.add_argument("--timeout", type=wait_s, metavar="SECONDS", help=HELP["timeout"])
     sub.add_argument("--max-cost", type=float, metavar="USD", help=HELP["max_cost"])
     sub.add_argument("--optimize-for", choices=get_args(OptimizeFor), help=HELP["optimize_for"])
     _output_flags(sub, default=argparse.SUPPRESS)
@@ -143,6 +124,7 @@ def _search(commands: _Commands[_Parser]) -> None:
     sub.add_argument("--data-apis-only", action="store_true", help=HELP["data_apis_only"])
     sub.add_argument("--no-data-apis", dest="data_apis", action="store_false", help=HELP["no_data_apis"])
     sub.add_argument("--configured-only", action="store_true", help=HELP["configured_only"])
+    _cache_flags(sub)
     _filters(sub)
 
 
@@ -150,12 +132,14 @@ def _extract(commands: _Commands[_Parser]) -> None:
     sub = _command(commands, "extract")
     sub.add_argument("urls", nargs="+", metavar="URL")
     sub.add_argument("--format", choices=get_args(ExtractFormat), help=HELP["format"])
+    _cache_flags(sub)
 
 
 def _answer(commands: _Commands[_Parser]) -> None:
     sub = _command(commands, "answer")
     sub.add_argument("query")
     _filters(sub)
+    _cache_flags(sub)
 
 
 def _research(commands: _Commands[_Parser]) -> None:
@@ -183,8 +167,8 @@ def _live_data(commands: _Commands[_Parser]) -> None:
     actions = live_data.add_subparsers(dest="action", required=True, metavar="ACTION", parser_class=_Parser)
     sources = _subcommand(actions, "sources", help_key="live-data sources")
     sources.add_argument("-q", "--query", help=HELP["catalogue_query"])
-    sources.add_argument("--limit", type=_non_negative_int, metavar="N", help=HELP["limit"])
-    sources.add_argument("--offset", type=_non_negative_int, metavar="N", help=HELP["offset"])
+    sources.add_argument("--limit", type=count, metavar="N", help=HELP["limit"])
+    sources.add_argument("--offset", type=count, metavar="N", help=HELP["offset"])
     source = _subcommand(actions, "source", help_key="live-data source")
     source.add_argument("name")
     run = _subcommand(actions, "run", help_key="live-data run")

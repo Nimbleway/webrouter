@@ -14,7 +14,6 @@ from web_router.constants import (
     MCP_ARG_STEALTH,
     MCP_TOOL_BROWSER_OPEN,
     MCP_TOOL_EXTRACT,
-    MCP_TOOL_PROPERTIES,
     MCP_TOOL_SEARCH,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
@@ -23,6 +22,7 @@ from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.exceptions import ProviderNotFoundError, ProviderNotInstalledError
 from web_router.mcp.chains import CHAIN_OF
 from web_router.mcp.methods import METHODS, keyed
+from web_router.mcp.web_run_text import declared
 from web_router.providers.base import BrowserProvider, LiveDataProvider, SearchProvider, _BaseProvider
 from web_router.types import ExtractFormat, SearchDepth, StealthLevel
 from web_router.types_vendor import MSG_BOTH_NAMES
@@ -110,15 +110,18 @@ def tool_annotations(tool: str) -> ToolAnnotations:
     )
 
 
-def argument_names(tool: str) -> list[str]:
+def argument_names(tool: str, *, cached: bool = False) -> list[str]:
     """Every argument ``tool`` declares, not only this install's schema: the library refuses what none here maps.
+    ``max_age`` is one only where the router has a cache.
 
     Named as :func:`library_arguments` hands them on: a backend is ``provider``, whichever name it came under.
     """
-    return [*MCP_TOOL_PROPERTIES.get(tool, {}), *([MCP_ARG_PROVIDER] if tool in METHODS else [])]
+    return [*declared(tool, cached=cached), *([MCP_ARG_PROVIDER] if tool in METHODS else [])]
 
 
-def library_arguments(tool: str, arguments: Mapping[str, Any], extra: tuple[str, ...] = ()) -> dict[str, Any]:
+def library_arguments(
+    tool: str, arguments: Mapping[str, Any], extra: tuple[str, ...] = (), *, cached: bool = False
+) -> dict[str, Any]:
     """A call's arguments with the backend under one name, ``provider``, whether it came as that or as ``vendor``.
 
     Only ``vendor`` is listed and named in errors; ``provider``, its older name, is taken without a word.
@@ -131,7 +134,7 @@ def library_arguments(tool: str, arguments: Mapping[str, Any], extra: tuple[str,
         if found.get(MCP_ARG_PROVIDER) is not None:
             raise ValueError(MSG_BOTH_NAMES.format(new=MCP_ARG_VENDOR, old=MCP_ARG_PROVIDER))
         found[MCP_ARG_PROVIDER] = vendor
-    allowed = [*argument_names(tool), *extra]
+    allowed = [*argument_names(tool, cached=cached), *extra]
     if unknown := sorted(set(found) - set(allowed)):
         listed = ", ".join(MCP_ARG_VENDOR if name == MCP_ARG_PROVIDER else name for name in allowed)
         raise ValueError(

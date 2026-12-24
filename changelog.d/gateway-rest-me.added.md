@@ -1,0 +1,1 @@
+Gateway: `GET /v1/me` shows the calling key its own id, name, team and owner, the methods and backends it may call, its per-call cap and `unpriced` policy, its own budgets for the current period, and whether its team's budget is used up. It never shows another key, a team's spend or a credential.

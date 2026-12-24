@@ -42,7 +42,8 @@ returns, serialized. It goes on one line, so it pipes straight into `jq`.
 The backend's untouched payload (`raw`) is left out because it is often the bulk
 of the response and rarely what a reader wants. This applies to the response and
 each item in it, such as every source `live-data sources` lists. `--raw` puts it
-back. A `browse` response never carries it, so `--raw` adds nothing there.
+back. A `browse` response and one the [cache](/cache) served never carry it, so
+`--raw` adds nothing there.
 
 ```bash
 webrouter search "nvidia q3 earnings" -n 3 | jq -r '.results[].url'
@@ -64,7 +65,7 @@ branch without reading the message:
 | `0` | Success | |
 | `1` | The call ran and failed | a backend error, a timeout, nothing could serve it |
 | `2` | Refused before anything was sent | a bad flag, an unknown backend, an option the backend does not map, bad JSON, nothing fits `--max-cost` |
-| `3` | This machine is not set up for it | a missing API key, an extra not installed |
+| `3` | This machine is not set up for it | a missing API key, an extra not installed, a `WEB_ROUTER_CACHE` that cannot be opened |
 | `130` | Stopped with Ctrl-C | a call may already have started, and billed |
 
 `type` is the library's exception class name. `UsageError` marks a command
@@ -94,7 +95,17 @@ Every command but `providers` takes `-p/--vendor`; omit it and the router picks 
 - `--optimize-for GOAL`: order `auto`'s backends for this call by `cost`, `speed` or `quality`; `balanced` is the
   default order. See [Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality).
 - `--option KEY=VALUE`: a backend-specific option, repeatable. The value is read
-  as JSON when it parses, so `--option max_age=3600` sends a number.
+  as JSON when it parses, so `--option limit=10` sends a number.
+
+`search`, `extract` and `answer` also take two flags for the [cache](/cache)
+`WEB_ROUTER_CACHE` names. With no cache named, they change nothing:
+
+- `--max-age SECONDS`: the oldest cached response to accept; `0` calls the
+  vendor and still stores the response.
+- `--no-cache`: leave the cache unused for this command, whatever `--max-age` says.
+
+With a cache, a command that names a backend with `-p` can be served any vendor's
+stored response. `--no-cache` or `--max-age 0` asks that vendor.
 
 `live-data run` takes `--option` too, but no timeout or cost cap, since the
 library's `live_data()` takes neither. Its `--input KEY=VALUE` always sends
