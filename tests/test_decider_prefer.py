@@ -59,7 +59,7 @@ async def test_balanced_is_no_goal_in_the_llm_prompt(monkeypatch: pytest.MonkeyP
 async def test_balanced_is_no_goal_in_the_systemone_state(monkeypatch: pytest.MonkeyPatch) -> None:
     server = serve(monkeypatch, systemone("search:exa"))
     await systemone_router(**LOCAL).aroute(replace(request(), optimize_for="balanced"))
-    assert "optimize_for" not in server.body()["state"]
+    assert server.body()["state"].keys() == {"query"}
 
 
 def test_a_decider_of_your_own_is_asked_with_the_preference() -> None:
@@ -82,7 +82,7 @@ async def test_the_systemone_router_puts_the_preference_in_the_state(monkeypatch
     server = serve(monkeypatch, systemone("search:exa"))
     await systemone_router(**LOCAL).aroute(replace(request("who won"), prefer="fast"))
     body = server.body()
-    assert body["state"] == {"query": "who won", "optimize_for": "speed"}
+    assert body["state"] == {"query": "who won", "optimize_for": "speed", "prefer": "fast"}
     assert body["questions"]["route"]["instructions"].endswith(DECIDER_GOAL["speed"])
     await systemone_router(**LOCAL).aroute(request("who won"))
     assert server.body()["state"] == {"query": "who won"}, "unset: the state it sent before"

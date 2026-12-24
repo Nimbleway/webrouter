@@ -32,6 +32,7 @@ from web_router.routing.decider_http import choice_answer, post_json
 from web_router.routing.decider_reply import rank
 from web_router.routing.decider_router import DeciderRouter, decider_router, takes_config_of
 from web_router.routing.http_decider import HttpDecider
+from web_router.types_decision import PREFER_OF
 
 
 class SystemOneDecider(HttpDecider):
@@ -43,14 +44,17 @@ class SystemOneDecider(HttpDecider):
     default_route_tools = SYSTEMONE_ROUTE_TOOLS
 
     def body(self, question: DeciderQuestion) -> dict[str, Any]:
-        """The System One request: the prompt, the budget and the goal, unless ``balanced``, as the state, and one
-        ``choice`` question."""
+        """The System One request: the prompt, the budget and the goal as the state, and one ``choice`` question.
+
+        The goal goes as ``optimize_for`` and, under its older value, as ``prefer``, as in the router wire format;
+        ``balanced`` sends neither."""
         choice = {"type": "choice", "instructions": question.instructions, "criteria": dict(question.options)}
         state: dict[str, Any] = {"query": question.prompt}
         if question.budget is not None:
             state["budget"] = {k: v for k, v in asdict(question.budget).items() if v is not None}
         if question.optimize_for in DECIDER_GOAL:
             state["optimize_for"] = question.optimize_for
+            state["prefer"] = PREFER_OF[question.optimize_for]
         return {"state": state, "model": self.model, "questions": {SYSTEMONE_QUESTION: choice}}
 
     async def adecide(self, question: DeciderQuestion) -> DeciderReply:
