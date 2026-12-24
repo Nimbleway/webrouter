@@ -142,7 +142,7 @@ Beside the ladder:
   `CAPSOLVER_SITES`, and on no others. Those sites can read the user's CapSolver
   key. It solves reCAPTCHA v2, and bills that account for each one a listed page
   loads, and possibly for other kinds it tries there. Tell the user all of this
-  when you ask. Give a solve up to a minute, then reload once. Use a temporary
+  when you ask. Give a solve up to 90 seconds, then reload once. Use a temporary
   session with no `profile_alias`, and do not sign in to anything there. Under a
   cost cap, or on Windows, the call is refused.
 - Leaving `solve_captchas` out does not turn solving off everywhere: Browserbase
