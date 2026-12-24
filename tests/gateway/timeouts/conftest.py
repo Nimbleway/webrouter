@@ -56,7 +56,8 @@ class Served:
             body = (await self.client.post(f"/v1/{method}", json=ARGUMENTS[method])).json()
         else:
             result = await call(self.client, method, ARGUMENTS[method])
-            body = json.loads(result["content"][0]["text"]) if result["isError"] else result["structuredContent"]
+            answered = {"provider": result["_meta"].get("webrouter/provider")} if not result["isError"] else {}
+            body = answered or json.loads(result["content"][0]["text"])
         return Reply(body.get("provider"), body.get("error", {}).get("code"), time.monotonic() - started)
 
     def attempts(self) -> list[tuple[str, str, str | None]]:

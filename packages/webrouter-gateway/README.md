@@ -252,7 +252,8 @@ timeouts:
   for one the call names with `provider`. This is decided when the vendor starts: one that starts cooling
   down later does not extend its time. A few vendors check a limit only when their turn comes, such as the
   longest query Firecrawl and AgentCore take: the slow vendor before one is still cut off.
-- **`call_seconds` bounds the whole call.** A call that reaches it ends with `provider_error`. Each
+- **`call_seconds` bounds all of a call's vendors together.** It starts once the Gateway has priced the
+  call and held its budget. A call that reaches it ends with `provider_error`. Each
   `vendor_seconds` must be lower, so that a second vendor has time to answer: to set `call_seconds` to 90
   or less, lower `extract` too. A vendor whose measured p90 latency is above the time left is not tried,
   even when it is the only one or the vendor before it was cut off, so keep `call_seconds` well above
