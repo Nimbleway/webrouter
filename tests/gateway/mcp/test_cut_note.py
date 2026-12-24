@@ -13,7 +13,7 @@ from tests.gateway.api.conftest import Rig
 from tests.gateway.mcp.conftest import call
 from web_router import ExtractFailure, ExtractResponse
 from web_router.types import ExtractedDocument, ExtractRequest
-from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_UNKEPT
+from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_PROVIDER_IGNORED, MSG_UNKEPT
 
 LONG = "word " * 60_000
 """A document far past one result's size, so the result is cut."""
@@ -41,9 +41,11 @@ async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
     monkeypatch.setattr(FakeExtract, "_aextract", extracted)
     urls: list[Any] = ["https://docs.example/a", *([FAILED] if failures else [])]
     async with rig.client(rig.app()) as client:
-        result = await call(client, "extract", {"urls": urls, "provider": "vendor-a"})
+        result = await call(client, "extract", {"urls": urls, "provider": "vendor-b"})
         read = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
-    note = result["structuredContent"]["note"]
+    ignored, note = MSG_PROVIDER_IGNORED + " ", result["structuredContent"]["note"]
+    assert note.startswith(ignored), "what the call did otherwise comes first, and the cut note is kept"
+    note = note.removeprefix(ignored)
     assert result["structuredContent"]["truncated"] is True and note.startswith("Cut to fit."), note
     assert ("fetch_raw" in json.dumps(result)) is (case == "kept") is (read["isError"] is False), note
     assert case == "kept" or note.endswith(MSG_UNKEPT[WHY[case]].strip()), note

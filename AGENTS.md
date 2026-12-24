@@ -703,6 +703,8 @@ provider gains support for a parameter, add it to that set — do not special-ca
 it at the call site. The one exception is `index` under `auto`: when no member
 serves the index, `auto` searches the general web and says so with
 `response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
+The Gateway's MCP tools add one more, for `effort` and `search_depth` alone:
+a call no vendor could take with them runs without, and its `note` says so.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one

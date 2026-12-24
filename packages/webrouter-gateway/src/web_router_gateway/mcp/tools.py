@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import logging
 import sys
 import uuid
 from collections.abc import Callable, Mapping
@@ -26,17 +27,22 @@ from web_router.mcp.shaping import max_response_chars, result_budget, shape_extr
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.untrusted import tool_output
 from web_router_gateway.api import constants as c
-from web_router_gateway.api.bodies import body_model, parse
+from web_router_gateway.api.bodies import parse
 from web_router_gateway.api.calls import has_failures, run_call
 from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.api.routes import METHODS, usd
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema_policy import PolicyRule
-from web_router_gateway.execution import Executed, Executor, Grants
+from web_router_gateway.constants_providers import PROFILE_AUTO
+from web_router_gateway.execution import Call, Executed, Executor, Grants
+from web_router_gateway.execution.constants import HINTS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.handles import KeyHandles
+from web_router_gateway.mcp.options import offered, tool_of
+
+log = logging.getLogger(__name__)
 
 _FETCH_RAW_TAIL = MCP_MSG_TRUNCATED.partition("{dropped}")[2]
 """The cut note's pointer at ``fetch_raw``, which a result whose record kept no payload must not carry."""
@@ -55,10 +61,20 @@ class GatewayTools:
     limiter: Limiter
     handles: KeyHandles = field(default_factory=KeyHandles)
 
-    def listed(self, principal: Principal) -> list[Tool]:
-        """The tools ``principal`` may call: each method its grant allows, and ``fetch_raw`` when it allows any."""
-        methods = self.methods(principal)
-        tools = [_method_tool(method) for method in methods]
+    async def listed(self, principal: Principal) -> list[Tool]:
+        """The tools ``principal`` may call: each method its grant allows, and ``fetch_raw`` when it allows any.
+
+        Each offers the options its vendors take now, or every option when no router is free to ask.
+        """
+        methods, grant = self.methods(principal), self.grants(principal)
+        tools: list[Tool] = []
+        try:
+            async with self.executor.lease(grant) as router:
+                for method in methods:  # off the loop: each prices one sample call per option and value
+                    tools.append(await asyncio.to_thread(offered, router, grant, self.rule.unpriced, method))
+        except ExecutionError as error:
+            log.warning("no router to ask what the MCP tools can run (%s): every option is listed", error.code)
+            tools = [tool_of(method) for method in methods]
         if methods:
             tools.append(
                 Tool(name=m.TOOL_FETCH_RAW, description=m.FETCH_RAW_DESCRIPTION, input_schema=m.FETCH_RAW_SCHEMA)
@@ -82,15 +98,19 @@ class GatewayTools:
                 raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
             if retry_key is not None and not isinstance(retry_key, str):
                 raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_BAD_IDEMPOTENCY_KEY)
-            parsed = parse(name, dict(arguments))
+            sent = {key: value for key, value in arguments.items() if key != c.PROVIDER_FIELD}
+            called = dataclasses.replace(parse(name, sent).call, hints=HINTS)
             executed = await run_call(
-                self.executor, self.grants, self.rule, self.limiter, principal, parsed.call, request_id, retry_key
+                self.executor, self.grants, self.rule, self.limiter, principal, called, request_id, retry_key
             )
-            return self._shaped(principal, name, executed, request_id)
+            notes = _notes(arguments, called, executed)
+            return self._shaped(principal, name, executed, request_id, notes)
         except Exception as error:  # a refusal the model can read and act on
             return refusal(error, request_id)
 
-    def _shaped(self, principal: Principal, method: str, executed: Executed, request_id: str) -> CallToolResult:
+    def _shaped(
+        self, principal: Principal, method: str, executed: Executed, request_id: str, notes: list[str]
+    ) -> CallToolResult:
         response = executed.response
         raw = None if has_failures(response) else response.raw  # as on REST, never handed back after a failed URL
         record = self.handles.add(principal.kid, method, raw)
@@ -98,8 +118,12 @@ class GatewayTools:
         if record.raw is None and isinstance(payload.get("note"), str):  # nothing for fetch_raw to return
             why = "failed" if has_failures(response) else "none" if response.raw is None else "size"
             payload["note"] = payload["note"].replace(_FETCH_RAW_TAIL, m.MSG_UNKEPT[why])
+        if notes:
+            payload["note"] = " ".join([*notes, *filter(None, [payload.get("note")])])
+        vendor = payload.pop(c.PROVIDER_FIELD)
         result = _result(method, payload, request_id)
-        result.meta = {**(result.meta or {}), m.META_COST_USD: usd(executed.charged_micros)}
+        cost = usd(executed.charged_micros)
+        result.meta = {**(result.meta or {}), m.META_COST_USD: cost, m.META_PROVIDER: vendor}
         return result
 
     async def _raw(self, principal: Principal, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -151,10 +175,15 @@ def _page(raw: Any, handle: str, offset: int, max_chars: int) -> dict[str, Any]:
     return {**page, "next_offset": end} if end < len(text) else page
 
 
-def _method_tool(method: str) -> Tool:
-    schema = body_model(method).model_json_schema()
-    schema["properties"].pop(c.INCLUDE_RAW_FIELD, None)
-    return Tool(name=method, description=m.DESCRIPTIONS[method], input_schema=schema)
+def _notes(arguments: Mapping[str, Any], called: Call, executed: Executed) -> list[str]:
+    """What the call did otherwise than ``arguments`` asked, for the agent to read."""
+    notes = [m.MSG_PROVIDER_IGNORED] if arguments.get(c.PROVIDER_FIELD) not in (None, PROFILE_AUTO) else []
+    if executed.dropped:
+        notes.append(m.MSG_HINTS_DROPPED.format(names=" and ".join(executed.dropped)))
+    index = called.params.get("index")
+    if index is not None and executed.response.index is None:
+        notes.append(m.MSG_GENERAL_WEB.format(index=index))
+    return notes
 
 
 def _result(name: str, payload: dict[str, Any], request_id: str) -> CallToolResult:

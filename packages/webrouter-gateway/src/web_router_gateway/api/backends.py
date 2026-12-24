@@ -14,9 +14,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from web_router_gateway.api import constants as c
-from web_router_gateway.api.registry import ApiCode, ApiError
+from web_router_gateway.api.refusals import vendor_refused
 from web_router_gateway.auth import Principal
-from web_router_gateway.execution import Grant, Grants
+from web_router_gateway.execution import Call, Grant, Grants
 from web_router_gateway.execution.grants import backend
 
 
@@ -33,7 +33,7 @@ class ServedGrant(Grant):
         """The grant's own check first (403), then 422 for a named backend this Gateway never runs."""
         Grant.check(dataclasses.replace(self, refused=frozenset()), method, provider)
         if backend(provider) in self.refused:
-            raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_BACKEND)
+            raise vendor_refused(Call(method, {}, provider), "never_run_here", c.MSG_LOCAL_FETCH)
 
 
 def serving(grants: Grants) -> Callable[[Principal], ServedGrant]:
