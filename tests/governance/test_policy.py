@@ -177,7 +177,7 @@ def test_policies_that_mean_the_same_share_a_digest() -> None:
     one = Policy(domains=DomainRule(block=("B.com", "a.com", "a.com.")), mode="enforce")
     two = Policy(domains=DomainRule(block=("a.com", "b.com")))
     assert one.digest() == two.digest()
-    assert Policy().digest() == Policy(name="policy", safe_search=None).digest()
+    assert Policy() == Policy(name="policy", safe_search=None, domains=DomainRule(block=()), providers=ProviderRule())
 
 
 @pytest.mark.parametrize(

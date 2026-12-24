@@ -8,7 +8,6 @@ and share one :meth:`Policy.digest`. Nothing here enforces a policy.
 from __future__ import annotations
 
 import hashlib
-import ipaddress
 import json
 import re
 from typing import Annotated, Any, Literal, Self
@@ -16,6 +15,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool, ValidationError, model_validator
 from pydantic_core import PydanticCustomError
 
+from web_router._hosts import host_address
 from web_router.constants_governance import (
     HOST_PUNCTUATION,
     MSG_DUPLICATE_KEY,
@@ -50,11 +50,7 @@ def _entry(value: str) -> str:
 def _host(entry: str) -> str:
     """``entry`` as one canonical hostname: IDNA-mapped as a browser maps it, lower-cased, no root dot or ``*.``."""
     entry = _entry(entry)
-    try:
-        ipaddress.ip_address(entry.strip("[]"))
-    except ValueError:
-        pass
-    else:
+    if host_address(entry.strip("[]")) is not None:
         raise ValueError(MSG_HOST_IP)
     if HOST_PUNCTUATION & set(entry) or any(char.isspace() for char in entry):
         raise ValueError(MSG_HOST_PATH)
@@ -160,12 +156,15 @@ def _by_vendor(rules: tuple[DataApiRule, ...] | None) -> tuple[DataApiRule, ...]
 
 
 def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    seen: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in seen:
-            raise ValueError(MSG_DUPLICATE_KEY)
-        seen[key] = value
-    return seen
+    data = dict(pairs)
+    if len(data) < len(pairs):
+        raise ValueError(MSG_DUPLICATE_KEY)
+    return data
+
+
+def _empty_as_none(rule: Any) -> Any:
+    """A rule that sets no constraint is stored as ``None``, which means the same and shares its digest."""
+    return None if rule == type(rule)() else rule
 
 
 class Policy(_Strict):
@@ -173,9 +172,9 @@ class Policy(_Strict):
 
     name: Entry = "policy"
     mode: Literal["enforce", "shadow"] = "enforce"
-    domains: DomainRule | None = None
+    domains: Annotated[DomainRule | None, AfterValidator(_empty_as_none)] = None
     safe_search: SafeSearch | None = None
-    providers: ProviderRule | None = None
+    providers: Annotated[ProviderRule | None, AfterValidator(_empty_as_none)] = None
     data_apis: Annotated[tuple[DataApiRule, ...] | None, AfterValidator(_by_vendor)] = None
     url_policy: UrlPolicy | None = None
 
