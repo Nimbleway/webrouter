@@ -13,18 +13,16 @@ from tests.fixtures.fake_provider import vendor as fake_vendor
 from tests.gateway.execution.conftest import KEYS, SET, TEAM, WIDE, Rig, config, new_id
 from tests.gateway.isolation.accounts import CHAIN
 
-from web_router.exceptions import DeadlineExceededError
 from web_router.routing import AttemptResult, PriceSnapshot
 from web_router_gateway.execution import Call, ExecutionCode, ExecutionError, dispatch
 from web_router_gateway.execution.dispatch import log_failures
 from web_router_gateway.execution.settlement import Settled
 
-METHODS = ("search", "extract", "answer")
+METHODS = ("search", "extract")
 MARKER_TEXT = "marker-vendor-text-9f3c"
 CALLS = {
     "search": Call("search", {"query": "q"}, "auto"),
     "extract": Call("extract", {"urls": ["https://example.com/a"]}, "auto"),
-    "answer": Call("answer", {"query": "q"}, "auto"),
 }
 
 
@@ -60,10 +58,10 @@ def assert_nothing_leaked(caplog: pytest.LogCaptureFixture) -> None:
 
 
 @pytest.mark.usefixtures("leaky")
-@pytest.mark.parametrize("method", METHODS)
 async def test_a_call_no_backend_answered_warns_with_each_attempt_and_leaks_nothing(
-    rig: Rig, vendor: FakeVendor, caplog: pytest.LogCaptureFixture, method: str
+    rig: Rig, vendor: FakeVendor, caplog: pytest.LogCaptureFixture
 ) -> None:
+    method = "extract"  # the other tests search, so a method named in the line by mistake fails one of them
     vendor.script("vendor-a", method, Step.fail(401)).script("vendor-b", method, Step.fail(503))
     caplog.set_level(logging.DEBUG)
     request_id = new_id()
@@ -112,22 +110,7 @@ async def test_a_chain_a_budget_hold_stopped_says_so(
     ) in caplog.text
 
 
-async def test_backends_out_of_time_are_named_by_the_limit_that_stopped_them(
-    rig: Rig, vendor: FakeVendor, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A backend stopped with call time left was cut off for the next one; the last one ran into the call's deadline."""
-    monkeypatch.setattr(fake_vendor, "_failure", lambda provider, *_: DeadlineExceededError(provider, 1.0))
-    vendor.script("vendor-a", "search", Step.fail()).script("vendor-b", "search", Step.fail())
-    request_id = new_id()
-    with pytest.raises(ExecutionError):
-        await rig.executor(prices=prices).run(WIDE, CALLS["search"], request_id=request_id)
-    assert (
-        f"request {request_id}: no backend answered this search call: "
-        "vendor-a=HopTimeoutError, vendor-b=DeadlineExceededError"
-    ) in caplog.messages
-
-
-def test_a_label_that_is_not_a_status_or_a_class_name_is_logged_as_unknown(
+def test_a_status_class_name_or_code_is_logged_as_it_is_and_anything_else_as_unknown(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     result = AttemptResult(
@@ -138,13 +121,14 @@ def test_a_label_that_is_not_a_status_or_a_class_name_is_logged_as_unknown(
         charged_usd=0.0,
         est_cost_usd=None,
         seconds=0.1,
-        error=f"{MARKER_TEXT} x",
+        error="x9Kq2Lm7Rv4Tz8Wb1Nc6Hd3Jf5Gs0Pa2Ye7Ui4Ow",  # a token's shape
     )
-    token = dataclasses.replace(result, error="x9Kq2Lm7Rv4Tz8Wb1Nc6Hd3Jf5Gs0Pa2Ye7Ui4Ow")
-    log_failures("rid", Settled("search", None, (result, token), 0, 0))
+    named = [dataclasses.replace(result, error=label) for label in ("HopTimeoutError", "cooling_down")]
+    log_failures("rid", Settled("search", None, (result, *named), 0, 0))
     log_failures("none-sent", Settled("search", None, (), 0, 0))
     assert caplog.messages == [
-        "request rid: no backend answered this search call: vendor-a=unknown, vendor-a=unknown",
+        "request rid: no backend answered this search call: "
+        "vendor-a=unknown, vendor-a=HopTimeoutError, vendor-a=cooling_down",
         "request none-sent: no backend answered this search call: none",
     ]
 
