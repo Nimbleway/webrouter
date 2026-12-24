@@ -109,17 +109,19 @@ class Record:
     for other calls."""
     text_stamp: int | None = field(default=None, repr=False, compare=False)
     """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
+    text_unmoved: int | None = field(default=None, repr=False, compare=False)
+    """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
+    no offset given out is in doubt."""
 
 
 class HandleStore:
-    """The session's handles, oldest evicted first.
+    """The session's handles, oldest evicted first: bounded, since a session outlives any one call.
 
-    Bounded because an MCP session outlives any one call: a conversation that searches two
-    hundred times would otherwise hold two hundred untouched payloads while it stays connected.
-    """
+    Its ``tag``, empty until a stateless replica sets one, sets its handles apart from the next replica's."""
 
     def __init__(self, limit: int = MCP_HANDLE_LIMIT) -> None:
         self.limit = limit
+        self.tag = ""
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
 
@@ -128,7 +130,7 @@ class HandleStore:
     ) -> Record:
         """Store what a call left behind and return the record, handle included."""
         self._issued += 1
-        handle = MCP_HANDLE_TEMPLATE.format(tool=tool, number=self._issued)
+        handle = MCP_HANDLE_TEMPLATE.format(tool=tool, tag=self.tag, number=self._issued)
         record = Record(handle=handle, tool=tool, raw=raw, job=job, text=text)
         self._records[record.handle] = record
         while len(self._records) > self.limit:

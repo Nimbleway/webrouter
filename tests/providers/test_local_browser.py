@@ -14,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
-import os
 import re
 import socket
 import subprocess
@@ -30,7 +29,7 @@ import pytest
 
 from tests.providers import local_browser_helpers
 from tests.providers._local_cdp import evaluate, http_base
-from tests.providers.local_browser_helpers import BROWSER_GUID, PORT, FakeProcess, eventually, needs_browser
+from tests.providers.local_browser_helpers import BROWSER_GUID, PORT, FakeProcess, eventually, gone, needs_browser
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import (
     BROWSER_TIMEOUT,
@@ -441,7 +440,7 @@ def test_a_profile_that_could_not_be_removed_is_warned_about_and_retried_on_rele
     assert browser.released and browser.status() == "released"
     provider.release(browser.session_id)
     assert not root.exists()
-    assert attempts == [root, root]
+    assert attempts == [root / "profile", root / "profile", root]  # the owner record goes last
     assert browser.session_id not in provider._sessions
 
 
@@ -630,14 +629,6 @@ def _version(cdp_url: str) -> dict[str, Any]:
     return payload
 
 
-def _gone(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
-    return False
-
-
 @pytest.mark.browser
 @needs_browser
 def test_a_real_browser_serves_cdp_until_released() -> None:
@@ -649,7 +640,7 @@ def test_a_real_browser_serves_cdp_until_released() -> None:
         profile = Path(browser.session.raw["user_data_dir"])  # type: ignore[index]
         assert profile.exists()
 
-    assert _gone(pid)
+    assert gone(pid)
     assert not profile.parent.exists()
     with pytest.raises(httpx.TransportError):
         _version(browser.cdp_url)
@@ -662,7 +653,7 @@ async def test_a_real_browser_opens_and_releases_through_the_async_router() -> N
     async with await router.open_browser() as browser:
         assert _version(browser.cdp_url)["webSocketDebuggerUrl"] == browser.cdp_url
         pid = browser.session.raw["pid"]  # type: ignore[index]
-    assert _gone(pid)
+    assert gone(pid)
     await router.aclose()
 
 
@@ -689,7 +680,7 @@ def test_a_real_session_is_stopped_when_its_lifetime_runs_out() -> None:
 
     assert eventually(lambda: browser.status() == "expired", within=10)
     # The state is recorded as the stop begins, so a release racing the timer is a no-op.
-    assert eventually(lambda: _gone(pid), within=10)
+    assert eventually(lambda: gone(pid), within=10)
     router.close()
 
 
@@ -735,5 +726,5 @@ def test_a_browser_left_open_is_stopped_when_python_exits(tmp_path: Path) -> Non
     result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=60, check=True)
     raw = json.loads(result.stdout.strip().splitlines()[-1])
 
-    assert eventually(lambda: _gone(raw["pid"]), within=10)
+    assert eventually(lambda: gone(raw["pid"]), within=10)
     assert not Path(raw["user_data_dir"]).parent.exists()

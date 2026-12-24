@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy import Connection, func, select
 from sqlalchemy.dialects import postgresql, sqlite
@@ -17,6 +18,8 @@ from web_router_gateway.storage.models.budgets import HELD
 MSG_NO_WINDOWS = "a reservation needs at least one budget window"
 MSG_UNKNOWN_WINDOW = "unknown window among {ids}"
 _KEY = ["budget_id", "period_start"]
+_FIELDS = ("id", "limit_micros", "hard", "spent_micros", "reserved_micros", "overage_micros")
+_COLUMNS = [windows.c[name] for name in _FIELDS]
 
 
 @dataclass(frozen=True)
@@ -34,13 +37,17 @@ def ensure_window(connection: Connection, budget_id: str, period_start: str, lim
 
     A window that already exists keeps the limit it opened with.
     """
+    with connection.begin():
+        return open_window(connection, budget_id, period_start, limit_micros, hard=hard)
+
+
+def open_window(connection: Connection, budget_id: str, period_start: str, limit_micros: int, *, hard: bool) -> int:
+    """:func:`ensure_window` inside the caller's open transaction."""
     values = {"budget_id": budget_id, "period_start": period_start, "limit_micros": limit_micros, "hard": hard}
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
-    opened = dialect.insert(windows).values(**values).on_conflict_do_nothing(index_elements=_KEY)
-    with connection.begin():
-        connection.execute(opened)
-        found = select(windows.c.id).where(windows.c.budget_id == budget_id, windows.c.period_start == period_start)
-        return int(connection.execute(found).scalar_one())
+    connection.execute(dialect.insert(windows).values(**values).on_conflict_do_nothing(index_elements=_KEY))
+    found = select(windows.c.id).where(windows.c.budget_id == budget_id, windows.c.period_start == period_start)
+    return int(connection.execute(found).scalar_one())
 
 
 def lock_windows(connection: Connection, window_ids: Sequence[int]) -> list[Window]:
@@ -51,13 +58,22 @@ def lock_windows(connection: Connection, window_ids: Sequence[int]) -> list[Wind
     ids = sorted(set(window_ids))
     if not ids:
         raise ValueError(MSG_NO_WINDOWS)
-    columns = (windows.c.id, windows.c.limit_micros, windows.c.hard)
-    money = (windows.c.spent_micros, windows.c.reserved_micros, windows.c.overage_micros)
-    query = select(*columns, *money).where(windows.c.id.in_(ids)).order_by(windows.c.id).with_for_update()
-    found = [Window(int(r[0]), int(r[1]), bool(r[2]), *(int(v) for v in r[3:])) for r in connection.execute(query)]
+    query = select(*_COLUMNS).where(windows.c.id.in_(ids)).order_by(windows.c.id).with_for_update()
+    found = [_window(row) for row in connection.execute(query)]
     if len(found) != len(ids):
         raise ValueError(MSG_UNKNOWN_WINDOW.format(ids=ids))
     return found
+
+
+def read_window(connection: Connection, budget_id: str, period_start: str) -> Window | None:
+    """The window for this budget and period as it stands, unlocked, or ``None`` before a call opens it."""
+    where = (windows.c.budget_id == budget_id, windows.c.period_start == period_start)
+    row = connection.execute(select(*_COLUMNS).where(*where)).first()
+    return None if row is None else _window(row)
+
+
+def _window(row: Sequence[Any]) -> Window:
+    return Window(int(row[0]), int(row[1]), bool(row[2]), int(row[3]), int(row[4]), int(row[5]))
 
 
 def classify(found: Sequence[Window], amount: int) -> Outcome:

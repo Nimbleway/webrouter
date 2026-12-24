@@ -47,6 +47,7 @@ from collections.abc import Collection, Mapping
 from functools import partial
 from typing import Any, ClassVar
 
+from web_router._empty import empty_extract, empty_search
 from web_router.constants import (
     AUTO_APPENDED,
     AUTO_BROWSE_JOB_SEPARATOR,
@@ -101,8 +102,6 @@ from web_router.providers._auto_extract_chain import aextract_down_chain, extrac
 from web_router.providers._auto_index import IndexFirst
 from web_router.providers._chain import (
     _ChainSpec,
-    _empty_extract,
-    _empty_search,
     _keyed_chain,
     _keyless_after,
     _members_and_chain,
@@ -208,7 +207,7 @@ class AutoProvider(BuiltMembers, IndexFirst, SearchProvider):
             member=self._member,
             method="search",
             exhausted=held_or_raise(self.name),
-            final=answered_unless(_empty_search, self.fallback_on_empty),
+            final=answered_unless(empty_search, self.fallback_on_empty),
             refusals=MODE_CLASHES,
             built=self._members,
         )
@@ -336,7 +335,7 @@ class AutoExtractProvider(BuiltMembers, DocumentsFirst, ExtractProvider):
             member=self._member,
             method="extract",
             exhausted=held_or_raise(self.name),
-            final=answered_unless(_empty_extract, self.fallback_on_empty),
+            final=answered_unless(empty_extract, self.fallback_on_empty),
             built=self._members,
         )
 
@@ -378,6 +377,7 @@ class AutoResearchProvider(ResearchProvider):
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_RESEARCH_SUPPORTED_PARAMETERS
+    reattach_support = frozenset()  # its job ids live in the router that started them, not at a backend
 
     def __init__(
         self,
@@ -550,16 +550,15 @@ class AutoResearchProvider(ResearchProvider):
 class AutoBrowseProvider(BrowseProvider):
     """Runs a browse task through the first backend that takes it. Every member needs a credential.
 
-    A member is checked against the request before it is tried -- an option it
-    does not map, ``start_url`` on a backend that refuses one, a parameter it
-    cannot start without -- on the class, which costs no credential and starts
-    no billed task. Among the members that pass, only a failure that proves no
-    task was created moves on to the next; anything else raises, and once one
-    has accepted the task nothing else is started.
+    A member is checked against the request before it is tried -- an option it does not map, ``start_url`` on a
+    backend that refuses one, a parameter it cannot start without -- on the class, which costs no credential and
+    starts no billed task. Among the members that pass, only a failure that proves no task was created moves on to
+    the next; anything else raises, and once one has accepted the task nothing else is started.
     """
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_BROWSE_SUPPORTED_PARAMETERS
+    reattach_support = frozenset()  # its job ids live in the router that started them, not at a backend
 
     def __init__(
         self,

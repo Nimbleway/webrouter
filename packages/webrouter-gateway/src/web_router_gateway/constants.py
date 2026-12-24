@@ -23,6 +23,7 @@ ENV_LISTS = frozenset({f"{ENV_PREFIX}TRUSTED_PROXIES"})
 # A secret's variable never puts its value into the configuration, only a reference to itself.
 ENV_SECRETS: dict[str, tuple[str, ...]] = {
     f"{ENV_PREFIX}DATABASE_URL": ("database", "url"),
+    f"{ENV_PREFIX}MASTER_KEY": ("secrets", "master_key"),
 }
 
 REF_ENV = "env:"
@@ -32,6 +33,7 @@ REF_FILE = "file:"
 ID_SECTIONS = ("credentials", "credential_sets", "lanes", "teams")
 
 MSG_NOT_A_REFERENCE = "must be a reference, env:NAME or file:/absolute/path, never the secret itself"
+MSG_VALUES_OR_STORED = "give a credential either values, as references, or stored: true"
 MSG_BAD_ENV_NAME = "env: must name an environment variable (letters, digits and underscores)"
 MSG_BAD_FILE_PATH = "file: must give an absolute path"
 MSG_ENV_UNSET = "{name} is not set or is empty"
@@ -48,10 +50,10 @@ HIDDEN = "(hidden)"
 MSG_INVALID = "{source}: {count} problem(s)\n{problems}"
 MSG_ENV_CONFLICT = "{name} disagrees with {field} in gateway.yaml; remove one of them"
 MSG_DUPLICATE_ID = "duplicate id {id!r}"
+MSG_DUPLICATE_PERIOD = "two budgets for one period {id!r}; give each period one limit"
 MSG_UNKNOWN_ID = "{field} names {id!r}, which {section} does not define"
-MSG_TRUST_ALL = "{proxy} trusts every address; list the proxies themselves"
+MSG_TRUST_ALL = "{entry} trusts every address; list the proxies themselves"
 MSG_FORWARDED_NEEDS_PROXIES = "forwarded mode needs at least one trusted proxy"
-MSG_BAD_PROXY = "{proxy} is not an IP address or CIDR range"
 MSG_NOT_A_NUMBER = "must be a number, not true or false"
 MSG_BAD_UNPRICED = "must be deny, unmetered or flat:<price in USD>"
 MSG_BAD_TIMEZONE = "{zone} is not a known time zone"

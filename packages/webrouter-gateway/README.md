@@ -2,8 +2,8 @@
 
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
-operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command
-and the `gateway.yaml` loader, and serves no traffic yet.
+operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
+the `gateway.yaml` loader, its storage, and the REST API and MCP tools that `up` serves.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -19,6 +19,111 @@ uv run webrouter-gateway --help
 uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 ```
 
+## Run
+
+`webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
+PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
+`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
+listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
+The admin listener binds loopback only. The data listener binds anything else only when
+`server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
+terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
+exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
+rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
+A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
+running (see below), which on PostgreSQL can wait on a locked row.
+Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
+`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
+
+`up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
+`WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
+exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
+each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
+Changing the master key makes retries of requests signed with the old one fail with a 503 until those
+records are gone. A completed call's record expires 24 hours after it; a call whose outcome is uncertain
+keeps its record. Once a credential is stored in the database, the key cannot change
+(see [The master key](#the-master-key)).
+
+Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
+
+## MCP
+
+The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtual key in
+`Authorization: Bearer <key>`. A tool call takes the same path as the matching REST call: the key's
+grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
+
+- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
+  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
+  now: it is not listed over MCP, and a call to it there is refused.
+- Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
+  made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
+  8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
+  counts toward the key's rate limits like a call, and any other argument is refused. As over REST, a
+  result with a failed URL keeps no payload, and failure text names only the kind of failure. Over both,
+  answers and raw payloads have configured credentials masked.
+  Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
+  another replica, does not have them.
+- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
+- A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
+  REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
+  gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
+  within the REST body limit; batches are refused. A stop that cuts a call off answers the REST 503.
+
+The admin listener serves no MCP.
+
+## Keys
+
+`webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
+NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
+to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
+the key and create a new key under a new name.
+
+If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
+key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
+call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
+against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
+from the admin API at `/admin/v1/keys/NAME/usage`. A key reads its own at `GET /v1/me`: its id, name, team
+and owner, the methods and backends it may call, its per-call cap and the `unpriced` policy, and the same budget
+view. `backends` is `null` when the key is not limited to some; it does not mean every backend is set up, and a
+call to one with no credential still answers 422 `no_backend_configured`. Its `budgets` are the key's own; a call
+is also held against its team's budgets, so `team_budget_used_up` is `true` once one of them refuses every call
+this period, and `null` when the team has none. A call can still be refused while these show room, when its
+estimate is more than the team has left. It shows no other key, no team's spend and no credential.
+A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
+A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
+source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
+or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
+cost, so a vendor that bills a source above that price costs the operator more than the key is charged. Listing and
+describing sources (`GET /v1/live_data/sources`) is not billed, but the key's grant and rate limits apply.
+Every string in a run's `inputs`, or key in it, that starts, in any case and after leading spaces or control
+characters (tabs and line breaks are ignored anywhere), with `http:`, `https:`, `ftp:`, `file:`, `ws:`, `wss:`,
+`gopher:` or two slashes or backslashes is checked as an `extract` URL is: only a well-formed http(s) URL the key's
+URL policy allows passes, at most 50 per call. Other schemes, such as `data:` or `s3:`, a URL inside a longer
+string, and a bare host such as `intranet.example/x` are passed to the backend as given. `inputs` may nest 8 deep
+and hold 1000 values, keys included.
+A source the library refuses without sending any request is a 400, neither sent nor charged. One found missing
+by a request (the backend's 404 on the run, or `merchant`'s registry lookup) is settled as any failed attempt is,
+at its estimate.
+A run's `extra` keeps each failed input's `error_code` and `input`, but the backend's own words in it and in its
+page's `document` (a Bright Data failed row's `error`, Oxylabs' parser notes, Nimble's warnings) are replaced with
+the Gateway's (a list stays a list), and an answer that held any leaves out `raw` even with `include_raw=true`;
+an empty value is left as it is.
+A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
+hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
+failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes
+after its call last renewed it. A call still running that is charged this way, because the store missed its
+renewals or the clock jumped, is corrected to its actual cost when it settles.
+
+## Usage
+
+`webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
+team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
+stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
+one that starts with `=`, is printed with a `'` in front.
+
 ## Configuration
 
 Everything is optional. With no file, the Gateway uses its defaults and the `WEB_ROUTER_GATEWAY_*`
@@ -31,17 +136,22 @@ server:
   client_ip: { mode: direct, trusted_proxies: [] }
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
+secrets:
+  master_key: env:WEB_ROUTER_GATEWAY_MASTER_KEY
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
 credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL and every credential value
+- **Secrets are references, never values.** The database URL, the master key and every credential value
   is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
-  refused rather than trimmed.
+  refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
+  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
+  Each call that uses a credential set holding that credential fails with a 503 until `up` restarts with
+  the variable set.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
@@ -63,10 +173,154 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 | `WEB_ROUTER_GATEWAY_DATA_DIR` | `data_dir` |
 | `WEB_ROUTER_GATEWAY_LOG_LEVEL` | `logging.level` |
 | `WEB_ROUTER_GATEWAY_DATABASE_URL` | `database.url`, as a reference to the variable |
+| `WEB_ROUTER_GATEWAY_MASTER_KEY` | `secrets.master_key`, as a reference to the variable |
 
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
-than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
-gives a reference for `database.url`, the file's reference is used and the variable is ignored.
+than a silent override. The last two are the exception: when the file already gives a reference for
+that setting, the file's reference is used and the variable is ignored.
+
+### Limits
+
+The `limits` section caps how many calls each virtual key and each team may run at once
+(`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
+permits before it resolves a URL or calls a provider.
+
+```yaml
+limits:
+  key:  { max_concurrency: 4, rpm: 60 }
+  team: { max_concurrency: 16 }
+  wait_seconds: 2
+teams:
+  - { id: research, limits: { max_concurrency: 32, rpm: 600 } }
+```
+
+- **Each process counts alone.** Counts live in one Gateway process's memory, so N replicas allow up
+  to N times each limit, and a restart clears every count.
+- **A team's own `limits` replace the whole team default.** A team that sets only `max_concurrency`
+  has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
+- **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
+  60, default 0) for its key and team slots together. A call already over a rate is refused at once,
+  and one whose rate filled while it waited is refused when its slots come free.
+- **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
+  (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
+
+### Client addresses
+
+A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403
+`ip_not_allowed` before the call runs. `server.client_ip` says where the client address comes from:
+
+- **`direct`, the default**, uses the connection's peer address and ignores `X-Forwarded-For`.
+- **`forwarded`** reads `X-Forwarded-For` only on a connection from a `trusted_proxies` address. It walks
+  the hops from the right, skips trusted proxies, and takes the first untrusted hop as the client. A
+  connection from any other address, more than 32 trusted hops in `X-Forwarded-For`, or a header with no
+  untrusted hop leaves the client unresolved, so a key with ranges is refused.
+
+Behind a reverse proxy, run `forwarded` with only that proxy's address in `trusted_proxies`. The proxy
+may append to `X-Forwarded-For` or overwrite it: hops left of the first untrusted one are never read.
+Never add a load balancer or node range to a key's ranges: source NAT puts that address on every call,
+so the key would accept any client behind it.
+
+### Outbound proxy and CA
+
+HTTP calls to vendors follow the standard variables of the Gateway's process:
+
+| Variable | Sets |
+| --- | --- |
+| `HTTPS_PROXY` | The proxy these calls go through, as `http://host:port` or `http://user:password@host:port` |
+| `NO_PROXY` | Hosts called directly, comma-separated |
+| `SSL_CERT_FILE` | A PEM file of the CAs to trust, in place of the built-in public ones |
+
+- Certificates are always verified. Behind a proxy that re-signs TLS, `SSL_CERT_FILE` needs the proxy's
+  CA, and the public ones too if any host is called directly.
+- In `NO_PROXY`, `corp.example` covers the host and its subdomains, and `.corp.example` only the
+  subdomains. `*.corp.example` and ranges such as `10.0.0.0/8` match nothing.
+- A value no HTTP client can be built from is refused when the router pool is created, by the variable's name and
+  never its value. When the proxy stops or refuses, the HTTP call fails; it is never sent directly.
+- `HTTP_PROXY` and `ALL_PROXY` are read too. A proxy variable's lower-case form, such as `https_proxy`,
+  wins when both are set.
+- The connection that drives a remote browser does not use the proxy. Allow direct access to its host,
+  or leave the browser backends unconfigured.
+
+[Network access](https://docs.webrouter.net/production#network-access) lists the hosts to allow, by
+backend. A data API's host is `base_url` in its file under `src/web_router/data/vendors/`. One with
+a `token_url` also needs that URL's host, and one with a `hosts` map needs each host in it.
+
+## Health, readiness and metrics
+
+`up` answers two probes on both listeners and serves Prometheus metrics on the admin listener:
+
+- `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
+- `/readyz` is readiness. It answers `200 {"status":"ready"}` as soon as `up` answers at all, and
+  `503` when a local SQLite file cannot be used. After a stop signal, new connections are refused; a
+  probe already in flight may see `503 {"status":"draining"}`.
+- When a shared PostgreSQL database fails, `/readyz` answers `200 {"status":"degraded"}`, so the
+  replica stays in rotation instead of dropping out with the database.
+- `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
+  probe timeout.
+- `/metrics` is Prometheus text, readable only with a scrape token. The token is a separate read-only
+  bearer, never an admin key. `/metrics` answers `404` until a token is set or when
+  `telemetry.prometheus` is `false`, `401` for any other bearer, and `503` with `Retry-After: 1`
+  when the token takes more than a second to read.
+
+```yaml
+telemetry:
+  scrape_tokens: [env:WEB_ROUTER_GATEWAY_SCRAPE_TOKEN]   # up to two, so a token can rotate
+```
+
+The token is read on every scrape, so rewriting a `file:` secret takes effect without a restart. Two
+references let Prometheus move to a new token before the old one is removed.
+
+The admin listener binds to loopback only, so run Prometheus or its agent on the same host, or as a
+sidecar that shares the Gateway's network namespace.
+
+Every label value is a fixed word from the Gateway's code: a phase, a dependency name or a failure
+reason.
+
+Every metric's help text names how to combine it across replicas:
+
+- **Counters**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
+- **Per-replica gauges** (phase, dependency state): read per replica; sum them for
+  a fleet count.
+
+## Credentials in the database
+
+The Gateway's database can hold a credential, encrypted, in place of a variable or file. In
+`gateway.yaml`, give the credential `stored: true` instead of `values`:
+
+```yaml
+secrets:
+  master_key: file:/run/secrets/master   # 32 random bytes in base64: openssl rand -base64 32
+credentials:
+  - { id: exa-main, vendor: exa, stored: true }
+```
+
+Then store its value. The commands read the file that `WEB_ROUTER_GATEWAY_CONFIG` names:
+
+```bash
+webrouter-gateway migrate
+webrouter-gateway set-credential exa-main api_key             # asks for the value, hidden
+webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per name from a file
+webrouter-gateway check-credentials
+```
+
+`set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
+owns the database.
+
+### The master key
+
+The master key encrypts every stored credential. Without it they cannot be recovered, so back it up
+separately from the database.
+
+- Create the key with `openssl rand -base64 32`, and set `secrets.master_key` to a variable or file that
+  holds it. The Gateway never creates one: without it, `set-credential` exits with code 2.
+- `up` exits with code 2 if the key is missing or malformed, and, with a `stored: true` credential in
+  `gateway.yaml`, if it is not the one that encrypted the database.
+
+To restore, put the database and the key on the new host and run `check-credentials` before sending
+traffic. It fails unless the key opens every `stored: true` credential.
+
+If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
+other key.
 
 ## Reuse boundary
 

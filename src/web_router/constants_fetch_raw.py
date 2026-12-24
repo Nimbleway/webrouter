@@ -42,6 +42,15 @@ MCP_MSG_TEXT_NEXT_PAGE = " Call fetch_raw with handle {handle!r}, text=true and 
 
 MCP_MSG_NO_TEXT = "Handle {handle!r} is not a page read with extract, so it has no page text; call without text."
 
+MCP_MSG_TEXT_NOT_BOOLEAN = "fetch_raw's {name!r} must be true or false, not {value!r}."
+
+MCP_MSG_TEXT_MOVED = (
+    "A credential was added or changed since this page text was read, and masking it moved the text, so offset "
+    "{offset} no longer points where it did. Call fetch_raw with handle {handle!r}, text=true and offset {restart}: "
+    "the text before it is unchanged."
+)
+"""The refusal of an offset counted before a credential loaded since was masked out of the text ahead of it."""
+
 MCP_VIEW_OVERHEAD_CHARS = 1_200
 """Room a read's result keeps for everything but the page's text when it carries the parts that answer the prompt."""
 
