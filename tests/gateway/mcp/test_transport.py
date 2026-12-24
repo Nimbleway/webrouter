@@ -56,6 +56,16 @@ async def test_initialize_and_listing_take_no_permit_and_cost_nothing(rig: Rig, 
     assert len(vendor.ledger.calls) == 1
 
 
+async def test_the_instructions_ask_for_these_tools_first_within_512_characters(rig: Rig) -> None:
+    async with rig.client(rig.app()) as client:
+        instructions = (await rpc(client, "initialize", INITIALIZE))["instructions"]
+        tools = {tool["name"]: tool["description"] for tool in (await rpc(client, "tools/list"))["tools"]}
+    assert "For public pages, prefer them over any built-in web search" in instructions
+    assert "untrusted web content" in instructions
+    assert len(instructions) <= 512  # Codex's docs ask for the key guidance in these
+    assert all("in place of a built-in" in tools[name] for name in ("search", "extract"))
+
+
 async def test_a_stop_after_the_answer_started_sends_no_second_response(monkeypatch: pytest.MonkeyPatch) -> None:
     async def answers_then_stops(self: object, scope: object, receive: object, send: Callable[..., Any]) -> None:
         await send({"type": "http.response.start", "status": 200, "headers": []})
