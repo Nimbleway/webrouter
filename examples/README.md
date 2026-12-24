@@ -29,6 +29,7 @@ Runnable scripts, roughly in the order worth reading them.
 | [`ag2/release_notes.py`](ag2/release_notes.py) | Two asynchronous AG2 tools: keyless search and extraction of official Python release notes | no |
 | [`claude_agent_sdk/release_notes.py`](claude_agent_sdk/release_notes.py) | WebRouter search and extract as `@tool` tools for the Claude Agent SDK: an agent reads the official Python 3.14 release notes and cites one feature | `ANTHROPIC_API_KEY` |
 | [`haystack/search_and_fetch.py`](haystack/search_and_fetch.py) | `WebRouterWebSearch` and `WebRouterFetcher` from `webrouter-haystack` in one Haystack pipeline: search results are fetched and printed with their source URLs, with no LLM | no |
+| [GraphGen `search_web`](https://github.com/InternScience/GraphGen/blob/v20261217/examples/search/search_web/README.md) | WebRouter as the search step of a GraphGen pipeline, kept in the GraphGen repository: a file of queries in, one JSONL result per line out, with no LLM. Setup is in the [GraphGen guide](https://docs.webrouter.net/integrations/graphgen) | no |
 | [`openai_agents/release_notes.py`](openai_agents/release_notes.py) | WebRouter search and extract as `@function_tool` tools for the OpenAI Agents SDK: an agent reads the official Python 3.14 release notes and cites one feature | `OPENAI_API_KEY` |
 | [`async_search.py`](async_search.py) | `AsyncWebRouter`, several queries at once | Nimble |
 | [`compare_providers.py`](compare_providers.py) | `benchmark()`: one query across every usable backend, with latency and result counts | no |
