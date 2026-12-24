@@ -136,12 +136,17 @@ async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, 
 async def acheck_prompt(
     hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
 ) -> None:
-    """A ``plan()`` prompt checked, under ``call``'s id, as a call of each method ``offered``.
-
-    Each hook's check of each method gets :data:`.CHECK_TIMEOUT_S`, as a backend's does.
-    """
-    if call is not None:
-        await _prompt_checks(hooks, call, offered, prompt)
+    """A ``plan()`` prompt checked, under ``call``'s id, as a call of each method ``offered``, each hook's check
+    with :data:`.CHECK_TIMEOUT_S` to answer."""
+    if call is None:
+        return
+    for method in sorted({candidate.tool for candidate in offered}):
+        asked = policy_call(method, {"prompt": prompt}, call.id)
+        for hook in hooks:
+            try:
+                await asyncio.wait_for(abefore([hook], asked), CHECK_TIMEOUT_S)
+            except TimeoutError:
+                no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))
 
 
 def check_prompt(
@@ -149,19 +154,7 @@ def check_prompt(
 ) -> None:
     """:func:`acheck_prompt` from sync code."""
     if call is not None:
-        _run(_prompt_checks(hooks, call, offered, prompt))
-
-
-async def _prompt_checks(
-    hooks: Sequence[PolicyHook], call: PolicyCall, offered: Iterable[Candidate], text: str
-) -> None:
-    for method in sorted({candidate.tool for candidate in offered}):
-        asked = policy_call(method, {"prompt": text}, call.id)
-        for hook in hooks:
-            try:
-                await asyncio.wait_for(abefore([hook], asked), CHECK_TIMEOUT_S)
-            except TimeoutError:
-                no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))
+        _run(acheck_prompt(hooks, call, offered, prompt))
 
 
 def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:

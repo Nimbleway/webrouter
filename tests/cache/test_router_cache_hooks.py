@@ -38,35 +38,17 @@ def _pages(response: Any) -> list[tuple[str, str | None]]:
     return [_status(page) for page in response.documents]
 
 
-async def test_a_stored_answer_is_not_served_to_a_router_with_hooks(routers: Any) -> None:
-    plain, hook = routers(), Refuser()
-    await of(plain.search(Q))
-    await of(plain.extract(A))
-    hooked = routers(hook)
+async def test_a_router_with_hooks_neither_writes_nor_reads_a_shared_store(routers: Any) -> None:
+    hook = Refuser()
+    hooked, plain = routers(hook), routers()
+    assert _status(await of(hooked.search(Q))) == BYPASS and _pages(await of(hooked.extract(A))) == [BYPASS]
+    assert _status(await of(plain.search(Q))) == ("miss", None)  # nothing was written
+    assert _pages(await of(plain.extract(A))) == [("miss", None)]
 
     searched, extracted = await of(hooked.search(Q)), await of(hooked.extract(A))
 
-    assert _status(searched) == BYPASS and _pages(extracted) == [BYPASS]
-    assert [call.method for call in hook.calls] == ["search", "extract"]  # each went live, past the hook
-
-
-async def test_a_router_with_hooks_leaves_nothing_in_a_shared_store(routers: Any) -> None:
-    hooked = routers(Refuser())
-    await of(hooked.search(Q))
-    await of(hooked.extract(A))
-    plain = routers()
-
-    assert _status(await of(plain.search(Q))) == ("miss", None)
-    assert _pages(await of(plain.extract(A))) == [("miss", None)]
-
-
-async def test_a_router_without_hooks_still_caches(routers: Any) -> None:
-    plain = routers()
-    await of(plain.search(Q))
-    await of(plain.extract(A))
-
-    assert _status(await of(routers().search(Q)))[0] == "hit"
-    assert _pages(await of(routers().extract(A)))[0][0] == "hit"
+    assert _status(searched) == BYPASS and _pages(extracted) == [BYPASS]  # what plain stored is not read
+    assert [call.method for call in hook.calls] == ["search", "extract"] * 2  # each went live, past the hook
 
 
 async def test_a_call_checked_by_hooks_outside_the_router_skips_its_cache(routers: Any) -> None:

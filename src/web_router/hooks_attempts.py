@@ -22,8 +22,8 @@ _POLICED: ContextVar[bool] = ContextVar("web_router_policed", default=False)
 
 
 def policing() -> bool:
-    """Whether policy hooks check the calls made here: a router with hooks, or an MCP server's, neither reads nor
-    writes the response cache."""
+    """Whether the calls made here run inside a hook check, such as an MCP server's tool call: they then neither
+    read nor write the response cache."""
     return _POLICED.get()
 
 

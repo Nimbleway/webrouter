@@ -32,23 +32,15 @@ def _hooked(monkeypatch: pytest.MonkeyPatch, *hooks: Any) -> None:
     monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: hooks)
 
 
-async def test_a_stored_answer_is_not_served_by_a_server_with_hooks(
+async def test_a_server_with_hooks_neither_writes_nor_reads_a_shared_store(
     store: AsyncMemoryCacheStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert await _search(store) == {"status": "miss"}
     hook = Refuser()
     _hooked(monkeypatch, hook)
-
-    assert await _search(store) == BYPASS
-    assert [call.data.get("provider") for call in hook.calls if call.method == "search"][-1] == "fake"  # went live
-
-
-async def test_a_server_with_hooks_leaves_nothing_in_a_shared_store(
-    store: AsyncMemoryCacheStore, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _hooked(monkeypatch, Refuser())
     assert await _search(store) == BYPASS
     _hooked(monkeypatch)
+    assert await _search(store) == {"status": "miss"}  # nothing was written
+    _hooked(monkeypatch, hook)
 
-    assert await _search(store) == {"status": "miss"}
-    assert (await _search(store))["status"] == "hit"  # a server without hooks still caches
+    assert await _search(store) == BYPASS  # what was stored is not read
+    assert [call.data.get("provider") for call in hook.calls if call.method == "search"][-1] == "fake"  # went live

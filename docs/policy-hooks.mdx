@@ -29,7 +29,7 @@ with WebRouter(hooks=[BayHook.from_env()]) as router:
 its environment turns on; see [Bay](/integrations/bay) for the variables.
 
 Hooks turn the [response cache](/cache) off: a router or MCP server that runs
-them neither reads nor writes it, and each response reports cache status
+them neither reads nor writes it, and a response's cache block reports status
 `bypass` with reason `governance`.
 
 ## Write a hook
