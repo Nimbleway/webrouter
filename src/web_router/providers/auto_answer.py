@@ -1,13 +1,14 @@
 """``auto`` for ``answer()``: the answer backends you hold a key for, in the order route-eval ranked them.
 
 Kept apart from :mod:`web_router.providers.auto`, which it follows. As for
-search, each request goes only to the members that map every option it sets --
-read from their classes, so one passed over is never built or called -- and a
+search, each request goes only to the members that serve every option it sets --
+read from their classes, so one passed over is never built or called: Perplexity
+and You.com, say, take one domain list, never both -- and a
 member that fails, or answers with nothing, is passed over for the next. There
 is no keyless tier: with no key there is no chain, and the call says what to set.
 
-A member that refuses a value before sending -- Perplexity and You.com take one
-domain list, never both -- is passed over too, since nothing was asked of it.
+A member that refuses a value only as it is called, before sending, is passed
+over too, since nothing was asked of it.
 ``AnswerResponse.provider`` names the member that answered, never ``"auto"``.
 """
 
@@ -29,6 +30,7 @@ from web_router.constants_answer import (
     MSG_AUTO_ANSWER_EXHAUSTED,
     MSG_AUTO_ANSWER_NO_MEMBER,
 )
+from web_router.constants_search import MSG_AUTO_REFUSES
 from web_router.exceptions import (
     NoAnswerProviderError,
     UnsupportedParameterError,
@@ -39,6 +41,7 @@ from web_router.providers._chain import (
     _keyed_chain,
     _members_and_chain,
     _quoted,
+    _valued,
 )
 from web_router.providers._members import _Members
 from web_router.providers.answer import AnswerProvider
@@ -51,7 +54,7 @@ class AutoAnswerProvider(AnswerProvider):
     Declares every answer option, since which ones a call can use depends on the
     chain -- a backend added with :func:`register_answer_provider` may map one
     no built-in does. :meth:`_eligible` then sends a request only to members
-    that map what it sets, and refuses it before asking anyone when none does.
+    that serve what it sets, and refuses it before asking anyone when none does.
     """
 
     name: ClassVar[str] = PROVIDER_AUTO
@@ -144,12 +147,12 @@ class AutoAnswerProvider(AnswerProvider):
             raise NoAnswerProviderError(self.name, available_answer_providers(), [], env_vars)
 
     def _eligible(self, request: AnswerRequest) -> list[tuple[int, str]]:
-        """The chain members that map every option this request sets, in order.
+        """The chain members that map every option this request sets, at the value it is set to, in order.
 
         Raises:
             NoAnswerProviderError: the chain is empty -- no answer backend has a key.
-            UnsupportedParameterError: no member maps everything set, naming
-                what each one lacked. Nothing has been asked.
+            UnsupportedParameterError: no member serves everything set, naming
+                what each one lacked or refused. Nothing has been asked.
         """
         from web_router.registry_answer import get_answer_provider_class
 
@@ -158,18 +161,27 @@ class AutoAnswerProvider(AnswerProvider):
         eligible: list[tuple[int, str]] = []
         skipped: list[str] = []
         unmapped: frozenset[str] = frozenset()
+        refused: dict[str, Any] = {}
         for position, (provider_name, _) in enumerate(self._chain):
-            lacks = wanted - get_answer_provider_class(provider_name).supported_parameters
-            if not lacks:
+            member_cls = get_answer_provider_class(provider_name)
+            lacks = wanted - member_cls.supported_parameters
+            refuses = member_cls.refused_values(request)
+            if not lacks and not refuses:
                 eligible.append((position, provider_name))
                 continue
-            skipped.append(
-                MSG_AUTO_SKIPPED.format(name=provider_name, reasons=MSG_AUTO_UNMAPPED.format(names=_quoted(lacks)))
-            )
+            if lacks:
+                reason = MSG_AUTO_UNMAPPED.format(names=_quoted(lacks))
+            else:
+                said = (MSG_AUTO_REFUSES.format(values=_valued(refuses)), member_cls.why_refused(refuses))
+                reason = ": ".join(filter(None, said))
+            skipped.append(MSG_AUTO_SKIPPED.format(name=provider_name, reasons=reason))
             unmapped |= lacks
+            refused.update(refuses)
         if eligible:
             return eligible
         detail = MSG_AUTO_ANSWER_NO_MEMBER.format(skipped=", ".join(skipped))
+        if refused and not unmapped:
+            raise UnsupportedParameterError(self.name, refused, detail=detail, values=refused)
         raise UnsupportedParameterError(self.name, unmapped, detail=detail)
 
     def close(self) -> None:

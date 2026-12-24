@@ -9,12 +9,15 @@ import pytest
 
 from tests.conftest import FakeResearchProvider
 from tests.deadline_helpers import _Clock
-from tests.hop_helpers import hop_clock, hop_members, hop_router
+from tests.hop_helpers import SLOW, hop_clock, hop_members, hop_router
 from web_router import AsyncWebRouter, DeadlineExceededError, InvalidParameterError, WebRouter
+from web_router.providers._deadline import call_budget
 from web_router.registry import register_research_provider, unregister_research_provider
+from web_router.registry_answer import get_answer_provider_class
 from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing.attempts import CallRoute, call_route
 from web_router.types import ResearchProgress, ResearchRequest
+from web_router.types_answer import AnswerRequest, AnswerResponse
 
 pytestmark = pytest.mark.usefixtures(hop_members.__name__)
 
@@ -87,6 +90,37 @@ def test_could_run_is_told_the_later_members_mode() -> None:
 def test_a_member_followed_only_by_another_mode_of_one_that_failed_is_not_capped() -> None:
     with call_route(CallRoute(order={"search": ["fails", "slow", "fails:deep"]})):
         assert hop_router(chain=("fails", "slow"), hop_timeout=0.2).search("q").provider == "slow"
+
+
+BOTH_LISTS = {"include_domains": ["a.example"], "exclude_domains": ["b.example"]}
+
+
+@pytest.mark.parametrize(
+    ("fallback", "options", "answered"),
+    [
+        ("you", BOTH_LISTS, "linkup"),
+        ("perplexity", BOTH_LISTS, "linkup"),
+        ("you", {"include_domains": ["a.example"]}, "you"),
+        ("perplexity", {"include_domains": ["a.example"]}, "perplexity"),
+    ],
+)
+def test_a_slow_backend_is_waited_for_only_when_its_fallback_refuses_the_options(
+    clock: _Clock, monkeypatch: pytest.MonkeyPatch, fallback: str, options: dict[str, Any], answered: str
+) -> None:
+    def slow(self: Any, request: AnswerRequest) -> AnswerResponse:
+        clock.sleep(budget := call_budget(SLOW))
+        if budget < SLOW:
+            raise TimeoutError("read timed out")
+        return AnswerResponse(provider=self.name, query=request.query, answer="a")
+
+    def quick(self: Any, request: AnswerRequest) -> AnswerResponse:
+        return AnswerResponse(provider=self.name, query=request.query, answer="a")
+
+    monkeypatch.setattr(get_answer_provider_class("linkup"), "_answer", slow)
+    monkeypatch.setattr(get_answer_provider_class(fallback), "_answer", quick)
+    chain = ["linkup", fallback]
+    config = {"auto": {"chain": {"answer": chain}}, **{name: {"api_key": "k"} for name in chain}}
+    assert WebRouter(provider_config=config, hop_timeout=0.2).answer("q", **options).provider == answered
 
 
 @pytest.mark.usefixtures(hop_clock.__name__)

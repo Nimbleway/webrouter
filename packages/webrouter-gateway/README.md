@@ -233,8 +233,10 @@ timeouts:
 - **A slow vendor is cut off** once it has used its method's `vendor_seconds`, and the next one is tried.
 - **The last vendor that can run is not cut off.** It may use what is left of `call_seconds`, up to the
   vendor's own request timeout. A vendor counts as the last when the others are cooling down, not
-  granted to the key or over its cost cap per call. The same holds for one the call names with `provider`.
-  This is decided when the vendor starts: one that starts cooling down later does not extend its time.
+  granted to the key, over its cost cap per call or known to refuse the request's options. The same holds
+  for one the call names with `provider`. This is decided when the vendor starts: one that starts cooling
+  down later does not extend its time. A few vendors check a limit only when their turn comes, such as the
+  longest query Firecrawl and AgentCore take: the slow vendor before one is still cut off.
 - **`call_seconds` bounds the whole call.** A call that reaches it ends with `provider_error`. Each
   `vendor_seconds` must be lower, so that a second vendor has time to answer: to set `call_seconds` to 90
   or less, lower `extract` too. A vendor whose measured p90 latency is above the time left is not tried,
