@@ -6,7 +6,9 @@ of leaving one listener up. One signal handler, installed here rather than by ea
 second signal changes nothing. Open requests get :data:`GRACEFUL_SHUTDOWN_SECONDS` to finish; then each one still open
 is cancelled, and ``up`` waits up to :data:`CUT_OFF_SETTLE_SECONDS` for it to settle or give back its hold before it
 exits. The admin listener serves the admin API and the private metrics; the data listener serves the REST API and the
-request status reads. Both answer the probes. After both stop, the pool's routers are closed on this loop.
+request status reads. Both answer the probes. As they start, a background task begins charging the budget holds a
+crashed call left behind, and does so again at a fixed interval until the stop; neither waits for it. After both
+stop, the pool's routers are closed on this loop.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from web_router_gateway.server.constants import (
     MSG_SERVING,
 )
 from web_router_gateway.server.data import DataPlane, open_data_plane, request_digester
+from web_router_gateway.server.recovery import recover_every_interval
 from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
@@ -120,12 +123,14 @@ async def _serve(config: GatewayConfig, store: Store, plane: DataPlane, sockets:
     serving = MSG_SERVING.format(
         data=f"{data.host}:{data.port}", admin=f"{admin.host}:{admin.port}", version=store.state.schema_version
     )
+    recovering = asyncio.create_task(recover_every_interval(store.engine))
     print(f"{PROG}: {serving}", flush=True)
     obs.readiness.mark_ready()
     try:
         pairs = zip(listeners, sockets, strict=True)
         await asyncio.gather(*(listener.serve(sockets=[sock]) for listener, sock in pairs))
     finally:
+        recovering.cancel()
         await _finish_cut_off_calls(listeners)
         await plane.aclose()
     return 0

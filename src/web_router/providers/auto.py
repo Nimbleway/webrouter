@@ -47,6 +47,7 @@ from collections.abc import Collection, Mapping
 from functools import partial
 from typing import Any, ClassVar
 
+from web_router._empty import empty_extract, empty_search
 from web_router.constants import (
     AUTO_APPENDED,
     AUTO_BROWSE_JOB_SEPARATOR,
@@ -101,8 +102,6 @@ from web_router.providers._auto_extract_chain import DelegatingExtract, aextract
 from web_router.providers._auto_index import IndexFirst
 from web_router.providers._chain import (
     _ChainSpec,
-    _empty_extract,
-    _empty_search,
     _keyed_chain,
     _keyless_after,
     _members_and_chain,
@@ -208,7 +207,7 @@ class AutoProvider(BuiltMembers, IndexFirst, SearchProvider):
             member=self._member,
             method="search",
             exhausted=held_or_raise(self.name),
-            final=answered_unless(_empty_search, self.fallback_on_empty),
+            final=answered_unless(empty_search, self.fallback_on_empty),
             refusals=MODE_CLASHES,
             built=self._members,
         )
@@ -336,7 +335,7 @@ class AutoExtractProvider(BuiltMembers, DocumentsFirst, DelegatingExtract):
             member=self._member,
             method="extract",
             exhausted=held_or_raise(self.name),
-            final=answered_unless(_empty_extract, self.fallback_on_empty),
+            final=answered_unless(empty_extract, self.fallback_on_empty),
             built=self._members,
         )
 
