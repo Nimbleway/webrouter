@@ -143,7 +143,7 @@ async def test_async_plan_builds_candidates_on_the_event_loop(
         seen.append(threading.current_thread())
         return build_candidates(*args, **kwargs)
 
-    monkeypatch.setattr("web_router.client_plan.build_candidates", recorded)
+    monkeypatch.setattr("web_router.client_planner.build_candidates", recorded)
     await _wr(AsyncWebRouter, router=chooser("answer")).plan(PROMPT)
     assert seen and all(thread is loop_thread for thread in seen)
 
