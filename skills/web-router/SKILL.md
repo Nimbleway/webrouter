@@ -139,12 +139,12 @@ Beside the ladder:
   cloud vendor may open and bill, even when you set no options.
 - Set `solve_captchas` only after the user explicitly agrees to it. On `local`
   it runs CapSolver's third-party extension on the sites the user listed in
-  `CAPSOLVER_SITES` and in the CAPTCHA vendors' frames. Those sites and the
-  vendors' own pages, every `google.com` page included, can read the user's
-  CapSolver key. It bills that account for its solves, and once a listed site
-  has been opened, for reCAPTCHA and hCaptcha on other sites too. Tell the user
-  all of this when you ask. Use a temporary session with no `profile_alias`, and do not sign
-  in to anything there. Under a cost cap the call is refused.
+  `CAPSOLVER_SITES`, and on no others. Those sites can read the user's CapSolver
+  key. It solves reCAPTCHA v2 only, and bills that account for each one a listed
+  page loads. Tell the user all of this when you ask. Give a solve up to a
+  minute, then reload once. Use a temporary session with no `profile_alias`, and
+  do not sign in to anything there. Under a cost cap, or on Windows, the call is
+  refused.
 - Leave `provider` unset (`auto`) unless you have a reason: it prefers the
   backends configured here and, for `search` and `extract`, falls back to the
   keyless tier.

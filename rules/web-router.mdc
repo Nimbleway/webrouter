@@ -40,9 +40,8 @@ Work up this list and stop at the first step that serves the task:
    `browser_close`, so close it the moment you are done. With `provider` unset a
    configured cloud backend may open. Turn on CAPTCHA solving only with the
    user's explicit consent: on `local` a third-party extension reads the pages of the
-   sites the user listed. Those sites and the CAPTCHA vendors' own pages, all of `google.com`
-   included, can read the CapSolver key. It bills that account, and once a listed site is open,
-   for CAPTCHAs on other sites too. Use a temporary session with no `profile_alias`, and do not sign in there.
+   sites the user listed. Those sites can read the CapSolver key, and each reCAPTCHA v2 they load
+   is billed to that account. Use a temporary session with no `profile_alias`, and do not sign in there.
 
 Rules that save money and mistakes:
 

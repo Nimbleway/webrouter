@@ -772,11 +772,10 @@ model to get it. Leaving it unset does not turn solving off everywhere:
 Browserbase solves CAPTCHAs by default, and `solve_captchas=false` stops that.
 
 With `provider="local"`, `solve_captchas=true` runs CapSolver's third-party
-extension on the sites you list in `CAPSOLVER_SITES`. Those pages, and the
-CAPTCHA vendors' own, can read
-[your CapSolver key](/browser#captcha-solving-on-local). CapSolver bills your
-account for its solves, on other sites too once a listed one has been opened. It works in a temporary session
-only: with `profile_alias` it is refused. Its price is unknown on every backend,
+extension on the sites you list in `CAPSOLVER_SITES`, and on no others. Those
+pages can read [your CapSolver key](/browser#captcha-solving-on-local). CapSolver
+bills your account for each reCAPTCHA v2 they load. It works in a temporary
+session only: with `profile_alias` it is refused, as it is on Windows. Its price is unknown on every backend,
 so an active cost cap refuses it before a browser starts. Set
 `CAPSOLVER_API_KEY` and `CAPSOLVER_SITES` in the server's own environment for it:
 a file the server loads does not carry them. A

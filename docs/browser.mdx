@@ -178,20 +178,19 @@ at the end of a browser session.
 
 `solve_captchas=True` on `local` loads [CapSolver](https://www.capsolver.com)'s
 browser extension into the session, with your own CapSolver key and only for the
-sites you name. It is off unless you ask for it. Read what it can reach and what it costs before you set
-it up. An agent should get its user's explicit consent to both first.
+sites you name. It solves reCAPTCHA v2, on macOS and Linux. It is off unless you
+ask for it. Read what it can reach and what it costs before you set it up. An
+agent should get its user's explicit consent to both first.
 
 ### What you accept by turning it on
 
 - **Third-party code reads your pages.** The extension is CapSolver's code, not
-  WebRouter's. It runs on the pages of the sites you name, and in the CAPTCHA
-  vendors' own frames. Do not sign in to an account in that session.
-- **Some pages can read your key.** The extension shares its settings, your key
-  included, with the pages it runs on. Pages on the sites you name can read it.
-  So can pages on the CAPTCHA vendors' hosts, which include every `google.com`
-  and `hcaptcha.com` page. Other pages cannot. Name only sites you trust, and use
-  a separate CapSolver account with a small balance, which limits what a page
-  could spend.
+  WebRouter's. It runs on the pages of the sites you name, and on no others. Do
+  not sign in to an account in that session.
+- **The sites you name can read your key.** The extension shares its settings,
+  your key included, with the pages it runs on. Other pages cannot read it. Name
+  only sites you trust, and use a separate CapSolver account with a small
+  balance, which limits what a page could spend.
 - **The key is on disk while the session is open.** WebRouter writes it in plain
   text into the session's temporary folder and removes that folder on release.
   On macOS and Linux only your OS user can read it. If the folder cannot be
@@ -201,16 +200,21 @@ it up. An agent should get its user's explicit consent to both first.
   `solve_captchas=True` raise `ConfigurationError`, because the key would stay
   in the profile and the extension would run on pages you are signed in to. Use
   a temporary session, which starts with no logins and is removed on release.
+- **Windows is refused.** There, a process killed while its browser starts can
+  leave the key in a profile that nothing removes, so `solve_captchas=True`
+  raises `ConfigurationError`.
 - **CapSolver bills your account for its solves.** The browser is free, but
-  WebRouter does not see what CapSolver charges. Once the session has opened a
-  site you named, reCAPTCHA and hCaptcha boxes on other sites are solved and
-  billed too, until the session closes. `router.budget()`
+  WebRouter does not see what CapSolver charges. On a site you named, the
+  extension pays to solve each reCAPTCHA v2 it finds as soon as the page has
+  loaded it, even in a form you never use. It solves nothing on other sites.
+  `router.budget()`
   [does not cover `open_browser`](/budgets#a-budget-for-several-calls), so it
   does not stop these charges. On the MCP server an active cost cap refuses the
   session before a browser starts, because its price is unknown.
 
-Two kinds of CAPTCHA are not solved on `local`:
+Three kinds of CAPTCHA are not solved on `local`:
 
+- **hCaptcha.** The extension's published settings leave it off.
 - **reCAPTCHA v3.** It runs in the background of ordinary pages, and the
   extension would ask CapSolver for a paid solve on each one. WebRouter switches
   that off in the session's copy, whichever extension you use.
@@ -228,8 +232,7 @@ browser has stopped too. Three cases are different:
   stays.
 - The process ran before a Linux machine restarted. The folder stays.
 - The process was killed while its browser was starting. The extension and its
-  key are removed, but the browser profile stays. On Windows, where that browser
-  keeps running, the profile can hold a copy of the key.
+  key are removed, but the browser profile stays.
 
 Delete such a folder by hand, after closing its browser. Its name starts with
 `web-router-local-`, in your system's temporary directory. Close your open
@@ -266,6 +269,11 @@ with WebRouter("local").open_browser(solve_captchas=True) as browser:
 ```
 
 The extension works on the page by itself, and nothing in WebRouter waits for it.
+It fills in the answer and calls the page's own callback, without ticking the
+box. In our tests that took between 7 and 35 seconds, and one of six solves gave
+no answer within a minute. Set a time limit of your own, and reload the page to
+try again. Each attempt can be billed.
+
 Without a named backend, `auto` passes over `local` for `solve_captchas`: the
 option brings in a second vendor and its bill, so you ask for it by name.
 
@@ -286,13 +294,13 @@ If CapSolver cannot be reached, WebRouter logs a warning and opens the browser.
 The first session downloads one pinned release of the extension from
 CapSolver's GitHub and keeps it in your user cache. Each session checks the
 file's SHA-256 before using it, and downloads it again if it was changed.
-The folder is `web-router/extensions` under `~/Library/Caches` on macOS,
-`$XDG_CACHE_HOME` or `~/.cache` on Linux, and `%LOCALAPPDATA%` on Windows.
+The folder is `web-router/extensions` under `~/Library/Caches` on macOS, and
+under `$XDG_CACHE_HOME` or `~/.cache` on Linux.
 
-On macOS and Linux the open fails with `ConfigurationError` if another user,
-other than root, owns that folder, or if others can write to it. A mounted volume
-that its group can write to is one such case. Delete the folder, or run
-`chmod go-w` on it if you own it. On Windows only the hash is checked.
+The open fails with `ConfigurationError` if another user, other than root, owns
+that folder, or if others can write to it. A mounted volume that its group can
+write to is one such case. Delete the folder, or run `chmod go-w` on it if you
+own it.
 
 To use your own copy and download nothing, point `CAPSOLVER_EXTENSION_PATH` at
 the unpacked folder or the `.zip`, or pass `extension_path` inside
