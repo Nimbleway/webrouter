@@ -10,6 +10,7 @@ with 422 ``no_backend_configured`` before anything is priced.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from web_router_gateway.api import constants as c
@@ -25,8 +26,8 @@ class ServedGrant(Grant):
 
     refused: frozenset[str] = c.LOCAL_FETCH_BACKENDS
 
-    def allows(self, method: str, provider: str) -> bool:
-        return backend(provider) not in self.refused and super().allows(method, provider)
+    def reaches(self, name: str) -> bool:
+        return name not in self.refused and super().reaches(name)
 
     def check(self, method: str, provider: str) -> None:
         """The grant's own check first (403), then 422 for a named backend this Gateway never runs."""
@@ -35,10 +36,10 @@ class ServedGrant(Grant):
             raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_BACKEND)
 
 
-def serving(grants: Grants) -> Grants:
+def serving(grants: Grants) -> Callable[[Principal], ServedGrant]:
     """``grants`` narrowed by :class:`ServedGrant`: never a backend that fetches from this host."""
 
-    def grant(principal: Principal) -> Grant:
+    def grant(principal: Principal) -> ServedGrant:
         base = grants(principal)
         return ServedGrant(**{field.name: getattr(base, field.name) for field in dataclasses.fields(Grant)})
 
