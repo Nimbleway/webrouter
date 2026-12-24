@@ -20,6 +20,7 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from web_router._urls import urls_in
+from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S
 from web_router.constants_policy import LOG_POLICY_FAIL_OPEN, POLICY_EVERY_PAGE_REMOVED
 from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.types import ExtractResponse
@@ -135,10 +136,12 @@ async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, 
 async def acheck_prompt(
     hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
 ) -> None:
-    """A ``plan()`` prompt checked, under ``call``'s id, as a call of each method ``offered``."""
+    """A ``plan()`` prompt checked, under ``call``'s id, as a call of each method ``offered``.
+
+    Each hook's check of each method gets :data:`.CHECK_TIMEOUT_S`, as a backend's does.
+    """
     if call is not None:
-        for method in sorted({candidate.tool for candidate in offered}):
-            await abefore(hooks, policy_call(method, {"prompt": prompt}, call.id))
+        await _prompt_checks(hooks, call, offered, prompt)
 
 
 def check_prompt(
@@ -146,7 +149,19 @@ def check_prompt(
 ) -> None:
     """:func:`acheck_prompt` from sync code."""
     if call is not None:
-        _run(acheck_prompt(hooks, call, offered, prompt))
+        _run(_prompt_checks(hooks, call, offered, prompt))
+
+
+async def _prompt_checks(
+    hooks: Sequence[PolicyHook], call: PolicyCall, offered: Iterable[Candidate], text: str
+) -> None:
+    for method in sorted({candidate.tool for candidate in offered}):
+        asked = policy_call(method, {"prompt": text}, call.id)
+        for hook in hooks:
+            try:
+                await asyncio.wait_for(abefore([hook], asked), CHECK_TIMEOUT_S)
+            except TimeoutError:
+                no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))
 
 
 def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:

@@ -7,8 +7,9 @@ import threading
 
 import pytest
 
+from tests.routing_helpers import Ranker
 from tests.test_hooks_attempts import NoClosed, Sent, sent
-from web_router import GovernanceUnavailable, PolicyUnavailableError, WebRouter
+from web_router import AsyncWebRouter, GovernanceUnavailable, PolicyUnavailableError, WebRouter
 from web_router.hooks import PolicyCall
 from web_router.routing import isolated_check
 
@@ -63,3 +64,27 @@ def test_a_check_that_never_ran_refuses_the_call_even_failing_open(sent: Sent, m
         router.search("q")
     assert not isinstance(raised.value, PolicyUnavailableError)
     assert sent.to == []
+
+
+class StallsOnPrompts(NoClosed):
+    """Never answers a ``plan()`` prompt's check; allows everything else."""
+
+    async def before_call(self, call: PolicyCall) -> None:
+        if "prompt" in call.data:
+            await asyncio.Event().wait()
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_a_prompt_check_still_running_refuses_the_plan(
+    fake_extract_provider: object, monkeypatch: pytest.MonkeyPatch, asynchronous: bool
+) -> None:
+    monkeypatch.setattr("web_router.hooks.CHECK_TIMEOUT_S", 0.05)
+    ranker, config = Ranker("fake"), {"auto": {"chain": ["fake"]}, "fake": {}}
+    with pytest.raises(PolicyUnavailableError, match="no answer within"):
+        if asynchronous:
+            async with AsyncWebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
+                await router.plan("read https://example.com/a", tool="extract")
+        else:
+            with WebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
+                await asyncio.to_thread(router.plan, "read https://example.com/a", tool="extract")
+    assert ranker.seen == []
