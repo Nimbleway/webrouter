@@ -26,18 +26,13 @@ from web_router.constants_mcp import (
     MCP_TOOL_WEB_RUN,
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
+from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
-from web_router.mcp.shaping import (
-    redact,
-    result_budget,
-    shape_browse,
-    shape_extract,
-    shape_pending,
-    shape_research,
-    shape_search,
-)
+from web_router.mcp.page_read import shape_read
+from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research, shape_search
 from web_router.mcp.shaping_answer import shape_answer
+from web_router.mcp.shaping_extract import shape_extract
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget
 from web_router.routing.plan_type import Plan
@@ -71,11 +66,16 @@ _JOBS: dict[str, str] = {MCP_TOOL_RESEARCH: MCP_MSG_RESEARCH_PENDING, MCP_TOOL_B
 tools do, then hands back a handle."""
 
 
-def _shown(tools: WebRouterTools, record: DecisionRecord | None) -> dict[str, Any] | None:
-    """``record`` as the client gets it: an operator's router named ``operator``, as capabilities name it."""
+def _shown(tools: WebRouterTools, record: DecisionRecord | None, *, full: bool = False) -> dict[str, Any] | None:
+    """``record`` as the client gets it: an operator's router named ``operator``, as capabilities name it.
+
+    A run's result carries only :data:`MCP_DECISION_BRIEF_FIELDS` unless the operator set ``WEB_ROUTER_MCP_DECISION``
+    to ``full``; a ``dry_run`` plan, asked for to see the routing, carries all of it.
+    """
     if record is None:
         return None
-    shown = record.model_dump(exclude_none=True)
+    full = full or tools.routing.full_decision
+    shown = record.model_dump(exclude_none=True, include=None if full else set(MCP_DECISION_BRIEF_FIELDS))
     if tools.routing.router_name == MCP_ROUTER_OPERATOR and "router" in shown:
         shown["router"] = MCP_ROUTER_OPERATOR  # its class or function name is the operator's code, not the client's
     return shown
@@ -86,7 +86,7 @@ def _plan_payload(tools: WebRouterTools, plan: Plan) -> dict[str, Any]:
         "tool": plan.tool,
         "params": dict(plan.params),
         "providers": {tool: list(order) for tool, order in plan.providers.items()},
-        "decision": _shown(tools, plan.decision),
+        "decision": _shown(tools, plan.decision, full=True),
     }
 
 
@@ -115,7 +115,7 @@ async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict
     """``plan`` run, shaped as its method's own tool shapes it; a job still going after its wait, as a handle."""
     if plan.tool in _JOBS:
         return await _job_ran(tools, plan, budget)
-    return _shaped(tools, await tools.router.run(plan, budget=budget))
+    return _shaped(tools, await tools.router.run(plan, budget=budget), plan.prompt)
 
 
 async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:
@@ -130,20 +130,24 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
         handle = tools.store.add(plan.tool, job=job).handle
         pending = shape_pending(job, handle, wait=waited, note=note)
         return {"tool": plan.tool, **pending, "decision": _shown(tools, job.decision or plan.decision)}
-    return _shaped(tools, response)
+    return _shaped(tools, response, plan.prompt)
 
 
-def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
-    """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``."""
+def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[str, Any]:
+    """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``.
+
+    One long page read shows its opening and the parts that match ``prompt`` rather than only its start, unless the
+    operator set ``WEB_ROUTER_MCP_PAGE_VIEW=start``; its full text stays in the handle.
+    """
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
-    handle = tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle
-    return {
-        "tool": tool,
-        **shape(response, handle, budget=result_budget(tool)),
-        "decision": _shown(tools, response.decision),
-    }
+    if isinstance(response, ExtractResponse):
+        request = prompt if tools.routing.relevant_view else None
+        shaped = shape_read(tools.store, MCP_TOOL_WEB_RUN, response, request=request)
+    else:
+        shaped = shape(response, tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle, budget=result_budget(tool))
+    return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}
 
 
 ROUTING_TOOLS: dict[str, Callable[[WebRouterTools, Mapping[str, Any]], Awaitable[dict[str, Any]]]] = {

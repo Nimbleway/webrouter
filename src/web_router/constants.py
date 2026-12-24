@@ -12,6 +12,9 @@ from typing import Any, Literal, get_args
 from web_router._chains import chain as _chain
 from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
+from web_router.constants_fetch_raw import MCP_ARG_HANDLE as MCP_ARG_HANDLE
+from web_router.constants_fetch_raw import MCP_ARG_MAX_CHARS as MCP_ARG_MAX_CHARS
+from web_router.constants_fetch_raw import MCP_DESC_FETCH_RAW, MCP_FETCH_RAW_PROPERTIES
 from web_router.constants_jina import JINA_ACCEPT as JINA_ACCEPT
 from web_router.constants_jina import JINA_API_KEY_PREFIX as JINA_API_KEY_PREFIX
 from web_router.constants_jina import JINA_BASE_URL as JINA_BASE_URL
@@ -3281,7 +3284,6 @@ MCP_RESOURCE_DESCRIPTION = (
 MCP_MIME_JSON = "application/json"
 
 MCP_ARG_PROVIDER = "provider"
-MCP_ARG_HANDLE = "handle"
 
 MCP_METHOD_BROWSER = AUTO_CHAIN_BROWSER
 """How the capabilities resource keys a method whose tools are not named after it.
@@ -3353,13 +3355,7 @@ MCP_ARG_SESSION_ID = "session_id"
 MCP_ARG_FORMAT = "format"
 MCP_ARG_REF = "ref"
 MCP_ARG_SELECTOR = "selector"
-MCP_ARG_MAX_CHARS = "max_chars"
 
-MCP_FETCH_RAW_PROPERTIES: dict[str, dict[str, Any]] = {
-    MCP_ARG_HANDLE: {"type": "string", "description": "The handle an earlier result carried."},
-    "offset": {"type": "integer", "minimum": 0},
-    MCP_ARG_MAX_CHARS: {"type": "integer", "minimum": 6},
-}
 MCP_ARG_STEALTH = "stealth"
 
 # `provider_options`, `profile` and `persist_profile` are left out on purpose.
@@ -3570,11 +3566,6 @@ MCP_DESC_BROWSE_STATUS = (
     "has one. Free."
 )
 
-MCP_DESC_FETCH_RAW = (
-    "The backend's full, unshaped payload for a handle, for the rest of a cut result: instant, but can be very "
-    "large. offset/max_chars page it if your client cuts long results. Browser session URLs and keys are redacted."
-)
-
 MCP_DESC_BROWSER_OPEN = (
     "Open a browser session you drive with the other browser_* tools. A cloud backend BILLS FOR EVERY MINUTE; "
     "`local` is free on this machine, and headless=false shows its window. For logins, forms and portals: "
@@ -3676,20 +3667,19 @@ MCP_MSG_ENV_NOTHING_NEW = (
 
 MCP_MSG_ENV_REMEMBERED = "The path is recorded in {pointer}; the server reads that file every time it starts."
 
-MCP_MSG_TRUNCATED = "Cut to fit.{dropped} fetch_raw with this handle returns it all."
+MCP_MSG_TRUNCATED = "Cut to fit.{dropped}{rest}"
 
 MCP_MSG_DROPPED = " {dropped} of {total} items left out."
 
 MCP_MSG_OVERSIZED = (
     "{field} is {size} characters and cannot be cut without changing what it means, so it was left out "
-    "to fit a context window. Call fetch_raw with handle {handle!r} for the backend's untouched payload."
+    "to fit a context window.{rest}"
 )
 """A field that is never shortened -- a schema, a record -- did not fit even on its own."""
 
 MCP_MSG_SAMPLES_OMITTED = (
     "sample_inputs of {count} templates were too large for a listing row and were left out whole. "
-    "Call template for one template's samples, or fetch_raw with handle {handle!r} for the backend's "
-    "untouched payload."
+    "Call template for one template's samples{rest}."
 )
 """Sample inputs left out of a catalogue page, said once for the page so the note does not grow with its rows."""
 

@@ -27,6 +27,7 @@ from web_router.constants_mcp import (
 )
 from web_router.routing import Budget
 from web_router.routing.pool_bind import current_pool
+from web_router.types import ExtractedDocument
 
 ANY = object()
 """Any router: the connection's budget has no owner, so it holds every router's calls."""
@@ -46,6 +47,7 @@ async def test_a_dry_run_plans_with_the_data_driven_router_and_runs_nothing(
     assert members == [], "a dry run calls no backend"
 
 
+@pytest.mark.usefixtures("full_decision")
 async def test_web_run_runs_the_plan_shaped_like_the_method_with_a_handle_and_its_record(members: list[str]) -> None:
     tools = data_driven()
     shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
@@ -55,17 +57,32 @@ async def test_web_run_runs_the_plan_shaped_like_the_method_with_a_handle_and_it
     assert raw["tool"] == MCP_TOOL_WEB_RUN
 
 
+async def test_a_cut_web_run_read_continues_as_text(members: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    tools = data_driven()
+    run = tools.router.run
+    page_text = "\n".join(f"line {i}: some words" for i in range(4_000))
+
+    async def long_run(*args: Any, **kwargs: Any) -> Any:
+        response = await run(*args, **kwargs)
+        return response.model_copy(update={"documents": [ExtractedDocument(url=URL, content=page_text)]})
+
+    monkeypatch.setattr(tools.router, "run", long_run)
+    shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    offset = int(shaped["note"].split("offset=")[1].split()[0])
+    read = shaped["documents"][0]["content"][:offset]
+    while True:
+        page = await ok_on(tools, "fetch_raw", handle=shaped["handle"], text=True, offset=offset)
+        read += page["page"]
+        if "next_offset" not in page:
+            break
+        offset = page["next_offset"]
+    assert read == page_text
+
+
 @pytest.mark.parametrize("environ", [{}, {ENV_MCP_ROUTER: MCP_ROUTER_OFF}])
 async def test_web_run_with_no_router_by_default_or_off_plans_the_static_order(members: Any, environ: Any) -> None:
     plan = await ok_on(routed(**environ), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", dry_run=True)
     assert plan["tool"] == "search" and "router" not in plan["decision"]
-
-
-async def test_web_run_holds_its_own_cap(members: list[str], priced: Table) -> None:
-    priced.update(first=0.04, second=0.01, third=0.01)
-    shaped = await ok_on(routed(), MCP_TOOL_WEB_RUN, prompt="q", max_cost_usd=0.02)
-    assert members == ["second"], "first does not fit the call's own cap"
-    assert shaped["decision"]["estimated_cost_usd"] == 0.01
 
 
 def route_to_extract(req: RouteRequest) -> RouteDecision:

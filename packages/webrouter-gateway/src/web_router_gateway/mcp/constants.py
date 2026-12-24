@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from web_router.constants import MCP_ARG_MAX_CHARS
 from web_router.constants_mcp_context import MCP_ARG_OFFSET
-from web_router.mcp.raw_tool import MIN_PAGE_CHARS
+from web_router.mcp.paging import MIN_PAGE_CHARS
 
 MCP_PATH = "/mcp"
 SERVER_NAME = "webrouter-gateway"

@@ -24,7 +24,7 @@ from web_router.exceptions import WebRouterError
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
 from web_router.mcp.redaction import secret_field
-from web_router.mcp.shaping import render
+from web_router.mcp.shaping_fit import render
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.masking import answer_masker, map_strings, mask
 
@@ -94,6 +94,11 @@ def _secret_names(vendor: str) -> set[str] | None:
         return get_catalog().vendor(vendor).auth.secret_names()
     except WebRouterError:  # an unknown vendor, or a catalog that cannot load
         return None
+
+
+def configured_stamp() -> int:
+    """What the configured credentials hash to: text masked under the same stamp needs no second pass."""
+    return hash(tuple(configured_secrets()))
 
 
 def mask_configured_text(text: str) -> str:
