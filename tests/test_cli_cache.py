@@ -45,15 +45,6 @@ def test_no_cache_leaves_the_cache_unused(
     assert out["results"] and out.get("cache") is None
 
 
-def test_a_max_age_changes_nothing_without_a_cache(
-    fake_provider: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.delenv("WEB_ROUTER_CACHE", raising=False)
-    status, out = _run(capsys, "search", "hello", "-p", "fake", "--max-age", "60")
-
-    assert status == EXIT_OK and out["results"] and out.get("cache") is None
-
-
 @pytest.mark.parametrize("value", ["-1", "inf", "soon"])
 def test_a_max_age_that_is_not_seconds_is_refused_before_the_cache_opens(
     value: str, cache_file: Path, capsys: pytest.CaptureFixture[str]

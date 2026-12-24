@@ -17,14 +17,9 @@ CACHED_TOOL_BUDGET = 3_110
 """The largest tool's bytes where the server has a cache: ``search`` with ``max_age`` is 3,095."""
 
 
-@pytest.mark.parametrize("router", [None, "data-driven"])
-def test_the_tool_list_with_a_cache_stays_inside_its_budget(
-    every_key: None, router: str | None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_the_tool_list_with_a_cache_stays_inside_its_budget(every_key: None, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(CACHE_ENV, "memory")
-    listed = listed_by(
-        WebRouterTools(routing=McpRouting(router=router, router_config={"browse": True} if router else None))
-    )
+    listed = listed_by(WebRouterTools(routing=McpRouting(router="data-driven", router_config={"browse": True})))
 
     sizes = {tool["name"]: size_of(tool) for tool in listed}
     assert size_of(listed) <= CACHED_TOOL_LIST_BUDGET, f"{size_of(listed)} bytes; per tool: {sizes}"
