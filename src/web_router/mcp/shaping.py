@@ -167,7 +167,10 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int, text_p
     single = len(documents) == 1
 
     def cut_note(dropped: str) -> str:
-        return _continue_note(documents[0]) if single else MCP_MSG_TEXT_PAGES.format(dropped=dropped)
+        if not single:
+            return MCP_MSG_TEXT_PAGES.format(dropped=dropped)
+        shown = documents[0].get("content", "").removesuffix(MCP_TRUNCATION_MARKER)
+        return MCP_MSG_CONTINUE_TEXT.format(offset=len(shown))
 
     return _fit(
         payload, documents, ("content",), handle=handle, budget=budget, cut_note=cut_note if text_pages else None
@@ -179,12 +182,6 @@ def document_text(response: ExtractResponse) -> str:
     if len(response.documents) == 1:
         return response.documents[0].content
     return "\n\n".join(MCP_TEXT_PAGE_HEADER.format(url=d.url, content=d.content) for d in response.documents)
-
-
-def _continue_note(kept: dict[str, Any]) -> str:
-    """Where a cut single page's text stopped."""
-    shown = kept.get("content", "").removesuffix(MCP_TRUNCATION_MARKER)
-    return MCP_MSG_CONTINUE_TEXT.format(offset=len(shown))
 
 
 def _cut_answer(text: str | None, budget: int, share: float = MCP_ANSWER_SHARE) -> str | None:
