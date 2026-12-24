@@ -165,8 +165,8 @@ you set something it would overwrite:
 A pinned search, extract, answer or browse task is priced as its mode, by the price list's order:
 
 1. the row for the canonical mode;
-2. else its tier's row, when that row assumes the mode's depth, plus each
-   flag's added price;
+2. else its tier's row, when that row assumes the mode's depth or its page bills that depth
+   alike (`same_price_depths`), plus each flag's added price;
 3. else unknown.
 
 An extract's price is per URL. That price is the response's `cost_usd`

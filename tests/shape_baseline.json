@@ -3,7 +3,7 @@
   "benchmarks/agent/report.py": 1459,
   "benchmarks/agent/run.py": 1632,
   "src/web_router/client.py": 628,
-  "src/web_router/constants.py": 3794,
+  "src/web_router/constants.py": 3793,
   "src/web_router/mcp/tools.py": 526,
   "src/web_router/providers/_page.py": 750,
   "src/web_router/providers/auto.py": 710,
@@ -31,7 +31,7 @@
   "tests/test_browser_contract.py": 1242,
   "tests/test_client.py": 609,
   "tests/test_evals.py": 1044,
-  "tests/test_extract_contract.py": 568,
+  "tests/test_extract_contract.py": 565,
   "tests/test_job_core.py": 433,
   "tests/test_research_contract.py": 615
 }

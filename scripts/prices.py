@@ -46,7 +46,8 @@ def _price_text(row: Price) -> str:
         base = f"{_usd(round(row.price_usd * MINUTES_PER_HOUR, 4))} an hour"
     else:
         base = f"{_usd(row.price_usd)} {UNIT_TEXT[row.unit]}"
-    parts = [part for part in (base, row.note) if part]
+    depths = " and ".join(f"`{depth}`" for depth in row.same_price_depths)
+    parts = [part for part in (base, f"the same at {depths}" if depths and base else "", row.note) if part]
     return "; ".join(parts) if parts else "not published"
 
 
