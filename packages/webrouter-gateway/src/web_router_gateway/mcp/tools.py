@@ -8,8 +8,10 @@ REST error body.
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import json
+import sys
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -17,8 +19,9 @@ from typing import Any
 
 from mcp.types import CallToolResult, ContentBlock, TextContent, Tool
 
-from web_router.mcp.masking import mask_configured, render_masked
-from web_router.mcp.shaping import result_budget, shape_extract, shape_search
+from web_router.mcp.masking import render_masked
+from web_router.mcp.raw_tool import _page
+from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.untrusted import tool_output
 from web_router_gateway.api import constants as c
@@ -70,7 +73,8 @@ class GatewayTools:
         request_id = uuid.uuid4().hex
         try:
             if name == m.TOOL_FETCH_RAW and self.methods(principal):
-                return _result(name, self._raw(principal, arguments), request_id)
+                async with self.limiter.admit(principal):  # free, but read no faster than the key's limits allow
+                    return await asyncio.to_thread(_result, name, await self._raw(principal, arguments), request_id)
             if name not in self.methods(principal):  # a tool this key is not shown is refused the same way
                 raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
             if retry_key is not None and not isinstance(retry_key, str):
@@ -92,7 +96,12 @@ class GatewayTools:
         result.meta = {**(result.meta or {}), m.META_COST_USD: usd(executed.charged_micros)}
         return result
 
-    def _raw(self, principal: Principal, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    async def _raw(self, principal: Principal, arguments: Mapping[str, Any]) -> dict[str, Any]:
+        """One page of the payload under the call's handle, cut and masked off the event loop."""
+        if unknown := sorted(set(arguments) - m.FETCH_RAW_ARGS):
+            raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_RAW_ARGS.format(names=", ".join(unknown)))
+        offset = _page_argument(arguments, m.ARG_OFFSET, 0, sys.maxsize) or 0
+        max_chars = _page_argument(arguments, m.ARG_MAX_CHARS, m.MIN_PAGE_CHARS, m.MAX_PAGE_CHARS)
         handle = arguments.get(m.ARG_HANDLE)
         if not isinstance(handle, str):
             raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_NO_HANDLE)
@@ -101,7 +110,10 @@ class GatewayTools:
             raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_UNKNOWN_HANDLE.format(handle=handle))
         if record.raw is None:
             raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_NO_RAW.format(handle=handle))
-        return {"handle": record.handle, "tool": record.tool, "raw": mask_configured(record.raw)}
+        try:  # the library's own pages: the payload masked once more, then cut where the page ends
+            return await asyncio.to_thread(_page, record, offset, max_chars or max_response_chars())
+        except ValueError as error:  # an offset past the end
+            raise ApiError(ApiCode.INVALID_REQUEST, str(error)) from error
 
 
 def refusal(error: BaseException, request_id: str) -> CallToolResult:
@@ -114,6 +126,15 @@ def refusal(error: BaseException, request_id: str) -> CallToolResult:
     return CallToolResult(
         content=[TextContent(text=json.dumps(body))], is_error=True, _meta={m.META_REQUEST_ID: request_id}
     )
+
+
+def _page_argument(arguments: Mapping[str, Any], name: str, minimum: int, maximum: int) -> int | None:
+    value = arguments.get(name)
+    if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum):
+        raise ApiError(
+            ApiCode.INVALID_REQUEST, m.MSG_RAW_PAGE.format(name=name, minimum=minimum, maximum=maximum, value=value)
+        )
+    return value
 
 
 def _method_tool(method: str) -> Tool:

@@ -57,7 +57,9 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
 - `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
   `fetch_raw` when it allows any. A key that may call none sees no tool.
 - Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
-  made the call only. As over REST, a result with a failed URL keeps no payload, and failure text names
+  made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
+  8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
+  counts toward the key's rate limits like a call, and any other argument is refused. As over REST, a result with a failed URL keeps no payload, and failure text names
   only the kind of failure. Over both, answers and raw payloads have configured credentials masked.
   Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
   another replica, does not have them.

@@ -50,7 +50,7 @@ async def test_a_handle_is_read_only_by_the_key_whose_call_returned_it(rig: Rig,
         theirs = await call(second, "fetch_raw", {"handle": handle})
         assert (await call(second, "extract", PAGE))["structuredContent"]["handle"] == handle
         again = await call(first, "fetch_raw", {"handle": handle})
-    assert mine["isError"] is False and mine["structuredContent"]["raw"], mine
+    assert mine["isError"] is False and mine["structuredContent"]["page"], mine
     assert "Unknown handle" in refused(theirs, "invalid_request")["message"]
     assert again["structuredContent"] == mine["structuredContent"], "the same name in another key's store is not this"
 
