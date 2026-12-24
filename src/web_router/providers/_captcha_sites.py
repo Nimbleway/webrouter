@@ -14,6 +14,7 @@ from typing import Any
 from web_router._environment import env_value
 from web_router.constants_captcha import (
     CAPTCHA_SOLVER_OPTION,
+    EXTENSION_CONNECTABLE_FIELD,
     EXTENSION_EVERY_SITE,
     EXTENSION_INJECTING_PERMISSIONS,
     EXTENSION_MANIFEST,
@@ -108,7 +109,7 @@ def limit_to_sites(manifest: dict[str, Any], sites: Sequence[str], extension: So
     """
     named = [EXTENSION_SITE_PATTERN.format(host=site) for site in sites]
     try:
-        if manifest.get("manifest_version") != EXTENSION_MANIFEST_VERSION:
+        if manifest.get("manifest_version") != EXTENSION_MANIFEST_VERSION or EXTENSION_CONNECTABLE_FIELD in manifest:
             raise ValueError
         if EXTENSION_INJECTING_PERMISSIONS.intersection(
             [*manifest.get("permissions", ()), *manifest.get("optional_permissions", ())]

@@ -233,6 +233,7 @@ UNCLEAR: dict[str, Callable[[dict[str, Any]], None]] = {
     "open files for a whole top-level domain": _matching("web_accessible_resources", ["*://*.com/*"]),
     "open files with no sites": lambda manifest: manifest["web_accessible_resources"][0].pop("matches"),
     "an older kind of extension": _with("manifest_version", 2),
+    "messages from other pages": _with("externally_connectable", {"matches": ["*://*.example.net/*"]}),
     "a debugger for any page": _with("permissions", ["storage", "debugger"]),
     "scripts it can add later": _with("permissions", ["storage", "scripting"]),
     "scripts it can ask to add later": _with("optional_permissions", ["userScripts"]),
