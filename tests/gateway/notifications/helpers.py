@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+import contextlib
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from functools import partial
 
 import httpx
+from anyio.from_thread import start_blocking_portal
 from pydantic import SecretStr
+from sqlalchemy import Engine
 
 from tests.gateway.accounting.admission import reserve
 from tests.gateway.accounting.db import Db
 from tests.gateway.accounting.settlement import settle
 from web_router_gateway.budgets.periods import Period
 from web_router_gateway.budgets.windows import use_window
+from web_router_gateway.notifications import send_alerts
 from web_router_gateway.notifications.alerts import deliver, raise_alerts
 from web_router_gateway.notifications.destinations import OpenDestination, send
 
@@ -52,6 +56,17 @@ def alert_round(
     with httpx.HTTPTransport() as transport:
         for destination in destinations:
             deliver(db.connection, destination, partial(send, transport), stopping)
+
+
+@contextlib.contextmanager
+def alerting(engine: Engine, *destinations: OpenDestination, interval: float = 0.01) -> Iterator[None]:
+    """Run the worker on an event loop of its own while the block runs."""
+    with start_blocking_portal() as portal:
+        task = portal.start_task_soon(partial(send_alerts, engine, PERCENTS, destinations, interval=interval))
+        try:
+            yield
+        finally:
+            task.cancel()
 
 
 def states(db: Db) -> list[tuple[int, str, str]]:

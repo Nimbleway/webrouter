@@ -423,7 +423,7 @@ notifications:
 
 - Each percentage is alerted once per budget, period and destination. When several are waiting, only the
   highest is sent. Every budget with a limit is covered.
-- Alerts are sent about once a minute from committed spend, by a thread no call waits for.
+- Alerts are sent about once a minute from committed spend, by a background task no call waits for.
 - A destination that cannot be reached, or answers with an error, is tried again every minute. An alert it
   rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a

@@ -9,9 +9,8 @@ import pytest
 
 from tests.gateway.accounting.db import Store
 from tests.gateway.accounting.schema import ensure_window
-from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, spend, wait_for, webhook
+from tests.gateway.notifications.helpers import BUDGET, LIMIT, alerting, spend, wait_for, webhook
 from tests.gateway.notifications.sink import SECRET, Sink
-from web_router_gateway.notifications import alert_worker
 
 PASSWORD = "s3cret-proxy"
 BASIC = base64.b64encode(f"user:{PASSWORD}".encode()).decode()
@@ -27,7 +26,7 @@ def no_proxy_variables(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _alert(store: Store, address: str, sink: Sink) -> None:
     spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), 5_000_000)
-    with alert_worker(store.engine, PERCENTS, (webhook(address),)):
+    with alerting(store.engine, webhook(address), interval=60):
         wait_for(lambda: sink.targets)
 
 
@@ -77,6 +76,6 @@ def test_a_bypassed_ipv6_destination_skips_the_proxy(
     monkeypatch.setenv("HTTP_PROXY", f"http://127.0.0.1:{sink.port}")
     monkeypatch.setenv("NO_PROXY", "::1")
     spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), 5_000_000)
-    with alert_worker(store.engine, PERCENTS, (webhook("http://[::1]:1/"),)):  # nothing listens on port 1
+    with alerting(store.engine, webhook("http://[::1]:1/")):  # nothing listens on port 1
         wait_for(lambda: "alerts to ops failed" in caplog.text)
     assert sink.targets == []
