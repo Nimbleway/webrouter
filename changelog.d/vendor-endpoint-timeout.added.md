@@ -1,0 +1,1 @@
+Data API catalog entries can set their own `timeout` (up to 300 s) for a vendor call documented to answer slower than the router's 60 s default, and a body input marked `nest` is sent inside that top-level object of the JSON body, so a fixed value inside a nested object (such as a tool name) is still enforced.

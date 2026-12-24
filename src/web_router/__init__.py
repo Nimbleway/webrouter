@@ -45,6 +45,7 @@ from web_router import _logging as _logging  # installs the package logger's Nul
 from web_router import live_data_compat as _live_data_compat
 from web_router._exports_registry import *  # noqa: F403  (the registry's names, in its __all__)
 from web_router._version import __version__
+from web_router.cache.key import cache_key
 from web_router.client import AsyncWebRouter, WebRouter
 from web_router.client_scope import AsyncBudgetScope, BudgetScope, SharedBudget
 from web_router.constants import DEFAULT_PROVIDER
@@ -72,8 +73,10 @@ from web_router.exceptions import (
     WebRouterError,
 )
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.exceptions_governance import GovernanceError, GovernanceUnavailable, GovernanceViolation
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
+from web_router.exceptions_reattach import ReattachUnsupportedError
 from web_router.exceptions_typed import (
     AllProvidersFailedError,
     ExtractFailedError,
@@ -150,6 +153,7 @@ from web_router.types import (
 from web_router.types_answer import ANSWER_PARAMETERS, AnswerRequest, AnswerResponse, Recency
 from web_router.types_benchmark import BenchmarkReport, BenchmarkRun, ExtractBenchmarkReport, ExtractBenchmarkRun
 from web_router.types_browse import BrowseProgress
+from web_router.types_cache import CacheEntry, CacheInfo, CachePointer, ExtractCacheEntry, SearchCacheEntry
 from web_router.types_cost import CostSource
 from web_router.types_data_api import DataApiMatch
 from web_router.types_decision import DecisionAttempt, DecisionHop, DecisionMember, DecisionRecord
@@ -203,6 +207,9 @@ __all__ = [
     "BudgetExceededError",
     "BudgetScope",
     "BudgetStatus",
+    "CacheEntry",
+    "CacheInfo",
+    "CachePointer",
     "Candidate",
     "Citation",
     "CompositeDecision",
@@ -221,6 +228,7 @@ __all__ = [
     "ElementNotFoundError",
     "ExtractBenchmarkReport",
     "ExtractBenchmarkRun",
+    "ExtractCacheEntry",
     "ExtractFailedError",
     "ExtractFailure",
     "ExtractFormat",
@@ -229,6 +237,9 @@ __all__ = [
     "ExtractResponse",
     "ExtractedDocument",
     "GitHubReadResponse",
+    "GovernanceError",
+    "GovernanceUnavailable",
+    "GovernanceViolation",
     "InvalidParameterError",
     "LiveDataBackendChoiceError",
     "LiveDataJobError",
@@ -256,6 +267,7 @@ __all__ = [
     "ProviderError",
     "ProviderNotFoundError",
     "ProviderNotInstalledError",
+    "ReattachUnsupportedError",
     "Recency",
     "ResearchEffort",
     "ResearchJob",
@@ -273,6 +285,7 @@ __all__ = [
     "SafeSearch",
     "SafeSearchRecord",
     "Screenshot",
+    "SearchCacheEntry",
     "SearchDepth",
     "SearchIndex",
     "SearchProvider",
@@ -301,6 +314,7 @@ __all__ = [
     "WebRouterError",
     "__version__",
     "available_routers",
+    "cache_key",
     "cheapest_first",
     "register_router",
     "spend_report",

@@ -1,0 +1,17 @@
+# Only what packages/webrouter-gateway/Dockerfile copies; never a key file or a Compose secret.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!NOTICE
+!src/
+!packages/webrouter-gateway/pyproject.toml
+!packages/webrouter-gateway/README.md
+!packages/webrouter-gateway/LICENSE
+!packages/webrouter-gateway/NOTICE
+!packages/webrouter-gateway/src/
+**/__pycache__
+**/.env
+**/.env.*
+**/*.env

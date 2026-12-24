@@ -8,8 +8,8 @@ routable call through it.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
-from contextlib import AbstractContextManager
+from collections.abc import Collection, Iterator, Mapping
+from contextlib import contextmanager
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -27,6 +27,7 @@ from web_router.routing.decide import decided
 from web_router.routing.effort_call import Only, unrouted
 from web_router.routing.invoke import AttachedRouter, RouterLike, RouterOutcome
 from web_router.routing.merge_urls import UrlCheck
+from web_router.routing.price_snapshot import PriceSnapshot, pinned_snapshot, snapshot_in_force
 from web_router.routing.pricing import MeasuredCosts, measured_costs
 from web_router.routing.record import prompt_of
 from web_router.routing.request_modes import runnable
@@ -101,13 +102,17 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
             floor = getattr(attached, ROUTER_URL_POLICY_ATTR, None) if url_policy is None else url_policy
             self._router_url_check = url_check(floor)
 
-    def _priced(self, tool: str | None = None, chain: Any = None) -> AbstractContextManager[None]:
-        """The router's measured costs in force for the block. With no ``tool``, for ``plan()`` and ``run()``;
-        for a method's own call, only when the router routes it (:meth:`_routes`), so a direct call it is never
-        asked about, or one pinned to a backend, is priced from the list alone, even inside another router's call."""
-        if tool is not None and not self._routes(tool, chain):
-            return measured_costs(_NONE_MEASURED)  # clears an enclosing router's costs, as in a nested call
-        return measured_costs(self._measured_costs)
+    @contextmanager
+    def _priced(
+        self, tool: str | None = None, chain: Any = None, snapshot: PriceSnapshot | None = None
+    ) -> Iterator[PriceSnapshot]:
+        """The router's measured costs in force for the block, and ``snapshot`` (else the one in force) pinned.
+        With no ``tool``, for ``plan()`` and ``run()``; for a method's own call, only when the router routes it
+        (:meth:`_routes`), so a direct call it is never asked about, or one pinned to a backend, is priced from the
+        list alone, even inside another router's call (an enclosing router's costs are cleared)."""
+        costs = _NONE_MEASURED if tool is not None and not self._routes(tool, chain) else self._measured_costs
+        with measured_costs(costs), pinned_snapshot(snapshot or snapshot_in_force()) as pinned:
+            yield pinned
 
     def _routes(self, tool: str | None, chain: Any) -> bool:
         """Whether the router is asked about a method's own call: one of its ``route_tools``, on ``auto``."""

@@ -1,0 +1,113 @@
+"""Named virtual keys in the implicit team: create one, find it by name, switch it off and on.
+
+Until teams arrive every key belongs to :data:`DEFAULT_TEAM`, so the ownership model stays the
+same when they do. A name is unique in its team; the database enforces it as well.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from sqlalchemy import ColumnElement, Connection, Engine, RowMapping, select
+from sqlalchemy.exc import IntegrityError
+
+from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
+from web_router_gateway.auth.records import MSG_ALL_ADDRESSES, MSG_TOO_MANY_RANGES, key_ranges
+from web_router_gateway.storage.models import virtual_key
+
+DEFAULT_TEAM = "default"
+NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
+MSG_BAD_NAME = "a key name is 1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
+MSG_NAME_TAKEN = "a key named {name!r} already exists in team {team!r}"
+MAX_OWNER = 128  # the owner column
+MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
+# The name is not repeated: an operator who pastes a token by mistake must not see it echoed.
+MSG_NOT_FOUND = "no key has that name in team {team!r}"
+# The range parser names the bad entry; these do not, since a mistyped range could be a pasted secret.
+MSG_BAD_RANGE = "each allowed client range is an IP address or CIDR range"
+MSG_EVERY_ADDRESS = "an allowed client range may not cover every address; leave the key without ranges instead"
+
+
+@dataclass(frozen=True)
+class KeyInfo:
+    """A key as the admin shows it: never its secret or hash."""
+
+    kid: str
+    name: str
+    team: str
+    owner: str | None
+    enabled: bool
+    allowed_cidrs: tuple[str, ...] = ()  # empty: any client address
+
+
+def check_name(name: str) -> str:
+    if not NAME_PATTERN.fullmatch(name):
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_NAME)
+    return name
+
+
+def check_ranges(entries: Sequence[str]) -> tuple[str, ...]:
+    """The key's allowed client ranges in their normal form, refused as an invalid request when one is bad."""
+    try:
+        return key_ranges(entries)
+    except ValueError as exc:
+        reason = str(exc)
+        if reason != MSG_TOO_MANY_RANGES:
+            every = {MSG_ALL_ADDRESSES.format(entry=entry) for entry in entries}
+            reason = MSG_EVERY_ADDRESS if reason in every else MSG_BAD_RANGE
+        raise AdminError(AdminCode.INVALID_REQUEST, reason) from None
+
+
+def create_key(
+    engine: Engine | Connection, name: str, *, owner: str | None = None, allowed_cidrs: Sequence[str] = ()
+) -> NewKey:
+    """Mint a named ``wrk_`` key; the returned token is the only copy of its secret.
+
+    A key's ranges cannot be changed later: disable it and create a new key under a new name.
+
+    Given a ``Connection``, the key is written in the caller's open transaction.
+    """
+    check_name(name)
+    if owner is not None and len(owner) > MAX_OWNER:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
+    ranges = check_ranges(allowed_cidrs)
+    try:
+        return create_virtual_key(engine, team=DEFAULT_TEAM, owner=owner, alias=name, allowed_cidrs=ranges)
+    except IntegrityError:  # the unique (team, alias) index: the name is taken
+        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=DEFAULT_TEAM)) from None
+
+
+def find_key(engine: Engine, name: str) -> KeyInfo:
+    key = _info(_row(engine, virtual_key.c.team == DEFAULT_TEAM, virtual_key.c.alias == name))
+    if key is None:
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=DEFAULT_TEAM))
+    return key
+
+
+def key_by_kid(engine: Engine, kid: str) -> KeyInfo | None:
+    """The key with key id ``kid``, in whichever team; ``None`` once it is deleted."""
+    return _info(_row(engine, virtual_key.c.kid == kid))
+
+
+def set_enabled(engine: Engine, name: str, enabled: bool) -> KeyInfo:
+    """Disable or re-enable a key by name; every process stops (or resumes) honouring it within a second."""
+    key = find_key(engine, name)
+    if not set_off(engine, Plane.DATA, key.kid, off=not enabled):
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=DEFAULT_TEAM))
+    return find_key(engine, name)
+
+
+def _info(row: RowMapping | None) -> KeyInfo | None:
+    if row is None or row["deleted_at"] is not None:
+        return None
+    ranges = tuple(str(row["allowed_cidrs"] or "").split())
+    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], row["disabled_at"] is None, ranges)
+
+
+def _row(engine: Engine, *match: ColumnElement[bool]) -> RowMapping | None:
+    query = select(virtual_key).where(*match)
+    with engine.connect() as connection:
+        return connection.execute(query).mappings().one_or_none()

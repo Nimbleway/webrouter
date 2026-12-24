@@ -1,16 +1,12 @@
 """The seam in ``auto``'s fallback loops: a per-call order, and a hook before each attempt.
 
-Experimental. Every ``auto`` chain that can be routed -- search, extract,
-answer, research and browse -- passes the members eligible for a request
-through :func:`in_call_order` and asks :func:`admitted` before it tries each
-one, and tells it through :func:`failed` when a member fails. With no
-:class:`CallRoute` in force, as on every call today, the order is the
-configured chain and every member is admitted, so ``auto`` behaves exactly as
-it always has.
+Experimental. Every ``auto`` chain that can be routed -- search, extract, answer, research and browse -- passes the
+members eligible for a request through :func:`in_call_order` and asks :func:`admitted` before it tries each one, and
+tells it through :func:`failed` when a member fails. With no :class:`CallRoute` in force, as on every call today, the
+order is the configured chain and every member is admitted, so ``auto`` behaves exactly as it always has.
 
-A route is held in a context variable, as the per-call deadline is, because it
-belongs to the call and not to the request, and would otherwise have to be
-threaded through every provider between the router and the chain.
+A route is held in a context variable, as the per-call deadline is, because it belongs to the call and not to the
+request, and would otherwise have to be threaded through every provider between the router and the chain.
 """
 
 from __future__ import annotations
@@ -148,8 +144,12 @@ def admitted(tool: ToolName, provider: str, request: NormalizedRequest) -> bool:
 
 def admits(attempt: Attempt) -> bool:
     """Whether the hooks in force (:mod:`.attempt_hooks`), then the call's, let it make ``attempt``; with none, yes."""
-    route = _ROUTE.get()
-    return screened(attempt) and (route is None or route.before_attempt is None or route.before_attempt(attempt))
+    return screened(attempt) and route_admits(attempt)
+
+
+def route_admits(attempt: Attempt) -> bool:
+    """Whether the call's own hook lets it make ``attempt``; with no route or no hook, yes."""
+    return (route := _ROUTE.get()) is None or route.before_attempt is None or route.before_attempt(attempt)
 
 
 def refunded(attempt: Attempt) -> None:

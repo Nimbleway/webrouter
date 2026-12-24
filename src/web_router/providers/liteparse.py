@@ -61,11 +61,11 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
                 Redirects are followed unless ``follow_redirects=False``, since
                 file links often redirect to storage. Caller ``headers`` go to
                 the URL's own host only, and a public URL may not redirect to a
-                private one.
+                private one. ``http2`` is ignored: each fetch runs over HTTP/1.1.
         """
         self._own_headers: dict[str, str] = dict(kwargs.pop("headers", None) or {})
         self._follow = bool(kwargs.pop("follow_redirects", True))
-        super().__init__(headers={"Accept": LITEPARSE_ACCEPT}, follow_redirects=False, **kwargs)
+        super().__init__(headers={"Accept": LITEPARSE_ACCEPT}, follow_redirects=False, **{**kwargs, "http2": False})
 
     def _extract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
         response, data = self._fetch(urls[0])
@@ -161,7 +161,9 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
             status_code=response.status_code if response is not None else None,
             extra=compact({"total_pages": result.total_pages, "content_type": content_type}),
         )
-        return ExtractResponse(provider=self.name, documents=[document])
+        # The parser's output is this backend's payload: without it, fetch_raw has nothing past a cut document.
+        raw = [{"url": url, "text": result.text, "total_pages": result.total_pages}]
+        return ExtractResponse(provider=self.name, documents=[document], raw=raw)
 
 
 def _limit(url: str, response: httpx.Response) -> int:

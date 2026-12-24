@@ -87,6 +87,7 @@ from web_router.mcp.browsers import BrowserSessions, check_target, playwright_in
 from web_router.mcp.budget import ConnectionBudget, wait_left
 from web_router.mcp.env import EnvSources, user_config_dir
 from web_router.mcp.env_tool import load_env_entry
+from web_router.mcp.handles import HandleStore, Record
 from web_router.mcp.jobs import settle, shape_waited, tool_waits
 from web_router.mcp.key_text import env_hint, no_backend_hint, nothing_configured, server_instructions
 from web_router.mcp.live_data_tools import live_data_source_tool, live_data_sources_tool, live_data_tool
@@ -95,8 +96,6 @@ from web_router.mcp.raw_tool import fetch_raw_tool
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.session_tools import SESSION_TOOLS
 from web_router.mcp.shaping import (
-    HandleStore,
-    Record,
     ToolOutput,
     redact,
     redaction_note,
@@ -138,24 +137,24 @@ class WebRouterTools:
             router: The router to serve calls with. Built by ``router_factory`` when omitted, which
                 is what reads the user's own environment for their own keys.
             store: Where handles are kept. Bounded; a fresh one per session.
-            research_wait: Seconds ``research`` waits before handing back a
-                handle instead of an answer.
+            research_wait: Seconds ``research`` waits before handing back a handle instead of an answer.
             browse_wait: The same, for ``browse``.
-            browsers: The session table the ``browser_*`` tools share. A fresh
-                one per session, with the idle limit and cap from constants.
-            env: Where the process's credentials came from, reported by the
-                capabilities resource and added to by ``load_env``. The entry
-                point passes what its startup lookup found.
-            router_factory: Builds the router that takes over once
-                ``load_env`` has configured a backend. The package defaults, with
-                ``routing``'s router attached, unless given.
-            routing: The operator's router and ceiling (:mod:`web_router.mcp.routing_config`), read
-                from the process environment when omitted. The ceiling bounds :attr:`budget`.
+            browsers: The session table the ``browser_*`` tools share. A fresh one per session, with the idle
+                limit and cap from constants.
+            env: Where the process's credentials came from, reported by the capabilities resource and added to by
+                ``load_env``. The entry point passes what its startup lookup found.
+            router_factory: Builds the router that takes over once ``load_env`` has configured a backend, with a cache
+                if it is to have one. By default the package's, with ``routing``'s router and this session's cache.
+            routing: The operator's router and ceiling (:mod:`web_router.mcp.routing_config`), read from the
+                process environment when omitted: only the ceiling for a ``router`` that does not read it, which
+                plans with no router. The ceiling bounds :attr:`budget`.
         """
         self.routing = routing if routing is not None else McpRouting.from_environ()
+        if routing is None and router is not None and not router.use_environment:  # a caller's: the ceiling only
+            self.routing = McpRouting(ceiling=self.routing.ceiling)
         self.budget = ConnectionBudget(self.routing.ceiling)
-        self._router_factory = router_factory or self.routing.build
-        self.router = router if router is not None else self._router_factory()
+        self._router_factory = router_factory or (lambda: self.routing.build(cache=self.router.cache))
+        self.router = router if router is not None else (router_factory or self.routing.build)()
         # Routers load_env replaced: still serving the sessions and jobs they started; closed in aclose().
         self._retired: list[AsyncWebRouter] = []
         self._tools_changed = False
@@ -202,7 +201,7 @@ class WebRouterTools:
         holding one key is not shown thirteen they do not have. For the same
         reason a tool with no backend here is left out -- the ``browser_*`` tools without Playwright too.
         """
-        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed())
+        hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed(), keys=self.router.use_environment)
         return [
             Tool(
                 name=name,
@@ -242,13 +241,13 @@ class WebRouterTools:
     def keyed(self) -> bool:
         return any(methods.keyed(method) for method in methods.EACH_METHOD)
 
-    def instructions(self, *, remote: bool = False) -> str:
-        """The server's instructions, saying what the model can do about it when no key reached the server."""
+    def instructions(self, *, remote: bool = False, caller: bool = False) -> str:
+        """The server's instructions, saying what to do when no key reached it; a ``caller``'s name no key."""
         browser = MCP_TOOL_BROWSER_OPEN in self.served and playwright_installed()
-        hidden = allowlist.unrunnable(self.served, browser=playwright_installed())
-        web_run = web_run_text.chooses(self.routing, self.served)
-        text = server_instructions(keyed=self.keyed(), remote=remote, browser=browser, hidden=hidden, web_run=web_run)
-        return self.env.noted(text)
+        hidden = () if caller else allowlist.unrunnable(self.served, browser=playwright_installed())
+        web_run, keyed = web_run_text.chooses(self.routing, self.served), caller or self.keyed()
+        text = server_instructions(keyed=keyed, remote=remote, browser=browser, hidden=hidden, web_run=web_run)
+        return text if caller else self.env.noted(text)
 
     def tools_changed(self) -> bool:
         """Whether the tool list changed since this was last asked -- true once, so the client is told once."""
@@ -266,7 +265,7 @@ class WebRouterTools:
         handler = self._handlers.get(name)
         if handler is None:
             raise ValueError(MCP_MSG_UNKNOWN_TOOL.format(name=name, tools=", ".join(self._handlers)))
-        allowed = schema.argument_names(name)
+        allowed = schema.argument_names(name, cached=self.router.cache is not None)
         if name == MCP_TOOL_BROWSER_OPEN and self.browser_profiles:
             allowed.append(PROFILE_ALIAS)
         if unknown := sorted(set(arguments) - set(allowed)):
@@ -287,14 +286,14 @@ class WebRouterTools:
 
     async def _search(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         response = await self.router.search(**self.arguments(MCP_TOOL_SEARCH, arguments))
-        record = self.store.add(MCP_TOOL_SEARCH, raw=response.raw)
+        record = self.store.keep(MCP_TOOL_SEARCH, response)
         return shape_search(response, record.handle, budget=result_budget(MCP_TOOL_SEARCH))
 
     async def _extract(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         kwargs = self.arguments(MCP_TOOL_EXTRACT, arguments)
         kwargs["urls"] = await ascreen(MCP_TOOL_EXTRACT, kwargs["urls"])
         response = await self.router.extract(**kwargs)
-        record = self.store.add(MCP_TOOL_EXTRACT, raw=response.raw)
+        record = self.store.keep(MCP_TOOL_EXTRACT, response)
         return shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
 
     async def _research(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -352,11 +351,11 @@ class WebRouterTools:
         A router resolves each ``auto`` chain once, when it first builds it, and
         keeps every provider it built -- a keyless ``jina`` would never see a key
         loaded after it -- so a key loaded at runtime needs a new one. The old
-        one is kept rather than closed: every browser session it opened and
-        every job still being polled runs on its providers.
+        one is kept, not closed: its browser sessions, the jobs still being
+        polled and the cache, which the new router looks up too, are its own.
         """
-        self._retired.append(self.router)
-        self.router = self._router_factory().keeping_vendor_credentials_of(self.router)
+        replaced, self.router = self.router, self._router_factory().keeping_vendor_credentials_of(self.router)
+        self._retired.append(replaced)  # after the build, so one that fails leaves the session as it was
         self._tools_changed = True
 
     async def _browser_goto(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -475,11 +474,11 @@ class WebRouterTools:
         table to drift. :meth:`call` has already refused a name the tool does not
         declare; one left unset stays unset rather than being sent as a default of ours.
         """
-        names = schema.argument_names(tool)
+        names = schema.argument_names(tool, cached=self.router.cache is not None)
         missing = [name for name in MCP_TOOL_REQUIRED[tool] if arguments.get(name) is None]
-        if (method := methods.unconfigured_live_data(tool, arguments)) is not None:
-            env_vars = ", ".join(methods.env_vars(method))
-            raise ValueError(nothing_configured(tool, env_vars))
+        method = methods.unconfigured_live_data(tool, arguments) if self.router.use_environment else None
+        if method is not None:  # a router given its keys in code finds its own backends, or says it has none
+            raise ValueError(nothing_configured(tool, ", ".join(methods.env_vars(method))))
         if missing:
             raise ValueError(MCP_MSG_MISSING_ARGUMENT.format(tool=tool, name=missing[0]))
         return {name: arguments[name] for name in names if arguments.get(name) is not None}
@@ -509,7 +508,7 @@ class WebRouterTools:
         maps. A model that sends one anyway still reaches the library and its
         :class:`~web_router.exceptions.UnsupportedParameterError`, never a silent drop.
         """
-        properties = web_run_text.properties(tool, self.routing)
+        properties = web_run_text.properties(tool, self.routing, cached=self.router.cache is not None)
         method = METHODS.get(tool)
         providers = method.configured() if method is not None else []
         if method is not None:

@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from tests.attempts_helpers import CHAIN, fake_backends
-from web_router import AllProvidersFailedError, AsyncWebRouter, BudgetExceededError, WebRouter
+from web_router import AllProvidersFailedError, AsyncWebRouter, GovernanceViolation, WebRouter
 from web_router.providers.tavily import TavilyProvider
 from web_router.routing import Attempt, AttemptResult, attempt_hooks
 
@@ -80,8 +80,9 @@ def test_enclosing_hooks_still_apply(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_named_backend_it_refuses_is_not_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     calls = fake_backends(monkeypatch)
     results: list[AttemptResult] = []
-    with attempt_hooks(admit=_restricted, on_result=results.append), pytest.raises(BudgetExceededError):
+    with attempt_hooks(admit=_restricted, on_result=results.append), pytest.raises(GovernanceViolation) as caught:
         WebRouter(provider_config=CHAIN).search("q", provider="tavily")
+    assert "search:tavily, the backend the call named" in str(caught.value)
     assert calls.tavily == [] and results == []
 
 

@@ -171,27 +171,61 @@ tools are experimental, and with neither in force a call runs exactly as it does
   candidate before a router is shown it. It asks again before each attempt is sent: `auto`
   members, members a router appended, a backend the caller named, each member `max` races,
   and `live_data` runs. A refused backend is never offered, sent or charged, and no record names
-  it. A refused backend the caller named fails the call with `BudgetExceededError`. `open_browser`
-  and `call_data_api` are not covered yet.
+  it. A refused backend the caller named fails the call with `GovernanceViolation`. An `auto` or
+  `max` call whose every backend `admit` passes over sends nothing and fails with
+  `AllProvidersFailedError`, as with no backend to try. `open_browser` and `call_data_api` are not
+  covered yet.
+- `admit` returns `True` to admit, `False` to pass the backend over, or `Deny("reason")` to stop the
+  call: it raises `GovernanceViolation`, and no other backend is tried. A `Deny` stops the call
+  wherever it is asked, before ranking too, so keep it for a request the caller may not make, and
+  return `False` for a backend the caller may not use. A hook that raises, or returns
+  anything else (`None`, a truthy value), fails closed with `GovernanceUnavailable`; a
+  `GovernanceError` the hook raises itself reaches the caller unchanged. Each error has a stable
+  `code`, and neither sends or charges the attempt it stopped.
 - `on_result` receives an `AttemptResult` per attempt admitted, when the call ends: its id, its
   charge, its time and how it failed. It never holds the request, the response or an error message.
   A `max` call is reported as each member it started, winner and losers alike. A cancelled call
   reports its last attempt with the error `CancelledError`. If `on_result` raises while the call
   is already failing, the call's own error is still raised, with a note naming the hook's error.
+- On a router with a cache, `admit` is also asked about the vendor a stored response came from, and the
+  one the call names, before the response is served. If it returns `False`, the call goes live to the
+  backends the caller may use, and one that names a refused backend fails. A `Deny` stops the call.
+  `on_result` hears nothing about a hit, since nothing was sent.
 - Both hooks are plain functions, never `async def`. An `admit` that returns an awaitable
-  raises `TypeError`, and nothing is sent. An error `admit` raises reaches the caller as itself on
+  raises `TypeError`, and nothing is sent. An error `admit` raises reaches the caller the same way on
   every path, never as a backend's failure.
 
 ```python
 from web_router import Budget, SharedBudget
-from web_router.routing import attempt_hooks
+from web_router.routing import Deny, attempt_hooks
 
 def admit(attempt):
+    if attempt.tool not in caller.tools:
+        return Deny(f"{attempt.tool} is not allowed for this caller")
     return attempt.provider in caller.allowed
 
 with SharedBudget(Budget(max_cost_usd=caller.limit)), attempt_hooks(admit=admit, on_result=meter.add):
     router.search("...")
 ```
+
+For a check that is slow, async or must not change the request, pass `isolated(check)` from
+`web_router.routing` as `admit`. The answers mean the same, and a plain `admit` is unaffected.
+
+- `check` may be a plain function or `async def`. It runs on another thread with a copy of the
+  attempt, so it can't change the request. It sees none of the caller's context variables.
+- Each question to an async check runs on a new event loop, closed afterwards. An async client kept
+  from an earlier question can fail there. Create it inside the check, or share a synchronous client.
+- It has two seconds for each answer. Later than that, the call stops with `GovernanceUnavailable`.
+- If the call's own deadline comes first, the call raises `DeadlineExceededError` instead. An
+  extract that has already read some pages returns them.
+- An async call's event loop waits for each answer too. A router's candidates are asked about one
+  after another, so other tasks on that loop can stand still for longer than two seconds. The call's
+  `timeout` limits the total.
+- A check must have no side effects. An async one is cancelled when its time is up, but work it
+  handed to a thread runs on. A plain one can't be cancelled, so it runs on too. A late answer is
+  ignored.
+- At most 64 isolated checks run at once in a process, late ones included. The next one stops its
+  call at once with `GovernanceUnavailable`.
 
 Both are held in context variables, so concurrent threads and asyncio tasks each keep their own.
 A thread started inside the block does not inherit them. Hooks set in an enclosing block still apply:
@@ -204,8 +238,46 @@ Three things to watch for:
   unless it is submitted through `contextvars.copy_context().run`. `asyncio.to_thread` already
   does that.
 - Both hooks are called synchronously, on the calling thread or event loop, so they must not block.
+  `isolated` limits how long each answer can hold them.
 - A failed attempt may report its list-price estimate as its charge. A meter that bills should read
   `error` beside `charged_usd`.
+
+### Pricing a call before it runs
+
+`estimate()` on either router prices a typed request or a plan before anything is sent, and never asks
+the router, not even about a plan. Its `CostEstimate` names the attempts the call could make in order,
+the first attempt's cost (`expected_usd`), the cost if every attempt runs (`upper_bound_usd`), the
+attempts with no known price (`unpriced`) and, apart from those, what asking the router costs
+(`planning_usd`). A router declares that cost as a `decision_cost_usd` attribute. The built-in `preferred`
+router declares `0.0`, and one that declares nothing is unknown, `None`.
+
+When the router is asked about a call, `routed` is true: the candidates are the ones it would be shown,
+and `expected_usd` is `None`, since the router picks the first. It may also set options that change the
+price, such as a search's depth or a research effort. The estimate names those in `router_may_set` and
+leaves `upper_bound_usd` as `None`. To get both figures for a routed call, `plan()` it and estimate the
+plan. Estimating asks the `admit` hooks in force about each candidate, as the call does.
+
+`price_snapshot(PriceSnapshot(version=..., overrides=...))` from `web_router.routing` prices the
+calls in its block with your own prices over the shipped list, keyed by `(method, backend, mode)`.
+Each call keeps the snapshot that was in force when it started, for its routing, its hold and every
+charge, even when a hook puts new prices in force while it runs, and each `AttemptResult` names its
+`price_version`. A snapshot with overrides and no `version` of its own is named after the list and its
+overrides. A mode matches an override as the list keys it, so `None` also covers the backend's
+default level, and two overrides that name one price at different amounts are refused. `auto` and
+`max` take no override: each backend they start is priced and reported on its own, so override those.
+A snapshot copies its overrides, so editing your price table while a call runs only changes later
+calls.
+
+```python
+from web_router import SearchRequest
+from web_router.routing import PriceSnapshot, price_snapshot
+
+prices = PriceSnapshot(version="2026-12-19.1", overrides={("search", "tavily", None): 0.004})
+with price_snapshot(prices):
+    estimate = router.estimate(SearchRequest(query="..."))
+    reserve(estimate.upper_bound_usd, estimate.price_version)
+    router.search("...")
+```
 
 ## Closing a router
 
@@ -364,15 +436,17 @@ the fallbacks. A backend you hold a key for needs its own host:
 
 | Backend | Host |
 | --- | --- |
-| `apify` | `api.apify.com` |
+| `apify` | `apify--web-search.apify.actor` for search, `apify--web-fetch.apify.actor` for extract, `api.apify.com` for live data |
 | `brave` | `api.search.brave.com` |
 | `brightdata` | `api.brightdata.com` |
 | `browserbase` | `api.browserbase.com` |
 | `context` | `api.context.dev` |
 | `deepseek` | `api.deepseek.com` |
 | `exa` | `api.exa.ai` |
+| `jina` | `s.jina.ai` for search |
 | `keirolabs` | `api.keirolabs.cloud` |
 | `linkup` | `api.linkup.so` |
+| `llamaparse` | `api.cloud.llamaindex.ai` |
 | `octen` | `api.octen.ai` |
 | `oxylabs` | `realtime.oxylabs.io`, and `webapi.oxylabs.io` for live data |
 | `parallel` | `api.parallel.ai` |
@@ -388,8 +462,10 @@ The browser backends need their API host (`api.anchorbrowser.io`,
 `api.skyvern.com`, `api.steel.dev`) and the host of the browser connection URL
 that API hands back, such as `connect.steel.dev`. The `local`
 browser reaches the pages it opens directly, so those hosts must be allowed
-instead. A backend whose base URL you set yourself, such as `NIMBLE_BASE_URL`,
-needs that host.
+instead. The `merchant` live data backend needs `shopping.nimbleway.com` and
+the host of each store's endpoint, which can be the store's own or its
+platform's. A backend whose base URL you set yourself, such as
+`NIMBLE_BASE_URL`, needs that host.
 
 ## Keyless tiers
 
