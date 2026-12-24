@@ -13,6 +13,7 @@ from web_router.cache import (
     AsyncMemoryCacheStore,
     AsyncRedisCacheStore,
     AsyncSqliteCacheStore,
+    Cache,
     CacheEntry,
     ExtractCacheEntry,
     MemoryCacheStore,
@@ -60,14 +61,14 @@ class FakeRedis:
         self.calls: list[tuple[str, Any]] = []
         self.closed = False
 
-    def _live(self, key: str) -> bytes | None:
+    def _run_live(self, key: str) -> bytes | None:
         value = self.data.get(key)
         return value[0] if value and value[1] > self.clock() * 1000 else None
 
     def mget(self, keys: list[str]) -> list[bytes | None]:
         self.calls.append(("mget", keys))
         assert keys, "a real server refuses an MGET with no keys"
-        return [self._live(key) for key in keys]
+        return [self._run_live(key) for key in keys]
 
     def set(self, key: str, value: bytes, *, px: int) -> bool:
         self.calls.append(("set", (key, px)))
@@ -112,3 +113,13 @@ ASYNC_STORES: dict[str, StoreFactory] = {
     "sqlite": lambda tmp, clock: AsyncSqliteCacheStore(tmp / "cache.db", clock=clock),
     "redis": lambda _, clock: AsyncRedisCacheStore(client=FakeAsyncRedis(clock)),
 }
+
+
+def response(vendor: str, results: int = 1) -> SearchResponse:
+    found = [SearchResult(url=f"https://example.com/{n}") for n in range(results)]
+    return SearchResponse(provider=vendor, query="nvidia q3 earnings", results=found)
+
+
+def cache_of(**kwargs: Any) -> tuple[Cache, Clock]:
+    clock = Clock()
+    return Cache(MemoryCacheStore(clock=clock), clock=clock, **kwargs), clock
