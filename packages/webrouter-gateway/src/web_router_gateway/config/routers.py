@@ -59,8 +59,8 @@ def profile_problem(
         return problem
     try:  # building connects to nothing; a misspelled router or option fails here, not on every call
         discard_router(resolve_router(**router_arguments(router, options, _PLACEHOLDER))[1])
-    except ConfigurationError:
-        return MSG_PROFILE_UNBUILT
+    except ConfigurationError as error:  # the library's reason names the router or option at fault
+        return f"{MSG_PROFILE_UNBUILT}: " + str(error).replace("{", "{{").replace("}", "}}")
     return None
 
 

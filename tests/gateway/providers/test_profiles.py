@@ -69,7 +69,7 @@ def test_a_network_decider_is_refused_while_the_switch_is_off(profile: dict[str,
     assert refused.value.code is ExecutionCode.ROUTING_UNAVAILABLE
 
 
-@pytest.mark.parametrize("provider", [None, "auto", "max"])
+@pytest.mark.parametrize("provider", [None, "auto", "max", "AUTO", "search:max"])
 def test_only_a_call_that_names_its_backend_skips_a_refused_profile(provider: str | None) -> None:
     grant = grant_for(_config(REMOTE), CALLER)
 
@@ -89,7 +89,7 @@ def test_only_a_call_that_names_its_backend_skips_a_refused_profile(provider: st
         (_fallback("remote", "llm") | {"secret": SECRET}, "two of its members"),
         ({"router": "remote", "options": {"url": URL}}, "secret reference"),
         ({"router": "preferred", "options": {"prefer": "cheap"}, "secret": SECRET}, "no remote, llm"),
-        ({"router": "remot"}, "cannot be built"),
+        ({"router": "remot"}, "cannot be built.*remot"),
         ({"router": "preferred"}, "cannot be built"),
         ({"router": "preferred", "options": {"prefer": "chep"}}, "cannot be built"),
         (_fallback("preferred", {"router": "rules"}), "cannot be built"),
@@ -123,6 +123,8 @@ def test_a_key_in_options_is_refused_when_gateway_yaml_loads(options: dict[str, 
         {"router": "acme-plugin", "options": {"decision_cost_usd": 0.001}},
         {"router": "acme-plugin", "options": {"decision_cost_usd": "0"}},
         {"router": "acme-plugin", "options": {"decision_cost_usd": False}},
+        {"router": "acme-plugin", "options": {"decision_cost_usd": float("nan")}},
+        {"router": "acme-plugin", "options": {"decision_cost_usd": float("inf")}},
         _fallback("preferred", "acme-plugin"),
         {"router": "fallback", "options": {"routers": "acme-plugin", **FREE}},
     ],

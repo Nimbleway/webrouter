@@ -43,7 +43,7 @@ class Grant:
         Raises:
             ExecutionError: ``routing_unavailable`` for a routed call while the profile cannot run.
         """
-        if provider is not None and provider not in DELEGATING_PROVIDERS:
+        if provider is not None and backend(provider) not in DELEGATING_PROVIDERS:
             return Route(self.credential_set)
         if self.routing_refused:
             raise ExecutionError(ExecutionCode.ROUTING_UNAVAILABLE)

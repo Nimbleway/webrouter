@@ -300,7 +300,7 @@ teams:
 ```
 
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
-  A call that names its `provider` is never routed.
+  A call that names a vendor as its `provider` is never routed; `auto` and `max` are routed.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
   profile's router once, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
@@ -309,8 +309,8 @@ teams:
 - **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
   `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
   `fallback` with any such member. While the switch is off, a routed call on such a profile is refused with
-  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that names its
-  `provider` is not routed, so it still runs.
+  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that names a
+  vendor as its `provider` is not routed, so it still runs.
 - **A network decider is sent the text of each call it routes.** That is the query, or for an extract the URLs,
   with the vendors the key may use. With the switch on, that text leaves for whoever runs the decider.
 - **A network router must be declared free.** The Gateway does not count a decider's cost toward any budget.
