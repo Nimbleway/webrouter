@@ -17,10 +17,11 @@ If you pass a provider key, that provider bills you for the calls it serves.
 
 ## Install
 
-Both packages need Python 3.11 or later:
+Both packages need Python 3.11 or later. Install them with the same `python` that you use to run the
+examples:
 
 ```bash
-pip install "llama-index-tools-webrouter>=0.1.1" llama-index-readers-webrouter
+python -m pip install "llama-index-tools-webrouter>=0.1.1" llama-index-readers-webrouter
 ```
 
 ## Search and read pages
@@ -50,7 +51,7 @@ An agent also needs a model that can call tools. This example uses OpenAI, which
 model:
 
 ```bash
-pip install llama-index-llms-openai
+python -m pip install llama-index-llms-openai
 export OPENAI_API_KEY="your-openai-key"
 ```
 
@@ -94,8 +95,10 @@ Each document uses its URL as the document ID. The text is Markdown by default. 
 `format="text"` or `format="html"` for another format.
 
 When only some pages can be read, the reader and the `extract` tool return those and log a warning for
-each of the others. Compare the returned URLs with your list if you need every page. When no page can be
-read, both raise a `ProviderError`.
+each of the others. If you need every page, check the log for `WebRouter could not read`, which names
+each URL that failed. Do not compare the returned URLs with your list, because a page that was read can
+come back with a slightly different URL. For example, `https://example.org` can return as
+`https://example.org/`. When no page can be read, both raise a `ProviderError`.
 
 ## Use a provider key
 
