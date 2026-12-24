@@ -38,6 +38,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_NOT_RECORDED,
     MSG_CAPTCHA_SAVED_PROFILE,
     MSG_CAPTCHA_WINDOWS,
+    SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._captcha_download import extension_source
@@ -107,7 +108,7 @@ def check_key(solver: ResolvedSolver) -> None:
         response = within(
             BALANCE_TIMEOUT, lambda: httpx.post(extension.balance_url, json=question, timeout=BALANCE_TIMEOUT)
         )
-        reason = _refusal(response.json(), extension.rejected_codes)
+        reason = _refusal(response.json(), extension)
     except Exception as exc:
         # Anything but an answer, such as a proxy or a certificate file in the environment that httpx cannot use.
         # The type alone: the answer can hold package tokens.
@@ -121,15 +122,15 @@ def check_key(solver: ResolvedSolver) -> None:
         )
 
 
-def _refusal(answer: dict[str, Any], rejected_codes: frozenset[str]) -> str | None:
-    if answer["errorId"]:
-        if answer["errorCode"] in rejected_codes:
-            return str(answer["errorCode"])
+def _refusal(answer: dict[str, Any], extension: SolverExtension) -> str | None:
+    if answer[extension.error_field]:
+        if answer[extension.code_field] in extension.rejected_codes:
+            return str(answer[extension.code_field])
         raise ValueError
-    balance = float(answer["balance"])
+    balance = float(answer[extension.balance_field])
     if not math.isfinite(balance):
         raise ValueError
-    return MSG_CAPTCHA_NO_BALANCE if balance <= 0 and not answer.get("packages") else None
+    return MSG_CAPTCHA_NO_BALANCE if balance <= 0 and not answer.get(extension.packages_field) else None
 
 
 def stage_owned(solver: ResolvedSolver, source: Path | bytes, root: Path) -> Path:

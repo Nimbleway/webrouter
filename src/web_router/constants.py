@@ -3580,7 +3580,7 @@ MCP_DESC_BROWSER_OPEN = (
     "if `provider` is unset. `solve_captchas` needs the user's explicit consent: on `local` a third-party "
     "extension reads pages and bills their CapSolver key. With it unset, Browserbase solves. "
     "Ask first for logins, forms and portals; headless=false shows a window. "
-    "`browser_close` when done (idle {idle:g}s ends it; {max_sessions} at most)."
+    "`browser_close` when done (idle {idle:g}s ends it; max {max_sessions})."
 )
 
 MCP_DESC_BROWSER_GOTO = (

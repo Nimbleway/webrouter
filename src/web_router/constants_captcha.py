@@ -42,8 +42,15 @@ class SolverExtension:
     balance_url: str
     key_field: str
     """Names the key in the body of each request to the solver."""
+    error_field: str
+    """Truthy in an answer that is an error."""
+    code_field: str
+    """Names that error."""
+    balance_field: str
+    packages_field: str
+    """The account's prepaid packages, which pay for a solve without a balance."""
     rejected_codes: frozenset[str]
-    """The ``errorCode`` values that say the key cannot pay for a solve; any other failure says nothing about it."""
+    """The error codes that say the key cannot pay for a solve; any other failure says nothing about it."""
 
 
 SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
@@ -65,6 +72,10 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         mode_pattern=r"""(?m)^(\s*reCaptchaMode\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         balance_url="https://api.capsolver.com/getBalance",
         key_field="clientKey",
+        error_field="errorId",
+        code_field="errorCode",
+        balance_field="balance",
+        packages_field="packages",
         rejected_codes=frozenset({"ERROR_KEY_DOES_NOT_EXIST", "ERROR_KEY_DENIED_ACCESS", "ERROR_ZERO_BALANCE"}),
     ),
 }
@@ -293,7 +304,10 @@ MSG_CAPTCHA_DOWNLOAD_FAILED = (
 
 MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-router was tested with"
 
-MSG_CAPTCHA_DOWNLOAD_PROXY = "the proxy set for this process is not a valid URL"
+MSG_CAPTCHA_DOWNLOAD_PROXY = (
+    "the proxy set for this process cannot be used: it needs a valid http:// or https:// address, or socks5:// with "
+    "the `socksio` package installed"
+)
 
 MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
 

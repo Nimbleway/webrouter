@@ -19,6 +19,7 @@ from pathlib import Path
 
 import httpx
 
+from web_router._environment import env_value
 from web_router.constants_captcha import (
     CAPTCHA_SOLVER_OPTION,
     EXTENSION_CACHE_DIR,
@@ -100,7 +101,7 @@ def extension_source(solver: ResolvedSolver) -> Path | bytes:
 
 def _cache() -> Path:
     env_var, default = EXTENSION_CACHE_ROOT_BY_PLATFORM.get(sys.platform, EXTENSION_CACHE_ROOT_DEFAULT)
-    configured = os.environ.get(env_var, "") if env_var else ""
+    configured = env_value(env_var) if env_var else ""
     root = configured if os.path.isabs(configured) else os.path.expanduser(default)
     return Path(root) / EXTENSION_CACHE_DIR
 
@@ -176,13 +177,12 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
             return data
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
-    except httpx.InvalidURL:
+    except (httpx.InvalidURL, ImportError, ValueError):
         pass
-    except (httpx.HTTPError, OSError, ImportError, ValueError) as exc:
-        # The last two are a proxy in the environment that httpx cannot use.
+    except (httpx.HTTPError, OSError) as exc:
         raise _failed(extension, describe(exc)) from exc
-    # Outside the except: the release's own address is fixed, so the one refused is the proxy's, and httpx's error can
-    # quote part of its password, which would ride along on __context__.
+    # Outside the except: the release's own address is fixed, so what httpx cannot use is the proxy in the environment,
+    # and its error can quote part of the password, which would ride along on __context__.
     raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_PROXY)
 
 

@@ -186,7 +186,7 @@ def test_a_free_lock_is_taken_without_waiting(tmp_path: Path) -> None:
         pass
 
 
-@pytest.mark.parametrize("error", [ImportError("socksio"), ValueError("Unknown scheme for proxy URL")])
+@pytest.mark.parametrize("error", [ImportError("proxy-password"), ValueError("proxy-password")])
 def test_a_proxy_httpx_cannot_use_is_a_configuration_error(
     error: Exception, solver: ResolvedSolver, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -194,8 +194,9 @@ def test_a_proxy_httpx_cannot_use_is_a_configuration_error(
         raise error
 
     monkeypatch.setattr(httpx, "stream", refuse)
-    with pytest.raises(ConfigurationError):
+    with pytest.raises(ConfigurationError, match="proxy set for this process cannot be used") as raised:
         extension_source(solver)
+    assert "proxy-password" not in "".join(traceback.format_exception(raised.value))
 
 
 @pytest.mark.parametrize(
