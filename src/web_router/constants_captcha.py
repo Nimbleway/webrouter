@@ -222,7 +222,6 @@ MSG_CAPTCHA_SAVED_PROFILE = (
 
 EXTENSION_CACHE_ROOT_BY_PLATFORM: dict[str, tuple[str, str]] = {
     "darwin": ("", "~/Library/Caches"),
-    "win32": ("LOCALAPPDATA", "~/AppData/Local"),
 }
 """Per ``sys.platform``: the variable naming the per-user cache root, if there is one, and its default."""
 
