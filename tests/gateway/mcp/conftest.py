@@ -6,8 +6,17 @@ import json
 from typing import Any
 
 import httpx
+import pytest
 
-from tests.gateway.api.conftest import dns, rig, vendor  # noqa: F401  (the REST rig's fixtures)
+from tests.gateway.api.conftest import (  # noqa: F401  (the REST rig's, for these tests)
+    Holding,
+    dns,
+    holding,
+    rig,
+    vendor,
+)
+from web_router.providers.nimble import NimbleProvider
+from web_router.types import SearchRequest, SearchResponse
 
 ACCEPT = {"Accept": "application/json, text/event-stream"}
 INITIALIZE = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}
@@ -39,3 +48,16 @@ def refused(result: dict[str, Any], code: str) -> dict[str, Any]:
     error: dict[str, Any] = json.loads(result["content"][0]["text"])["error"]
     assert error["code"] == code, error
     return error
+
+
+@pytest.fixture
+def nimble_asked(monkeypatch: pytest.MonkeyPatch) -> list[SearchRequest]:
+    """Nimble answers searches from here, never the network; returns the requests it was sent."""
+    asked: list[SearchRequest] = []
+
+    async def answered(self: NimbleProvider, request: SearchRequest) -> SearchResponse:
+        asked.append(request)
+        return SearchResponse(provider="nimble", query=request.query, index=request.index)
+
+    monkeypatch.setattr(NimbleProvider, "_asearch", answered)
+    return asked

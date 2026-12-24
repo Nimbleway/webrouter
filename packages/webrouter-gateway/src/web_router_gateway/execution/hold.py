@@ -18,12 +18,15 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from web_router import AsyncWebRouter
-from web_router.exceptions import ConfigurationError, UnsupportedParameterError
+from web_router.constants import PROVIDER_AUTO
+from web_router.constants_candidates import AUTO_GETTERS
+from web_router.exceptions import ConfigurationError
 from web_router.routing import CostEstimate
 from web_router.routing.contract import Budget, Candidate, ToolName
 from web_router.routing.estimate import estimated
 from web_router.routing.price_snapshot import snapshot_in_force
-from web_router.types import NormalizedRequest
+from web_router.routing.router_setup import TOOL_OF
+from web_router.types import NormalizedRequest, provider_name
 from web_router.types_live_data import LiveDataRequest
 from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import Outcome, PerAttemptHold, estimate_micros, refusal, reserve
@@ -94,16 +97,13 @@ def estimate_call(router: AsyncWebRouter, request: NormalizedRequest, provider: 
     A live data run has no chain: it is its one named backend at the snapshot's list price.
 
     Raises:
-        UnsupportedParameterError: no backend takes an option ``request`` sets, though one serves the method.
+        UnsupportedParameterError: the backend named does not take an option ``request`` sets; its price would not say.
     """
     if isinstance(request, LiveDataRequest):
         return live_data_estimate(router, provider)
-    estimate = router.estimate(request, provider=provider)
-    options = request.specified_parameters()
-    bare = request.model_copy(update=dict.fromkeys(options))
-    if not estimate.candidates and router.estimate(bare, provider=provider).candidates:
-        raise UnsupportedParameterError(provider, sorted(options))
-    return estimate
+    if provider_name(provider) != PROVIDER_AUTO:
+        getattr(router, AUTO_GETTERS[TOOL_OF[type(request)]])(provider).validate(request)
+    return router.estimate(request, provider=provider)
 
 
 def live_data_estimate(router: AsyncWebRouter, provider: str) -> CostEstimate:
@@ -123,7 +123,7 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
     """The first hold for a call whose candidates ``estimate`` lists.
 
     Raises:
-        ConfigurationError: no backend in the credential set serves the call, so nothing could run.
+        ConfigurationError: no backend in the credential set serves the call as asked, so nothing could run.
     """
     if not estimate.candidates:
         raise ConfigurationError("no backend in this credential set serves the call")

@@ -29,7 +29,7 @@ async def test_an_mcp_client_lists_and_calls_the_tools_with_a_virtual_key(servin
     async with client, transport as (read, write), ClientSession(read, write) as session:
         await session.initialize()
         names = [tool.name for tool in (await session.list_tools()).tools]
-        result = await session.call_tool("search", {"query": "q", "provider": "vendor-a"})
+        result = await session.call_tool("search", {"query": "q"})
     assert names == ["search", "extract", "answer", "fetch_raw"]
     assert not result.is_error and result.structured_content is not None
     assert result.structured_content["results"][0]["url"].startswith("https://vendor-a.")
@@ -42,7 +42,7 @@ def test_mcp_without_a_key_is_refused_by_up(serving: Up) -> None:
 
 
 def _slow_call(serving: Up, timeout: float) -> httpx.Response:
-    arguments = {"query": SLOW, "provider": "vendor-a"}
+    arguments = {"query": SLOW}
     message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search", "arguments": arguments}}
     headers = {"Accept": "application/json, text/event-stream", "Authorization": f"Bearer {serving.token}"}
     return httpx.post(_url(serving), json=message, headers=headers, timeout=timeout)

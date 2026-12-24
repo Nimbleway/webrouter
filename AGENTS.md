@@ -705,6 +705,11 @@ provider gains support for a parameter, add it to that set — do not special-ca
 it at the call site. The one exception is `index` under `auto`: when no member
 serves the index, `auto` searches the general web and says so with
 `response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
+The Gateway's MCP tools add two more, and the result's `note` reports each.
+A call no vendor could take with `effort` or `search_depth` runs without it.
+The tools take no `provider`, since the Gateway picks the vendor: one that an
+older client still sends is ignored. `mode`, `provider_options`, `profile` and
+`prefer` are refused by name there, and REST still honors `provider`.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one
