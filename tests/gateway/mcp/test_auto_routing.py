@@ -71,7 +71,7 @@ async def test_a_provider_an_older_client_sends_is_ignored_and_said_so(
     assert ("provider was ignored" in result["structuredContent"].get("note", "")) is noted
 
 
-@pytest.mark.parametrize("field", ["mode", "provider_options", "profile"])
+@pytest.mark.parametrize("field", ["mode", "provider_options", "profile", "prefer"])
 async def test_any_other_vendor_setting_is_refused_by_name(rig: Rig, vendor: FakeVendor, field: str) -> None:
     async with rig.client(rig.app()) as client:
         error = refused(await call(client, "search", {"query": "q", field: "x"}), "unsupported_parameter")

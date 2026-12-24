@@ -58,8 +58,8 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
   now: it is not listed over MCP, and a call to it there is refused.
 - Every tool call runs as `auto`: the Gateway picks the vendor and falls back to the next one when it fails.
-  The tools take no `provider`, `mode`, `provider_options` or `profile`. A `provider` that an older client
-  still sends is ignored, and the result's `note` says so; the other three are refused by name. REST still
+  The tools take no `provider`, `mode`, `provider_options`, `profile` or `prefer`. A `provider` that an older
+  client still sends is ignored, and the result's `note` says so; the others are refused by name. REST still
   takes `provider`. The vendor that answered is in the result's `_meta["webrouter/provider"]`, not in the
   text the model reads.
 - A tool lists an option, or a value of one, only when a call with it could run now. That takes a vendor the
@@ -70,7 +70,8 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   call, the call runs without it, holds the price of the request sent, and says so in `note`. Every other
   option narrows the results and is never left out: the call is refused, and `details.fields` names the
   option. REST leaves nothing out.
-- When the vendors with the `index` asked for fail, the general web is searched instead, and `note` says so.
+- One exception: when the vendors with the `index` asked for fail, the general web is searched instead, and
+  `note` says so. With no vendor for that `index`, the call is refused.
 - Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
   made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
   8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
