@@ -9,7 +9,7 @@ question on the web and writes a report. The plugin replaces the search step and
 GPT Researcher still needs its own model. Its default is OpenAI, which needs a key and bills you.
 
 WebRouter runs in the same process as GPT Researcher. If you give the plugin a provider key, that provider
-bills you for the calls it serves.
+may bill you for every call sent to it, even one that returns nothing.
 
 This guide was tested with GPT Researcher 0.17.0, plugin 0.2.0 and WebRouter 0.19.0.
 
@@ -100,16 +100,11 @@ async def main():
 asyncio.run(main())
 ```
 
-The example stops in two cases:
+If the plugin did not load, the example stops before any model call. If no source material was found, it
+stops before writing the report, but GPT Researcher has already called your model by then.
 
-- GPT Researcher did not load the plugin. It stops before any model call. Without this check, GPT
-  Researcher would use Tavily instead.
-- The research found no source material. GPT Researcher has already called your model by then, but the
-  example does not pay for a report without sources.
-
-The last line printed lists the pages GPT Researcher read. `get_source_urls()` is different: it also
-lists pages that it tried and could not read. In a notebook, replace `asyncio.run(main())` with
-`await main()`.
+The last line printed lists the pages GPT Researcher read. `get_source_urls()` also lists pages it could
+not read. In a notebook, replace `asyncio.run(main())` with `await main()`.
 
 ## Settings
 
@@ -158,8 +153,8 @@ the log if a report has few sources, or says that no sources were found:
 
 - Search queries go to each backend WebRouter tries, until one answers. See
   [Free web access](/free-web-access) for the keyless ones.
-- With `webrouter_extract`, page URLs go to backends the same way. With `WEBROUTER_EXTRACT_PROVIDER=max`,
-  they go to all available backends at once. The plugin first applies GPT Researcher's own URL safety check.
+- With `webrouter_extract`, page URLs go to backends the same way, or to all available ones at
+  once with `max`. The plugin first applies GPT Researcher's own URL safety check.
 - With no `WEBROUTER_API_KEY`, WebRouter calls are not billed.
 
 [Source and issues on GitHub](https://github.com/yogev-nimble/gpt-researcher-webrouter).
