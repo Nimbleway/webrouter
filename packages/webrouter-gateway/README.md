@@ -3,7 +3,7 @@
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
 operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
-the `gateway.yaml` loader, its storage, and the REST API that `up` serves.
+the `gateway.yaml` loader, its storage, and the REST API and MCP tools that `up` serves.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -26,7 +26,7 @@ PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), t
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
 `/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
-listener serves the REST API under `/v1`, to callers with a virtual key.
+listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
@@ -47,6 +47,31 @@ keeps its record. Once a credential is stored in the database, the key cannot ch
 (see [The master key](#the-master-key)).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
+
+## MCP
+
+The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtual key in
+`Authorization: Bearer <key>`. A tool call takes the same path as the matching REST call: the key's
+grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
+
+- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
+  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
+  now: it is not listed over MCP, and a call to it there is refused.
+- Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
+  made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
+  8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
+  counts toward the key's rate limits like a call, and any other argument is refused. As over REST, a
+  result with a failed URL keeps no payload, and failure text names only the kind of failure. Over both,
+  answers and raw payloads have configured credentials masked.
+  Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
+  another replica, does not have them.
+- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
+- A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
+  REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
+  gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
+  within the REST body limit; batches are refused. A stop that cuts a call off answers the REST 503.
+
+The admin listener serves no MCP.
 
 ## Keys
 

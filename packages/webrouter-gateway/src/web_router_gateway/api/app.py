@@ -1,4 +1,4 @@
-"""The data listener's ASGI app: key authentication, request status and the REST routes.
+"""The data listener's ASGI app: key authentication, request status, the REST routes and ``/mcp``.
 
 :func:`build_data_app` wires one :class:`Executor` under the transport's backend rule (never a backend that fetches
 from the Gateway's own host) and returns the app a server runs.
@@ -47,6 +47,8 @@ def build_data_app(
     grants: Grants | None = None,
 ) -> App:
     """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
+    from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
+
     base = grants or (lambda principal: grant_for(config, principal))
     served = serving(base)
     executor = Executor(config, pool, engine, claims, prices=prices, grants=served)
@@ -58,6 +60,7 @@ def build_data_app(
     limiter = Limiter.from_config(config)
     routes = [*operation_routes(executor, served, config.policy.default, limiter), Route(c.OPENAPI_PATH, openapi)]
     routes += discovery_routes(executor, served, limiter)
+    routes.append(Route(MCP_PATH, McpApp(GatewayTools(executor, served, config.policy.default, limiter))))
     routes.append(me_route(engine, served, limiter, config))
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
