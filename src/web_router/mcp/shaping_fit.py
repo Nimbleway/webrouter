@@ -15,6 +15,7 @@ from web_router.constants import (
 )
 from web_router.constants_mcp_context import MCP_JSON_SEPARATORS
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 
 
 def render(payload: Any) -> str:
@@ -139,7 +140,7 @@ def _dropped_note(dropped: int, total: int) -> str:
 
 
 def _truncation_note(handle: str, dropped: str) -> str:
-    return MCP_MSG_TRUNCATED.format(marker=MCP_TRUNCATION_MARKER, dropped=dropped, handle=handle)
+    return MCP_MSG_TRUNCATED.format(marker=MCP_TRUNCATION_MARKER, dropped=dropped, handle=handle, rest=MCP_MSG_RAW_HINT)
 
 
 def _shorten(item: dict[str, Any], text_keys: tuple[str, ...], limit: int) -> bool:

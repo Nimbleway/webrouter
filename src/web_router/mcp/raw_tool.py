@@ -27,6 +27,12 @@ from web_router.constants_mcp_context import (
     MCP_MSG_RAW_PAGE,
     MCP_MSG_RAW_PAST_END,
 )
+from web_router.constants_mcp_raw import (
+    MCP_MSG_RAW_HINT_BINARY,
+    MCP_MSG_RAW_HINT_SAMPLES,
+    MCP_MSG_RAW_HINTS,
+    MCP_MSG_RAW_NOT_SERVED,
+)
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.shaping import max_response_chars, redact, redaction_note
@@ -205,3 +211,20 @@ def _page(record: Record, offset: int, max_chars: int) -> dict[str, Any]:
     if end < total:
         paged["next_offset"] = end
     return {**paged, "total_chars": total, "note": note}
+
+
+def without_raw_hints(payload: dict[str, Any]) -> None:
+    """Take every pointer to ``fetch_raw`` out of a shaped result, for a caller who cannot call it.
+
+    A result can carry several, so what it says instead is said once. ``data`` is read only for the pointer that
+    describes a data API's binary answer there: anything else in it is the vendor's own text, left as it came.
+    """
+    handle = payload.get("handle")
+    for key, hints in (("note", MCP_MSG_RAW_HINTS), ("data", (MCP_MSG_RAW_HINT_BINARY,))):
+        if not isinstance(text := payload.get(key), str):
+            continue
+        kept = text.replace(MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle), "")
+        rest = kept
+        for hint in hints:
+            rest = rest.replace(hint.format(handle=handle), "")
+        payload[key] = kept if rest == kept else rest + MCP_MSG_RAW_NOT_SERVED
