@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from sqlalchemy import Engine
@@ -34,6 +35,14 @@ class Call:
     provider: str
     shown: dict[str, Any] = field(default_factory=dict)
     """Choices that shape the answer but are never sent, such as REST's ``include_raw``: a retry must repeat them."""
+
+    hints: frozenset[str] = frozenset()
+    """Options the call may run without when no usable vendor takes them; none by default, as on REST."""
+
+    def without(self, names: Iterable[str]) -> Call:
+        """This call with none of ``names`` set."""
+        left = {name: value for name, value in self.params.items() if name not in set(names)}
+        return replace(self, params=left)
 
     def inputs(self) -> dict[str, Any]:
         """Everything a retry must repeat, as the request digest signs it."""
@@ -66,8 +75,11 @@ async def dispatch(
     holds: AttemptHolds,
     sent: Sent,
     request_id: str,
+    call_seconds: float,
 ) -> tuple[Dispatched, int]:
-    """Run ``call`` and settle it; returns the result and the status ``paid_call`` records for its claim.
+    """Run ``call`` for at most ``call_seconds`` (a live data run, as long as its backend allows) and settle it.
+
+    Returns the result and the status ``paid_call`` records for its claim.
 
     A hold the ledger refused stops the chain: once what ran is settled, the call answers with that refusal, or
     with an earlier attempt's answer if the router kept one.
@@ -76,9 +88,13 @@ async def dispatch(
     results: list[AttemptResult] = []
     started = time.monotonic()
     response = None
-    with attempt_hooks(on_result=results.append), call_route(CallRoute(before_attempt=holds.before)):
+    with (
+        attempt_hooks(on_result=results.append),
+        call_route(CallRoute(before_attempt=holds.before, could_run=holds.could_run)),
+    ):
         try:
-            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap}  # a run's cap is its attempt hold
+            # a run's cost cap is its attempt hold, and its backend bounds its time
+            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap, "timeout": call_seconds}
             response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
         except WebRouterError as error:
             if unsent(results):

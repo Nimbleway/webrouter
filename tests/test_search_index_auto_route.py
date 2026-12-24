@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 import pytest
 
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
-from web_router import AsyncWebRouter, ProviderError
-from web_router.providers._deadline import call_deadline
+from web_router import AsyncWebRouter, ProviderError, UnsupportedParameterError, WebRouter
+from web_router.providers._deadline import call_budget, call_deadline
+from web_router.providers.auto import AutoProvider
+from web_router.providers.exa import ExaProvider
+from web_router.types import SearchRequest
+from web_router.types_errors import ERROR_KIND_TIMEOUT
 
 
 def test_auto_searches_the_general_web_when_every_index_member_fails(sent: Sent) -> None:
@@ -68,27 +70,63 @@ def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_
     assert sent.names == ["exa", "exa"]
 
 
-def test_no_member_of_the_index_walk_is_the_chains_last_before_an_empty_answer() -> None:
-    from web_router.providers._attempt_loop import Walk, _last
-    from web_router.providers._attempt_step import Tried
+def test_an_only_backend_cooling_down_after_timeouts_goes_straight_to_the_general_web(sent: Sent) -> None:
+    with WebRouter(provider_config={"auto": {"chain": ["exa"]}}) as router:
+        for _ in range(3):
+            router._runtime.cooldowns.note("exa", ProviderError("exa", "timed out", kind=ERROR_KIND_TIMEOUT))
+        response = router.search("ai labs", index="people", data_apis=False)
 
-    walk = Walk(
-        tool="search",
-        owner="auto",
-        member=lambda _: None,
-        method="search",
-        order=[(0, "exa", None)],
-        exhausted=lambda *_: None,
-    )
+    assert sent.calls == [("exa", built("exa"))]
+    assert (response.provider, response.index) == ("exa", None)
 
-    assert _last(walk, Tried(), 0)
-    assert not _last(replace(walk, followed=True), Tried(), 0)
+
+@pytest.mark.parametrize(("throttled", "waited_for"), [(True, True), (False, False)])
+def test_an_index_is_waited_for_when_the_only_backend_left_for_the_general_web_is_throttled(
+    sent: Sent, monkeypatch: pytest.MonkeyPatch, throttled: bool, waited_for: bool
+) -> None:
+    from web_router.routing.attempts import CallRoute, call_route
+
+    allowed: list[float] = []
+    send = ExaProvider._search
+    monkeypatch.setattr(ExaProvider, "_search", lambda *args: allowed.append(call_budget(60)) or send(*args))
+    with (
+        WebRouter(provider_config={"auto": {"chain": ["exa", "nimble"]}}, hop_timeout=5) as router,
+        call_route(CallRoute(could_run=lambda attempt: attempt.provider != "exa")),
+    ):
+        if throttled:
+            throttle = ProviderError("nimble", "slow down")
+            throttle.status_code = 429
+            router._runtime.cooldowns.note("nimble", throttle)
+        assert router.search("ai labs", index="people", data_apis=False).index == "people"
+    assert [seconds > 5 for seconds in allowed] == [waited_for]
+
+
+def test_the_index_walk_knows_the_backends_of_the_general_web_that_follows() -> None:
+    from web_router.routing.attempts import CallRoute, call_route
+
+    with call_route(CallRoute(order={"search": ["exa"]})):
+        walk = _auto()._first(SearchRequest(query="q", index="people"))
+    assert [[name for _, name, _ in order] for order in (walk.order, walk.followed)] == [["exa"], ["exa", "nimble"]]
+
+
+def test_an_index_is_searched_when_no_backend_serves_the_general_web(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuses(*_: object) -> None:
+        raise UnsupportedParameterError("auto", ["index"])
+
+    auto = _auto()
+    monkeypatch.setattr(auto, "_plain", refuses)
+    walk = auto._first(SearchRequest(query="q", index="people"))
+    assert ([name for _, name, _ in walk.order], walk.followed) == (["exa"], [])
+
+
+def _auto() -> AutoProvider:
+    provider = WebRouter(provider_config={"auto": {"chain": ["exa", "nimble"]}}).get_provider("auto")
+    assert isinstance(provider, AutoProvider)
+    return provider
 
 
 def test_the_last_index_member_after_an_empty_answer_runs_despite_a_cooldown_after_timeouts(sent: Sent) -> None:
-    from web_router import WebRouter
     from web_router.constants_production import TIMEOUT_COOLDOWN_AFTER
-    from web_router.types_errors import ERROR_KIND_TIMEOUT
 
     sent.empty = {"nimble"}
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -178,3 +179,13 @@ async def test_an_async_router_that_fails_to_build_raises_its_own_error(
 
     assert "no-such-router" in str(caught.value)
     assert closed == ["SqliteCacheStore"]
+
+
+def test_a_path_object_that_holds_bytes_names_a_sqlite_file(tmp_path: Path) -> None:
+    class BytesPath:
+        def __fspath__(self) -> bytes:
+            return os.fsencode(tmp_path / "cache.db")
+
+    WebRouter(cache=BytesPath()).close()
+
+    assert (tmp_path / "cache.db").exists()

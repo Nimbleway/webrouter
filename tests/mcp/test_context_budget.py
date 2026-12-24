@@ -7,7 +7,6 @@ either earn the bytes by raising the budget in review or find them elsewhere.
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
 
@@ -15,21 +14,20 @@ import jsonschema
 import pytest
 
 from mcp import Client
-from tests.mcp.conftest import URL, data_driven, ok_on
+from tests.mcp.conftest import URL, data_driven, listed_by, ok_on, size_of
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_answer import MCP_DESC_ANSWER
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_OUTPUT_SCHEMAS
 from web_router.mcp import allowlist
-from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.server import build_server, call_tool
 from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 27_690
+TOOL_LIST_BUDGET = 27_715
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
@@ -50,7 +48,8 @@ starter. That list is 27,378 bytes, and the budget is set a little above it. Wit
 ``web_run``'s search wording and measures 26,865.
 Anchor's name in ``browse``'s ``provider`` list brings the router list to 27,387, and ``lightpanda`` in
 ``browser_open``'s, listed where its binary is installed, to 27,400. ``safe_search`` on ``search`` and
-``answer``, its three levels and a short description, bring it to 27,670.
+``answer``, its three levels and a short description, bring it to 27,670, and ``diffbot`` in the ``search``, ``extract``
+and ``research`` ``provider`` lists to 27,698.
 """
 
 TOOL_BUDGET = 2_990
@@ -58,43 +57,25 @@ TOOL_BUDGET = 2_990
 
 Each search backend adds its name to ``search``'s ``provider`` list; Valyu, Seltz and
 Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661, and Apify to 2,669.
-With ``index``, Jina and Oxylabs bring it to 2,841, and ``safe_search`` to 2,976.
+With ``index``, Jina and Oxylabs bring it to 2,841, ``safe_search`` to 2,976, and Diffbot to 2,986.
 """
-
-
-def _size(value: Any) -> int:
-    return len(json.dumps(value, separators=(",", ":")))
-
-
-@pytest.fixture
-def every_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every credential set, and Playwright and Lightpanda taken as installed: the longest tool list there is."""
-    for env_var in credential_variables():
-        monkeypatch.setenv(env_var, "fake")
-    monkeypatch.setattr("web_router.mcp.tools.playwright_installed", lambda: True)
-    monkeypatch.setattr("web_router.providers.lightpanda.lightpanda_installed", lambda: True)
-    monkeypatch.delenv(ENV_MCP_TOOLS, raising=False)
-
-
-def _listed(tools: WebRouterTools) -> list[dict[str, Any]]:
-    return [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools.list_tools()]
 
 
 @pytest.mark.parametrize("router", [None, "data-driven"])
 def test_the_default_tool_list_stays_inside_its_budget(every_key: None, router: str | None) -> None:
-    listed = _listed(
+    listed = listed_by(
         WebRouterTools(routing=McpRouting(router=router, router_config={"browse": True} if router else None))
     )
 
-    sizes = {tool["name"]: _size(tool) for tool in listed}
-    assert _size(listed) <= TOOL_LIST_BUDGET, f"{_size(listed)} bytes; per tool: {sizes}"
+    sizes = {tool["name"]: size_of(tool) for tool in listed}
+    assert size_of(listed) <= TOOL_LIST_BUDGET, f"{size_of(listed)} bytes; per tool: {sizes}"
     assert max(sizes.values()) <= TOOL_BUDGET, sizes
 
 
 def test_the_provider_sentence_is_said_once_not_per_tool(every_key: None) -> None:
     tools = WebRouterTools()
 
-    for tool in _listed(tools):
+    for tool in listed_by(tools):
         provider = tool["inputSchema"]["properties"].get("provider", {})
         assert "description" not in provider, tool["name"]
     assert "omit it and the router picks one" in tools.instructions()
@@ -103,7 +84,7 @@ def test_the_provider_sentence_is_said_once_not_per_tool(every_key: None) -> Non
 def test_the_allowlist_lists_and_serves_only_the_tools_it_names(every_key: None, monkeypatch: Any) -> None:
     monkeypatch.setenv(ENV_MCP_TOOLS, f" {MCP_TOOL_SEARCH}, browser_* ,{MCP_TOOL_FETCH_RAW}")
 
-    names = [tool["name"] for tool in _listed(WebRouterTools())]
+    names = [tool["name"] for tool in listed_by(WebRouterTools())]
 
     assert names[0] == MCP_TOOL_SEARCH and MCP_TOOL_FETCH_RAW in names
     assert {name for name in names if name.startswith("browser_")} and MCP_TOOL_ANSWER not in names

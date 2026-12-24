@@ -34,13 +34,10 @@ class Attempt:
 
     tool: ToolName
     """The method being called."""
-
     provider: str
     """The member, by registry name."""
-
     request: NormalizedRequest
     """The request the member would be sent: in :attr:`mode`, when it has one."""
-
     mode: str | None = None
     """The vendor mode a router's ``attempts`` named for it; ``None`` for the backend's default."""
 
@@ -77,10 +74,11 @@ class CallRoute:
 
     before_attempt: AttemptHook | None = None
     """Called before each attempt. ``None`` admits every member."""
-
+    could_run: AttemptHook | None = None
+    """Asked ahead of a member's turn, with the call's own request, so it must be quick and hold nothing: a member
+    with only refused ones after it is the last, which ``hop_timeout`` does not cap. ``None`` expects all to run."""
     on_failure: FailureHook | None = None
     """Called when a member fails and the chain moves on. ``None`` notes nothing."""
-
     on_answer: AnswerHook | None = None
     """Called when a member ``auto`` retried a batch's failed URLs on read some of them. ``None`` notes nothing."""
 

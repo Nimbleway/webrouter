@@ -3,26 +3,23 @@
 Every ``auto`` method walks its members here, sync and async: search, extract,
 answer, research and browse. Each step is an attempt, a member in the vendor
 mode the call's order names for it (:mod:`._attempt_step`): before it the
-call's hook is asked (:func:`~web_router.routing.attempts.admits`), and one
-that fails is recorded (:func:`~web_router.routing.attempts.failed`), which
-raises when no other member could do better. What the walks differ in,
-:class:`Walk` says:
+call's hook is asked (:func:`~web_router.routing.attempts.admits`), and one that fails is recorded
+(:func:`~web_router.routing.attempts.failed`), which raises when no other member could do better. What the walks
+differ in, :class:`Walk` says:
 
 - ``hops``: the one-call chains (search, extract, answer) call each member
   through :func:`~._hop.hop`, which passes over a member while it cools down
   and logs the call, and stop at the call's deadline with the first empty
-  answer held. The job chains (research, browse) call the member directly and
-  move on only past a failure that proves nothing started: a run or a task
-  bills from the moment it was accepted, and a 5xx or a read timeout may come
-  after the backend created it.
+  answer held. The job chains (research, browse) call the member directly and move on only past a failure that proves
+  nothing started: a run or a task bills from the moment it was accepted, and a 5xx or a read timeout may come after
+  the backend created it.
 - ``final``: whether an answer ends the walk; an empty one falls through when
   the chain's ``fallback_on_empty`` says so, and the first is held.
 - ``refusals``: failures that pass over a member without counting against it
   (answer's options a member refused before sending).
 - ``exhausted``: what the walk returns or raises when no member answered.
-- ``followed``: another walk runs when this one ends unanswered (search's index walk), so no member of this one
-  is the chain's last: each keeps its hop cap and its cooldown. Once an empty answer is held, no walk follows, and
-  this one's last member is the chain's.
+- ``followed``: the walk that runs when this one ends with no answer held (search's index walk): a member is the chain's
+  last only when no backend in it, the member's own included, could run; else it keeps its hop cap and its cooldown.
 
 A walk that ends on an answer also hands back the member that gave it and the
 members after it, where extract retries the URLs that answer failed.
@@ -43,7 +40,7 @@ from web_router.providers._chain import RECOVERABLE, _held_or_raise
 from web_router.providers._chain_deadline import _cut_off, _held_or_late, _keep, _late_answer
 from web_router.providers._hop import ahop, hop
 from web_router.providers._runtime import current_runtime
-from web_router.routing.attempts import in_call_order
+from web_router.routing.attempts import Attempt, current_route, in_call_order
 from web_router.routing.contract import ToolName
 from web_router.routing.entry_names import entry_name
 
@@ -84,7 +81,7 @@ class Walk:
     refusals: tuple[type[WebRouterError], ...] = ()
     built: Mapping[int, object] = field(default_factory=dict)
     """The members built so far, by chain position: a failure's says whether it held a credential to refuse."""
-    followed: bool = False
+    followed: Order = field(default_factory=list)
 
     @classmethod
     def over(cls, eligible: list[tuple[int, str]], **fields: Any) -> Walk:
@@ -130,7 +127,7 @@ def run(walk: Walk, request: Any) -> Ran[Any]:
             continue
         try:
             call = getattr(walk.member(position), walk.method)
-            last = _last(walk, tried, index)
+            last = _last(walk, tried, index, request)
             response = hop(walk.tool, name, call, attempt.request, last) if walk.hops else call(attempt.request)
         except _deadline(walk) as exc:
             return Ran(_held_or_late(tried.held, walk.owner, tried.failures, exc, entry_name(name, mode), walk.tool))
@@ -156,7 +153,7 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
             continue
         try:
             call = getattr(walk.member(position), f"a{walk.method}")
-            last = _last(walk, tried, index)
+            last = _last(walk, tried, index, request)
             response = await (
                 ahop(walk.tool, name, call, attempt.request, last) if walk.hops else call(attempt.request)
             )
@@ -178,14 +175,18 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
     return Ran(walk.exhausted(tried.held, tried.failures, tried.refused))
 
 
-def _last(walk: Walk, tried: Tried, index: int) -> bool:
-    """Whether the attempt at ``index`` is the last that could run: every later one's backend stopped or cools down."""
-    if walk.followed and tried.held is None:
-        return False
-    runtime = current_runtime()
+def _last(walk: Walk, tried: Tried, index: int, request: Any) -> bool:
+    """Whether the attempt at ``index`` is the last that could run: every later one's backend stopped, cools down or
+    may not run (the route's ``could_run``). With no answer held, one that stopped here can still answer in the walk
+    ``followed``, where a cooldown after timeouts lets the last backend run."""
+    runtime, route = current_runtime(), current_route()
+    could_run = None if route is None else route.could_run
+    later = [(one, False) for one in walk.order[index + 1 :] if one[0] not in tried.stopped]
+    later += [(one, True) for one in walk.followed if tried.held is None]
     return all(
-        position in tried.stopped or (runtime is not None and runtime.cooldowns.refusal(name) is not None)
-        for position, name, _ in walk.order[index + 1 :]
+        (runtime is not None and runtime.cooldowns.refusal(name, last) is not None)
+        or not (could_run is None or could_run(Attempt(tool=walk.tool, provider=name, request=request, mode=mode)))
+        for (_, name, mode), last in later
     )
 
 

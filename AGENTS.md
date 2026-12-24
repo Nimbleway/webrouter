@@ -9,13 +9,13 @@ Guidance for AI coding agents working in this repository. Humans: see
 web APIs, across seven methods.
 
 **`search`** — Nimble, Tavily, You.com, Brave, Exa, Parallel, Perplexity,
-Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina
-and Oxylabs (one page of Google), plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
+Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina,
+Oxylabs (one page of Google) and Diffbot, plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
 tries the backends you hold keys for and falls back to the keyless ones. Backends that joined after the
-frozen ranking (Keenable through Apify, Jina and Oxylabs) come after the keyless tier, so a keyless hit can end the call first.
+frozen ranking (Keenable through Apify, Jina, Oxylabs and Diffbot) come after the keyless tier, so a keyless hit can end the call first.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
-Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify,
+Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot,
 the keyless Jina Reader, LiteParse (documents, parsed locally), LlamaParse
 (documents), the opt-in `obscura` (a headless browser binary run on this
 machine, in no `auto` chain), `auto` again, and `max`, which sends the request to
@@ -50,7 +50,7 @@ These were `run_template`, `templates` and `template`; the old names, and the
 
 **`research`** — an agentic run: the backend reasons over several turns and
 answers in minutes rather than milliseconds. Nimble, Parallel, Perplexity,
-Linkup, You.com, and `auto`. It has no keyless tier, because every backend bills for the run.
+Linkup, You.com, Diffbot, and `auto`. It has no keyless tier.
 
 **`answer`** — one question, answered in one call: the backend searches and
 writes the answer itself, and the response carries it with the sources it rests
@@ -275,6 +275,8 @@ src/web_router/
 │   │                   cost, else the pricing rule's estimate
 │   ├── pricing.py      the one cost and p90 rule: price list, floor, provider_options and
 │   │                   results past a row's price unknown, research's p90 from the effort table
+│   ├── effort_tiers.py the vendor tier a search `effort` sends, read from the providers' own maps,
+│   │                   and so the price list mode it is billed at
 │   ├── price_snapshot.py the frozen prices one call is estimated and charged by: the list
 │   │                   and any approved overrides, with a version
 │   ├── estimate.py     CostEstimate: expected cost, upper bound, unpriced attempts, planning cost
@@ -423,7 +425,8 @@ src/web_router/
 ├── cli/                the `webrouter` command line: a subcommand per method,
 │                       each calling the public method (commands.py), JSON on
 │                       stdout, a JSON error and an exit status on stderr
-│                       (output.py); its strings live in constants_cli.py
+│                       (output.py); numbers.py is the numbers its flags take;
+│                       its strings live in constants_cli.py
 ├── mcp/                the stdio MCP server — a thin projection of the methods
 │                       for an agent to call, installed by [mcp]
 │   ├── methods.py      the library method behind each provider-picking tool: its
@@ -448,6 +451,8 @@ src/web_router/
 │   ├── session_tools.py the routing and vendor tools, registered after the methods' own
 │   ├── budget.py       one connection's budget: the ceiling, budget_start's task, and
 │   │                   the charge for live_data and browser_open
+│   ├── handles.py      what each call left behind, under the handle fetch_raw and a job's poll take
+│   ├── shaping_cache.py  a result's `cache` block, and fetch_raw's payload for a hit
 │   ├── live_data_tools.py  the three live data tools; shaping_live_data.py shapes them
 │   └── chains.py       the members a delegating provider would try, per tool
 ├── integrations/       agent-framework adapters, one module each
@@ -701,6 +706,11 @@ provider gains support for a parameter, add it to that set — do not special-ca
 it at the call site. The one exception is `index` under `auto`: when no member
 serves the index, `auto` searches the general web and says so with
 `response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
+The Gateway's MCP tools add two more, and the result's `note` reports each.
+A call no vendor could take with `effort` or `search_depth` runs without it.
+The tools take no `provider`, since the Gateway picks the vendor: one that an
+older client still sends is ignored. `mode`, `provider_options`, `profile` and
+`prefer` are refused by name there, and REST still honors `provider`.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one
@@ -1397,7 +1407,9 @@ Every built-in (provider, method) has a row in `src/web_router/data/prices.json`
 and `tests/test_prices.py` fails for one that does not (`auto`, `max` and
 `local` are exempt). A new backend adds its rows from the vendor's own pricing
 page -- `unit` `unknown` when none is published, `token_billed` when it bills by
-tokens, never a guess -- then `make prices` rewrites PRICING.md's tables to
+tokens, never a guess, `same_price_depths` naming the search depths the page bills like
+the row; one that takes a search `effort` also joins `TIER_BY_EFFORT` in
+`routing/effort_tiers.py` -- then `make prices` rewrites PRICING.md's tables to
 match. The `latency_*` fields are not edited by hand: `make latency` writes
 them from the frozen results in `benchmarks/providers/frozen/` (search and
 answer only, null elsewhere), and `tests/test_prices.py` fails while they are
@@ -1543,8 +1555,9 @@ Search's shape, against `HttpAnswerProvider` — one POST, one answer — or
    inline citation marker (`[2]`, `[[1, 2]]`) in `Citation.field`, set
    `outcome` to `partial` only when the backend says it stopped early, and
    keep every payload in `raw`. A combination the vendor forbids — both
-   domain lists where it takes one — raises `UnsupportedParameterError`
-   before the call.
+   domain lists where it takes one — goes in `refused_options`, with its reason
+   in `refusal_reasons`: naming the backend then raises `UnsupportedParameterError`
+   before the call, and `auto` leaves it out.
 2. Put the endpoint and field names in `constants_<provider>.py`.
 3. Register the class in `_BUILTIN_ANSWER_PROVIDERS` in `registry_answer.py` and add
    the provider to `ANSWER_ENV_BY_PROVIDER` in `constants.py`. There is no
@@ -1839,7 +1852,8 @@ only. `remember` writes the *path* to `MCP_ENV_POINTER_FILE`, never a copy of
 the keys. A load that set anything makes `WebRouterTools` swap in a router from
 its `router_factory`, because a router resolves `auto`'s chain once and caches
 every provider it built; the old router is kept until shutdown, since open
-browser sessions and polled jobs still run on its providers. The server then
+browser sessions and polled jobs still run on its providers and the new router
+looks up the cache it opened. The server then
 sends `notifications/tools/list_changed`, advertised as `tools.listChanged`;
 on the 2026-07-28 wire the SDK drops it, since this server serves no
 `subscriptions/listen`.
