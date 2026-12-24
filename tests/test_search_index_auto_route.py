@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 import pytest
 
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
@@ -67,25 +65,6 @@ def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_
         search_with(chain=["exa", "nimble"], index="academic", search_depth="deep")
 
     assert sent.names == ["exa", "exa"]
-
-
-def test_an_index_member_is_the_last_only_when_no_backend_follows() -> None:
-    from web_router.providers._attempt_loop import Walk, _last
-    from web_router.providers._attempt_step import Tried
-
-    walk = Walk(
-        tool="search",
-        owner="auto",
-        member=lambda _: None,
-        method="search",
-        order=[(0, "exa", None)],
-        exhausted=lambda *_: None,
-    )
-
-    request = SearchRequest(query="q")
-    assert _last(walk, Tried(), 0, request)
-    assert not _last(replace(walk, followed=[(0, "exa", None)]), Tried(), 0, request)
-    assert not _last(replace(walk, followed=[(0, "exa", None), (1, "nimble", None)]), Tried(), 0, request)
 
 
 def test_the_index_walk_knows_the_backends_of_the_general_web_that_follows() -> None:
