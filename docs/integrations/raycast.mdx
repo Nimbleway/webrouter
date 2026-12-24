@@ -52,16 +52,16 @@ notes or an AI chat.
 - `uv is not installed` or `uv was not found at` means the extension cannot find uv. Install it, or
   correct the **uv Path** preference.
 - `WebRouter needs Python 3.11 or newer` means uv found no suitable Python. Run `brew install python`.
-- `Could not install WebRouter` means the download from PyPI failed. Check your connection or proxy,
-  then choose **Retry**.
-- `Could not read the page` can include a message that a backend needs an API key. The extension has
-  nowhere to add one. It means no free backend could read that page, so check the address or open the
-  page in your browser.
+- `Could not install WebRouter` means the install failed, most often because PyPI was unreachable. Check
+  your connection or proxy, then choose **Retry**.
+- `Could not read the page` shows the reason under it. If the reason is none of the above, no free
+  backend could read that page. Check the address, or open the page in your browser. The reason can say
+  that a backend needs an API key, but the extension has nowhere to add one.
 
 ## Credentials and data
 
-- Your query, or the URL you read, goes to the backend that serves the call. See
-  [Free web access](/free-web-access) for the list.
+- Your query, or the URL you read, goes to the free backends that WebRouter tries, in order, until one
+  answers. See [Free web access](/free-web-access) for the list.
 - API keys in your shell or in a `.env` file never reach WebRouter, so nothing is billed.
 - WebRouter and its dependencies install from PyPI at fixed versions, and each file is checked
   against a stored hash.
