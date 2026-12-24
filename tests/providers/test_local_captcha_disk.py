@@ -62,6 +62,19 @@ def test_a_saved_profile_is_refused_before_the_key_goes_anywhere(
     assert _holding_the_key(tmp_path) == []
 
 
+def test_windows_is_refused_before_the_key_goes_anywhere(
+    launch: Any, extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    done: list[Any] = []
+    monkeypatch.setattr(_local_captcha, "check_key", done.append)
+    monkeypatch.setattr(local.tempfile, "mkdtemp", lambda **kwargs: done.append("folder"))
+    monkeypatch.setattr(_local_captcha.sys, "platform", "win32")
+    with pytest.raises(ConfigurationError, match="does not work on Windows"):
+        solver_provider(extension).open(SOLVE)
+    assert done == [] and FakeProcess.instances == []
+    assert _holding_the_key(tmp_path) == []
+
+
 @pytest.mark.parametrize("ending", ["release", "launch-fails", "extension-missing"])
 def test_the_key_is_gone_however_the_session_ends(
     ending: str, launch: Any, extension: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

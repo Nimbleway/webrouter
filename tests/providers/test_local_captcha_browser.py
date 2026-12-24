@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import copy
+import json
 import shutil
 import threading
 import time
@@ -13,7 +15,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from tests.providers.captcha_extension_helpers import KEY, SITE, extension, no_solver_environment
+from tests.providers.captcha_extension_helpers import KEY, MANIFEST, SITE, extension, no_solver_environment
 from web_router.exceptions import ConfigurationError
 from web_router.providers import _local_captcha
 from web_router.providers._local_cdp import CdpConnection
@@ -146,3 +148,42 @@ def test_only_a_page_on_a_named_site_meets_the_extension_and_its_key(extension: 
         "sub.wild.test": met,
         "notwild.test": not_met,
     }
+
+
+BILLING_WORKER = """globalThis.billed = [];
+chrome.runtime.onMessage.addListener((message, sender) => { billed.push(new URL(sender.url).hostname); });
+"""
+ASK_FOR_A_SOLVE = "document.documentElement.dataset.solver = 'on'; chrome.runtime.sendMessage('solve');"
+
+
+def test_only_a_named_site_is_billed_even_once_it_was_visited(extension: Path, port: int) -> None:
+    """Every script of the stand-in asks its worker for a paid solve, those for the vendor's own frames included."""
+    manifest: dict[str, Any] = copy.deepcopy(MANIFEST)
+    manifest["content_scripts"][1]["matches"] = ["*://vendor.test/widget/*"]
+    (extension / "manifest.json").write_text(json.dumps(manifest))
+    (extension / "background.js").write_text(BILLING_WORKER)
+    for script in ("page.js", "frame.js"):
+        (extension / script).write_text(ASK_FOR_A_SOLVE)
+    solver = {"api_key": KEY, "sites": ["named.test"], "extension_path": extension}
+    provider = LocalBrowserProvider(executable_path=CHROMIUM, captcha_solver=solver)
+    mapped = {"host-resolver-rules": "MAP *.test 127.0.0.1"}
+    billed, read = {}, {}
+    with provider.open(BrowserRequest(solve_captchas=True, provider_options=mapped)) as browser:
+        extension_id = _in_extension(browser.cdp_url, "chrome.runtime.id")
+        endpoint = urlsplit(browser.cdp_url)
+        assert endpoint.port is not None
+        with CdpConnection(endpoint.port, endpoint.path) as cdp:
+            for visit in (
+                "other.test/before",
+                "vendor.test/widget/",
+                "named.test/",
+                "other.test/after",
+                "vendor.test/widget/2",
+            ):
+                host, _, path = visit.partition("/")
+                read[visit] = _seen_by(f"http://{host}:{port}/{path}", cdp, extension_id)
+                billed[visit] = set(_in_extension(browser.cdp_url, "billed.splice(0)"))
+    unmet = ["off", "blocked"]
+    assert billed.pop("named.test/") == {"named.test"} and read.pop("named.test/") == ["on", KEY]
+    assert set(map(str, billed.values())) == {"set()"}
+    assert list(read.values()) == [unmet] * 4

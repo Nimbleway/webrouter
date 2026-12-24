@@ -26,10 +26,12 @@ from web_router.constants_captcha import (
     CAPTCHA_EXTENSIONS_DIR,
     CAPTCHA_SOLVER_OPTION,
     EXTENSION_MANIFEST,
+    EXTENSION_TOKEN_MODE,
     MSG_CAPTCHA_BAD_PATH,
     MSG_CAPTCHA_BAD_ZIP,
     MSG_CAPTCHA_LAYOUT,
     MSG_CAPTCHA_LAYOUT_KEY,
+    MSG_CAPTCHA_LAYOUT_MODE,
     MSG_CAPTCHA_LAYOUT_READABLE,
     MSG_CAPTCHA_LAYOUT_V3,
     MSG_CAPTCHA_NO_KEY,
@@ -83,9 +85,7 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
 
 
 def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path | None:
-    # Path("") is Path("."), so "." counts as unset too, unless an extension is there.
-    unset = solver.extension_path == Path() and not Path(EXTENSION_MANIFEST).is_file()
-    if solver.extension_path is not None and not unset:
+    if solver.extension_path is not None:
         named, setting = str(solver.extension_path), f"{CAPTCHA_SOLVER_OPTION}.extension_path"
     else:
         named, setting = env_value(extension.env_path), extension.env_path
@@ -251,6 +251,7 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     for pattern, value, setting in (
         (extension.key_pattern, key, MSG_CAPTCHA_LAYOUT_KEY),
         (extension.v3_pattern, "false", MSG_CAPTCHA_LAYOUT_V3),
+        (extension.mode_pattern, json.dumps(EXTENSION_TOKEN_MODE), MSG_CAPTCHA_LAYOUT_MODE),
     ):
         found = re.search(pattern, text)
         if not found:
