@@ -151,3 +151,10 @@ def test_a_response_names_its_vendor(response: Any) -> None:
 def test_the_clis_vendor_flag_picks_the_backend(fake_provider: Any, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(["search", "q", "--vendor", "fake"]) == 0
     assert json.loads(capsys.readouterr().out)["provider"] == "fake"
+
+
+def test_the_vendor_flag_picks_the_live_data_backend(
+    fake_live_data_provider: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(["live-data", "sources", "--vendor", "fake"]) == 0
+    assert json.loads(capsys.readouterr().out)["provider"] == "fake"

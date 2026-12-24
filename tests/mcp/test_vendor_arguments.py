@@ -95,6 +95,7 @@ async def test_only_the_vendor_name_is_advertised(
     assert all("vendor" in schema["properties"] for schema in MCP_OUTPUT_SCHEMAS.values())
 
 
+@pytest.mark.usefixtures("no_keys")
 async def test_a_catalogue_row_and_a_dry_run_name_vendors_too(tools: WebRouterTools) -> None:
     listing = json.loads((await call_tool(tools, MCP_TOOL_LIVE_DATA_SOURCES, {})).content[0].text)
     assert {row["vendor"] for row in listing["sources"]} == {FAKE}
