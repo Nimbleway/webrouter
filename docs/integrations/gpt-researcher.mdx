@@ -26,10 +26,11 @@ The plugin adds two retrievers:
 
 ## Install
 
-Install the plugin in the same Python environment as GPT Researcher, then select it:
+Use the same `python` that runs GPT Researcher, so both packages are in one environment. Then select the
+plugin:
 
 ```bash
-pip install gpt-researcher "gpt-researcher-webrouter>=0.2.0"
+python -m pip install "gpt-researcher>=0.16.1" "gpt-researcher-webrouter>=0.2.0"
 export RETRIEVER=webrouter
 ```
 
@@ -82,16 +83,31 @@ from gpt_researcher import GPTResearcher
 
 async def main():
     researcher = GPTResearcher(query="What changed in Python 3.13?")
-    await researcher.conduct_research()
+    names = [retriever.__name__ for retriever in researcher.retrievers]
+    if not any(name.startswith("WebRouter") for name in names):
+        raise SystemExit(f"GPT Researcher did not load WebRouter. It loaded {names}.")
+
+    if not await researcher.conduct_research():
+        raise SystemExit("No source material was found, so no report was written.")
+
     print(await researcher.write_report())
-    print(researcher.get_source_urls())
+    sources = [source["url"] for source in researcher.get_research_sources()]
+    print(list(dict.fromkeys(sources)))
 
 
 asyncio.run(main())
 ```
 
-The last line printed lists the pages GPT Researcher visited, including any it could not read. In a
-notebook, replace `asyncio.run(main())` with `await main()`.
+The example stops in two cases:
+
+- GPT Researcher did not load the plugin. It stops before any model call. Without this check, GPT
+  Researcher would use Tavily instead.
+- The research found no source material. GPT Researcher has already called your model by then, but the
+  example does not pay for a report without sources.
+
+The last line printed lists the pages GPT Researcher read. `get_source_urls()` is different: it also
+lists pages that it tried and could not read. In a notebook, replace `asyncio.run(main())` with
+`await main()`.
 
 ## Settings
 
@@ -101,7 +117,7 @@ All settings are optional environment variables:
 |---|---|---|
 | `WEBROUTER_PROVIDER` | WebRouter picks | Sends every search to one provider, with no fallback. |
 | `WEBROUTER_API_KEY` | none | The key for the provider in `WEBROUTER_PROVIDER`. |
-| `WEBROUTER_EXTRACT_PROVIDER` | WebRouter picks | Sends page reading to one provider. Applies to `webrouter_extract`. |
+| `WEBROUTER_EXTRACT_PROVIDER` | WebRouter picks | Names the provider that reads pages, with no fallback. `max` instead sends every page to all available providers at once. Applies to `webrouter_extract`. |
 
 The plugin ignores other provider keys in your environment, such as `TAVILY_API_KEY`. To use a
 provider you pay for, set both variables:
@@ -130,13 +146,17 @@ the log if a report has few sources, or says that no sources were found:
 - `WebRouter extract failed` means `webrouter_extract` could not read the pages, for example because
   `WEBROUTER_EXTRACT_PROVIDER` is misspelled or has no key. Reading can take up to 60 seconds. GPT
   Researcher's own scraper reads the pages instead.
-- With no message from WebRouter, the search ran and found nothing. Try a broader question.
+- With no message from WebRouter, one of two things happened. Either the search returned no results, or
+  GPT Researcher could not read the pages it found. An empty search can also hide failed providers,
+  because the plugin does not log them when another one answers with an empty list. Try a broader
+  question, or try again later.
 
 ## Credentials and data
 
 - Search queries go to each backend WebRouter tries, until one answers. See
   [Free web access](/free-web-access) for the keyless ones.
-- With `webrouter_extract`, page URLs go to backends the same way. The plugin first applies GPT Researcher's
+- With `webrouter_extract`, page URLs go to backends the same way. With
+  `WEBROUTER_EXTRACT_PROVIDER=max`, they go to all available backends at once. The plugin first applies GPT Researcher's
   own URL safety check.
 - With no `WEBROUTER_API_KEY`, WebRouter calls are not billed.
 
