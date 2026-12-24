@@ -147,6 +147,7 @@ src/web_router/
 ├── client_warmup.py    warmup(): the search and extract backends and clients a first call builds
 ├── client_live_data.py live_data(), live_data_sources(), live_data_source() and the
 │                       deprecated template names, mixed into both routers
+├── live_data_lookup.py which backend serves live data and the request it is sent, shared by both routers
 ├── live_data_search.py live_data_sources(query=...): NativeSourceSearch for vendors that
 │                       search their own catalogue, a local match for the rest
 ├── live_data_rank.py   a local match: the query read as site, kind and country, the gate and the score;
@@ -159,6 +160,7 @@ src/web_router/
 ├── client_handles.py   the browser sessions a router hands out, tracked for close()
 
 ├── client_plan.py      plan() and run(), prompt-level routing, mixed into both routers
+├── client_planner.py   what plan() and run() share on both routers: what a router is shown, and its plan
 ├── client_estimate.py estimate(): a typed call's or a plan's cost before it runs, mixed into
 │                       both routers
 ├── client_benchmark.py benchmark(), benchmark_extract() and evaluate(), mixed into
@@ -265,6 +267,7 @@ src/web_router/
 │   │                   a hook before each attempt, held in a context variable
 │   ├── budget.py       budget_scope(), which every budget= call runs in: its deadline,
 │   │                   the check before each attempt, BudgetExceededError, the record
+│   ├── caps.py         what a Budget cap must be; imports nothing of ours
 │   ├── budget_hooks.py the ledgers in flight, and a ledger's answer and refund hooks
 │   ├── failure_kind.py mode_refused(): what a vendor mode's failure means for the
 │   │                   backend's other modes, refused or the backend stopped
@@ -338,6 +341,8 @@ src/web_router/
 │   ├── route_tools.py  the tools that ask the router: the caller's route_tools, else
 │   │                   the router's own, else all five; read once; route_modes likewise;
 │   │                   a router's extra_modes and prefer checked
+│   ├── asked.py        what a routed call hands its router, kept until the answer is merged
+│   ├── router_close.py closing a router web-router built by name, from sync or async code
 │   ├── router_owner.py a router built by name: kept to close with the routers, or closed if refused
 │   ├── router_setup.py RouterSetup: the attached router, the tools it is asked about, its
 │   │                   modes, the caller's prefer, and the RouteRequest a routed call shows it
@@ -382,6 +387,7 @@ src/web_router/
 │   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
 │   ├── goal.py         a call's own optimize_for: checked, and the router that orders by it when none is asked
+│   ├── goal_names.py   a goal under both its names, optimize_for and the older prefer
 │   ├── router_config.py the message for a router_config its factory's signature refuses
 │   ├── prefer_compat.py the deprecation warnings for the older names, prefer and the preferred router
 │   ├── optimize_for.py OptimizeForRouter: the built-in router ordering every call by cost, p90 or scores
@@ -392,6 +398,7 @@ src/web_router/
 ├── constants_merge.py  the options a router may set, and the merge's reasons and notes
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,
 │                       descriptions, environment variables and messages
+├── constants_mcp_args.py the MCP tools' arguments: the vendor's name, web_run's goal and its refusal
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
 ├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
 ├── _empty.py           empty_response() and its parts: the answer nobody could use, which a chain
