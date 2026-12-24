@@ -18,14 +18,19 @@ can add provider keys to it later.
 ## Start WebRouter
 
 ```bash
+export WEB_ROUTER_MCP_MAX_CHARS=200000
 uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http
 ```
 
 The server listens on `127.0.0.1:8000`. Keep it running while you use DeepFolio.
 
+The first line matters. Without it, the server cuts each page to about 8,000 characters, and DeepFolio
+writes its report from the cut page without telling you.
+
 ## Connect DeepFolio
 
-Set these variables for DeepFolio, then restart it:
+Set these variables for DeepFolio, then restart it. With Docker, create the container again with the new
+variables, because a restart keeps the old ones.
 
 ```bash
 NUXT_PUBLIC_SERVER_MODE=true
@@ -39,18 +44,26 @@ for another search provider is already set.
 Clear `NUXT_WEB_SEARCH_API_KEY` if it holds a key for another provider. DeepFolio would send that key to
 your WebRouter server.
 
+To check the setup, ask a research question. The search step lists the sources it found.
+
 ## Connect from Docker or another machine
 
-Inside a container, `127.0.0.1` is the container itself. Start WebRouter on an address DeepFolio can
-reach, with a token to protect it:
+Inside a container, `127.0.0.1` is the container itself. Stop the server from the first step, because both
+use port 8000. Then create a token once and keep it:
 
 ```bash
 export WEB_ROUTER_MCP_TOKEN=$(openssl rand -hex 32)
 echo "$WEB_ROUTER_MCP_TOKEN"
+```
+
+Start WebRouter in the same terminal, on an address DeepFolio can reach:
+
+```bash
+export WEB_ROUTER_MCP_MAX_CHARS=200000
 uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http --host 0.0.0.0
 ```
 
-Then point DeepFolio at that address and give it the token the second line printed:
+Then point DeepFolio at that address and give it the token you kept:
 
 ```bash
 NUXT_WEB_SEARCH_API_BASE=http://your-host:8000/mcp
@@ -62,11 +75,10 @@ connection is not encrypted, so use it only on a network you trust.
 
 ## What to expect
 
-- DeepFolio asks for 5 results by default and 20 at most. With no key, expect 10 at most.
+- DeepFolio asks for 5 results per search.
 - News, time, domain and language filters do not apply. DeepFolio shows a notice that names the ones it
   could not use.
-- WebRouter fetches the pages, not DeepFolio. If the server runs on an internal network, block its
-  access to internal services.
+- The backend that WebRouter picks fetches each page, not DeepFolio.
 
 ## When something does not work
 
@@ -77,13 +89,15 @@ connection is not encrypted, so use it only on a network you trust.
   address.
 - `Refusing to listen on 0.0.0.0 without a token` comes from WebRouter. Set `WEB_ROUTER_MCP_TOKEN` in the
   same terminal first.
+- `address already in use` also comes from WebRouter. Another server holds port 8000, so stop it first.
 
 ## Credentials and data
 
 - Provider keys stay on the WebRouter server. With none, calls go to the
   [free backends](/free-web-access).
-- With a key such as `TAVILY_API_KEY` in the server's environment, that provider serves calls and
-  bills you for them.
+- The server uses keys such as `TAVILY_API_KEY` from its environment, and from
+  [a `.env` file you set up for WebRouter](/mcp-server#then-add-whichever-keys-you-have). That provider
+  then serves calls and bills you for them.
 - Search queries and source URLs go to the backend that serves the call.
 
 [Back to Integrations](/integrations/overview).
