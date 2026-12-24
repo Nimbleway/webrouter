@@ -45,13 +45,22 @@ def test_no_cache_leaves_the_cache_unused(
     assert out["results"] and out.get("cache") is None
 
 
-@pytest.mark.parametrize("value", ["-1", "inf", "soon"])
+@pytest.mark.parametrize(
+    ("value", "why"),
+    [
+        ("-1", "a finite number of seconds, 0 or more"),
+        ("inf", "a finite number of seconds, 0 or more"),
+        ("soon", "invalid float value"),
+    ],
+)
 def test_a_max_age_that_is_not_seconds_is_refused_before_the_cache_opens(
-    value: str, cache_file: Path, capsys: pytest.CaptureFixture[str]
+    value: str, why: str, cache_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    status, out = _run(capsys, "search", "hello", "--max-age", value)
+    status = run(["search", "hello", "--max-age", value])
+    out, err = capsys.readouterr()
 
-    assert (status, out) == (EXIT_USAGE, None) and not cache_file.exists()
+    assert (status, out) == (EXIT_USAGE, "") and not cache_file.exists()
+    assert why in json.loads(err)["error"]["message"]
 
 
 @pytest.mark.parametrize("command", [("search", "hello"), ("extract", "https://example.com/a"), ("answer", "who")])

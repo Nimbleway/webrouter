@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import math
 
-from web_router.constants_cli import MSG_BAD_NUMBER, MSG_NEGATIVE, MSG_NOT_POSITIVE
+from web_router.constants_cli import MSG_BAD_AGE, MSG_BAD_NUMBER, MSG_NEGATIVE, MSG_NOT_POSITIVE
 
 
 def count(text: str) -> int:
@@ -31,7 +31,7 @@ def age_s(text: str) -> float:
     """An age in seconds: finite and 0 or more; 0 asks for a live call."""
     value = _float(text)
     if not (math.isfinite(value) and value >= 0):
-        raise argparse.ArgumentTypeError(MSG_NEGATIVE.format(value=text))
+        raise argparse.ArgumentTypeError(MSG_BAD_AGE.format(value=text))
     return value
 
 
