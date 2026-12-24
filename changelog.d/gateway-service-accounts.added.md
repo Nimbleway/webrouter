@@ -1,0 +1,1 @@
+Gateway teams can now have service accounts: keys a team holds rather than a person. Revoking one disables all its keys within a second, without a restart, and they cannot be enabled again. The database schema changes: run `webrouter-gateway migrate` before starting this version.

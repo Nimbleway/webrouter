@@ -109,6 +109,12 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 - `admin teams delete TEAM` refuses while the team holds an enabled key. A deleted team's name stays
   taken, and its keys cannot be switched back on.
 - A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
+- A service account holds keys for a team rather than a person, so a bot's or CI's keys outlive whoever
+  made them. `admin service-accounts create TEAM NAME` (or `POST /admin/v1/teams/TEAM/service-accounts`)
+  makes one, and `admin keys create NAME --team TEAM --service-account NAME` gives it a key; a key has an
+  owner or a service account, not both. `admin service-accounts revoke TEAM NAME` disables every key it
+  holds in the same write, effective within a second without a restart; its keys cannot be enabled again,
+  and its name stays taken. A team with a live service account cannot be deleted.
 - Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
