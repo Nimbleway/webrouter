@@ -26,7 +26,7 @@ from web_router.constants_invoke import (
 from web_router.exceptions import ConfigurationError
 from web_router.routing.contract import OptimizeFor, Prefer, RouteRequest, ToolName
 from web_router.routing.prefer_compat import warn_prefer
-from web_router.types_decision import GOAL_OF, PREFER_OF
+from web_router.types_decision import GOAL_OF, KNOWN_GOALS, PREFER_OF, is_goal
 
 ALL_TOOLS: frozenset[ToolName] = frozenset(get_args(ToolName))
 """Every tool a router can be consulted on."""
@@ -152,9 +152,9 @@ def router_goal(prefer: object, optimize_for: object) -> OptimizeFor | None:
         warn_prefer(older)
     if optimize_for is None:
         return None if older is None else GOAL_OF[older]
-    if isinstance(optimize_for, str) and optimize_for in PREFER_OF:
-        return cast("OptimizeFor", optimize_for)
-    raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=", ".join(map(repr, PREFER_OF)), got=optimize_for))
+    if is_goal(optimize_for):
+        return optimize_for
+    raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=optimize_for))
 
 
 def checked_prefer(prefer: object) -> Prefer | None:

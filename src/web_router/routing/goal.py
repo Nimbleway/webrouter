@@ -9,13 +9,13 @@ for that call alone. ``balanced`` is the default order, so it needs none.
 from __future__ import annotations
 
 from functools import cache
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict
 
 from web_router.constants_prefer import WHY_OPTIMIZE_FOR
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.contract import OptimizeFor
 from web_router.routing.invoke import AttachedRouter
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import KNOWN_GOALS, PREFER_OF, is_goal
 
 if TYPE_CHECKING:
     from web_router.routing.preferred import PreferredRouter
@@ -27,11 +27,10 @@ def checked_goal(optimize_for: object) -> OptimizeFor | None:
     Raises:
         InvalidParameterError: for anything but one of the four goals.
     """
-    if optimize_for is None or (isinstance(optimize_for, str) and optimize_for in PREFER_OF):
-        return cast("OptimizeFor | None", optimize_for)
-    known = list(PREFER_OF)
-    reason = WHY_OPTIMIZE_FOR.format(known=", ".join(map(repr, known)), got=optimize_for)
-    raise InvalidParameterError("optimize_for", reason, allowed=known)
+    if optimize_for is None or is_goal(optimize_for):
+        return optimize_for
+    reason = WHY_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=optimize_for)
+    raise InvalidParameterError("optimize_for", reason, allowed=list(PREFER_OF))
 
 
 class GoalOption(TypedDict, total=False):

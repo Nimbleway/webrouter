@@ -45,6 +45,7 @@ from web_router.constants_remote import (
 from web_router.routing._runner import InvalidAnswer
 from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest, goal_of
 from web_router.routing.request_modes import within
+from web_router.types_decision import KNOWN_GOALS, is_goal
 
 
 class WireError(InvalidAnswer, ValueError):
@@ -85,8 +86,8 @@ def _payload(data: object) -> dict[str, Any]:
     if version != WIRE_SCHEMA_VERSION:
         raise WireVersionError(REMOTE_WHY_VERSION.format(expected=WIRE_SCHEMA_VERSION))
     out = {key: value for key, value in data.items() if key != WIRE_SCHEMA_KEY and value is not None}
-    if out.get(OPTIMIZE_FOR_KEY) not in (None, *get_args(OptimizeFor)):
-        raise WireError(REMOTE_WHY_GOAL.format(known=", ".join(map(repr, get_args(OptimizeFor)))))
+    if OPTIMIZE_FOR_KEY in out and not is_goal(out[OPTIMIZE_FOR_KEY]):
+        raise WireError(REMOTE_WHY_GOAL.format(known=KNOWN_GOALS))
     if out.get(PREFER_KEY) not in (None, *get_args(Prefer)):
         del out[PREFER_KEY]  # a later version's value: this one has no opinion on it
     return out

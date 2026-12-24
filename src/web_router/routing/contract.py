@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Literal, get_args
+from typing import Any, ClassVar, Literal
 
 from pydantic import ConfigDict
 
@@ -18,7 +18,7 @@ from web_router.constants_prefer import WHY_OPTIMIZE_FOR
 from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
-from web_router.types_decision import GOAL_OF, PREFER_OF
+from web_router.types_decision import GOAL_OF, KNOWN_GOALS, PREFER_OF, is_goal
 from web_router.types_decision import OptimizeFor as OptimizeFor
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
 
@@ -224,7 +224,7 @@ def _name_older(named: RouteRequest | RouteDecision) -> None:
     """
     if named.optimize_for is None:
         return
-    if named.optimize_for not in get_args(OptimizeFor):
-        why = WHY_OPTIMIZE_FOR.format(known=", ".join(map(repr, PREFER_OF)), got=named.optimize_for)
+    if not is_goal(named.optimize_for):
+        why = WHY_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=named.optimize_for)
         raise ValueError(f"optimize_for {why}")
     object.__setattr__(named, "prefer", PREFER_OF[named.optimize_for])

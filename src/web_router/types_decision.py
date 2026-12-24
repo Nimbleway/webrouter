@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any, Final, Literal, Self
+from typing import Any, Final, Literal, Self, TypeGuard
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -68,6 +68,14 @@ PREFER_OF: Final[Mapping[OptimizeFor, Prefer | None]] = MappingProxyType(
 GOAL_OF: Final[Mapping[Prefer, OptimizeFor]] = MappingProxyType(
     {prefer: goal for goal, prefer in PREFER_OF.items() if prefer is not None}
 )
+
+KNOWN_GOALS: Final = ", ".join(map(repr, PREFER_OF))
+"""The goals as an error names them."""
+
+
+def is_goal(value: object) -> TypeGuard[OptimizeFor]:
+    """Whether ``value`` is one of the four goals. Each caller raises its own surface's error when it is not."""
+    return isinstance(value, str) and value in PREFER_OF
 
 
 MemberOutcome = Literal["ok", "router_timeout", "router_error", "router_invalid", "router_empty"]

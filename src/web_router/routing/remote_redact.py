@@ -8,7 +8,7 @@ from web_router.constants_remote import (
     REMOTE_EXCLUDE_FIELD,
     REMOTE_KEY_REDACTED,
     REMOTE_PARAMS_FIELD,
-    REMOTE_TOOLS_FIELD,
+    REMOTE_WHOLE_FIELDS,
 )
 
 
@@ -28,14 +28,16 @@ def unechoed_decision(data: Any, key: str) -> Any:
 
     Field names, ``tools`` and the tool names keying ``providers`` and ``params`` stay whole: the wire refuses
     any but a known tool's name, so an echo cannot hide there, and a key spelled like one cannot turn a valid
-    decision invalid. ``exclude``'s candidate ids, ``providers``' backend names and each tool's option names are
-    redacted, since a record shows one it ignores; a key spelled like one makes that entry an unknown one.
+    decision invalid. ``optimize_for`` and ``prefer`` stay whole too: the wire refuses or drops any but a known
+    value, and its error names none. ``exclude``'s candidate ids, ``providers``' backend names and each tool's
+    option names are redacted, since a record shows one it ignores; a key spelled like one makes that entry an
+    unknown one.
     """
     if not isinstance(data, dict):
         return data
     out = {}
     for field, item in data.items():
-        if field == REMOTE_TOOLS_FIELD:
+        if field in REMOTE_WHOLE_FIELDS:
             out[field] = item
         elif field == REMOTE_PARAMS_FIELD and isinstance(item, dict):
             out[field] = {tool: _unechoed(options, key, names=True) for tool, options in item.items()}
