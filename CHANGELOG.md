@@ -103,7 +103,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ### Removed
 
-- Breaking: `web_router.routing.data_driven`, its data files and the router's constants in `web_router.constants_data_driven` are removed; `router="data-driven"` works as before, served by the `webrouter-data-driven` package. Import `DataDrivenRouter` from `webrouter_data_driven`, `words_and_pairs` from `webrouter_data_driven.stage2`; `measured_mode` moved to that package.
+- Breaking: `web_router.routing.data_driven` and its data files are removed, and `web_router.constants_data_driven` keeps only `DATA_DRIVEN_ROUTER_NAME` and gains `DATA_DRIVEN_DIST`; `router="data-driven"` works as before, served by the `webrouter-data-driven` package. Import `DataDrivenRouter` from `webrouter_data_driven`, `words_and_pairs` from `webrouter_data_driven.stage2`; `measured_mode` is removed, with no replacement.
 
 ### Fixed
 
