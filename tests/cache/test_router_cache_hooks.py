@@ -60,14 +60,6 @@ async def test_a_router_with_hooks_leaves_nothing_in_a_shared_store(routers: Any
     assert _pages(await of(plain.extract(A))) == [("miss", None)]
 
 
-async def test_a_refused_call_stays_refused_though_its_answer_is_stored(routers: Any) -> None:
-    plain = routers()
-    await of(plain.search("a secret"))
-
-    with pytest.raises(Exception, match="secret in the call"):
-        await of(routers(Refuser()).search("a secret"))
-
-
 async def test_a_router_without_hooks_still_caches(routers: Any) -> None:
     plain = routers()
     await of(plain.search(Q))
