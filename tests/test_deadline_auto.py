@@ -2,56 +2,32 @@
 
 from __future__ import annotations
 
-import asyncio
-import time
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from tests.conftest import FakeAnswerProvider, FakeExtractProvider, FakeProvider, FakeResearchProvider
-from tests.deadline_helpers import DEADLINE, TINY, _Clock
-from web_router import AsyncWebRouter
-from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
-from web_router.providers._deadline import _within, call_deadline, current_deadline, job_budget
-from web_router.providers._in_flight import tracking
-from web_router.providers.auto import AutoExtractProvider, AutoProvider
-from web_router.providers.auto_answer import AutoAnswerProvider
-from web_router.registry import (
-    register_extract_provider,
-    register_provider,
-    unregister_extract_provider,
-    unregister_provider,
+from tests.conftest import FakeProvider, FakeResearchProvider
+from tests.deadline_helpers import (
+    DEADLINE,
+    TINY,
+    _Calls,
+    _Clock,
+    _empty_member,
+    _never_member,
+    calls_fixture,  # noqa: F401  the ``calls`` fixture
 )
-from web_router.registry_answer import register_answer_provider, unregister_answer_provider
-from web_router.routing import AttemptResult, attempt_hooks
+from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
+from web_router.providers._deadline import call_deadline, job_budget
+from web_router.providers.auto import AutoProvider
+from web_router.registry import register_provider
 from web_router.types import (
-    ExtractedDocument,
-    ExtractRequest,
-    ExtractResponse,
     ResearchProgress,
     ResearchRequest,
     SearchRequest,
     SearchResponse,
 )
-from web_router.types_answer import AnswerRequest, AnswerResponse
 
 # -- auto spends what is left ------------------------------------------------------
-
-
-class _Calls:
-    def __init__(self) -> None:
-        self.started: list[tuple[str, float, float]] = []
-        """(member, when it started, the timeout its request was given)."""
-        self.names: list[str] = []
-
-
-@pytest.fixture
-def calls() -> Any:
-    record = _Calls()
-    yield record
-    for name in record.names:
-        unregister_provider(name)
 
 
 def _hanging_member(calls: _Calls, clock: _Clock, name: str, *, own_timeout: float) -> None:
@@ -63,36 +39,6 @@ def _hanging_member(calls: _Calls, clock: _Clock, name: str, *, own_timeout: flo
             calls.started.append((name, clock.now, budget))
             clock.now += budget
             raise TimeoutError("read timed out")
-
-    Member.name = name
-    register_provider(name, Member)
-    calls.names.append(name)
-
-
-def _empty_member(calls: _Calls, name: str) -> None:
-    class Member(FakeProvider):
-        def _search(self, request: SearchRequest) -> SearchResponse:
-            calls.started.append((name, 0.0, 0.0))
-            return SearchResponse(provider=name, query=request.query, results=[])
-
-        async def _asearch(self, request: SearchRequest) -> SearchResponse:
-            return self._search(request)
-
-    Member.name = name
-    register_provider(name, Member)
-    calls.names.append(name)
-
-
-def _never_member(calls: _Calls, name: str, waiting: asyncio.Event | None = None) -> None:
-    """An async search member that never answers; ``waiting`` is set once it was asked."""
-
-    class Member(FakeProvider):
-        async def _asearch(self, request: SearchRequest) -> SearchResponse:
-            calls.started.append((name, 0.0, 0.0))
-            if waiting is not None:
-                waiting.set()
-            await asyncio.sleep(30)
-            raise AssertionError  # pragma: no cover
 
     Member.name = name
     register_provider(name, Member)
@@ -169,133 +115,6 @@ def test_an_empty_answer_that_came_back_in_time_outranks_the_deadline(clock: _Cl
         response = provider.search(SearchRequest(query="q"))
 
     assert response.provider == "empty"
-
-
-async def test_async_auto_returns_the_empty_answer_it_holds_at_the_deadline_and_records_the_member_cut_off(
-    calls: _Calls,
-) -> None:
-    _empty_member(calls, "empty")
-    _never_member(calls, "never")
-
-    async with AsyncWebRouter(provider_config={"auto": {"chain": ["empty", "never"]}}, hop_timeout=False) as router:
-        response = await router.search("q", data_apis=False, timeout=0.5)
-
-    assert (response.provider, response.results) == ("empty", [])
-    assert response.decision is not None
-    assert [(hop.id, hop.error) for hop in response.decision.hops] == [("search:never", "DeadlineExceededError")]
-
-
-async def test_async_auto_reports_the_member_cut_off_with_nothing_held_as_failed(calls: _Calls) -> None:
-    _never_member(calls, "never")
-    results: list[AttemptResult] = []
-    config = {"auto": {"chain": {"search": ["never"]}}}
-
-    async with AsyncWebRouter(provider_config=config) as router:
-        with attempt_hooks(on_result=results.append), call_deadline(0.5), pytest.raises(DeadlineExceededError):
-            await router.search("q", data_apis=False)
-
-    assert [(result.provider, result.error) for result in results] == [("never", "DeadlineExceededError")]
-
-
-async def test_a_deadline_timer_that_fires_a_clock_tick_early_still_returns_the_empty_answer_held(
-    calls: _Calls,
-) -> None:
-    _empty_member(calls, "empty")
-    _never_member(calls, "never")
-    provider = AutoProvider(chain=(("empty", {}), ("never", {})))
-    early: Any = SimpleNamespace(left=lambda: TINY)  # time is still left when the timer fires, as on a coarse clock
-
-    with call_deadline(DEADLINE), tracking():
-        response = await _within(early, provider._asearch(SearchRequest(query="q")))
-
-    assert (response.provider, response.results) == ("empty", [])
-
-
-async def test_a_caller_cancelling_an_async_call_that_holds_an_empty_answer_still_cancels_it(calls: _Calls) -> None:
-    waiting = asyncio.Event()
-    _empty_member(calls, "empty")
-    _never_member(calls, "never", waiting)
-    provider = AutoProvider(chain=(("empty", {}), ("never", {})))
-
-    with call_deadline(DEADLINE):
-        call = asyncio.create_task(provider.asearch(SearchRequest(query="q")))
-        await asyncio.wait_for(waiting.wait(), 2)
-        call.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await call
-
-
-async def test_a_caller_cancel_that_lands_after_the_deadline_is_not_reported_as_the_deadline(calls: _Calls) -> None:
-    waiting = asyncio.Event()
-    _never_member(calls, "never", waiting)
-    results: list[AttemptResult] = []
-    config = {"auto": {"chain": {"search": ["never"]}}}
-
-    async with AsyncWebRouter(provider_config=config) as router:
-        with attempt_hooks(on_result=results.append), call_deadline(0.5):
-            call = asyncio.create_task(router.search("q", data_apis=False))
-            await asyncio.wait_for(waiting.wait(), 2)
-            deadline = current_deadline()
-            assert deadline is not None and deadline.left() > 0
-            call.cancel()
-            time.sleep(deadline.left() + 0.01)  # hold the event loop, so the cancellation lands late
-            with pytest.raises(asyncio.CancelledError):
-                await call
-
-    assert [(result.provider, result.error) for result in results] == [("never", "CancelledError")]
-
-
-async def test_an_async_answer_returns_the_empty_answer_it_holds_at_the_deadline() -> None:
-    class Empty(FakeAnswerProvider):
-        name = "empty"
-
-        async def _aanswer(self, request: AnswerRequest) -> AnswerResponse:
-            return AnswerResponse(provider="empty", query=request.query, answer="")
-
-    class Never(FakeAnswerProvider):
-        name = "never"
-
-        async def _aanswer(self, request: AnswerRequest) -> AnswerResponse:
-            await asyncio.sleep(30)
-            raise AssertionError  # pragma: no cover
-
-    for cls in (Empty, Never):
-        register_answer_provider(cls.name, cls)
-    try:
-        with call_deadline(TINY):
-            response = await AutoAnswerProvider(chain=(("empty", {}), ("never", {}))).aanswer(AnswerRequest(query="q"))
-    finally:
-        for cls in (Empty, Never):
-            unregister_answer_provider(cls.name)
-
-    assert (response.provider, response.answer) == ("empty", "")
-
-
-async def test_an_async_extract_cut_off_after_a_blank_page_still_reports_the_deadline() -> None:
-    class Blank(FakeExtractProvider):
-        name = "blank"
-
-        async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-            pages = [ExtractedDocument(url=url, content="", format="markdown") for url in urls]
-            return ExtractResponse(provider="blank", documents=pages)
-
-    class Never(FakeExtractProvider):
-        name = "never"
-
-        async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-            await asyncio.sleep(30)
-            raise AssertionError  # pragma: no cover
-
-    for cls in (Blank, Never):
-        register_extract_provider(cls.name, cls)
-    try:
-        with call_deadline(TINY), pytest.raises(DeadlineExceededError):
-            await AutoExtractProvider(chain=(("blank", {}), ("never", {}))).aextract(
-                ExtractRequest(urls=["https://a.test"])
-            )
-    finally:
-        for cls in (Blank, Never):
-            unregister_extract_provider(cls.name)
 
 
 async def test_async_auto_moves_on_and_stops_at_the_deadline(calls: _Calls) -> None:
