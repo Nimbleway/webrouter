@@ -6,19 +6,34 @@ cut as text, and the whole of it stays behind the handle for ``fetch_raw``.
 Credentials never appear here -- the router adds them to the request and
 masks them out of errors -- and the answer goes through the same redaction
 as every other tool's, for the tokens a vendor might echo back.
+
+One thing is taken out of it: an image a vendor puts inside the JSON as a
+``data:image/...`` string. A model cannot see one written out as text, and a
+few of them fill the budget the rest of the answer needs. A short label
+stands in its place, and the image stays behind the handle.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
-from web_router.constants_vendors_mcp import MCP_MSG_VENDOR_BINARY, MCP_MSG_VENDOR_TRUNCATED
+from web_router.constants_vendors_mcp import (
+    MCP_INLINE_IMAGE_PATTERN,
+    MCP_MSG_INLINE_IMAGE,
+    MCP_MSG_INLINE_IMAGES,
+    MCP_MSG_VENDOR_BINARY,
+    MCP_MSG_VENDOR_TRUNCATED,
+)
 from web_router.mcp.shaping import redact, redaction_note, render, truncate
 from web_router.vendors.credentials import CredentialSource, missing_credentials
+from web_router.vendors.masking import map_strings
 from web_router.vendors.schema import Vendor, VendorEndpoint
 from web_router.vendors.types import VendorResponse, VendorSummary
+
+_INLINE_IMAGE = re.compile(MCP_INLINE_IMAGE_PATTERN, re.IGNORECASE)
 
 
 def _fit_rows(payload: dict[str, Any], key: str, budget: int, *, shed: tuple[str, ...], hint: str) -> dict[str, Any]:
@@ -156,14 +171,31 @@ def shape_endpoint(
     return payload
 
 
+def _without_inline_images(data: Any) -> tuple[Any, int]:
+    """A copy of ``data`` with a label for every string that is a ``data:image/...`` URI, and how many there were."""
+    count = 0
+
+    def label(text: str) -> str:
+        nonlocal count
+        found = _INLINE_IMAGE.match(text)
+        if found is None:
+            return text
+        count += 1
+        return MCP_MSG_INLINE_IMAGE.format(media_type=found.group(1).lower(), size=len(text))
+
+    return map_strings(data, label), count
+
+
 def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int) -> dict[str, Any]:
-    """The vendor's answer, whole when it fits, else cut as text with the handle that holds the rest."""
+    """The vendor's answer less its inline images, whole when it fits, else cut as text; the handle holds it all."""
+    images = 0
     if response.content is not None:
         kind = response.content_type or "an unknown type"
         data: Any = MCP_MSG_VENDOR_BINARY.format(size=len(response.content), content_type=kind, handle=handle)
         count = 0
     else:
         data, count = redact(response.data if response.data is not None else response.text)
+        data, images = _without_inline_images(data)
     payload: dict[str, Any] = {
         **MCP_UNTRUSTED_MARK,
         "vendor": response.vendor,
@@ -174,6 +206,8 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
         "data": data,
     }
     note = redaction_note(count).strip()
+    if images:
+        note = f"{note} {MCP_MSG_INLINE_IMAGES.format(count=images, handle=handle)}".strip()
     if note:
         payload["note"] = note
     if len(render(payload)) <= budget:

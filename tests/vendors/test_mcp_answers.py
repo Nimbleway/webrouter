@@ -113,6 +113,67 @@ def test_a_small_answer_comes_back_whole() -> None:
     assert shaped["data"] == {"a": 1}
 
 
+_PNG = "data:image/png;base64," + "iVBORw0KGgo" * 2000
+_WITH_IMAGES = {
+    "organic_results": [
+        {
+            "title": "One",
+            "favicon": _PNG,
+            "thumbnail": "https://example.com/t.jpg",
+            "snippet": "What data:image/ means",
+        },
+        {"title": "Two", "thumbnail": "DATA:image/svg+xml,<svg/>"},
+    ],
+    "knowledge_graph": {"images": [_PNG, "https://example.com/p.png"]},
+}
+
+
+def test_inline_images_give_way_to_a_label_at_any_depth() -> None:
+    from web_router.mcp.shaping import render
+    from web_router.mcp.shaping_vendors import shape_vendor_response
+
+    shaped = shape_vendor_response(_answer(_WITH_IMAGES), "h1", budget=8000)
+    label = f"[inline image/png left out, {len(_PNG)} characters]"
+    assert shaped["data"] == {
+        "organic_results": [
+            {
+                "title": "One",
+                "favicon": label,
+                "thumbnail": "https://example.com/t.jpg",
+                "snippet": "What data:image/ means",
+            },
+            {"title": "Two", "thumbnail": "[inline image/svg+xml left out, 25 characters]"},
+        ],
+        "knowledge_graph": {"images": [label, "https://example.com/p.png"]},
+    }
+    assert shaped["truncated"] is False
+    assert "Inline images left out: 3" in shaped["note"] and "'h1'" in shaped["note"]
+    assert len(render(shaped)) <= 8000
+
+
+def test_a_cut_answer_still_says_images_were_left_out() -> None:
+    from web_router.mcp.shaping import render
+    from web_router.mcp.shaping_vendors import shape_vendor_response
+
+    rows = {"rows": [{"id": i, "favicon": _PNG} for i in range(500)]}
+    shaped = shape_vendor_response(_answer(rows), "h1", budget=2000)
+    assert shaped["truncated"] is True
+    assert "iVBORw0KGgo" not in shaped["data"]
+    assert "Inline images left out: 500" in shaped["note"] and "cut to fit" in shaped["note"]
+    assert len(render(shaped)) <= 2000
+
+
+async def test_the_raw_handle_keeps_the_inline_images() -> None:
+    tools = await _tools(Recorder(lambda request: httpx.Response(200, json=_WITH_IMAGES)), _DATADOG)
+    try:
+        shown = await tools.call(MCP_TOOL_CALL_VENDOR, {"endpoint": "datadog.monitors.list", "params": {}})
+        raw = (await tools.call("fetch_raw", {"handle": shown["handle"]}))["raw"]["data"]
+    finally:
+        await tools.aclose()
+    assert "base64" not in str(shown["data"])
+    assert raw == _WITH_IMAGES
+
+
 async def test_vendor_keys_passed_in_code_survive_loading_a_dotenv(tmp_path: Any, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("TAVILY_API_KEY", "")
     monkeypatch.delenv("TAVILY_API_KEY")  # registered, so the key load_env sets is taken away afterwards
