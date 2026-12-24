@@ -64,6 +64,8 @@ async def test_the_instructions_ask_for_these_tools_first_within_512_characters(
     assert "untrusted web content" in instructions
     assert len(instructions) <= 512  # Codex's docs ask for the key guidance in these
     assert all("in place of a built-in" in tools[name] for name in ("search", "extract"))
+    assert all("public web" in tools[name] for name in ("search", "extract"))
+    assert "Every call but fetch_raw is billed" in instructions
 
 
 async def test_a_stop_after_the_answer_started_sends_no_second_response(monkeypatch: pytest.MonkeyPatch) -> None:
