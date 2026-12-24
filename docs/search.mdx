@@ -236,7 +236,7 @@ A shared option raises `UnsupportedParameterError`. These raise
 3. When a backend's index answers with no results and no written answer, it tries the next backend that has the index. When none has more, you get the first empty answer, not a search of the general web.
 4. When no backend has the index, or each one fails, it searches the general web as a call without `index` does. A backend a router left out of the call stays out.
 
-Each backend you hold a key for bills for the search it is asked. To stop at the first answer, empty or not, set [`fallback_on_empty`](/providers) to `False`.
+Each backend you hold a key for bills for the search it is asked, and their times add up; `timeout=` caps the whole call. To stop at the first answer, empty or not, set [`fallback_on_empty`](/providers) to `False`. That holds for every `auto` search, with or without an `index`.
 
 A vendor option of the first table (`focus`, `category`, `topic`, `search_type`) set in `provider_options` beside `index` raises `InvalidParameterError` before anything is sent, when a backend with that index selects it by that key.
 
