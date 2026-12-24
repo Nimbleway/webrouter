@@ -21,6 +21,7 @@ from web_router.constants_urls import (
     URL_BRACKETS,
 )
 
+_WORD = re.compile(r"\S+")
 _SCHEME = re.compile(r"([a-z][a-z0-9+.-]+):")
 """A URL's scheme, at the start of a word: two characters or more, since one is a drive letter (``C:\\``)."""
 _FOLLOWED = INPUT_URL_SCHEMES | MCP_BROWSER_REFUSED_SCHEMES
@@ -54,12 +55,34 @@ def input_urls(inputs: object, *, max_depth: int | None = None, max_values: int 
 
 
 def _text_urls(text: str) -> list[str]:
-    """Every word of ``text`` that is a URL, stripped of what surrounds it; and the whole of ``text`` too when it
-    starts with one, since a fetcher reads ``http://example.com @10.0.0.1/`` as one URL whose host is 10.0.0.1."""
+    """Every word of ``text`` that is a URL, stripped of what surrounds it; and, when its host part runs on past the
+    word to an ``@``, the URL a fetcher reads there: ``see http://example.com @10.0.0.1/`` names host 10.0.0.1. A
+    host part ends at the next ``/``, ``?`` or ``#``, and its host follows the last ``@`` in it."""
     text = text.translate(INPUT_URL_IGNORED)
-    urls = [word for word in map(_bare, text.split()) if _is_url(word)]
-    whole = _bare(text)
-    return [whole, *urls] if urls and whole.startswith(urls[0]) and whole != urls[0] else urls
+    urls: list[str] = []
+    for token in _WORD.finditer(text):
+        word = _bare(token.group())
+        if not _is_url(word):
+            continue
+        urls.append(word)
+        start = token.start() + token.group().find(word)
+        slashes = word.find("//")
+        if slashes < 0:
+            continue
+        run = text[start : _host_end(text, start + slashes + 2)]
+        if "@" in run[len(word) :]:
+            urls.append(_bare(word[: slashes + 2] + run[run.rindex("@") + 1 :]))
+    return urls
+
+
+def _host_end(text: str, start: int) -> int:
+    """Where the host part that starts at ``start`` ends: its first ``/``, ``?`` or ``#``, or the end of ``text``.
+
+    The next URL in ``text`` holds a slash, so the scans of all its URLs together read it about once.
+    """
+    end = text.find("/", start)
+    end = len(text) if end < 0 else end
+    return min([end, *(mark for mark in (text.find("?", start, end), text.find("#", start, end)) if mark >= 0)])
 
 
 def _bare(word: str) -> str:
