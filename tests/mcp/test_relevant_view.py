@@ -8,13 +8,14 @@ from typing import Any
 import pytest
 
 from tests.mcp.conftest import URL, data_driven, ok_on
-from web_router.constants import ENV_MCP_MAX_CHARS, ENV_TAVILY_API_KEY, MCP_TOOL_FETCH_RAW
+from web_router.constants import ENV_MCP_MAX_CHARS, ENV_TAVILY_API_KEY, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW
 from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_LEAD_CHARS
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_env import ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_START
-from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_VIEW
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_VIEW, MCP_MSG_RAW_NOT_SERVED
 from web_router.constants_vendors import VENDOR_MASK
 from web_router.exceptions import ConfigurationError
+from web_router.mcp.identity import Principal
 from web_router.mcp.page_read import shape_read
 from web_router.mcp.passages import relevant_view
 from web_router.mcp.server import call_tool
@@ -36,26 +37,12 @@ def test_a_long_page_keeps_its_opening_and_the_part_that_matches_within_the_limi
     assert len(GAP.sub("", view)) <= 4000
 
 
-def test_each_gap_gives_where_its_skipped_text_starts_so_the_view_and_the_gaps_rebuild_the_page() -> None:
-    view = relevant_view(PAGE, "treasurer board directors", 4000)
-    assert view is not None
-    rebuilt = ""
-    for piece in GAP_SPLIT.split(view):
-        if gap := GAP.match(piece):
-            skipped, offset = int(gap[1]), int(gap[2])
-            assert offset == len(rebuilt), "a gap reads from where the shown text stopped"
-            rebuilt += PAGE[offset : offset + skipped]
-        else:
-            rebuilt += piece
-    assert rebuilt == PAGE
-
-
 @pytest.mark.parametrize(
     ("text", "request_text"),
     [
         ("short page", "treasurer"),
         (PAGE, "zebra quokka"),
-        (PAGE, f"read {URL}"),
+        (f"{PAGE} example", f"read {URL}"),
         (f"{NEEDLE}\n\n{FILLER}", "treasurer board directors"),
     ],
 )
@@ -71,18 +58,7 @@ def _reading(tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch, content: st
     return tools
 
 
-@pytest.mark.usefixtures("members")
-async def test_a_web_run_read_of_a_long_page_shows_the_part_the_prompt_asks_about(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    tools = _reading(data_driven(), monkeypatch)
-    shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"who is the treasurer of the board at {URL}")
-    assert NEEDLE in shaped["documents"][0]["content"]
-    assert "text=true" in shaped["note"]
-
-
 async def _text_from(tools: WebRouterTools, handle: str, offset: int, size: int) -> str:
-    """``size`` characters of the page text from ``offset``, read as an agent does: page after page."""
     text = ""
     while len(text) < size:
         page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=handle, text=True, offset=offset + len(text))
@@ -96,12 +72,26 @@ async def test_a_gapped_view_is_truncated_and_fetch_raw_rebuilds_the_page_from_i
 ) -> None:
     tools = _reading(data_driven(), monkeypatch)
     shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"who is the treasurer of the board at {URL}")
-    assert shaped["truncated"] is True
+    assert shaped["truncated"] is True and "text=true" in shaped["note"]
+    assert NEEDLE in shaped["documents"][0]["content"]
     rebuilt = ""
     for piece in GAP_SPLIT.split(shaped["documents"][0]["content"]):
         gap = GAP.match(piece)
         rebuilt += await _text_from(tools, shaped["handle"], int(gap[2]), int(gap[1])) if gap else piece
     assert rebuilt == PAGE
+
+
+@pytest.mark.usefixtures("members")
+async def test_a_caller_without_fetch_raw_sees_the_parts_and_no_pointer_to_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    tools = _reading(data_driven(), monkeypatch)
+    caller = Principal("caller", frozenset({MCP_TOOL_WEB_RUN, MCP_TOOL_EXTRACT}))
+    arguments = {"prompt": f"who is the treasurer of the board at {URL}"}
+    result = await call_tool(tools, MCP_TOOL_WEB_RUN, arguments, caller)
+    shaped = result.structured_content or {}
+    content = shaped["documents"][0]["content"]
+    assert NEEDLE in content and "characters skipped ...]" in content and shaped["truncated"] is True
+    assert "fetch_raw" not in result.content[0].text  # type: ignore[union-attr]
+    assert shaped["note"] == MCP_MSG_RELEVANT_VIEW + MCP_MSG_RAW_NOT_SERVED
 
 
 @pytest.mark.usefixtures("members")

@@ -28,7 +28,9 @@ from web_router.constants_mcp_context import (
 )
 from web_router.constants_mcp_raw import (
     MCP_MSG_RAW_HINT_BINARY,
+    MCP_MSG_RAW_HINT_GAP,
     MCP_MSG_RAW_HINT_SAMPLES,
+    MCP_MSG_RAW_HINT_VIEW,
     MCP_MSG_RAW_HINTS,
     MCP_MSG_RAW_NOT_SERVED,
 )
@@ -167,13 +169,20 @@ def without_raw_hints(payload: dict[str, Any]) -> None:
     describes a data API's binary answer there: anything else in it is the vendor's own text, left as it came.
     """
     handle = payload.get("handle")
+    if MCP_MSG_RAW_HINT_VIEW in str(payload.get("note")):  # only this read has pointers of ours in its page text
+        for document in payload["documents"]:
+            document["content"] = _without(document["content"], MCP_MSG_RAW_HINT_GAP, handle)
     for key, hints in (("note", MCP_MSG_RAW_HINTS), ("data", (MCP_MSG_RAW_HINT_BINARY,))):
         if not isinstance(text := payload.get(key), str):
             continue
         kept = text.replace(MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle), "")
         rest = kept
         for hint in hints:
-            # An offset is the one part that differs from note to note, so any number is taken there.
-            said = r"\d+".join(re.escape(part.format(handle=handle)) for part in hint.split("{offset}"))
-            rest = re.sub(said, "", rest)
+            rest = _without(rest, hint, handle)
         payload[key] = kept if rest == kept else rest + MCP_MSG_RAW_NOT_SERVED
+
+
+def _without(text: str, hint: str, handle: object) -> str:
+    """``text`` without ``hint``, whatever offset it gives: the one part that differs from note to note."""
+    said = r"\d+".join(re.escape(part.format(handle=handle)) for part in hint.split("{offset}"))
+    return re.sub(said, "", text)

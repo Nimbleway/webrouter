@@ -1024,7 +1024,8 @@ match the prompt first, rather than only its first characters: what a question
 asks about is often far down the page. Each skipped part is marked with its size
 and the `offset` that `fetch_raw` with `text=true` reads it from, and
 `truncated` is `true`, as for any page not shown whole. When the page's start
-already holds every matching part, it is shown instead. Set
+already holds every matching part, it is shown instead. A caller who cannot call
+`fetch_raw` gets the parts and the sizes, without the offsets. Set
 `WEB_ROUTER_MCP_PAGE_VIEW=start` to show the page from its start instead, as
 `extract` does.
 
