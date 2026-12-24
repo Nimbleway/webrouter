@@ -10,7 +10,6 @@ from typing import Any
 import pytest
 
 from tests.routing_helpers import Table, Tool, order, wr
-from tests.routing_plugin_helpers import NAME, Tiny, entry, installed_fixture  # noqa: F401
 from web_router import AsyncWebRouter, Budget, OptimizeForRouter, WebRouter
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.contract import Candidate, RouteDecision, RouteRequest
