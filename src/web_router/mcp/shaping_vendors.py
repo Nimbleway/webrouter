@@ -205,7 +205,7 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
         "truncated": False,
         "data": data,
     }
-    note = redaction_note(count).strip()
+    note = redacted = redaction_note(count).strip()
     if images:
         note = f"{note} {MCP_MSG_INLINE_IMAGES.format(count=images, handle=handle)}".strip()
     if note:
@@ -218,6 +218,10 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
     # Measured on the rendered answer, note included: the cut text is escaped again when rendered, so a
     # first guess at the room can still run over. Shrink by the overrun until it fits.
     room = budget - len(render({**payload, "data": ""}))
+    if images and room <= 0:
+        # A very small budget: the note on the cut already names the handle that holds the images.
+        payload["note"] = f"{redacted} {MCP_MSG_VENDOR_TRUNCATED.format(handle=handle)}".strip()
+        room = budget - len(render({**payload, "data": ""}))
     while room > 0:
         payload["data"] = truncate(text, room)
         over = len(render(payload)) - budget

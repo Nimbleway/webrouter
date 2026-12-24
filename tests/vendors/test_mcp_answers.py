@@ -113,7 +113,7 @@ def test_a_small_answer_comes_back_whole() -> None:
     assert shaped["data"] == {"a": 1}
 
 
-_PNG = "data:image/png;base64," + "iVBORw0KGgo" * 2000
+_PNG = "data:image/png;base64," + "iVBORw0KGgo" * 200
 _WITH_IMAGES = {
     "organic_results": [
         {
@@ -155,12 +155,24 @@ def test_a_cut_answer_still_says_images_were_left_out() -> None:
     from web_router.mcp.shaping import render
     from web_router.mcp.shaping_vendors import shape_vendor_response
 
-    rows = {"rows": [{"id": i, "favicon": _PNG} for i in range(500)]}
+    rows = {"rows": [{"id": i, "favicon": _PNG} for i in range(100)]}
     shaped = shape_vendor_response(_answer(rows), "h1", budget=2000)
     assert shaped["truncated"] is True
     assert "iVBORw0KGgo" not in shaped["data"]
-    assert "Inline images left out: 500" in shaped["note"] and "cut to fit" in shaped["note"]
+    assert "Inline images left out: 100" in shaped["note"] and "cut to fit" in shaped["note"]
     assert len(render(shaped)) <= 2000
+
+
+def test_the_note_on_images_never_pushes_an_answer_over_a_small_budget() -> None:
+    from web_router.mcp.shaping import render
+    from web_router.mcp.shaping_vendors import shape_vendor_response
+
+    # The least a cut answer can take without images, which is the least one with images may take too.
+    floor = len(render(shape_vendor_response(_answer({"text": "word " * 100}), "h1", budget=1)))
+    for budget in range(floor + 1, floor + 200, 20):
+        shaped = shape_vendor_response(_answer({"favicon": _PNG, "text": "word " * 100}), "h1", budget=budget)
+        assert len(render(shaped)) <= budget
+        assert "cut to fit" in shaped["note"] and "iVBORw0KGgo" not in shaped["data"]
 
 
 async def test_the_raw_handle_keeps_the_inline_images() -> None:
