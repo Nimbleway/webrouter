@@ -183,6 +183,16 @@ def test_arguments_the_model_got_wrong_are_an_error_result_and_bill_nothing(name
     assert router.get_extract_provider("fake").calls == []
 
 
+def test_arguments_nested_too_deeply_to_decode_are_refused_before_search() -> None:
+    router = WebRouter()
+    arguments = '{"query":' + "[" * 200_000 + "]" * 200_000 + "}"
+    result = WebRouterTools(router, provider="fake").call("web_router_search", arguments)
+
+    assert result.is_error and result.error is None
+    assert result.content.startswith("web_router_search did not run:") and "nested too deeply" in result.content
+    assert router.get_provider("fake").requests == []
+
+
 def test_a_tool_name_this_instance_does_not_serve_is_an_error_result() -> None:
     result = WebRouterTools(WebRouter(), methods=["search"]).call("web_router_extract", "not json")
     assert result.is_error and result.content.startswith("web_router_extract did not run:")
