@@ -17,6 +17,8 @@ def test_an_operator_runs_a_team_from_the_cli(cli: Cli) -> None:
     assert code == 0 and out.strip().startswith("wrk_")
     listed = json.loads(cli("admin", "service-accounts", "list", "growth")[1])
     assert listed == [{"team": "growth", "name": "ci-bot", "revoked": False}]
+    refused = cli("admin", "teams", "delete", "growth")
+    assert refused[0] == EXIT_REFUSED and "revoke its service accounts" in refused[2]
     revoked = json.loads(cli("admin", "service-accounts", "revoke", "growth", "ci-bot")[1])
     assert revoked["keys_disabled"] == 1
     usage = json.loads(cli("admin", "keys", "usage", "deploy", "--team", "growth", "--json")[1])

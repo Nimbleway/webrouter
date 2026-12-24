@@ -93,7 +93,8 @@ def create_virtual_key(
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
     ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
-    Given a ``Connection``, the key is written in the caller's open transaction.
+    Given a ``Connection``, the key is written in the caller's open transaction. This layer stores
+    what it is given: the admin operations check that the team and ``service_account`` are live.
     """
     ranges = " ".join(key_ranges(allowed_cidrs)) or None
     owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}

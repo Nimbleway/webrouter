@@ -77,6 +77,14 @@ def test_a_key_binds_only_to_an_account_of_its_own_team(admin: TestClient) -> No
     assert other.status_code == 404 and other.json()["error"]["code"] == "service_account_not_found"
 
 
+def test_a_refusal_does_not_repeat_the_account_it_was_given(admin: TestClient) -> None:
+    for refused in (
+        admin.post(KEYS, json={"name": "x", "team": "growth", "service_account": "pasted-secret"}),
+        admin.post(f"{ACCOUNTS}/pasted-secret/revoke"),
+    ):
+        assert refused.status_code == 404 and "pasted-secret" not in refused.text
+
+
 def test_a_key_has_an_owner_or_an_account_not_both(admin: TestClient) -> None:
     both = admin.post(KEYS, json={"name": "x", "team": "growth", "owner": "ana", "service_account": "ci-bot"})
     assert both.status_code == 422

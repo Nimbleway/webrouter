@@ -1,4 +1,4 @@
-"""Service accounts: keys a team owns rather than a person, so bots and CI outlive the people who made them.
+"""Service accounts: holders of keys for a team rather than a named person, such as a bot or CI.
 
 A service account belongs to one team. Revoking it disables every key it holds in the same
 transaction, and every process stops honouring them within about a second, without a restart.
