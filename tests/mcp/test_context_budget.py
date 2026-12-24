@@ -7,7 +7,6 @@ either earn the bytes by raising the budget in review or find them elsewhere.
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
 
@@ -15,15 +14,13 @@ import jsonschema
 import pytest
 
 from mcp import Client
-from tests.mcp.conftest import URL, data_driven, ok_on
+from tests.mcp.conftest import URL, data_driven, listed_by, ok_on, size_of
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_answer import MCP_DESC_ANSWER
-from web_router.constants_cache import CACHE_ENV
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_OUTPUT_SCHEMAS
 from web_router.mcp import allowlist
-from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.server import build_server, call_tool
 from web_router.mcp.shaping import render, shape_research
@@ -62,61 +59,22 @@ Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661,
 With ``index``, Jina and Oxylabs bring it to 2,841, and ``safe_search`` to 2,976.
 """
 
-CACHED_TOOL_LIST_BUDGET = 28_060
-"""The whole list's bytes where the server has a cache: ``max_age`` on ``search``, ``extract`` and ``answer`` takes
-the data-driven router's list to 28,046. A server without a cache never sends them."""
-
-CACHED_TOOL_BUDGET = 3_110
-"""The largest tool's bytes where the server has a cache: ``search`` with ``max_age`` is 3,095."""
-
-
-def _size(value: Any) -> int:
-    return len(json.dumps(value, separators=(",", ":")))
-
-
-@pytest.fixture
-def every_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every credential set, and Playwright and Lightpanda taken as installed: the longest tool list there is."""
-    for env_var in credential_variables():
-        monkeypatch.setenv(env_var, "fake")
-    monkeypatch.setattr("web_router.mcp.tools.playwright_installed", lambda: True)
-    monkeypatch.setattr("web_router.providers.lightpanda.lightpanda_installed", lambda: True)
-    monkeypatch.delenv(ENV_MCP_TOOLS, raising=False)
-
-
-def _listed(tools: WebRouterTools) -> list[dict[str, Any]]:
-    return [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools.list_tools()]
-
 
 @pytest.mark.parametrize("router", [None, "data-driven"])
 def test_the_default_tool_list_stays_inside_its_budget(every_key: None, router: str | None) -> None:
-    listed = _listed(
+    listed = listed_by(
         WebRouterTools(routing=McpRouting(router=router, router_config={"browse": True} if router else None))
     )
 
-    sizes = {tool["name"]: _size(tool) for tool in listed}
-    assert _size(listed) <= TOOL_LIST_BUDGET, f"{_size(listed)} bytes; per tool: {sizes}"
+    sizes = {tool["name"]: size_of(tool) for tool in listed}
+    assert size_of(listed) <= TOOL_LIST_BUDGET, f"{size_of(listed)} bytes; per tool: {sizes}"
     assert max(sizes.values()) <= TOOL_BUDGET, sizes
-
-
-@pytest.mark.parametrize("router", [None, "data-driven"])
-def test_the_tool_list_with_a_cache_stays_inside_its_budget(
-    every_key: None, router: str | None, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv(CACHE_ENV, "memory")
-    listed = _listed(
-        WebRouterTools(routing=McpRouting(router=router, router_config={"browse": True} if router else None))
-    )
-
-    sizes = {tool["name"]: _size(tool) for tool in listed}
-    assert _size(listed) <= CACHED_TOOL_LIST_BUDGET, f"{_size(listed)} bytes; per tool: {sizes}"
-    assert max(sizes.values()) <= CACHED_TOOL_BUDGET, sizes
 
 
 def test_the_provider_sentence_is_said_once_not_per_tool(every_key: None) -> None:
     tools = WebRouterTools()
 
-    for tool in _listed(tools):
+    for tool in listed_by(tools):
         provider = tool["inputSchema"]["properties"].get("provider", {})
         assert "description" not in provider, tool["name"]
     assert "omit it and the router picks one" in tools.instructions()
@@ -125,7 +83,7 @@ def test_the_provider_sentence_is_said_once_not_per_tool(every_key: None) -> Non
 def test_the_allowlist_lists_and_serves_only_the_tools_it_names(every_key: None, monkeypatch: Any) -> None:
     monkeypatch.setenv(ENV_MCP_TOOLS, f" {MCP_TOOL_SEARCH}, browser_* ,{MCP_TOOL_FETCH_RAW}")
 
-    names = [tool["name"] for tool in _listed(WebRouterTools())]
+    names = [tool["name"] for tool in listed_by(WebRouterTools())]
 
     assert names[0] == MCP_TOOL_SEARCH and MCP_TOOL_FETCH_RAW in names
     assert {name for name in names if name.startswith("browser_")} and MCP_TOOL_ANSWER not in names
