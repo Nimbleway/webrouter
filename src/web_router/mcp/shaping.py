@@ -27,13 +27,15 @@ from web_router.constants import (
     MCP_ANSWER_SHARE,
     MCP_MAX_RESPONSE_CHARS,
 )
-from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
+from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_RESEARCH_ANSWER_SHARE
 from web_router.mcp.handles import HandleStore as HandleStore  # both re-exported: callers import them from here
 from web_router.mcp.handles import Record as Record
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
 from web_router.mcp.shaping_cost import cost_fields
+from web_router.mcp.shaping_extract import shape_extract as shape_extract  # re-exported: callers import it from here
 from web_router.mcp.shaping_fit import _fit as _fit
+from web_router.mcp.shaping_fit import compact as compact
 from web_router.mcp.shaping_fit import render as render
 from web_router.mcp.shaping_fit import truncate as truncate
 from web_router.providers.base import BrowseJob, ResearchJob
@@ -62,20 +64,6 @@ def max_response_chars() -> int:
 def result_budget(tool: str) -> int:
     """How large one shaped result of ``tool`` may be: :func:`max_response_chars`, times the tool's factor."""
     return max_response_chars() * MCP_BUDGET_FACTOR_BY_TOOL.get(tool, 1)
-
-
-def compact(row: dict[str, Any], *, whole: tuple[str, ...] = ()) -> dict[str, Any]:
-    """``row`` without the keys that say nothing -- ``None``, ``""`` and ``[]`` -- which every turn would pay for.
-
-    One level deep, on the rows this module builds: never inside ``structured``
-    or a backend's payload, where an empty value is the caller's or the vendor's own;
-    a key in ``whole`` -- ``structured`` -- is left out only when ``None``, since ``[]`` can be its answer.
-    """
-    return {
-        key: value
-        for key, value in row.items()
-        if value is not None and (key in whole or value not in MCP_EMPTY_VALUES)
-    }
 
 
 @dataclass

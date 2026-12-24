@@ -13,9 +13,23 @@ from web_router.constants import (
     MCP_TRUNCATION_MARKER,
     MCP_WORD_SEARCH_WINDOW,
 )
-from web_router.constants_mcp_context import MCP_JSON_SEPARATORS
+from web_router.constants_mcp_context import MCP_EMPTY_VALUES, MCP_JSON_SEPARATORS
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
+
+
+def compact(row: dict[str, Any], *, whole: tuple[str, ...] = ()) -> dict[str, Any]:
+    """``row`` without the keys that say nothing -- ``None``, ``""`` and ``[]`` -- which every turn would pay for.
+
+    One level deep, on the rows the shapers build: never inside ``structured``
+    or a backend's payload, where an empty value is the caller's or the vendor's own;
+    a key in ``whole`` -- ``structured`` -- is left out only when ``None``, since ``[]`` can be its answer.
+    """
+    return {
+        key: value
+        for key, value in row.items()
+        if value is not None and (key in whole or value not in MCP_EMPTY_VALUES)
+    }
 
 
 def render(payload: Any) -> str:
