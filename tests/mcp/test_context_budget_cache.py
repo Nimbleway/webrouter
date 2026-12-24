@@ -9,13 +9,13 @@ from web_router.constants_cache import CACHE_ENV
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
 
-CACHED_TOOL_LIST_BUDGET = 28_060
+CACHED_TOOL_LIST_BUDGET = 28_190
 """The whole list's bytes where the server has a cache: ``max_age`` on ``search``, ``extract`` and ``answer`` takes
-the data-driven router's list, ``web_run``'s ``optimize_for`` included, to 28,059 at most. A server
-without a cache never sends them."""
+the data-driven router's list to 28,070, with ``diffbot`` and ``web_run``'s ``optimize_for``, and the budget holds the
+130 bytes ``optimize_for`` adds to the other list budgets. A server without a cache never sends them."""
 
 CACHED_TOOL_BUDGET = 3_110
-"""The largest tool's bytes where the server has a cache: ``search`` with ``max_age`` is 3,071."""
+"""The largest tool's bytes where the server has a cache: ``search`` with ``max_age`` is 3,081."""
 
 
 def test_the_tool_list_with_a_cache_stays_inside_its_budget(every_key: None, monkeypatch: pytest.MonkeyPatch) -> None:
