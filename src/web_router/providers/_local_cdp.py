@@ -35,8 +35,8 @@ class CdpConnection:
     """Drive Chromium at startup and shutdown over a stdlib websocket to its loopback endpoint.
 
     Only what Chrome sends back is read: unfragmented frames, unmasked, events
-    skipped on the way to the answer. Not a general client, so opening a
-    session never needs Playwright.
+    ahead of an answer kept for :meth:`events`. Not a general client, so opening
+    a session never needs Playwright.
     """
 
     def __init__(self, port: int, path: str) -> None:
@@ -44,6 +44,7 @@ class CdpConnection:
         self._sock = socket.create_connection((LOCAL_CDP_HOST, port), timeout=LOCAL_CDP_TIMEOUT)
         self._buffer = b""
         self._last_id = 0
+        self._early: list[dict[str, Any]] = []
         try:
             key = base64.b64encode(os.urandom(16)).decode()
             self._sock.sendall(LOCAL_CDP_HANDSHAKE.format(path=path, host=LOCAL_CDP_HOST, port=port, key=key).encode())
@@ -86,6 +87,7 @@ class CdpConnection:
         while True:
             reply = json.loads(self._read_frame())
             if reply.get("id") != self._last_id:
+                self._early.append(reply)
                 continue
             if "error" in reply:
                 raise CdpError(f"{method}: {reply['error'].get('message', reply['error'])}")
@@ -99,8 +101,13 @@ class CdpConnection:
         self._send(json.dumps(message | ({"sessionId": session} if session else {})).encode())
 
     def events(self) -> Iterator[dict[str, Any]]:
-        """Everything the browser sends from here on, however long it takes, until the connection ends with an error."""
+        """Everything the browser sent ahead of an answer, then all it sends from here on, however long it takes.
+
+        Ends only with the connection, by an error.
+        """
         self._deadline = None
+        early, self._early = self._early, []
+        yield from early
         while True:
             yield json.loads(self._read_frame())
 

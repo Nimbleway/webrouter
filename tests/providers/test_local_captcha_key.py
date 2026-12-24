@@ -85,6 +85,23 @@ def test_a_request_to_the_solver_gets_the_key_as_it_leaves(devtools: FakeDevTool
     assert json.loads(base64.b64decode(sent["postData"])) == {**body, "clientKey": KEY}
 
 
+def test_a_request_held_before_the_browser_confirms_is_let_go_with_the_key(
+    devtools: FakeDevTools, extension: Path
+) -> None:
+    text = json.dumps({"clientKey": EXTENSION_PLACEHOLDER_KEY}).encode()
+
+    def hold_then_confirm(message: dict[str, Any]) -> dict[str, Any]:
+        paused = {"requestId": "R0", "request": {"postDataEntries": _entries(text)}}
+        devtools.emit("Fetch.requestPaused", paused, message["sessionId"])
+        return {"result": {}}
+
+    devtools.answers["Fetch.enable"] = hold_then_confirm
+    with solver_provider(extension).open(SOLVE):
+        (sent,) = _sent(devtools, "Fetch.continueRequest")
+    assert sent["requestId"] == "R0"
+    assert json.loads(base64.b64decode(sent["postData"])) == {"clientKey": KEY}
+
+
 @pytest.mark.parametrize(
     "request_",
     [
