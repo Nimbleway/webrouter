@@ -33,7 +33,6 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from functools import partial
 from typing import Any, Generic, TypeVar
 
 from web_router.constants import AUTO_AGGREGATE_FAILURE
@@ -41,12 +40,10 @@ from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._attempt_step import Failures, Tried, failure, prepared, priced, refused
 from web_router.providers._chain import RECOVERABLE, _held_or_raise
-from web_router.providers._chain_deadline import _held_or_late, _late_answer
-from web_router.providers._deadline import current_deadline
+from web_router.providers._chain_deadline import _cut_off, _held_or_late, _keep, _late_answer
 from web_router.providers._hop import ahop, hop
-from web_router.providers._in_flight import in_flight
 from web_router.providers._runtime import current_runtime
-from web_router.routing.attempts import in_call_order, noted
+from web_router.routing.attempts import in_call_order
 from web_router.routing.contract import ToolName
 from web_router.routing.entry_names import entry_name
 
@@ -164,7 +161,7 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
                 ahop(walk.tool, name, call, attempt.request, last) if walk.hops else call(attempt.request)
             )
         except asyncio.CancelledError:
-            _cut_off(walk, entry_name(name, mode))
+            _cut_off(walk.tool, entry_name(name, mode))
             raise
         except _deadline(walk) as exc:
             return Ran(_held_or_late(tried.held, walk.owner, tried.failures, exc, entry_name(name, mode), walk.tool))
@@ -177,22 +174,8 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
         if walk.final(response := priced(response, walk.member(position), attempt)):
             return Ran(response, name, walk.order[index + 1 :])
         tried.hold(response)
-        _keep(walk, tried)
+        _keep(walk.tool, tried.held)
     return Ran(walk.exhausted(tried.held, tried.failures, tried.refused))
-
-
-def _keep(walk: Walk, tried: Tried) -> None:
-    """Hold the empty answer where the deadline finds it when it cancels the async walk from outside. Not an extract's:
-    its walk may cover only some of the call's URLs."""
-    if walk.tool != "extract" and (flight := in_flight()) is not None:
-        flight.held = tried.held
-
-
-def _cut_off(walk: Walk, entry: str) -> None:
-    """Leave how to report ``entry`` as cut off at the deadline. Only the deadline's own handler can tell whether it
-    cancelled the attempt or the caller did, so that handler reports it."""
-    if (flight := in_flight()) is not None and (deadline := current_deadline()) is not None:
-        flight.cut_off = partial(noted, walk.tool, entry, DeadlineExceededError(entry, deadline.seconds))
 
 
 def _last(walk: Walk, tried: Tried, index: int) -> bool:
