@@ -105,3 +105,19 @@ def test_data_driven_sends_one_goal_whatever_names_its_factory_takes(installed: 
     plugin: Any = router.plugin
     assert plugin.extras == {}, "the factory is given neither name"
     assert (plugin.seen[-1]["optimize_for"], plugin.seen[-1]["prefer"]) == ("speed", "fast")
+
+
+def test_data_driven_built_at_balanced_sends_it_and_keeps_the_order(monkeypatch: Any) -> None:
+    for name in ("EXA_API_KEY", "TAVILY_API_KEY", "PARALLEL_API_KEY", "PERPLEXITY_API_KEY"):
+        monkeypatch.setenv(name, "test-key")
+    balanced = {"optimize_for": "balanced"}
+    built, _ = resolve_router("data-driven", balanced)
+    assert isinstance(built, PluginRouter)
+    assert (built.optimize_for, built.prefer) == ("balanced", None)
+
+    def plan(config: dict[str, Any]) -> Any:
+        return WebRouter(router="data-driven", router_config=config).plan("weather in paris", tool="search")
+
+    held, unset = plan(balanced), plan({})
+    assert held.providers == unset.providers
+    assert held.decision is not None and held.decision.optimize_for == "balanced"

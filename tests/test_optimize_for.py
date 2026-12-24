@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
@@ -80,7 +81,10 @@ def test_a_named_router_that_takes_only_prefer_gets_the_goal(goal: str, prefer: 
         pinned_tool="search",
     )
     assert router is not None and older is not None
-    assert router.route(request) == older.route(request)  # type: ignore[union-attr]
+    expected = older.route(request)  # type: ignore[union-attr]
+    if goal == "balanced":  # the same order, and the record can name it
+        expected = replace(expected, optimize_for="balanced")
+    assert router.route(request) == expected
 
 
 def test_a_factory_with_open_ended_config_gets_the_goal_under_its_own_name(

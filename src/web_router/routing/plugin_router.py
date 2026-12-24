@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
@@ -31,6 +32,7 @@ from web_router.constants_router_plugins import (
 from web_router.exceptions import ConfigurationError, WebRouterError
 from web_router.routing._runner import InvalidAnswer
 from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest
+from web_router.routing.goal_names import goal_of
 from web_router.routing.plugin_describe import DescribeError, described
 from web_router.routing.registry import discard_router
 from web_router.routing.route_tools import asked_for, router_goal
@@ -97,12 +99,17 @@ class PluginRouter:
             RouterPluginInvalid: for an answer that is not plain JSON data or not a decision.
         """
         assert callable(self._route)  # checked when built
+        req = asked_for(req, self.optimize_for)
         try:
             # In process: no transport to cap.
-            answer = self._route(request_to_wire(asked_for(req, self.optimize_for), limit=None))
+            answer = self._route(request_to_wire(req, limit=None))
         except Exception as exc:  # the plugin's own failure, named by its type: its message may quote the prompt
             raise RouterPluginError(self.name, PLUGIN_WHY_ROUTE_RAISED.format(kind=type(exc).__name__)) from exc
-        return self._decision(answer)
+        decision = self._decision(answer)
+        # A router ranking at balanced has no order of its own to name, so the request's goal is, as remote's is.
+        if req.optimize_for == "balanced" and goal_of(decision) is None:
+            return replace(decision, optimize_for="balanced")
+        return decision
 
     def _decision(self, answer: Any) -> RouteDecision:
         try:
@@ -126,7 +133,7 @@ def plugin_router(name: str, dist: str, factory: Any, config: Mapping[str, Any])
 
     ``data-driven`` ranks by the goal it was built with before a request's, so its own is held here and sent
     with each request instead: a call's goal then wins. Its factory is given neither ``optimize_for`` nor
-    ``prefer``. ``balanced`` is the default order, so nothing is held for it.
+    ``prefer``. ``balanced`` is held too: it keeps the default order, and the record names it.
 
     Raises:
         ConfigurationError: for an unknown goal of ``data-driven``, a factory that raises, or one that builds
@@ -139,4 +146,4 @@ def plugin_router(name: str, dist: str, factory: Any, config: Mapping[str, Any])
         built = factory(**options)
     except Exception as exc:  # named by its type alone, unchained: its message may echo a router_config value
         raise ConfigurationError(MSG_PLUGIN_BUILD.format(name=name, dist=dist, kind=type(exc).__name__)) from None
-    return PluginRouter(name, built, dist=dist, optimize_for=None if goal == "balanced" else goal)
+    return PluginRouter(name, built, dist=dist, optimize_for=goal)
