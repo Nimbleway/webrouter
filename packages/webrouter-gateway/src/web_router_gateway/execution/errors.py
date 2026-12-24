@@ -55,6 +55,7 @@ MESSAGES = {
     ExecutionCode.PROVIDER_ERROR: "every provider this key may use failed",
     ExecutionCode.SETTLEMENT_UNAVAILABLE: "the call ran but its spend could not be recorded; it is not run again",
 }
+MSG_CHANGE_FIELDS = "; leave out or change one or more of: {fields}"
 # Codes a client may wait out and send again.
 RETRYABLE = frozenset(
     {
@@ -82,7 +83,7 @@ class ExecutionError(Exception):
         """Say which of the call's options to change, if any would help."""
         self.fields = fields
         if fields:
-            self.message += f"; leave out or change one or more of: {', '.join(fields)}"
+            self.message += MSG_CHANGE_FIELDS.format(fields=", ".join(fields))
 
     def after_sending(self) -> ExecutionError:
         """This refusal for a call whose earlier attempts were already sent and billed: a retry would pay again.
