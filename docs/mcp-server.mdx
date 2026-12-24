@@ -974,11 +974,11 @@ So a shaped result:
   cut search snippet or citation carries only the marker;
 - keeps what the call cost and how long it took, as the library's response
   carries them: `elapsed_s` (seconds, to two decimals), `cost_usd` and
-  `cost_source` (`reported` by the backend, `estimated` from list prices, `keyless` for a free tier's $0, or
-  `cached` for a [cache](/cache) hit's $0) on
-  a search, extract, answer, research or browse result — a finished
-  `research_status` or `browse_status` included — and left out when unknown.
-  No cut ever touches them;
+  `cost_source`. The source is `reported` by the backend, `estimated` from list
+  prices, `keyless` for a free tier's $0, or `cached` for a [cache](/cache) hit's
+  $0. Each search, extract, answer, research or browse result has them, a
+  finished `research_status` or `browse_status` included. One that is unknown is
+  left out. No cut ever touches them;
 - with a cache, says in `cache` whether it served each search, answer and extracted page: the `status`, a hit's
   `age_s`, and the `reason` for a miss or a bypass when there is one;
 - comes back as JSON text and, for a client that reads it, the same object as
