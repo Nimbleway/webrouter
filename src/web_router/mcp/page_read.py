@@ -13,6 +13,7 @@ from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_CHUNK
 from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.passages import relevant_view
 from web_router.mcp.shaping import HandleStore, document_text, result_budget, shape_extract, shown_chars
+from web_router.mcp.shaping_cache import whole_of
 from web_router.types import ExtractResponse
 
 
@@ -28,7 +29,7 @@ def shape_read(
         for document in response.documents
     ]
     masked = response.model_copy(update={"documents": documents})
-    record = store.add(tool, raw=response.raw if raw is None else raw, text=document_text(masked))
+    record = store.add(tool, raw=whole_of(response) if raw is None else raw, text=document_text(masked))
     record.text_stamp = configured_stamp()
     budget = result_budget(MCP_TOOL_EXTRACT)
     start = shape_extract(masked, record.handle, budget=budget, text_pages=True)

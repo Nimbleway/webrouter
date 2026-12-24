@@ -39,7 +39,7 @@ def _store_named(cache: Any, asynchronous: bool, *, allow_redis: bool) -> Any:
         SqliteCacheStore,
     )
 
-    text = os.fspath(cache)
+    text = os.fsdecode(cache)  # a path-like may hold bytes
     one_slash = tuple(url.removesuffix("//") for url in CACHE_REDIS_SCHEMES)
     scheme, separator, rest = text.strip().partition("://")
     if separator:  # a URL, never a path: as one it would make a folder named after the URL, password and all

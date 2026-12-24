@@ -54,6 +54,11 @@ class RouterCache:
     _cache_owned: bool
     _async_cache = False
 
+    @property
+    def cache(self) -> Cache | None:
+        """The cache this router looks up before it calls a vendor, or None when it has none."""
+        return self._cache
+
     def _bypassed(self, response: _ResponseT, reason: str) -> _ResponseT:
         """``response``, answered without the cache this router has, saying why; unchanged with no cache."""
         if self._cache is None:
