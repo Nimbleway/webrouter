@@ -11,6 +11,7 @@ from web_router_gateway.config.schema_access import Credential, CredentialSet, L
 from web_router_gateway.config.schema_limits import Limits
 from web_router_gateway.config.schema_policy import BudgetSettings, Policy, Routing, Telemetry
 from web_router_gateway.config.schema_server import Database, Logging, Secrets, Server
+from web_router_gateway.config.schema_timeouts import Timeouts
 from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_DUPLICATE_PERIOD, MSG_UNKNOWN_ID
 
 
@@ -32,6 +33,7 @@ class GatewayConfig(Section):
     budgets: BudgetSettings = BudgetSettings()
     teams: tuple[Team, ...] = ()
     limits: Limits = Limits()
+    timeouts: Timeouts = Timeouts()
     telemetry: Telemetry = Telemetry()
 
     @model_validator(mode="after")

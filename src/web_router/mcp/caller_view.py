@@ -23,7 +23,6 @@ from web_router.constants import (
     MCP_ARG_PROVIDER,
     MCP_METHOD_BROWSER,
     MCP_MSG_NO_BACKEND,
-    MCP_TOOL_PROPERTIES,
     PROVIDER_AUTO,
 )
 from web_router.constants_candidates import AUTO_GETTERS
@@ -32,6 +31,7 @@ from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.live_data_backends import _keyed_in_code
 from web_router.mcp.methods import EACH_METHOD
 from web_router.mcp.tools import WebRouterTools
+from web_router.mcp.web_run_text import declared
 from web_router.providers._chain import _configured_in
 
 SERVER_SECTIONS = ("env", "unlock", "raise_limits")
@@ -51,23 +51,27 @@ def listed_tools(tools: WebRouterTools) -> list[Tool]:
     """``tools``' list, built with the environment unread unless their router reads it."""
     with as_read(tools):
         listed = tools.list_tools()
-    return listed if tools.router.use_environment else [_for_caller(tool) for tool in listed]
+    cached = tools.router.cache is not None
+    return listed if tools.router.use_environment else [_for_caller(tool, cached) for tool in listed]
 
 
-def _for_caller(tool: Tool) -> Tool:
+def _for_caller(tool: Tool, cached: bool) -> Tool:
     """A tool that takes a backend, with every option it declares and ``provider`` a plain string: the server cannot
-    list the caller's keys, nor what their backends serve."""
+    list the caller's keys, nor what their backends serve. ``max_age`` is there only where their router has a cache."""
     description = tool.description or ""
     properties = tool.input_schema["properties"]
     if MCP_ARG_PROVIDER not in properties and MCP_MSG_NO_BACKEND not in description:
         return tool
-    declared = MCP_TOOL_PROPERTIES.get(tool.name, {})
     return tool.model_copy(
         update={
             "description": description.split(MCP_MSG_NO_BACKEND)[0] + MCP_MSG_CALLER_BACKENDS,
             "input_schema": {
                 **tool.input_schema,
-                "properties": {**properties, **declared, MCP_ARG_PROVIDER: {"type": "string"}},
+                "properties": {
+                    **properties,
+                    **declared(tool.name, cached=cached),
+                    MCP_ARG_PROVIDER: {"type": "string"},
+                },
             },
         }
     )
