@@ -109,8 +109,8 @@ def check_key(solver: ResolvedSolver) -> None:
             BALANCE_TIMEOUT, lambda: httpx.post(extension.balance_url, json=question, timeout=BALANCE_TIMEOUT)
         )
         reason = _refusal(response.json(), extension)
-    except Exception as exc:
-        # Anything but an answer, such as a proxy or a certificate file in the environment that httpx cannot use.
+    except (httpx.HTTPError, httpx.InvalidURL, OSError, ImportError, ValueError, KeyError, TypeError) as exc:
+        # No answer, late or for a proxy or certificate file httpx cannot use, or one of another shape.
         # The type alone: the answer can hold package tokens.
         _LOG.warning(MSG_CAPTCHA_KEY_UNCHECKED, extension.label, type(exc).__name__)
         return

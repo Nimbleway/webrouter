@@ -222,6 +222,18 @@ def test_a_solver_whose_answer_never_ends_cannot_hold_up_the_open(
     assert "Could not check the CapSolver key" in caplog.text
 
 
+def test_a_defect_in_the_key_check_is_not_taken_for_an_unreachable_solver(
+    launch: Any, extension: Path, balance: Balance, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def defect(*args: Any) -> None:
+        raise AttributeError
+
+    balance(FUNDED)
+    monkeypatch.setattr(_local_captcha, "_refusal", defect)
+    with pytest.raises(ProviderError, match="AttributeError"):
+        solver_provider(extension).open(SOLVE)
+
+
 def test_a_missing_key_is_reported_before_anything_is_sent(launch: Any, extension: Path, balance: Balance) -> None:
     sent = balance(FUNDED)
     with pytest.raises(ConfigurationError, match=CAPSOLVER.env_key):
