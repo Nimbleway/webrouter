@@ -27,6 +27,7 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
+from web_router.mcp.hooks import check_plan
 from web_router.mcp.identity import usable
 from web_router.mcp.shaping import (
     redact,
@@ -108,6 +109,7 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
             return {"dry_run": True, **_plan_payload(tools, plan), **({"not_served": blocked} if blocked else {})}
         if blocked:
             raise ValueError(blocked)
+        await check_plan(plan.tool, plan.params)
         return await _ran(tools, plan, budget)
 
 

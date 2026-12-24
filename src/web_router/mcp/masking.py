@@ -22,6 +22,7 @@ from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.exceptions import WebRouterError
 from web_router.mcp.env_credentials import credential_variables
+from web_router.mcp.hooks_config import HOOK_SECRETS
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
 from web_router.mcp.redaction import secret_field
 from web_router.mcp.shaping import render
@@ -45,8 +46,8 @@ def configured_secrets() -> list[str]:
     A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it. Inside :func:`masking_too`,
     the keys a router was given in code are added.
     """
-    names = credential_variables(secrets_only=True) - _NOT_SECRET
-    return [*(value for name in sorted(names) if (value := os.environ.get(name))), *_CALLER_SECRETS.get()]
+    names = credential_variables(secrets_only=True) - _NOT_SECRET | set(HOOK_SECRETS)
+    return [*(value for name in sorted(names) if (value := os.environ.get(name, "").strip())), *_CALLER_SECRETS.get()]
 
 
 @contextmanager

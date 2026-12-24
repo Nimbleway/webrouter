@@ -28,6 +28,7 @@ from typing import TypeGuard
 
 from web_router.constants_cost import COST_STATED
 from web_router.exceptions import UnsupportedParameterError, WebRouterError
+from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._chain import nothing_started
 from web_router.providers._cooldown import CoolingDownError
@@ -36,10 +37,10 @@ from web_router.routing.budget_hooks import check_own
 from web_router.routing.ledger import Ledger
 from web_router.types_errors import TARGET_GONE_STATUSES
 
-_REFUSED_BEFORE_SENDING = UnsupportedParameterError | InvalidParameterError
-"""An option the backend does not map, and a value it cannot take (a mode clash on ``auto`` search). An
-``InvalidParameterError`` here always means nothing was sent: it is raised while the request is checked, before
-the backend is called."""
+_REFUSED_BEFORE_SENDING = UnsupportedParameterError | InvalidParameterError | PolicyError | PolicyUnavailableError
+"""An option the backend does not map, a value it cannot take (a mode clash on ``auto`` search), and a policy
+hook's refusal. Each here always means nothing was sent: it is raised while the request is checked, before the
+backend is called; a hook's check of the response runs after the call's budget scope has closed."""
 
 
 def refund_unstarted(ledger: Ledger, call_id: str, exc: BaseException | str) -> None:

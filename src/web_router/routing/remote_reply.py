@@ -28,7 +28,7 @@ def check_head(response: Any, host: str) -> None:
         RemoteRouterInvalid: for another content type, or a compressed body.
     """
     if response.status_code != REMOTE_HTTP_OK:
-        raise RemoteRouterError(host, REMOTE_WHY_STATUS.format(status=response.status_code))
+        raise RemoteRouterError(host, REMOTE_WHY_STATUS.format(status=response.status_code), response.status_code)
     header = response.headers.get(REMOTE_CONTENT_TYPE_HEADER, "")
     media = header.partition(REMOTE_MEDIA_PARAMS)[0].strip().lower()
     if media != REMOTE_JSON_TYPE:

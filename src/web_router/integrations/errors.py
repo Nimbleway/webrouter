@@ -19,6 +19,7 @@ from collections.abc import Mapping
 
 from web_router.constants import INTEGRATION_RESULT_CHARS
 from web_router.exceptions import DeadlineExceededError, ProviderError
+from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.integrations._messages import (
     FACT_RETRY_AFTER,
     FACT_STATUS,
@@ -31,8 +32,8 @@ from web_router.integrations._messages import (
 from web_router.integrations._render import cut_to_budget
 from web_router.types_errors import is_retryable
 
-TOOL_FAILURES = (ProviderError, DeadlineExceededError)
-"""What a tool turns into an error result for the model: the backend failing, or the call running out of time.
+TOOL_FAILURES = (ProviderError, DeadlineExceededError, PolicyError, PolicyUnavailableError)
+"""What a tool turns into an error result for the model: the backend failing, the call out of time, or a policy refusal.
 
 Every other error is the caller's setup -- a missing key, an option the
 provider does not map -- and raises, because no retry by the model fixes it.
@@ -44,7 +45,7 @@ def short_error(exc: BaseException, *, limit: int = INTEGRATION_RESULT_CHARS) ->
 
     A backend's failure is told from its fields -- ``kind``, ``retryable``,
     ``status_code``, ``retry_after`` and, for ``auto``, each member's kind --
-    never from the vendor's text. An error without a ``kind`` (a setup
+    never from the vendor's text; a policy's refusal adds the policy's reason. An error without a ``kind`` (a setup
     mistake, whose message is web-router's own) is its message's first line.
     """
     kind = getattr(exc, "kind", None)
@@ -52,9 +53,12 @@ def short_error(exc: BaseException, *, limit: int = INTEGRATION_RESULT_CHARS) ->
         lines = str(exc).strip().splitlines()
         return cut_to_budget(lines[0] if lines else type(exc).__name__, limit)
     provider = getattr(exc, "provider", None)
+    reason = KIND_REASONS.get(kind, GENERIC_REASON)
+    if isinstance(exc, PolicyError):
+        reason += f": {exc.reason}"
     text = SHORT_ERROR.format(
         who=f"{provider}: " if isinstance(provider, str) else "",
-        reason=KIND_REASONS.get(kind, GENERIC_REASON),
+        reason=reason,
         facts=error_facts(exc),
     )
     return cut_to_budget(text + _tried(getattr(exc, "failures", None)), limit)

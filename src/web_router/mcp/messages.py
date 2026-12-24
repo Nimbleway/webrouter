@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 import re
 import traceback
 
-from mcp_types import CallToolResult, TextContent
+from mcp_types import CallToolResult, ContentBlock, ImageContent, TextContent
 
 from web_router._environment import reads_environment
+from web_router.constants import MCP_MIME_PNG
 from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CONFIG_CLAUSE
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
 from web_router.constants_mcp_instructions import (
@@ -26,13 +29,28 @@ from web_router.types_errors import is_retryable
 _LOG = logging.getLogger(__name__)
 
 
-def failure_result(exc: Exception) -> CallToolResult:
+def tool_result(text: str, page: str | None, png: bytes | None) -> CallToolResult:
+    """A served call's result: its text, the page it showed and its screenshot, each as a content block.
+
+    The structured result is the same object as the first text block: what the model read.
+    """
+    content: list[ContentBlock] = [TextContent(text=text)]
+    if page is not None:
+        content.append(TextContent(text=page))
+    if png is not None:
+        content.append(ImageContent(data=base64.b64encode(png).decode("ascii"), mime_type=MCP_MIME_PNG))
+    return CallToolResult(content=content, structured_content=json.loads(text))
+
+
+def failure_result(exc: Exception, text: str | None = None) -> CallToolResult:
     """A failed call as the tool error the model reads; a bug is logged too, with its stack but not its raw text.
+
+    ``text``, when given, is read in place of ``exc``'s own message: what a policy hook left of it.
 
     ``WebRouterError`` and ``ValueError`` are the library's failures and bad arguments. Anything else is a bug,
     so the operator gets its traceback, frames only: the exception's own text can quote a key, so it is masked.
     """
-    text = error_text(exc)
+    text = error_text(exc) if text is None else _cleaned(text)
     if not isinstance(exc, WebRouterError | ValueError):
         frames = "".join(traceback.format_tb(exc.__traceback__))
         _LOG.error(MCP_LOG_TOOL_RAISED, type(exc).__name__, text, frames)
@@ -52,9 +70,14 @@ def error_text(exc: Exception) -> str:
     An ordinary message passes through untouched. A backend's failure ends in
     its ``kind`` and ``retryable``, which the text alone would leave a model to guess.
     """
-    message, count = redact(_for_mcp(str(exc)) if reads_environment() else _for_caller(exc))
+    return _cleaned(_for_mcp(str(exc)) if reads_environment() else _for_caller(exc)) + _facts(exc)
+
+
+def _cleaned(message: str) -> str:
+    """``message`` redacted, then every configured credential masked in it."""
+    text, count = redact(message)
     # Masked after redaction: a short key masked first could break a URL the redactor must still recognise.
-    return mask_configured_text(str(message)) + redaction_note(count) + _facts(exc)
+    return mask_configured_text(str(text)) + redaction_note(count)
 
 
 def _facts(exc: Exception) -> str:

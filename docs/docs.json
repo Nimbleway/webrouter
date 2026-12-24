@@ -94,7 +94,8 @@
             "pages": [
               "production",
               "benchmarks",
-              "custom-providers"
+              "custom-providers",
+              "policy-hooks"
             ]
           },
           {
@@ -164,6 +165,12 @@
               "integrations/links/astrbot",
               "integrations/links/learngraph",
               "integrations/links/orbit"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "integrations/bay"
             ]
           },
           {

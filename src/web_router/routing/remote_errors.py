@@ -17,9 +17,10 @@ from web_router.routing._runner import InvalidAnswer, TimedOut
 class RemoteRouterError(WebRouterError):
     """The router service gave no usable decision. It names the service by scheme and host, never its key."""
 
-    def __init__(self, host: str, why: str) -> None:
+    def __init__(self, host: str, why: str, status: int | None = None) -> None:
         self.host = host
         self.why = why
+        self.status = status
         super().__init__(MSG_REMOTE_FAILED.format(host=host, why=why))
 
 

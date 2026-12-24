@@ -89,6 +89,12 @@ MCP_PROFILE_FULL = "full"
 MCP_PROFILE_ALLOWLIST = "allowlist"
 """What the capabilities resource names as the profile when ``WEB_ROUTER_MCP_TOOLS`` chose the tools instead."""
 
+ENV_MCP_POLICY_FAIL_OPEN = "WEB_ROUTER_MCP_POLICY_FAIL_OPEN"
+"""Whether a tool call the policy hooks' service gave no decision on goes through, with a warning: off by default."""
+
+MCP_POLICY_FAIL_OPEN_ON = "on"
+MCP_POLICY_FAIL_OPEN_OFF = "off"
+
 MCP_MSG_BROWSER_REFUSED_PRIVATE = (
     "that is a loopback or private-network address, which this server does not open; the operator can allow "
     "it by setting {env_var}=on"
@@ -103,6 +109,7 @@ MCP_ENV_SWITCHES: dict[str, tuple[tuple[str, ...], str]] = {
     ENV_MCP_CWD_ENV: ((MCP_CWD_ENV_ON, MCP_CWD_ENV_OFF), MCP_CWD_ENV_DEFAULT),
     ENV_MCP_PRIVATE_URLS: ((MCP_PRIVATE_URLS_ON, MCP_PRIVATE_URLS_OFF), MCP_PRIVATE_URLS_DEFAULT),
     ENV_MCP_PROFILE: ((MCP_PROFILE_SLIM, MCP_PROFILE_FULL), MCP_PROFILE_SLIM),
+    ENV_MCP_POLICY_FAIL_OPEN: ((MCP_POLICY_FAIL_OPEN_ON, MCP_POLICY_FAIL_OPEN_OFF), MCP_POLICY_FAIL_OPEN_OFF),
 }
 """Each switch's accepted values and its default, the safer setting. Unset or blank is the default."""
 
