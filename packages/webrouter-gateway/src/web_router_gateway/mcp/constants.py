@@ -69,5 +69,6 @@ MSG_UNKEPT = {
 MSG_POST_ONLY = "/mcp takes POST only: this server keeps no session and sends no stream"
 MSG_NO_HANDLE = "fetch_raw needs a 'handle' string."
 MSG_RAW_ARGS = "fetch_raw takes only handle, offset and max_chars, not {names}."
+MSG_RAW_PAST_END = "fetch_raw's offset {offset} is past the end of this payload, {total} characters long."
 MSG_RAW_PAGE = "fetch_raw's {name!r} must be a whole number from {minimum} to {maximum}, not {value!r}."
 MSG_BAD_IDEMPOTENCY_KEY = "_meta.idempotency_key must be a string."

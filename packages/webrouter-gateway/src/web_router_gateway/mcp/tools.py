@@ -21,7 +21,6 @@ from mcp.types import CallToolResult, ContentBlock, TextContent, Tool
 
 from web_router.constants import MCP_MSG_TRUNCATED
 from web_router.mcp.masking import render_masked
-from web_router.mcp.raw_tool import _page
 from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.untrusted import tool_output
@@ -116,10 +115,8 @@ class GatewayTools:
             raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_UNKNOWN_HANDLE.format(handle=handle))
         if record.raw is None:
             raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_NO_RAW.format(handle=handle))
-        try:  # the library's own pages: the payload masked once more, then cut where the page ends
-            return await asyncio.to_thread(_page, record, offset, max_chars or max_response_chars())
-        except ValueError as error:  # an offset past the end
-            raise ApiError(ApiCode.INVALID_REQUEST, str(error)) from error
+        size = max_chars or min(max_response_chars(), m.MAX_PAGE_CHARS)
+        return await asyncio.to_thread(_page, record.raw, handle, offset, size)
 
 
 def refusal(error: BaseException, request_id: str) -> CallToolResult:
@@ -141,6 +138,20 @@ def _page_argument(arguments: Mapping[str, Any], name: str, minimum: int, maximu
             ApiCode.INVALID_REQUEST, m.MSG_RAW_PAGE.format(name=name, minimum=minimum, maximum=maximum, value=value)
         )
     return value
+
+
+def _page(raw: Any, handle: str, offset: int, max_chars: int) -> dict[str, Any]:
+    """One page of ``raw``'s JSON from ``offset``, masked once more first; built per read, so the store bounds it."""
+    text = render_masked(raw)
+    if offset and offset >= len(text):
+        raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_RAW_PAST_END.format(offset=offset, total=len(text)))
+    low, high = min(offset + 1, len(text)), min(offset + max_chars, len(text))
+    while low < high:  # the longest page that, sent as a JSON string, takes at most max_chars characters
+        middle = (low + high + 1) // 2
+        fits = len(json.dumps(text[offset:middle], ensure_ascii=False)) - 2 <= max_chars
+        low, high = (middle, high) if fits else (low, middle - 1)
+    page = {"handle": handle, "page": text[offset:low], "offset": offset, "total_chars": len(text)}
+    return {**page, "next_offset": low} if low < len(text) else page
 
 
 def _method_tool(method: str) -> Tool:

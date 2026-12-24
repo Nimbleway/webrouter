@@ -65,6 +65,16 @@ async def test_an_unpaged_read_is_one_page_of_the_default_size(rig: Rig, vendor:
     assert page["offset"] == 0 and page["next_offset"] <= tools.max_response_chars() < page["total_chars"]
 
 
+async def test_a_default_page_stays_within_the_cap(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WEB_ROUTER_MCP_MAX_CHARS", "10000000")
+    monkeypatch.setattr(tools.m, "MAX_PAGE_CHARS", 100)
+    async with rig.client(rig.app()) as client:
+        page = (await call(client, "fetch_raw", {"handle": await _handle(client)}))["structuredContent"]
+    assert page["next_offset"] <= 100 < page["total_chars"], page
+
+
 @pytest.mark.parametrize(
     "extra",
     [{"max_chars": 5}, {"max_chars": tools.m.MAX_PAGE_CHARS + 1}, {"offset": -1}, {"offset": "0"}, {"format": "raw"}],
@@ -101,4 +111,4 @@ async def test_a_page_is_cut_and_rendered_off_the_event_loop(
         monkeypatch.setattr(tools, "_page", seen(cut))
         monkeypatch.setattr(tools, "render_masked", seen(render))
         await call(client, "fetch_raw", {"handle": handle})
-    assert len(threads) == 2 and threading.main_thread() not in threads
+    assert len(threads) == 3 and threading.main_thread() not in threads  # the page, its render, the result
