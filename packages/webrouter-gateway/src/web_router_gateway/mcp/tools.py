@@ -115,7 +115,7 @@ class GatewayTools:
         response = executed.response
         raw = None if has_failures(response) else response.raw  # as on REST, never handed back after a failed URL
         record = self.handles.add(principal.kid, method, raw)
-        payload = SHAPERS[method](response, record.handle, budget=result_budget(method))
+        payload = SHAPERS[method](response, record.handle, budget=max(result_budget(method) - len(" ".join(notes)), 1))
         if record.raw is None and isinstance(payload.get("note"), str):  # nothing for fetch_raw to return
             why = "failed" if has_failures(response) else "none" if response.raw is None else "size"
             payload["note"] = payload["note"].replace(_FETCH_RAW_TAIL, m.MSG_UNKEPT[why])

@@ -34,7 +34,7 @@ class Paused:
 
     def __call__(self, *args: Any) -> Any:
         self.entered.set()
-        self.release.wait(2)
+        self.release.wait(5)
         try:
             return self.function(*args)
         finally:

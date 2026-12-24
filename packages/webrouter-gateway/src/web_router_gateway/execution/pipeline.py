@@ -172,7 +172,10 @@ class Executor:
 
 
 async def in_thread(function: Callable[..., Any], *args: Any) -> Any:
-    """``function``'s result from a worker thread. A cancel waits for it to end, so no lease it uses ends first."""
+    """``function``'s result from a worker thread. A cancel waits for it, so a lease it uses ends after it.
+
+    Only the event loop's own shutdown does not wait.
+    """
     running = asyncio.ensure_future(asyncio.to_thread(function, *args))
     try:
         await asyncio.wait({running})

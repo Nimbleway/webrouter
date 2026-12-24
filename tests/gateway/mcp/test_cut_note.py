@@ -12,6 +12,7 @@ from tests.fixtures.fake_provider.providers import FakeExtract
 from tests.gateway.api.conftest import Rig
 from tests.gateway.mcp.conftest import call
 from web_router import ExtractFailure, ExtractResponse
+from web_router.mcp.shaping import result_budget
 from web_router.types import ExtractedDocument, ExtractRequest
 from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_PROVIDER_IGNORED, MSG_UNKEPT
 
@@ -43,6 +44,8 @@ async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
     async with rig.client(rig.app()) as client:
         result = await call(client, "extract", {"urls": urls, "provider": "vendor-b"})
         read = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
+    text = result["content"][0]["text"]
+    assert case != "kept" or len(text) <= result_budget("extract"), "the note counts towards the result size"
     ignored, note = MSG_PROVIDER_IGNORED + " ", result["structuredContent"]["note"]
     assert note.startswith(ignored), "what the call did otherwise comes first, and the cut note is kept"
     note = note.removeprefix(ignored)
