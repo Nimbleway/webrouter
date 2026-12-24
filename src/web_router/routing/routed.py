@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from time import monotonic
-from typing import Any, TypeVar
+from typing import Any, TypeAlias, TypeVar
 
 from pydantic import BaseModel
 
@@ -39,6 +39,7 @@ from web_router.types import NormalizedRequest
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
+_Awaited: TypeAlias = Callable[[_RequestT], Awaitable[_ResponseT]]
 
 
 class SyncRouted(RouterSetup):
@@ -48,14 +49,34 @@ class SyncRouted(RouterSetup):
         request: _RequestT,
         budget: Budget | None,
         call: Callable[[_RequestT], _ResponseT],
+        cached: Callable[[Any, _RequestT, Callable[[_RequestT], _ResponseT]], _ResponseT] | None = None,
     ) -> _ResponseT:
-        """Run ``call``, which calls ``chain``, in ``budget``'s scope.
+        """Run ``call``, which calls ``chain``: the one method every routed call goes through, a cache hit included.
+
+        ``cached`` is the cache's lookup around the call (:mod:`web_router.client_caching`), given the way to make it
+        live; None for a method or a call that has none. A hit returns from here having asked no router, reserved no
+        budget and called no backend.
+        """
+        warn_if_in_loop(TOOL_OF[type(request)])
+
+        def live(sent: _RequestT) -> _ResponseT:
+            return self._run_live(chain, sent, budget, call)
+
+        return live(request) if cached is None else cached(chain, request, live)
+
+    def _run_live(
+        self,
+        chain: Any,
+        request: _RequestT,
+        budget: Budget | None,
+        call: Callable[[_RequestT], _ResponseT],
+    ) -> _ResponseT:
+        """Run ``call`` in ``budget``'s scope, past any cache.
 
         A routed call runs in the order the router chose, and its response records how. Every response
         carries what the call took and cost (:func:`~.metered.metered`).
         """
         started, tool = monotonic(), TOOL_OF[type(request)]
-        warn_if_in_loop(tool)
         with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
@@ -74,8 +95,23 @@ class AsyncRouted(RouterSetup):
         request: _RequestT,
         budget: Budget | None,
         call: Callable[[_RequestT], Awaitable[_ResponseT]],
+        cached: Callable[[Any, _RequestT, _Awaited[_RequestT, _ResponseT]], Awaitable[_ResponseT]] | None = None,
     ) -> _ResponseT:
         """Await ``call``, which calls ``chain``, as :meth:`SyncRouted._routed` runs it."""
+
+        async def live(sent: _RequestT) -> _ResponseT:
+            return await self._arun_live(chain, sent, budget, call)
+
+        return await (live(request) if cached is None else cached(chain, request, live))
+
+    async def _arun_live(
+        self,
+        chain: Any,
+        request: _RequestT,
+        budget: Budget | None,
+        call: Callable[[_RequestT], Awaitable[_ResponseT]],
+    ) -> _ResponseT:
+        """Await ``call`` past any cache, as :meth:`SyncRouted._run_live` runs it."""
         started, tool = monotonic(), TOOL_OF[type(request)]
         with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one

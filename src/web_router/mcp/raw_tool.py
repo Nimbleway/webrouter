@@ -99,7 +99,7 @@ def _pages(record: Record) -> _Pages:
     return pages
 
 
-def _page_end(text: str, offset: int, max_chars: int) -> int:
+def page_end(text: str, offset: int, max_chars: int) -> int:
     """Where a page from ``offset`` ends so that, sent as a JSON string, it takes at most ``max_chars`` characters.
 
     The page is a slice of JSON sent inside JSON, so its quotes, backslashes and line breaks are escaped a second time
@@ -131,7 +131,7 @@ def _page(record: Record, offset: int, max_chars: int) -> dict[str, Any]:
     total = len(pages.text)
     if offset >= total:
         raise ValueError(MCP_MSG_RAW_PAST_END.format(offset=offset, handle=record.handle, total=total))
-    end = _page_end(pages.text, offset, max_chars)
+    end = page_end(pages.text, offset, max_chars)
     note = MCP_MSG_RAW_PAGE.format(start=offset, end=end, total=total)
     if end < total:
         note += MCP_MSG_RAW_NEXT_PAGE.format(handle=record.handle, next_offset=end)
