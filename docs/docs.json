@@ -156,7 +156,9 @@
             "pages": [
               "integrations/links/dify",
               "integrations/links/open-webui",
+              "integrations/links/sam",
               "integrations/librechat",
+              "integrations/links/whisplay",
               "integrations/deeptutor",
               "integrations/links/the-ai-counsel",
               "integrations/ragflow",
