@@ -50,7 +50,8 @@ WebRouter card, choose **Edit Server** and set the key under **Environment Varia
 
 ```json
 {
-  "TAVILY_API_KEY": "your-key"
+  "TAVILY_API_KEY": "your-key",
+  "WEB_ROUTER_MCP_MAX_COST_USD": "1"
 }
 ```
 
@@ -58,6 +59,9 @@ WebRouter then prefers that backend for the calls it can serve, and the provider
 them. Some keys also add tools for answers and research. Each of those calls is billed too, and
 research costs far more than a search. The
 [configuration guide](/configuration) lists the variable for each provider.
+
+`WEB_ROUTER_MCP_MAX_COST_USD` caps what the server may spend, in US dollars at estimated list prices,
+until it restarts. There is no cap unless you set one.
 
 ## When something does not work
 
