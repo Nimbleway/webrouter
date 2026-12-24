@@ -1,0 +1,1 @@
+One shared URL finder for live data inputs, so the Gateway and the MCP server read them the same way: each URL in keys and values at any depth is found, including inside free text, and checked by the URL policy. An input whose text names a private or non-web URL, such as `s3://` or `javascript:`, is now refused on both.

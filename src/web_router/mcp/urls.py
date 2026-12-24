@@ -9,13 +9,10 @@ keyed account hand a vendor a ``file:``, loopback, private or metadata URL.
 from __future__ import annotations
 
 import asyncio
-import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 
 from web_router._urls import host_of
-from web_router.constants import MCP_BROWSER_REFUSED_SCHEMES
 from web_router.constants_mcp import MCP_MSG_URL_REFUSED
-from web_router.constants_urls import URL_SCHEMES
 from web_router.routing.url_policy import public_only
 
 
@@ -46,37 +43,3 @@ def screen(tool: str, urls: object) -> object:
 async def ascreen(tool: str, urls: object) -> object:
     """:func:`screen` on a worker thread: screening resolves names, which can take seconds."""
     return await asyncio.to_thread(screen, tool, urls)
-
-
-def url_values(inputs: object) -> list[str]:
-    """Every URL among a template's inputs, however deep, and inside free text: ids, slugs and words pass.
-
-    A browser drops tabs and line breaks from a URL, so they are dropped first;
-    then every word that is a URL is screened on its own: one with ``://``, a
-    scheme-relative ``//host``, a scheme followed by ``/`` (``gopher:/host``,
-    ``http:/127.0.0.1``), or a scheme the browser guard names (``javascript:``).
-    """
-    if isinstance(inputs, Mapping):
-        return [url for value in inputs.values() for url in url_values(value)]
-    if isinstance(inputs, list):
-        return [url for value in inputs for url in url_values(value)]
-    if not isinstance(inputs, str):
-        return []
-    return [word for word in inputs.translate(_DROPPED).split() if _is_url(word)]
-
-
-def _is_url(word: str) -> bool:
-    if "://" in word or word.startswith("//"):
-        return True
-    scheme = _SCHEME.match(word)
-    if scheme is None or not (rest := word[scheme.end() :]):
-        # "http:" on its own -- a word in a search term -- names no address.
-        return False
-    return rest.startswith("/") or scheme.group(1).lower() in MCP_BROWSER_REFUSED_SCHEMES | URL_SCHEMES
-
-
-_DROPPED = {ord(ch): None for ch in "\t\n\r"}
-"""What a browser strips from anywhere in a URL before reading it."""
-
-_SCHEME = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*):")
-"""A URL's scheme, at the start of a word."""

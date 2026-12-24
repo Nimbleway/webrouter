@@ -126,6 +126,7 @@ async def test_a_private_url_input_is_refused_before_any_backend(
         "\\\\127.0.0.1\\admin",
         "/\\127.0.0.1/admin",
         " \\/127.0.0.1/admin",
+        "http://example.com @10.0.0.1/",
     ],
 )
 async def test_a_url_input_that_is_not_plain_http_is_refused(
@@ -138,6 +139,7 @@ async def test_a_url_input_that_is_not_plain_http_is_refused(
 
 async def test_inputs_that_name_no_url_are_run(client: httpx.AsyncClient) -> None:
     inputs = {"isbn": "isbn:9780140449136", "lang": "en-US", "note": "see http", "path": "/books/1", "root": "/"}
+    inputs["q"] = "how to type http:// in python, page:/2, see https://example.com"
     assert (await client.post("/v1/live_data", json={**RUN, "inputs": inputs})).status_code == 200
 
 
