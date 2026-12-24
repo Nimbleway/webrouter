@@ -88,7 +88,7 @@ on:
 ```python
 # With BRAVE_SEARCH_API_KEY set, so the provider is sending a credential:
 WebRouter(provider_config={"brave": {"follow_redirects": True}}).search("...")
-# ConfigurationError: Provider 'brave' refuses follow_redirects=True while it is
+# ConfigurationError: Vendor 'brave' refuses follow_redirects=True while it is
 # sending a credential.
 ```
 

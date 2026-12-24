@@ -14,7 +14,7 @@ from web_router import Budget, WebRouter
 
 router = WebRouter()
 response = router.search("...")
-response.provider, response.elapsed_s, response.cost_usd, response.cost_source
+response.vendor, response.elapsed_s, response.cost_usd, response.cost_source
 # ('perplexity', 0.49, 0.005, 'estimated')
 
 router.search("...", budget=Budget(max_cost_usd=0.01, time_limit_s=10))
@@ -105,7 +105,7 @@ its estimate and when a refused attempt counts nothing.
   (Brave's answer, Browser Use's browse, Anchor's browser).
   A search that asks for more results than the price assumes also has an unknown cost
   (Nimble's and You.com's deep search, Exa's search).
-  A request with `provider_options` or a search `effort` other than `medium` can change
+  A request with `vendor_options` or a search `effort` other than `medium` can change
   what the vendor bills, so its cost is unknown. With no cost cap it
   runs. A backend billed by tokens is priced at the mean cost its own
   responses stated over the published benchmark where one was measured
@@ -181,7 +181,7 @@ too, `auto` or a named backend, with or without a `budget=` of its own. A thread
 With a cost cap, `auto` tries search's and answer's backends in cost order
 among those the benchmark cannot tell apart, unless a router ranks them itself.
 The `data-driven` router orders candidates in `plan()`, `run()` and the MCP server's
-`web_run` using its [provider and method tables](/smart-routing#which-search-backend).
+`web_run` using its [vendor and method tables](/smart-routing#which-search-backend).
 A usable list price takes precedence. Where the list cannot price a tier, the
 budget check can use the router's [measured price for that tier](/smart-routing#estimated-prices).
 
@@ -222,7 +222,7 @@ When price matters more than the accuracy gap, attach the built-in
 extract, answer, research and browse -- by estimated cost, $0 first, then the
 cheapest paid ones, an unknown price last; ties keep the default order. It
 needs no key and calls nothing. `open_browser` is never routed: name
-`provider="local"` for a free browser.
+`vendor="local"` for a free browser.
 
 ```python
 from web_router import Budget, OptimizeForRouter, WebRouter
@@ -280,7 +280,7 @@ log.entries()  # every SpendEntry, oldest first
 An entry holds when the call answered, the method, the backend, `cost_usd` and
 `cost_source`, `elapsed_s`, the decision's id, and `call_estimate_usd`. Under a budget or a router,
 `call_estimate_usd` gives the decision record's estimate for the whole call, failed attempts included. It holds no prompt, query or URL. A call that raised a
-provider error or ran out of time logs a `failed` entry for each member it
+vendor error or ran out of time logs a `failed` entry for each member it
 called, or one for the call when the error names none; a member it skipped,
 and a call that refused its own arguments, log nothing. A submitted research
 or browse job logs once, when its answer is first seen. `SpendRow` splits each group's `cost_usd` into `reported_usd` and
@@ -295,7 +295,7 @@ it quick and hand slow writes to a queue or thread of your own.
 ## Estimated prices
 
 `web_router.prices` is the price list the library ships: the published list
-price of every (provider, method, mode) WebRouter calls, each with the vendor
+price of every (vendor, method, mode) WebRouter calls, each with the vendor
 page it comes from and the date it was checked. The figures use pay-as-you-go list prices. Your plan or negotiated rate can differ,
 and content add-ons or tokens can raise the bill. A response marks an estimate in `cost_source`.
 

@@ -64,7 +64,7 @@ MCP_ROUTER_OPERATOR_NOTE = (
 
 MCP_ROUTER_REMOTE = "remote"
 MCP_ROUTER_REMOTE_NOTE = (
-    "web_run sends each prompt, the URLs in it whole, the budget and the candidate ids (tool:provider, which name the "
+    "web_run sends each prompt, the URLs in it whole, the budget and the candidate ids (tool:vendor, which name the "
     "backends configured here) to the router service at {host}; never a key value."
 )
 """Where the ``remote`` router runs, and what it is sent: the capabilities resource names the service's host."""
@@ -164,7 +164,7 @@ MCP_MSG_NOTHING_CONFIGURED = (
     "{tool} has nothing to run on here: no backend for it has a key. A key in one of {env_vars} turns it on: "
     "the user puts it in their .env, and you call `load_env` with the path they give."
 )
-"""A tool whose required ``provider`` has no value to offer, rather than asking for an argument its schema lacks."""
+"""A tool whose required ``vendor`` has no value to offer, rather than asking for an argument its schema lacks."""
 
 MCP_PROVIDER_CONFIG_CLAUSE = (
     r",? or pass (?:one through )?provider_config(?:=\{.*?\}\})?(?: when constructing the router| to the router)?"
@@ -183,6 +183,9 @@ MCP_MSG_KEY_HINT = (
 
 MCP_RESOURCE_NOT_FOUND = -32002
 """The JSON-RPC error code MCP gives a read of a resource the server does not have."""
+
+MCP_ARG_VENDOR = "vendor"
+"""The argument a tool lists for the backend to use. ``provider``, its older name, is still taken, unlisted."""
 
 MCP_MSG_UNKNOWN_ARGUMENTS = "{tool} does not take {names}, so nothing was run. It takes: {allowed}."
 MCP_NO_ARGUMENTS = "no arguments"

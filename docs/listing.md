@@ -34,7 +34,7 @@ serves it, and `auto` falls back to the next backend when one fails; a research 
 browse job, once a backend accepts it, stays with that backend until it ends.
 
 It runs on your machine, as a subprocess of your client or as one HTTP server
-for your team, and reads your own provider keys from your environment. There
+for your team, and reads your own vendor keys from your environment. There
 is no hosted service in between: each call goes straight to the backend that
 serves it. With no key at all, search and extract still work on free tiers;
 every key you add unlocks more backends and fallbacks. Spend caps
@@ -55,7 +55,7 @@ every key you add unlocks more backends and fallbacks. Spend caps
 
 All optional. Without any, search and extract run on free tiers.
 
-- Provider keys, one per backend, for example `NIMBLE_API_KEY`,
+- Vendor keys, one per backend, for example `NIMBLE_API_KEY`,
   `TAVILY_API_KEY`, `EXA_API_KEY`, `BRAVE_SEARCH_API_KEY`,
   `PERPLEXITY_API_KEY`, `FIRECRAWL_API_KEY`. The full list, with where to get
   each, is in

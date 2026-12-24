@@ -30,9 +30,11 @@ from web_router.constants import (
     RESEARCH_ENV_BY_PROVIDER,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA_SOURCES
+from web_router.constants_mcp import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.constants_mcp_instructions import MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR
+from web_router.constants_vendors_mcp import MCP_TOOL_CALL_VENDOR, MCP_TOOL_VENDORS
 from web_router.mcp.caller_view import SERVER_SECTIONS, instructions
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.key_maps import keyless_by_method
@@ -67,7 +69,7 @@ def test_the_stdio_listing_and_report_are_built_from_the_servers_environment_as_
     tools = WebRouterTools(AsyncWebRouter())
 
     assert {tool.name for tool in list_tools(tools).tools} == {tool.name for tool in tools.list_tools()}
-    assert PROVIDER_EXA in _search(tools)["properties"][MCP_ARG_PROVIDER]["enum"]
+    assert PROVIDER_EXA in _search(tools)["properties"][MCP_ARG_VENDOR]["enum"]
     assert _report(tools).keys() == tools.capabilities().keys() >= set(SERVER_SECTIONS)
 
 
@@ -79,10 +81,19 @@ def test_a_callers_listing_is_the_same_whatever_keys_the_server_holds(
     monkeypatch.delenv(ENV_EXA_API_KEY)
 
     assert _listing(tools) == with_key
-    assert _search(tools)["properties"][MCP_ARG_PROVIDER] == {"type": "string"}
+    assert _search(tools)["properties"][MCP_ARG_VENDOR] == {"type": "string"}
     report = _report(tools)
     assert not report.keys() & set(SERVER_SECTIONS)
     assert ENV_EXA_API_KEY not in json.dumps(report) and PROVIDER_EXA not in report[MCP_TOOL_SEARCH]
+
+
+def test_the_data_api_tools_keep_their_own_vendor_for_a_caller(keyed: None) -> None:
+    ours = {tool.name: tool for tool in WebRouterTools(AsyncWebRouter()).list_tools()}
+    shown = {tool.name: tool for tool in list_tools(factory(ALICE)).tools}
+
+    for name in (MCP_TOOL_VENDORS, MCP_TOOL_CALL_VENDOR):
+        assert shown[name].input_schema["properties"]["vendor"] == ours[name].input_schema["properties"]["vendor"]
+        assert MCP_MSG_CALLER_BACKENDS not in (shown[name].description or "")
 
 
 @pytest.mark.parametrize("served", ["", "search,research,research_status,web_run"], ids=["default", "key_adds_method"])
@@ -111,7 +122,7 @@ def test_a_callers_instructions_are_the_same_whatever_keys_the_server_holds_and_
 async def test_a_callers_own_unlisted_backend_still_serves_them_with_their_key(keyed: None, named: bool) -> None:
     config: dict[str, Any] = {KEYED: {"api_key": KEY[ALICE.id]}, "auto": {"chain": [KEYED]}}
     tools = WebRouterTools(AsyncWebRouter("auto", provider_config=config, use_environment=False))
-    arguments = {"query": "q", **({"provider": KEYED} if named else {})}
+    arguments = {"query": "q", **({MCP_ARG_VENDOR: KEYED} if named else {})}
     validate(arguments, _search(tools))  # a client that checks arguments against the schema sends the call
     result = await call_tool(tools, MCP_TOOL_SEARCH, arguments, ALICE)
 
@@ -133,7 +144,7 @@ async def test_a_caller_holding_only_their_own_answer_key_is_offered_answer_and_
     assert {MCP_TOOL_ANSWER, MCP_TOOL_RESEARCH, MCP_TOOL_RESEARCH_STATUS} <= listed.keys()
     answer = listed[MCP_TOOL_ANSWER]
     assert answer.description.endswith(MCP_MSG_CALLER_BACKENDS)
-    assert answer.input_schema["properties"][MCP_ARG_PROVIDER] == {"type": "string"}  # no empty enum
+    assert answer.input_schema["properties"][MCP_ARG_VENDOR] == {"type": "string"}  # no empty enum
     result = await call_tool(tools, MCP_TOOL_ANSWER, {"query": "q", MCP_ARG_PROVIDER: "fake"})
     assert not result.is_error and "the answer" in str(result.content)
 

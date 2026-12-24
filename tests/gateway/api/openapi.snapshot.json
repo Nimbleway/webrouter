@@ -2023,7 +2023,7 @@
               }
             ],
             "default": null,
-            "description": "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', 'code', 'places', 'shopping' or 'social'. A named provider without that index is refused, naming the providers that have it. 'auto' uses a backend of yours that has it, and searches the general web when none does or all of them fail: the response's `index` says which happened. Unset searches the general web.",
+            "description": "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', 'code', 'places', 'shopping' or 'social'. A named vendor without that index is refused, naming the vendors that have it. 'auto' uses a backend of yours that has it, and searches the general web when none does or all of them fail: the response's `index` says which happened. Unset searches the general web.",
             "title": "Index"
           },
           "locale": {

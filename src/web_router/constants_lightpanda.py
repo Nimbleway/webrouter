@@ -34,5 +34,5 @@ MSG_LIGHTPANDA_BAD_PATH: Final = "lightpanda: {path!r} from {source} is not an e
 MSG_LIGHTPANDA_HEADED: Final = "Lightpanda draws no window, so it runs headless only: leave headless unset or True."
 MSG_LIGHTPANDA_NO_PROVIDER_OPTIONS: Final = (
     "lightpanda passes no provider_options on: its own `serve` flags are not mapped, and some of them "
-    "(the host, the port) would move the endpoint this provider reads."
+    "(the host, the port) would move the endpoint this backend reads."
 )

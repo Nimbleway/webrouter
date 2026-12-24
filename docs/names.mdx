@@ -25,8 +25,14 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 | `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
 
 Passing both names of one option to a method raises `TypeError`; for `estimate()`, `provider="auto"` counts as
-unset. The MCP tools' arguments and the LangChain and other framework tools still take `provider`. `Vendor` and `VendorNotFoundError` belong to the
-[data API catalog](/vendors), and `ProviderNotFoundError` has no second name.
+unset. The MCP tools list `vendor` and still take
+`provider`, but not both in one call. A client that checks arguments against the listed schema before sending
+them refuses `provider` itself. The tools' results carry both names.
+
+`VendorNotFoundError` catches every unknown vendor. It has two kinds. `ProviderNotFoundError` is a
+name the method you called does not serve. `DataApiNotFoundError` is a vendor or endpoint the
+[data API catalog](/vendors) does not hold.
+`Vendor` is that catalog's own class: the enum of backends is `VendorName`.
 
 These keep the older word and have no `vendor` form:
 
@@ -34,6 +40,7 @@ These keep the older word and have no `vendor` form:
 - Comparisons: `benchmark(providers=...)`, `benchmark_extract(providers=...)` and `evaluate(providers=...)`.
 - The `*_providers()` and `register_*provider()` functions.
 - The spend report: `report(by=["provider"])`, and that key in each `SpendRow.key`.
+- The `provider` argument of the framework tools.
 - The `provider` field of `Candidate`, `Attempt`, `AttemptResult` and `Price`, and of JSON the CLI prints.
 
 ```python

@@ -42,7 +42,7 @@ ANSWER_MARKER = "[{number}]"
 
 MSG_ANSWER_NO_DEFAULT = (
     "answer() has no backend to use: the router's default ({default!r}) does not serve it, and {count} answer "
-    "backends are configured. Name one with provider=, or provider='auto' to try them in ranked order: {available}."
+    "backends are configured. Name one with vendor=, or vendor='auto' to try them in ranked order: {available}."
 )
 """Raised as :class:`~web_router.exceptions.ProviderNotFoundError` when no answer backend could be chosen.
 
@@ -96,7 +96,7 @@ MCP_ANSWER_PROPERTIES: dict[str, dict[str, Any]] = {
 
 MCP_DESC_ANSWER = (
     "Answer one closed question in a sentence or two: the backend searches and writes the answer, with "
-    "the sources it cites, each by its marker (e.g. '[2]'). A few seconds. Unset, `provider` tries the "
+    "the sources it cites, each by its marker (e.g. '[2]'). A few seconds. Unset, `vendor` tries the "
     "configured backends in ranked order, and each one tried bills. Unedited: check it against the sources "
     "when it matters. `search` returns the pages themselves."
 )

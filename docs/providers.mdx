@@ -1,22 +1,22 @@
 ---
-title: "Provider support"
-description: "Which providers serve each WebRouter method, the key each one needs, and which methods work with no credentials at all."
-sidebarTitle: "Providers"
+title: "Vendor support"
+description: "Which vendors serve each WebRouter method, the key each one needs, and which methods work with no credentials at all."
+sidebarTitle: "Vendors"
 mode: "wide"
 icon: "plug"
 ---
 
-Pick a provider by name, or let `auto` pick for you. A provider serves only the methods marked for it; ask a method for another's provider and it says so, naming the ones it does serve.
+Pick a vendor by name, or let `auto` pick for you. A vendor serves only the methods marked for it; ask a method for another's vendor and it says so, naming the ones it does serve.
 
-Your queries go to the provider you select, and each provider's terms govern your use of its
-results. WebRouter does not change them. Provider names and logos are trademarks of their owners,
+Your queries go to the vendor you select, and each vendor's terms govern your use of its
+results. WebRouter does not change them. Vendor names and logos are trademarks of their owners,
 used here for identification only.
 
-## Which provider serves which method
+## Which vendor serves which method
 
-The table has one row per provider: 37 as of December 2026.
+The table has one row per vendor: 37 as of December 2026.
 
-| Provider | Search | Extract | Live data | Answer | Research | Browser session | Browse |
+| Vendor | Search | Extract | Live data | Answer | Research | Browser session | Browse |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AWS AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html) | ✓ |  |  |  |  |  |  |
 | [Anchor](https://anchorbrowser.io) |  |  |  |  |  | ✓ | ✓ |
@@ -56,16 +56,16 @@ The table has one row per provider: 37 as of December 2026.
 | [WebIQ](https://webiq.microsoft.ai) | ✓ | ✓ |  |  |  |  |  |
 | [You.com](https://you.com/platform) | ✓ keyless |  |  | ✓ | ✓ |  |  |
 
-**✓** the provider serves this method, with its key ([Configuration](/configuration) names each variable). **keyless** means it also works with no key, rate-limited; **local** means it runs on your machine, with no limit but your own. `auto` is the default for every method but live data, and picks among the providers you can use.
+**✓** the vendor serves this method, with its key ([Configuration](/configuration) names each variable). **keyless** means it also works with no key, rate-limited; **local** means it runs on your machine, with no limit but your own. `auto` is the default for every method but live data, and picks among the vendors you can use.
 
-- **Routed by `auto`.** Every search provider, and every extract, answer, research and browser provider not named below, is a member of its method's `auto` order ([The auto order](#the-auto-order)).
+- **Routed by `auto`.** Every search vendor, and every extract, answer, research and browser vendor not named below, is a member of its method's `auto` order ([The auto order](#the-auto-order)).
 - **Only when you name it.** Obscura, YouTube captions and Lightpanda run only when you pass their name.
 - **Documents.** LiteParse parses a document URL inside `extract`'s `auto`, before the web chain. LlamaParse does so when you choose it with `document_parser`.
 - **Live data.** It has no `auto`: a source belongs to one vendor, so each call names it.
 
 ## Working with no credentials
 
-You can start with no API keys. `auto`, the default for every method but live data, tries its preferred keyed providers first, then the free tiers, then the other providers you hold a key for ([The auto order](#the-auto-order)).
+You can start with no API keys. `auto`, the default for every method but live data, tries its preferred keyed vendors first, then the free tiers, then the other vendors you hold a key for ([The auto order](#the-auto-order)).
 
 | Method | Free tiers, tried in this order |
 | --- | --- |
@@ -76,49 +76,49 @@ You can start with no API keys. `auto`, the default for every method but live da
 | Answer, research, browse | None: every call is billed, so they need a key |
 
 - **Rate limits.** Free tiers are rate-limited. When one is throttled, the next in the list answers.
-- **Which one answered.** `response.provider` names the provider that served the call, never `"auto"`.
+- **Which one answered.** `response.vendor` names the vendor that served the call, never `"auto"`.
 - **Missing key.** A method with no free tier raises an error that names the key to set.
 
 ## Search
 
 `[search]` installs all of these but AgentCore, which needs `[aws]`. The first column is what you pass to
 `WebRouter(...)` to pick one at runtime. The string beside it is the same value,
-and what `response.provider` and `configured_providers()` report back.
+and what `response.vendor` and `configured_providers()` report back.
 
-| Pass | Name | Provider | Backed by | Options mapped |
+| Pass | Name | Vendor | Backed by | Options mapped |
 | --- | --- | --- | --- | --- |
-| `Provider.NIMBLE` | `nimble` | [Nimble](https://nimbleway.com) | direct HTTP | all but `effort`; `index`: `company`, `news`, `academic`, `code`, `places`, `shopping`, `social` |
-| `Provider.TAVILY` | `tavily` | [Tavily](https://tavily.com) | direct HTTP | all but `effort`; `index`: `news`, `finance` |
-| `Provider.YOU` | `you` | [You.com](https://you.com/platform) | direct HTTP | all but `effort` |
-| `Provider.BRAVE` | `brave` | [Brave](https://brave.com/search/api/) | direct HTTP | all but `effort`; `search_depth` at `lite` only |
-| `Provider.CONTEXT` | `context` | [Context.dev Search](https://docs.context.dev/api-reference/web-scraping/search) | direct HTTP; `CONTEXT_DEV_API_KEY`, or basic keyless search with `allow_keyless=True` | `max_results` (at most 100); Highlights with a key, descriptions without one. `partial` stays in `raw`. |
-| `Provider.EXA` | `exa` | [Exa](https://exa.ai) | direct HTTP | all but `locale`; `index`: `company`, `people`, `news`, `academic` |
-| `Provider.PARALLEL` | `parallel` | [Parallel](https://parallel.ai) | direct HTTP (`/v1/search`, `mode=fast` unless `effort` sets it) | all but `locale`; `search_depth` at `lite` and `fast` |
-| `Provider.PERPLEXITY` | `perplexity` | [Perplexity](https://docs.perplexity.ai) | direct HTTP | all of them; `search_depth` at `lite` and `fast`; `index`: `people` |
-| `Provider.LINKUP` | `linkup` | [Linkup](https://www.linkup.so) | direct HTTP | `max_results`, `include_domains`, `exclude_domains`, `recency`, `effort` |
-| `Provider.WEBIQ` | `webiq` | [WebIQ](https://api.microsoft.ai) (Microsoft AI Web Search) | direct HTTP | all but `recency` and `effort` |
-| `Provider.KEENABLE` | `keenable` | [Keenable](https://docs.keenable.ai) | direct HTTP; keyless with `allow_keyless=True` (rate-limited per IP) | `max_results`, `search_depth` (`lite`, `fast`), `include_domains` (one), `recency`, `effort` |
-| `Provider.DEEPSEEK` | `deepseek` | [DeepSeek Search](https://api-docs.deepseek.com/guides/search) | direct HTTP | `max_results` (at most 50), `search_depth` (`lite`, `deep`), `include_domains`, `exclude_domains`, `locale`, `recency`, the last four sent inside the query, which must fit 128 characters |
-| `Provider.AGENTCORE` | `agentcore` | [AWS AgentCore Web Search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html), through your own AgentCore Gateway ([setup](https://github.com/Nimbleway/webrouter/blob/main/docs/agentcore-setup.md)) | MCP over HTTP, SigV4 via `botocore` (`[aws]`) | `max_results` (at most 25), `include_domains`, `exclude_domains`, `recency` (connector 1.2.0 or later). An end date is AgentCore's own `provider_options={"filters": {"publishedDateFilter": {"to": ...}}}`. Queries up to 200 characters. AWS's terms: show each result's citation, and do not store results in bulk |
-| `Provider.VALYU` | `valyu` | [Valyu Search](https://docs.valyu.ai/api-reference/endpoint/search) | direct HTTP; web results only (`search_type=web`) unless `provider_options` sets another | `max_results` (at most 20), `include_domains`, `exclude_domains`, `country` (the 36 Valyu lists), `recency`. Each result carries its page body (25,000 characters unless `response_length` says otherwise) and a 0-1 `score` |
-| `Provider.SELTZ` | `seltz` | [Seltz Search](https://docs.seltz.ai/api-reference/search) | direct HTTP | `max_results`, `include_domains`, `exclude_domains`, `recency`. Results carry a URL, a date and the document body, but no title or score |
-| `Provider.OCTEN` | `octen` | [Octen Web Search](https://docs.octen.ai/api-reference/search) | direct HTTP | `max_results` (at most 100), `include_domains`, `exclude_domains`, `locale` (18 languages), `recency`, `search_depth` (`fast`, `deep`, as `full_content`) |
-| `Provider.KEIROLABS` | `keirolabs` | [Keirolabs](https://keirolabs.cloud) lite search | direct HTTP | `max_results`. Titles, links and snippets, billed per search whatever the count |
-| `Provider.SPECSTREAM` | `specstream` | [SpecStream Search](https://specstream.ai/agents.md) | direct HTTP, `GET /v1/web-search` | `max_results` (sent as `num`, at most 100). `passages=true` through `provider_options` puts each page's excerpt in `content` |
-| `Provider.FIRECRAWL` | `firecrawl` | [Firecrawl Search](https://docs.firecrawl.dev/api-reference/endpoint/search) | direct HTTP, `POST /v2/search`; keyless with `allow_keyless=True` | `max_results` (sent as `limit`, at most 100), `search_depth` (`lite`, `deep`: `deep` scrapes each result's page as markdown), `include_domains` or `exclude_domains` (one at a time, host names only; Firecrawl adds them to the query as `site:` operators, and the query must then fit 2,048 characters). The description is often the page's opening markdown |
-| `Provider.JINA` | `jina` | [Jina Search](https://s.jina.ai/openapi.json) | direct HTTP, `GET s.jina.ai`; needs `JINA_API_KEY`, unlike Reader | `max_results` (sent as `num`, at most 20), `search_depth` (`lite`, `deep`: unless `deep`, `X-Respond-With: no-content`, so Jina reads no page) |
-| `Provider.OXYLABS` | `oxylabs` | [Oxylabs Web Scraper API](https://developers.oxylabs.io/products/web-scraper-api/targets/search-engines/google/search/web-search), its `google_search` source | direct HTTP, one parsed Google page | `max_results` (sent as `limit`, and applied to the results). Organic results only; the rest of the page stays in `raw` |
-| `Provider.APIFY` | `apify` | [Apify Web Search](https://apify.com/apify/web-search) | direct HTTP, `POST /` on the Actor's server interface | `max_results`, `include_domains` and `exclude_domains` (at most 10 each), `country`, `locale`, `recency` (sent as `dateFrom`); `search_depth` `lite` only, a snippet per result. `provider=duckduckgo` and `location` through `provider_options` |
-| `Provider.YOU_MCP` | `you-mcp` | [You.com MCP](https://api.you.com/mcp) | direct HTTP, **no key** | all but `effort` |
-| `Provider.EXA_MCP` | `exa-mcp` | [Exa MCP](https://exa.ai/docs/reference/exa-mcp), its `web_search_advanced_exa` tool | direct HTTP, **no key** | all but `locale` |
-| `Provider.EXA_LITELLM` | `exa-litellm` | [Exa](https://exa.ai) through your [LiteLLM proxy](https://docs.litellm.ai/docs/search) | direct HTTP to the proxy's `/v1/search/exa`, its key (`LITELLM_PROXY_API_KEY`) | as `exa`, without `index` |
-| `Provider.TAVILY_LITELLM` | `tavily-litellm` | [Tavily](https://tavily.com) through your LiteLLM proxy | direct HTTP to the proxy's `/v1/search/tavily` | as `tavily`, without `index` |
-| `Provider.PARALLEL_LITELLM` | `parallel-litellm` | [Parallel](https://parallel.ai) through your LiteLLM proxy | direct HTTP to the proxy's `/v1/search/parallel` | as `parallel` |
-| `Provider.PARALLEL_MCP` | `parallel-mcp` | [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/quickstart) | direct HTTP, **no key** | `max_results` (applied to the response: the tool ignores a count) |
-| `Provider.AUTO` *(default)* | `auto` | — | every backend you hold a key for, in the order the frozen benchmark results rank them, then the keyless ones — so a key held only for research serves searches too, and those calls bill; see [Working with no credentials](/providers#working-with-no-credentials) | every option some member maps, each request routed to a member that maps what it sets |
+| `VendorName.NIMBLE` | `nimble` | [Nimble](https://nimbleway.com) | direct HTTP | all but `effort`; `index`: `company`, `news`, `academic`, `code`, `places`, `shopping`, `social` |
+| `VendorName.TAVILY` | `tavily` | [Tavily](https://tavily.com) | direct HTTP | all but `effort`; `index`: `news`, `finance` |
+| `VendorName.YOU` | `you` | [You.com](https://you.com/platform) | direct HTTP | all but `effort` |
+| `VendorName.BRAVE` | `brave` | [Brave](https://brave.com/search/api/) | direct HTTP | all but `effort`; `search_depth` at `lite` only |
+| `VendorName.CONTEXT` | `context` | [Context.dev Search](https://docs.context.dev/api-reference/web-scraping/search) | direct HTTP; `CONTEXT_DEV_API_KEY`, or basic keyless search with `allow_keyless=True` | `max_results` (at most 100); Highlights with a key, descriptions without one. `partial` stays in `raw`. |
+| `VendorName.EXA` | `exa` | [Exa](https://exa.ai) | direct HTTP | all but `locale`; `index`: `company`, `people`, `news`, `academic` |
+| `VendorName.PARALLEL` | `parallel` | [Parallel](https://parallel.ai) | direct HTTP (`/v1/search`, `mode=fast` unless `effort` sets it) | all but `locale`; `search_depth` at `lite` and `fast` |
+| `VendorName.PERPLEXITY` | `perplexity` | [Perplexity](https://docs.perplexity.ai) | direct HTTP | all of them; `search_depth` at `lite` and `fast`; `index`: `people` |
+| `VendorName.LINKUP` | `linkup` | [Linkup](https://www.linkup.so) | direct HTTP | `max_results`, `include_domains`, `exclude_domains`, `recency`, `effort` |
+| `VendorName.WEBIQ` | `webiq` | [WebIQ](https://api.microsoft.ai) (Microsoft AI Web Search) | direct HTTP | all but `recency` and `effort` |
+| `VendorName.KEENABLE` | `keenable` | [Keenable](https://docs.keenable.ai) | direct HTTP; keyless with `allow_keyless=True` (rate-limited per IP) | `max_results`, `search_depth` (`lite`, `fast`), `include_domains` (one), `recency`, `effort` |
+| `VendorName.DEEPSEEK` | `deepseek` | [DeepSeek Search](https://api-docs.deepseek.com/guides/search) | direct HTTP | `max_results` (at most 50), `search_depth` (`lite`, `deep`), `include_domains`, `exclude_domains`, `locale`, `recency`, the last four sent inside the query, which must fit 128 characters |
+| `VendorName.AGENTCORE` | `agentcore` | [AWS AgentCore Web Search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html), through your own AgentCore Gateway ([setup](https://github.com/Nimbleway/webrouter/blob/main/docs/agentcore-setup.md)) | MCP over HTTP, SigV4 via `botocore` (`[aws]`) | `max_results` (at most 25), `include_domains`, `exclude_domains`, `recency` (connector 1.2.0 or later). An end date is AgentCore's own `vendor_options={"filters": {"publishedDateFilter": {"to": ...}}}`. Queries up to 200 characters. AWS's terms: show each result's citation, and do not store results in bulk |
+| `VendorName.VALYU` | `valyu` | [Valyu Search](https://docs.valyu.ai/api-reference/endpoint/search) | direct HTTP; web results only (`search_type=web`) unless `vendor_options` sets another | `max_results` (at most 20), `include_domains`, `exclude_domains`, `country` (the 36 Valyu lists), `recency`. Each result carries its page body (25,000 characters unless `response_length` says otherwise) and a 0-1 `score` |
+| `VendorName.SELTZ` | `seltz` | [Seltz Search](https://docs.seltz.ai/api-reference/search) | direct HTTP | `max_results`, `include_domains`, `exclude_domains`, `recency`. Results carry a URL, a date and the document body, but no title or score |
+| `VendorName.OCTEN` | `octen` | [Octen Web Search](https://docs.octen.ai/api-reference/search) | direct HTTP | `max_results` (at most 100), `include_domains`, `exclude_domains`, `locale` (18 languages), `recency`, `search_depth` (`fast`, `deep`, as `full_content`) |
+| `VendorName.KEIROLABS` | `keirolabs` | [Keirolabs](https://keirolabs.cloud) lite search | direct HTTP | `max_results`. Titles, links and snippets, billed per search whatever the count |
+| `VendorName.SPECSTREAM` | `specstream` | [SpecStream Search](https://specstream.ai/agents.md) | direct HTTP, `GET /v1/web-search` | `max_results` (sent as `num`, at most 100). `passages=true` through `vendor_options` puts each page's excerpt in `content` |
+| `VendorName.FIRECRAWL` | `firecrawl` | [Firecrawl Search](https://docs.firecrawl.dev/api-reference/endpoint/search) | direct HTTP, `POST /v2/search`; keyless with `allow_keyless=True` | `max_results` (sent as `limit`, at most 100), `search_depth` (`lite`, `deep`: `deep` scrapes each result's page as markdown), `include_domains` or `exclude_domains` (one at a time, host names only; Firecrawl adds them to the query as `site:` operators, and the query must then fit 2,048 characters). The description is often the page's opening markdown |
+| `VendorName.JINA` | `jina` | [Jina Search](https://s.jina.ai/openapi.json) | direct HTTP, `GET s.jina.ai`; needs `JINA_API_KEY`, unlike Reader | `max_results` (sent as `num`, at most 20), `search_depth` (`lite`, `deep`: unless `deep`, `X-Respond-With: no-content`, so Jina reads no page) |
+| `VendorName.OXYLABS` | `oxylabs` | [Oxylabs Web Scraper API](https://developers.oxylabs.io/products/web-scraper-api/targets/search-engines/google/search/web-search), its `google_search` source | direct HTTP, one parsed Google page | `max_results` (sent as `limit`, and applied to the results). Organic results only; the rest of the page stays in `raw` |
+| `VendorName.APIFY` | `apify` | [Apify Web Search](https://apify.com/apify/web-search) | direct HTTP, `POST /` on the Actor's server interface | `max_results`, `include_domains` and `exclude_domains` (at most 10 each), `country`, `locale`, `recency` (sent as `dateFrom`); `search_depth` `lite` only, a snippet per result. `provider=duckduckgo` and `location` through `vendor_options` |
+| `VendorName.YOU_MCP` | `you-mcp` | [You.com MCP](https://api.you.com/mcp) | direct HTTP, **no key** | all but `effort` |
+| `VendorName.EXA_MCP` | `exa-mcp` | [Exa MCP](https://exa.ai/docs/reference/exa-mcp), its `web_search_advanced_exa` tool | direct HTTP, **no key** | all but `locale` |
+| `VendorName.EXA_LITELLM` | `exa-litellm` | [Exa](https://exa.ai) through your [LiteLLM proxy](https://docs.litellm.ai/docs/search) | direct HTTP to the proxy's `/v1/search/exa`, its key (`LITELLM_PROXY_API_KEY`) | as `exa`, without `index` |
+| `VendorName.TAVILY_LITELLM` | `tavily-litellm` | [Tavily](https://tavily.com) through your LiteLLM proxy | direct HTTP to the proxy's `/v1/search/tavily` | as `tavily`, without `index` |
+| `VendorName.PARALLEL_LITELLM` | `parallel-litellm` | [Parallel](https://parallel.ai) through your LiteLLM proxy | direct HTTP to the proxy's `/v1/search/parallel` | as `parallel` |
+| `VendorName.PARALLEL_MCP` | `parallel-mcp` | [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/quickstart) | direct HTTP, **no key** | `max_results` (applied to the response: the tool ignores a count) |
+| `VendorName.AUTO` *(default)* | `auto` | — | every backend you hold a key for, in the order the frozen benchmark results rank them, then the keyless ones — so a key held only for research serves searches too, and those calls bill; see [Working with no credentials](/providers#working-with-no-credentials) | every option some member maps, each request routed to a member that maps what it sets |
 
 Context's [keyless access](https://docs.context.dev/keyless) is for trying the API in a personal session, with variable rate limits.
-Set `provider="context"` and `provider_config={"context": {"allow_keyless": True}}` to opt in.
+Set `vendor="context"` and `provider_config={"context": {"allow_keyless": True}}` to opt in.
 An available `CONTEXT_DEV_API_KEY` still takes precedence and enables Highlights.
 Production traffic needs a key. The default `auto` chain still requires a Context key.
 
@@ -135,28 +135,28 @@ small PR and the most useful thing to contribute — see
 `[extract]` installs all of these, and `configured_extract_providers()` reports
 which ones this environment can use.
 
-| Pass | Name | Provider | Credentials | Formats |
+| Pass | Name | Vendor | Credentials | Formats |
 | --- | --- | --- | --- | --- |
-| `Provider.NIMBLE` | `nimble` | [Nimble Extract](https://docs.nimbleway.com/api-reference/extract/extract) | `NIMBLE_API_KEY`, or keyless with `allow_keyless=True` (capped per caller per day) | `markdown`, `html` |
-| `Provider.TAVILY` | `tavily` | [Tavily Extract](https://tavily.com) | `TAVILY_API_KEY`, or keyless with `allow_keyless=True` (rate-limited) | `markdown`, `text` |
-| `Provider.EXA` | `exa` | [Exa Contents](https://exa.ai) | `EXA_API_KEY` | `text` |
-| `Provider.LINKUP` | `linkup` | [Linkup Fetch](https://docs.linkup.so) | `LINKUP_API_KEY` | `markdown`, `html` |
-| `Provider.FIRECRAWL` | `firecrawl` | [Firecrawl Scrape](https://firecrawl.dev) | `FIRECRAWL_API_KEY`, or keyless with `allow_keyless=True` (capped per IP per day) | `markdown`, `html` |
-| `Provider.OXYLABS` | `oxylabs` | [Oxylabs Web Scraper](https://oxylabs.io), or its [Web API](https://developers.oxylabs.io/products/web-api/scrape) | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD`, or `OXYLABS_WEB_API_KEY` | `markdown`, `html` |
-| `Provider.BRIGHTDATA` | `brightdata` | [Bright Data Web Unlocker](https://brightdata.com) | `BRIGHTDATA_API_TOKEN` + `BRIGHTDATA_ZONE` | `markdown`, `html` |
-| `Provider.WEBIQ` | `webiq` | [WebIQ Browse](https://api.microsoft.ai) (Microsoft AI) — pages in WebIQ's own index | `WEBIQ_API_KEY` | `markdown`, `text` |
-| `Provider.KEENABLE` | `keenable` | [Keenable Fetch](https://docs.keenable.ai/api-reference/fetch) | `KEENABLE_API_KEY`, or keyless with `allow_keyless=True` (rate-limited per IP) | `markdown` |
-| `Provider.DEEPSEEK` | `deepseek` | [DeepSeek Fetch](https://api-docs.deepseek.com/guides/search) | `DEEPSEEK_API_KEY` | `markdown` |
-| `Provider.JINA` | `jina` | [Jina Reader](https://jina.ai/reader) | **none** (`JINA_API_KEY` raises the rate limit) | `markdown`, `html`, `text` |
-| `Provider.LITEPARSE` | `liteparse` | [LiteParse](https://github.com/run-llama/liteparse) — downloads a document and parses it on your machine; PDFs alone, Office files with LibreOffice installed | **none** | `markdown`, `text` |
-| `Provider.LLAMAPARSE` | `llamaparse` | [LlamaParse](https://www.llamaindex.ai/llamaparse) — a LlamaCloud parse job on its `cost_effective` tier (`provider_options={"tier": ...}` for another); opt-in as `auto`'s document parser | `LLAMA_CLOUD_API_KEY` | `markdown`, `text` |
-| `Provider.OBSCURA` | `obscura` | [Obscura](https://github.com/h4ckf0r0day/obscura) — a headless browser run on your machine, so a page's scripts run before it is read; opt-in, in no `auto` chain | **none**: the `obscura` binary on `PATH`, or `OBSCURA_PATH` | `markdown`, `html`, `text` |
-| `Provider.YOUTUBE_CAPTIONS` | `youtube-captions` | [YouTube captions](/extract#youtube-captions), opt-in | **none**: yt-dlp on `PATH` | `text` |
-| `Provider.BROWSERBASE` | `browserbase` | [Browserbase Fetch](https://docs.browserbase.com/features/fetch) — a plain fetch, never a rendered page; the one backend that maps `profile` | `BROWSERBASE_API_KEY` | `markdown`, `html` |
-| `Provider.SPECSTREAM` | `specstream` | [SpecStream Extract](https://specstream.ai/agents.md) | `SPECSTREAM_API_KEY` | `markdown`, `text` |
-| `Provider.APIFY` | `apify` | [Apify Web Fetch](https://apify.com/apify/web-fetch) | `APIFY_TOKEN` | `markdown` *(default)*, `html`, `text` |
-| `Provider.AUTO` *(default)* | `auto` | — | the original backends you hold a key for, then the keyless ones, then Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream and Apify | `markdown` *(default)*, `html`, `text`, each routed to a member that returns it; `profile` routed to one that maps it |
-| `Provider.MAX` | `max` |  | the same members as `auto`, **all at once**; the first document back wins, and every fetch started is paid for -- see [The fastest answer any backend can give](/extract#the-fastest-answer-any-backend-can-give-max) | as `auto` |
+| `VendorName.NIMBLE` | `nimble` | [Nimble Extract](https://docs.nimbleway.com/api-reference/extract/extract) | `NIMBLE_API_KEY`, or keyless with `allow_keyless=True` (capped per caller per day) | `markdown`, `html` |
+| `VendorName.TAVILY` | `tavily` | [Tavily Extract](https://tavily.com) | `TAVILY_API_KEY`, or keyless with `allow_keyless=True` (rate-limited) | `markdown`, `text` |
+| `VendorName.EXA` | `exa` | [Exa Contents](https://exa.ai) | `EXA_API_KEY` | `text` |
+| `VendorName.LINKUP` | `linkup` | [Linkup Fetch](https://docs.linkup.so) | `LINKUP_API_KEY` | `markdown`, `html` |
+| `VendorName.FIRECRAWL` | `firecrawl` | [Firecrawl Scrape](https://firecrawl.dev) | `FIRECRAWL_API_KEY`, or keyless with `allow_keyless=True` (capped per IP per day) | `markdown`, `html` |
+| `VendorName.OXYLABS` | `oxylabs` | [Oxylabs Web Scraper](https://oxylabs.io), or its [Web API](https://developers.oxylabs.io/products/web-api/scrape) | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD`, or `OXYLABS_WEB_API_KEY` | `markdown`, `html` |
+| `VendorName.BRIGHTDATA` | `brightdata` | [Bright Data Web Unlocker](https://brightdata.com) | `BRIGHTDATA_API_TOKEN` + `BRIGHTDATA_ZONE` | `markdown`, `html` |
+| `VendorName.WEBIQ` | `webiq` | [WebIQ Browse](https://api.microsoft.ai) (Microsoft AI) — pages in WebIQ's own index | `WEBIQ_API_KEY` | `markdown`, `text` |
+| `VendorName.KEENABLE` | `keenable` | [Keenable Fetch](https://docs.keenable.ai/api-reference/fetch) | `KEENABLE_API_KEY`, or keyless with `allow_keyless=True` (rate-limited per IP) | `markdown` |
+| `VendorName.DEEPSEEK` | `deepseek` | [DeepSeek Fetch](https://api-docs.deepseek.com/guides/search) | `DEEPSEEK_API_KEY` | `markdown` |
+| `VendorName.JINA` | `jina` | [Jina Reader](https://jina.ai/reader) | **none** (`JINA_API_KEY` raises the rate limit) | `markdown`, `html`, `text` |
+| `VendorName.LITEPARSE` | `liteparse` | [LiteParse](https://github.com/run-llama/liteparse) — downloads a document and parses it on your machine; PDFs alone, Office files with LibreOffice installed | **none** | `markdown`, `text` |
+| `VendorName.LLAMAPARSE` | `llamaparse` | [LlamaParse](https://www.llamaindex.ai/llamaparse) — a LlamaCloud parse job on its `cost_effective` tier (`vendor_options={"tier": ...}` for another); opt-in as `auto`'s document parser | `LLAMA_CLOUD_API_KEY` | `markdown`, `text` |
+| `VendorName.OBSCURA` | `obscura` | [Obscura](https://github.com/h4ckf0r0day/obscura) — a headless browser run on your machine, so a page's scripts run before it is read; opt-in, in no `auto` chain | **none**: the `obscura` binary on `PATH`, or `OBSCURA_PATH` | `markdown`, `html`, `text` |
+| `VendorName.YOUTUBE_CAPTIONS` | `youtube-captions` | [YouTube captions](/extract#youtube-captions), opt-in | **none**: yt-dlp on `PATH` | `text` |
+| `VendorName.BROWSERBASE` | `browserbase` | [Browserbase Fetch](https://docs.browserbase.com/features/fetch) — a plain fetch, never a rendered page; the one backend that maps `profile` | `BROWSERBASE_API_KEY` | `markdown`, `html` |
+| `VendorName.SPECSTREAM` | `specstream` | [SpecStream Extract](https://specstream.ai/agents.md) | `SPECSTREAM_API_KEY` | `markdown`, `text` |
+| `VendorName.APIFY` | `apify` | [Apify Web Fetch](https://apify.com/apify/web-fetch) | `APIFY_TOKEN` | `markdown` *(default)*, `html`, `text` |
+| `VendorName.AUTO` *(default)* | `auto` | — | the original backends you hold a key for, then the keyless ones, then Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream and Apify | `markdown` *(default)*, `html`, `text`, each routed to a member that returns it; `profile` routed to one that maps it |
+| `VendorName.MAX` | `max` |  | the same members as `auto`, **all at once**; the first document back wins, and every fetch started is paid for -- see [The fastest answer any backend can give](/extract#the-fastest-answer-any-backend-can-give-max) | as `auto` |
 
 Two need more than a key. Oxylabs authenticates with the username and password
 created under Web Scraper API in its dashboard — not the ones you sign in with —
@@ -183,14 +183,14 @@ tell apart, the cheaper at list price: Perplexity, You.com, Linkup, Parallel,
 Exa, then Brave, which the scan has not measured. [Answer](/answer)
 explains what an unnamed call does.
 
-| Pass | Name | Provider | Credentials | Options mapped | Citations tied to claims |
+| Pass | Name | Vendor | Credentials | Options mapped | Citations tied to claims |
 | --- | --- | --- | --- | --- | --- |
-| `Provider.PERPLEXITY` | `perplexity` | [Perplexity Agent API, `fast` effort](https://docs.perplexity.ai/docs/agent-api/quickstart) | `PERPLEXITY_API_KEY` | `include_domains` or `exclude_domains` (not both), `country`, `recency` | yes: `[N]` markers, in `citation.field` |
-| `Provider.YOU` | `you` | [You.com Answer API](https://you.com/docs/guides/answer.md) | `YOU_API_KEY` | `include_domains` or `exclude_domains` (not both), `country`, `recency` (`week` or wider: for `day` it cited pages days old) | yes: `[[1, 2]]` markers, in `citation.field` |
-| `Provider.PARALLEL` | `parallel` | [Parallel Chat API (beta), `lite`](https://docs.parallel.ai/api-reference/chat-api-beta/chat-completions) | `PARALLEL_API_KEY` | none: the Chat API takes no source filter | no: its `basis` backs the answer as a whole |
-| `Provider.EXA` | `exa` | [Exa Answer API](https://docs.exa.ai/reference/answer) | `EXA_API_KEY` | none: no source filter, and `userLocation` showed no clear effect | yes: `[N]` markers, in `citation.field` |
-| `Provider.LINKUP` | `linkup` | [Linkup Search, `sourcedAnswer`](https://docs.linkup.so/pages/documentation/api-reference/endpoint/post-search) | `LINKUP_API_KEY` | `include_domains`, `exclude_domains`, `recency` | yes: `[N]` markers, in `citation.field` |
-| `Provider.BRAVE` | `brave` | [Brave Answers API](https://brave.com/search/api/) | `BRAVE_ANSWER_API_KEY` (the Answers plan; not the search key) | `safe_search` (as `safesearch`); no source filter, and `language` showed no effect | yes: each citation's span in the answer, in `citation.extra` |
+| `VendorName.PERPLEXITY` | `perplexity` | [Perplexity Agent API, `fast` effort](https://docs.perplexity.ai/docs/agent-api/quickstart) | `PERPLEXITY_API_KEY` | `include_domains` or `exclude_domains` (not both), `country`, `recency` | yes: `[N]` markers, in `citation.field` |
+| `VendorName.YOU` | `you` | [You.com Answer API](https://you.com/docs/guides/answer.md) | `YOU_API_KEY` | `include_domains` or `exclude_domains` (not both), `country`, `recency` (`week` or wider: for `day` it cited pages days old) | yes: `[[1, 2]]` markers, in `citation.field` |
+| `VendorName.PARALLEL` | `parallel` | [Parallel Chat API (beta), `lite`](https://docs.parallel.ai/api-reference/chat-api-beta/chat-completions) | `PARALLEL_API_KEY` | none: the Chat API takes no source filter | no: its `basis` backs the answer as a whole |
+| `VendorName.EXA` | `exa` | [Exa Answer API](https://docs.exa.ai/reference/answer) | `EXA_API_KEY` | none: no source filter, and `userLocation` showed no clear effect | yes: `[N]` markers, in `citation.field` |
+| `VendorName.LINKUP` | `linkup` | [Linkup Search, `sourcedAnswer`](https://docs.linkup.so/pages/documentation/api-reference/endpoint/post-search) | `LINKUP_API_KEY` | `include_domains`, `exclude_domains`, `recency` | yes: `[N]` markers, in `citation.field` |
+| `VendorName.BRAVE` | `brave` | [Brave Answers API](https://brave.com/search/api/) | `BRAVE_ANSWER_API_KEY` (the Answers plan; not the search key) | `safe_search` (as `safesearch`); no source filter, and `language` showed no effect | yes: each citation's span in the answer, in `citation.extra` |
 
 All verified live on 2026-11-01, every mapped option seen to apply. The
 medians and stated costs below are from the answer scan of 300 SimpleQA
@@ -243,14 +243,14 @@ keyless tier: every agentic backend bills for the run, so `auto` here tries the
 backends you hold a key for and then stops, naming the variables that would fix
 it.
 
-| Pass | Name | Provider | Credentials | Options mapped | Structured output |
+| Pass | Name | Vendor | Credentials | Options mapped | Structured output |
 | --- | --- | --- | --- | --- | --- |
-| `Provider.NIMBLE` | `nimble` | [Nimble Web Search Agent](https://nimbleway.com) | `NIMBLE_API_KEY` | all of them | yes, and enrichment |
-| `Provider.PARALLEL` | `parallel` | [Parallel Task API](https://parallel.ai) | `PARALLEL_API_KEY` | `effort`, `output_schema` | yes |
-| `Provider.PERPLEXITY` | `perplexity` | [Perplexity Agent API](https://docs.perplexity.ai) | `PERPLEXITY_API_KEY` | `effort` | not mapped yet |
-| `Provider.LINKUP` | `linkup` | [Linkup Research](https://docs.linkup.so) | `LINKUP_API_KEY` | `effort`, `output_schema` | yes |
-| `Provider.YOU` | `you` | [You.com Research API](https://you.com/docs/guides/research) | `YOU_API_KEY` | `effort` | not mapped yet |
-| `Provider.AUTO` *(default)* | `auto` | — | Nimble, Parallel, Perplexity, Linkup or You.com, whichever you hold, in that order | `effort`, `output_schema` | yes |
+| `VendorName.NIMBLE` | `nimble` | [Nimble Web Search Agent](https://nimbleway.com) | `NIMBLE_API_KEY` | all of them | yes, and enrichment |
+| `VendorName.PARALLEL` | `parallel` | [Parallel Task API](https://parallel.ai) | `PARALLEL_API_KEY` | `effort`, `output_schema` | yes |
+| `VendorName.PERPLEXITY` | `perplexity` | [Perplexity Agent API](https://docs.perplexity.ai) | `PERPLEXITY_API_KEY` | `effort` | not mapped yet |
+| `VendorName.LINKUP` | `linkup` | [Linkup Research](https://docs.linkup.so) | `LINKUP_API_KEY` | `effort`, `output_schema` | yes |
+| `VendorName.YOU` | `you` | [You.com Research API](https://you.com/docs/guides/research) | `YOU_API_KEY` | `effort` | not mapped yet |
+| `VendorName.AUTO` *(default)* | `auto` | — | Nimble, Parallel, Perplexity, Linkup or You.com, whichever you hold, in that order | `effort`, `output_schema` | yes |
 
 Nimble is the only backend WebRouter maps the whole surface for: source
 guidance (`include_domains` / `exclude_domains`) and enrichment inputs
@@ -264,26 +264,26 @@ checked it, so neither declares `output_schema` — asking it for one raises
 `UnsupportedParameterError` rather than handing back prose under the name of a
 schema, which is the failure mode that quietly rots an agentic pipeline.
 
-**Exa's Research API has been retired upstream** — every path answers `410 RESEARCH_RETIRED` — so WebRouter no longer ships an Exa research provider. Exa search and extract are unaffected.
+**Exa's Research API has been retired upstream** — every path answers `410 RESEARCH_RETIRED` — so WebRouter no longer ships an Exa research backend. Exa search and extract are unaffected.
 
 How far each of the others has been verified, since it differs and the
 difference matters:
 
-| Provider | Verified how |
+| Vendor | Verified how |
 | --- | --- |
 | `parallel` | **Live.** Real runs against the Task API, and every recorded payload in its tests is a real response. |
 | `nimble` | **Against the `nimble-python` SDK's generated types**, produced from its OpenAPI spec — stronger than prose docs, weaker than a live call. Its `max` sends `x-high`, which Nimble's docs put at 15 to 30 minutes, longer than `research()`'s default 600-second wait: pass a larger `timeout`, or use `submit_research()` and poll, rather than leave a paid run going after the wait gives up. |
 | `perplexity` | **Live.** On 2026-09-30 the chat endpoint's deep research model answered 403 ("Sonar is now the Agent API"), so research moved to `/v1/responses`: a background run was followed from `queued` through `in_progress` to `completed`, presets `low`, `medium` and `xhigh` were accepted, and a cancel left a run `cancelled`. Its payloads are the ones in the tests. |
 | `linkup` | **Live.** Runs at `effort="low"` (`reasoningDepth` S, $0.25 each) were followed from start to answer, one of them with an `output_schema`, whose result was the schema's object alone; their payloads are the ones in the tests. Efforts above `low` are documentation-derived. Linkup's docs put `max` (XL) at 10 to 20 minutes and `high` (L) at 5 to 10, longer than `research()`'s default 600-second wait: pass a larger `timeout`, or use `submit_research()` and poll, rather than leave a paid run going after the wait gives up. |
-| `you` | **Live.** On 2026-10-16 a background run at `effort="low"` (`lite`) was followed from `queued` through `running` to `completed` on `api.you.com` (the same path on the search host answers 403); an unknown `research_effort` was a 422 naming `lite`, `standard`, `deep`, `exhaustive` and `frontier`. Its payloads are the ones in the tests. You.com offers no cancel, so `cancel()` returns `False`. `max` maps to `exhaustive`: `frontier`, background-only and priced well above it, is reachable as `provider_options={"research_effort": "frontier"}`. Efforts above `low` are documentation-derived. |
+| `you` | **Live.** On 2026-10-16 a background run at `effort="low"` (`lite`) was followed from `queued` through `running` to `completed` on `api.you.com` (the same path on the search host answers 403); an unknown `research_effort` was a 422 naming `lite`, `standard`, `deep`, `exhaustive` and `frontier`. Its payloads are the ones in the tests. You.com offers no cancel, so `cancel()` returns `False`. `max` maps to `exhaustive`: `frontier`, background-only and priced well above it, is reachable as `vendor_options={"research_effort": "frontier"}`. Efforts above `low` are documentation-derived. |
 
 Each has an integration test that skips itself until a credential is there.
 
 ## The auto order
 
-`auto` prefers the providers you configured, then falls back to the
+`auto` prefers the vendors you configured, then falls back to the
 rate-limited free tiers above. This section keeps the exact order.
-`response.provider` always names the backend that answered.
+`response.vendor` always names the backend that answered.
 
 Every backend you hold a key for is a candidate, in a fixed order:
 
@@ -298,10 +298,10 @@ backends by accuracy on committed benchmark results; only backends too close in
 accuracy to tell apart are ordered by cost, then speed.
 [`benchmarks/providers/`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md#the-default-auto-orders-make-chains)
 explains the method, and how close the top backends are. Every
-key for a provider in the first column comes before the free tier. A key for a member added since comes after it. So a key you hold only for research,
+key for a vendor in the first column comes before the free tier. A key for a member added since comes after it. So a key you hold only for research,
 Perplexity's say, serves your plain searches too. Keenable, DeepSeek, AgentCore, the three LiteLLM routes, Valyu, Seltz, Octen, Keirolabs, SpecStream,
 Firecrawl, Apify, Context.dev, Jina and Oxylabs have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
-`WebRouter().search()` is still served by a keyless member first, so name `Provider.AGENTCORE` to reach it. For extract, the backends that
+`WebRouter().search()` is still served by a keyless member first, so name `VendorName.AGENTCORE` to reach it. For extract, the backends that
 joined later come after the keyless tier, so holding one more key never moves a
 call that was already being served. Research has no free tier, so Linkup and then
 You.com simply follow the others there. None of extract's, research's or browse's orders is
@@ -323,7 +323,7 @@ the option:
 ```python
 router = WebRouter(provider_config={"auto": {"chain": {"search": ["perplexity", "brave"]}}})
 router.search("...", search_depth="deep")
-# UnsupportedParameterError: Provider 'auto' does not support search_depth='deep'. No backend
+# UnsupportedParameterError: Vendor 'auto' does not support search_depth='deep'. No backend
 # in its chain maps it, so nothing was searched: perplexity (will not serve
 # search_depth='deep'), brave (will not serve search_depth='deep'). ...
 ```
@@ -391,7 +391,7 @@ router = WebRouter(
         "auto": {"chain": {"extract": ["nimble", "firecrawl"]}},
     }
 )
-router.extract(url)  # Nimble; Firecrawl when Nimble fails. response.provider says which.
+router.extract(url)  # Nimble; Firecrawl when Nimble fails. response.vendor says which.
 ```
 
 The chain replaces the default whole, keyless tail included, and a member still
@@ -399,13 +399,13 @@ needs its key. `provider_config["auto"]` reaches the `auto` of every method, so
 a chain given as a plain list is every method's chain — key it by `"search"`,
 `"extract"`, `"research"`, `"browser"` or `"browse"` unless every name in it
 serves each method you call through `auto`. The
-[provider scan](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md) prints a suggested search
+[vendor scan](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md) prints a suggested search
 order in this form, from its own judged accuracy.
 
-This applies **only when you name no provider at all**. Ask for a provider and a
+This applies **only when you name no vendor at all**. Ask for a vendor and a
 missing key is still an error naming the variable to set — a named backend is
 never quietly demoted to an anonymous one:
 
 ```python
-WebRouter(Provider.TAVILY).search("...")  # ConfigurationError if TAVILY_API_KEY is unset
+WebRouter(VendorName.TAVILY).search("...")  # ConfigurationError if TAVILY_API_KEY is unset
 ```

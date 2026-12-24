@@ -25,7 +25,7 @@ Work up this list and stop at the first step that serves the task:
 2. `extract`: read pages you already have URLs for. Seconds; free without a key.
    Two cheap calls, `search` then `extract`, beat one slow call you wait on.
    Beside them: `answer` gives a short written answer to one closed question,
-   with its sources. It bills; with `provider` unset it tries the answer
+   with its sources. It bills; with `vendor` unset it tries the answer
    backends configured here in turn, and each one it tries bills. `live_data` runs a
    vendor's ready-made scraper for one site (find one with
    `live_data_sources`) and bills per run.

@@ -84,7 +84,7 @@ from web_router.exceptions_typed import (
     InvalidParameterError,
     UnsupportedIndexError,
 )
-from web_router.exceptions_vendors import VendorNotFoundError, VendorWriteRefusedError
+from web_router.exceptions_vendors import DataApiNotFoundError, VendorNotFoundError, VendorWriteRefusedError
 from web_router.github_read import GitHubReadResponse
 from web_router.live_data_search import NativeSourceSearch
 from web_router.providers.answer import AnswerProvider
@@ -218,6 +218,7 @@ __all__ = [
     "ConfigurationError",
     "CostSource",
     "DataApiMatch",
+    "DataApiNotFoundError",
     "DeadlineExceededError",
     "Decider",
     "DeciderQuestion",

@@ -23,6 +23,7 @@ from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_OUTPUT_SCHEMAS
 from web_router.mcp import allowlist
 from web_router.mcp.env_credentials import credential_variables
+from web_router.mcp.methods import METHODS
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.server import build_server, call_tool
 from web_router.mcp.shaping import render, shape_research
@@ -39,16 +40,16 @@ bring it to 26,289; ``extract``'s two (``data_apis``, ``configured_only``), to 2
 SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 26,663. ``fetch_raw``'s page
 arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
 26,783.
-The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
+The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``vendor`` list bring it to 26,790.
 ``search``'s ``index``, its nine names and a five-word description, brings it to 26,987 (27,006 as first
-recorded), and Jina and Oxylabs in ``search``'s ``provider`` list to 27,004.
+recorded), and Jina and Oxylabs in ``search``'s ``vendor`` list to 27,004.
 
 The test measures two lists, with no router and with the data-driven router and browse enabled. With the
 data-driven router ``web_run``'s description also asks for one thing per call, to check a research report against
 its sources, and to set ``max_cost_usd`` because research and browse are billed; the status tools name it as a
 starter. That list is 27,378 bytes, and the budget is set a little above it. Without a router the list keeps
 ``web_run``'s search wording and measures 26,865.
-Anchor's name in ``browse``'s ``provider`` list brings the router list to 27,387, and ``lightpanda`` in
+Anchor's name in ``browse``'s ``vendor`` list brings the router list to 27,387, and ``lightpanda`` in
 ``browser_open``'s, listed where its binary is installed, to 27,400. ``safe_search`` on ``search`` and
 ``answer``, its three levels and a short description, bring it to 27,670. ``web_run``'s ``optimize_for``, its four
 goals and a short description, brings it to 27,800.
@@ -57,7 +58,7 @@ goals and a short description, brings it to 27,800.
 TOOL_BUDGET = 2_990
 """Bytes any one tool may take: ``search``, the largest, is 2,606 with its data API options, and 2,824 with ``index``.
 
-Each search backend adds its name to ``search``'s ``provider`` list; Valyu, Seltz and
+Each search backend adds its name to ``search``'s ``vendor`` list; Valyu, Seltz and
 Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661, and Apify to 2,669.
 With ``index``, Jina and Oxylabs bring it to 2,841, and ``safe_search`` to 2,976.
 """
@@ -96,8 +97,10 @@ def test_the_provider_sentence_is_said_once_not_per_tool(every_key: None) -> Non
     tools = WebRouterTools()
 
     for tool in _listed(tools):
-        provider = tool["inputSchema"]["properties"].get("provider", {})
-        assert "description" not in provider, tool["name"]
+        if tool["name"] not in METHODS:  # the data API tools' `vendor` is a slug, and does need explaining
+            continue
+        vendor = tool["inputSchema"]["properties"].get("vendor", {})
+        assert "description" not in vendor, tool["name"]
     assert "omit it and the router picks one" in tools.instructions()
 
 

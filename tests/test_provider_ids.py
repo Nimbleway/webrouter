@@ -45,7 +45,7 @@ def test_an_id_naming_its_method_is_checked_for_that_method_only() -> None:
 
 @pytest.mark.parametrize("provider", ["exa:", ":exa"])
 def test_an_id_with_an_empty_part_fails_when_built(provider: str) -> None:
-    with pytest.raises(InvalidParameterError, match="is not tool:provider"):
+    with pytest.raises(InvalidParameterError, match="is not tool:vendor"):
         WebRouter(provider)
 
 

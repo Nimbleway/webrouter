@@ -8,7 +8,7 @@ from web_router.exceptions import ProviderNotFoundError
 
 def test_unknown_default_provider_fails_fast(fake_provider: type) -> None:
     """Constructing the router validates the name, rather than failing at the first search."""
-    with pytest.raises(ProviderNotFoundError, match="Unknown provider"):
+    with pytest.raises(ProviderNotFoundError, match="Unknown vendor"):
         WebRouter("nope")
 
 

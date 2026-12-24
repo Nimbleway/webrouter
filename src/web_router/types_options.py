@@ -87,8 +87,8 @@ the call. No backend has every kind, and most backends have none.
 
 SEARCH_INDEX_DESCRIPTION = (
     "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', "
-    "'code', 'places', 'shopping' or 'social'. A named provider without that index is refused, naming the "
-    "providers that have it. 'auto' uses a backend of yours that has it, and searches the general web when none "
+    "'code', 'places', 'shopping' or 'social'. A named vendor without that index is refused, naming the "
+    "vendors that have it. 'auto' uses a backend of yours that has it, and searches the general web when none "
     "does or all of them fail: the response's `index` says which happened. Unset searches the general web."
 )
 """What search's ``index`` means, in the request model and the MCP schema alike."""

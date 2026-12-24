@@ -20,7 +20,7 @@ from web_router.constants import (
 
 _LEAD = (
     "Search, read and research the web through whichever backends this machine holds keys for; each tool's "
-    "description says what it costs and how long it takes, and its `provider` lists only the backends "
+    "description says what it costs and how long it takes, and its `vendor` lists only the backends "
     "configured here -- omit it and the router picks one. "
 )
 _WEB_RUN_ROUTED = "Use `web_run` for each thing you need. Its description lists eligible methods. "
@@ -33,7 +33,7 @@ _BROWSER_UNAVAILABLE = (
     "For a page that needs interaction or the user's credentials, tell them to finish it in their own browser. "
 )
 _BROWSER_LOCAL = (
-    "For a page that needs the user's own credentials, offer `browser_open` with provider='local' and "
+    "For a page that needs the user's own credentials, offer `browser_open` with vendor='local' and "
     "headless=false, a visible window on their machine where they type their details themselves. "
 )
 MCP_INSTRUCTIONS_BROWSER_REMOTE = (

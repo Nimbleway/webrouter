@@ -1,6 +1,6 @@
-"""The errors for a provider name the router cannot serve.
+"""The errors for a vendor name the router cannot serve.
 
-Import them from :mod:`web_router.exceptions`, which re-exports both.
+Import them from :mod:`web_router.exceptions`, which re-exports them.
 """
 
 from __future__ import annotations
@@ -18,17 +18,29 @@ from web_router.types import Provider
 _BUILTIN_NAMES = frozenset(provider.value for provider in Provider)
 
 
-class ProviderNotFoundError(WebRouterError):
+class VendorNotFoundError(WebRouterError):
+    """No vendor, or none of its endpoints, goes by the name a call used.
+
+    Raised as the class that says which kind: :class:`ProviderNotFoundError` for
+    a backend of a method, or :class:`~web_router.DataApiNotFoundError` for a data
+    API or endpoint the catalog does not hold.
+    """
+
+    def __init__(self, name: str, message: str) -> None:
+        self.name = name
+        super().__init__(message)
+
+
+class ProviderNotFoundError(VendorNotFoundError):
     """A provider was requested by a name that is not registered."""
 
     def __init__(self, name: str, available: Iterable[str]) -> None:
-        self.name = name
         # Deduplicated: the router looks a default up in both method registries,
         # and a provider serving both would otherwise be listed twice.
         self.available = sorted(set(available))
         # A built-in name is a real provider asked for a method it does not serve, not a typo.
         template = MSG_PROVIDER_WRONG_METHOD if name in _BUILTIN_NAMES else MSG_UNKNOWN_PROVIDER
-        super().__init__(template.format(name=name, available=", ".join(self.available)))
+        super().__init__(name, template.format(name=name, available=", ".join(self.available)))
 
 
 class NoAnswerProviderError(ProviderNotFoundError):

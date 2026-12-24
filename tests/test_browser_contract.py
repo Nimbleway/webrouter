@@ -462,7 +462,7 @@ def test_a_collected_handle_that_was_never_released_warns() -> None:
     provider = _fake()
     browser = provider.open(BrowserRequest())
 
-    with pytest.warns(ResourceWarning, match="'session-1' on provider 'fake'"):
+    with pytest.warns(ResourceWarning, match="'session-1' on vendor 'fake'"):
         del browser
         gc.collect()
 

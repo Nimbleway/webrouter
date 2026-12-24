@@ -79,7 +79,7 @@ MSG_FIRECRAWL_SEARCH_DOMAINS = (
 MSG_FIRECRAWL_QUERY_TOO_LONG = (
     "Firecrawl searches a query of at most {chars} characters (an emoji counts as two), and this one would be {length};"
     " include_domains and exclude_domains are added to the query as site: operators and count toward it."
-    " Shorten the query, drop some domains, or use another provider."
+    " Shorten the query, drop some domains, or use another vendor."
 )
 
 FIRECRAWL_MAX_LIMIT = 100
