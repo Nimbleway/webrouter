@@ -6,12 +6,17 @@ A leaf: it imports nothing of ours, so any module may import it.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, SecretStr
 
 CaptchaSolverName = Literal["capsolver"]
 """The solvers whose browser extension the ``local`` provider can load."""
+
+
+def unset_if_empty(value: Any) -> Any:
+    """An empty string as ``None``, before ``Path`` turns it into the working folder."""
+    return None if value == "" else value
 
 
 class CaptchaSolver(BaseModel):
@@ -27,6 +32,6 @@ class CaptchaSolver(BaseModel):
 
     name: CaptchaSolverName = "capsolver"
     api_key: SecretStr | None = Field(default=None, description="The caller's key for the solver.")
-    extension_path: Path | None = Field(
+    extension_path: Annotated[Path | None, BeforeValidator(unset_if_empty)] = Field(
         default=None, description="The solver's extension on this machine: an unpacked folder, or a .zip."
     )

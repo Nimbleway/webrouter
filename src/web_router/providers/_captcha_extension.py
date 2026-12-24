@@ -77,9 +77,7 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
 
 
 def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
-    # Path("") is Path("."), so "." counts as unset too, unless an extension is there.
-    unset = solver.extension_path == Path() and not Path(EXTENSION_MANIFEST).is_file()
-    if solver.extension_path is not None and not unset:
+    if solver.extension_path is not None:
         named, setting = str(solver.extension_path), f"{CAPTCHA_SOLVER_OPTION}.extension_path"
     else:
         named, setting = env_value(extension.env_path), extension.env_path
