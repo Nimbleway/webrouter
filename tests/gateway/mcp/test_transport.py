@@ -76,6 +76,27 @@ async def test_a_stop_after_the_answer_started_sends_no_second_response(monkeypa
     assert [message["type"] for message in sent] == ["http.response.start"]
 
 
+async def test_a_stop_that_kept_the_answer_from_starting_still_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def answers(self: object, scope: object, receive: object, send: Callable[..., Any]) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+
+    monkeypatch.setattr(StreamableHTTPSessionManager, "handle_request", answers)
+    sent: list[dict[str, Any]] = []
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": b"{}", "more_body": False}
+
+    async def send(message: dict[str, Any]) -> None:
+        if not sent and message["type"] == "http.response.start":
+            sent.append({"type": "cut off"})
+            raise asyncio.CancelledError(CUT_OFF_AT_STOP)
+        sent.append(message)
+
+    app = McpApp(GatewayTools(cast(Any, None), cast(Any, None), cast(Any, None), cast(Any, None)))
+    await app({"type": "http", "method": "POST", "path": "/mcp", "headers": []}, receive, send)
+    assert [message.get("status") for message in sent[1:2]] == [503], sent
+
+
 async def test_a_call_that_finished_before_a_stop_answers_its_result(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -66,8 +66,9 @@ class McpApp:
         async def sending(message: Message) -> None:
             if message["type"] == "http.response.start":  # as on REST, an answer to a keyed call is never cached
                 message["headers"] = [*message.get("headers", ()), NO_STORE]
-                started.append(message)
             await send(message)
+            if message["type"] == "http.response.start":  # only a start that went out rules out another answer
+                started.append(message)
 
         try:
             async with manager.run():
