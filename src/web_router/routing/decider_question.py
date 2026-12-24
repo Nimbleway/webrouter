@@ -12,13 +12,13 @@ from web_router.constants_decider import (
     DECIDER_ACCURACY_UNKNOWN,
     DECIDER_COST,
     DECIDER_COST_UNKNOWN,
+    DECIDER_GOAL,
     DECIDER_INSTRUCTIONS,
     DECIDER_LATENCY,
     DECIDER_LATENCY_UNKNOWN,
     DECIDER_MODE_OPTION,
     DECIDER_OPTION,
     DECIDER_PINNED,
-    DECIDER_PREFER,
     DECIDER_REASON,
     DECIDER_REASON_SCORE,
 )
@@ -26,6 +26,7 @@ from web_router.routing.accuracy import AccuracyScores, score_of
 from web_router.routing.contract import Candidate, RouteDecision, RouteRequest, ToolName, goal_of
 from web_router.routing.decider import DeciderQuestion
 from web_router.routing.decider_modes import by_score, mode_does
+from web_router.types_decision import PREFER_OF
 
 
 def describe(candidate: Candidate, scores: AccuracyScores | None = None) -> str:
@@ -52,19 +53,20 @@ def _option(candidate: Candidate) -> str:
 
 def question_for(req: RouteRequest, scores: AccuracyScores | None = None) -> DeciderQuestion:
     """The question for ``req``: every candidate but extract when the prompt names no URL, since a decider
-    sets no URL for it to read, each with its score in ``scores`` when given; ``req``'s ``prefer`` is in the
+    sets no URL for it to read, each with its score in ``scores`` when given; ``req``'s goal is in the
     instructions, which every decider reads."""
     options = {c.id: describe(c, scores) for c in req.candidates if c.tool != "extract" or req.urls}
     pinned = DECIDER_PINNED.format(tool=req.pinned_tool) if req.pinned_tool else ""
-    prefer = DECIDER_PREFER[req.prefer] if req.prefer else ""
+    goal = goal_of(req)
     return DeciderQuestion(
         prompt=req.prompt,
-        instructions=DECIDER_INSTRUCTIONS + pinned + prefer,
+        instructions=DECIDER_INSTRUCTIONS + pinned + DECIDER_GOAL.get(goal or "", ""),
         options=options,
         budget=req.budget,
         pinned_tool=req.pinned_tool,
         deadline_s=req.deadline_s,
-        prefer=req.prefer,
+        prefer=None if goal is None else PREFER_OF[goal],
+        optimize_for=goal,
     )
 
 

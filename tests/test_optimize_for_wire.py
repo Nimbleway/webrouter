@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tests.decider_helpers import respond, serve
-from web_router import AsyncWebRouter, Candidate, PreferredRouter, RouteDecision, RouteRequest, WebRouter
+from web_router import AsyncWebRouter, Candidate, OptimizeForRouter, RouteDecision, RouteRequest, WebRouter
 from web_router.cli import run
 from web_router.mcp.tools import WebRouterTools
 from web_router.routing.contract import goal_of
@@ -72,7 +72,7 @@ async def test_the_calls_goal_is_sent_over_the_routers(
 @pytest.mark.parametrize(("asked", "met"), [("speed", "speed"), ("balanced", "balanced"), (None, "cost")])
 def test_a_service_ranks_by_the_goal_it_is_sent_before_its_own(asked: Any, met: str) -> None:
     sent = request_to_wire(RouteRequest(prompt="q", candidates=REQ.candidates, deadline_s=1, optimize_for=asked))
-    answer = PreferredRouter(optimize_for="cost").route(request_from_wire(sent))
+    answer = OptimizeForRouter(optimize_for="cost").route(request_from_wire(sent))
     assert decision_to_wire(answer)["optimize_for"] == met
 
 
@@ -89,7 +89,7 @@ def keyed(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.usefixtures("keyed")
 @pytest.mark.parametrize(("goal", "older"), GOALS)
-@pytest.mark.parametrize("router", [None, PreferredRouter(optimize_for="cost")], ids=["no router", "router"])
+@pytest.mark.parametrize("router", [None, OptimizeForRouter(optimize_for="cost")], ids=["no router", "router"])
 def test_the_serialized_record_names_the_calls_goal(router: Any, goal: Any, older: str | None) -> None:
     record = WebRouter(router=router).plan("q", tool="search", optimize_for=goal).decision
     assert record is not None

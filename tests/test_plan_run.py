@@ -29,7 +29,7 @@ def test_with_no_router_the_plan_is_search_on_the_static_order() -> None:
 
 @pytest.mark.usefixtures("called")
 def test_preferred_keeps_a_url_prompt_on_search() -> None:
-    with _wr(router="preferred", router_config={"prefer": "cheap"}) as router:
+    with _wr(router="optimize_for", router_config={"optimize_for": "cost"}) as router:
         plan = router.plan("read https://example.com/pricing")
         assert plan.tool == "search"
 

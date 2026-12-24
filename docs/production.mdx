@@ -244,7 +244,7 @@ Three things to watch for:
 the router, not even about a plan. Its `CostEstimate` names the attempts the call could make in order,
 the first attempt's cost (`expected_usd`), the cost if every attempt runs (`upper_bound_usd`), the
 attempts with no known price (`unpriced`) and, apart from those, what asking the router costs
-(`planning_usd`). A router declares that cost as a `decision_cost_usd` attribute. The built-in `preferred`
+(`planning_usd`). A router declares that cost as a `decision_cost_usd` attribute. The built-in `optimize_for`
 router declares `0.0`, and one that declares nothing is unknown, `None`.
 
 When the router is asked about a call, `routed` is true: the candidates are the ones it would be shown,

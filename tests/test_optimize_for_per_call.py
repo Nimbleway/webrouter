@@ -11,13 +11,15 @@ import pytest
 
 from tests.routing_helpers import Table, Tool, order, wr
 from tests.routing_plugin_helpers import NAME, Tiny, entry, installed_fixture  # noqa: F401
-from web_router import AsyncWebRouter, Budget, PreferredRouter, WebRouter
+from web_router import AsyncWebRouter, Budget, OptimizeForRouter, WebRouter
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.cheapest import cheapest_first
 from web_router.routing.contract import Candidate, RouteDecision, RouteRequest
 from web_router.routing.registry import resolve_router
+from web_router.routing.remote import RemoteRouter
 from web_router.routing.wire import request_from_wire, request_to_wire
 
+URL = "https://router.example.com/route"
 ROUTERS = [WebRouter, AsyncWebRouter]
 GOALS = [("cost", "cheap"), ("speed", "fast"), ("quality", "accurate"), ("balanced", None)]
 
@@ -46,7 +48,7 @@ async def test_with_no_router_a_goal_orders_the_call(
     priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
     response = await _call(wr(router_cls), tool.name, optimize_for=goal)
     assert order(called)[0] == first
-    assert (response.decision.router, response.decision.optimize_for) == ("preferred", goal)
+    assert (response.decision.router, response.decision.optimize_for) == ("optimize_for", goal)
 
 
 @pytest.mark.parametrize("router_cls", ROUTERS)
@@ -54,7 +56,7 @@ async def test_a_goal_on_the_call_wins_over_the_routers(
     router_cls: type, tool: Tool, called: list[str], priced: Table
 ) -> None:
     priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
-    router = wr(router_cls, router=PreferredRouter(optimize_for="cost"))
+    router = wr(router_cls, router=OptimizeForRouter(optimize_for="cost"))
     await _call(router, tool.name, optimize_for="speed")
     assert order(called)[0] == "second"
 
@@ -62,7 +64,7 @@ async def test_a_goal_on_the_call_wins_over_the_routers(
 async def test_balanced_on_the_call_turns_the_routers_goal_off(tool: Tool, called: list[str], priced: Table) -> None:
     priced.update(first=(0.003, 3.0), second=(0.002, 1.0), third=(0.001, 2.0))
     response = await _call(
-        wr(WebRouter, router=PreferredRouter(optimize_for="cost")), tool.name, optimize_for="balanced"
+        wr(WebRouter, router=OptimizeForRouter(optimize_for="cost")), tool.name, optimize_for="balanced"
     )
     assert order(called)[0] == "first"
     assert (response.decision.prefer, response.decision.optimize_for) == (None, "balanced")
@@ -103,7 +105,7 @@ def test_an_attached_router_is_shown_the_goal_under_both_names(goal: Any, prefer
 def test_a_plan_with_no_router_is_ordered_by_its_goal(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("EXA_API_KEY", "TAVILY_API_KEY", "PARALLEL_API_KEY"):
         monkeypatch.setenv(name, "test-key")
-    by_router = WebRouter(router=PreferredRouter(optimize_for="speed")).plan("q", tool="search")
+    by_router = WebRouter(router=OptimizeForRouter(optimize_for="speed")).plan("q", tool="search")
     by_call = WebRouter().plan("q", tool="search", optimize_for="speed")
     assert by_call.providers == by_router.providers != WebRouter().plan("q", tool="search").providers
 
@@ -124,8 +126,8 @@ def test_a_request_with_no_goal_is_the_payload_it_was() -> None:
 @pytest.mark.parametrize(
     "build",
     [
-        lambda: PreferredRouter("cheap"),
-        lambda: WebRouter(router="preferred", router_config={"prefer": "cheap"}),
+        lambda: RemoteRouter(url=URL, prefer="cheap"),
+        lambda: WebRouter(router="remote", router_config={"url": URL, "prefer": "cheap"}),
         lambda: resolve_router("data-driven", {"prefer": "cheap"}),
         lambda: resolve_router("data-driven", {"prefer": "cheap", "optimize_for": "speed"}),
     ],
@@ -140,7 +142,7 @@ def test_prefer_warns_once_at_the_callers_line(build: Any) -> None:
 def test_optimize_for_warns_of_nothing() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
-        PreferredRouter(optimize_for="cost")
+        OptimizeForRouter(optimize_for="cost")
         resolve_router("data-driven", {"optimize_for": "cost"})
         WebRouter().plan("q", optimize_for="cost")
 

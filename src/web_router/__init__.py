@@ -113,6 +113,7 @@ from web_router.routing import (
 from web_router.routing.cheapest import cheapest_first
 from web_router.routing.decider import Decider, DeciderQuestion, DeciderReply
 from web_router.routing.decider_router import DeciderRouter
+from web_router.routing.optimize_for import OptimizeForRouter
 from web_router.routing.pool_status import BudgetStatus
 from web_router.routing.preferred import PreferredRouter
 from web_router.routing.registry import available_routers, register_router, unregister_router
@@ -257,6 +258,7 @@ __all__ = [
     "NativeSourceSearch",
     "NavigationError",
     "NoAnswerProviderError",
+    "OptimizeForRouter",
     "PageClosedError",
     "PageFormat",
     "PageLoadState",

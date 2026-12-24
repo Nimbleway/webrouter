@@ -20,6 +20,7 @@ from dataclasses import asdict
 from typing import Any
 
 from web_router.constants_decider import (
+    DECIDER_GOAL,
     SYSTEMONE_DEFAULT_PATH,
     SYSTEMONE_PRESETS,
     SYSTEMONE_QUESTION,
@@ -42,14 +43,14 @@ class SystemOneDecider(HttpDecider):
     default_route_tools = SYSTEMONE_ROUTE_TOOLS
 
     def body(self, question: DeciderQuestion) -> dict[str, Any]:
-        """The System One request: the prompt, the budget and the router's ``prefer`` as the state, and one
+        """The System One request: the prompt, the budget and the goal, unless ``balanced``, as the state, and one
         ``choice`` question."""
         choice = {"type": "choice", "instructions": question.instructions, "criteria": dict(question.options)}
         state: dict[str, Any] = {"query": question.prompt}
         if question.budget is not None:
             state["budget"] = {k: v for k, v in asdict(question.budget).items() if v is not None}
-        if question.prefer is not None:
-            state["prefer"] = question.prefer
+        if question.optimize_for in DECIDER_GOAL:
+            state["optimize_for"] = question.optimize_for
         return {"state": state, "model": self.model, "questions": {SYSTEMONE_QUESTION: choice}}
 
     async def adecide(self, question: DeciderQuestion) -> DeciderReply:

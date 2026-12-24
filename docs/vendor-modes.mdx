@@ -199,7 +199,7 @@ and p90. A mode the request rules out -- a `search_depth` you set that it
 would overwrite, a `provider_options` key it writes -- is left out, recorded
 with why, and a budget prefilters modes as it does backends. A router that
 declares a `route_modes` attribute opts itself in; yours, when you pass one,
-wins. The `preferred` router opts in when its accuracy scores name a mode;
+wins. The `optimize_for` router opts in when its accuracy scores name a mode;
 model routers default to backends only. The `remote` router is shown modes
 only when its `router_config` sets `"route_modes": True`: your `True` does not
 opt it in, and your `False` turns modes off for it too. A `fallback` member
@@ -276,7 +276,7 @@ the answer's `cost_usd` is the price of the mode that answered.
 ## Deciders and the built-in routers
 
 Model routers default to backends only; pass `route_modes=True` to show them
-modes. The `preferred` router enables modes when its accuracy scores name one,
+modes. The `optimize_for` router enables modes when its accuracy scores name one,
 unless you pass `route_modes=False`. A decider's option for a mode names it and
 says what each of its parts does, such as `search on exa in mode exa-instant (Exa's instant
 search, its fastest), $0.005, p90 0.9s`, so no two modes of one backend read
@@ -292,9 +292,9 @@ them in is kept, so splitting a backend's score over its modes never moves the
 call to another method. A backend whose modes are scored runs in those modes. Without a score for every ranked id, or for a ranked mode's backend,
 the attempts keep the decider's order.
 
-`preferred` shown modes answers `attempts` for the method the call runs:
+The `optimize_for` router shown modes answers `attempts` for the method the call runs:
 each backend and mode by its own estimated cost or p90, or by its score at
-`accurate`. The `data-driven` router picks the method
+`quality`. The `data-driven` router picks the method
 only, so it never names one.
 
 ## Not yet

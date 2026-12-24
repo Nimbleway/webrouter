@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from web_router import Budget, PreferredRouter, WebRouter
+from web_router import Budget, OptimizeForRouter, PreferredRouter, WebRouter
 from web_router.exceptions import ConfigurationError
 from web_router.routing import registry
 from web_router.routing.contract import Candidate, RouteRequest
@@ -29,32 +29,27 @@ class _Decider:
 @pytest.mark.parametrize(("goal", "prefer"), GOALS)
 def test_every_router_takes_the_goal_as_its_preference(goal: Any, prefer: str | None) -> None:
     routers = (
-        PreferredRouter(optimize_for=goal),
+        OptimizeForRouter(optimize_for=goal),
         DeciderRouter(_Decider(), optimize_for=goal),
         RemoteRouter(url=URL, optimize_for=goal),
-        resolve_router("preferred", {"optimize_for": goal})[0],
+        resolve_router("optimize_for", {"optimize_for": goal})[0],
     )
     assert [getattr(router, "prefer", "unset") for router in routers] == [prefer] * 4
 
 
 def test_the_goal_wins_over_the_older_name() -> None:
-    assert PreferredRouter("cheap", optimize_for="speed").prefer == "fast"
+    assert DeciderRouter(_Decider(), prefer="cheap", optimize_for="speed").prefer == "fast"
 
 
 @pytest.mark.parametrize("goal", ["cheap", "", 1])
 def test_an_unknown_goal_names_the_four(goal: Any) -> None:
     with pytest.raises(ConfigurationError, match="'balanced', 'cost', 'speed', 'quality'"):
-        PreferredRouter(optimize_for=goal)
-
-
-def test_preferred_needs_a_goal_or_a_preference() -> None:
-    with pytest.raises(ConfigurationError, match="optimize_for="):
-        PreferredRouter()
+        OptimizeForRouter(optimize_for=goal)
 
 
 def test_balanced_names_the_method_and_ranks_nothing() -> None:
     dear, free = (Candidate(tool="search", provider=name, est_cost_usd=cost) for name, cost in (("a", 0.5), ("b", 0.0)))
-    decision = PreferredRouter(optimize_for="balanced").route(
+    decision = OptimizeForRouter(optimize_for="balanced").route(
         RouteRequest(prompt="q", candidates=(dear, free), deadline_s=1.0)
     )
     assert (decision.tools, decision.providers, decision.prefer) == (["search"], None, None)
@@ -65,7 +60,7 @@ def test_balanced_plans_the_order_of_a_router_with_no_goal(monkeypatch: pytest.M
     for name in ("EXA_API_KEY", "TAVILY_API_KEY", "PARALLEL_API_KEY"):
         monkeypatch.setenv(name, "test-key")
     plain = WebRouter().plan("q", tool="search", budget=budget)
-    balanced = WebRouter(router="preferred", router_config={"optimize_for": "balanced"}).plan(
+    balanced = WebRouter(router="optimize_for", router_config={"optimize_for": "balanced"}).plan(
         "q", tool="search", budget=budget
     )
     assert balanced.providers == plain.providers
@@ -93,9 +88,9 @@ def test_a_factory_with_open_ended_config_gets_the_goal_under_its_own_name(
 ) -> None:
     built: list[dict[str, Any]] = []
 
-    def factory(*, prefer: Any = None, **config: Any) -> PreferredRouter:
+    def factory(*, prefer: Any = None, **config: Any) -> OptimizeForRouter:
         built.append({"prefer": prefer, **config})
-        return PreferredRouter("cheap")
+        return OptimizeForRouter("cost")
 
     monkeypatch.setitem(registry._CUSTOM_ROUTERS, "open-ended", factory)
     resolve_router("open-ended", {"optimize_for": "speed"})

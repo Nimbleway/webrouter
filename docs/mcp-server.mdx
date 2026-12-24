@@ -471,7 +471,7 @@ options and the backend order -- and the server runs it. Its description, its
 With no router, `web_run` plans a search. With a router, ask for one fact,
 page or compiled list per call. Its description lists eligible methods: those
 the server serves, with a backend, that the router can pick. A router that
-only orders search backends (`cheapest_first`, `preferred`) is described as a
+only orders search backends (`optimize_for` and its deprecated names, `preferred` and `cheapest_first`) is described as a
 search, and the server instructions do not send every lookup through it. A
 router registered over a built-in name, or one loaded from a module, may pick
 any method. The planner offers the router only methods the server serves. Browse can run

@@ -380,8 +380,9 @@ src/web_router/
 │   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
 │   ├── goal.py         a call's own optimize_for: checked, and the router that orders by it when none is asked
-│   ├── prefer_compat.py the deprecation warning for the older name, prefer
-│   ├── preferred.py    PreferredRouter: the built-in router ordering every call by cost, p90 or scores
+│   ├── prefer_compat.py the deprecation warnings for the older names, prefer and the preferred router
+│   ├── optimize_for.py OptimizeForRouter: the built-in router ordering every call by cost, p90 or scores
+│   ├── preferred.py    PreferredRouter: its deprecated name, retained for one release
 │   └── cost_order.py   auto's order under a cost cap with no router: cheapest first within each
 │                       accuracy tier of the default order (search and answer)
 ├── constants_params.py the effort mapping's data path, rule and reasons

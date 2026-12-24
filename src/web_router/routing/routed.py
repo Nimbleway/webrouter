@@ -8,7 +8,7 @@ caller's; else the router's own ``route_tools`` attribute; else all five), and t
 call goes to ``auto``: a provider the caller names, or a default that is not
 ``auto``, is a pinned provider and leaves nothing to order. With no router
 attached a call runs exactly as it did before routers existed, unless it sets
-``optimize_for``: the built-in ``preferred`` router then orders that call.
+``optimize_for``: the built-in ``optimize_for`` router then orders that call.
 
 The router orders the backends of the method the caller called; it never
 changes the method. It is shown the candidates

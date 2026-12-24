@@ -7,13 +7,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from web_router.constants_decider import DECIDER_GOAL
 from web_router.routing.decider import DeciderQuestion
 
 
 def menu(question: DeciderQuestion) -> str:
-    """The request as the model reads it: the prompt, the budget, the router's preference when set, and each option."""
+    """The request as the model reads it: the prompt, the budget, a goal other than ``balanced``, and each option."""
     lines = [f"Request: {question.prompt}", f"Budget: {question.budget or 'none'}"]
-    lines += [f"Prefer: {question.prefer}"] if question.prefer else []
+    lines += [f"Optimize for: {question.optimize_for}"] if question.optimize_for in DECIDER_GOAL else []
     lines.append("Options:")
     lines.extend(f"- {cid}: {about}" for cid, about in question.options.items())
     return "\n".join(lines)

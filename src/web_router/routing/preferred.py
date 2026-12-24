@@ -1,53 +1,23 @@
-"""The built-in ``preferred`` router: every call's backends by a preference, no model asked.
-
-Experimental. ``PreferredRouter(prefer)`` -- ``router="preferred"`` with
-``router_config={"optimize_for": ...}`` -- orders the candidates of each method by
-its preference (:mod:`.prefer_order`): ``cheap`` by estimated cost, a $0
-backend first; ``fast`` by measured p90 latency; ``accurate`` by the scores it
-holds (:mod:`.accuracy`): yours, or by default the shipped ones for search
-and answer. An unknown estimate or score goes
-last, ties keep the static order, and under a cost cap a backend with no known
-price never runs at all. It needs no key and calls nothing.
-
-At ``cheap``, beside a cost cap, it suits a batch where every cent counts:
-unlike ``auto``'s default order under a budget, which orders by cost only among
-backends whose measured accuracy is within the noise floor of each other, it
-puts price first whatever the backends score.
-"""
+"""Deprecated spelling of the ``optimize_for`` router, retained for one release."""
 
 from __future__ import annotations
 
-from collections import defaultdict
-from typing import get_args
+from typing import cast, get_args
 
-from web_router.constants_merge import LAST_RESORT_TOOL
-from web_router.constants_prefer import (
-    BALANCED_REASON,
-    MSG_ACCURATE_NEEDS_SCORES,
-    MSG_PREFER_NEEDED,
-    MSG_SCORES_UNUSED,
-    PREFERRED_REASON,
-    PREFERRED_ROUTER_NAME,
-    PREFERRED_TIMEOUT_S,
-)
+from web_router.constants_prefer import MSG_PREFER_NEEDED, PREFERRED_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
-from web_router.routing.accuracy import AccuracyLike, AccuracyScores, accuracy_scores, live_scores, scoped
-from web_router.routing.contract import Candidate, OptimizeFor, Prefer, RouteDecision, RouteRequest, ToolName
-from web_router.routing.prefer_order import preferred_candidates
-from web_router.routing.request_modes import backends
-from web_router.routing.route_tools import asked_for, checked_route_modes, router_goal
-from web_router.types_decision import GOAL_OF, PREFER_OF
+from web_router.routing.accuracy import AccuracyLike
+from web_router.routing.contract import OptimizeFor, Prefer
+from web_router.routing.optimize_for import OptimizeForRouter, ordered
+from web_router.routing.prefer_compat import warn_preferred_router
+from web_router.routing.route_tools import checked_prefer
+from web_router.types_decision import GOAL_OF
+
+__all__ = ["PreferredRouter", "ordered"]
 
 
-class PreferredRouter:
-    """Orders each call's backends by a goal: cost, speed or quality; ``balanced`` keeps the default order.
-
-    Does not choose a method: ``plan()`` and ``run()`` default to search even for a URL prompt,
-    unless the caller names a method (for example, ``tool="extract"``).
-    """
-
-    decision_cost_usd = 0.0  # a local rule: deciding costs nothing
-    timeout_s = PREFERRED_TIMEOUT_S
+class PreferredRouter(OptimizeForRouter):
+    """Orders as :class:`~web_router.OptimizeForRouter` does, warning about the deprecated spelling when built."""
 
     def __init__(
         self,
@@ -60,64 +30,18 @@ class PreferredRouter:
         """
         Args:
             prefer: ``"cheap"``, ``"fast"`` or ``"accurate"``: the older name of ``optimize_for``.
-            accuracy: The scores ``accurate`` ranks by, or the path of a JSON file of them (:mod:`.accuracy`);
-                unset, the shipped scores for search and answer.
-            route_modes: Whether it is shown vendor modes; by default, when ``accuracy`` scores one.
+            accuracy: As :class:`~web_router.OptimizeForRouter` takes it.
+            route_modes: As :class:`~web_router.OptimizeForRouter` takes it.
             optimize_for: ``"balanced"``, ``"cost"``, ``"speed"`` or ``"quality"``; it wins over ``prefer``.
 
         Raises:
-            ConfigurationError: for neither goal nor preference, an unknown one, ``accurate`` with empty scores,
-                scores with another ``prefer``, which never reads them, scores
-                :func:`~.accuracy.accuracy_scores` refuses, or a ``route_modes`` that is not a bool.
+            ConfigurationError: for neither goal nor preference, or whatever
+                :class:`~web_router.OptimizeForRouter` refuses.
         """
         if optimize_for is None and prefer not in get_args(Prefer):
             raise ConfigurationError(MSG_PREFER_NEEDED.format(got=prefer))
-        self.optimize_for = router_goal(prefer, optimize_for)
-        self.prefer = prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]
-        if accuracy is not None and prefer != "accurate":
-            raise ConfigurationError(MSG_SCORES_UNUSED)
+        older = checked_prefer(prefer)  # a misspelled one is refused beside a goal too
+        goal = GOAL_OF[older] if optimize_for is None and older is not None else optimize_for
+        super().__init__(cast("OptimizeFor", goal), accuracy, route_modes)  # which refuses an unknown one
         self.router_name = PREFERRED_ROUTER_NAME
-        self._accuracy = accuracy_scores(accuracy)
-        if prefer == "accurate" and not self.scores:
-            raise ConfigurationError(MSG_ACCURATE_NEEDS_SCORES)
-        moded = any(":" in key for keys in (self.scores or {}).values() for key in keys)
-        self.route_modes = moded if route_modes is None else checked_route_modes(route_modes, self)
-
-    @property
-    def scores(self) -> AccuracyScores | None:
-        """Caller scores, else the shipped scores for the implementations currently registered."""
-        return live_scores(self.prefer, self._accuracy)
-
-    def __repr__(self) -> str:
-        return f"PreferredRouter({self.prefer or 'balanced'!r})"
-
-    def route(self, req: RouteRequest) -> RouteDecision:
-        """Each method's candidates by the call's goal, else this router's: see :func:`ordered`; at ``balanced``,
-        the method alone."""
-        prefer = asked_for(req, self.optimize_for).prefer
-        if prefer is None:
-            return RouteDecision(
-                tools=[req.pinned_tool or LAST_RESORT_TOOL], reason=BALANCED_REASON, optimize_for="balanced"
-            )
-        req, scores = scoped(req, prefer, self._accuracy)
-        return ordered(req, prefer, scores)
-
-
-def ordered(req: RouteRequest, prefer: Prefer, scores: AccuracyScores | None) -> RouteDecision:
-    """Each method's candidates by ``prefer``, unknowns last; ties as offered.
-
-    Shown vendor modes for the method the call runs -- the caller's, else search -- it answers ``attempts``
-    instead: that method's backends and modes, each at its own estimate, so the method stays the one it would be.
-    """
-    goal = GOAL_OF[prefer]
-    reason = PREFERRED_REASON.format(goal=goal)
-    by_tool: dict[ToolName, list[Candidate]] = defaultdict(list)
-    for candidate in req.candidates:
-        by_tool[candidate.tool].append(candidate)
-    tool = req.pinned_tool or LAST_RESORT_TOOL
-    for tool_of, candidates in by_tool.items():
-        by_tool[tool_of] = preferred_candidates(candidates, prefer, scores)
-    if not all(candidate.is_backend for candidate in by_tool[tool]):
-        return RouteDecision(attempts=[c.id for c in by_tool[tool]], reason=reason, optimize_for=goal)
-    providers = {tool: [c.provider for c in backends(candidates)] for tool, candidates in by_tool.items()}
-    return RouteDecision(providers=providers, reason=reason, optimize_for=goal)
+        warn_preferred_router(self.optimize_for)

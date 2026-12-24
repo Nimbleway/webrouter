@@ -208,9 +208,9 @@ lists each method's order and how it is generated.
 ## Budgets and cost control
 
 ```python
-from web_router import Budget, PreferredRouter, WebRouter, prices
+from web_router import Budget, OptimizeForRouter, WebRouter, prices
 
-router = WebRouter(router=PreferredRouter(optimize_for="cost"))  # free backends first, then the cheapest paid ones
+router = WebRouter(router=OptimizeForRouter("cost"))  # free backends first, then the cheapest paid ones
 log = router.log_spend("spend.jsonl")  # from here on, every answered call is logged
 response = router.answer("...", budget=Budget(max_cost_usd=0.01, time_limit_s=10))
 response.provider, response.cost_usd, response.cost_source, response.elapsed_s

@@ -1,4 +1,4 @@
-"""The built-in ``preferred`` router: each call's backends by its ``prefer``, cheap, fast or accurate."""
+"""The built-in ``optimize_for`` router: each call's backends by its goal, cost, speed or quality."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from tests.routing_helpers import Table, Tool, order, wr
-from web_router import AsyncWebRouter, Budget, PreferredRouter, WebRouter
+from web_router import AsyncWebRouter, Budget, OptimizeForRouter, WebRouter
 from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import shipped_scores
 from web_router.routing.contract import Candidate, RouteRequest
@@ -38,42 +38,42 @@ def _known(monkeypatch: pytest.MonkeyPatch) -> None:
         ("accurate", "quality", ["b", "a", "u", "c"]),
     ],
 )
-def test_it_orders_by_its_preference_unknowns_last(prefer: Any, goal: str, expected: list[str]) -> None:
+def test_it_orders_by_its_goal_unknowns_last(prefer: str, goal: Any, expected: list[str]) -> None:
     offered = (_c("u"), _c("a", 0.01, 2.0), _c("b", 0.0, 3.0), _c("c", 0.02, 1.0))
-    decision = PreferredRouter(prefer, accuracy=SCORES if prefer == "accurate" else None).route(_req(*offered))
+    decision = OptimizeForRouter(goal, accuracy=SCORES if goal == "quality" else None).route(_req(*offered))
     assert (decision.providers, decision.tools) == ({"search": expected}, None), "it never changes the method"
     assert (decision.prefer, decision.optimize_for, decision.reason) == (prefer, goal, f"{goal} first")
 
 
 def test_ties_keep_the_order_offered() -> None:
     offered = (_c("b", 0.01), _c("a", 0.01), _c("c", 0.01))
-    assert PreferredRouter("cheap").route(_req(*offered)).providers == {"search": ["b", "a", "c"]}
+    assert OptimizeForRouter("cost").route(_req(*offered)).providers == {"search": ["b", "a", "c"]}
 
 
 def test_each_method_is_ordered_on_its_own() -> None:
     offered = (_c("a", 0.5), Candidate(tool="extract", provider="b", est_cost_usd=0.1), _c("c", 0.0))
-    assert PreferredRouter("cheap").route(_req(*offered)).providers == {"search": ["c", "a"], "extract": ["b"]}
+    assert OptimizeForRouter("cost").route(_req(*offered)).providers == {"search": ["c", "a"], "extract": ["b"]}
 
 
 def test_a_mode_is_scored_on_its_own_and_a_member_that_is_not_the_measured_backend_is_unknown() -> None:
     offered = (_c("a"), _c("b", measured=False), _c("c", mode="c-deep"))
-    router = PreferredRouter("accurate", accuracy=SCORES)
+    router = OptimizeForRouter("quality", accuracy=SCORES)
     assert router.route_modes is True, "scores for a mode show the router modes"
     assert router.route(_req(*offered)).attempts == ["search:c:c-deep", "search:a", "search:b"]
 
 
-def test_it_needs_a_known_preference() -> None:
-    with pytest.raises(ConfigurationError, match="preferred router takes optimize_for="):
-        PreferredRouter("balanced")  # type: ignore[arg-type]
+def test_it_takes_no_older_value() -> None:
+    with pytest.raises(ConfigurationError, match="'cost', 'speed', 'quality'; got 'cheap'"):
+        OptimizeForRouter("cheap")  # type: ignore[arg-type]
 
 
-def test_accurate_with_empty_scores_is_refused() -> None:
+def test_quality_with_empty_scores_is_refused() -> None:
     with pytest.raises(ConfigurationError, match="holds none"):
-        PreferredRouter("accurate", accuracy={})
+        OptimizeForRouter("quality", accuracy={})
 
 
-def test_accurate_with_no_scores_ranks_by_the_shipped_ones() -> None:
-    router = PreferredRouter("accurate")
+def test_quality_with_no_scores_ranks_by_the_shipped_ones() -> None:
+    router = OptimizeForRouter("quality")
     assert (router.scores, router.route_modes) == (shipped_scores(), False)
     shipped = router.scores["search"]
     low, high = sorted(shipped, key=shipped.__getitem__)[:: len(shipped) - 1]
@@ -82,16 +82,16 @@ def test_accurate_with_no_scores_ranks_by_the_shipped_ones() -> None:
 
 
 @pytest.mark.parametrize("accuracy", [SCORES, {}])
-@pytest.mark.parametrize("prefer", ["cheap", "fast"])
-def test_scores_with_a_preference_that_never_reads_them_are_refused(prefer: Any, accuracy: Any) -> None:
+@pytest.mark.parametrize("goal", ["balanced", "cost", "speed"])
+def test_scores_with_a_goal_that_never_reads_them_are_refused(goal: Any, accuracy: Any) -> None:
     with pytest.raises(ConfigurationError, match="reads accuracy scores only at optimize_for='quality'"):
-        PreferredRouter(prefer, accuracy=accuracy)
+        OptimizeForRouter(goal, accuracy=accuracy)
 
 
 def test_it_reads_scores_from_a_file_and_shows_modes_only_when_one_is_scored(tmp_path: Any) -> None:
     path = tmp_path / "scores.json"
     path.write_text('{"search": {"a": 0.4}}', encoding="utf-8")
-    router = PreferredRouter("accurate", accuracy=str(path))
+    router = OptimizeForRouter("quality", accuracy=str(path))
     assert (router.scores, router.route_modes) == ({"search": {"a": 0.4}}, False)
 
 
@@ -100,10 +100,10 @@ async def test_built_by_name_it_runs_the_fastest_member_first(
     router_cls: type, tool: Tool, called: list[str], priced: Table
 ) -> None:
     priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
-    router = wr(router_cls, router="preferred", router_config={"prefer": "fast"})
+    router = wr(router_cls, router="optimize_for", router_config={"optimize_for": "speed"})
     arg = "https://a.test" if tool.name == "extract" else "q"
     result = getattr(router, tool.name)(arg, budget=Budget(max_cost_usd=1.0))
     response = await result if router_cls is AsyncWebRouter else result
     assert order(called)[0] == "second"
     assert response.decision.merged == [f"{tool.name}:{name}" for name in ("second", "third", "first")]
-    assert (response.decision.router, response.decision.prefer) == ("preferred", "fast")
+    assert (response.decision.router, response.decision.prefer) == ("optimize_for", "fast")

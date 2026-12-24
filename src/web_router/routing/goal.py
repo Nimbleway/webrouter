@@ -2,7 +2,7 @@
 
 Experimental. An attached router that is asked about the call is shown the goal
 (:attr:`~.contract.RouteRequest.optimize_for`) and orders by it. A call no
-router is asked about is ordered by the built-in ``preferred`` router instead,
+router is asked about is ordered by the built-in ``optimize_for`` router instead,
 for that call alone. ``balanced`` is the default order, so it needs none.
 """
 
@@ -18,7 +18,7 @@ from web_router.routing.invoke import AttachedRouter
 from web_router.types_decision import KNOWN_GOALS, PREFER_OF, is_goal
 
 if TYPE_CHECKING:
-    from web_router.routing.preferred import PreferredRouter
+    from web_router.routing.optimize_for import OptimizeForRouter
 
 
 def checked_goal(optimize_for: object) -> OptimizeFor | None:
@@ -45,13 +45,13 @@ def goal_option(goal: OptimizeFor | None) -> GoalOption:
 
 
 @cache
-def goal_ranking(goal: OptimizeFor | None) -> PreferredRouter | None:
+def goal_ranking(goal: OptimizeFor | None) -> OptimizeForRouter | None:
     """The built-in router that ranks by ``goal``; ``None`` for no goal or ``balanced``, the default order."""
     if goal is None or goal == "balanced":
         return None
-    from web_router.routing.preferred import PreferredRouter  # built on first use, as a router by name is
+    from web_router.routing.optimize_for import OptimizeForRouter  # built on first use, as a router by name is
 
-    return PreferredRouter(optimize_for=goal, route_modes=False)
+    return OptimizeForRouter(goal, route_modes=False)
 
 
 @cache

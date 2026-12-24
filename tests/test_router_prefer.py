@@ -13,7 +13,7 @@ import pytest
 
 from tests.plan_helpers import PROMPT, called_fixture, chooser  # noqa: F401  (fixture)
 from tests.routing_helpers import Ranker, Tool, wr
-from web_router import AsyncWebRouter, PreferredRouter, RouteDecision, RouteRequest, WebRouter
+from web_router import AsyncWebRouter, OptimizeForRouter, RouteDecision, RouteRequest, WebRouter
 from web_router.routing.fallback import FallbackRouter
 
 
@@ -34,9 +34,9 @@ def test_the_client_takes_no_preference_of_its_own(cls: type) -> None:
 
 
 def test_the_record_names_the_preference_the_router_ranked_by(tool: Tool, called: list[str]) -> None:
-    response = tool_call(wr(router=PreferredRouter("fast")), tool)
+    response = tool_call(wr(router=OptimizeForRouter("speed")), tool)
     assert response.decision.prefer == "fast"
-    assert response.decision.router == "preferred"
+    assert response.decision.router == "optimize_for"
 
 
 def test_a_router_that_prefers_nothing_is_recorded_as_none(tool: Tool, called: list[str]) -> None:
@@ -69,7 +69,7 @@ def test_a_failed_router_records_no_preference(tool: Tool, called: list[str]) ->
 
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
 async def test_the_async_router_records_it_too(tool: Tool, called: list[str]) -> None:
-    response = await wr(AsyncWebRouter, router=PreferredRouter("cheap")).search("who won")
+    response = await wr(AsyncWebRouter, router=OptimizeForRouter("cost")).search("who won")
     assert response.decision.prefer == "cheap"
 
 
@@ -84,7 +84,7 @@ def test_a_plan_records_its_routers_preference() -> None:
 
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
 def test_a_fallback_records_the_preference_of_the_member_that_counted(tool: Tool, called: list[str]) -> None:
-    router = FallbackRouter(routers=[Says(RouteDecision()), PreferredRouter("fast")])
+    router = FallbackRouter(routers=[Says(RouteDecision()), OptimizeForRouter("speed")])
     assert tool_call(wr(router=router), tool).decision.prefer == "fast"
 
 

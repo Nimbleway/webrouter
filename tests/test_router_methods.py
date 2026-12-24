@@ -18,10 +18,10 @@ def test_every_shipped_router_says_which_methods_it_can_pick() -> None:
 
 
 def test_the_methods_follow_the_router_and_its_config() -> None:
-    assert router_methods("preferred", None) == {"search"}
+    assert router_methods("optimize_for", None) == {"search"}
     assert router_methods("data-driven", None) == {"search", "extract", "research"}
     assert router_methods("data-driven", {"browse": True}) == {"search", "extract", "research", "browse"}
-    chain = {"routers": ["preferred", {"name": "data-driven", "browse": True}]}
+    chain = {"routers": ["optimize_for", {"name": "data-driven", "browse": True}]}
     assert router_methods("fallback", chain) == {"search", "extract", "research", "browse"}
 
 
@@ -31,11 +31,11 @@ def _route(req: RouteRequest) -> RouteDecision:
 
 def test_a_router_that_is_not_built_in_may_pick_any_method() -> None:
     assert router_methods(_route, None) == EVERY
-    register_router("preferred", lambda **config: _route)
+    register_router("optimize_for", lambda **config: _route)
     try:
-        assert router_methods("preferred", None) == EVERY, "a registered name overrides the built-in"
+        assert router_methods("optimize_for", None) == EVERY, "a registered name overrides the built-in"
     finally:
-        unregister_router("preferred")
+        unregister_router("optimize_for")
 
 
 def test_a_name_two_packages_register_is_not_web_router_s_own(installed: list[Any]) -> None:
