@@ -56,7 +56,7 @@ class SyncCaching(RouterCache):
         requested = getattr(request, "max_results", None)
         looked = self._cache.lookup(
             tool,
-            _goal_keyed(request_params(chain, request), goal),
+            _goal_keyed(request_params(chain, request), goal, chain),
             max_age=max_age,
             vendor=pinned_vendor(chain),
             requested=requested,
@@ -81,7 +81,7 @@ class SyncCaching(RouterCache):
         if self._cache is None:
             return live(request)
         started, (pages, resolved) = monotonic(), page_params(chain, request)
-        params = [_goal_keyed(page, goal) for page in pages]
+        params = [_goal_keyed(page, goal, chain) for page in pages]
         looked = self._cache.lookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         looked = permitted_pages(looked, chain, request)
         misses, missed = missed_pages(request, looked)
@@ -130,7 +130,7 @@ class AsyncCaching(RouterCache):
         requested = getattr(request, "max_results", None)
         looked = await self._cache.alookup(
             tool,
-            _goal_keyed(request_params(chain, request), goal),
+            _goal_keyed(request_params(chain, request), goal, chain),
             max_age=max_age,
             vendor=pinned_vendor(chain),
             requested=requested,
@@ -155,7 +155,7 @@ class AsyncCaching(RouterCache):
         if self._cache is None:
             return await live(request)
         started, (pages, resolved) = monotonic(), page_params(chain, request)
-        params = [_goal_keyed(page, goal) for page in pages]
+        params = [_goal_keyed(page, goal, chain) for page in pages]
         looked = await self._cache.alookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         looked = permitted_pages(looked, chain, request)
         misses, missed = missed_pages(request, looked)
@@ -193,10 +193,12 @@ class AsyncCaching(RouterCache):
                     break
 
 
-def _goal_keyed(params: dict[str, Any], goal: OptimizeFor | None) -> dict[str, Any]:
-    """``params`` and the call's own goal. No key spec knows ``optimize_for``, so a call that sets one bypasses the
-    cache: its goal picks the vendor, and it must neither be served nor leave an entry another choice made."""
-    return {**params, "optimize_for": goal}
+def _goal_keyed(params: dict[str, Any], goal: OptimizeFor | None, chain: Any) -> dict[str, Any]:
+    """``params`` and the call's own goal, unless the call names its vendor, which leaves a goal nothing to order.
+
+    No key spec knows ``optimize_for``, so on ``auto`` or ``max`` a call that sets one bypasses the cache: its goal
+    picks the vendor, and it must neither be served nor leave an entry another choice made."""
+    return {**params, "optimize_for": None if pinned_vendor(chain) else goal}
 
 
 def _hit(looked: CacheLookup, request: Any, started: float) -> Any:

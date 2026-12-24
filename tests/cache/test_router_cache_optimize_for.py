@@ -1,4 +1,5 @@
-"""A call that sets ``optimize_for`` picks its own vendor, so it neither reads the cache nor writes to it. Offline."""
+"""On ``auto``, a call that sets ``optimize_for`` picks its own vendor, so it neither reads the cache nor writes to
+it. A call that names its vendor leaves a goal nothing to order, so it is cached as if it set none. Offline."""
 
 from __future__ import annotations
 
@@ -13,19 +14,24 @@ GOALS = ["balanced", "cost", "speed", "quality"]
 
 
 @pytest.fixture(params=["search", "answer", "extract"])
-def call(request: pytest.FixtureRequest, build: Build) -> Any:
+def call(request: pytest.FixtureRequest, build: Build, monkeypatch: pytest.MonkeyPatch) -> Any:
     """One cached method on a router over its fake backend: what calls it, what ``cache`` said, how often it went
     live."""
     method = request.param
-    request.getfixturevalue({"search": "fake_provider"}.get(method, f"fake_{method}_provider"))
-    router = build("fake")
+    fake = request.getfixturevalue({"search": "fake_provider"}.get(method, f"fake_{method}_provider"))
+    respond, went_live = fake._respond if method != "answer" else fake._answer, []
+
+    def counted(self: Any, *args: Any) -> Any:
+        went_live.append(args)
+        return respond(self, *args)
+
+    monkeypatch.setattr(fake, "_answer" if method == "answer" else "_respond", counted)
+    router = build("auto", router={"provider_config": {"auto": {"chain": ["fake"]}}})
 
     async def run(**names: Any) -> tuple[Any, int]:
         response = await of(getattr(router, method)(A if method == "extract" else Q, **names))
-        if method == "extract":
-            return response.documents[0].cache, len(router.get_extract_provider("fake").calls)
-        backend = router.get_provider("fake") if method == "search" else router.get_answer_provider("fake")
-        return response.cache, len(backend.requests)
+        said = response.documents[0].cache if method == "extract" else response.cache
+        return said, len(went_live)
 
     return run
 
@@ -57,3 +63,28 @@ async def test_an_invalid_goal_is_refused_though_the_cache_holds_the_answer(call
 
     with pytest.raises(InvalidParameterError, match="optimize_for"):
         await call(optimize_for="fastest")
+
+
+@pytest.mark.parametrize("goal", GOALS)
+async def test_a_named_vendor_is_served_the_entry_whatever_the_goal(call: Any, goal: str) -> None:
+    await call(vendor="fake")
+
+    cache, live = await call(vendor="fake", optimize_for=goal)
+
+    assert (cache.status, live) == ("hit", 1)
+
+
+@pytest.mark.parametrize("goal", GOALS)
+async def test_what_a_named_vendor_fetched_under_a_goal_is_stored(call: Any, goal: str) -> None:
+    await call(vendor="fake", optimize_for=goal)
+
+    cache, live = await call(vendor="fake")
+
+    assert (cache.status, live) == ("hit", 1)
+
+
+async def test_an_invalid_goal_is_refused_on_a_named_vendor_the_cache_holds(call: Any) -> None:
+    await call(vendor="fake")
+
+    with pytest.raises(InvalidParameterError, match="optimize_for"):
+        await call(vendor="fake", optimize_for="fastest")
