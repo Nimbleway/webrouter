@@ -14,6 +14,7 @@ from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
     MCP_MSG_RAW_BAD_PAGE,
+    MCP_MSG_RAW_HINT_BINARY,
     MCP_MSG_RAW_HINT_SAMPLES,
     MCP_MSG_RAW_HINTS,
     MCP_MSG_RAW_NEXT_PAGE,
@@ -154,15 +155,15 @@ def _page(record: Record, offset: int, max_chars: int) -> dict[str, Any]:
 def without_raw_hints(payload: dict[str, Any]) -> None:
     """Take every pointer to ``fetch_raw`` out of a shaped result, for a caller who cannot call it.
 
-    A result can carry several, so what it says instead is said once. ``data`` is read because a data API's binary
-    answer is described there; every pointer but one names the result's own handle, so no answer's text matches.
+    A result can carry several, so what it says instead is said once. ``data`` is read only for the pointer that
+    describes a data API's binary answer there: anything else in it is the vendor's own text, left as it came.
     """
     handle = payload.get("handle")
-    for key in ("note", "data"):
+    for key, hints in (("note", MCP_MSG_RAW_HINTS), ("data", (MCP_MSG_RAW_HINT_BINARY,))):
         if not isinstance(text := payload.get(key), str):
             continue
         kept = text.replace(MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle), "")
         rest = kept
-        for hint in MCP_MSG_RAW_HINTS:
+        for hint in hints:
             rest = rest.replace(hint.format(handle=handle), "")
         payload[key] = kept if rest == kept else rest + MCP_MSG_RAW_NOT_SERVED

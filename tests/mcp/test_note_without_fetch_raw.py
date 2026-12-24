@@ -140,6 +140,14 @@ async def test_a_binary_answer_names_fetch_raw_only_when_it_is_served(monkeypatc
     assert "fetch_raw" in with_raw["data"]
 
 
+async def test_a_whole_vendor_answer_that_quotes_a_hint_is_left_as_it_came(monkeypatch: pytest.MonkeyPatch) -> None:
+    quoting = VendorResponse(**ANSWER, text=f"Their docs say:{MCP_MSG_RAW_HINT} The end.")
+    stub = ("call_data_api", {"endpoint": "datadog.monitors.list"}, quoting)
+    payload = await _call(monkeypatch, MCP_TOOL_CALL_VENDOR, stub, allowlist=SERVED)
+    assert payload["truncated"] is False
+    assert payload["data"] == quoting.text
+
+
 @pytest.mark.parametrize("hint", MCP_MSG_RAW_HINTS)
 def test_what_replaces_a_hint_is_never_longer_so_a_fitted_result_stays_in_budget(hint: str) -> None:
     assert len(MCP_MSG_RAW_NOT_SERVED) <= len(hint.format(handle=""))
