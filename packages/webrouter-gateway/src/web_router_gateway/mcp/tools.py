@@ -93,7 +93,8 @@ class GatewayTools:
         request_id = uuid.uuid4().hex
         try:
             if name == m.TOOL_FETCH_RAW and self.methods(principal):
-                async with self.limiter.admit(principal):  # free, but read no faster than the key's limits allow
+                # Free, but read no faster than the key's limits allow; no vendor is called, so its lane is left alone.
+                async with self.limiter.admit(principal, lane=False):
                     return await asyncio.to_thread(_result, name, await self._raw(principal, arguments), request_id)
             if name not in self.methods(principal):  # a tool this key is not shown is refused the same way
                 raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)

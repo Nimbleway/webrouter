@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Scope:
-    """What a permit counts against: ``kind`` is ``key`` or ``team``, ``name`` its kid or team id."""
+    """What a permit counts against: ``kind`` is ``key``, ``team`` or ``lane``, ``name`` its kid or id."""
 
     kind: str
     name: str
