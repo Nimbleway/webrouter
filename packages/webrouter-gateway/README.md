@@ -392,7 +392,7 @@ separately from the database.
   `gateway.yaml`, if it is not the one that encrypted the database.
 
 To restore, put the database and the key on the new host and run `check-credentials` before sending
-traffic. It fails unless the key opens every `stored: true` credential.
+traffic. It fails unless a configured master key opens every `stored: true` credential.
 
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
@@ -410,8 +410,9 @@ other key.
 
 2. Run `webrouter-gateway rotate-master-key`. It moves every stored credential to the new key in one
    transaction: if it is interrupted, nothing has changed, so run it again. On SQLite, stop the Gateway first.
-3. Remove `previous_master_key` and restart, once the requests signed with the old key are gone: 24 hours
-   after the last replica restarted in step 1, or longer for a call whose outcome is uncertain.
+3. Wait until the requests signed with the old key are gone: 24 hours after the last replica restarted in
+   step 1, or longer for a call whose outcome is uncertain. Then remove `previous_master_key`, run
+   `check-credentials` to confirm that the new key alone opens every credential, and restart every replica.
 
 To go back, swap the two references, restart every replica and run the command again. Keep the old key as
 long as you keep a database backup from before the rotation: to restore one, set both keys as in step 1,

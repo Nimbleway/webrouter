@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import threading
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import delete, event, insert, select, update
+from sqlalchemy import event, update
 
 from tests.gateway.secrets.helpers import SECRET, configured, new_key, open_target, with_key
 from tests.gateway.storage.conftest import Target
+from web_router_gateway.cli import main
+from web_router_gateway.config import load_config
 from web_router_gateway.secrets import SecretsError, bootstrap, unlock
 from web_router_gateway.secrets.vault import Vault
-from web_router_gateway.storage.models import master_key_check, vendor_credential
+from web_router_gateway.storage import open_store
+from web_router_gateway.storage.models import vendor_credential
 from web_router_gateway.storage.store import Store
 
 OLD, NEW = new_key(), new_key()
@@ -104,22 +108,29 @@ def test_a_damaged_credential_is_named_and_nothing_is_rotated(target: Target) ->
         _assert_opens_only_with(store, target, OLD, ("exa-main",))
 
 
-def test_a_backup_from_before_the_rotation_opens_with_both_keys_and_rotates_again(target: Target) -> None:
-    tables = (vendor_credential, master_key_check)
-    with open_target(target) as store:
-        _seed(store, target)
-        both = _unlocked(store, _holding(target, NEW, OLD))
-        with store.engine.begin() as connection:
-            backup = [connection.execute(select(table)).mappings().all() for table in tables]
-        both.rotate()
-        with store.engine.begin() as connection:
-            for table, rows in zip(tables, backup, strict=True):
-                connection.execute(delete(table))
-                connection.execute(insert(table), [dict(row) for row in rows])
+def test_the_command_moves_the_store_and_shows_neither_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "gateway.yaml"
+    secrets = "{ master_key: env:GW_TEST_CURRENT, previous_master_key: env:GW_TEST_PREVIOUS }"
+    path.write_text(f"data_dir: {tmp_path / 'data'}\nsecrets: {secrets}\n")
+    monkeypatch.setenv("GW_TEST_CURRENT", NEW)
+    monkeypatch.setenv("GW_TEST_PREVIOUS", OLD)
+    config = load_config(path).config
 
-        _assert_opens_only_with(store, target, OLD)
-        assert _unlocked(store, _holding(target, NEW, OLD)).rotate() == 2
-        _assert_opens_only_with(store, target, NEW)
+    def assert_rotate_says(expected: str) -> None:
+        assert main(["--config", str(path), "rotate-master-key"]) == 0
+        shown = capsys.readouterr()
+        assert expected in shown.out
+        assert not [secret for secret in (OLD, NEW, SECRET) if secret in shown.out + shown.err]
+
+    assert main(["--config", str(path), "migrate"]) == 0
+    assert_rotate_says("holds no encrypted credential")
+    with open_store(config) as store:
+        swapped = {"GW_TEST_CURRENT": OLD, "GW_TEST_PREVIOUS": NEW}
+        bootstrap(store.engine, config, swapped).write("exa-main", {"api_key": SECRET})
+    assert_rotate_says("moved all 1 stored credentials")
+    assert_rotate_says("already uses secrets.master_key")
 
 
 def test_a_process_left_with_the_old_key_is_told_so_and_writes_nothing(target: Target) -> None:

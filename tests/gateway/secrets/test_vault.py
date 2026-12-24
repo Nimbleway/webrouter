@@ -68,7 +68,7 @@ def test_a_fresh_host_without_that_key_is_refused(target: Target, tmp_path: Path
 
 @pytest.mark.parametrize(
     ("emptied", "expected"),
-    [(vendor_credential, "never replaces that key"), (master_key_check, "no master key check")],
+    [(vendor_credential, "a master key setting cannot be used"), (master_key_check, "no master key check")],
     ids=["only the check left", "only a credential left"],
 )
 def test_a_database_in_use_is_refused_without_its_key_or_check(target: Target, emptied: Table, expected: str) -> None:

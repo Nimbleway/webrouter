@@ -15,6 +15,7 @@ from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.errors import GatewayConfigError
 from web_router_gateway.secrets.constants import MSG_BAD_KEY
 from web_router_gateway.secrets.master_key import held, read
+from web_router_gateway.server.data import request_digester
 
 KEY = base64.b64encode(bytes(range(32))).decode()
 VARIABLE = "WEB_ROUTER_GATEWAY_MASTER_KEY"
@@ -37,6 +38,17 @@ def test_a_malformed_previous_key_is_refused_by_its_own_name() -> None:
     secrets = {"master_key": "env:CURRENT", "previous_master_key": "env:PREVIOUS"}
     with pytest.raises(GatewayConfigError, match=r"^secrets\.previous_master_key must be 32 random bytes"):
         held(GatewayConfig.model_validate({"secrets": secrets}), {"CURRENT": KEY, "PREVIOUS": "bad-key"})
+
+
+def test_a_request_signed_during_a_rotation_matches_under_the_new_key_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CURRENT", KEY)
+    monkeypatch.setenv("PREVIOUS", new_key())
+    current = {"master_key": "env:CURRENT"}
+    both, alone = (
+        request_digester(GatewayConfig.model_validate({"secrets": secrets}))
+        for secrets in ({**current, "previous_master_key": "env:PREVIOUS"}, current)
+    )
+    assert alone.matches(both.sign("search", {"query": "a"}), "search", {"query": "a"})
 
 
 @pytest.mark.parametrize(("value", "says"), [(None, "set secrets.master_key"), ("bad-key", "must be 32 random")])
