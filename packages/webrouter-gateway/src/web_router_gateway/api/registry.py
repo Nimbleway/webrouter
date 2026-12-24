@@ -17,7 +17,13 @@ from types import MappingProxyType
 from typing import Any
 
 from web_router import InvalidParameterError
-from web_router.exceptions import ConfigurationError, ProviderNotFoundError, ProviderNotInstalledError
+from web_router.exceptions import (
+    ConfigurationError,
+    ProviderNotFoundError,
+    ProviderNotInstalledError,
+    UnsupportedFormatError,
+    UnsupportedParameterError,
+)
 from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router_gateway.api import constants as c
 from web_router_gateway.auth import AuthCode, AuthError
@@ -123,6 +129,8 @@ class Failure:
 
 
 _NOT_CONFIGURED = (ConfigurationError, ProviderNotFoundError, ProviderNotInstalledError)
+UNSERVED = (UnsupportedParameterError, UnsupportedFormatError, *_NOT_CONFIGURED)
+"""What the library raises when no vendor can take a call as asked; ``refusals.unserved`` says why, given the call."""
 
 
 def failure_of(error: BaseException) -> Failure:
@@ -131,7 +139,8 @@ def failure_of(error: BaseException) -> Failure:
         return Failure(error.code.value, error.message, error.details)
     if isinstance(error, ExecutionError):  # one refused after an attempt was sent is not retryable, whatever its code
         retryable = None if error.retryable else False
-        return Failure(error.code.value, error.message, retry_after=_retry_after(error), retryable=retryable)
+        details = {"fields": list(error.fields)} if error.fields else {}
+        return Failure(error.code.value, error.message, details, _retry_after(error), retryable)
     if isinstance(error, AuthError):
         return Failure(error.code.value, error.message)
     if isinstance(error, LimitError):

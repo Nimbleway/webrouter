@@ -27,6 +27,10 @@ HOLD_SECONDS = 600
 HOLD_RENEW_SECONDS = HOLD_SECONDS / 3
 """How often a running call pushes its holds' expiry out, so one missed renewal still leaves them held."""
 
+HINTS = frozenset({"effort", "search_depth"})
+"""Options that say how hard to work or how much text to return: a call can run without one and still answer what was
+asked. Every other option narrows the results, so none is ever left out."""
+
 MIN_HOLD_MICROS = 1
 """Every call holds at least this much, so a free call still has the reservation its spend events hang from."""
 
