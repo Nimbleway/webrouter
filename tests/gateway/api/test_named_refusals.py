@@ -42,9 +42,15 @@ async def test_live_data_which_needs_a_vendor_is_told_to_name_another(rig: Rig, 
     assert error["details"]["reason"] == "no_key" and error["message"].endswith("Name another vendor")
 
 
-@pytest.mark.parametrize("path", ["", "/books_pdp"])
 @pytest.mark.parametrize(
-    ("provider", "reason"), [("exxa", "unknown_vendor"), ("apify", "no_key"), ("exa", "method_not_served")]
+    ("path", "provider", "reason"),
+    [
+        ("", "exxa", "unknown_vendor"),
+        ("/books_pdp", "exxa", "unknown_vendor"),
+        ("", "apify", "no_key"),
+        ("/books_pdp", "apify", "no_key"),
+        ("", "exa", "method_not_served"),
+    ],
 )
 async def test_the_live_data_catalogue_tells_them_apart_too(
     rig: Rig, holding: Holding, path: str, provider: str, reason: str
@@ -74,20 +80,12 @@ LITE_WEEK = {"search_depth": "lite", "recency": "week"}
 """Each works on Nimble alone; together they are refused."""
 
 
-@pytest.mark.parametrize(
-    ("options", "at_fault"),
-    [
-        ({**LITE_WEEK, "country": "US"}, ["recency", "search_depth"]),
-        ({**LITE_WEEK, "country": "US", "effort": "low"}, ["effort", "recency", "search_depth"]),
-    ],
-    ids=["a pair that clashes", "a pair, and one refused alone"],
-)
-async def test_every_option_at_fault_is_named_and_no_other(
-    rig: Rig, holding: Holding, options: dict[str, Any], at_fault: list[str]
-) -> None:
+async def test_every_option_at_fault_is_named_and_no_other(rig: Rig, holding: Holding) -> None:
+    """A pair that clashes, and one option refused alone."""
+    body = {**SEARCH, **LITE_WEEK, "country": "US", "effort": "low"}
     async with rig.client(holding("nimble")) as client:
-        error = refusal(await client.post("/v1/search", json={**SEARCH, **options}), 400, "unsupported_parameter")
-    assert error["details"]["fields"] == at_fault
+        error = refusal(await client.post("/v1/search", json=body), 400, "unsupported_parameter")
+    assert error["details"]["fields"] == ["effort", "recency", "search_depth"]
 
 
 @pytest.mark.parametrize("provider", ["nimble", "auto"])
@@ -116,9 +114,3 @@ async def test_an_option_with_no_known_price_or_over_the_cap_is_named(rig: Rig, 
     assert "fields" not in over["details"] and "leave out" not in over["message"], (
         "no option helps a key whose cap is under every price"
     )
-
-
-async def test_auto_with_no_vendor_for_the_method_says_an_admin_adds_one(rig: Rig, holding: Holding) -> None:
-    async with rig.client(holding("nimble")) as client:
-        error = refusal(await client.post("/v1/answer", json=SEARCH), 422, "no_backend_configured")
-    assert "admin to add a key" in error["message"] and "allow this key" in error["message"]

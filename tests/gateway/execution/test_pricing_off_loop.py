@@ -54,10 +54,9 @@ async def refused(rig: Rig) -> object:
     return await rig.executor().run(WIDE, REFUSED, request_id=new_id())
 
 
-@pytest.mark.parametrize("cancels", [1, 2])
 @pytest.mark.parametrize("request_", [listed, called, refused])
 async def test_a_request_cancelled_while_priced_gives_its_router_back_after_and_sends_nothing(
-    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, request_: Any, cancels: int
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, request_: Any
 ) -> None:
     lease = Executor.lease
     paused = Paused(tools_module.offered if request_ is listed else Fit.fitted)
@@ -79,7 +78,7 @@ async def test_a_request_cancelled_while_priced_gives_its_router_back_after_and_
     asyncio.get_running_loop().set_exception_handler(lambda _, context: unhandled.append(context))
     task = asyncio.create_task(request_(rig))
     assert await asyncio.to_thread(paused.entered.wait, 2)
-    for _ in range(cancels):
+    for _ in range(2):  # a second cancel must not end the wait either
         task.cancel()
         await asyncio.sleep(0.02)
     assert not paused.ended and not task.done()

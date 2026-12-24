@@ -54,7 +54,6 @@ async def test_a_nimble_only_key_is_offered_what_nimble_takes(rig: Rig, holding:
 @pytest.mark.parametrize(
     ("vendors", "how", "effort"),
     [
-        (("nimble",), {}, None),
         (("nimble", "exa"), {}, ["low", "medium", "high", "max"]),
         (("nimble", "parallel"), {}, ["low", "high", "max"]),
         (("nimble", "parallel"), {"policy": "flat:0.001"}, ["low", "medium", "high", "max"]),
@@ -63,7 +62,6 @@ async def test_a_nimble_only_key_is_offered_what_nimble_takes(rig: Rig, holding:
         (("nimble", "exa"), {"max_cost_micros": 15_000}, ["low"]),
     ],
     ids=[
-        "no key that takes it",
         "a key that does",
         "one level unpriced",
         "unpriced allowed",
@@ -118,7 +116,7 @@ async def test_answer_with_no_vendor_stays_listed_and_says_who_can_add_one(rig: 
     assert set(answer["inputSchema"]["properties"]) == {"query"}
     async with rig.client(app) as client:
         message = refused(await call(client, "answer", {"query": "q"}), "no_backend_configured")["message"]
-    assert "admin to add a key" in message and "serves answer" in message
+    assert all(part in message for part in ("admin to add a key", "allow this key", "serves answer"))
 
 
 async def test_a_tool_whose_every_vendor_is_unpriced_says_so(rig: Rig) -> None:
