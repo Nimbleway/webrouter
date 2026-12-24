@@ -6,7 +6,9 @@ import pytest
 
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
 from web_router import ProviderError, UnsupportedParameterError, WebRouter
+from web_router.providers._deadline import call_budget
 from web_router.providers.auto import AutoProvider
+from web_router.providers.exa import ExaProvider
 from web_router.types import SearchRequest
 from web_router.types_errors import ERROR_KIND_TIMEOUT
 
@@ -76,6 +78,27 @@ def test_an_only_backend_cooling_down_after_timeouts_goes_straight_to_the_genera
 
     assert sent.calls == [("exa", built("exa"))]
     assert (response.provider, response.index) == ("exa", None)
+
+
+@pytest.mark.parametrize(("throttled", "waited_for"), [(True, True), (False, False)])
+def test_an_index_is_waited_for_when_the_only_backend_left_for_the_general_web_is_throttled(
+    sent: Sent, monkeypatch: pytest.MonkeyPatch, throttled: bool, waited_for: bool
+) -> None:
+    from web_router.routing.attempts import CallRoute, call_route
+
+    allowed: list[float] = []
+    send = ExaProvider._search
+    monkeypatch.setattr(ExaProvider, "_search", lambda *args: allowed.append(call_budget(60)) or send(*args))
+    with (
+        WebRouter(provider_config={"auto": {"chain": ["exa", "nimble"]}}, hop_timeout=5) as router,
+        call_route(CallRoute(could_run=lambda attempt: attempt.provider != "exa")),
+    ):
+        if throttled:
+            throttle = ProviderError("nimble", "slow down")
+            throttle.status_code = 429
+            router._runtime.cooldowns.note("nimble", throttle)
+        assert router.search("ai labs", index="people", data_apis=False).index == "people"
+    assert [seconds > 5 for seconds in allowed] == [waited_for]
 
 
 def test_the_index_walk_knows_the_backends_of_the_general_web_that_follows() -> None:
