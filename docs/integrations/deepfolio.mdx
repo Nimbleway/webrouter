@@ -19,6 +19,9 @@ This guide was tested with DeepFolio 2.0.1 and WebRouter 0.19.0. The commands ar
 
 ## Start WebRouter
 
+If provider keys are set in this terminal or in WebRouter's `.env` file, first set a spending limit and
+turn off the tools DeepFolio does not use. See [Credentials and data](#credentials-and-data).
+
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
 uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http
@@ -85,7 +88,8 @@ NUXT_WEB_SEARCH_API_KEY=your-token
 
 If DeepFolio runs in Docker Desktop on the same computer, `your-host` is `host.docker.internal`.
 With Docker Engine on Linux, also add `--add-host=host.docker.internal:host-gateway` to `docker run`. The
-connection is not encrypted, so use it only on a network you trust.
+connection is not encrypted, so use it only on a network you trust. On any other network, put the server
+behind an HTTPS proxy, as [Serve over HTTP for a team](/mcp-server#serve-over-http-for-a-team) describes.
 
 ## What to expect
 
