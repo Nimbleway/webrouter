@@ -257,8 +257,9 @@ timeouts:
 
 The defaults come from the calls that answered in this repository's benchmarks. In the vendors' default
 modes, the slowest search and the slowest answer took under 10 seconds. Deep search modes took up to 53
-seconds: if your calls use them, raise `search`. Only nine extracts are recorded, all from one vendor, and
-the slowest took 61 seconds.
+seconds, and any caller can ask for a slower mode with `search_depth` or `effort`, which share the one
+`search` limit: raise it if your callers set them. Only nine extracts are recorded, all from one vendor,
+and the slowest took 61 seconds.
 
 A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
 slow vendor before it has already been cut off, and the call fails.
