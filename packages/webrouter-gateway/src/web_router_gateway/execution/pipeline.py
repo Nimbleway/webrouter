@@ -78,7 +78,7 @@ class Executor:
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
             await self._reserve(principal, request_id, hold.micros)
             holds = AttemptHolds(
-                hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal)
+                hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal), grant.admit
             )
             renewing = asyncio.create_task(
                 every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
@@ -154,7 +154,8 @@ class Executor:
                 return Dispatched(None, Settled(call.method, None, (), 0, 0)), error.status
             except ExecutionError as error:
                 raise NotSent from error
-        return await dispatch(self._engine, principal, router, call, holds, sent, request_id)
+        limit = self._config.timeouts.call_seconds
+        return await dispatch(self._engine, principal, router, call, holds, sent, request_id, limit)
 
     @asynccontextmanager
     async def lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:

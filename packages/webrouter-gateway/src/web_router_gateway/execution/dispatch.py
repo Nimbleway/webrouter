@@ -66,8 +66,11 @@ async def dispatch(
     holds: AttemptHolds,
     sent: Sent,
     request_id: str,
+    call_seconds: float,
 ) -> tuple[Dispatched, int]:
-    """Run ``call`` and settle it; returns the result and the status ``paid_call`` records for its claim.
+    """Run ``call`` for at most ``call_seconds`` (a live data run, as long as its backend allows) and settle it.
+
+    Returns the result and the status ``paid_call`` records for its claim.
 
     A hold the ledger refused stops the chain: once what ran is settled, the call answers with that refusal, or
     with an earlier attempt's answer if the router kept one.
@@ -76,9 +79,13 @@ async def dispatch(
     results: list[AttemptResult] = []
     started = time.monotonic()
     response = None
-    with attempt_hooks(on_result=results.append), call_route(CallRoute(before_attempt=holds.before)):
+    with (
+        attempt_hooks(on_result=results.append),
+        call_route(CallRoute(before_attempt=holds.before, could_run=holds.could_run)),
+    ):
         try:
-            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap}  # a run's cap is its attempt hold
+            # a run's cost cap is its attempt hold, and its backend bounds its time
+            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap, "timeout": call_seconds}
             response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
         except WebRouterError as error:
             if unsent(results):

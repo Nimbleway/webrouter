@@ -7,7 +7,9 @@ from dataclasses import replace
 import pytest
 
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
-from web_router import ProviderError
+from web_router import ProviderError, UnsupportedParameterError, WebRouter
+from web_router.providers.auto import AutoProvider
+from web_router.types import SearchRequest
 
 
 def test_auto_searches_the_general_web_when_every_index_member_fails(sent: Sent) -> None:
@@ -67,7 +69,7 @@ def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_
     assert sent.names == ["exa", "exa"]
 
 
-def test_no_member_of_the_index_walk_is_the_chains_last() -> None:
+def test_an_index_member_is_the_last_only_when_no_other_backend_follows() -> None:
     from web_router.providers._attempt_loop import Walk, _last
     from web_router.providers._attempt_step import Tried
 
@@ -80,8 +82,34 @@ def test_no_member_of_the_index_walk_is_the_chains_last() -> None:
         exhausted=lambda *_: None,
     )
 
-    assert _last(walk, Tried(), 0)
-    assert not _last(replace(walk, followed=True), Tried(), 0)
+    request = SearchRequest(query="q")
+    assert _last(walk, Tried(), 0, request)
+    assert _last(replace(walk, followed=[(0, "exa", None)]), Tried(), 0, request)
+    assert not _last(replace(walk, followed=[(0, "exa", None), (1, "nimble", None)]), Tried(), 0, request)
+
+
+def test_the_index_walk_knows_the_backends_of_the_general_web_that_follows() -> None:
+    from web_router.routing.attempts import CallRoute, call_route
+
+    with call_route(CallRoute(order={"search": ["exa"]})):
+        walk = _auto()._first(SearchRequest(query="q", index="people"))
+    assert [[name for _, name, _ in order] for order in (walk.order, walk.followed)] == [["exa"], ["exa", "nimble"]]
+
+
+def test_an_index_is_searched_when_no_backend_serves_the_general_web(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuses(*_: object) -> None:
+        raise UnsupportedParameterError("auto", ["index"])
+
+    auto = _auto()
+    monkeypatch.setattr(auto, "_plain", refuses)
+    walk = auto._first(SearchRequest(query="q", index="people"))
+    assert ([name for _, name, _ in walk.order], walk.followed) == (["exa"], [])
+
+
+def _auto() -> AutoProvider:
+    provider = WebRouter(provider_config={"auto": {"chain": ["exa", "nimble"]}}).get_provider("auto")
+    assert isinstance(provider, AutoProvider)
+    return provider
 
 
 def test_a_vendor_key_that_selects_another_index_is_refused_before_the_router_is_shown_the_query(sent: Sent) -> None:
