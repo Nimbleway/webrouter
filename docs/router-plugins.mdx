@@ -108,7 +108,7 @@ worker thread within the router's time limit.
 | `route_tools` | no | The methods the router is asked about when the caller passes no `route_tools`. |
 | `route_modes` | no | Whether it is shown a candidate per vendor mode. |
 | `extra_modes` | no | Vendor modes it asks to be shown beyond a backend's offers, per backend: `{"parallel": ["parallel-turbo+fast"]}`. |
-| `measured_costs` | no | What it measured for what the price list cannot price, as a list: `[{"method": "browse", "provider": "browser-use", "mode": null, "usd": 0.2}]`. `mode` is `null` for a backend's default, and research's effort for a research row. |
+| `measured_costs` | no | What it measured for what the price list cannot price, as a list: `[{"method": "browse", "provider": "browser-use", "mode": null, "usd": 0.2}]`. `mode` is `null` for a backend's default, and research's effort for a research row. A default's cost also prices the search depths the vendor bills alike. |
 
 The optional keys are the attributes an in-process router declares, checked by
 the same code, so a plugin's `measured_costs` price its calls exactly as an

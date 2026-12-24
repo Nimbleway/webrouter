@@ -105,7 +105,7 @@ def gateway_server(tools: GatewayTools) -> Server[object]:
     async def on_list_tools(
         context: ServerRequestContext[object], params: PaginatedRequestParams | None
     ) -> ListToolsResult:
-        return ListToolsResult(tools=tools.listed(principal_of(context)))
+        return ListToolsResult(tools=await tools.listed(principal_of(context)))
 
     async def on_call_tool(context: ServerRequestContext[object], params: CallToolRequestParams) -> CallToolResult:
         retry_key = (params.meta or {}).get(m.META_IDEMPOTENCY_KEY)

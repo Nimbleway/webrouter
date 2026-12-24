@@ -42,9 +42,10 @@ when the backend accepts it for the call, whatever the router's own ``route_mode
 ROUTER_MEASURED_COSTS_ATTR = "measured_costs"
 """The attribute, on a router function or object, that prices what the price list cannot price before the call (a
 browse agent billed per step, say): a mapping of ``(method, backend, mode)`` to US dollars, in the list's own unit
-(per call; per page for extract). Used only for that router's calls, and only where the list has no price: a list
-price always wins. For per-step billing, give a conservative cost -- a high percentile of the measured cost per
-run -- since a mean under-prices long runs and the budget is held to the estimate."""
+(per call; per page for extract). A cost for a search's default also prices the depths the vendor bills alike
+(``same_price_depths``), unless a depth has its own. Used only for that router's calls, and only where the list has
+no price: a list price always wins. For per-step billing, give a conservative cost -- a high percentile of the
+measured cost per run -- since a mean under-prices long runs and the budget is held to the estimate."""
 
 ROUTER_THREAD_NAME = "web-router-router"
 """The name of the worker thread a sync router runs on, and of the loop thread an async one runs on from sync code."""
