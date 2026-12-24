@@ -265,7 +265,7 @@ class WebRouterTools:
         handler = self._handlers.get(name)
         if handler is None:
             raise ValueError(MCP_MSG_UNKNOWN_TOOL.format(name=name, tools=", ".join(self._handlers)))
-        allowed = schema.argument_names(name)
+        allowed = schema.argument_names(name, cached=self.router.cache is not None)
         if name == MCP_TOOL_BROWSER_OPEN and self.browser_profiles:
             allowed.append(PROFILE_ALIAS)
         if unknown := sorted(set(arguments) - set(allowed)):
@@ -474,7 +474,7 @@ class WebRouterTools:
         table to drift. :meth:`call` has already refused a name the tool does not
         declare; one left unset stays unset rather than being sent as a default of ours.
         """
-        names = schema.argument_names(tool)
+        names = schema.argument_names(tool, cached=self.router.cache is not None)
         missing = [name for name in MCP_TOOL_REQUIRED[tool] if arguments.get(name) is None]
         method = methods.unconfigured_live_data(tool, arguments) if self.router.use_environment else None
         if method is not None:  # a router given its keys in code finds its own backends, or says it has none

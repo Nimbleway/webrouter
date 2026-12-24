@@ -269,5 +269,6 @@ from a `.env` file.
   gives a hit. A command that names a backend with `-p` can be served any vendor's stored response; `--no-cache` or
   `--max-age 0` asks that vendor.
 - **MCP server:** with a cache, the `search`, `extract` and `answer` tools take `max_age`, and each result
-  carries its `cache` status, age and reason, without the other fields. Without one, `max_age` is not offered. `fetch_raw` on a result the cache served
+  carries its `cache` status, age and reason, without the other fields. Without one, `max_age` is not offered, and a call that sends it is
+  refused. `fetch_raw` on a result the cache served
   returns WebRouter's full response, since a cache keeps no vendor payload.

@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from tests.mcp.conftest import ok_on
+from tests.mcp.conftest import ok_on, outcome
 from web_router import AsyncWebRouter
 from web_router.cache import AsyncMemoryCacheStore
 from web_router.constants import (
@@ -53,6 +53,13 @@ def test_a_caller_with_their_own_configuration_is_offered_max_age_only_with_thei
 
     assert not [name for name, offered in _offered(without).items() if "max_age" in offered]
     assert {name for name, offered in _offered(with_cache).items() if "max_age" in offered} == set(CACHED_TOOLS)
+
+
+async def test_max_age_is_refused_where_the_router_has_no_cache(tools: WebRouterTools) -> None:
+    refused, message = await outcome(tools, MCP_TOOL_SEARCH, query="hello", max_age=5)
+
+    assert refused and "search does not take max_age, so nothing was run" in message
+    assert "max_age" not in message.partition("It takes:")[2]
 
 
 async def test_a_repeat_search_says_it_came_from_the_cache(cached: WebRouterTools) -> None:
