@@ -110,6 +110,17 @@ is also held against its team's budgets, so `team_budget_used_up` is `true` once
 this period, and `null` when the team has none. A call can still be refused while these show room, when its
 estimate is more than the team has left. It shows no other key, no team's spend and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
+`policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
+Parallel's default search, or any search with `provider_options`:
+
+- `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
+- `flat:<usd>`, such as `flat:0.05`, runs it at that price. The price is held before each attempt, whatever the
+  number of URLs or results, counts against the per-call cap and every budget, and is charged for a failed
+  attempt or an answer that states no cost; a cost above zero that the answer states is charged instead. Set it
+  at or above the dearest such call you expect.
+- `unmetered` runs it at no price, so one call can pass the cap and the budget; a cost the answer states is still
+  charged.
+
 A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
 source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
 or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
