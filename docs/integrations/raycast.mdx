@@ -26,8 +26,8 @@ Open the [store page](https://www.raycast.com/yogev-nimble/webrouter) and choose
 Extension**. The first command you run also installs WebRouter 0.18.0 into the extension's own
 folder, which takes a few seconds once.
 
-If your `uv` is not in `~/.local/bin`, `/opt/homebrew/bin` or `/usr/local/bin`, set its full path
-in the extension's **uv Path** preference.
+If your `uv` is not in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` or `~/.cargo/bin`, set its
+full path in the extension's **uv Path** preference.
 
 To check the setup, run **Search Web** with any query. You should see results, with the backend that
 answered next to the **Results** heading, such as `via nimble`.
@@ -52,11 +52,15 @@ notes or an AI chat.
 - `uv is not installed` or `uv was not found at` means the extension cannot find uv. Install it, or
   correct the **uv Path** preference.
 - `WebRouter needs Python 3.11 or newer` means uv found no suitable Python. Run `brew install python`.
-- `Could not install WebRouter` means the install failed, most often because PyPI was unreachable. Check
-  your connection or proxy, then choose **Retry**.
-- `Could not read the page` shows the reason under it. If the reason is none of the above, no free
-  backend could read that page. Check the address, or open the page in your browser. The reason can say
-  that a backend needs an API key, but the extension has nowhere to add one.
+- `Could not set up Python` means uv could not create the extension's Python environment. The reason
+  follows the message.
+- `Could not install WebRouter` means the packages did not install. The reason follows the message. If it is
+  about the network, check your connection or proxy, then choose **Retry**.
+- `No results found` can come from the **Domain** filter. Choose **Clear Domain Filter** and search again.
+- `Search failed` and `Could not read the page` show the reason under them. If it says that no backend is
+  reachable, check your connection, proxy or firewall. For a rate limit, wait and choose **Retry**. For a
+  single page that fails, check the address or open it in your browser. The reason can also say that a
+  backend needs an API key, but the extension has nowhere to add one.
 
 ## Credentials and data
 
