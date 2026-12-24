@@ -13,7 +13,8 @@ WebRouter maintainers support both packages.
   pages as LlamaIndex documents, for example to build an index.
 
 WebRouter runs in your process. It sends each call to one backend and tries the next if that one fails.
-If you pass a provider key, that provider bills you for the calls it serves.
+If you pass a provider key, that provider may bill you for every call sent to it, even one that returns
+nothing.
 
 This guide was tested with tools 0.1.1, reader 0.1.0 and WebRouter 0.19.0.
 
@@ -128,9 +129,9 @@ webrouter = WebRouterToolSpec(
   Tavily is one of the first when you pass its key, so it bills you for the pages it reads too.
 - `search_provider` and `extract_provider` send every call to the provider you name, with no fallback.
   The reader has one `provider` option instead. Two names differ: `auto` picks for you and falls back, and
-  `max` sends each page to every available provider at once.
+  `max` sends each page to every available provider at once. You pay for every read it starts on a paid
+  provider.
 - Not every provider can read pages as Markdown, which the `extract` tool asks for. Exa cannot, for example.
-- Calls made with your key are billed to your account with that provider.
 
 [Providers](/providers) lists the names you can use.
 
