@@ -1,1 +1,1 @@
-On keyless You.com search (`you-mcp`), `provider_options` such as `safesearch` and `offset` no longer have an effect: You.com's new free endpoint takes only a query, a result count and a freshness window, and ignores anything else.
+Keyless You.com search (`you-mcp`) takes only `query`, `count` and `freshness` in `provider_options`. Any other key, such as `safesearch` or `offset`, raises `InvalidParameterError` before the call, because You.com's new free endpoint would ignore it without saying so; `auto` moves on to the next provider.

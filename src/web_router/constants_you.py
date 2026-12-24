@@ -185,7 +185,23 @@ MSG_YOU_MCP_SITE_HOST = (
 
 YOU_MCP_QUERY_MAX_CHARS = 400
 YOU_MCP_QUERY_MAX_WORDS = 50
-"""The longest query ``you-search`` takes, each ``-site:`` counted; a longer one is an error naming the limit."""
+"""The longest query ``you-search`` takes; a longer one is an error naming the limit. Checked keyless on 2026-12-24:
+it counts characters, not UTF-16 units (400 emoji answered, 401 did not), and each ``-site:`` with them."""
+
+YOU_MCP_UNCOUNTED = re.compile(r'("[^"]*(?:"|\Z))|(?<!\S)(?:site|lang|loc):\S*', re.IGNORECASE)
+"""The operators ``you-search`` strips before it counts, whatever their value, or a quoted phrase, in group 1.
+
+It leaves the operators inside a phrase, an unclosed one running to the end, and counts any form it does not strip:
+``-site:``, ``+site:`` and ``(site:``."""
+
+YOU_MCP_ARGUMENTS = frozenset({"query", "count", YOU_FRESHNESS_FIELD})
+"""Every argument ``you-search`` takes on the free endpoint, so the only ``provider_options`` that reach it."""
+
+MSG_YOU_MCP_OPTIONS = (
+    "you-mcp does not take {keys}: You.com's free endpoint reads only {allowed} and ignores anything else without"
+    " saying so. Drop it, or use a provider that takes it"
+)
+"""Why ``you-mcp`` refuses a ``provider_options`` key the free endpoint would drop, such as ``safesearch``."""
 
 MSG_YOU_MCP_QUERY_TOO_LONG = (
     "You.com's keyless search takes a query of at most {chars} characters and {words} words, and this one would be"
