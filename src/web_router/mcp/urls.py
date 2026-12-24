@@ -9,10 +9,13 @@ keyed account hand a vendor a ``file:``, loopback, private or metadata URL.
 from __future__ import annotations
 
 import asyncio
+import warnings
 from collections.abc import Iterable
 
 from web_router._urls import host_of
 from web_router.constants_mcp import MCP_MSG_URL_REFUSED
+from web_router.constants_urls import MCP_MSG_URL_VALUES_MOVED
+from web_router.routing.url_inputs import input_urls
 from web_router.routing.url_policy import public_only
 
 
@@ -43,3 +46,9 @@ def screen(tool: str, urls: object) -> object:
 async def ascreen(tool: str, urls: object) -> object:
     """:func:`screen` on a worker thread: screening resolves names, which can take seconds."""
     return await asyncio.to_thread(screen, tool, urls)
+
+
+def url_values(inputs: object) -> list[str]:
+    """Deprecated: :func:`web_router.routing.url_inputs.input_urls`, which this calls."""
+    warnings.warn(MCP_MSG_URL_VALUES_MOVED, DeprecationWarning, stacklevel=2)
+    return input_urls(inputs)

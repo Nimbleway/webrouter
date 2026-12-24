@@ -94,3 +94,8 @@ INPUT_URL_IGNORED = dict.fromkeys(map(ord, "\t\n\r"))
 
 INPUT_URL_SLASHES = "/\\"
 """A word that starts with two of these, in any mix, is a scheme-relative URL: parsers read either as a slash."""
+
+
+MCP_MSG_URL_VALUES_MOVED = (
+    "web_router.mcp.urls.url_values is deprecated and will be removed: use web_router.routing.url_inputs.input_urls."
+)

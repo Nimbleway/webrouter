@@ -12,7 +12,8 @@ from web_router.constants import MCP_TOOL_BROWSE, MCP_TOOL_EXTRACT
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
 from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
-from web_router.mcp.urls import screen
+from web_router.mcp.urls import screen, url_values
+from web_router.routing.url_inputs import input_urls
 
 REFUSED = ["file:///etc/passwd", "http://169.254.169.254/latest/meta-data/", "http://127.0.0.1:8000/", "not a url"]
 
@@ -94,3 +95,9 @@ def test_screen_refuses_a_name_that_resolves_to_a_non_public_address(monkeypatch
     monkeypatch.setattr(socket, "getaddrinfo", rebinding)
     with pytest.raises(ValueError, match=r"metadata\.example"):
         screen("extract", ["http://metadata.example/latest/meta-data/"])
+
+
+def test_the_old_name_of_the_url_finder_still_works_and_warns() -> None:
+    inputs = {"q": "see http://127.0.0.1/x"}
+    with pytest.warns(DeprecationWarning, match="input_urls"):
+        assert url_values(inputs) == input_urls(inputs) == ["http://127.0.0.1/x"]

@@ -33,9 +33,10 @@ def input_urls(inputs: object) -> list[str]:
             so no URL in it goes unchecked.
     """
     try:
-        return find_urls(inputs, max_depth=c.MAX_INPUT_DEPTH, max_values=c.MAX_INPUT_VALUES)
+        urls: list[str] = find_urls(inputs, max_depth=c.MAX_INPUT_DEPTH, max_values=c.MAX_INPUT_VALUES)
     except InputsTooLargeError:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_INPUTS_TOO_LARGE) from None
+    return urls
 
 
 def check_urls(urls: Sequence[str], rule: PolicyRule) -> None:
