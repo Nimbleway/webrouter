@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.constants import MCP_MIN_FIELD_CHARS, MCP_MSG_OVERSIZED, MCP_MSG_SAMPLES_OMITTED
-from web_router.constants_mcp_context import MCP_MSG_RAW_HINT_OVERSIZED, MCP_MSG_RAW_HINT_SAMPLES
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_OVERSIZED, MCP_MSG_RAW_HINT_SAMPLES
 from web_router.mcp.shaping import _fit, redact, render
 from web_router.mcp.shaping_fit import _leading_records
 from web_router.types_live_data import LiveDataResponse, LiveDataSource, LiveDataSourcePage

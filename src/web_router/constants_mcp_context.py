@@ -24,33 +24,6 @@ from web_router.constants import (
 )
 from web_router.constants_mcp import MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS, MCP_TOOL_WEB_RUN
 
-MCP_MSG_RAW_HINT = " fetch_raw with this handle returns it all."
-"""Where a cut result says the rest is."""
-
-MCP_MSG_RAW_HINT_OVERSIZED = " Call fetch_raw with handle {handle!r} for the backend's untouched payload."
-"""Where a field left out whole says it is."""
-
-MCP_MSG_RAW_HINT_SAMPLES = ", or fetch_raw with handle {handle!r} for the backend's untouched payload"
-"""The second place a catalogue page says its left-out samples are; the first is another tool."""
-
-MCP_MSG_RAW_HINT_DATA_API = " fetch_raw with handle {handle!r} returns the whole of it."
-"""Where a cut data API answer says the rest is."""
-
-MCP_MSG_RAW_HINT_BINARY = " fetch_raw on handle {handle!r} returns them in content, URL-safe base64."
-"""Where a data API's binary answer says its bytes are."""
-
-MCP_MSG_RAW_HINTS = (
-    MCP_MSG_RAW_HINT,
-    MCP_MSG_RAW_HINT_OVERSIZED,
-    MCP_MSG_RAW_HINT_DATA_API,
-    MCP_MSG_RAW_HINT_BINARY,
-)
-"""Every pointer to fetch_raw that is the only way to the rest of a result."""
-
-MCP_MSG_RAW_NOT_SERVED = " This server cannot return the rest."
-"""Said once in place of :data:`MCP_MSG_RAW_HINTS`, so an agent is not sent to a tool it cannot call. Swapped in after
-the result was fitted to its size cap, so it is never longer than any of them."""
-
 ENV_MCP_TOOLS = "WEB_ROUTER_MCP_TOOLS"
 """A comma-separated allowlist of the tools the server lists and serves, e.g. ``search,extract,answer``.
 

@@ -9,12 +9,8 @@ import pytest
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA_SOURCE, MCP_TOOL_LIVE_DATA_SOURCES
-from web_router.constants_mcp_context import (
-    ENV_MCP_TOOLS,
-    MCP_MSG_RAW_HINT,
-    MCP_MSG_RAW_HINTS,
-    MCP_MSG_RAW_NOT_SERVED,
-)
+from web_router.constants_mcp_context import ENV_MCP_TOOLS
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT, MCP_MSG_RAW_HINTS, MCP_MSG_RAW_NOT_SERVED
 from web_router.constants_vendors_mcp import MCP_TOOL_CALL_VENDOR
 from web_router.mcp.identity import LOCAL, Principal
 from web_router.mcp.server import call_tool, list_tools

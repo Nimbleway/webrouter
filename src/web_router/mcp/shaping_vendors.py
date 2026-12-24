@@ -13,8 +13,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from web_router.constants_mcp_context import MCP_MSG_RAW_HINT_BINARY, MCP_MSG_RAW_HINT_DATA_API
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_BINARY, MCP_MSG_RAW_HINT_DATA_API
 from web_router.constants_vendors_mcp import MCP_MSG_VENDOR_BINARY, MCP_MSG_VENDOR_TRUNCATED
 from web_router.mcp.shaping import redact, redaction_note, render, truncate
 from web_router.vendors.credentials import CredentialSource, missing_credentials

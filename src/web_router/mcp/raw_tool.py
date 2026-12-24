@@ -14,13 +14,15 @@ from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
     MCP_MSG_RAW_BAD_PAGE,
+    MCP_MSG_RAW_NEXT_PAGE,
+    MCP_MSG_RAW_PAGE,
+    MCP_MSG_RAW_PAST_END,
+)
+from web_router.constants_mcp_raw import (
     MCP_MSG_RAW_HINT_BINARY,
     MCP_MSG_RAW_HINT_SAMPLES,
     MCP_MSG_RAW_HINTS,
-    MCP_MSG_RAW_NEXT_PAGE,
     MCP_MSG_RAW_NOT_SERVED,
-    MCP_MSG_RAW_PAGE,
-    MCP_MSG_RAW_PAST_END,
 )
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import configured_secrets, mask_configured

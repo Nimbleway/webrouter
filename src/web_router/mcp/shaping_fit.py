@@ -12,8 +12,9 @@ from web_router.constants import (
     MCP_TRUNCATION_MARKER,
     MCP_WORD_SEARCH_WINDOW,
 )
-from web_router.constants_mcp_context import MCP_JSON_SEPARATORS, MCP_MSG_RAW_HINT
+from web_router.constants_mcp_context import MCP_JSON_SEPARATORS
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 
 
 def render(payload: Any) -> str:
