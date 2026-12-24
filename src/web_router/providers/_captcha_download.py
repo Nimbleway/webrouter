@@ -33,6 +33,7 @@ from web_router.constants_captcha import (
     EXTENSION_DOWNLOAD_TIMEOUT,
     MSG_CAPTCHA_CACHE_INVALID,
     MSG_CAPTCHA_CACHE_NO_HOME,
+    MSG_CAPTCHA_CACHE_NOT_A_FILE,
     MSG_CAPTCHA_CACHE_NOT_OWN,
     MSG_CAPTCHA_CACHE_WRITABLE,
     MSG_CAPTCHA_DOWNLOAD_FAILED,
@@ -104,10 +105,14 @@ def _cached(extension: SolverExtension, archive: Path) -> bytes | None:
     """The pinned release from an earlier download, or None if the cache holds anything else.
 
     Raises:
-        ConfigurationError: if another user owns the cache or can write to it, since its root can be a shared folder.
+        ConfigurationError: if another user owns the cache or can write to it, since its root can be a shared folder,
+            or if the archive or the lock is not a regular file.
     """
     try:
         _require_private(extension, archive.parent)
+        for entry in (archive, archive.with_name(EXTENSION_CACHE_LOCK)):
+            if entry.exists() and not entry.is_file():  # Opening a named pipe would wait for its other end.
+                raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_A_FILE.format(path=entry))
         with archive.open("rb") as file:
             private = _owner_only(os.fstat(file.fileno()))  # The file that is read, whatever its path leads to by now.
             data = file.read(EXTENSION_DOWNLOAD_LIMIT + 1)
