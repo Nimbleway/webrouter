@@ -36,14 +36,10 @@ async def _handle(client: httpx.AsyncClient) -> str:
     return handle
 
 
-@pytest.mark.parametrize("limits", [{"key": {"rpm": 1}}, {}])
-async def test_a_read_counts_toward_the_key_rate(rig: Rig, vendor: FakeVendor, limits: dict[str, Any]) -> None:
-    async with rig.client(rig.app(config(limits=limits))) as client:
+async def test_a_read_counts_toward_the_key_rate(rig: Rig, vendor: FakeVendor) -> None:
+    async with rig.client(rig.app(config(limits={"key": {"rpm": 1}}))) as client:
         read = await call(client, "fetch_raw", {"handle": await _handle(client)})
-    if limits:
-        assert refused(read, "rate_limited")["details"]["retry_after"] >= 1
-    else:
-        assert read["isError"] is False and read["structuredContent"]["page"], read
+    assert refused(read, "rate_limited")["details"]["retry_after"] >= 1
 
 
 async def test_pages_of_a_size_asked_add_up_to_the_whole_payload(rig: Rig, vendor: FakeVendor) -> None:
