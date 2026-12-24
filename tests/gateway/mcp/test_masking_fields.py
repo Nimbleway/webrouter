@@ -67,12 +67,13 @@ async def test_a_credential_that_spells_a_field_keeps_every_answer(
             rest = await client.post(
                 f"/v1/{method}", json={**BODIES[method], "provider": CHAIN[0], "include_raw": True}
             )
-            mcp = None if method == "live_data" else await call(client, method, BODIES[method])
+            named = {"provider": CHAIN[0]} if method == "live_data" else {}  # a source names its vendor
+            mcp = await call(client, method, {**BODIES[method], **named})
     finally:
         pool.close()
     assert rest.status_code == 200 and rest.json()[KEPT[method]], rest.text
-    assert mcp is None or mcp["isError"] is False, json.dumps(mcp)
-    assert len(spends(rig)) == len(vendor.ledger.calls) == (1 if mcp is None else 2)
+    assert mcp["isError"] is False, json.dumps(mcp)
+    assert len(spends(rig)) == len(vendor.ledger.calls) == 2
 
 
 def _masking(**settings: str) -> Any:

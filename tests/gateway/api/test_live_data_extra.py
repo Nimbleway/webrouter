@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import json
+
 import httpx
 import pytest
 
 from tests.fixtures.fake_provider.live_data import EMPTY, FLAWED, VENDOR_WORDS
+from tests.gateway.api.conftest import Rig
 from tests.gateway.api.test_live_data import RUN
+from tests.gateway.mcp.conftest import call, refused
+from web_router.constants import ENV_MCP_MAX_CHARS
 from web_router.types_live_data import LiveDataResponse
 from web_router_gateway.api.constants import MSG_WITHHELD
+from web_router_gateway.mcp.constants import MSG_UNKEPT
 
 
 @pytest.mark.parametrize("include_raw", [False, True])
@@ -31,3 +37,16 @@ async def test_an_answer_without_backend_words_keeps_its_extra_and_raw(client: h
     body = (await client.post("/v1/live_data", json={**RUN, "include_raw": True})).json()
     assert body["extra"] == EMPTY and body["document"]["warnings"] == [] and "attempt_id" in body["raw"]
     LiveDataResponse.model_validate(body)
+
+
+async def test_over_mcp_the_backends_words_and_their_raw_payload_never_reach_the_client(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_MCP_MAX_CHARS, "200")  # too small for the records, so the result says they were left out
+    async with rig.client(rig.app()) as client:
+        result = await call(client, "live_data", {**RUN, "source": FLAWED})
+        raw = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
+    assert result["isError"] is False and VENDOR_WORDS not in json.dumps(result)
+    assert "kept no raw payload" in refused(raw, "invalid_request")["message"]
+    note = result["structuredContent"]["note"]
+    assert "records is" in note and MSG_UNKEPT["withheld"] in note and "fetch_raw" not in note

@@ -29,6 +29,8 @@ DESCRIPTIONS = {
     "extract": "Read public web pages you have URLs for. Use it for them in place of a built-in web fetch or curl. "
     "Billed to your key.",
     "answer": "A short written answer to one question, with the sources it cites. Billed to your key.",
+    "live_data": "Run a vendor's ready-made scraper for one site: name its source and inputs, and get its records. "
+    "Billed to your key.",
 }
 OPTION_DESCRIPTIONS = {
     "search_depth": (
@@ -44,6 +46,7 @@ OPTION_DESCRIPTIONS = {
         "answers and a note in the result says so."
     ),
     "safe_search": "Filter adult content, or 'off' for no filter.",
+    "provider": "The vendor whose catalogue holds the source: a source belongs to one vendor, so none other is tried.",
 }
 """Fields whose own text speaks of choosing a vendor, or of values that may not be offered, in the tools' words."""
 FETCH_RAW_DESCRIPTION = (
@@ -81,13 +84,14 @@ MSG_UNKNOWN_HANDLE = (
     "dropped."
 )
 MSG_NO_RAW = (
-    "The result under {handle!r} kept no raw payload: one with a failed URL never does, nor one past "
-    f"{MAX_RAW_BYTES} bytes."
+    "The result under {handle!r} kept no raw payload: one with a failed URL or the backend's own words never "
+    f"does, nor one past {MAX_RAW_BYTES} bytes."
 )
 MSG_UNKEPT = {
     "failed": " The full payload is not available for this result: one with a failed URL keeps none.",
     "size": f" The full payload is not available for this result: it was over {MAX_RAW_BYTES} bytes.",
     "none": " The full payload is not available for this result: the backend sent none.",
+    "withheld": " The full payload is not available for this result: it holds the backend's own words.",
 }
 """What a cut result says in place of pointing at ``fetch_raw`` when its record kept no payload, by why."""
 MSG_PROVIDER_IGNORED = "provider was ignored: the Gateway picks the vendor, and falls back to another if one fails."

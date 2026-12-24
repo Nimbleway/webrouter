@@ -17,6 +17,7 @@ from web_router_gateway.api.targets import check_urls, named_urls
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema_policy import PolicyRule
 from web_router_gateway.execution import Call, Executed, Executor, Grants
+from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.limits import Limiter
 
 
@@ -48,6 +49,29 @@ async def run_call(
 def has_failures(response: Any) -> bool:
     """Whether ``response`` lost a URL; such a response never hands back its backends' raw payload."""
     return bool(getattr(response, c.FAILURES_FIELD, None))
+
+
+def unkept(method: str, response: Any) -> str | None:
+    """Why no transport hands back ``response``'s raw payload: ``failed`` or ``withheld``; ``None`` when one may."""
+    if has_failures(response):
+        return "failed"
+    if method != LIVE_DATA:
+        return None
+    return "withheld" if withheld(response.model_dump(mode="json", include={c.EXTRA_FIELD, c.DOCUMENT_FIELD})) else None
+
+
+def withheld(value: Any) -> bool:
+    """Whether ``value``, part of a live data answer's ``extra`` or ``document``, held a backend's own words; each
+    is replaced in ``value``, which REST then sends."""
+    found = False
+    pairs = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
+    for key, inner in list(pairs):
+        if key in c.BACKEND_WORDS:
+            if inner:  # an empty value says nothing; a list stays a list, so the answer keeps its schema
+                value[key], found = [c.MSG_WITHHELD] if isinstance(inner, list) else c.MSG_WITHHELD, True
+        elif key != c.INPUT_FIELD:  # a failed input's echo is the caller's own
+            found = withheld(inner) or found
+    return found
 
 
 def cut_off_at_stop(cancel: BaseException | None) -> bool:

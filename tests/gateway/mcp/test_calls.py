@@ -11,12 +11,12 @@ from sqlalchemy import text
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider.providers import FakeExtract
 from tests.gateway.api.conftest import Rig
+from tests.gateway.api.test_live_data import RUN
 from tests.gateway.mcp.conftest import call, listed, refused, rpc
 from web_router import ExtractFailure, ExtractResponse
 from web_router.types import ExtractedDocument, ExtractRequest
 from web_router_gateway.api.constants import MSG_FAILURE
-from web_router_gateway.api.routes import METHODS
-from web_router_gateway.mcp.tools import SHAPERS
+from web_router_gateway.mcp.constants import MSG_PROVIDER_IGNORED
 
 BACKEND_TEXT = "backend-text-7a91"
 
@@ -38,23 +38,26 @@ def attempts(rig: Rig) -> int:
         ("search", {"query": "q"}, 0.0015),
         ("extract", {"urls": ["https://docs.example/a"]}, 0.002),
         ("answer", {"query": "q"}, 0.0035),
+        ("live_data", RUN, 0.002),
     ],
 )
 async def test_the_same_call_over_rest_and_mcp_sends_once_and_charges_alike_each_time(
     rig: Rig, vendor: FakeVendor, method: str, arguments: dict[str, object], cost: float
 ) -> None:
-    vendor.script("vendor-a", method, Step.ok(cost), Step.ok(cost))
+    served = arguments.get("provider", "vendor-a")
+    vendor.script(served, method, Step.ok(cost), Step.ok(cost))
     async with rig.client(rig.app()) as client:
         rest = await client.post(f"/v1/{method}", json=arguments)
         mcp = await call(client, method, arguments)
     assert rest.status_code == 200 and mcp["isError"] is False, mcp
-    assert [one.provider for one in vendor.ledger.calls] == ["vendor-a", "vendor-a"]
+    assert [one.provider for one in vendor.ledger.calls] == [served, served]
     assert Decimal(rest.headers["x-webrouter-cost-usd"]) == Decimal(mcp["_meta"]["webrouter/cost_usd"]) > 0
     charged = [row for row in spends(rig) if row[1] != "reserve"]
     assert len(charged) == 2 and charged[0] == charged[1] and charged[0][0] == method, spends(rig)
     assert attempts(rig) == 2
-    assert mcp["_meta"]["webrouter/provider"] == "vendor-a" and "provider" not in mcp["structuredContent"]
+    assert mcp["_meta"]["webrouter/provider"] == served and "provider" not in mcp["structuredContent"]
     assert mcp["structuredContent"]["origin"] == "web page"
+    assert MSG_PROVIDER_IGNORED not in json.dumps(mcp), "live data's provider is the caller's choice, and it is used"
 
 
 async def test_one_retry_key_in_the_call_metadata_runs_the_call_once(rig: Rig, vendor: FakeVendor) -> None:
@@ -77,21 +80,18 @@ async def test_bad_arguments_are_refused_as_rest_refuses_the_body(rig: Rig, vend
     assert not vendor.ledger.calls
 
 
-def test_every_rest_method_but_live_data_has_a_shape() -> None:
-    """A method REST adds is served over MCP once it has a shaper here; until then it is not listed. Live data is
-    served over REST only, for now."""
-    assert set(METHODS) - set(SHAPERS) == {"live_data"}
-
-
-async def test_live_data_called_over_mcp_is_refused_before_any_backend(rig: Rig, vendor: FakeVendor) -> None:
+async def test_a_live_data_input_naming_a_private_url_is_refused_on_both_paths(rig: Rig, vendor: FakeVendor) -> None:
+    run = {**RUN, "inputs": {"q": "see http://127.0.0.1/admin"}}
     async with rig.client(rig.app()) as client:
-        refused(await call(client, "live_data", {"source": "books_pdp", "inputs": {}}), "method_not_allowed")
+        rest = await client.post("/v1/live_data", json=run)
+        mcp = await call(client, "live_data", run)
+    assert refused(mcp, rest.json()["error"]["code"]) and rest.status_code in (400, 403)
     assert not vendor.ledger.calls and not spends(rig)
 
 
 async def test_the_list_names_each_method_and_fetch_raw_with_no_raw_switch(rig: Rig) -> None:
     async with rig.client(rig.app()) as client:
-        assert await listed(client) == ["search", "extract", "answer", "fetch_raw"]
+        assert await listed(client) == ["search", "extract", "answer", "live_data", "fetch_raw"]
         tools = (await rpc(client, "tools/list"))["tools"]
     assert all("include_raw" not in tool["inputSchema"]["properties"] for tool in tools)
 

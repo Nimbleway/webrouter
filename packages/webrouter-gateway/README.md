@@ -54,11 +54,13 @@ The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtu
 `Authorization: Bearer <key>`. A tool call takes the same path as the matching REST call: the key's
 grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
 
-- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
-  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
-  now: it is not listed over MCP, and a call to it there is refused.
+- `tools/list` shows `search`, `extract`, `answer` and `live_data` for the methods the key's grant allows,
+  and `fetch_raw` when it allows any. A key that may call none sees no tool.
+- `live_data` takes `provider`, as on REST: a source belongs to one vendor, so no other is tried. Its
+  inputs pass the same URL policy, and a result that holds the backend's own words keeps no payload for
+  `fetch_raw`.
 - Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
-  the next one when it fails. The tools take no `provider`, `mode`, `provider_options`, `profile` or
+  the next one when it fails. These tools take no `provider`, `mode`, `provider_options`, `profile` or
   `prefer`. A `provider` that an older client still sends is ignored, and the result's `note` says so; the
   others are refused by name. REST still takes `provider`. The vendor that answered is in the result's
   `_meta["webrouter/provider"]`, not in the text the model reads.
