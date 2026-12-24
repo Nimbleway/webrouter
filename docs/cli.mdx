@@ -102,6 +102,9 @@ Every command but `providers` takes `-p/--provider`; omit it and the router pick
   vendor and still stores the response.
 - `--no-cache`: leave the cache unused for this command, whatever `--max-age` says.
 
+With a cache, a command that names a backend with `-p` can be served any vendor's
+stored response. `--no-cache` or `--max-age 0` asks that vendor.
+
 `live-data run` takes `--option` too, but no timeout or cost cap, since the
 library's `live_data()` takes neither. Its `--input KEY=VALUE` always sends
 text, so an id such as `12345` stays a string; give typed values with
