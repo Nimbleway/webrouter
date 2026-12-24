@@ -17,8 +17,10 @@ from web_router import Candidate, DeciderRouter
 from web_router.constants_decider import DECIDER_GOAL, DECIDER_INSTRUCTIONS, DECIDER_PREFER
 from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import shipped_scores
+from web_router.routing.decider import DeciderQuestion
 from web_router.routing.decider_gemini import gemini_router
 from web_router.routing.decider_llm import llm_router
+from web_router.routing.decider_llm_prompt import menu
 from web_router.routing.decider_question import question_for
 from web_router.routing.decider_systemone import systemone_router
 from web_router.routing.registry import resolve_router
@@ -171,3 +173,13 @@ def test_scores_that_hold_none_are_refused_at_any_goal(goal: Any, accuracy: Any)
     """A call's own ``optimize_for="quality"`` would ask the model to rank by scores it is not shown."""
     with pytest.raises(ConfigurationError, match="holds no scores"):
         DeciderRouter(Fixed(reply()), accuracy=accuracy, optimize_for=goal)
+
+
+@pytest.mark.parametrize(("older", "goal"), [("cheap", "cost"), ("fast", "speed"), ("accurate", "quality")])
+def test_a_question_built_with_prefer_alone_still_sends_its_goal(older: Any, goal: str) -> None:
+    question = DeciderQuestion(prompt="q", instructions="i", options={"search:exa": "exa"}, prefer=older)
+
+    state = systemone_router(**LOCAL).decider.body(question)["state"]
+
+    assert (state["optimize_for"], state["prefer"]) == (goal, older)
+    assert f"Optimize for: {goal}" in menu(question)

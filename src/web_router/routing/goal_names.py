@@ -10,9 +10,10 @@ from web_router.types_decision import KNOWN_GOALS, PREFER_OF, OptimizeFor, goal_
 
 if TYPE_CHECKING:
     from web_router.routing.contract import RouteDecision, RouteRequest
+    from web_router.routing.decider import DeciderQuestion
 
 
-def goal_of(named: RouteRequest | RouteDecision) -> OptimizeFor | None:
+def goal_of(named: RouteRequest | RouteDecision | DeciderQuestion) -> OptimizeFor | None:
     """The goal ``named`` carries under either name; ``None`` for neither, or for an unknown ``prefer``."""
     if named.optimize_for is not None:
         return named.optimize_for
