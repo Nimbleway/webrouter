@@ -78,8 +78,12 @@ def list_teams(engine: Engine, locked: Locked) -> list[dict[str, Any]]:
 
 
 def read_team(engine: Engine, team_id: str, locked: Locked) -> dict[str, Any]:
-    with engine.begin() as connection:
-        return _view(connection, live_team(connection, team_id, locked), locked)
+    """The team's view; a read writes nothing and takes no lock, so it never waits behind a delete."""
+    with engine.connect() as connection:
+        found = connection.execute(select(team.c.deleted_at).where(team.c.id == team_id)).one_or_none()
+        if team_id not in locked and (found is None or found.deleted_at is not None):
+            raise AdminError(AdminCode.TEAM_NOT_FOUND, MSG_NO_TEAM)
+        return _view(connection, team_id, locked)
 
 
 def delete_team(engine: Engine, team_id: str, locked: Locked) -> None:
