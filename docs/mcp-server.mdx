@@ -837,6 +837,10 @@ service that hands out the machine's credentials. So the browser tools open
 | the session's own CDP host and port, under any loopback name | its `/json` endpoint hands out the socket that controls the browser |
 | cloud metadata hosts, and all of `169.254.0.0/16` | they answer anything running on the machine with its credentials |
 
+A page may still load the files of an extension that its session runs, such as
+the scripts of the CAPTCHA solver on `local`. Opening an extension's page is
+refused.
+
 Loopback and private-network (RFC 1918) addresses are refused too, by
 default, a name that resolves to one included: a page can steer the model
 toward your router's admin page or an intranet service, and what it serves

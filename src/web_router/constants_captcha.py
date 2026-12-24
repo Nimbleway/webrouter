@@ -332,3 +332,6 @@ MSG_CAPTCHA_CACHE_INVALID = (
 MSG_CAPTCHA_DOWNLOAD_STOPPED = "the call downloading it was interrupted"
 
 MSG_CAPTCHA_UNTESTED_VERSION = "%s's extension %s was not tested with web-router; %s was. Using it anyway."
+
+EXTENSION_FILE_PREFIX = "chrome-extension://"
+"""How the address of an extension's own file starts. Its scripts load such files into the pages they run on."""
