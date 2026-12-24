@@ -10,7 +10,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ### Added
 
-- Gateway: a slow vendor is cut off and the next one tried. `timeouts` in `gateway.yaml` sets the seconds per vendor for `search`, `answer` and `extract` (15, 15 and 90) and for the whole call (300). The last vendor that can run gets the time left, up to its own request timeout. A vendor cut off is still charged for, and each REST response now has its `decision`.
+- Gateway: a slow vendor is cut off and the next one tried. `timeouts` in `gateway.yaml` sets the seconds per vendor for `search`, `answer` and `extract` (15, 15 and 90) and for the whole call (300). The last vendor that can run gets the time left, up to its own request timeout. A vendor cut off is still charged for, and each successful REST response now has its `decision`.
 - `hop_timeout` also takes one cap per method, as in `hop_timeout={"search": 4, "extract": 20}`. A method left out keeps the default, half of the time left.
 - Diffbot as a search, extract and research backend. Authenticated with `DIFFBOT_API_TOKEN`. `search` with the Web Search API (`max_results`), `extract` with Analyze (`markdown` or `text` for articles) and `research` with Diffbot Search Agent.
 - Vendor catalog: SocialTap, with 31 read-only endpoints (profiles, posts, comments, transcripts and search on TikTok, Instagram, YouTube, X, LinkedIn, Reddit and Threads, and the Meta, LinkedIn and Google ad libraries), written from SocialTap's own documentation and each called live.
