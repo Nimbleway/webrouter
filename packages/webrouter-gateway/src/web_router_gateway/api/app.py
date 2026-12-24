@@ -29,7 +29,6 @@ from web_router_gateway.auth.middleware import App
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution import Executor, Grants, Prices, grant_for
 from web_router_gateway.limits import Limiter
-from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
 from web_router_gateway.middleware.asgi import guard
 from web_router_gateway.providers import RouterPool
 from web_router_gateway.requests import ClaimStore, RequestStatusApp
@@ -48,6 +47,8 @@ def build_data_app(
     grants: Grants | None = None,
 ) -> App:
     """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
+    from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
+
     base = grants or (lambda principal: grant_for(config, principal))
     served = serving(base)
     executor = Executor(config, pool, engine, claims, prices=prices, grants=served)
