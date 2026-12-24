@@ -362,7 +362,8 @@ router = WebRouter(provider_config={"auto": {"document_parser": None}})
 
 LiteParse runs OCR on a page with little or no text. The first time, it downloads the English
 language file for that from GitHub, and keeps it on the machine. If that download fails, LiteParse
-still returns a PDF when every page has readable text. A PDF with a scanned page then goes on to the chain.
+still returns a PDF when every page has more than a word or two of text and none looks like a scan.
+Any other PDF that needed OCR goes on to the chain.
 
 `"document_parser": "llamaparse"` sends them to LlamaParse instead, with `LLAMA_CLOUD_API_KEY` set.
 
