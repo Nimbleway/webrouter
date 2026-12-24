@@ -24,10 +24,12 @@ from web_router.constants_captcha import (
     CAPTCHA_EXTENSIONS_DIR,
     CAPTCHA_SOLVER_OPTION,
     EXTENSION_MANIFEST,
+    EXTENSION_TOKEN_MODE,
     MSG_CAPTCHA_BAD_PATH,
     MSG_CAPTCHA_BAD_ZIP,
     MSG_CAPTCHA_LAYOUT,
     MSG_CAPTCHA_LAYOUT_KEY,
+    MSG_CAPTCHA_LAYOUT_MODE,
     MSG_CAPTCHA_LAYOUT_READABLE,
     MSG_CAPTCHA_LAYOUT_V3,
     MSG_CAPTCHA_NO_KEY,
@@ -246,6 +248,7 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     for pattern, value, setting in (
         (extension.key_pattern, key, MSG_CAPTCHA_LAYOUT_KEY),
         (extension.v3_pattern, "false", MSG_CAPTCHA_LAYOUT_V3),
+        (extension.mode_pattern, json.dumps(EXTENSION_TOKEN_MODE), MSG_CAPTCHA_LAYOUT_MODE),
     ):
         found = re.search(pattern, text)
         if not found:

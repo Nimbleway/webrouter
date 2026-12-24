@@ -29,11 +29,9 @@ def unset_if_empty(value: Any) -> Any:
 class CaptchaSolver(BaseModel):
     """The solver extension a ``local`` browser loads for ``solve_captchas=True``.
 
-    It runs on ``sites`` only, because a page it runs on can read the key. So
-    can any page on a CAPTCHA vendor's host, such as ``google.com``, whose
-    frames it works in. Those frames cannot see which site embeds them: once a
-    named site has been opened, reCAPTCHA and hCaptcha on other sites are
-    solved too, and billed, for the rest of the session.
+    It runs on ``sites`` only, because a page it runs on can read the key. A
+    reCAPTCHA v2 on such a page is solved, and billed, once the page shows it,
+    whether or not its form is used. Nothing is solved on any other site.
 
     A field left unset is read from the solver's own environment variable, unless
     the router was built with ``use_environment=False``. The key is the caller's

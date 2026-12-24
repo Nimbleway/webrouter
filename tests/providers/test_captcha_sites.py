@@ -183,15 +183,16 @@ def _staged(extension: Path, root: Path, manifest: dict[str, Any], *sites: str) 
     return staged
 
 
-def test_scripts_and_files_open_to_every_site_are_limited_to_the_named_ones(extension: Path, root: Path) -> None:
+def test_scripts_and_files_for_every_site_are_limited_to_the_named_ones_and_the_rest_dropped(
+    extension: Path, root: Path
+) -> None:
     staged = _staged(extension, root, MANIFEST, "example.com", "*.example.org", "[::1]")
 
     named = ["*://example.com/*", "*://*.example.org/*", "*://[::1]/*"]
-    frames = ["*://*.hcaptcha.com/*", "*://*.google.com/*", "*://recaptcha.net/*"]
     expected: dict[str, Any] = copy.deepcopy(MANIFEST)
-    expected["content_scripts"][0]["matches"] = named
-    expected["content_scripts"][3]["matches"] = named
-    expected["web_accessible_resources"][0]["matches"] = [*named, *frames]
+    for_every_site = [MANIFEST["content_scripts"][0], MANIFEST["content_scripts"][3]]
+    expected["content_scripts"] = [{**script, "matches": named} for script in for_every_site]
+    expected["web_accessible_resources"][0]["matches"] = named
     assert staged == expected
 
 
@@ -203,11 +204,11 @@ def test_each_way_to_say_every_site_is_limited(every: str, extension: Path, root
     assert every not in json.dumps(_staged(extension, root, manifest))
 
 
-def test_a_file_already_limited_to_one_site_is_not_opened_to_more(extension: Path, root: Path) -> None:
+def test_a_file_open_only_to_another_site_is_open_to_none(extension: Path, root: Path) -> None:
     manifest: dict[str, Any] = copy.deepcopy(MANIFEST)
     narrow = {"resources": ["frame.html"], "matches": ["https://*.hcaptcha.com/*"]}
     manifest["web_accessible_resources"].append(narrow)
-    assert _staged(extension, root, manifest)["web_accessible_resources"][1] == narrow
+    assert [files["resources"] for files in _staged(extension, root, manifest)["web_accessible_resources"]] == [["*"]]
 
 
 def _with(field: str, value: Any) -> Callable[[dict[str, Any]], None]:

@@ -145,13 +145,14 @@ def test_a_path_that_is_no_folder_or_zip_names_where_it_came_from(name: str, tmp
 
 
 @pytest.mark.parametrize("packed", [False, True], ids=["folder", "zip"])
-def test_only_the_manifest_and_two_settings_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
+def test_only_the_manifest_and_three_settings_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
 
     staged = stage_extension(_resolved(source), tmp_path)
 
     assert staged == tmp_path / "extensions" / "capsolver"
     changed = CONFIG.replace("apiKey: ''", f'apiKey: "{KEY}"').replace("RecaptchaV3: true", "RecaptchaV3: false")
+    changed = changed.replace("reCaptchaMode: 'click'", 'reCaptchaMode: "token"')
     assert (staged / CAPSOLVER.config_file).read_text() == changed
     ours, theirs = contents(staged), contents(extension)
     assert {name for name in theirs if ours[name] != theirs[name]} == {"manifest.json", CAPSOLVER.config_file}
@@ -199,7 +200,12 @@ def test_an_incomplete_extension_is_an_unsupported_layout_and_leaves_nothing_sta
 
 
 @pytest.mark.parametrize(
-    ("setting", "named"), [("apiKey", "API key setting"), ("enabledForRecaptchaV3", "reCAPTCHA v3 setting")]
+    ("setting", "named"),
+    [
+        ("apiKey", "API key setting"),
+        ("enabledForRecaptchaV3", "reCAPTCHA v3 setting"),
+        ("reCaptchaMode", "reCAPTCHA v2 mode setting"),
+    ],
 )
 def test_a_config_without_a_setting_it_changes_is_an_unsupported_layout(
     setting: str, named: str, extension: Path, tmp_path: Path

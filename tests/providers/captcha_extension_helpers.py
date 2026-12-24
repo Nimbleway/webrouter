@@ -1,4 +1,4 @@
-"""A stand-in for CapSolver's extension: its layout and the settings around the two it changes, and none of its code."""
+"""A stand-in for CapSolver's extension: its layout and the settings around those that change, and none of its code."""
 
 from __future__ import annotations
 

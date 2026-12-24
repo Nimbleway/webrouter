@@ -46,18 +46,18 @@ from web_router.constants import (
     MSG_LOCAL_VIEWPORT_FAILED,
     PROVIDER_LOCAL,
 )
-from web_router.constants_captcha import MSG_CAPTCHA_SAVED_PROFILE
 from web_router.constants_local import (
     MSG_LOCAL_PROFILE_STOP_FAILED,
     MSG_LOCAL_PROFILE_UNLOCK_FAILED,
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
-from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.exceptions import ProviderError
 from web_router.providers._executable import executable_for
 from web_router.providers._local_captcha import (
     confirm_loaded,
     ready_solver,
     record_browser,
+    refuse_where_key_stays,
     solver_setting,
     stage_owned,
     with_extension,
@@ -113,7 +113,7 @@ class LocalBrowserProvider(BrowserProvider):
 
     ``solve_captchas=True`` loads CapSolver's extension with the key and on the sites of the caller's
     :class:`~web_router.types_captcha.CaptchaSolver`. The key is checked first, and discovery then takes Chromium only:
-    Google Chrome ignores the extension. It is refused with a saved profile, where the key would stay on disk.
+    Google Chrome ignores the extension. Windows and a saved profile are refused: the key could stay on disk.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -147,8 +147,8 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
-        if name is not None and request.solve_captchas:
-            raise ConfigurationError(MSG_CAPTCHA_SAVED_PROFILE)
+        if request.solve_captchas:
+            refuse_where_key_stays(name)
         solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
         find = find_chromium if solver else find_browser
         executable = executable_for(find, self.executable_path, self.reads_environment)
