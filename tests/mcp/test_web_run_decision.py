@@ -50,6 +50,14 @@ async def test_full_restores_the_whole_decision_on_a_run(priced: Table) -> None:
     assert {"decision_id", "router", "reason"} < set(shaped["decision"])
 
 
+@pytest.mark.usefixtures("full_decision")
+async def test_web_run_holds_its_own_cap(members: list[str], priced: Table) -> None:
+    priced.update(first=0.04, second=0.01, third=0.01)
+    shaped = await ok_on(routed(), MCP_TOOL_WEB_RUN, prompt="q", max_cost_usd=0.02)
+    assert members == ["second"], "first does not fit the call's own cap"
+    assert shaped["decision"]["estimated_cost_usd"] == 0.01
+
+
 @pytest.mark.usefixtures("members")
 async def test_a_dry_run_plan_carries_the_whole_decision_even_when_runs_are_brief() -> None:
     plan = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", dry_run=True)

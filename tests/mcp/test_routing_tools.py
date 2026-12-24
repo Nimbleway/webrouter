@@ -62,14 +62,6 @@ async def test_web_run_with_no_router_by_default_or_off_plans_the_static_order(m
     assert plan["tool"] == "search" and "router" not in plan["decision"]
 
 
-@pytest.mark.usefixtures("full_decision")
-async def test_web_run_holds_its_own_cap(members: list[str], priced: Table) -> None:
-    priced.update(first=0.04, second=0.01, third=0.01)
-    shaped = await ok_on(routed(), MCP_TOOL_WEB_RUN, prompt="q", max_cost_usd=0.02)
-    assert members == ["second"], "first does not fit the call's own cap"
-    assert shaped["decision"]["estimated_cost_usd"] == 0.01
-
-
 def route_to_extract(req: RouteRequest) -> RouteDecision:
     """An operator's router, imported by name: always extract."""
     return RouteDecision(tools=["extract"], reason="operator")

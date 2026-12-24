@@ -210,15 +210,6 @@ def http_switches(stdio_switches: None) -> None:
 # -- the tool list's size, measured --------
 
 
-def size_of(value: Any) -> int:
-    return len(json.dumps(value, separators=(",", ":")))
-
-
-def listed_by(tools: WebRouterTools) -> list[dict[str, Any]]:
-    """The tool list as a client is sent it."""
-    return [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools.list_tools()]
-
-
 @pytest.fixture
 def every_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every credential set, and Playwright and Lightpanda taken as installed: the longest tool list there is."""
