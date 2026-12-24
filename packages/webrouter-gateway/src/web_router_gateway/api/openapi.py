@@ -14,10 +14,10 @@ from typing import Any
 from pydantic import BaseModel
 from pydantic.json_schema import JsonSchemaMode, models_json_schema
 
-from web_router.types import ExtractResponse, SearchResponse
-from web_router.types_answer import AnswerResponse
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
+from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, NULLABLE_STRING, me_paths
+from web_router_gateway.api.openapi_parts import CATALOGUE_MODELS, RESPONSE_OF, SUMMARIES, catalogue_paths
 from web_router_gateway.api.registry import ERRORS
 from web_router_gateway.api.routes import METHODS, REQUEST_ID
 from web_router_gateway.requests.errors import STATUS_PATH
@@ -26,16 +26,6 @@ from web_router_gateway.requests.states import ClaimState
 API_VERSION = "1"
 REF = "#/components/schemas/{model}"
 ERROR_REF = "#/components/schemas/Error"
-RESPONSE_OF: dict[str, type[BaseModel]] = {
-    "search": SearchResponse,
-    "extract": ExtractResponse,
-    "answer": AnswerResponse,
-}
-SUMMARIES = {
-    "search": "Search the web",
-    "extract": "Read pages as text",
-    "answer": "A written answer with its sources",
-}
 ERROR_SCHEMA = {
     "type": "object",
     "required": ["error"],
@@ -57,7 +47,6 @@ ERROR_SCHEMA = {
 }
 
 
-_NULLABLE_STRING = {"type": ["string", "null"]}
 STATUS_SCHEMA = {
     "type": "object",
     "required": ["request_id", "operation", "state", "created_at", "completed_at", "status_code"],
@@ -66,7 +55,7 @@ STATUS_SCHEMA = {
         "operation": {"type": "string"},
         "state": {"type": "string", "enum": [state.value for state in ClaimState]},
         "created_at": {"type": "string", "format": "date-time"},
-        "completed_at": {**_NULLABLE_STRING, "format": "date-time"},
+        "completed_at": {**NULLABLE_STRING, "format": "date-time"},
         "status_code": {"type": ["integer", "null"]},
     },
 }
@@ -114,16 +103,18 @@ IDEMPOTENCY_PARAMETER = {
 def openapi_document() -> dict[str, Any]:
     """The whole document; built once."""
     bodies: list[tuple[type[BaseModel], JsonSchemaMode]] = [(body_model(m), "validation") for m in METHODS]
-    models = bodies + [(RESPONSE_OF[m], "serialization") for m in METHODS]
+    responses = [*(RESPONSE_OF[m] for m in METHODS), *CATALOGUE_MODELS]
+    models = bodies + [(model, "serialization") for model in responses]
     _, schemas = models_json_schema(models, ref_template=REF)
     components: dict[str, Any] = dict(schemas.get("$defs", {}))
     for method in METHODS:
         _drop_unsupported(components[body_model(method).__name__])
     components["ExtractBody"]["properties"][c.URLS_FIELD]["maxItems"] = c.MAX_URLS
     components["Error"] = ERROR_SCHEMA
-    components["RequestStatus"] = STATUS_SCHEMA
+    components["RequestStatus"], components["Me"] = STATUS_SCHEMA, ME_SCHEMA
     paths: dict[str, Any] = {c.OPERATION_PATH.format(method=m): {"post": _operation(m)} for m in METHODS}
-    paths[STATUS_PATH] = {"get": _status_operation()}
+    paths |= {**catalogue_paths(REF, _error_responses), STATUS_PATH: {"get": _status_operation()}}
+    paths |= me_paths(_error_responses(ME_CODES))
     return {
         "openapi": "3.1.0",
         "info": {"title": "WebRouter Gateway", "version": API_VERSION},

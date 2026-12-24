@@ -29,10 +29,14 @@ folder, which takes a few seconds once.
 If your `uv` is not in `~/.local/bin`, `/opt/homebrew/bin` or `/usr/local/bin`, set its full path
 in the extension's **uv Path** preference.
 
+To check the setup, run **Search Web** with any query. You should see results, with the backend that
+answered next to the **Results** heading, such as `via nimble`.
+
 ## Search the web
 
-Run **Search Web** and type a query. To limit results to one site, fill in the **Domain** argument.
-The list header names the backend that answered. From a result you can:
+Run **Search Web** and type a query. It shows up to 10 results. To search only some sites, fill in the
+**Domain** argument, with commas between sites, such as `docs.python.org, realpython.com`. From a
+result you can:
 
 - read the page inside Raycast;
 - open it in your browser;
@@ -42,6 +46,17 @@ The list header names the backend that answered. From a result you can:
 
 Run **Read Page** with a URL. Raycast shows the page as Markdown, and one action copies it for your
 notes or an AI chat.
+
+## When something does not work
+
+- `uv is not installed` or `uv was not found at` means the extension cannot find uv. Install it, or
+  correct the **uv Path** preference.
+- `WebRouter needs Python 3.11 or newer` means uv found no suitable Python. Run `brew install python`.
+- `Could not install WebRouter` means the download from PyPI failed. Check your connection or proxy,
+  then choose **Retry**.
+- `Could not read the page` can include a message that a backend needs an API key. The extension has
+  nowhere to add one. It means no free backend could read that page, so check the address or open the
+  page in your browser.
 
 ## Credentials and data
 

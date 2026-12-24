@@ -82,6 +82,7 @@
               "cli",
               "agent-prompt",
               "budgets",
+              "cache",
               "monthly-cost",
               "smart-routing",
               "router-plugins",
@@ -100,7 +101,8 @@
             "group": "Reference",
             "pages": [
               "configuration",
-              "errors"
+              "errors",
+              "cache-key-spec"
             ]
           }
         ]
@@ -123,6 +125,7 @@
               "integrations/langchain",
               "integrations/haystack",
               "integrations/opik",
+              "integrations/graphgen",
               "integrations/links/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
@@ -142,6 +145,8 @@
               "integrations/opencode",
               "integrations/gsd-core",
               "integrations/links/gpt-researcher",
+              "integrations/links/hob",
+              "integrations/links/shibaclaw",
               "integrations/links/goose"
             ]
           },
@@ -149,12 +154,14 @@
             "group": "Apps and no-code",
             "pages": [
               "integrations/links/dify",
+              "integrations/raycast",
               "integrations/links/open-webui",
               "integrations/librechat",
               "integrations/deeptutor",
               "integrations/ragflow",
               "integrations/links/astrbot",
-              "integrations/raycast"
+              "integrations/links/learngraph",
+              "integrations/links/orbit"
             ]
           },
           {
