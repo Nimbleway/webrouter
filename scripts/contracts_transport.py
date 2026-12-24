@@ -30,5 +30,8 @@ def transport(cls: type) -> dict[str, Any]:
     # The class verb is what a search or an extract is sent with; other calls choose theirs.
     if "search_path" in paths or "extract_path" in paths or "answer_path" in paths:
         wire["method"] = cls.http_method
+    # A key sent as a query parameter (Diffbot's Analyze) is recorded as that, not as a header no request carries.
+    if param := getattr(cls, "api_key_param", None):
+        return {**wire, "auth_header": None, "auth_param": param}
     wire["auth_header"] = cls.api_key_header if cls.env_api_key else None
     return wire

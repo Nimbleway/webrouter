@@ -16,10 +16,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import Engine, func, or_, select
 
-from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider.ledger import Call
 from tests.gateway.accounting.audit import audit
 from tests.gateway.accounting.db import Db
@@ -71,6 +72,15 @@ class Trace:
 
 def micros(usd: float) -> int:
     return settled_micros(Decimal(str(usd)))
+
+
+def replay(vendor: FakeVendor, calls: Iterable[Mapping[str, Any]]) -> int:
+    """Book another process's vendor calls in ``vendor``'s ledger; returns what the vendor billed for them."""
+    calls = list(calls)
+    for call in calls:
+        step = Step(call["fate"], call["charge_usd"])
+        vendor.ledger.book(call["provider"], call["method"], call["alias"], call["subject"], step)
+    return sum(micros(call["charge_usd"]) for call in calls)
 
 
 def _held(engine: Engine, request_id: str) -> list[Held]:

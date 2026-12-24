@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from typing import Any, ClassVar
 
+from web_router._empty import empty_answer
 from web_router.constants import (
     ANSWER_ENV_BY_PROVIDER,
     AUTO_CHAIN_ANSWER,
@@ -35,7 +36,6 @@ from web_router.exceptions import (
 from web_router.providers._attempt_loop import Walk, answered_unless, arun, held_or_raise, run
 from web_router.providers._chain import (
     _ChainSpec,
-    _empty_answer,
     _keyed_chain,
     _members_and_chain,
     _quoted,
@@ -124,7 +124,7 @@ class AutoAnswerProvider(AnswerProvider):
             member=self._member,
             method="answer",
             exhausted=held_or_raise(self.name, MSG_AUTO_ANSWER_EXHAUSTED),
-            final=answered_unless(_empty_answer, self.fallback_on_empty),
+            final=answered_unless(empty_answer, self.fallback_on_empty),
             refusals=(UnsupportedParameterError,),
             built=self._members,
         )

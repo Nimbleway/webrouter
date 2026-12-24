@@ -998,16 +998,21 @@ So a shaped result:
   cut search snippet or citation carries only the marker;
 - keeps what the call cost and how long it took, as the library's response
   carries them: `elapsed_s` (seconds, to two decimals), `cost_usd` and
-  `cost_source` (`reported` by the backend, `estimated` from list prices, or `keyless` for a free tier's $0) on
-  a search, extract, answer, research or browse result — a finished
-  `research_status` or `browse_status` included — and left out when unknown.
-  No cut ever touches them;
+  `cost_source`. The source is `reported` by the backend, `estimated` from list
+  prices, `keyless` for a free tier's $0, or `cached` for a [cache](/cache) hit's
+  $0. Each search, extract, answer, research or browse result has them, a
+  finished `research_status` or `browse_status` included. One that is unknown is
+  left out. No cut ever touches them;
+- with a cache, says in `cache` whether it served each search, answer and extracted page: the `status`, a hit's
+  `age_s`, and the `reason` for a miss or a bypass when there is one;
 - comes back as JSON text and, for a client that reads it, the same object as
   `structuredContent`.
 
 Every result carries a `handle`. `fetch_raw` takes it and returns the backend's
 untouched payload, uncapped — nothing is lost, it is just not spent on the
-context window unless you ask for it. The session keeps the 64 most recent
+context window unless you ask for it. A [cache](/cache) keeps no backend payload,
+so for a result it served, in whole or in part, `fetch_raw` returns WebRouter's
+full response instead. The session keeps the 64 most recent
 handles and evicts the oldest, so a long conversation stays bounded.
 
 Some clients cut a long tool result before the model sees it: Codex CLI 0.167
@@ -1158,6 +1163,13 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   The app refuses one that reads the environment, so a backend a caller has no
   key for never runs on the server's own key. Errors for a caller name only
   the caller's own configuration.
+- **No cache unless you give one.** These routers do not read `WEB_ROUTER_CACHE`.
+  To cache for your callers, build one async store outside `tools_for`:
+  `AsyncRedisCacheStore(url)` for several replicas, or
+  `AsyncSqliteCacheStore(path)` for one machine. Give each caller's router
+  `cache=Cache(store, scope=caller.id)`: the [scope](/cache#scope) keeps one
+  caller's stored results from another. No router closes that store, so call
+  `await store.aclose()` when the app stops.
 - **The server's ceiling holds each caller; its router does not.**
   `WEB_ROUTER_MCP_MAX_COST_USD` and `WEB_ROUTER_MCP_TIME_LIMIT_S` cap each
   caller on each replica, not all callers together. A caller's spending and
@@ -1241,6 +1253,7 @@ the cloud browsers are.
 | `WEB_ROUTER_MCP_MAX_COST_USD` | unset | The ceiling on what one connection may spend, in US dollars at estimated list prices. An empty value stops the server from starting. |
 | `WEB_ROUTER_MCP_TIME_LIMIT_S` | unset | The ceiling on how long one connection may run billed calls, in seconds from its start. An empty value stops the server from starting. |
 | `WEB_ROUTER_ALLOW_DATA_API_WRITES` | unset | `1` lets `call_data_api` send calls that change data on a vendor (a budget change, a deleted monitor), and only those the model marks `allow_writes: true`. Off by default: the model can read your vendor accounts but not change them. The old name `WEB_ROUTER_ALLOW_VENDOR_WRITES` still works, with a deprecation warning. |
+| `WEB_ROUTER_CACHE` | unset | A [response cache](/cache) for `search`, `extract` and `answer`: a SQLite file path, `memory`, or a Redis URL. With it set, those tools take `max_age` and each result carries its `cache` status. It keeps the text of every query and page it stores. Read from the real environment only. |
 | `WEB_ROUTER_VENDOR_CATALOG` | unset | A directory of extra vendor files, read after the shipped ones; one named for a shipped vendor replaces it. |
 
 Everything else it reads is a provider or vendor credential, and belongs to the provider or vendor. `load_env` takes every variable a vendor's catalog file lists, settings such as `DD_SITE` included.

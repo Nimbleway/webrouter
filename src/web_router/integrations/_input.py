@@ -18,6 +18,7 @@ from web_router.integrations._messages import (
     GOT_COUNT,
     JSON_TYPES,
     LANGCHAIN_NAMES,
+    MSG_JSON_TOO_DEEP,
     MSG_LANGCHAIN_NAME,
     MSG_MISSING,
     MSG_NOT_JSON,
@@ -50,6 +51,8 @@ def checked(method: str, tool_input: object) -> tuple[dict[str, Any], str | None
             tool_input = json.loads(tool_input)
         except ValueError as exc:
             return {}, MSG_NOT_JSON.format(error=exc)
+        except RecursionError:
+            return {}, MSG_JSON_TOO_DEEP
     if not isinstance(tool_input, dict):
         return {}, MSG_NOT_OBJECT.format(got=_json_type(tool_input))
     field = next(iter(TOOLS[method].schema["properties"]))
