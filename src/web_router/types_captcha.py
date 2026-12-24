@@ -21,6 +21,11 @@ def site_list(value: Any) -> Any:
     return value.split(",") if value.strip() else ()
 
 
+def unset_if_empty(value: Any) -> Any:
+    """An empty string as ``None``, before ``Path`` turns it into the working folder."""
+    return None if value == "" else value
+
+
 class CaptchaSolver(BaseModel):
     """The solver extension a ``local`` browser loads for ``solve_captchas=True``.
 
@@ -45,6 +50,6 @@ class CaptchaSolver(BaseModel):
         description="The hosts to solve on, each exact, such as 'example.com', 'localhost' or an IP address. "
         "'*.example.com' is that host and its subdomains.",
     )
-    extension_path: Path | None = Field(
+    extension_path: Annotated[Path | None, BeforeValidator(unset_if_empty)] = Field(
         default=None, description="The solver's extension on this machine: an unpacked folder, or a .zip."
     )

@@ -6,6 +6,7 @@ The layout staged is that of CapSolver's extension v1.17.2, whose release was re
 from __future__ import annotations
 
 import os
+import shutil
 import stat
 import sys
 import zipfile
@@ -82,12 +83,13 @@ def test_a_missing_extension_names_the_variable() -> None:
         resolve_solver(CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY)))
 
 
-@pytest.mark.parametrize("path", ["", "."])
-def test_an_empty_path_in_code_counts_as_unset(
-    path: str, monkeypatch: pytest.MonkeyPatch, extension: Path, root: Path
+def test_an_empty_path_in_code_counts_as_unset_even_where_an_extension_is(
+    monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
 ) -> None:
-    monkeypatch.chdir(root)
-    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": path})
+    here = tmp_path / "here"
+    shutil.copytree(extension, here)
+    monkeypatch.chdir(here)
+    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": ""})
     with pytest.raises(ConfigurationError, match=CAPSOLVER.env_path):
         resolve_solver(solver)
 
@@ -95,12 +97,13 @@ def test_an_empty_path_in_code_counts_as_unset(
     assert resolve_solver(solver).source == extension
 
 
-def test_the_working_folder_can_be_named_when_it_holds_the_extension(
-    monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
+@pytest.mark.parametrize("path", [".", Path(".")])
+def test_the_working_folder_can_be_named(
+    path: str | Path, monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(extension)
     monkeypatch.setenv(CAPSOLVER.env_path, str(tmp_path / "elsewhere"))
-    solver = CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY), extension_path=Path("."))
+    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": path})
     assert resolve_solver(solver).source.samefile(extension)
 
 
