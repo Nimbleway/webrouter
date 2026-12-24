@@ -26,8 +26,8 @@ working directory, or one in the user config directory -- see
 
 from web_router.mcp.browsers import BrowserSessions
 from web_router.mcp.env import EnvSources
+from web_router.mcp.handles import HandleStore
 from web_router.mcp.server import build_server, main, serve
-from web_router.mcp.shaping import HandleStore
 from web_router.mcp.tools import WebRouterTools
 
 __all__ = ["BrowserSessions", "EnvSources", "HandleStore", "WebRouterTools", "build_server", "main", "serve"]

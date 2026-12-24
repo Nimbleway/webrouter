@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Final, get_args
 
-from web_router.constants_search import described
+from web_router.constants_search import MCP_MAX_AGE_PROPERTY, described
 from web_router.types import ExtractFormat, ExtractRequest
 
 MSG_EXTRACT_CHALLENGE: Final = "the backend got a bot challenge instead of the page"
@@ -192,6 +192,7 @@ MCP_EXTRACT_PROPERTIES: dict[str, dict[str, Any]] = {
         "description": "Also list each page's site's vendor data APIs; free, never run. On by default.",
     },
     "configured_only": {"type": "boolean", "description": "Only data APIs whose credentials are set here."},
+    "max_age": MCP_MAX_AGE_PROPERTY,
 }
 
 # A tool description is the routing decision: the model choosing between the tools is the actual router

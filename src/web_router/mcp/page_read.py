@@ -11,6 +11,7 @@ from typing import Any
 from web_router.constants import MCP_TOOL_EXTRACT
 from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.shaping import HandleStore, document_text, result_budget, shape_extract
+from web_router.mcp.shaping_cache import whole_of
 from web_router.types import ExtractResponse
 
 
@@ -21,6 +22,6 @@ def shape_read(store: HandleStore, tool: str, response: ExtractResponse, *, raw:
         for document in response.documents
     ]
     masked = response.model_copy(update={"documents": documents})
-    record = store.add(tool, raw=response.raw if raw is None else raw, text=document_text(masked))
+    record = store.add(tool, raw=whole_of(response) if raw is None else raw, text=document_text(masked))
     record.text_stamp = configured_stamp()
     return shape_extract(masked, record.handle, budget=result_budget(MCP_TOOL_EXTRACT), text_pages=True)

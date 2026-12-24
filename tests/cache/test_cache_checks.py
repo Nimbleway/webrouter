@@ -102,3 +102,23 @@ def test_a_hit_drops_another_callers_identity_even_when_the_store_kept_it(router
 
     assert hit.cache is not None and hit.cache.status == "hit"
     assert matches and (hit.request_id, hit.raw, hit.query, hit.data_apis) == (None, None, Q, [])
+
+
+def test_the_warning_names_the_check_that_raised_and_never_the_call(caplog: pytest.LogCaptureFixture) -> None:
+    class Policy:
+        def __repr__(self) -> str:
+            return "Policy(secret query)"
+
+        def __call__(self, entry: Any, params: Any) -> bool:
+            raise ValueError("secret query")
+
+    def since_launch(entry: Any, params: Any) -> bool:
+        raise ValueError("secret query")
+
+    for check in (since_launch, Policy()):
+        cache = Cache(MemoryCacheStore(), checks=(check,))
+        cache.store(cache.lookup("search", {"query": "secret query"}), _response("fake"), "fake")
+        assert not cache.lookup("search", {"query": "secret query"}).hit
+
+    assert "since_launch" in caplog.text and "Policy" in caplog.text and "ValueError" in caplog.text
+    assert "secret query" not in caplog.text
