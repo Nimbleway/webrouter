@@ -84,8 +84,8 @@ class Launched:
     timer: threading.Timer | None = None
     saved: SavedProfile | None = None
     endpoint: tuple[int, str] | None = field(default=None, repr=False)
-    key_swap: KeySwap | None = field(default=None, repr=False)
     cleanup_failed: bool = False
+    key_swap: KeySwap | None = field(default=None, repr=False)
 
 
 class LocalBrowserProvider(BrowserProvider):
