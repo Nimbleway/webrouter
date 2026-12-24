@@ -475,6 +475,9 @@ on the tag (`gh workflow run mcp-registry.yml --ref vX.Y.Z -f tag=vX.Y.Z`). The
 hand run needs a tag that already has `mcp-registry.yml`, so tags cut before it
 existed can't be listed this way.
 
+The Gateway has its own tags and workflow: see
+[Releasing the Gateway](packages/webrouter-gateway/RELEASING.md).
+
 ## AI coding agents
 
 [AGENTS.md](AGENTS.md) holds the conventions agents should follow in this repo.
