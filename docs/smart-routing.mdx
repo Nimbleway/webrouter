@@ -235,13 +235,15 @@ compares only within its method. `exa` scores the backend as the request
 sends it, `exa:exa-deep` that vendor mode; anything not listed, and a candidate
 whose `measured` is `False`, is unknown. A method, backend or mode that is not
 real, a mode not spelled the way the backend spells it, or a score outside 0
-to 1 raises `ConfigurationError`, and so does `accuracy={}` at any goal, or an
-`optimize_for` router given scores at any goal but `quality`, which alone reads them.
+to 1 raises `ConfigurationError`, and so does `accuracy={}` at any goal. An
+`optimize_for` router takes scores at any goal, and ranks by them when the goal
+is `quality`, its own or a call's.
 A model router at `quality` shows the shipped scores, or yours, beside each
 option; given scores with no goal, it shows them to the model as one
 more fact about each option, without asking it to favour them. An
-`optimize_for` router with mode scores is shown vendor modes by default. For a
-model router, set `WebRouter(..., route_modes=True)` to offer those modes;
+`optimize_for` router at `quality` with mode scores is shown vendor modes by
+default; at another goal, pass `route_modes=True` for a call's `quality` to
+rank them. For a model router, set `WebRouter(..., route_modes=True)` to offer those modes;
 without it, `llm` and `systemone` see only backends, so mode-specific scores
 are unused. An explicit `route_modes=False` keeps every router on backends
 only.

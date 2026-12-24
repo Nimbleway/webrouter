@@ -37,11 +37,6 @@ MSG_ACCURATE_NEEDS_SCORES = (
     "{vendor: score}, or a path to that JSON, or leave accuracy= unset for the shipped scores."
 )
 
-MSG_SCORES_UNUSED = (
-    "the optimize_for router reads accuracy scores only at optimize_for='quality': "
-    "leave accuracy= unset for another goal."
-)
-
 MSG_ACCURACY_FILE = "accuracy= could not read {path!r} as JSON: {why}."
 
 MSG_ACCURACY_SHAPE = "accuracy= takes {{method: {{vendor or vendor:mode: score}}}}; got {got!r} at {where}."

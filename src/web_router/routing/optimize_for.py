@@ -23,7 +23,6 @@ from web_router.constants_merge import LAST_RESORT_TOOL
 from web_router.constants_prefer import (
     BALANCED_REASON,
     MSG_ACCURATE_NEEDS_SCORES,
-    MSG_SCORES_UNUSED,
     OPTIMIZE_FOR_ROUTER_NAME,
     PREFERRED_REASON,
     PREFERRED_TIMEOUT_S,
@@ -57,26 +56,24 @@ class OptimizeForRouter:
         """
         Args:
             optimize_for: ``"balanced"``, ``"cost"``, ``"speed"`` or ``"quality"``.
-            accuracy: The scores ``quality`` ranks by, or the path of a JSON file of them (:mod:`.accuracy`);
-                unset, the shipped scores for search and answer.
-            route_modes: Whether it is shown vendor modes; by default, when ``accuracy`` scores one.
+            accuracy: The scores ``quality`` ranks by, a call's own included, or the path of a JSON file of them
+                (:mod:`.accuracy`); unset, the shipped scores for search and answer.
+            route_modes: Whether it is shown vendor modes; by default, at ``quality`` when ``accuracy`` scores one.
 
         Raises:
-            ConfigurationError: for an unknown goal, ``quality`` with empty scores, scores with another goal,
-                which never reads them, scores :func:`~.accuracy.accuracy_scores` refuses, or a ``route_modes``
-                that is not a bool.
+            ConfigurationError: for an unknown goal, scores :func:`~.accuracy.accuracy_scores` refuses, or a
+                ``route_modes`` that is not a bool.
         """
         if not is_goal(optimize_for):
             raise ConfigurationError(f"optimize_for {WHY_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=optimize_for)}")
         self.optimize_for: OptimizeFor = optimize_for
         self.prefer = PREFER_OF[optimize_for]
-        if accuracy is not None and optimize_for != "quality":
-            raise ConfigurationError(MSG_SCORES_UNUSED)
         self.router_name = OPTIMIZE_FOR_ROUTER_NAME
         self._accuracy = accuracy_scores(accuracy)
         if optimize_for == "quality" and not self.scores:
             raise ConfigurationError(MSG_ACCURATE_NEEDS_SCORES)
-        moded = any(":" in key for keys in (self.scores or {}).values() for key in keys)
+        # Only quality reads mode scores: at another goal, modes would change what the router ranks.
+        moded = optimize_for == "quality" and any(":" in key for keys in (self.scores or {}).values() for key in keys)
         self.route_modes = moded if route_modes is None else checked_route_modes(route_modes, self)
 
     @property

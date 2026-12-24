@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
 from tests.routing_helpers import Table, Tool, order, wr
-from web_router import AsyncWebRouter, Budget, OptimizeForRouter, WebRouter
+from web_router import AsyncWebRouter, Budget, OptimizeForRouter, PreferredRouter, WebRouter
 from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import shipped_scores
 from web_router.routing.contract import Candidate, RouteDecision, RouteRequest
@@ -18,6 +19,11 @@ SCORES = {"search": {"a": 0.2, "b": 0.5, "c:c-deep": 0.9}}
 
 def _req(*candidates: Candidate) -> RouteRequest:
     return RouteRequest(prompt="q", candidates=candidates, deadline_s=1.0)
+
+
+def _preferred(goal: Any, **kwargs: Any) -> PreferredRouter:
+    with pytest.warns(DeprecationWarning):
+        return PreferredRouter(optimize_for=goal, **kwargs)
 
 
 def _c(provider: str, cost: float | None = None, p90: float | None = None, **kw: Any) -> Candidate:
@@ -68,11 +74,6 @@ def test_it_takes_no_older_value() -> None:
         OptimizeForRouter("cheap")  # type: ignore[arg-type]
 
 
-def test_quality_with_empty_scores_is_refused() -> None:
-    with pytest.raises(ConfigurationError, match="holds none"):
-        OptimizeForRouter("quality", accuracy={})
-
-
 def test_quality_with_no_scores_ranks_by_the_shipped_ones() -> None:
     router = OptimizeForRouter("quality")
     assert (router.scores, router.route_modes) == (shipped_scores(), False)
@@ -82,11 +83,24 @@ def test_quality_with_no_scores_ranks_by_the_shipped_ones() -> None:
     assert router.route(_req(*offered)).providers == {"search": [high, low, "u", high]}
 
 
-@pytest.mark.parametrize("accuracy", [SCORES, {}])
+@pytest.mark.parametrize("goal", ["balanced", "cost", "speed", "quality"])
+def test_scores_that_hold_none_are_refused_at_any_goal(goal: Any) -> None:
+    with pytest.raises(ConfigurationError, match="holds none"):
+        OptimizeForRouter(goal, accuracy={})
+
+
+@pytest.mark.parametrize("build", [OptimizeForRouter, _preferred], ids=["optimize_for", "preferred"])
+def test_a_cost_router_keeps_scores_for_a_call_that_asks_for_quality(build: Any) -> None:
+    router = build("cost", accuracy=SCORES)
+    offered = _req(_c("a", 0.01), _c("b", 0.02))
+    assert router.route(offered).providers == {"search": ["a", "b"]}, "by cost, scores or not"
+    assert router.route(replace(offered, optimize_for="quality")).providers == {"search": ["b", "a"]}
+
+
 @pytest.mark.parametrize("goal", ["balanced", "cost", "speed"])
-def test_scores_with_a_goal_that_never_reads_them_are_refused(goal: Any, accuracy: Any) -> None:
-    with pytest.raises(ConfigurationError, match="reads accuracy scores only at optimize_for='quality'"):
-        OptimizeForRouter(goal, accuracy=accuracy)
+def test_scores_for_a_mode_show_modes_only_to_a_quality_router(goal: Any) -> None:
+    assert OptimizeForRouter(goal, accuracy=SCORES).route_modes is False
+    assert OptimizeForRouter(goal, accuracy=SCORES, route_modes=True).route_modes is True
 
 
 def test_it_reads_scores_from_a_file_and_shows_modes_only_when_one_is_scored(tmp_path: Any) -> None:
