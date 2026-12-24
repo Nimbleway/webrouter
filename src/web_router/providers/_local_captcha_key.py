@@ -1,7 +1,7 @@
-"""The solver's key, kept out of the browser: its extension holds a placeholder, replaced as each request leaves.
+"""The solver's key, kept from its extension: that holds a placeholder, replaced as each request leaves.
 
 The extension shares its settings with the pages it runs on, so a key written there could be read, and used, by any of
-them. Here the key stays in this process.
+them. Here this process keeps the key, and the browser meets it only in a request already on its way to the solver.
 """
 
 from __future__ import annotations

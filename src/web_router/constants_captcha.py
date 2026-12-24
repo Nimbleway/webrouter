@@ -211,8 +211,8 @@ MSG_CAPTCHA_NOT_LOADED = (
 )
 
 MSG_CAPTCHA_KEY_SWAP_FAILED = (
-    "{label}'s key could not be kept out of the browser, so the browser was stopped. This Chromium may be too old: "
-    "run `uvx playwright install chromium`, and if a browser path is set for 'local', point it at that one."
+    "{label}'s key could not be kept from its extension's pages, so the browser was stopped. This Chromium may be too "
+    "old: run `uvx playwright install chromium`, and if a browser path is set for 'local', point it at that one."
 )
 
 MSG_CAPTCHA_KEY_SWAP_LOST = (
