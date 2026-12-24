@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterator, Sequence
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
@@ -16,6 +17,14 @@ from web_router.routing.isolated_check import isolated
 
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
+
+_POLICED: ContextVar[bool] = ContextVar("web_router_policed", default=False)
+
+
+def policing() -> bool:
+    """Whether policy hooks check the calls made here: a router with hooks, or an MCP server's, neither reads nor
+    writes the response cache."""
+    return _POLICED.get()
 
 
 @contextmanager
@@ -43,8 +52,12 @@ def checking_attempts(hooks: Sequence[PolicyHook], call: PolicyCall | None) -> I
     if call is None or not hooks:
         yield
         return
-    with attempt_hooks(admit=_admit(hooks, call)):
-        yield
+    token = _POLICED.set(True)
+    try:
+        with attempt_hooks(admit=_admit(hooks, call)):
+            yield
+    finally:
+        _POLICED.reset(token)
 
 
 def _admit(hooks: Sequence[PolicyHook], call: PolicyCall) -> Callable[[Attempt], bool]:

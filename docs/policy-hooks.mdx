@@ -28,6 +28,10 @@ with WebRouter(hooks=[BayHook.from_env()]) as router:
 [Bay](/integrations/bay) is one ready-made hook. The MCP server runs the hooks
 its environment turns on; see [Bay](/integrations/bay) for the variables.
 
+Hooks turn the [response cache](/cache) off: a router or MCP server that runs
+them neither reads nor writes it, and each response reports cache status
+`bypass` with reason `governance`.
+
 ## Write a hook
 
 A hook is any object with a `fail_open` attribute and two async methods:
