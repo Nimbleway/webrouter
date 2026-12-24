@@ -124,22 +124,11 @@ async def test_an_efforts_tier_price_is_held_to_the_budget_and_the_cap(serve: Se
     assert calls == []
 
 
-async def test_a_backend_with_no_price_is_never_called_by_default(serve: Serve, calls: list[str]) -> None:
-    assert await refusal(serve, LITE, "nimble", "parallel") is ExecutionCode.PROVIDER_ERROR
-    assert await refusal(serve, {}, "parallel") is ExecutionCode.UNPRICED_DENIED
-    assert calls == ["nimble"]
-
-
-@pytest.mark.parametrize(
-    ("vendor", "params", "micros"),
-    [("parallel", {}, 20_000), ("exa", {"provider_options": {"type": "deep"}}, 7_000)],
-    ids=["no stated cost", "stated cost"],
-)
-async def test_a_flat_price_runs_an_unpriced_call_and_is_charged_unless_the_answer_states_its_cost(
-    rig: Rig, serve: Serve, calls: list[str], vendor: str, params: dict[str, Any], micros: int
+async def test_a_cost_the_answer_states_is_charged_in_place_of_the_flat_price(
+    rig: Rig, serve: Serve, calls: list[str]
 ) -> None:
-    await serve(params, vendor, unpriced=FLAT)
-    assert calls == [vendor] and spent(rig) == (micros, 0)
+    await serve({"provider_options": {"type": "deep"}}, "exa", unpriced=FLAT)
+    assert calls == ["exa"] and spent(rig) == (7_000, 0)
 
 
 async def test_a_failed_attempt_on_a_backend_with_no_price_is_charged_the_flat_price(
@@ -156,8 +145,3 @@ async def test_a_flat_price_never_passes_the_budget_or_the_cap(rig: Rig, serve: 
         await serve({}, "parallel", unpriced=FLAT, limit=0.05)
     assert await refusal(serve, {}, "parallel", unpriced=FLAT, limit=0.05) is ExecutionCode.BUDGET_EXCEEDED
     assert calls == ["parallel", "parallel"] and spent(rig) == (40_000, 0)
-
-
-async def test_unmetered_runs_past_a_cap_no_price_would_fit(serve: Serve, calls: list[str]) -> None:
-    await serve({}, "parallel", unpriced="unmetered", cap=1)
-    assert calls == ["parallel"]

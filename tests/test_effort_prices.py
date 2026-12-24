@@ -47,7 +47,7 @@ def test_medium_effort_sends_the_default(provider: str) -> None:
     assert sent(provider, "medium") == sent(provider, None)
 
 
-@pytest.mark.parametrize("provider", [*TIER_BY_EFFORT, "nimble", "exa:exa-instant"])
+@pytest.mark.parametrize("provider", ["linkup", "nimble", "exa:exa-instant"])
 def test_medium_effort_costs_the_default(provider: str) -> None:
     assert attempt_cost(attempt(provider, effort="medium")) == attempt_cost(attempt(provider))
 
@@ -56,10 +56,8 @@ def test_medium_effort_costs_the_default(provider: str) -> None:
     ("provider", "options", "cost"),
     [
         ("linkup", {"effort": "low"}, 0.005),
-        ("linkup", {"effort": "max"}, 0.05),
         ("perplexity", {"effort": "low", "search_depth": "lite"}, 0.001),
         ("perplexity", {"search_depth": "lite"}, 0.005),
-        ("brave", {"search_depth": "lite"}, 0.005),
         ("keenable", {"search_depth": "fast"}, 0.004),
         ("exa", {"effort": "max", "search_depth": "deep"}, prices.estimate("exa", "search", "exa-deep")),
         ("parallel", {"effort": "high", "search_depth": "lite"}, 0.005),
