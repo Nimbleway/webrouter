@@ -30,6 +30,21 @@ https://github.com/yogev-nimble/astrbot_plugin_webrouter
 AstrBot also installs the [`webrouter`](https://pypi.org/project/webrouter/) package. The plugin then
 appears under **Installed** as **WebRouter 联网搜索**, with no loading error.
 
+### Install the tested versions
+
+The repository address installs the newest plugin and the newest `webrouter` package. This guide was
+tested with AstrBot 4.30.5, plugin v0.2.0 and WebRouter 0.19.0. To install those versions of the plugin
+and WebRouter, or to go back to them:
+
+1. Open **Data & Logs > Logs** and choose **Install pip Package**. Enter `webrouter==0.19.0` and install it.
+2. Download the [plugin v0.2.0 ZIP file](https://github.com/yogev-nimble/astrbot_plugin_webrouter/archive/90c21482908346e17cfe3a56aa4c446ffc66db1a.zip).
+3. Open **Extensions > Plugins**, choose the **Install (+)** button, then **Install from File**, and
+   upload the ZIP file. It replaces the plugin if it is already installed.
+4. Restart AstrBot if another WebRouter version was already running.
+
+In Docker, repeat step 1 and restart AstrBot after you recreate the container. AstrBot otherwise
+installs the newest `webrouter` package when it starts.
+
 ## Check that it works
 
 Send this in a chat connected to AstrBot:
@@ -70,7 +85,11 @@ Only AstrBot admins can run `/webrouter_research` by default, since each run is 
 
 The key you need depends on what you use:
 
-- Answers need a key for `exa`, `linkup`, `parallel`, `perplexity` or `you`.
+- Answers need a key for `exa`, `linkup`, `parallel`, `perplexity`, `you` or `brave`. For `brave`, use a
+  key from Brave's Answers plan. A Brave Search key does not work for answers.
+  With `auto`, web searches also try that key, and move on if Brave refuses it.
+- If you add keys for two or more answer providers, keep `provider` set to `auto`. When one fails or
+  returns nothing, WebRouter tries the next, and each provider it tries may bill you.
 - Research needs a key for `nimble`, `parallel`, `perplexity`, `linkup` or `you`.
 - Search and page reading need no key. If you add one, most providers with a key are tried before the
   free ones, and that provider bills the calls it answers.
@@ -103,8 +122,10 @@ The settings dialog shows Chinese labels only. This table matches each label to 
   rejected.
 - If page reading or research fails after you change `provider`, that provider may not support it. For
   example, `exa` and `brave` cannot read pages for this plugin. Set `provider` back to `auto`.
-- Answers can come from another provider you added a key for, when the one in `provider` cannot answer.
-  That provider bills the call.
+- `/webrouter_answer` can ask for a key that you already added. This happens when `provider` names one
+  that does not offer answers, such as `tavily`, and you have keys for two or more that do. Set
+  `provider` to `auto`. With a key for exactly one answer provider, WebRouter uses that one, and it
+  bills the call.
 - If the plugin stops loading after you change `provider`, check the spelling against
   [Providers](/providers).
 
