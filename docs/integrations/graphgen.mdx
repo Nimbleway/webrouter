@@ -69,9 +69,21 @@ Then edit `examples/search/search_web/search_web_config.yaml`:
      num_results: 3
    ```
 
-3. Run the example again. Each run saves to a new folder under `cache/output/`.
+3. Run the example again. Each run saves to a new folder under `cache/output/`. If you already searched
+   the same file, [delete the saved results](#search-the-same-queries-again) first.
 
 With `auto`, WebRouter tries its free providers in order.
+
+### Search the same queries again
+
+GraphGen saves the results of each line in your query file and reuses them, even after you change
+`provider`, `api_key` or `num_results`. To search the same queries again, delete the saved results first:
+
+```bash
+rm -rf cache/search.db
+```
+
+Your earlier output folders stay in `cache/output/`.
 
 ## Use a provider key
 
@@ -84,6 +96,9 @@ webrouter_params:
   api_key: your-key
   num_results: 5
 ```
+
+If you already searched the same queries, [delete the saved results](#search-the-same-queries-again)
+before you run it. Otherwise GraphGen reuses them and never calls your provider, even if the key is wrong.
 
 GraphGen rejects an `api_key` together with `auto`. Git tracks this config file in your clone, so do
 not commit it with your key in it. GraphGen also copies the config, key included, to `config.yaml` in
