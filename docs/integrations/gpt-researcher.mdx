@@ -63,6 +63,9 @@ for result in WebRouterSearch("Python 3.13 release notes").search(max_results=3)
     print(result["title"], result["href"])
 ```
 
+It prints up to three titles with links. If it prints none, see
+[When a search returns nothing](#when-a-search-returns-nothing).
+
 ## Write a report
 
 Set your model key, then run the research:
@@ -86,6 +89,9 @@ async def main():
 
 asyncio.run(main())
 ```
+
+The last line printed is the list of pages the report used. In a notebook, replace
+`asyncio.run(main())` with `await main()`.
 
 ## Settings
 
@@ -114,11 +120,16 @@ Page reading uses that key only when `WEBROUTER_EXTRACT_PROVIDER` names the same
 ## When a search returns nothing
 
 A failed search does not stop the research. The plugin logs a message and returns no results, so check
-the log if a report has few sources:
+the log if a report has few sources, or says that no sources were found:
 
-- `WebRouter is misconfigured` means a setting is wrong, such as a provider name without its key.
-- `WebRouter search failed` means the search itself failed, for example on a timeout. A search waits
-  up to 30 seconds. With `webrouter_extract`, reading the pages can take up to 60 seconds more.
+- `WebRouter is misconfigured` means the provider you named needs a key, or `WEBROUTER_API_KEY` is set
+  without `WEBROUTER_PROVIDER`. If the message asks for a variable such as `TAVILY_API_KEY`, set
+  `WEBROUTER_API_KEY` instead, since the plugin ignores the others.
+- `WebRouter search failed` means the search itself failed. The rest of the line gives the reason, such
+  as a misspelled provider, a rejected key or a timeout. A search waits up to 30 seconds.
+- `WebRouter extract failed` means `webrouter_extract` could not read the pages, which can take up to
+  60 seconds. GPT Researcher's own scraper reads them instead.
+- With no message from WebRouter, the search ran and found nothing. Try a broader question.
 
 ## Credentials and data
 
