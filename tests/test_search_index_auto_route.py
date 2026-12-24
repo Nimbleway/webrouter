@@ -8,6 +8,7 @@ from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # 
 from web_router import ProviderError, UnsupportedParameterError, WebRouter
 from web_router.providers.auto import AutoProvider
 from web_router.types import SearchRequest
+from web_router.types_errors import ERROR_KIND_TIMEOUT
 
 
 def test_auto_searches_the_general_web_when_every_index_member_fails(sent: Sent) -> None:
@@ -65,6 +66,16 @@ def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_
         search_with(chain=["exa", "nimble"], index="academic", search_depth="deep")
 
     assert sent.names == ["exa", "exa"]
+
+
+def test_an_only_backend_cooling_down_after_timeouts_goes_straight_to_the_general_web(sent: Sent) -> None:
+    with WebRouter(provider_config={"auto": {"chain": ["exa"]}}) as router:
+        for _ in range(3):
+            router._runtime.cooldowns.note("exa", ProviderError("exa", "timed out", kind=ERROR_KIND_TIMEOUT))
+        response = router.search("ai labs", index="people", data_apis=False)
+
+    assert sent.calls == [("exa", built("exa"))]
+    assert (response.provider, response.index) == ("exa", None)
 
 
 def test_the_index_walk_knows_the_backends_of_the_general_web_that_follows() -> None:

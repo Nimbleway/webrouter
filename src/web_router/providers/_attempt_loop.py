@@ -174,14 +174,16 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
 
 def _last(walk: Walk, tried: Tried, index: int, request: Any) -> bool:
     """Whether the attempt at ``index`` is the last that could run: every later one's backend stopped, cools down or
-    may not run (the route's ``could_run``). One that stopped in this walk can still answer in the walk ``followed``."""
+    may not run (the route's ``could_run``). One that stopped in this walk can still answer in the walk ``followed``,
+    where a cooldown after timeouts lets the last backend run."""
     runtime, route = current_runtime(), current_route()
     could_run = None if route is None else route.could_run
-    later = [one for one in walk.order[index + 1 :] if one[0] not in tried.stopped]
+    later = [(one, False) for one in walk.order[index + 1 :] if one[0] not in tried.stopped]
+    later += [(one, True) for one in walk.followed]
     return all(
-        (runtime is not None and runtime.cooldowns.refusal(name) is not None)
+        (runtime is not None and runtime.cooldowns.refusal(name, last) is not None)
         or not (could_run is None or could_run(Attempt(tool=walk.tool, provider=name, request=request, mode=mode)))
-        for _, name, mode in [*later, *walk.followed]
+        for (_, name, mode), last in later
     )
 
 

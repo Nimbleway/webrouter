@@ -1549,8 +1549,9 @@ Search's shape, against `HttpAnswerProvider` — one POST, one answer — or
    inline citation marker (`[2]`, `[[1, 2]]`) in `Citation.field`, set
    `outcome` to `partial` only when the backend says it stopped early, and
    keep every payload in `raw`. A combination the vendor forbids — both
-   domain lists where it takes one — raises `UnsupportedParameterError`
-   before the call.
+   domain lists where it takes one — goes in `refused_options`, with its reason
+   in `refusal_reasons`: naming the backend then raises `UnsupportedParameterError`
+   before the call, and `auto` leaves it out.
 2. Put the endpoint and field names in `constants_<provider>.py`.
 3. Register the class in `_BUILTIN_ANSWER_PROVIDERS` in `registry_answer.py` and add
    the provider to `ANSWER_ENV_BY_PROVIDER` in `constants.py`. There is no
