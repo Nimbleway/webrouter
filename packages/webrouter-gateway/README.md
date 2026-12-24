@@ -233,6 +233,53 @@ teams:
 - **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
   (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
 
+### Timeouts
+
+With no `provider` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
+long it waits for one before it tries the next, and how long a whole call may take. These are the
+defaults, in seconds, each above 0 and up to 600:
+
+```yaml
+timeouts:
+  vendor_seconds: { search: 15, answer: 15, extract: 90 }
+  call_seconds: 300
+```
+
+- **A slow vendor is cut off** once it has used its method's `vendor_seconds`, and the next one is tried.
+- **The last vendor that can run is not cut off.** It may use what is left of `call_seconds`, up to the
+  vendor's own request timeout. A vendor counts as the last when the others are cooling down, not
+  granted to the key, over its cost cap per call or known to refuse the request's options. The same holds
+  for one the call names with `provider`. This is decided when the vendor starts: one that starts cooling
+  down later does not extend its time. A few vendors check a limit only when their turn comes, such as the
+  longest query Firecrawl and AgentCore take: the slow vendor before one is still cut off.
+- **`call_seconds` bounds all of a call's vendors together.** It starts once the Gateway has priced the
+  call and held its budget. A call that reaches it ends with `provider_error`. Each
+  `vendor_seconds` must be lower, so that a second vendor has time to answer: to set `call_seconds` to 90
+  or less, lower `extract` too. A vendor whose measured p90 latency is above the time left is not tried,
+  even when it is the only one or the vendor before it was cut off, so keep `call_seconds` well above
+  your vendors' usual times.
+- **A cut-off vendor is still charged for.** It may bill for the work it started, so its attempt is
+  recorded as failed and charged at its list price, or by the `unpriced` policy when it has none. When
+  only some URLs of an extract were cut off, the attempt counts as answered and is charged at the list
+  price of them all, or at the cost the vendor stated for the URLs it read.
+- **A vendor cut off three times in a row is passed over for 30 seconds**, by every call that shares its
+  credentials, while another vendor can answer.
+- **`live_data` runs keep their vendor's own time limit.** They name their vendor and can take minutes.
+- **An `index` search may try a vendor twice**, for the index and then for the general web. Each try is
+  its own attempt with its own charge. The first is cut off when any vendor, itself included, may still
+  search the general web.
+- **Each REST `search`, `extract` and `answer` response has a `decision`**: the vendors tried, how each failed and
+  its estimated cost.
+
+The defaults come from the calls that answered in this repository's benchmarks. In the vendors' default
+modes, the slowest search and the slowest answer took under 10 seconds. Deep search modes took up to 53
+seconds, and any caller can ask for a slower mode with `search_depth` or `effort`, which share the one
+`search` limit: raise it if your callers set them. Only nine extracts are recorded, all from one vendor,
+and the slowest took 61 seconds.
+
+A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
+slow vendor before it has already been cut off, and the call fails.
+
 ### Client addresses
 
 A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403

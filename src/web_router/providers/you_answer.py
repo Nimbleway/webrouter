@@ -7,6 +7,7 @@ the ``answer`` extra. Reads ``YOU_API_KEY`` unless a key is passed explicitly.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, ClassVar
 
 from web_router.constants import ENV_YOU_API_KEY, PROVIDER_YOU, YOU_API_KEY_HEADER
@@ -21,10 +22,9 @@ from web_router.constants_you import (
     YOU_RECENCY,
     YOU_RESEARCH_BASE_URL,
 )
-from web_router.exceptions import UnsupportedParameterError
 from web_router.providers._http import HttpAnswerProvider
+from web_router.providers._search_text import DOMAIN_LISTS, refused_domains
 from web_router.providers._utils import build_payload, mapped
-from web_router.providers.answer import refuse_domain_pair
 from web_router.types import Citation
 from web_router.types_answer import AnswerRequest, AnswerResponse
 
@@ -54,12 +54,17 @@ class YouAnswerProvider(HttpAnswerProvider):
     env_api_key: ClassVar[str] = ENV_YOU_API_KEY
     api_key_header: ClassVar[str] = YOU_API_KEY_HEADER
 
+    refusal_reasons: ClassVar[Mapping[str, str]] = {
+        **dict.fromkeys(DOMAIN_LISTS, MSG_YOU_ANSWER_DOMAINS_EXCLUSIVE),
+        "recency": MSG_YOU_ANSWER_RECENCY,
+    }
+
+    @classmethod
+    def refused_options(cls, request: AnswerRequest) -> dict[str, Any]:
+        recency = {"recency": request.recency} if request.recency in YOU_ANSWER_REFUSED_RECENCY else {}
+        return {**refused_domains(request), **recency}
+
     def _build_payload(self, request: AnswerRequest) -> dict[str, Any]:
-        refuse_domain_pair(self.name, request, MSG_YOU_ANSWER_DOMAINS_EXCLUSIVE)
-        if request.recency in YOU_ANSWER_REFUSED_RECENCY:
-            raise UnsupportedParameterError(
-                self.name, {"recency"}, values={"recency": request.recency}, detail=MSG_YOU_ANSWER_RECENCY
-            )
         return build_payload(
             request,
             YOU_ANSWER_PARAM_NAMES,

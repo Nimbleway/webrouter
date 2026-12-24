@@ -112,9 +112,16 @@ router = WebRouter(hop_timeout=4)
 router.extract(url, timeout=20)  # a backend still in flight after 4 s fails as a timeout; the next gets the rest
 ```
 
+Or set one per method. A method you leave out keeps the half share:
+
+```python
+router = WebRouter(hop_timeout={"search": 4, "extract": 20})
+```
+
 A backend cut off this way fails with `kind` `timeout`, as any other timeout,
-and `auto` moves on to the next one. The last backend left is never capped, and
-the call's own `timeout=` still bounds the whole call: when it runs out, the
+and `auto` moves on to the next one. The last backend left is never capped, save
+on a search's `index` while the general web can still be searched, and the
+call's own `timeout=` still bounds the whole call: when it runs out, the
 call raises `DeadlineExceededError`. The cap applies only to the backends
 `auto` tries for `search`, `extract` and `answer`, not to a call with
 `vendor=`, and not to `research` or `browse`, whose runs are billed once
@@ -185,7 +192,8 @@ tools are experimental, and with neither in force a call runs exactly as it does
 - `on_result` receives an `AttemptResult` per attempt admitted, when the call ends: its id, its
   charge, its time and how it failed. It never holds the request, the response or an error message.
   A `max` call is reported as each member it started, winner and losers alike. A cancelled call
-  reports its last attempt with the error `CancelledError`. If `on_result` raises while the call
+  reports its last attempt with the error `CancelledError`, and one that reached its `timeout` with
+  `DeadlineExceededError`. If `on_result` raises while the call
   is already failing, the call's own error is still raised, with a note naming the hook's error.
 - On a router with a cache, `admit` is also asked about the vendor a stored response came from, and the
   one the call names, before the response is served. If it returns `False`, the call goes live to the

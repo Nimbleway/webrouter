@@ -32,7 +32,7 @@ import threading
 from collections.abc import Collection, Mapping
 from contextlib import AsyncExitStack, ExitStack
 from types import TracebackType
-from typing import Any, Literal
+from typing import Any
 
 from typing_extensions import Unpack
 
@@ -61,7 +61,7 @@ from web_router.constants import BROWSE_TIMEOUT, DEFAULT_PROVIDER, MSG_SYNC_ROUT
 from web_router.exceptions import ConfigurationError
 from web_router.provider_ids import check_provider_id
 from web_router.providers._pinning import backend_of
-from web_router.providers._runtime import Runtime
+from web_router.providers._runtime import HopTimeout, Runtime
 from web_router.providers.answer import AnswerProvider
 from web_router.providers.base import (
     AsyncBrowserHandle,
@@ -114,7 +114,7 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
         data_api_credentials: DataApiCredentials = None,
         vendor_credentials: VendorCredentials = None,
         max_concurrency: int | None = None,
-        hop_timeout: float | Literal[False] | None = None,
+        hop_timeout: HopTimeout = None,
         timeout_cooldown: bool = True,
         use_environment: bool = True,
         cache: CacheArg = FROM_ENVIRONMENT,
@@ -133,7 +133,7 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
             data_api_credentials: for :meth:`call_data_api`, read before the environment; once ``vendor_credentials``.
             max_concurrency: Concurrent search/extract/answer vendor calls (per async loop); ``None`` caps nothing.
                 Waiting uses the call's ``timeout`` -- see :mod:`web_router.providers._runtime`.
-            hop_timeout, timeout_cooldown: Hop cap (half time left; ``False`` for none) and repeated-timeout cooldown.
+            hop_timeout, timeout_cooldown: Hop cap, or one per method (half time left; ``False``: none); its cooldown.
             cache: An opt-in response cache, which keeps query and page text: a store, a ``Cache``, ``"memory"`` or
                 a file path; unset, ``WEB_ROUTER_CACHE``; ``None`` for none (:mod:`web_router.client_cache`).
         """
@@ -291,7 +291,7 @@ class WebRouter(
         data_api_credentials: DataApiCredentials = None,
         vendor_credentials: VendorCredentials = None,
         max_concurrency: int | None = None,
-        hop_timeout: float | Literal[False] | None = None,
+        hop_timeout: HopTimeout = None,
         timeout_cooldown: bool = True,
         use_environment: bool = True,
         cache: CacheArg = FROM_ENVIRONMENT,
