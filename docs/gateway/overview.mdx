@@ -1,0 +1,57 @@
+---
+title: "WebRouter Gateway"
+description: "A self-hosted server in front of WebRouter: one REST and MCP endpoint for a team, with its own virtual keys, budgets and configuration, calling vendors with the operator's keys. In development."
+sidebarTitle: "Overview"
+icon: "building"
+---
+
+The WebRouter Gateway is a server you run yourself in front of the WebRouter library. It gives a
+team one endpoint, its own virtual keys and a budget on each key. Vendors are called with the
+operator's keys, which callers never see.
+
+The Gateway is in development. It is not on PyPI and has no released version: you run it from the
+WebRouter repository, and its behavior can still change.
+
+## Library or Gateway
+
+You do not need the Gateway to use WebRouter. `pip install webrouter` is the whole install for
+calling vendors from your own code or agent, with no database, server or migration.
+
+| | Library | Gateway |
+| --- | --- | --- |
+| Runs | in your process | as a server, on one machine or behind HTTPS |
+| Vendor keys | your environment | variables or files that the operator's `gateway.yaml` names, or its encrypted database |
+| Callers | your code | anyone holding a virtual key |
+| Spend control | per process, see [budgets](/budgets) | a budget on each virtual key, held before each call and charged after |
+| State | none | SQLite on one machine, or PostgreSQL |
+
+Pick the Gateway when several people or agents share vendor keys, and you want each of them to have
+a key of their own that you can cap and disable.
+
+## What it serves
+
+`webrouter-gateway up` serves two listeners:
+
+- The data listener, on `127.0.0.1:4000` by default, serves the REST API under `/v1` and MCP at
+  `/mcp` to callers with a virtual key. `GET /v1/openapi.json` lists the routes.
+- The admin listener, on `127.0.0.1:4001`, serves the key API at `/admin/v1/keys` and `/metrics`.
+  It binds loopback only.
+
+The Gateway does not terminate TLS. It binds the data listener to anything but loopback only behind
+a TLS proxy it trusts, which the Compose setup provides.
+
+## Who pays for a call
+
+Each vendor bills the operator's key for the calls the Gateway makes. The Gateway records the cost
+of each call against the caller's virtual key, as the vendor reports it or from WebRouter's price
+list. A call over a key's hard budget is refused before any vendor is contacted.
+
+## Set it up
+
+- [Quickstart](/gateway/quickstart): run it on one machine with `uv` and SQLite, and make a first
+  charged search. The listeners stay on loopback.
+- [Docker Compose with HTTPS](/gateway/compose): Caddy, the Gateway and PostgreSQL on one host,
+  with backups and encrypted credentials.
+
+The [Gateway README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md)
+is the full reference: every `gateway.yaml` section, limits, timeouts, MCP, metrics and the master key.
