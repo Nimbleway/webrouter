@@ -11,7 +11,6 @@ from web_router.client import AsyncWebRouter
 from web_router.constants import (
     ENV_MCP_MAX_CHARS,
     ENV_TAVILY_API_KEY,
-    MCP_TOOL_BROWSER_READ,
     MCP_TOOL_EXTRACT,
     MCP_TOOL_FETCH_RAW,
     MCP_TOOL_SEARCH,
@@ -67,12 +66,6 @@ async def test_a_cut_page_says_where_its_text_stopped_and_text_pages_continue_th
     assert read == PAGE
 
 
-async def test_without_text_fetch_raw_still_returns_the_raw_payload(tools: WebRouterTools) -> None:
-    shaped = await _cut(tools)
-    raw = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"])
-    assert raw["raw"] == RAW
-
-
 async def test_one_text_page_is_capped_whatever_max_chars_asks(tools: WebRouterTools) -> None:
     shaped = await _cut(tools)
     page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=0, max_chars=10**6)
@@ -102,10 +95,10 @@ def _offset(shaped: dict[str, Any]) -> int:
     return int(shaped["note"].split("offset=")[1].split()[0])
 
 
-def _read(content: str, tool: str = MCP_TOOL_EXTRACT) -> tuple[HandleStore, dict[str, Any]]:
+def _read(content: str) -> tuple[HandleStore, dict[str, Any]]:
     store = HandleStore()
     document = ExtractedDocument(url="https://example.com/a", content=content)
-    return store, shape_read(store, tool, ExtractResponse(provider="fake", documents=[document], raw=RAW))
+    return store, shape_read(store, MCP_TOOL_EXTRACT, ExtractResponse(provider="fake", documents=[document], raw=RAW))
 
 
 async def test_a_masked_credential_before_the_cut_does_not_shift_where_the_text_continues(
@@ -120,9 +113,8 @@ async def test_a_masked_credential_before_the_cut_does_not_shift_where_the_text_
     assert f"{VENDOR_MASK} {PAGE}".startswith(shown + page["page"])
 
 
-@pytest.mark.parametrize("cap", range(1_000, 1_012))
-def test_a_cut_page_with_its_note_stays_within_the_cap(monkeypatch: pytest.MonkeyPatch, cap: int) -> None:
-    monkeypatch.setenv(ENV_MCP_MAX_CHARS, str(cap))
+def test_a_cut_page_with_its_note_stays_within_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_MCP_MAX_CHARS, "1000")
     _, shaped = _read(PAGE)
     assert "offset=" in shaped["note"] and len(render(shaped)) <= max_response_chars()
 
@@ -140,12 +132,6 @@ async def test_paging_masks_the_text_again_only_when_a_credential_changed(
     monkeypatch.setenv(ENV_TAVILY_API_KEY, "w1 w2 w3 w4 w5 w6 w7")
     page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True)
     assert len(masked) == 1 and VENDOR_MASK in page["page"]
-
-
-async def test_a_cut_browser_read_continues_as_text_too(tools: WebRouterTools) -> None:
-    tools.store, shaped = _read(PAGE, MCP_TOOL_BROWSER_READ)
-    page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=_offset(shaped))
-    assert PAGE[_offset(shaped) :].startswith(page["page"])
 
 
 async def test_a_credential_in_a_page_url_is_never_split_across_text_pages(

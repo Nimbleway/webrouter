@@ -12,6 +12,7 @@ from web_router.constants import ENV_MCP_MAX_CHARS, ENV_TAVILY_API_KEY, MCP_TOOL
 from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_LEAD_CHARS
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_env import ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_START
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_VIEW
 from web_router.constants_vendors import VENDOR_MASK
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.page_read import shape_read
@@ -184,7 +185,7 @@ def test_a_view_with_many_gaps_and_escapes_is_whole_and_within_the_cap(
     monkeypatch.setenv(ENV_MCP_MAX_CHARS, str(cap))
     _, shaped = _viewed(QUOTED, "weather spring")
     assert len(render(shaped)) <= max_response_chars() and shaped["truncated"]
-    assert shaped["note"] == MCP_MSG_RELEVANT_VIEW
+    assert shaped["note"] == MCP_MSG_RELEVANT_VIEW + MCP_MSG_RAW_HINT_VIEW
     content = shaped["documents"][0]["content"]
     skipped, offset = map(int, GAP.findall(content)[-1])
     assert content.rstrip().endswith("...]") and offset + skipped == len(QUOTED)

@@ -17,6 +17,7 @@ from web_router.constants_fetch_raw import (
     MCP_VIEW_LEAD_CHARS,
     MCP_VIEW_STOP_WORDS,
 )
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_GAP
 
 _WORD = re.compile(r"[a-z0-9]+")
 _URL = re.compile(r"https?://\S+")
@@ -61,6 +62,11 @@ def _chosen(spans: list[tuple[int, int]], scores: list[float], limit: int) -> se
     return chosen if len(chosen) > opening else set()
 
 
+def _gap(start: int, end: int) -> str:
+    """What a view shows in place of ``start`` to ``end`` of the page."""
+    return MCP_VIEW_GAP.format(skipped=end - start, hint=MCP_MSG_RAW_HINT_GAP.format(offset=start))
+
+
 def relevant_view(text: str, request: str, limit: int, *, shown: int = 0) -> str | None:
     """``text`` reduced to at most about ``limit`` characters around what ``request`` asks; ``None`` when it fits
     already, nothing past its opening matches the request, or every part chosen is within the first ``shown``
@@ -84,9 +90,9 @@ def relevant_view(text: str, request: str, limit: int, *, shown: int = 0) -> str
     for i in sorted(chosen):
         a, b = spans[i]
         if a > last:
-            parts.append(MCP_VIEW_GAP.format(skipped=a - last, offset=last))
+            parts.append(_gap(last, a))
         parts.append(text[a:b])
         last = b
     if last < len(text):
-        parts.append(MCP_VIEW_GAP.format(skipped=len(text) - last, offset=last))
+        parts.append(_gap(last, len(text)))
     return "".join(parts)

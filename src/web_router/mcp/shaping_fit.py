@@ -15,6 +15,7 @@ from web_router.constants import (
 )
 from web_router.constants_mcp_context import MCP_JSON_SEPARATORS
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 
 
 def render(payload: Any) -> str:
@@ -57,14 +58,14 @@ def _fit(
     extra_note: str = "",
     main: bool = True,
     untrusted: bool = True,
-    cut_note: Callable[[str], str] | None = None,
+    raw_hint: Callable[[], str] | None = None,
 ) -> dict[str, Any]:
     """Shrink a shaped payload until it serializes inside ``budget``, and say so if it did.
 
     ``main`` makes cutting item text set ``truncated``; otherwise only a cut answer or dropped item does.
     Catalogue shapers set ``untrusted=False`` because their text describes sources rather than pages.
     Text shrinks to ``MCP_MIN_FIELD_CHARS`` before whole items are dropped from the end of the ranking.
-    ``cut_note`` writes the note on a cut result, given the words for the items left out, so it is measured too.
+    ``raw_hint`` says where a cut result's rest is, from the text as it was cut, so the note is measured too.
     The last item is squeezed further: an empty list tells the reader less than a heavily cut result.
     """
     share = max(MCP_MIN_FIELD_CHARS, budget // max(len(items), 1))
@@ -75,7 +76,7 @@ def _fit(
         shortened = (any([_shorten(item, text_keys, share) for item in items]) and main) or shortened  # cut every item
         payload["handle"] = handle
         payload["truncated"] = shortened or dropped > 0
-        _set_note(payload, handle, _dropped_note(dropped, total), extra_note, cut_note)
+        _set_note(payload, handle, dropped, total, extra_note, raw_hint() if raw_hint else MCP_MSG_RAW_HINT)
         overflow = len(render(payload)) - budget
         if overflow <= 0:
             return payload
@@ -109,7 +110,7 @@ def _leading_records(payload: dict[str, Any], *, handle: str, budget: int) -> No
         return
 
     def keep(count: int) -> bool:
-        note = _truncation_note(handle, _dropped_note(len(records) - count, len(records)))
+        note = _truncation_note(handle, len(records) - count, len(records), MCP_MSG_RAW_HINT)
         payload["records"] = records[:count]
         payload["note"] = f"{earlier} {note}" if earlier else note
         return len(render(payload)) <= budget
@@ -123,23 +124,18 @@ def _leading_records(payload: dict[str, Any], *, handle: str, budget: int) -> No
     keep(low)
 
 
-def _set_note(
-    payload: dict[str, Any], handle: str, dropped: str, extra_note: str, cut_note: Callable[[str], str] | None
-) -> None:
+def _set_note(payload: dict[str, Any], handle: str, dropped: int, total: int, extra_note: str, rest: str) -> None:
     note = ""
     if payload["truncated"]:
-        note = cut_note(dropped) if cut_note else _truncation_note(handle, dropped)
+        note = _truncation_note(handle, dropped, total, rest)
     note = (note + extra_note).strip()
     if note:
         payload["note"] = note
 
 
-def _dropped_note(dropped: int, total: int) -> str:
-    return MCP_MSG_DROPPED.format(dropped=dropped, total=total) if dropped else ""
-
-
-def _truncation_note(handle: str, dropped: str) -> str:
-    return MCP_MSG_TRUNCATED.format(marker=MCP_TRUNCATION_MARKER, dropped=dropped, handle=handle)
+def _truncation_note(handle: str, dropped: int, total: int, rest: str) -> str:
+    dropped_note = MCP_MSG_DROPPED.format(dropped=dropped, total=total) if dropped else ""
+    return MCP_MSG_TRUNCATED.format(marker=MCP_TRUNCATION_MARKER, dropped=dropped_note, handle=handle, rest=rest)
 
 
 def _shorten(item: dict[str, Any], text_keys: tuple[str, ...], limit: int) -> bool:

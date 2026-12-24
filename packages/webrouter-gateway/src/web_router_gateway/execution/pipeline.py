@@ -24,11 +24,12 @@ from web_router.routing import PriceSnapshot, attempt_hooks, price_snapshot
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.attempt_holds import AttemptHolds, renew_holds
-from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS, REQUESTS
+from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.execution.fit import Fit
 from web_router_gateway.execution.grants import Grant, grant_for
-from web_router_gateway.execution.hold import estimate_call, plan_hold, reserve_hold
+from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.periodic import every
@@ -45,10 +46,11 @@ Grants = Callable[[Principal], Grant]
 
 @dataclass(frozen=True)
 class Executed:
-    """A call that answered: the library's response and what it was charged, in micro-dollars."""
+    """A call that answered: the library's response, its charge in micro-dollars and the hints it ran without."""
 
     response: Any
     charged_micros: int
+    dropped: tuple[str, ...] = ()
 
 
 class Executor:
@@ -72,10 +74,9 @@ class Executor:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
         grant = self._grants(principal)
         grant.check(call.method, call.provider)
-        request = REQUESTS[call.method](**call.params)
         async with self.lease(grant) as router:
-            estimate = estimate_call(router, request, call.provider)
-            hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
+            fit = Fit(router, call, grant, self._config.policy.default.unpriced)
+            hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
             await self._reserve(principal, request_id, hold.micros)
             holds = AttemptHolds(
                 hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal)
@@ -84,8 +85,8 @@ class Executor:
                 every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
             )
             sent = Sent()
-            send = functools.partial(self._send, principal, router, call, holds, sent, request_id)
-            body = call.inputs()
+            send = functools.partial(self._send, principal, router, call.without(dropped), holds, sent, request_id)
+            body = call.inputs()  # as asked, so a retry matches whatever was left out
             try:
                 done: Dispatched = await paid_call(
                     self._claims, principal, call.method, retry_key, body, request_id, send
@@ -105,7 +106,7 @@ class Executor:
         if done.response is None:
             raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
         answer = await outliving_cancels(asyncio.to_thread(masked, done.response, router))  # off the loop: it is large
-        return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros))
+        return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros), dropped)
 
     async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
         """Hold ``micros``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""
@@ -168,6 +169,21 @@ class Executor:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
             with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
                 yield router
+
+
+async def in_thread(function: Callable[..., Any], *args: Any) -> Any:
+    """``function``'s result from a worker thread. A cancel waits for it, so a lease it uses ends after it.
+
+    Only the event loop's own shutdown does not wait.
+    """
+    running = asyncio.ensure_future(asyncio.to_thread(function, *args))
+    try:
+        await asyncio.wait({running})
+    except asyncio.CancelledError:
+        await outliving_cancels(asyncio.wait({running}))
+        running.exception()  # read, so asyncio does not log a refusal the cancelled call no longer needs
+        raise
+    return running.result()
 
 
 async def outliving_cancels(work: Awaitable[Any]) -> Any:

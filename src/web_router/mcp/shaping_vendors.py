@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_BINARY, MCP_MSG_RAW_HINT_DATA_API
 from web_router.constants_vendors_mcp import MCP_MSG_VENDOR_BINARY, MCP_MSG_VENDOR_TRUNCATED
 from web_router.mcp.shaping import redact, redaction_note, render, truncate
 from web_router.vendors.credentials import CredentialSource, missing_credentials
@@ -160,7 +161,8 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
     """The vendor's answer, whole when it fits, else cut as text with the handle that holds the rest."""
     if response.content is not None:
         kind = response.content_type or "an unknown type"
-        data: Any = MCP_MSG_VENDOR_BINARY.format(size=len(response.content), content_type=kind, handle=handle)
+        raw = MCP_MSG_RAW_HINT_BINARY.format(handle=handle)
+        data: Any = MCP_MSG_VENDOR_BINARY.format(size=len(response.content), content_type=kind, rest=raw)
         count = 0
     else:
         data, count = redact(response.data if response.data is not None else response.text)
@@ -180,7 +182,8 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
         return payload
     text = data if isinstance(data, str) else render(data)
     payload["truncated"] = True
-    payload["note"] = f"{note} {MCP_MSG_VENDOR_TRUNCATED.format(handle=handle)}".strip()
+    cut = MCP_MSG_VENDOR_TRUNCATED.format(rest=MCP_MSG_RAW_HINT_DATA_API.format(handle=handle))
+    payload["note"] = f"{note} {cut}".strip()
     # Measured on the rendered answer, note included: the cut text is escaped again when rendered, so a
     # first guess at the room can still run over. Shrink by the overrun until it fits.
     room = budget - len(render({**payload, "data": ""}))

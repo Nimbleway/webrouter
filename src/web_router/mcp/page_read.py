@@ -10,10 +10,12 @@ from typing import Any
 
 from web_router.constants import MCP_TOOL_EXTRACT
 from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_CHUNK_CHARS, MCP_VIEW_OVERHEAD_CHARS
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_VIEW
 from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.passages import relevant_view
-from web_router.mcp.shaping import HandleStore, document_text, result_budget, shape_extract, shown_chars
+from web_router.mcp.shaping import HandleStore, result_budget
 from web_router.mcp.shaping_cache import whole_of
+from web_router.mcp.shaping_extract import document_text, shape_extract, shown_chars
 from web_router.types import ExtractResponse
 
 
@@ -53,7 +55,7 @@ def _shape_view(response: ExtractResponse, handle: str, request: str, budget: in
         if view is None:
             return None
         viewed = response.model_copy(update={"documents": [document.model_copy(update={"content": view})]})
-        shaped = shape_extract(viewed, handle, budget=budget, note=MCP_MSG_RELEVANT_VIEW)
+        shaped = shape_extract(viewed, handle, budget=budget, note=MCP_MSG_RELEVANT_VIEW + MCP_MSG_RAW_HINT_VIEW)
         if not shaped["truncated"]:
             return {**shaped, "truncated": True}
     return None

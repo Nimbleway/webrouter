@@ -14,9 +14,7 @@ bills by tokens is ``token_billed``; neither has a pre-call estimate, and
     >>> prices.estimate("nimble", "research", "low")  # one run
     0.025
 
-A row is keyed by ``provider``, ``method`` and ``mode``. ``method`` is the
-router method's name (``search``, ``extract``, ``live_data``, ``answer``,
-``research``, ``open_browser``, ``browse``). ``mode`` is ``None`` for the call
+A row is keyed by ``provider``, ``method`` (the router method's name) and ``mode``. ``mode`` is ``None`` for the call
 that sets nothing (or the row marked ``default``), else a mode in :mod:`web_router.modes`'
 grammar: a ``search_depth`` or ``effort`` level, or a vendor part spelled with the provider's
 name (``tavily-ultra-fast``); ``kind`` says which. The old ``":ultra-fast"`` still answers,
@@ -57,7 +55,7 @@ from web_router.constants_prices import (
 )
 from web_router.modes import ModeKind, legacy_price_mode
 from web_router.prices_latency import check_latency
-from web_router.types import Provider, provider_name
+from web_router.types import Provider, SearchDepth, provider_name
 
 PriceUnit = Literal["per_request", "per_1k", "per_page", "per_browser_minute", "per_run", "token_billed", "unknown"]
 """What ``price_usd`` is charged per. ``per_1k`` is per 1,000 of whatever the method bills: requests, pages, runs."""
@@ -95,6 +93,8 @@ class Price(BaseModel):
     """What ``mode`` is: a declared ``tier``, ``content`` or ``flag``, or a ``depth`` or ``effort`` level."""
     depth_assumed: str | None = None
     """The ``search_depth`` a tier's price assumes (``None``: none sent); the level a content stands for."""
+    same_price_depths: tuple[SearchDepth, ...] = ()
+    """The ``search_depth`` levels the vendor charges this same price at, as its page says or its price implies."""
     adds_usd: float | None = None
     """On a flag row: what the flag adds to the price of the mode it rides on, in ``price_usd``'s unit."""
     writes: str | None = None

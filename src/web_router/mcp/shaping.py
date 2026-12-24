@@ -26,15 +26,12 @@ from web_router.constants import (
     ENV_MCP_MAX_CHARS,
     MCP_ANSWER_SHARE,
     MCP_MAX_RESPONSE_CHARS,
-    MCP_TRUNCATION_MARKER,
 )
-from web_router.constants_fetch_raw import MCP_MSG_CONTINUE_TEXT, MCP_MSG_TEXT_PAGES, MCP_TEXT_PAGE_HEADER
 from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
 from web_router.mcp.handles import HandleStore as HandleStore  # both re-exported: callers import them from here
 from web_router.mcp.handles import Record as Record
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
-from web_router.mcp.shaping_cache import cache_fields
 from web_router.mcp.shaping_cost import cost_fields
 from web_router.mcp.shaping_fit import _fit as _fit
 from web_router.mcp.shaping_fit import render as render
@@ -43,7 +40,6 @@ from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import (
     BrowseResponse,
     Citation,
-    ExtractResponse,
     ResearchProgress,
     ResearchResponse,
     SearchResponse,
@@ -133,61 +129,6 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     )
     shortened = answer != response.answer
     return _fit(payload, results, ("content",), handle=handle, budget=budget, shortened=shortened, main=False)
-
-
-def shape_extract(
-    response: ExtractResponse, handle: str, *, budget: int, note: str = "", text_pages: bool = False
-) -> dict[str, Any]:
-    """An extract response, cut to fit. Failures are kept whole -- they are short and they matter.
-
-    ``note`` is said of the read itself, cut or not, and counts against the budget. With ``text_pages``, a cut
-    result's note says how ``fetch_raw(text=true)`` reads on; the Gateway's ``fetch_raw`` has no ``text``, so it keeps
-    the plain note.
-    """
-    documents = [
-        compact(
-            {
-                "url": document.url,
-                "title": document.title,
-                "format": document.format,
-                "status_code": document.status_code,
-                "content": document.content,
-                "data_apis": [match.brief() for match in document.data_apis],
-                **cache_fields(document),
-            }
-        )
-        for document in response.documents
-    ]
-    payload = compact(
-        {
-            "provider": response.provider,
-            "document_count": len(response.documents),
-            "documents": documents,
-            "failures": [{"url": failure.url, "error": failure.error} for failure in response.failures],
-            **cost_fields(response),
-        }
-    )
-    single = len(documents) == 1
-
-    def cut_note(dropped: str) -> str:
-        if not single:
-            return MCP_MSG_TEXT_PAGES.format(dropped=dropped)
-        return MCP_MSG_CONTINUE_TEXT.format(offset=shown_chars(documents[0]))
-
-    cut = cut_note if text_pages else None
-    return _fit(payload, documents, ("content",), handle=handle, budget=budget, extra_note=note, cut_note=cut)
-
-
-def document_text(response: ExtractResponse) -> str:
-    """The text ``fetch_raw`` pages for a read: one page's content as it is, several joined under their URLs."""
-    if len(response.documents) == 1:
-        return response.documents[0].content
-    return "\n\n".join(MCP_TEXT_PAGE_HEADER.format(url=d.url, content=d.content) for d in response.documents)
-
-
-def shown_chars(kept: dict[str, Any]) -> int:
-    """How many of a page's first characters its cut document still shows."""
-    return len(kept.get("content", "").removesuffix(MCP_TRUNCATION_MARKER))
 
 
 def _cut_answer(text: str | None, budget: int, share: float = MCP_ANSWER_SHARE) -> str | None:

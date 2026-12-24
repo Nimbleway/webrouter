@@ -27,6 +27,7 @@ from web_router.constants_mcp import (
 )
 from web_router.routing import Budget
 from web_router.routing.pool_bind import current_pool
+from web_router.types import ExtractedDocument
 
 ANY = object()
 """Any router: the connection's budget has no owner, so it holds every router's calls."""
@@ -53,6 +54,28 @@ async def test_web_run_runs_the_plan_shaped_like_the_method_with_a_handle_and_it
     assert shaped["decision"]["router"] == DATA_DRIVEN_ROUTER_NAME and shaped["decision"]["ran"] == 0
     raw = await ok_on(tools, "fetch_raw", handle=shaped["handle"])
     assert raw["tool"] == MCP_TOOL_WEB_RUN
+
+
+async def test_a_cut_web_run_read_continues_as_text(members: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    tools = data_driven()
+    run = tools.router.run
+    page_text = "\n".join(f"line {i}: some words" for i in range(4_000))
+
+    async def long_run(*args: Any, **kwargs: Any) -> Any:
+        response = await run(*args, **kwargs)
+        return response.model_copy(update={"documents": [ExtractedDocument(url=URL, content=page_text)]})
+
+    monkeypatch.setattr(tools.router, "run", long_run)
+    shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    offset = int(shaped["note"].split("offset=")[1].split()[0])
+    read = shaped["documents"][0]["content"][:offset]
+    while True:
+        page = await ok_on(tools, "fetch_raw", handle=shaped["handle"], text=True, offset=offset)
+        read += page["page"]
+        if "next_offset" not in page:
+            break
+        offset = page["next_offset"]
+    assert read == page_text
 
 
 @pytest.mark.parametrize("environ", [{}, {ENV_MCP_ROUTER: MCP_ROUTER_OFF}])

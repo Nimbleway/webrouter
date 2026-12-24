@@ -25,8 +25,6 @@ them, so a client there sees the new schemas when it next lists the tools.
 
 from __future__ import annotations
 
-import base64
-import json
 from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
@@ -37,24 +35,22 @@ from mcp.server.stdio import stdio_server
 from mcp_types import (
     CallToolRequestParams,
     CallToolResult,
-    ContentBlock,
-    ImageContent,
     ListResourcesResult,
     ListToolsResult,
     PaginatedRequestParams,
     ReadResourceRequestParams,
     ReadResourceResult,
-    TextContent,
 )
 
 from web_router._version import __version__
-from web_router.constants import MCP_MIME_PNG, MCP_SERVER_NAME
+from web_router.constants import MCP_SERVER_NAME, MCP_TOOL_FETCH_RAW
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.caller_view import as_read, instructions, listed_tools
 from web_router.mcp.env import EnvSources
 from web_router.mcp.identity import LOCAL, Principal, serving
-from web_router.mcp.masking import mask_configured, masking_too, render_masked
-from web_router.mcp.messages import failure_result
+from web_router.mcp.masking import masking_too
+from web_router.mcp.messages import failure_result, output_result
+from web_router.mcp.raw_tool import without_raw_hints
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.shutdown import exit_on_signal, shutdown
@@ -89,14 +85,9 @@ async def call_tool(
             # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
             return with_renamed_note(failure_result(exc), renamed_note)
         output = tool_output(name, payload)
-        text = render_masked(output.payload)
-        content: list[ContentBlock] = [TextContent(text=text)]
-        if output.text is not None:
-            content.append(TextContent(text=mask_configured(output.text)))
-        if output.png is not None:
-            content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
-    # The same object as the first text block, for a client reading structured results: what the model read.
-    return CallToolResult(content=content, structured_content=json.loads(text))
+        if not (MCP_TOOL_FETCH_RAW in tools.served and principal.allows(MCP_TOOL_FETCH_RAW)):
+            without_raw_hints(output.payload)
+        return output_result(output)
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False, tools_for: ToolsFor | None = None) -> Server[object]:

@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 
 from web_router.constants_mcp_instructions import instructions_text
-from web_router.mcp.shaping import render, shape_extract, shape_search
+from web_router.mcp.shaping import render, shape_search
+from web_router.mcp.shaping_extract import shape_extract
 from web_router.mcp.shaping_live_data import shape_live_data, shape_live_data_source, shape_live_data_sources
 from web_router.types import ExtractedDocument, ExtractResponse, SearchResponse, SearchResult
 from web_router.types_live_data import LiveDataResponse, LiveDataSource, LiveDataSourcePage

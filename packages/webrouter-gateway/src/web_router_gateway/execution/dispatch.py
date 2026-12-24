@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from sqlalchemy import Engine
@@ -34,6 +35,14 @@ class Call:
     provider: str
     shown: dict[str, Any] = field(default_factory=dict)
     """Choices that shape the answer but are never sent, such as REST's ``include_raw``: a retry must repeat them."""
+
+    hints: frozenset[str] = frozenset()
+    """Options the call may run without when no usable vendor takes them; none by default, as on REST."""
+
+    def without(self, names: Iterable[str]) -> Call:
+        """This call with none of ``names`` set."""
+        left = {name: value for name, value in self.params.items() if name not in set(names)}
+        return replace(self, params=left)
 
     def inputs(self) -> dict[str, Any]:
         """Everything a retry must repeat, as the request digest signs it."""
