@@ -19,7 +19,7 @@ Presenton and needs no key.
 ## Turn on search
 
 1. Open **Settings** and choose **Web Search Provider**.
-2. Turn on the switch next to **Web Search Settings**.
+2. Turn on the switch at the top right of the **Web Search Settings** card.
 3. Under **Provider**, choose **WebRouter**. Until you do, Presenton uses your model's own search if it
    has one, and otherwise does not search.
 4. Set **Maximum results** if you want more than the default of 5. The limit is 10.
@@ -40,8 +40,10 @@ Options already saved in Presenton take priority over these variables.
 ## Check that it works
 
 After you save and reload the page, the line at the top of **Settings** ends with `Web: WebRouter`.
-After you create a presentation, the server's log contains `Web search started: provider=webrouter`.
-With Docker, run `docker logs presenton`.
+
+In **Standard** mode, the search runs when Presenton writes the outline, after you pick a template. In
+**Smart** mode, it runs when Presenton starts on the slides. The server's log then contains
+`Web search started: provider=webrouter`. With Docker, run `docker logs presenton`.
 
 If you create presentations through Presenton's API, set `web_search` to `true` in each request. It is
 off by default there.
