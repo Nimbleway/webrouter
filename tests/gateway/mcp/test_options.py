@@ -92,19 +92,22 @@ async def test_each_offered_option_runs_alone(rig: Rig, holding: Holding, nimble
 async def test_each_pair_of_offered_options_runs_or_is_refused_by_name(rig: Rig, holding: Holding) -> None:
     """A hint gives way to whatever it is paired with; two filters no vendor takes together are both named."""
     offered = options((await tools(rig, holding("nimble")))["search"])
+    cases = [
+        ({"query": "q", one: first, two: second}, frozenset({one, two}))
+        for (one, firsts), (two, seconds) in itertools.combinations(offered.items(), 2)
+        for first, second in itertools.product(firsts, seconds)
+    ]
     refusals = set()
     async with holding.pools[0].lease_async(Route(SET)) as router:
-        for (one, firsts), (two, seconds) in itertools.combinations(offered.items(), 2):
-            for first, second in itertools.product(firsts, seconds):
-                body = {"query": "q", one: first, two: second}
-                fit = Fit(router, Call("search", body, "auto", hints=HINTS), Grant(SET), "deny")
-                try:
-                    hold, dropped = fit.fitted()
-                except UnsupportedParameterError as error:
-                    assert set(error.parameters) == {one, two}, (body, error)
-                    refusals.add(frozenset({one, two}))
-                    continue
-                assert isinstance(hold, Hold) and set(dropped) <= HINTS & {one, two}, body
+        for body, pair in cases:
+            fit = Fit(router, Call("search", body, "auto", hints=HINTS), Grant(SET), "deny")
+            try:
+                hold, dropped = fit.fitted()
+            except UnsupportedParameterError as error:
+                assert set(error.parameters) == pair, (body, error)
+                refusals.add(pair)
+                continue
+            assert isinstance(hold, Hold) and set(dropped) <= HINTS & pair, body
     assert not any(pair & HINTS for pair in refusals), refusals
 
 
