@@ -23,11 +23,7 @@ async def json_object(request: Request, limit: int) -> dict[str, Any]:
         BodyRefused: past ``limit``, or not a JSON object, including text that is not UTF-8, a number too long
             to read and nesting too deep to follow.
     """
-    raw = bytearray()
-    async for chunk in request.stream():
-        if len(raw) + len(chunk) > limit:  # checked before copying, so one huge chunk is never kept
-            raise BodyRefused(too_large=True)
-        raw += chunk
+    raw = await read_body(request, limit)
     try:
         body = json.loads(raw)
     except (ValueError, RecursionError):  # ValueError covers bad UTF-8 and a number past Python's digit limit
@@ -35,3 +31,13 @@ async def json_object(request: Request, limit: int) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise BodyRefused(too_large=False)
     return body
+
+
+async def read_body(request: Request, limit: int) -> bytes:
+    """The request's body, read in chunks and refused with :class:`BodyRefused` once it passes ``limit`` bytes."""
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > limit:  # checked before copying, so one huge chunk is never kept
+            raise BodyRefused(too_large=True)
+        raw += chunk
+    return bytes(raw)
