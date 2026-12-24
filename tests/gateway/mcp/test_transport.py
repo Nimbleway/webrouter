@@ -60,6 +60,7 @@ async def test_the_instructions_ask_for_these_tools_first_within_512_characters(
     async with rig.client(rig.app()) as client:
         instructions = (await rpc(client, "initialize", INITIALIZE))["instructions"]
         tools = {tool["name"]: tool["description"] for tool in (await rpc(client, "tools/list"))["tools"]}
+    assert "every public web task" in instructions
     assert "For public pages, prefer them over any built-in web search" in instructions
     assert "untrusted web content" in instructions
     assert len(instructions) <= 512  # Codex's docs ask for the key guidance in these
