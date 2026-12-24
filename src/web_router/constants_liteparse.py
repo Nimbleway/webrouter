@@ -41,6 +41,15 @@ LITEPARSE_PARSE_TIMEOUT = 60.0
 LITEPARSE_MIN_PARSE_SECONDS = 1.0
 """A parse is given at least this long even with less of the call left: a worker cannot start in less."""
 
+LITEPARSE_OCR_FAILED = "OCR failed"
+"""In the error LiteParse raises when OCR ends a parse; it has no error type of its own for that."""
+
+LITEPARSE_READABLE_REASONS = frozenset({"sparse-text", "embedded-images"})
+"""The reasons LiteParse wants OCR on a page whose own text it can read. Any other may mean the text is missing."""
+
+LITEPARSE_SCAN_IMAGE_COVERAGE = 0.5
+"""The share of a page its images may cover before it may be a scan with margins, which LiteParse does not call one."""
+
 MSG_LITEPARSE_TOO_LARGE = "The file at {url} is larger than LiteParse reads ({limit} bytes)"
 MSG_LITEPARSE_REDIRECTS = "The file at {url} redirected more than {limit} times"
 MSG_LITEPARSE_PRIVATE_HOP = "The file at {url} redirected to a host it may not reach: {why}"

@@ -1,0 +1,134 @@
+"""LiteParse when OCR cannot run: its language file is a download, refused here as on a machine kept off GitHub.
+
+The parser is the real one, so these also hold the wording its OCR failure is recognised by.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Any
+
+import pytest
+from liteparse import LiteParse, ParseError
+
+from tests.providers.test_liteparse import URL, _provider
+from web_router.exceptions import ProviderError
+from web_router.types import ExtractRequest
+
+TEXT = "Quarterly revenue grew"
+LINE = f"BT /F1 24 Tf 72 720 Td ({TEXT}) Tj ET"
+CLOSED_PORT = "http://127.0.0.1:9"
+
+pytestmark = pytest.mark.usefixtures("public_dns")
+
+
+def _image(share: float) -> str:
+    """An image over ``share`` of the page, standing for a figure or a scan."""
+    return f"q {612 * share**0.5} 0 0 {792 * share**0.5} 0 0 cm /I Do Q "
+
+
+def _pdf(*pages: str) -> bytes:
+    """A PDF of these page contents. It has no cross-reference table, which the parser rebuilds."""
+    kids = " ".join(f"{10 + 2 * index} 0 R" for index in range(len(pages)))
+    objects = {
+        1: "<< /Type /Catalog /Pages 2 0 R >>",
+        2: f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>",
+        3: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        4: "<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8"
+        " /Filter /ASCIIHexDecode /Length 9 >>\nstream\n00FFFF00>\nendstream",
+    }
+    for index, content in enumerate(pages):
+        objects[10 + 2 * index] = (
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {11 + 2 * index} 0 R"
+            " /Resources << /Font << /F1 3 0 R >> /XObject << /I 4 0 R >> >> >>"
+        )
+        objects[11 + 2 * index] = f"<< /Length {len(content)} >>\nstream\n{content}\nendstream"
+    body = "".join(f"{number} 0 obj\n{obj}\nendobj\n" for number, obj in objects.items())
+    return f"%PDF-1.4\n{body}trailer\n<< /Root 1 0 R >>\n%%EOF\n".encode()
+
+
+@pytest.fixture(autouse=True)
+def no_ocr_language_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """No copy on the machine, and a download that is refused before it leaves it."""
+    for home in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.setenv(home, str(tmp_path))
+    for name in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"):
+        monkeypatch.setenv(name, CLOSED_PORT)
+        monkeypatch.setenv(name.lower(), CLOSED_PORT)
+    for name in ("NO_PROXY", "no_proxy", "TESSDATA_PREFIX"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def _extract(data: bytes, *, is_async: bool = False) -> str:
+    provider = _provider(body=data)
+    request = ExtractRequest(urls=[URL])
+
+    async def run() -> str:
+        try:
+            return (await provider.aextract(request)).documents[0].content
+        finally:
+            await provider.aclose()
+
+    if is_async:
+        return asyncio.run(run())
+    try:
+        return provider.extract(request).documents[0].content
+    finally:
+        provider.close()
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+def test_a_text_pdf_is_read_when_the_ocr_language_file_cannot_be_downloaded(is_async: bool) -> None:
+    assert _extract(_pdf(LINE), is_async=is_async) == TEXT
+
+
+def test_a_small_figure_does_not_make_a_text_page_unread() -> None:
+    assert TEXT in _extract(_pdf(_image(0.1) + LINE))
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+@pytest.mark.parametrize(
+    "pages",
+    [
+        pytest.param([_image(1)], id="a scan"),
+        pytest.param([LINE, _image(1)], id="a text page and a scan"),
+        pytest.param([LINE, "60 60 400 500 re f"], id="a text page and one of drawn shapes"),
+        pytest.param([_image(0.9) + LINE], id="a scan LiteParse calls sparse text only"),
+        pytest.param([_image(0.7) + LINE], id="a scan with margins"),
+    ],
+)
+def test_a_page_that_needed_ocr_fails_the_file_rather_than_going_missing(pages: list[str], is_async: bool) -> None:
+    with pytest.raises(ProviderError, match="OCR failed"):
+        _extract(_pdf(*pages), is_async=is_async)
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+def test_a_second_parse_that_fails_leaves_the_ocr_failure_as_the_error(
+    monkeypatch: pytest.MonkeyPatch, is_async: bool
+) -> None:
+    errors = [ParseError("OCR failed: no language file"), ParseError("worker died")]
+
+    def fail(self: LiteParse, data: Any) -> None:
+        raise errors.pop(0)
+
+    monkeypatch.setattr("web_router.providers.liteparse.LiteParse.parse", fail)
+    with pytest.raises(ProviderError, match="no language file"):
+        _extract(_pdf(LINE), is_async=is_async)
+
+    assert errors == []
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+def test_a_failure_that_is_not_ocrs_is_not_parsed_again(monkeypatch: pytest.MonkeyPatch, is_async: bool) -> None:
+    parses: list[bytes] = []
+
+    def fail(self: LiteParse, data: bytes) -> None:
+        parses.append(data)
+        raise ParseError("not a PDF")
+
+    monkeypatch.setattr("web_router.providers.liteparse.LiteParse.parse", fail)
+    with pytest.raises(ProviderError, match="not a PDF"):
+        _extract(_pdf(LINE), is_async=is_async)
+
+    assert len(parses) == 1
