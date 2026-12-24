@@ -19,7 +19,7 @@ from typing import Any
 
 from mcp.types import CallToolResult, ContentBlock, TextContent, Tool
 
-from web_router.constants import MCP_MSG_TRUNCATED
+from web_router.constants_mcp_context import MCP_MSG_RAW_HINT
 from web_router.mcp.masking import render_masked
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
 from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
@@ -38,8 +38,6 @@ from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.handles import KeyHandles
 
-_FETCH_RAW_TAIL = MCP_MSG_TRUNCATED.partition("{dropped}")[2]
-"""The cut note's pointer at ``fetch_raw``, which a result whose record kept no payload must not carry."""
 Shaper = Callable[..., dict[str, Any]]
 SHAPERS: dict[str, Shaper] = {"search": shape_search, "extract": shape_extract, "answer": shape_answer}
 """How each method's response is cut to fit a model's context; a method served over MCP needs one."""
@@ -97,7 +95,7 @@ class GatewayTools:
         payload = SHAPERS[method](response, record.handle, budget=result_budget(method))
         if record.raw is None and isinstance(payload.get("note"), str):  # nothing for fetch_raw to return
             why = "failed" if has_failures(response) else "none" if response.raw is None else "size"
-            payload["note"] = payload["note"].replace(_FETCH_RAW_TAIL, m.MSG_UNKEPT[why])
+            payload["note"] = payload["note"].replace(MCP_MSG_RAW_HINT, m.MSG_UNKEPT[why])
         result = _result(method, payload, request_id)
         result.meta = {**(result.meta or {}), m.META_COST_USD: usd(executed.charged_micros)}
         return result
