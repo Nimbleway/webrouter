@@ -1,14 +1,17 @@
-"""A failed tool call's message, as the model reads it."""
+"""A tool call's result, as the model reads it: an output's content blocks, or a failure's message."""
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 import re
 import traceback
 
-from mcp_types import CallToolResult, TextContent
+from mcp_types import CallToolResult, ContentBlock, ImageContent, TextContent
 
 from web_router._environment import reads_environment
+from web_router.constants import MCP_MIME_PNG
 from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CONFIG_CLAUSE
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
 from web_router.constants_mcp_instructions import (
@@ -19,11 +22,23 @@ from web_router.constants_mcp_instructions import (
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.mcp.key_text import key_hint
-from web_router.mcp.masking import mask_configured_text
-from web_router.mcp.shaping import redact, redaction_note, render
+from web_router.mcp.masking import mask_configured, mask_configured_text, render_masked
+from web_router.mcp.shaping import ToolOutput, redact, redaction_note, render
 from web_router.types_errors import is_retryable
 
 _LOG = logging.getLogger(__name__)
+
+
+def output_result(output: ToolOutput) -> CallToolResult:
+    """A tool's output as content blocks, every configured credential masked."""
+    text = render_masked(output.payload)
+    content: list[ContentBlock] = [TextContent(text=text)]
+    if output.text is not None:
+        content.append(TextContent(text=mask_configured(output.text)))
+    if output.png is not None:
+        content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
+    # The same object as the first text block, for a client reading structured results: what the model read.
+    return CallToolResult(content=content, structured_content=json.loads(text))
 
 
 def failure_result(exc: Exception) -> CallToolResult:

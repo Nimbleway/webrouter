@@ -21,6 +21,14 @@ class Record:
     job: ResearchJob | BrowseJob | None = None
     pages: Any = field(default=None, repr=False, compare=False)
     """``fetch_raw``'s masked JSON of ``raw``, kept while it is read in pages (:mod:`web_router.mcp.raw_tool`)."""
+    text: str | None = None
+    """A read page's full text, credentials masked, which ``fetch_raw`` pages in place of the raw payload; ``None``
+    for other calls."""
+    text_stamp: int | None = field(default=None, repr=False, compare=False)
+    """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
+    text_unmoved: int | None = field(default=None, repr=False, compare=False)
+    """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
+    no offset given out is in doubt."""
 
 
 class HandleStore:
@@ -34,11 +42,13 @@ class HandleStore:
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
 
-    def add(self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None) -> Record:
+    def add(
+        self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None, text: str | None = None
+    ) -> Record:
         """Store what a call left behind and return the record, handle included."""
         self._issued += 1
         handle = MCP_HANDLE_TEMPLATE.format(tool=tool, tag=self.tag, number=self._issued)
-        record = Record(handle=handle, tool=tool, raw=raw, job=job)
+        record = Record(handle=handle, tool=tool, raw=raw, job=job, text=text)
         self._records[record.handle] = record
         while len(self._records) > self.limit:
             self._records.popitem(last=False)

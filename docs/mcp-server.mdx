@@ -999,6 +999,16 @@ result size when only `offset` is set), so such a client reads the whole
 payload a page per call. `max_chars` counts the page as it is sent, its JSON
 escapes included, so a page of quotes or line breaks stays under the cut too.
 
+A cut page from `extract` (or a `web_run` that read one) is usually best read on
+as text, not as the backend's JSON. Its note gives the `offset` where the shown
+text stopped: `fetch_raw` with `text=true` and that `offset` returns the next
+part of the page text, at most 20,000 characters a call, with nothing repeated,
+and its own `next_offset` until the end. A cut read of several pages pages their
+text joined under each URL. If `load_env` adds a key that masking then removes
+from text before your `offset`, the call is refused and names the offset to
+continue from, so nothing is skipped. `text` must be `true` or `false`; without
+it, `fetch_raw` returns the payload as above.
+
 Everything else — parameter names, provider selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
 the library's own message, which names the environment variable to set; where

@@ -20,7 +20,7 @@ from web_router.constants import (
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
 from web_router.constants_vendors import VENDOR_MASK
 from web_router.mcp import raw_tool
-from web_router.mcp.raw_tool import MIN_PAGE_CHARS
+from web_router.mcp.paging import MIN_PAGE_CHARS
 from web_router.mcp.shaping import render
 from web_router.mcp.tools import WebRouterTools
 

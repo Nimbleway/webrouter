@@ -28,16 +28,10 @@ from web_router.constants_mcp import (
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
-from web_router.mcp.shaping import (
-    redact,
-    result_budget,
-    shape_browse,
-    shape_extract,
-    shape_pending,
-    shape_research,
-    shape_search,
-)
+from web_router.mcp.page_read import shape_read
+from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research, shape_search
 from web_router.mcp.shaping_answer import shape_answer
+from web_router.mcp.shaping_extract import shape_extract
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget
 from web_router.routing.plan_type import Plan
@@ -138,12 +132,11 @@ def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
-    handle = tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle
-    return {
-        "tool": tool,
-        **shape(response, handle, budget=result_budget(tool)),
-        "decision": _shown(tools, response.decision),
-    }
+    if isinstance(response, ExtractResponse):
+        shaped = shape_read(tools.store, MCP_TOOL_WEB_RUN, response)
+    else:
+        shaped = shape(response, tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle, budget=result_budget(tool))
+    return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}
 
 
 ROUTING_TOOLS: dict[str, Callable[[WebRouterTools, Mapping[str, Any]], Awaitable[dict[str, Any]]]] = {

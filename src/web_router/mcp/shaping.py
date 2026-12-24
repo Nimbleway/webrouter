@@ -27,21 +27,21 @@ from web_router.constants import (
     MCP_ANSWER_SHARE,
     MCP_MAX_RESPONSE_CHARS,
 )
-from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
+from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_RESEARCH_ANSWER_SHARE
 from web_router.mcp.handles import HandleStore as HandleStore  # both re-exported: callers import them from here
 from web_router.mcp.handles import Record as Record
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
-from web_router.mcp.shaping_cache import cache_fields
 from web_router.mcp.shaping_cost import cost_fields
+from web_router.mcp.shaping_extract import shape_extract as shape_extract  # re-exported: callers import it from here
 from web_router.mcp.shaping_fit import _fit as _fit
+from web_router.mcp.shaping_fit import compact as compact
 from web_router.mcp.shaping_fit import render as render
 from web_router.mcp.shaping_fit import truncate as truncate
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import (
     BrowseResponse,
     Citation,
-    ExtractResponse,
     ResearchProgress,
     ResearchResponse,
     SearchResponse,
@@ -64,20 +64,6 @@ def max_response_chars() -> int:
 def result_budget(tool: str) -> int:
     """How large one shaped result of ``tool`` may be: :func:`max_response_chars`, times the tool's factor."""
     return max_response_chars() * MCP_BUDGET_FACTOR_BY_TOOL.get(tool, 1)
-
-
-def compact(row: dict[str, Any], *, whole: tuple[str, ...] = ()) -> dict[str, Any]:
-    """``row`` without the keys that say nothing -- ``None``, ``""`` and ``[]`` -- which every turn would pay for.
-
-    One level deep, on the rows this module builds: never inside ``structured``
-    or a backend's payload, where an empty value is the caller's or the vendor's own;
-    a key in ``whole`` -- ``structured`` -- is left out only when ``None``, since ``[]`` can be its answer.
-    """
-    return {
-        key: value
-        for key, value in row.items()
-        if value is not None and (key in whole or value not in MCP_EMPTY_VALUES)
-    }
 
 
 @dataclass
@@ -131,34 +117,6 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     )
     shortened = answer != response.answer
     return _fit(payload, results, ("content",), handle=handle, budget=budget, shortened=shortened, main=False)
-
-
-def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dict[str, Any]:
-    """An extract response, cut to fit. Failures are kept whole -- they are short and they matter."""
-    documents = [
-        compact(
-            {
-                "url": document.url,
-                "title": document.title,
-                "format": document.format,
-                "status_code": document.status_code,
-                "content": document.content,
-                "data_apis": [match.brief() for match in document.data_apis],
-                **cache_fields(document),
-            }
-        )
-        for document in response.documents
-    ]
-    payload = compact(
-        {
-            "provider": response.provider,
-            "document_count": len(response.documents),
-            "documents": documents,
-            "failures": [{"url": failure.url, "error": failure.error} for failure in response.failures],
-            **cost_fields(response),
-        }
-    )
-    return _fit(payload, documents, ("content",), handle=handle, budget=budget)
 
 
 def _cut_answer(text: str | None, budget: int, share: float = MCP_ANSWER_SHARE) -> str | None:

@@ -53,6 +53,7 @@ async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
     note = note.removeprefix(ignored)
     assert result["structuredContent"]["truncated"] is True and note.startswith("Cut to fit."), note
     assert ("fetch_raw" in json.dumps(result)) is (case == "kept") is (read["isError"] is False), note
+    assert "text=true" not in note, "the Gateway's fetch_raw takes no text"
     assert case == "kept" or note.endswith(MSG_UNKEPT[WHY[case]].strip()), note
 
 
