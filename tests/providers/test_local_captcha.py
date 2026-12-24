@@ -152,10 +152,11 @@ def test_a_key_that_cannot_pay_opens_no_browser(
     assert FakeProcess.instances == []
 
 
+@pytest.mark.parametrize("reported", ["NaN", True])
 def test_a_balance_that_is_no_number_leaves_the_key_unchecked(
-    launch: Any, extension: Path, balance: Balance, caplog: pytest.LogCaptureFixture
+    reported: Any, launch: Any, extension: Path, balance: Balance, caplog: pytest.LogCaptureFixture
 ) -> None:
-    balance({"errorId": 0, "balance": "NaN", "packages": []})
+    balance({"errorId": 0, "balance": reported, "packages": []})
     launch["port"] = solver_devtools(STAGED).port
     with solver_provider(extension).open(SOLVE) as browser:
         assert browser.session_id

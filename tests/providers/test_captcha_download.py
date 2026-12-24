@@ -193,10 +193,21 @@ def test_a_proxy_httpx_cannot_use_is_a_configuration_error(
     def refuse(*args: object, **options: object) -> None:
         raise error
 
-    monkeypatch.setattr(httpx, "stream", refuse)
+    monkeypatch.setattr(httpx, "Client", refuse)
     with pytest.raises(ConfigurationError, match="proxy set for this process cannot be used") as raised:
         extension_source(solver)
     assert "proxy-password" not in "".join(traceback.format_exception(raised.value))
+
+
+def test_a_defect_in_the_download_is_not_blamed_on_the_proxy(
+    solver: ResolvedSolver, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def defect(*args: object) -> bool:
+        raise ValueError("defect")
+
+    monkeypatch.setattr(_captcha_download, "_pinned", defect)
+    with pytest.raises(ValueError, match="defect"):
+        extension_source(solver)
 
 
 @pytest.mark.parametrize(

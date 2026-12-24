@@ -128,7 +128,7 @@ def _refusal(answer: dict[str, Any], extension: SolverExtension) -> str | None:
             return str(answer[extension.code_field])
         raise ValueError
     balance = float(answer[extension.balance_field])
-    if not math.isfinite(balance):
+    if isinstance(answer[extension.balance_field], bool) or not math.isfinite(balance):
         raise ValueError
     return MSG_CAPTCHA_NO_BALANCE if balance <= 0 and not answer.get(extension.packages_field) else None
 

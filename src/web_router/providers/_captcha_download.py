@@ -177,13 +177,8 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
             return data
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
-    except (httpx.InvalidURL, ImportError, ValueError):
-        pass
     except (httpx.HTTPError, OSError) as exc:
         raise _failed(extension, describe(exc)) from exc
-    # Outside the except: the release's own address is fixed, so what httpx cannot use is the proxy in the environment,
-    # and its error can quote part of the password, which would ride along on __context__.
-    raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_PROXY)
 
 
 def _download(extension: SolverExtension) -> bytes:
@@ -201,12 +196,19 @@ def _download(extension: SolverExtension) -> bytes:
         given_up.set()
 
 
+def _client(extension: SolverExtension) -> httpx.Client:
+    try:
+        # Redirects are followed because the release host sends one, and no credential goes along.
+        return httpx.Client(follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT)
+    except (httpx.InvalidURL, ImportError, ValueError):
+        pass  # Each is a proxy in the environment that httpx cannot use.
+    # Outside the except: httpx's error can quote part of the proxy's password, which would ride along on __context__.
+    raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_PROXY)
+
+
 def _receive(extension: SolverExtension, given_up: threading.Event) -> bytes:
     received = bytearray()
-    # Redirects are followed because the release host sends one, and no credential goes along.
-    with httpx.stream(
-        "GET", extension.release.url, follow_redirects=True, timeout=EXTENSION_DOWNLOAD_TIMEOUT
-    ) as response:
+    with _client(extension) as client, client.stream("GET", extension.release.url) as response:
         response.raise_for_status()
         for chunk in response.iter_bytes():
             if given_up.is_set():
