@@ -6,7 +6,9 @@ description: "Run DeepFolio's research on a WebRouter MCP server you host, with 
 [DeepFolio](https://github.com/AnotiaWang/deepfolio) is an open-source research agent that turns a
 question into a cited report. It can search and read sources through a
 [WebRouter MCP server](/mcp-server) that you run next to it. The server works with no key, and you
-can add provider keys to it later.
+can add provider keys to it later. Your AI provider may need its own key and bill you.
+
+This guide was tested with DeepFolio 2.0.1 and WebRouter 0.19.0. The commands are for bash or zsh.
 
 ## Prerequisites
 
@@ -19,7 +21,7 @@ can add provider keys to it later.
 
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
-uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http
+uvx --python ">=3.11" --from "webrouter[mcp]>=0.14" web-router-mcp --transport http
 ```
 
 The server listens on `127.0.0.1:8000`. Keep it running while you use DeepFolio.
@@ -29,14 +31,16 @@ writes its report from the cut page without telling you.
 
 ## Connect DeepFolio
 
-Set these variables for DeepFolio, then restart it. With Docker, create the container again with the new
-variables, because a restart keeps the old ones.
+Set these variables in the shell that starts DeepFolio, then restart it:
 
 ```bash
-NUXT_PUBLIC_SERVER_MODE=true
-NUXT_PUBLIC_WEB_SEARCH_PROVIDER=webrouter
-NUXT_WEB_SEARCH_API_BASE=http://127.0.0.1:8000/mcp
+export NUXT_PUBLIC_SERVER_MODE=true
+export NUXT_PUBLIC_WEB_SEARCH_PROVIDER=webrouter
+export NUXT_WEB_SEARCH_API_BASE=http://127.0.0.1:8000/mcp
 ```
+
+If DeepFolio runs in Docker, use the steps under
+[Connect from Docker or another machine](#connect-from-docker-or-another-machine) instead.
 
 The last line is the default. You need it only when the server has another address, or when an address
 for another search provider is already set.
@@ -44,7 +48,9 @@ for another search provider is already set.
 Clear `NUXT_WEB_SEARCH_API_KEY` if it holds a key for another provider. DeepFolio would send that key to
 your WebRouter server.
 
-To check the setup, ask a research question. The search step lists the sources it found.
+To check the setup, ask a research question. The search step lists the sources it found, and the terminal
+that runs WebRouter prints `POST /mcp` lines. Without those lines, DeepFolio is not reaching WebRouter.
+Check that Server Mode is on, that the search provider is `webrouter`, and that the address is right.
 
 ## Connect from Docker or another machine
 
@@ -60,24 +66,32 @@ Start WebRouter in the same terminal, on an address DeepFolio can reach:
 
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
-uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http --host 0.0.0.0
+uvx --python ">=3.11" --from "webrouter[mcp]>=0.14" web-router-mcp --transport http --host 0.0.0.0
 ```
 
 Then point DeepFolio at that address and give it the token you kept:
 
-```bash
+```text
+NUXT_PUBLIC_SERVER_MODE=true
+NUXT_PUBLIC_WEB_SEARCH_PROVIDER=webrouter
 NUXT_WEB_SEARCH_API_BASE=http://your-host:8000/mcp
 NUXT_WEB_SEARCH_API_KEY=your-token
 ```
 
-If DeepFolio runs in Docker Desktop on the same computer, `your-host` is `host.docker.internal`. The
+- With Docker, put these lines in the file you pass with `--env-file`. Do not commit that file, because it
+  holds the token. Then create the container again, because a restart keeps the old variables.
+- Without Docker, put `export` before each line and run them in the shell that starts DeepFolio. Then restart
+  DeepFolio.
+
+If DeepFolio runs in Docker Desktop on the same computer, `your-host` is `host.docker.internal`.
+With Docker Engine on Linux, also add `--add-host=host.docker.internal:host-gateway` to `docker run`. The
 connection is not encrypted, so use it only on a network you trust.
 
 ## What to expect
 
 - DeepFolio asks for 5 results per search.
-- News, time, domain and language filters do not apply. DeepFolio shows a notice that names the ones it
-  could not use.
+- News, time, domain and language filters are not sent to WebRouter. DeepFolio shows a notice that names
+  the ones it could not use. It still drops results from domains you excluded.
 - The backend that WebRouter picks fetches each page, not DeepFolio.
 
 ## When something does not work
@@ -85,8 +99,10 @@ connection is not encrypted, so use it only on a network you trust.
 - **Search access denied** means the token is missing or different on one side.
 - **Connection failed** means DeepFolio cannot reach the WebRouter server. Check that it is running, and
   that the address is not `127.0.0.1` when DeepFolio is in a container.
-- `The search provider request failed` can mean that `NUXT_WEB_SEARCH_API_BASE` is not an `http` or `https`
-  address.
+- **Search timed out** and **Search rate limit reached** mean you should wait a moment and try again.
+- `The search provider request failed` covers the other errors. Check that `NUXT_WEB_SEARCH_API_BASE` is an
+  `http` or `https` address. WebRouter may also have refused the call, for example at your spending limit,
+  or every backend may have failed.
 - `Refusing to listen on 0.0.0.0 without a token` comes from WebRouter. Set `WEB_ROUTER_MCP_TOKEN` in the
   same terminal first.
 - `address already in use` also comes from WebRouter. Another server holds port 8000, so stop it first.
@@ -96,13 +112,16 @@ connection is not encrypted, so use it only on a network you trust.
 - Provider keys stay on the WebRouter server. With none, calls go to the
   [free backends](/free-web-access).
 - The server uses keys such as `TAVILY_API_KEY` from its environment, and from
-  [a `.env` file you set up for WebRouter](/mcp-server#then-add-whichever-keys-you-have). That provider
-  then serves calls and bills you for them.
+  [a `.env` file you set up for WebRouter](/mcp-server#then-add-whichever-keys-you-have). Each provider
+  bills you for the calls it serves. WebRouter tries some keyed providers before the free backends and
+  others after them. See [the auto order](/providers#the-auto-order).
 - There is no spending limit unless you set one. Before you start a server that has keys, set
   `WEB_ROUTER_MCP_MAX_COST_USD` to a limit in US dollars. It works from estimated prices, so your bill can
-  end higher. Everyone who has the token shares that limit.
-- DeepFolio needs only two tools. Set `WEB_ROUTER_MCP_TOOLS=search,extract` so that nobody with the token
-  can run the costlier ones.
-- Search queries and source URLs go to the backend that serves the call.
+  end higher. Everyone who has the token shares that limit, and the count starts again only when the server
+  restarts.
+- DeepFolio needs only two tools. Before you start the server, set `WEB_ROUTER_MCP_TOOLS=search,extract` to
+  turn off the others, such as research. Anyone with the token can still run searches and page reads on your
+  keys.
+- Search queries and source URLs go to each backend that WebRouter tries, in order, until one answers.
 
 [Back to Integrations](/integrations/overview).
