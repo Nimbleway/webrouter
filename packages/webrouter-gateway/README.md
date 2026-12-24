@@ -55,7 +55,8 @@ The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtu
 grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
 
 - `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
-  `fetch_raw` when it allows any. A key that may call none sees no tool.
+  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
+  now: it is not listed over MCP, and a call to it there is refused.
 - Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
   made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
   8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
