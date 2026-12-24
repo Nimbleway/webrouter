@@ -11,14 +11,17 @@ needs no key.
 ## Prerequisites
 
 - Presenton 0.9.13-beta or later.
-- A text model set up in Presenton.
+- A text model set up in Presenton, other than Presenton Cloud. With Presenton Cloud as the text
+  provider, the search settings are hidden and WebRouter is not used.
+- An admin account, if your Presenton asks people to sign in. Only admins can open **Settings**.
 - No WebRouter account or provider key.
 
 ## Turn on search
 
 1. Open **Settings** and choose **Web Search Provider**.
-2. Turn on **Enable web search**.
-3. Under **Provider**, choose **WebRouter**.
+2. Turn on the switch next to **Web Search Settings**.
+3. Under **Provider**, choose **WebRouter**. Until you do, Presenton uses your model's own search if it
+   has one, and otherwise does not search.
 4. Set **Maximum results** if you want more than the default of 5. The limit is 10.
 5. Choose **Save Configuration**.
 
@@ -34,11 +37,30 @@ docker run -it --name presenton -p 5001:80 \
 
 Options already saved in Presenton take priority over these variables.
 
+## Check that it works
+
+The line at the top of **Settings** ends with `Web: WebRouter`. After you create a presentation, the
+server's log has a line that starts with `Web search started: provider=webrouter`. With Docker, run
+`docker logs presenton`.
+
+If you create presentations through Presenton's API, set `web_search` to `true` in each request. It is
+off by default there.
+
 ## Use a page as source material
 
-Put the page's URL in your prompt. When web search is on, Presenton reads up to three linked pages
-through WebRouter and passes the first 6,000 characters of each to the model. It skips addresses
-that are not public. If a page cannot be read, Presenton continues without it.
+Put the page's URL in your prompt. When web search is on, Presenton takes the first three links in the
+prompt, reads them through WebRouter and passes the first 6,000 characters of each to the model. It
+skips addresses that are not public, and a skipped link still counts as one of the three.
+
+## When something does not work
+
+Presenton does not stop when a search or a page fails. It writes the slides without that material, so a
+presentation can look finished with no web sources behind it. To find out, look in the server's log:
+
+- `Continuing without external web search context` means the search failed.
+- `External web search returned no usable context` means the search found nothing.
+- `Continuing without linked page content` means the linked pages could not be read.
+- `Linked pages read:` shows how many pages were requested and returned.
 
 ## Credentials and data
 

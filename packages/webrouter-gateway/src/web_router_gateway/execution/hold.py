@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
+from typing import cast
 
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
@@ -19,15 +20,24 @@ from sqlalchemy.exc import SQLAlchemyError
 from web_router import AsyncWebRouter
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router.routing import CostEstimate
-from web_router.routing.contract import Budget
+from web_router.routing.contract import Budget, Candidate, ToolName
+from web_router.routing.estimate import estimated
+from web_router.routing.price_snapshot import snapshot_in_force
 from web_router.types import NormalizedRequest
+from web_router.types_live_data import LiveDataRequest
 from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import Outcome, PerAttemptHold, estimate_micros, refusal, reserve
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.execution.constants import HOLD_SECONDS, MIN_HOLD_MICROS, UNPRICED_DENY, UNPRICED_FLAT
+from web_router_gateway.execution.constants import (
+    HOLD_SECONDS,
+    LIVE_DATA,
+    MIN_HOLD_MICROS,
+    UNPRICED_DENY,
+    UNPRICED_FLAT,
+)
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
-from web_router_gateway.execution.grants import Grant
+from web_router_gateway.execution.grants import Grant, backend
 from web_router_gateway.execution.windows import windows_for
 
 REFUSED = {402: ExecutionCode.BUDGET_EXCEEDED, 429: ExecutionCode.BUDGET_TEMPORARILY_RESERVED}
@@ -81,15 +91,32 @@ def flat_price(unpriced: str) -> int:
 def estimate_call(router: AsyncWebRouter, request: NormalizedRequest, provider: str) -> CostEstimate:
     """``request``'s estimate on ``router``, sent to ``provider``.
 
+    A live data run has no chain: it is its one named backend at the snapshot's list price.
+
     Raises:
         UnsupportedParameterError: no backend takes an option ``request`` sets, though one serves the method.
     """
+    if isinstance(request, LiveDataRequest):
+        return live_data_estimate(router, provider)
     estimate = router.estimate(request, provider=provider)
     options = request.specified_parameters()
     bare = request.model_copy(update=dict.fromkeys(options))
     if not estimate.candidates and router.estimate(bare, provider=provider).candidates:
         raise UnsupportedParameterError(provider, sorted(options))
     return estimate
+
+
+def live_data_estimate(router: AsyncWebRouter, provider: str) -> CostEstimate:
+    """The run's one candidate, priced as the snapshot in force lists ``live_data`` on its backend.
+
+    Raises:
+        ConfigurationError: the credential set holds no such live data backend.
+    """
+    name = router.get_live_data_provider(backend(provider)).name
+    snapshot = snapshot_in_force()
+    price = snapshot.listed(LIVE_DATA, name, None)
+    candidate = Candidate(tool=cast(ToolName, LIVE_DATA), provider=name, est_cost_usd=price)
+    return estimated(cast(ToolName, LIVE_DATA), [candidate], 0.0, snapshot.version)
 
 
 def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:

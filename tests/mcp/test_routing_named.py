@@ -67,6 +67,22 @@ def test_a_config_that_is_not_a_json_object_stops_the_server_without_echoing_it(
     assert SECRET not in str(refused.value) and "routers" not in str(refused.value)
 
 
+@pytest.mark.parametrize("depth", [2_000, 200_000])
+def test_a_config_nested_too_deeply_to_read_names_the_setting_without_echoing_it(depth: int) -> None:
+    raw = '{"routers":' + "[" * depth + f'"{SECRET}"' + "]" * depth + "}"
+    with pytest.raises(ConfigurationError, match=rf"{ENV_MCP_ROUTER_CONFIG}.*nested too deeply") as refused:
+        McpRouting.from_environ({ENV_MCP_ROUTER: "fallback", ENV_MCP_ROUTER_CONFIG: raw})
+    assert SECRET not in str(refused.value) and "routers" not in str(refused.value)
+
+
+def test_a_fallback_nested_too_deeply_to_name_is_a_config_error() -> None:
+    depth = 400
+    member = '{"name":"fallback","routers":[' * depth + '"data-driven"' + "]}" * depth
+    raw = '{"routers":[' + member + "]}"
+    with pytest.raises(ConfigurationError, match=rf"{ENV_MCP_ROUTER_CONFIG}.*nested too deeply"):
+        McpRouting.from_environ({ENV_MCP_ROUTER: "fallback", ENV_MCP_ROUTER_CONFIG: raw})
+
+
 def test_a_key_variable_that_is_not_a_name_stops_the_server() -> None:
     with pytest.raises(ConfigurationError, match="api_key_env must name an environment variable"):
         McpRouting.from_environ(named("fallback", {"routers": [{"name": "remote", "api_key_env": 7}]}))
