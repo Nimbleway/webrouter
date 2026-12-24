@@ -1,0 +1,72 @@
+"""A stand-in for CapSolver's extension: its layout and the settings around the two it changes, and none of its code."""
+
+from __future__ import annotations
+
+import json
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from web_router.constants_captcha import SOLVER_EXTENSIONS
+
+CAPSOLVER = SOLVER_EXTENSIONS["capsolver"]
+KEY = "captcha-test-key"
+CONFIG = """export const defaultConfig = {
+  // API key
+  apiKey: '',
+
+  // Your Developer appId, Apply in dashboard's developer section
+  appId: '',
+  useCapsolver: true,
+  enabledForRecaptchaV3: true,
+  enabledForCloudflare: true,
+  reCaptchaMode: 'click',
+};
+"""
+MANIFEST = {
+    "manifest_version": 3,
+    "name": "Captcha Solver: Auto captcha solving service",
+    "version": "1.17.2",
+    "background": {"service_worker": "background.js"},
+}
+
+
+@pytest.fixture
+def extension(tmp_path: Path) -> Path:
+    """An unpacked extension, as a caller would have it on disk."""
+    folder = tmp_path / "vendor"
+    (folder / "assets").mkdir(parents=True)
+    (folder / "manifest.json").write_text(json.dumps(MANIFEST))
+    (folder / "background.js").write_text("")
+    (folder / CAPSOLVER.config_file).write_text(CONFIG)
+    return folder
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """A new session's folder, empty."""
+    folder = tmp_path / "session"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
+def no_solver_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Neither of CapSolver's variables set, whatever this machine exports."""
+    for name in (CAPSOLVER.env_key, CAPSOLVER.env_path):
+        monkeypatch.delenv(name, raising=False)
+
+
+def zipped(folder: Path, archive: Path) -> Path:
+    """``folder`` as the vendor ships it: its files at the top of the archive."""
+    with zipfile.ZipFile(archive, "w") as bundle:
+        for file in sorted(folder.rglob("*")):
+            bundle.write(file, file.relative_to(folder))
+    return archive
+
+
+def contents(folder: Path) -> dict[str, bytes | None]:
+    """Every path under ``folder`` and what a file there holds."""
+    found = sorted(folder.rglob("*"))
+    return {str(path.relative_to(folder)): path.read_bytes() if path.is_file() else None for path in found}
