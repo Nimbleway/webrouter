@@ -193,9 +193,9 @@ agent should get its user's explicit consent to both first.
   balance, which limits what a page could spend.
 - **The key is on disk while the session is open.** WebRouter writes it in plain
   text into the session's temporary folder and removes that folder on release.
-  On macOS and Linux only your OS user can read it. If the folder cannot be
-  removed, a warning names it: delete it by hand. A killed process can leave the
-  key behind, as [described below](#after-a-killed-process).
+  Only your OS user can read it. If the folder cannot be removed, a warning names
+  it: delete it by hand. A killed process can leave the key behind, as
+  [described below](#after-a-killed-process).
 - **Saved profiles are refused.** `profile` and `persist_profile` with
   `solve_captchas=True` raise `ConfigurationError`, because the key would stay
   in the profile and the extension would run on pages you are signed in to. Use
@@ -206,8 +206,10 @@ agent should get its user's explicit consent to both first.
 - **CapSolver bills your account for its solves.** The browser is free, but
   WebRouter does not see what CapSolver charges. On a site you named, the
   extension pays to solve each reCAPTCHA v2 it finds as soon as the page has
-  loaded it, even in a form you never use. It solves nothing on other sites.
-  `router.budget()`
+  loaded it, even in a form you never use, and also when another site embeds
+  that page. It can try other kinds there too, such as Turnstile and AWS WAF,
+  and those attempts can be billed. It solves nothing that belongs to another
+  site. `router.budget()`
   [does not cover `open_browser`](/budgets#a-budget-for-several-calls), so it
   does not stop these charges. On the MCP server an active cost cap refuses the
   session before a browser starts, because its price is unknown.

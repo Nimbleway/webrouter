@@ -140,8 +140,8 @@ Beside the ladder:
 - Set `solve_captchas` only after the user explicitly agrees to it. On `local`
   it runs CapSolver's third-party extension on the sites the user listed in
   `CAPSOLVER_SITES`, and on no others. Those sites can read the user's CapSolver
-  key. It solves reCAPTCHA v2 only, and bills that account for each one a listed
-  page loads. Tell the user all of this when you ask. Give a solve up to a
+  key. It solves reCAPTCHA v2, and bills that account for each one a listed page
+  loads, and possibly for other kinds it tries there. Tell the user all of this when you ask. Give a solve up to a
   minute, then reload once. Use a temporary session with no `profile_alias`, and
   do not sign in to anything there. Under a cost cap, or on Windows, the call is
   refused.
