@@ -1,0 +1,1 @@
+New experimental `web_router.routing.url_targets`: `local_target` looks up a URL this machine will fetch once, refuses it unless every answer is public, and pins the request to that same answer. LiteParse's fetch is its only caller today. A URL a vendor fetches still needs only `public_only`.

@@ -20,6 +20,7 @@ from web_router.constants import (
     MCP_RESOURCE_URI,
 )
 from web_router.constants_mcp import MCP_RESOURCE_NOT_FOUND
+from web_router.mcp.caller_view import capabilities
 from web_router.mcp.shaping import render
 from web_router.mcp.tools import WebRouterTools
 
@@ -46,7 +47,7 @@ def read_resource(tools: WebRouterTools, uri: str) -> ReadResourceResult:
         raise MCPError(MCP_RESOURCE_NOT_FOUND, MCP_MSG_UNKNOWN_RESOURCE.format(uri=uri, known=MCP_RESOURCE_URI))
     return ReadResourceResult(
         contents=[
-            TextResourceContents(uri=uri, mime_type=MCP_MIME_JSON, text=render(tools.capabilities())),
+            TextResourceContents(uri=uri, mime_type=MCP_MIME_JSON, text=render(capabilities(tools))),
         ]
     )
 

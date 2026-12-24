@@ -70,15 +70,16 @@ def allowed(handlers: Mapping[str, _T], value: str | None = None) -> dict[str, _
     return {name: handler for name, handler in handlers.items() if name in named}
 
 
-def unrunnable(names: Collection[str], *, browser: bool) -> frozenset[str]:
+def unrunnable(names: Collection[str], *, browser: bool, keys: bool = True) -> frozenset[str]:
     """The tools among ``names`` with nothing to run on here, left out of the tool list.
 
     A tool is unrunnable when its method -- or, for a poll or a browser action, its owner's -- has no backend
     configured, and every browser tool is when ``browser`` (Playwright installed) is false. A tool an allowlist
     names is listed anyway, its description saying nothing serves it; the capabilities resource's ``unlock``
-    names the key each would need either way.
+    names the key each would need either way. Without ``keys`` (a caller whose own keys this machine cannot see),
+    no method is left out for want of a key, so what is listed reveals nothing of the server's.
     """
-    hidden = set() if _patterns(None) else {name for name in names if not _runnable(_OWNER.get(name, name))}
+    hidden = set() if not keys or _patterns(None) else {name for name in names if not _runnable(_OWNER.get(name, name))}
     return frozenset(hidden | (set() if browser else set(MCP_BROWSER_TOOLS) & set(names)))
 
 

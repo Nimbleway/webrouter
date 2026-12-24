@@ -159,5 +159,5 @@ def test_an_answer_backend_refuses_it_set_twice() -> None:
     from tests.conftest import FakeAnswerProvider
 
     provider = type("Brave", (FakeAnswerProvider,), {"name": "brave"})()
-    with pytest.raises(UnsupportedParameterError, match="safe_search"):
+    with pytest.raises(UnsupportedParameterError, match="set it one way"):
         provider.answer(AnswerRequest(query="q", safe_search="strict", provider_options={"safesearch": "off"}))

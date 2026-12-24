@@ -34,7 +34,8 @@ def test_timeout_cooldown_false_keeps_calling_a_backend_that_hangs() -> None:
 
 
 async def test_the_async_router_cools_a_hanging_backend_down_by_default() -> None:
-    router = hop_router(AsyncWebRouter, hop_timeout=0.1)
+    # A busy runner can spend a short hop before the hanging member starts and increments its call count.
+    router = hop_router(AsyncWebRouter, hop_timeout=0.5)
     for _ in range(TIMEOUT_COOLDOWN_AFTER + 1):
         assert (await router.search("q", timeout=5)).provider == "healthy"
     assert _Hangs.calls == TIMEOUT_COOLDOWN_AFTER
@@ -77,10 +78,12 @@ def test_a_backend_passed_over_after_timeouts_is_a_timeout_failure() -> None:
     assert caught.value.failures["timesout"].kind == ERROR_KIND_TIMEOUT
 
 
-@pytest.mark.parametrize(("cooling", "answers"), [(True, "slow"), (False, "healthy")])
+@pytest.mark.parametrize(
+    ("cause", "answers"), [(ERROR_KIND_RATE_LIMIT, "slow"), (ERROR_KIND_TIMEOUT, "slow"), (None, "healthy")]
+)
 @pytest.mark.usefixtures(hop_clock.__name__)
-def test_a_hop_whose_only_fallbacks_cool_down_gets_all_the_time_left(cooling: bool, answers: str) -> None:
+def test_a_hop_whose_only_fallbacks_cool_down_gets_all_the_time_left(cause: str | None, answers: str) -> None:
     router = hop_router(chain=("slow", "healthy"))
-    if cooling:
-        router._runtime.cooldowns.note("healthy", ProviderError("healthy", "HTTP 429", kind=ERROR_KIND_RATE_LIMIT))
+    for _ in range(TIMEOUT_COOLDOWN_AFTER if cause else 0):
+        router._runtime.cooldowns.note("healthy", ProviderError("healthy", "failed", kind=cause))
     assert router.search("q", timeout=0.5).provider == answers

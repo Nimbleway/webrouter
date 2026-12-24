@@ -275,14 +275,14 @@ def test_only_the_backends_you_hold_a_key_for_are_tried(monkeypatch: pytest.Monk
 
 
 def test_later_backends_join_the_chain_after_the_original_members(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Linkup, then You.com, appended, so an environment that reached an earlier member still reaches it first."""
+    """Linkup, You.com, then Diffbot, appended: an environment that reached an earlier member still reaches it first."""
     for env_vars in RESEARCH_ENV_BY_PROVIDER.values():
         for env_var in env_vars:
             monkeypatch.setenv(env_var, "test-key")
 
     chain = [name for name, _ in AutoResearchProvider.default_chain()]
 
-    assert chain == [PROVIDER_NIMBLE, PROVIDER_PARALLEL, PROVIDER_PERPLEXITY, PROVIDER_LINKUP, PROVIDER_YOU]
+    assert chain == [PROVIDER_NIMBLE, PROVIDER_PARALLEL, PROVIDER_PERPLEXITY, PROVIDER_LINKUP, PROVIDER_YOU, "diffbot"]
     assert list(AUTO_RESEARCH_PREFERRED) == chain
 
 

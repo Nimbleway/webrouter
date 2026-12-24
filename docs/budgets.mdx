@@ -77,13 +77,13 @@ a router, `response.decision` lists each with its estimate and seconds, and
 | `search` | `you-mcp`, `exa-mcp`, `parallel-mcp` (keyless) | `deepseek`, $0.00075 | Keyless Nimble, Tavily and Keenable report $0, but a cost cap checks them at their keyed price, $0.005, $0.008 and $0.004 |
 | `extract` | `liteparse`, `obscura`, `youtube-captions` (local) | `deepseek`, $0.00075 a page | Keyless Nimble, Tavily, Firecrawl and Keenable report $0, but a cost cap checks them at their keyed price, $0.001, $0.008, $0.005 and $0.004 a page; keyless Jina is free at 20 requests a minute but billed by tokens with a key, so a cost cap skips it |
 | `answer` | none | `perplexity`, about $0.0012 (measured) | Then Brave ($0.004 plus tokens, a floor a cap skips), Exa and You.com ($0.005) |
-| `research` | none | `parallel`, $0.005 a run at `effort="low"` | Nimble at its default and at `max`, and You.com, have no known price; Perplexity is billed by tokens |
+| `research` | `diffbot` | `parallel`, $0.005 a run at `effort="low"` | Nimble at its default and at `max`, and You.com, have no known price; Perplexity is billed by tokens |
 | `browse` | none | `browser-use`, $0.01 a task plus steps | A direct call with the data-driven router sees only the list-price floor, unless its `route_tools` includes `browse`. A data-driven plan can use the [measured cost per run](#cheapest-first-under-a-cost-cap) |
 | `open_browser` | `local` (your own Chromium), `lightpanda` | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`; Anchor's $0.05 is a floor ($0.01 a browser on top), so a cost cap skips it |
 | `live_data` | `merchant` (a store's own agent interface) | `nimble`, $0.003 a run | Never routed or capped by a budget |
 
-`answer`, `research` and `browse` have no free tier: every backend bills each
-call. For 20 short questions under a few cents, search the keyless backends
+`answer` and `browse` have no free tier: every backend bills each call. So
+does every `research` backend except Diffbot. For 20 short questions under a few cents, search the keyless backends
 and read their pages, or answer on Perplexity at its measured mean.
 [`PRICING.md`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/PRICING.md)
 lists every row with its source. For a month of calls worked through, keyless
@@ -91,7 +91,7 @@ and with your own keys, see [What 10,000 searches a month cost](/monthly-cost).
 
 ## Budgets
 
-`budget=Budget(max_cost_usd=, time_limit_s=, strict=)` caps one call to
+`budget=Budget(max_cost_usd=, time_limit_s=, strict=, unpriced=)` caps one call to
 `search`, `extract`, `answer`, `research`, `browse`, `plan` or `run`; a
 limit that is not a finite number of 0 or more raises `InvalidParameterError`. Before
 each attempt WebRouter checks its estimate against what is left and skips it
@@ -104,14 +104,26 @@ its estimate and when a refused attempt counts nothing.
   runs. The decision records the skip. A list-price floor alone gives no estimate
   (Brave's answer, Browser Use's browse, Anchor's browser).
   A search that asks for more results than the price assumes also has an unknown cost
-  (Nimble's and You.com's deep search, Exa's search).
-  A request with `provider_options` or a search `effort` other than `medium` can change
-  what the vendor bills, so its cost is unknown. With no cost cap it
-  runs. A backend billed by tokens is priced at the mean cost its own
+  (Nimble's and You.com's deep search, Exa's and Parallel's search).
+  A request with `provider_options` can change what the vendor bills, so its cost is unknown.
+  A search `effort` is priced as the vendor tier it sends, such as `linkup-deep` for `max`. Its cost
+  is unknown where the price list has no row for that tier, or beside a pinned mode. With no cost cap an
+  unknown price runs. A backend billed by tokens is priced at the mean cost its own
   responses stated over the published benchmark where one was measured
   (Perplexity's answer), and is unknown otherwise (Perplexity's research).
+- **An unpriced policy.** `Budget(unpriced=)` changes what an unknown price counts
+  as. `"deny"` never runs it, cost cap or not, so a chain of unpriced backends sends
+  nothing. A number runs it at that flat estimate in dollars, held to the cost cap.
+  The estimate counts once per attempt, whatever the request holds: an extract of
+  10 URLs counts it once, and so does a raced `max` extract. It counts against
+  the budget and shows in the decision's `estimated_cost_usd`, so in a spend log
+  entry's `call_estimate_usd`. The response's `cost_usd` and `cost_source` stay
+  `None`, and so do the spend log entry's. A cost the backend reports replaces it. `"unmetered"` runs it with no price assumed up
+  front, recording only a cost the backend reports, so it raises
+  `InvalidParameterError` beside a cost cap, a `SharedBudget`'s included.
 - **Free tiers.** The keyless MCP search endpoints (`you-mcp`, `exa-mcp`,
-  `parallel-mcp`) are priced $0, so a cost cap does not skip them. Keyless
+  `parallel-mcp`) are priced $0, so a cost cap does not skip them. The price is unknown when a search
+  names a `search_depth` on `you-mcp` or `exa-mcp`, or a `low` effort on `exa-mcp`. Keyless
   Nimble, Tavily, Firecrawl and Keenable answer with `cost_usd` 0 and
   `cost_source="keyless"`, and a budget settles them to $0. Before the call a budget checks the keyed price and skips a backend that does not fit.
   Search costs $0.005, $0.008 or $0.004. A page costs $0.001, $0.008, $0.005 or $0.004.
@@ -131,7 +143,9 @@ its estimate and when a refused attempt counts nothing.
   Nimble refuses `low` on an enrichment, so a $0.10 cap runs it at `medium`. That holds on `auto` or a named backend, routed or not, for
   `plan()`/`run()` and for `submit_research`. With no effort that fits and
   that a backend takes, it runs at its default, which the budget checks like
-  any other. An effort you or the router set is kept.
+  any other. An effort you or the router set is kept. `unpriced="deny"` alone is
+  not a cap, so it chooses no effort: a backend whose default effort has no known
+  price is refused, even when one of its other efforts is priced.
 
 ## A budget for several calls
 
@@ -147,7 +161,11 @@ with router.budget(Budget(max_cost_usd=3.0, time_limit_s=600)) as b:
 Every `search`, `extract`, `answer`, `research`, `browse`, `plan`, `run`,
 `submit_research` and `submit_browse` inside the block spends from it; `live_data` and `open_browser` do not,
 nor do the calls of another router. Each call is capped at what is left, in
-dollars and seconds, and that is what a router is shown. A call spends from
+dollars and seconds, and that is what a router is shown. A call also keeps the
+stricter rules of every shared budget around it: it is `strict` if any budget is,
+and a `"deny"` in any budget wins. A flat `unpriced` estimate holds only when every
+budget with a cost cap, the call's own included, sets one, and then the highest is
+used. A call spends from
 every scope of its router in force when it starts, wherever the scope was
 made, so a scope made before an outer block cannot escape that block's cap.
 Each attempt reserves its estimate before it starts, so parallel threads and
@@ -293,7 +311,8 @@ row = prices.price("exa", "search")  # the whole row: unit, note, source_url, ch
 `estimate()` gives the cost of one request, page, run or browser-minute. It returns
 `None` when the vendor publishes no price (`unit="unknown"`), bills by tokens
 (`unit="token_billed"`), or the list has no row for that mode -- never another
-mode's price. A mode is WebRouter's own `search_depth` or `effort` value, or a
+mode's price. Where the vendor's page prices a call the same at some depths, the row names them in
+`same_price_depths`, and those depths cost what the row does. A mode is WebRouter's own `search_depth` or `effort` value, or a
 [vendor mode](/vendor-modes), spelled with the backend's name first
 (`"tavily-ultra-fast"`); leave it unset for a call that sets none. A search
 pinned to a vendor mode is charged that mode's price. The

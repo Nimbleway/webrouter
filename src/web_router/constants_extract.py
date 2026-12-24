@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Final, get_args
 
-from web_router.constants_search import described
+from web_router.constants_search import MCP_MAX_AGE_PROPERTY, described
 from web_router.types import ExtractFormat, ExtractRequest
 
 MSG_EXTRACT_CHALLENGE: Final = "the backend got a bot challenge instead of the page"
@@ -46,6 +46,12 @@ MSG_EXTRACT_OFF_SITE: Final = "the backend landed on another site than the one a
 
 MSG_EXTRACT_RAW_PDF: Final = "the backend returned the PDF file's raw bytes, not its text"
 """The warning on a page whose body is a PDF file as it came; ``auto`` tries the next backend for its URL."""
+EXTRACT_NOT_THE_PAGE: Final = frozenset({MSG_EXTRACT_TRACKER_PIXEL, MSG_EXTRACT_RAW_PDF})
+"""The warnings of a page that is not the one asked for: ``auto`` fails its URL on to the next member even when none
+is left."""
+EXTRACT_FAILED_OVER: Final = EXTRACT_NOT_THE_PAGE | {MSG_EXTRACT_OFF_SITE}
+"""The warnings of a page ``auto`` tries another backend for: a cache never keeps it. A near-empty page is not among
+them, since some real answers are that short."""
 
 _PDF_SCALAR: Final = r"(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)|true|false|null|/[^\s/<>\[\]()%]+|\d+\s+\d+\s+R)"
 """A PDF object's body when it is a single value: a number, a boolean, null, a name or a reference (``5 0 R``)."""
@@ -105,7 +111,8 @@ EXTRACT_SHORTENER_HOSTS: Final = frozenset(
 """Link shorteners: landing on another site is what a link from one is for, so it is never read as off-site."""
 
 EXTRACT_WALL_MAX_CHARS: Final = 3000
-"""Text markers count only on a page shorter than this; an article that mentions a challenge page is not one."""
+"""Text markers count only on a page whose text, an HTML body's without its tags, scripts, styles, inert
+templates and comments, is shorter than this; an article that mentions a challenge page is not one."""
 
 EXTRACT_CHALLENGE_TITLE: Final = re.compile(
     r"^\s*(?:just a moment|attention required|access denied|security check|are you a robot|"
@@ -133,12 +140,17 @@ EXTRACT_CHALLENGE_MARKERS: Final = (
     "verify you are human",
     "verifying you are human",
     "complete the security check",
-    "cf-browser-verification",
-    "cf_chl_",
     "please solve the captcha",
     "press & hold to confirm you are",
 )
-"""Phrases of a challenge page's text, matched case-blind on a page shorter than :data:`EXTRACT_WALL_MAX_CHARS`."""
+"""Phrases of a challenge page's visible text, matched case-blind when shorter than :data:`EXTRACT_WALL_MAX_CHARS`."""
+
+EXTRACT_CHALLENGE_HTML_MARKERS: Final = (
+    "cf-browser-verification",
+    "cf_chl_",
+)
+"""Challenge-page tokens that live in HTML markup or inline scripts, matched when visible text is shorter than
+:data:`EXTRACT_WALL_MAX_CHARS`."""
 
 EXTRACT_LOGIN_MARKERS: Final = (
     "sign in to continue",
@@ -159,7 +171,7 @@ EXTRACT_LOGIN_URL_PARTS: Final = ("/authwall",)
 """How the path a login wall redirects to begins, whatever the page's length: LinkedIn's is ``/authwall``."""
 
 HTML_NON_TEXT: Final = re.compile(r"<(script|style)\b.*?</\1>|<[^>]*>", re.IGNORECASE | re.DOTALL)
-"""What an HTML body holds besides its text: scripts, styles and tags, dropped before its text is measured."""
+"""Unused, and kept because it shipped in 0.19.0: what an HTML body holds besides its text, as a pattern."""
 
 # The SDK accepts raw profile names. MCP browser_open offers only operator-configured aliases.
 # MCP extract does not expose saved identities.
@@ -180,6 +192,7 @@ MCP_EXTRACT_PROPERTIES: dict[str, dict[str, Any]] = {
         "description": "Also list each page's site's vendor data APIs; free, never run. On by default.",
     },
     "configured_only": {"type": "boolean", "description": "Only data APIs whose credentials are set here."},
+    "max_age": MCP_MAX_AGE_PROPERTY,
 }
 
 # A tool description is the routing decision: the model choosing between the tools is the actual router

@@ -588,7 +588,8 @@ field may be left out or `null`):
   "budget": {
     "max_cost_usd": 0.05,
     "time_limit_s": 30.0,
-    "strict": false
+    "strict": false,
+    "unpriced": null
   },
   "pinned_tool": null
 }
@@ -865,7 +866,9 @@ The price list every candidate is priced from is `web_router.prices`: see
 A router can price what the list cannot price before the call, such as a browse
 agent billed per step, with a `measured_costs` attribute: US dollars per
 `(method, backend, mode)`, in the list's own unit (per call; per page for
-extract). It applies only where the list has no price, so a list price always
+extract). A cost for a search's default also prices the depths the vendor bills
+alike (`same_price_depths`), unless a depth has a cost of its own. A measured
+cost applies only where the list has no price, so a list price always
 wins and no other router's pricing changes, and only to that router's calls:
 `plan()` and `run()`, and a method's own call (`browse(...)`) on the `auto`
 backend when the method is one of the router's `route_tools`. A call pinned to

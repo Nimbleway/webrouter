@@ -20,6 +20,10 @@ and is named nowhere in the call's record; a refused backend the caller named fa
 the call with :class:`~web_router.GovernanceViolation`. ``admit`` should only decide: it
 may be asked more than once about one candidate. ``tool`` is ``live_data`` for a live data run.
 
+On a router with a cache, ``admit`` is asked about the vendor a stored response came from, and the one the call
+names, before it is served, with the same answers: ``False`` sends the call live, to the backends it admits, or
+refuses a call that names a refused one. ``on_result`` hears nothing of a hit.
+
 ``admit`` answers ``True`` to admit, ``False`` to pass the candidate over, or :class:`Deny` to stop the call:
 it raises :class:`~web_router.GovernanceViolation`, and no other backend is tried. Anything else it returns
 (``None``, a truthy value) or raises fails closed, as :class:`~web_router.GovernanceUnavailable`; a
@@ -61,7 +65,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from web_router.routing.admit_answer import Deny, decided
+from web_router.routing.admit_answer import CallEndedError, Deny, decided
 from web_router.routing.price_snapshot import unpinned
 
 if TYPE_CHECKING:
@@ -84,7 +88,8 @@ class AttemptResult:
     charged_usd: float
     """What it was charged: its reported cost where settled, else its estimate; ``0.0`` when that is unknown."""
     est_cost_usd: float | None
-    """Its list-price estimate; ``None`` when its price is unknown."""
+    """Its estimate: its list price, else the flat ``unpriced`` estimate a budget admitted it at; ``None`` when
+    neither is known. A member a raced extract started is never admitted on its own, so it has no flat estimate."""
     seconds: float
     """Wall-clock seconds from its start to the next attempt's start, or to the call's end."""
     error: str | None
@@ -144,12 +149,13 @@ def _admits(admit: AdmitHook, attempt: Attempt) -> bool:
     """``admit``'s answer about ``attempt`` (:func:`.admit_answer.decided`).
 
     Inside :func:`surfacing`, an exception it raises is carried to the block's edge, never read as a backend's failure.
+    The call's own deadline is not: a chain ends on it as on any other.
     """
     try:
         with unpinned():  # a call the hook makes is priced as its own
             return decided(admit, attempt)
     except Exception as exc:
-        if _SURFACING.get():
+        if _SURFACING.get() and not isinstance(exc, CallEndedError):
             raise _AdmitFailed(exc) from None
         raise
 

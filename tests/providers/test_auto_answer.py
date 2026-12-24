@@ -82,7 +82,33 @@ def test_a_request_no_backend_maps_raises_before_anything_is_asked(keys: None) -
     assert router.get_answer_provider()._members == {}  # type: ignore[attr-defined]
 
 
-def test_a_backend_that_refuses_a_value_before_sending_is_passed_over(keys: None) -> None:
+def test_when_every_backend_refuses_the_values_the_error_says_why_and_none_is_built() -> None:
+    chain = ["perplexity", "you"]
+    config = {"auto": {"chain": {"answer": chain}}, **{name: {"api_key": "k"} for name in chain}}
+    router = WebRouter(provider_config=config)
+
+    with pytest.raises(UnsupportedParameterError) as caught:
+        router.answer("q", include_domains=["a.example"], exclude_domains=["b.example"])
+
+    assert str(caught.value).count("one domain list, not both") == len(chain)
+    assert caught.value.values == {"include_domains": ["a.example"], "exclude_domains": ["b.example"]}
+    assert router.get_answer_provider()._members == {}  # type: ignore[attr-defined]
+
+
+def test_an_option_one_backend_lacks_is_the_one_named_when_another_refuses_a_value(keys: None) -> None:
+    refuses = {"refused_options": classmethod(lambda cls, request: {"recency": request.recency})}
+    register_answer_provider(FIRST, type("Refuses", (_backend(FIRST),), refuses))
+    register_answer_provider(SECOND, _backend(SECOND, supported=frozenset({"recency"})))
+    router = WebRouter(provider_config={"auto": {"chain": {"answer": [FIRST, SECOND]}}})
+
+    with pytest.raises(UnsupportedParameterError) as caught:
+        router.answer("q", recency="day", country="US")
+
+    assert caught.value.parameters == ["country"]
+    assert f"{FIRST} (will not serve recency='day')" in str(caught.value)
+
+
+def test_a_backend_that_refuses_a_value_only_as_it_is_called_is_passed_over(keys: None) -> None:
     class OneDomainList(_backend(FIRST)):  # type: ignore[misc]
         def _answer(self, request: AnswerRequest) -> AnswerResponse:
             raise UnsupportedParameterError(self.name, {"include_domains", "exclude_domains"})
