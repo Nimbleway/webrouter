@@ -131,10 +131,10 @@ def _require_private(extension: SolverExtension, cache: Path) -> None:
 
 
 def _owner_only(archive: os.stat_result) -> bool:
-    """Whether the archive is closed to others, or root's, which others may read."""
+    """Whether the archive is closed to others, or root's, which others may read but not write."""
     if archive.st_uid == os.getuid():
         return not archive.st_mode & _OTHERS
-    return archive.st_uid == 0
+    return archive.st_uid == 0 and not archive.st_mode & _OTHERS_WRITE
 
 
 def _pinned(extension: SolverExtension, data: bytes) -> bool:
