@@ -98,8 +98,9 @@ connection is not encrypted, so use it only on a network you trust.
 - The server uses keys such as `TAVILY_API_KEY` from its environment, and from
   [a `.env` file you set up for WebRouter](/mcp-server#then-add-whichever-keys-you-have). That provider
   then serves calls and bills you for them.
-- There is no spending cap unless you set one. Before you start a server that has keys, set
-  `WEB_ROUTER_MCP_MAX_COST_USD` to a limit in US dollars. Everyone who has the token shares that limit.
+- There is no spending limit unless you set one. Before you start a server that has keys, set
+  `WEB_ROUTER_MCP_MAX_COST_USD` to a limit in US dollars. It works from estimated prices, so your bill can
+  end higher. Everyone who has the token shares that limit.
 - DeepFolio needs only two tools. Set `WEB_ROUTER_MCP_TOOLS=search,extract` so that nobody with the token
   can run the costlier ones.
 - Search queries and source URLs go to the backend that serves the call.
