@@ -33,6 +33,7 @@ from web_router.constants_prefer import (
     MSG_ACCURACY_PROVIDER,
     MSG_ACCURACY_SCORE,
     MSG_ACCURACY_SHAPE,
+    MSG_ACCURATE_NEEDS_SCORES,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.routing.contract import Candidate, Prefer, RouteRequest, ToolName
@@ -111,7 +112,8 @@ def accuracy_scores(accuracy: AccuracyLike | None) -> AccuracyScores | None:
     """``accuracy`` read and checked; ``None`` for none.
 
     Raises:
-        ConfigurationError: for a file that is not JSON, a shape other than method to key to score, a method that
+        ConfigurationError: for scores that hold none, which a call ranked at ``quality`` would need, whatever the
+            router's own goal; a file that is not JSON, a shape other than method to key to score, a method that
             is not routed, a backend that method does not have, a mode the backend does not offer or does not spell
             that way, or a score that is not a finite number from 0 to 1.
     """
@@ -120,7 +122,10 @@ def accuracy_scores(accuracy: AccuracyLike | None) -> AccuracyScores | None:
     raw = _read(accuracy) if isinstance(accuracy, str | os.PathLike) else accuracy
     if not isinstance(raw, Mapping):
         raise ConfigurationError(MSG_ACCURACY_SHAPE.format(got=type(raw).__name__, where="the top level"))
-    return {_method(method): _checked(method, keys) for method, keys in raw.items()}
+    scores = {_method(method): _checked(method, keys) for method, keys in raw.items()}
+    if not any(scores.values()):
+        raise ConfigurationError(MSG_ACCURATE_NEEDS_SCORES)
+    return scores
 
 
 def score_of(scores: AccuracyScores | None, candidate: Candidate) -> float | None:

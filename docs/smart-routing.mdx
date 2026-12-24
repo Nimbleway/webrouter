@@ -235,7 +235,7 @@ compares only within its method. `exa` scores the backend as the request
 sends it, `exa:exa-deep` that vendor mode; anything not listed, and a candidate
 whose `measured` is `False`, is unknown. A method, backend or mode that is not
 real, a mode not spelled the way the backend spells it, or a score outside 0
-to 1 raises `ConfigurationError`, and so does `quality` with `accuracy={}`, or an
+to 1 raises `ConfigurationError`, and so does `accuracy={}` at any goal, or an
 `optimize_for` router given scores at any goal but `quality`, which alone reads them.
 A model router at `quality` shows the shipped scores, or yours, beside each
 option; given scores with no goal, it shows them to the model as one

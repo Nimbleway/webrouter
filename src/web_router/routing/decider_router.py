@@ -137,7 +137,7 @@ class DeciderRouter:
 
         Raises:
             ConfigurationError: for a decider with neither method, a ``timeout_s`` that is not a positive
-                number of seconds, an unknown goal or ``prefer``, ``accurate`` with empty scores, or scores refused.
+                number of seconds, an unknown goal or ``prefer``, or scores refused, ones that hold none included.
         """
         self.optimize_for = router_goal(prefer, optimize_for)
         self.prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]

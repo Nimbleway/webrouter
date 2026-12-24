@@ -163,3 +163,11 @@ async def test_unset_a_router_asked_accurate_by_a_service_shows_the_shipped_scor
 def test_the_older_table_says_what_the_goal_table_says() -> None:
     """``DECIDER_PREFER`` is public and nothing here reads it, so only this keeps it in step."""
     assert {older: DECIDER_GOAL[goal] for older, goal in GOAL_OF.items()} == DECIDER_PREFER
+
+
+@pytest.mark.parametrize("goal", [None, "cost", "speed"])
+@pytest.mark.parametrize("accuracy", [{}, {"search": {}}])
+def test_scores_that_hold_none_are_refused_at_any_goal(goal: Any, accuracy: Any) -> None:
+    """A call's own ``optimize_for="quality"`` would ask the model to rank by scores it is not shown."""
+    with pytest.raises(ConfigurationError, match="holds none"):
+        DeciderRouter(Fixed(reply()), accuracy=accuracy, optimize_for=goal)
