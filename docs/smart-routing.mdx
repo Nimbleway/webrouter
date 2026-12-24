@@ -182,7 +182,8 @@ by both names; `balanced` has no older value, so there `prefer` is left out.
 estimate or score goes last, and ties keep the default order. It orders and
 never caps: a `Budget` still caps, and a backend with no known price never runs
 under a cost cap. A backend you name (`vendor="exa"`) leaves nothing to order, so a
-goal changes nothing there. A plan already made keeps its order: `run(plan)` ignores the goal. An unknown
+goal changes nothing there; `max` asks every backend, so a goal changes nothing there
+either. A plan already made keeps its order: `run(plan)` ignores the goal. An unknown
 goal on a call raises `InvalidParameterError` before anything is sent. When no backend has the `index` a search
 names, the general web is searched in the default order.
 

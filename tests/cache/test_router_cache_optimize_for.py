@@ -1,5 +1,6 @@
 """On ``auto``, a call that sets ``optimize_for`` picks its own vendor, so it neither reads the cache nor writes to
-it. A call that names its vendor leaves a goal nothing to order, so it is cached as if it set none. Offline."""
+it. A call that names its vendor leaves a goal nothing to order, and ``max`` asks every member, so each is cached as
+if it set none. Offline."""
 
 from __future__ import annotations
 
@@ -88,3 +89,16 @@ async def test_an_invalid_goal_is_refused_on_a_named_vendor_the_cache_holds(call
 
     with pytest.raises(InvalidParameterError, match="optimize_for"):
         await call(vendor="fake", optimize_for="fastest")
+
+
+@pytest.mark.parametrize("goal", GOALS)
+async def test_max_asks_every_backend_so_a_goal_leaves_its_entry_in_use(
+    build: Build, fake_extract_provider: Any, goal: str
+) -> None:
+    router = build("max", router={"provider_config": {"auto": {"chain": ["fake"]}}})
+
+    stored = await of(router.extract(A, optimize_for=goal))
+    served = await of(router.extract(A))
+    again = await of(router.extract(A, optimize_for=goal))
+
+    assert [r.documents[0].cache.status for r in (stored, served, again)] == ["miss", "hit", "hit"]

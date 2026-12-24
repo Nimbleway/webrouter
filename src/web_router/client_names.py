@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Generic, TypeVar, cast
 
-from web_router.cache.served import pinned_vendor
+from web_router.constants import PROVIDER_AUTO
 from web_router.routing.contract import OptimizeFor
 from web_router.routing.goal import checked_goal
 from web_router.types_vendor import VendorNames, vendor_names
@@ -33,8 +33,9 @@ def call_names(
 
 
 def _goal_keyed(params: dict[str, Any], goal: OptimizeFor | None, chain: Any) -> dict[str, Any]:
-    """``params`` and the call's own goal, unless the call names its vendor, which leaves a goal nothing to order.
+    """``params``, and on ``auto`` the call's own goal: only there does a goal order anything.
 
-    No key spec knows ``optimize_for``, so on ``auto`` or ``max`` a call that sets one bypasses the cache: its goal
-    picks the vendor, and it must neither be served nor leave an entry another choice made."""
-    return {**params, "optimize_for": None if pinned_vendor(chain) else goal}
+    No key spec knows ``optimize_for``, so such a call bypasses the cache: its goal picks the vendor, and it must
+    neither be served nor leave an entry another choice made. A named vendor leaves nothing to order, and ``max``
+    asks every member."""
+    return {**params, "optimize_for": goal if getattr(chain, "name", None) == PROVIDER_AUTO else None}

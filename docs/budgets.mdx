@@ -236,8 +236,8 @@ with router.budget(Budget(max_cost_usd=0.05, time_limit_s=90)) as b:
 ```
 
 For one call, no router is needed: `router.search(question, optimize_for="cost")`.
-On a router with `cache=`, a call on `auto` or `max` that sets `optimize_for` skips the cache: it always runs live and
-stores nothing. A call that names its vendor is cached as if it set no goal.
+On a router with `cache=`, a call on `auto` that sets `optimize_for` skips the cache: it always runs live and
+stores nothing. A call that names its vendor, `max` included, is cached as if it set no goal.
 
 A `chain` in `provider_config` fixes one order for every call, the backends
 you list and no others. With `router=`, the router decides their order for each call
