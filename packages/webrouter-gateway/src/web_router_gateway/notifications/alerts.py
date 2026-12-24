@@ -26,6 +26,7 @@ ABANDONED_MS = 5 * 60 * 1000
 # A charge can commit just after its period ends, and the Gateway may have been down when it did.
 ENDED_SECONDS = 24 * 60 * 60
 # PostgreSQL holds up a paid call on a budget while an alert for it is being inserted, so rows go in together.
+# SQLite takes at most 32,766 values in a statement, and a row has four.
 ROWS_PER_INSERT = 1000
 
 
@@ -57,8 +58,7 @@ def raise_alerts(connection: Connection, percents: Sequence[int], destinations: 
         for start in range(0, len(rows), ROWS_PER_INSERT):
             batch = rows[start : start + ROWS_PER_INSERT]
             connection.execute(dialect.insert(alerts).values(batch).on_conflict_do_nothing())
-        if rows:
-            connection.execute(_cover_lower())
+        connection.execute(_cover_lower())  # every round: an older, lower alert may have come back from a failed send
 
 
 def _reached(percent: int, spent: int, limit: int) -> bool:

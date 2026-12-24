@@ -76,9 +76,9 @@ def _is_http(address: str) -> bool:
     try:
         url = httpx.URL(address)
         url.raw_host.decode().encode("idna")  # as a lookup does: an empty or overlong label fails here
+        return url.scheme in ("http", "https") and bool(url.host) and not url.userinfo
     except (httpx.InvalidURL, UnicodeError):
         return False
-    return url.scheme in ("http", "https") and bool(url.host) and not url.userinfo
 
 
 def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Alert) -> Delivery:

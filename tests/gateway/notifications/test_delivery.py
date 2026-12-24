@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from datetime import UTC, datetime
 
@@ -68,6 +69,21 @@ def test_a_waiting_alert_gives_way_to_a_higher_one(store: Store, sink: Sink) -> 
     alert_round(store.db, webhook(sink.url))
     assert sink.percents == [50, 80]
     assert states(store.db) == [(50, "ops", "covered"), (80, "ops", "sent")]
+
+
+def test_a_lower_alert_that_comes_back_after_a_higher_one_is_not_sent(store: Store, sink: Sink) -> None:
+    window = _half_spent(store)
+    alert_round(store.db, webhook(sink.url), stopping=lambda: True)
+
+    def another_replica_sends_the_higher_one(*_: object) -> Delivery:
+        with contextlib.closing(store.connect()) as other:
+            spend(other, window, 3_000_000)
+            alert_round(other, webhook(sink.url))
+        return Delivery.UNAVAILABLE
+
+    deliver(store.db.connection, webhook(sink.url), another_replica_sends_the_higher_one, lambda: False)
+    alert_round(store.db, webhook(sink.url))
+    assert sink.percents == [80]
 
 
 def test_a_waiting_alert_is_held_back_while_a_raised_limit_makes_it_untrue(store: Store, sink: Sink) -> None:

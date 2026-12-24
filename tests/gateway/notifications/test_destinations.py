@@ -70,6 +70,7 @@ def test_an_opened_address_is_hidden_in_repr() -> None:
         f"https://example.com:{SECRET}/",
         f"https://user:{SECRET}@example.com/",
         f"https://a..example.com/{SECRET}",
+        f"https://xn--/{SECRET}",
     ],
 )
 def test_an_unusable_address_is_refused_by_destination_id(address: str) -> None:
