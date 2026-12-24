@@ -189,7 +189,8 @@ names, the general web is searched in the default order.
 With no router asked about the call, the built-in `optimize_for` router (below) orders it. A router that is asked
 gets the goal as `RouteRequest.optimize_for`, and its older value as `prefer`. The built-in `optimize_for`,
 `remote`, `data-driven` and model routers follow it; a router of your own has to read one of the two. A method the
-router ranks no backend of, or a router that fails, leaves the call in its goal's order.
+router ranks no backend of, or a router that fails, leaves the call in its goal's order, which for `quality`
+uses the accuracy scores web-router ships, not ones given to your router.
 
 The built-in `optimize_for` router sorts each method's backends by its
 goal, with no model and no key. It orders backends without choosing a
