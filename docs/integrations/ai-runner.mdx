@@ -55,9 +55,10 @@ AI Runner blocks outside calls by default, so this takes two settings and one en
 
 <Warning>
   `AIRUNNER_OFFLINE_MODE=0` also lifts the block for AI Runner's other outside services, and several of
-  them are allowed by default. Review the `[privacy]` settings before you turn it off. It also lifts
-  the block on AI Runner's tool that reads web pages from your machine, and no `[privacy]` setting controls
-  that tool. In 6.1.29 it fails before it opens a page, but a later release may fix it.
+  them are allowed by default. Review the `[privacy]` settings before you turn it off. It also
+  unblocks AI Runner's page reader, which fetches public web pages over your own connection. It refuses local
+  and private addresses. No `[privacy]` setting controls it. In 6.1.29 it fails before it opens a page, but a
+  later release may fix it.
 </Warning>
 
 ## Check that it works
