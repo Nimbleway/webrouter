@@ -44,6 +44,7 @@ def test_a_day_whose_midnight_repeats_has_one_start() -> None:
         ("day", "2026-03-08", 23),
         ("week", "2026-03-02", 7 * 24 - 1),
         ("month", "2026-11-01", 30 * 24 + 1),
+        ("month", "2026-02-01", 28 * 24),
     ],
 )
 def test_a_period_ends_at_the_next_local_midnight_across_dst(period: Period, start: str, hours: int) -> None:

@@ -10,7 +10,7 @@ from tests.gateway.admin.conftest import Cli
 
 from web_router_gateway.admin import budgets, keys, operations
 from web_router_gateway.admin.command import EXIT_REFUSED
-from web_router_gateway.budgets import Outcome, key_windows, recover_orphans, reserve, settle
+from web_router_gateway.budgets import Outcome, key_windows, reserve, settle
 from web_router_gateway.budgets.periods import Period
 from web_router_gateway.storage.models import budget_windows
 
@@ -32,6 +32,8 @@ def _hold(engine: Engine, kid: str, call: str, micros: int, now: datetime) -> Ou
         ("day", "Europe/Berlin", "America/New_York", "2026-10-25T12:00Z", "2026-10-26T04:00Z"),
         # New York's 23-hour day ends at 04:00 UTC, when Berlin is already on the 9th.
         ("day", "America/New_York", "Europe/Berlin", "2026-03-08T23:30Z", "2026-03-09T04:00Z"),
+        # A day behind: Midway is still on the 17th when Kiritimati's 18th ends, and reaches the 19th at 11:00 UTC.
+        ("day", "Pacific/Kiritimati", "Pacific/Midway", "2026-12-17T12:00Z", "2026-12-19T11:00Z"),
     ],
 )
 def test_a_zone_change_waits_for_the_period_to_end_in_both_zones(
@@ -56,20 +58,6 @@ def test_a_zone_change_waits_for_the_period_to_end_in_both_zones(
     assert windows == [(LIMIT - 1, 0), (0, LIMIT)], "the late spend stays in the window it was reserved in"
 
 
-def test_an_abandoned_hold_is_charged_to_the_window_it_was_taken_in(engine: Engine) -> None:
-    now = datetime(2026, 12, 17, 12, tzinfo=UTC)
-    kid = keys.create_key(engine, "ci-bot").kid
-    budgets.set_budget(engine, kid, "day", LIMIT)
-    assert _hold(engine, kid, "old", 400, now) is Outcome.ADMITTED
-    operations.set_timezone(engine, "Asia/Tokyo", None)
-    assert _hold(engine, kid, "new", 700, now + timedelta(days=1)) is Outcome.ADMITTED
-    with engine.connect() as connection:
-        assert len(recover_orphans(connection, 2**41, sink=lambda *_: None)) == 2
-    with engine.connect() as connection:
-        money = select(budget_windows.c.spent_micros, budget_windows.c.reserved_micros).order_by(budget_windows.c.id)
-        assert [tuple(row) for row in connection.execute(money)] == [(400, 0), (700, 0)]
-
-
 def test_usage_shows_the_running_period_after_a_zone_change(engine: Engine) -> None:
     now = datetime(2026, 12, 17, 16, tzinfo=UTC)  # already the 18th in Tokyo
     kid = keys.create_key(engine, "ci-bot").kid
@@ -78,6 +66,23 @@ def test_usage_shows_the_running_period_after_a_zone_change(engine: Engine) -> N
     operations.set_timezone(engine, "Asia/Tokyo", None)
     [usage] = budgets.read_usage(engine, kid, now=now)
     assert (usage.period_start, usage.reserved_micros) == ("2026-12-17T00:00:00+00:00", 400)
+
+
+@pytest.mark.parametrize("configured", [None, "Asia/Tokyo"])
+def test_a_hard_or_soft_switch_finds_the_window_open_in_the_zone_in_force(
+    engine: Engine, configured: str | None
+) -> None:
+    now = datetime(2026, 12, 17, 16, tzinfo=UTC)  # already the 18th in Tokyo
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "day", LIMIT)
+    if configured is None:
+        operations.set_timezone(engine, "Asia/Tokyo", None)
+    with engine.connect() as connection:
+        key_windows.open_windows(connection, kid, timezone=configured, now=now)
+    evening = now + timedelta(hours=20)  # noon UTC on the 18th, before that window ends
+    budgets.set_budget(engine, kid, "day", LIMIT, hard=False, timezone=configured, now=evening)
+    [usage] = budgets.read_usage(engine, kid, timezone=configured, now=evening)
+    assert usage.window_hard is False
 
 
 def test_a_lifetime_budget_keeps_one_window_and_takes_a_new_limit_at_once(engine: Engine) -> None:

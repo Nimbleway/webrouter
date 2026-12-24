@@ -1,4 +1,4 @@
-"""A budget change made while a data call opens its windows still reaches the windows that call opens."""
+"""Opening a budget window beside other work: a budget change still reaches it, and other keys do not wait for it."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from web_router_gateway.admin import budgets, keys
 from web_router_gateway.budgets import key_windows, windows
@@ -49,3 +49,17 @@ def test_a_switch_while_a_call_opens_the_first_window_reaches_that_window(
     assert not failures and not caller.is_alive()
     (day,) = budgets.read_usage(engine, kid, now=NOW)
     assert (day.hard, day.window_hard) == (hard, hard)
+
+
+def test_one_key_opening_its_window_holds_up_no_other_key(engine: Engine) -> None:
+    if engine.dialect.name != "postgresql":
+        pytest.skip("SQLite has one writer")
+    first, second = (keys.create_key(engine, name).kid for name in ("first", "second"))
+    budgets.set_budget(engine, second, "day", 1_000_000, now=NOW)
+    with engine.connect() as slow, engine.connect() as other, slow.begin():
+        windows.use_window(slow, f"key:{first}", "day", 1_000_000, hard=True, now=NOW, zone="UTC")
+        with other.begin():
+            other.execute(text("SET lock_timeout = '2s'"))  # a wait on the open transaction fails the test
+        assert key_windows.open_windows(other, second, now=NOW)
+        with other.begin():
+            other.execute(text("UPDATE meta SET config_version = config_version + 1"))  # what a key change writes

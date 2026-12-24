@@ -68,6 +68,11 @@ def test_spend_is_read_from_the_current_window(engine: Engine) -> None:
     )
     (tomorrow,) = budgets.read_usage(engine, kid, now=NOW.replace(day=18))
     assert (tomorrow.window_limit_micros, tomorrow.spent_micros) == (None, 0)
+    with engine.connect() as connection:
+        windows = key_windows.open_windows(connection, kid, now=NOW.replace(day=18))
+        reserve(connection, "call-3", windows, 300_000, expires_at=2**40)
+    (tomorrow,) = budgets.read_usage(engine, kid, now=NOW.replace(day=18))
+    assert (tomorrow.window_limit_micros, tomorrow.reserved_micros) == (5_000_000, 300_000)
 
 
 def test_a_new_limit_leaves_the_open_window_alone(engine: Engine) -> None:
