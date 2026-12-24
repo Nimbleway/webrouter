@@ -9,13 +9,13 @@ Guidance for AI coding agents working in this repository. Humans: see
 web APIs, across seven methods.
 
 **`search`** — Nimble, Tavily, You.com, Brave, Exa, Parallel, Perplexity,
-Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina
-and Oxylabs (one page of Google), plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
+Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina,
+Oxylabs (one page of Google) and Diffbot, plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
 tries the backends you hold keys for and falls back to the keyless ones. Backends that joined after the
-frozen ranking (Keenable through Apify, Jina and Oxylabs) come after the keyless tier, so a keyless hit can end the call first.
+frozen ranking (Keenable through Apify, Jina, Oxylabs and Diffbot) come after the keyless tier, so a keyless hit can end the call first.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
-Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify,
+Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot,
 the keyless Jina Reader, LiteParse (documents, parsed locally), LlamaParse
 (documents), the opt-in `obscura` (a headless browser binary run on this
 machine, in no `auto` chain), `auto` again, and `max`, which sends the request to
@@ -50,7 +50,7 @@ These were `run_template`, `templates` and `template`; the old names, and the
 
 **`research`** — an agentic run: the backend reasons over several turns and
 answers in minutes rather than milliseconds. Nimble, Parallel, Perplexity,
-Linkup, You.com, and `auto`. It has no keyless tier, because every backend bills for the run.
+Linkup, You.com, Diffbot, and `auto`. It has no keyless tier.
 
 **`answer`** — one question, answered in one call: the backend searches and
 writes the answer itself, and the response carries it with the sources it rests
