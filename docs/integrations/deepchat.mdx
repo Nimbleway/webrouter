@@ -1,15 +1,15 @@
 ---
 title: "DeepChat"
-description: "Turn on WebRouter's built-in MCP entry in DeepChat to give any chat web search and page reading, with no API key."
+description: "Turn on WebRouter's built-in MCP entry in DeepChat to give its agents web search and page reading, with no search key."
 ---
 
 [DeepChat](https://github.com/ThinkInAIXYZ/deepchat) is an open-source desktop client for AI
 models and agents. It ships with an entry for the [WebRouter MCP server](/mcp-server), which gives
-your chats a `search` tool and an `extract` tool. The entry is off until you turn it on, and it
-works with no key.
+your chats a `search` tool and an `extract` tool, plus a few for raw pages, routing and budgets. The
+entry is off until you turn it on, and it needs no search key. Your model may need its own key and bill you.
 
 These steps are for DeepChat's own agents. Other agents that DeepChat runs choose their MCP servers
-separately.
+separately. The steps were tested on macOS with DeepChat 1.2.0 and WebRouter 0.19.0.
 
 ## Prerequisites
 
@@ -44,7 +44,7 @@ Search the web for the latest Python release, then read the release page and lis
 
 DeepChat shows each tool call in the chat. When there are several, open the line that counts them.
 Each WebRouter call shows a generated name that starts with `mcp_`, with the query or page URL next to it.
-Open a call to see its result.
+Open a call to see its result: the `provider` field names the backend that WebRouter used.
 
 ## Add your own keys
 
@@ -58,9 +58,10 @@ WebRouter card, choose **Edit Server**, set the key under **Environment Variable
 }
 ```
 
-WebRouter then prefers that backend for the calls it can serve, and the provider bills you for
-them. Some keys also add tools for answers and research. Each of those calls is billed too, and
-research costs far more than a search. The
+WebRouter then uses that backend too, and the provider bills you for the calls it serves. It tries some
+keyed providers before the free backends and others after them. See
+[the auto order](/providers#the-auto-order). Some keys also add tools for answers and research. Each of
+those calls is billed too, and research costs far more than a search. The
 [configuration guide](/configuration) lists the variable for each provider.
 
 `WEB_ROUTER_MCP_MAX_COST_USD` makes the server refuse a call that would take its spending past that many
@@ -73,13 +74,14 @@ server, and there is no limit unless you set one.
 - If DeepChat says `A required runtime is missing`, choose **Open Toolchains** and check that uv is ready.
   The same message covers Node, which WebRouter does not need.
 - If a `web_search` call fails with `No usable search service is configured`, the model picked DeepChat's own
-  search tool. Ask it to use the search tool whose name starts with `mcp_`.
+  search tool. Ask it to use WebRouter's `search` tool, whose name starts with `mcp_`.
 - If the model answers without searching, check that the card shows **Running** and that your model can
   call tools.
 
 ## Credentials and data
 
-- The server runs on your computer. Queries and page URLs go to the backend that serves the call.
+- The server runs on your computer. Queries and page URLs go to each backend that WebRouter
+  tries, in order, until one answers.
 - DeepChat gives the server the keys you set on its entry, and none from your shell. The server can
   also read keys from a `.env` file you set up for WebRouter. See
   [MCP server](/mcp-server#then-add-whichever-keys-you-have).
