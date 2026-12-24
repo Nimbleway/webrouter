@@ -64,6 +64,8 @@ budget_reservations = Table(
     Column("assumed", Boolean, nullable=False, server_default=false()),
     # The vendor's confirmed cost has replaced the assumed one.
     Column("verified", Boolean, nullable=False, server_default=false()),
+    # The prices it was estimated at; its spend events copy it. NULL when recorded before versions were.
+    Column("price_version", String(64), nullable=True),
     CheckConstraint("amount_micros > 0", name="amount_positive"),
     CheckConstraint("actual_micros >= 0", name="actual_not_negative"),
     CheckConstraint(f"state IN ({', '.join(repr(s) for s in STATES)})", name="known_state"),

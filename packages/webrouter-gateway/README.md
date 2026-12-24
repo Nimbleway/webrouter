@@ -123,7 +123,16 @@ is also held against its team's budgets, so `team_budget_used_up` is `true` once
 this period, and `null` when the team has none. A call can still be refused while these show room, when its
 estimate is more than the team has left. It shows no other key, no team's spend and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
-`policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
+
+To charge your own price in place of the library's list price, run `webrouter-gateway admin prices set METHOD BACKEND
+USD`, or `PUT /admin/v1/prices/METHOD/BACKEND` with `{"price_usd": "0.004"}`. The price is for one search, one
+extracted URL, one answer or one live data run. `admin prices clear METHOD BACKEND` (`DELETE`) goes back to the list
+price, and `admin prices list` (`GET /admin/v1/prices`) shows the overrides and their version. An override prices the
+backend's default mode, and the modes its vendor bills alike; dearer modes stay at list price. A change applies from
+the next call: a call already running keeps the prices it started with, for its hold, its fallbacks and its charge, and
+its spend events name that version. A cost the answer states is still charged as stated.
+
+`policy.default.unpriced` says what happens to a backend with neither a list price for a call nor an override, such as
 Parallel's default search, or any search with `provider_options`:
 
 - `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
@@ -135,7 +144,7 @@ Parallel's default search, or any search with `provider_options`:
   charged.
 
 A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
-source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
+source. Only `nimble` and `merchant` have one until you set your own; under the default `unpriced: deny` a run on `apify`, `brightdata`
 or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
 cost, so a vendor that bills a source above that price costs the operator more than the key is charged. Listing and
 describing sources (`GET /v1/live_data/sources`) is not billed, but the key's grant and rate limits apply.

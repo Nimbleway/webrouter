@@ -12,11 +12,17 @@ import time
 import uuid
 from collections.abc import Callable
 
-from sqlalchemy import Connection, insert, text
+from sqlalchemy import Connection, insert, select, text
 
 from web_router_gateway.budgets import SpendEvent, SpendKind, SpendSink
 from web_router_gateway.storage.events.records import AttemptRecord, CallRecord
-from web_router_gateway.storage.models import access_events, attempt_events, event_outbox, spend_events
+from web_router_gateway.storage.models import (
+    access_events,
+    attempt_events,
+    budget_reservations,
+    event_outbox,
+    spend_events,
+)
 
 Clock = Callable[[], int]
 """Unix milliseconds."""
@@ -73,6 +79,7 @@ def _in_commit_order(connection: Connection) -> None:
 
 
 def _spend_row(event_id: str, event: SpendEvent, call: CallRecord | None, at_ms: int) -> dict[str, object]:
+    held = select(budget_reservations.c.price_version).where(budget_reservations.c.id == event.reservation_id)
     row: dict[str, object] = {
         "id": event_id,
         "reservation_id": event.reservation_id,
@@ -80,6 +87,7 @@ def _spend_row(event_id: str, event: SpendEvent, call: CallRecord | None, at_ms:
         "amount_micros": event.amount_micros,
         "assumed": event.assumed,
         "occurred_at_ms": at_ms,
+        "price_version": held.scalar_subquery(),  # the hold's own, whoever settles it and whenever
     }
     if call is not None:
         context = {k: v for k, v in vars(call).items() if k not in ("attempts", "domains")}

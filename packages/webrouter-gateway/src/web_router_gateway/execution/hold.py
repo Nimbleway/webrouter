@@ -58,6 +58,8 @@ class Hold:
     """What an attempt to an unpriced backend is billed when its answer states no cost: the flat policy's price."""
     denied: frozenset[str] = frozenset()
     """Candidates with no known price that ``deny`` passes over."""
+    price_version: str | None = None
+    """The prices all of the above come from, recorded on each hold."""
 
     def price(self, candidate_id: str) -> int:
         """``candidate_id``'s price, an unpriced one as the policy prices it; an unknown one, the dearest."""
@@ -136,20 +138,28 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
     dollars = None if cap_micros is None else float(Decimal(cap_micros) / MICROS_PER_DOLLAR)
     cap = None if estimate.unpriced or dollars is None else Budget(max_cost_usd=dollars)
     denied = frozenset(candidate.id for candidate in estimate.candidates if candidate.id not in prices)
-    first = Hold(0, cap, prices, cap_micros, flat_price(unpriced), denied)
+    first = Hold(0, cap, prices, cap_micros, flat_price(unpriced), denied, estimate.price_version)
     within = next(candidate.id for candidate in estimate.candidates if not first.skips(candidate.id))
     return replace(first, micros=first.attempt_micros(within))
 
 
 def reserve_hold(
-    engine: Engine, config: GatewayConfig, principal: Principal, reservation_id: str, micros: int, now: datetime
+    engine: Engine,
+    config: GatewayConfig,
+    principal: Principal,
+    reservation_id: str,
+    micros: int,
+    now: datetime,
+    price_version: str | None = None,
 ) -> None:
     """Hold ``micros`` as ``reservation_id`` in every window the call draws on, or refuse it; blocks on the store."""
     try:
         with engine.connect() as connection:
             window_ids = windows_for(connection, config, principal, now)
             expires_at = int(now.timestamp()) + HOLD_SECONDS
-            admission = reserve(connection, reservation_id, window_ids, micros, expires_at=expires_at)
+            admission = reserve(
+                connection, reservation_id, window_ids, micros, expires_at=expires_at, price_version=price_version
+            )
     except SQLAlchemyError as error:
         raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE) from error
     if admission.outcome is Outcome.REPLAYED:

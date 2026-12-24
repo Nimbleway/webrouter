@@ -29,7 +29,7 @@ from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispat
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.fit import Fit
 from web_router_gateway.execution.grants import Grant, grant_for
-from web_router_gateway.execution.hold import reserve_hold
+from web_router_gateway.execution.hold import Hold, reserve_hold
 from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.periodic import every
@@ -39,7 +39,7 @@ from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_ca
 log = logging.getLogger(__name__)
 
 Prices = Callable[[], PriceSnapshot]
-"""Where each call's frozen prices come from: the list prices by default."""
+"""Where each call's frozen prices come from, asked on a thread as it starts: the list prices by default."""
 Grants = Callable[[Principal], Grant]
 """What each key may do: gateway.yaml's policy by default, until grants are stored per key."""
 
@@ -77,10 +77,11 @@ class Executor:
         async with self.lease(grant) as router:
             fit = Fit(router, call, grant, self._config.policy.default.unpriced)
             hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
-            await self._reserve(principal, request_id, hold.micros)
-            holds = AttemptHolds(
-                hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal), grant.admit
+            await self._reserve(principal, request_id, hold)
+            reserve = functools.partial(
+                reserve_hold, self._engine, self._config, principal, price_version=hold.price_version
             )
+            holds = AttemptHolds(hold, request_id, reserve, grant.admit)
             renewing = asyncio.create_task(
                 every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
             )
@@ -108,9 +109,9 @@ class Executor:
         answer = await outliving_cancels(asyncio.to_thread(masked, done.response, router))  # off the loop: it is large
         return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros), dropped)
 
-    async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
-        """Hold ``micros``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""
-        args = (self._engine, self._config, principal, request_id, micros, datetime.now(UTC))
+    async def _reserve(self, principal: Principal, request_id: str, hold: Hold) -> None:
+        """Take ``hold``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""
+        args = (self._engine, self._config, principal, request_id, hold.micros, datetime.now(UTC), hold.price_version)
         reserving = asyncio.ensure_future(asyncio.to_thread(reserve_hold, *args))
         try:
             await asyncio.shield(reserving)
@@ -161,6 +162,7 @@ class Executor:
     @asynccontextmanager
     async def lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:
         """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
+        prices = await in_thread(self._prices)
         async with contextlib.AsyncExitStack() as stack:
             try:
                 router = await stack.enter_async_context(self._pool.lease_async(Route(grant.credential_set)))
@@ -168,7 +170,7 @@ class Executor:
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
-            with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
+            with price_snapshot(prices), attempt_hooks(admit=grant.admit):
                 yield router
 
 

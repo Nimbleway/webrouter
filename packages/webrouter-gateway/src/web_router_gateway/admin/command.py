@@ -15,7 +15,7 @@ from typing import Any
 
 from sqlalchemy import Engine
 
-from web_router_gateway.admin import operations, team_command
+from web_router_gateway.admin import operations, price_command, team_command
 from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke, usable_admin_kids
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
@@ -26,7 +26,7 @@ from web_router_gateway.constants import PROG
 from web_router_gateway.storage import GatewayStoreError, open_store
 
 EXIT_REFUSED = 1
-HELP = "Create the first admin key, manage virtual keys, and manage teams and their members."
+HELP = "Create the first admin key, manage virtual keys, teams and their members, and set your own prices."
 MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
 MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
@@ -71,6 +71,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     budget.add_argument("--clear", action="store_true", help="remove the budget for --period")
     _named(verbs, "usage", "Show a key's state and what it has spent against each budget.", _usage)
     team_command.configure(actions, _leaf)
+    price_command.configure(actions, _leaf)
 
 
 def _leaf(actions: Any, name: str, help_text: str, action: Action) -> argparse.ArgumentParser:

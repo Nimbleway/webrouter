@@ -61,6 +61,13 @@ def as_text(value: object) -> str:
     return value
 
 
+def as_amount(value: object) -> str:
+    """A dollar amount as text or a JSON number; the operation it is for checks its value."""
+    if not isinstance(value, (str, int, float)):
+        raise invalid()
+    return str(value)
+
+
 def maybe_text(value: object) -> str | None:
     return None if value is None else as_text(value)
 

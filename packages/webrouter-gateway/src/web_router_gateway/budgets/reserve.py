@@ -30,6 +30,7 @@ def reserve(
     amount: int,
     *,
     expires_at: int,
+    price_version: str | None = None,
     now: int | None = None,
     hook: Checkpoint = None,
 ) -> Admission:
@@ -37,12 +38,13 @@ def reserve(
 
     ``reservation_id`` is the caller's idempotency key. A replay holds nothing new and returns
     ``REPLAYED``: the caller returns the original call's result and never dispatches again.
+    ``price_version`` names the prices ``amount`` was estimated at.
     ``connection`` must have no transaction open; this call commits or rolls back its own.
     """
     if amount <= 0:
         raise ValueError(MSG_BAD_AMOUNT.format(amount=amount))
     try:
-        return _admit(connection, reservation_id, window_ids, amount, expires_at, now, hook)
+        return _admit(connection, reservation_id, window_ids, amount, expires_at, price_version, now, hook)
     except IntegrityError:
         # A concurrent replay over other windows took the id first; this attempt rolled back whole.
         with connection.begin():
@@ -57,6 +59,7 @@ def _admit(
     window_ids: Sequence[int],
     amount: int,
     expires_at: int,
+    price_version: str | None,
     now: int | None,
     hook: Checkpoint,
 ) -> Admission:
@@ -72,7 +75,8 @@ def _admit(
             return Admission(outcome, retry_after(expiry, clock))
         if outcome is not Outcome.ADMITTED:
             return Admission(outcome)
-        _hold(connection, reservation_id, [w.id for w in found], amount, expires_at)
+        row = {"id": reservation_id, "amount_micros": amount, "expires_at": expires_at, "price_version": price_version}
+        _hold(connection, row, [w.id for w in found])
         checkpoint(hook, "after_hold_row")
         for window in found:
             raise_reserved = windows.c.reserved_micros + amount
@@ -85,6 +89,6 @@ def _exists(connection: Connection, reservation_id: str) -> bool:
     return connection.execute(select(holds.c.id).where(holds.c.id == reservation_id)).first() is not None
 
 
-def _hold(connection: Connection, reservation_id: str, window_ids: list[int], amount: int, expires_at: int) -> None:
-    connection.execute(insert(holds).values(id=reservation_id, amount_micros=amount, state=HELD, expires_at=expires_at))
-    connection.execute(insert(links), [{"reservation_id": reservation_id, "window_id": wid} for wid in window_ids])
+def _hold(connection: Connection, row: dict[str, object], window_ids: list[int]) -> None:
+    connection.execute(insert(holds).values(state=HELD, **row))
+    connection.execute(insert(links), [{"reservation_id": row["id"], "window_id": wid} for wid in window_ids])

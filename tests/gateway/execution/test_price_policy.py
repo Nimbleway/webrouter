@@ -12,9 +12,10 @@ from typing import Any
 import httpx
 import pytest
 from sqlalchemy import select
-from tests.gateway.execution.conftest import SET, TEAM, WIDE, Rig, config, new_id
+from tests.gateway.execution.conftest import SET, TEAM, WIDE, Rig, config, new_id, prices
 
 from web_router.registry import get_provider_class
+from web_router.routing import PriceSnapshot
 from web_router.types import SearchRequest, SearchResponse, SearchResult
 from web_router_gateway.execution import Call, Executed, ExecutionCode, ExecutionError, Grant
 from web_router_gateway.providers import gateway_pool
@@ -61,7 +62,13 @@ def serve(rig: Rig, calls: list[str]) -> Iterator[Serve]:
     """Run one search over a Gateway holding made-up keys for ``vendors``, under the ``unpriced`` policy."""
     pools = []
 
-    async def run(params: dict[str, Any], *vendors: str, unpriced: str | None = None, **options: Any) -> Executed:
+    async def run(
+        params: dict[str, Any],
+        *vendors: str,
+        unpriced: str | None = None,
+        prices: Callable[[], PriceSnapshot] = prices,
+        **options: Any,
+    ) -> Executed:
         keys = [{"id": name, "vendor": name, "values": {"api_key": f"env:{name.upper()}"}} for name in vendors]
         budgets = [{"limit_usd": options.get("limit", 1.0), "period": "day"}]
         gateway = config(
@@ -74,7 +81,7 @@ def serve(rig: Rig, calls: list[str]) -> Iterator[Serve]:
         rig.pool, own = pools[-1], rig.pool
         try:
             grant = Grant(SET, max_cost_micros=options.get("cap"))
-            executor = rig.executor(gateway, grants=lambda _: grant)
+            executor = rig.executor(gateway, grants=lambda _: grant, prices=prices)
             return await executor.run(WIDE, Call("search", {"query": "q", **params}, "auto"), request_id=new_id())
         finally:
             rig.pool = own
