@@ -14,7 +14,7 @@ import pytest
 
 from tests.decider_helpers import AFixed, Fixed, chat, gemini, reply, request, serve, systemone
 from web_router import Candidate, DeciderRouter
-from web_router.constants_decider import DECIDER_GOAL, DECIDER_INSTRUCTIONS
+from web_router.constants_decider import DECIDER_GOAL, DECIDER_INSTRUCTIONS, DECIDER_PREFER
 from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import shipped_scores
 from web_router.routing.decider_gemini import gemini_router
@@ -22,7 +22,7 @@ from web_router.routing.decider_llm import llm_router
 from web_router.routing.decider_question import question_for
 from web_router.routing.decider_systemone import systemone_router
 from web_router.routing.registry import resolve_router
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import GOAL_OF, PREFER_OF
 
 LOCAL = {"base_url": "http://localhost:9000", "model": "m"}
 RANKED = {"ranked": ["search:exa"], "scores": [{"id": "search:exa", "p": 0.9}], "confidence": 0.7}
@@ -153,3 +153,8 @@ async def test_unset_a_router_asked_accurate_by_a_service_shows_the_shipped_scor
     for tool, provider in [("search", "tavily"), ("search", "exa"), ("answer", "perplexity")]:
         assert fixed.asked[0].options[f"{tool}:{provider}"].endswith(f", accuracy {shipped[tool][provider]:g}")
     assert not any("accuracy" in text for text in fixed.asked[1].options.values())
+
+
+def test_the_older_table_says_what_the_goal_table_says() -> None:
+    """``DECIDER_PREFER`` is public and nothing here reads it, so only this keeps it in step."""
+    assert {older: DECIDER_GOAL[goal] for older, goal in GOAL_OF.items()} == DECIDER_PREFER

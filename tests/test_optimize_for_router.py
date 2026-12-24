@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import pytest
@@ -10,7 +11,7 @@ from tests.routing_helpers import Table, Tool, order, wr
 from web_router import AsyncWebRouter, Budget, OptimizeForRouter, WebRouter
 from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import shipped_scores
-from web_router.routing.contract import Candidate, RouteRequest
+from web_router.routing.contract import Candidate, RouteDecision, RouteRequest
 
 SCORES = {"search": {"a": 0.2, "b": 0.5, "c:c-deep": 0.9}}
 
@@ -107,3 +108,17 @@ async def test_built_by_name_it_runs_the_fastest_member_first(
     assert order(called)[0] == "second"
     assert response.decision.merged == [f"{tool.name}:{name}" for name in ("second", "third", "first")]
     assert (response.decision.router, response.decision.prefer) == ("optimize_for", "fast")
+
+
+def test_a_busy_machine_does_not_cost_the_call_its_goal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default router limit, 50 ms, can pass before a loaded machine starts the sort."""
+    route = OptimizeForRouter.route
+
+    def late(self: OptimizeForRouter, req: RouteRequest) -> RouteDecision:
+        time.sleep(0.15)
+        return route(self, req)
+
+    monkeypatch.setattr(OptimizeForRouter, "route", late)
+    decision = WebRouter(router=OptimizeForRouter("cost")).plan("q").decision
+    assert decision is not None
+    assert decision.reason == "cost first"
