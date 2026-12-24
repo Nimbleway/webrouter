@@ -17,10 +17,10 @@ from typing import Any
 from mcp_types import Tool
 
 from web_router._environment import environment
-from web_router.constants import MCP_ARG_PROVIDER, MCP_MSG_NO_BACKEND, MCP_TOOL_PROPERTIES
+from web_router.constants import MCP_ARG_PROVIDER, MCP_MSG_NO_BACKEND
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
-from web_router.constants_search import MCP_ARG_MAX_AGE
 from web_router.mcp.tools import WebRouterTools
+from web_router.mcp.web_run_text import declared
 
 SERVER_SECTIONS = ("env", "unlock", "raise_limits")
 """The capabilities report's sections that name the server's variables and where they came from."""
@@ -47,15 +47,16 @@ def _for_caller(tool: Tool, cached: bool) -> Tool:
     properties = tool.input_schema["properties"]
     if MCP_ARG_PROVIDER not in properties and MCP_MSG_NO_BACKEND not in description:
         return tool
-    declared = dict(MCP_TOOL_PROPERTIES.get(tool.name, {}))
-    if not cached:
-        declared.pop(MCP_ARG_MAX_AGE, None)
     return tool.model_copy(
         update={
             "description": description.split(MCP_MSG_NO_BACKEND)[0] + MCP_MSG_CALLER_BACKENDS,
             "input_schema": {
                 **tool.input_schema,
-                "properties": {**properties, **declared, MCP_ARG_PROVIDER: {"type": "string"}},
+                "properties": {
+                    **properties,
+                    **declared(tool.name, cached=cached),
+                    MCP_ARG_PROVIDER: {"type": "string"},
+                },
             },
         }
     )
