@@ -70,6 +70,9 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
   gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
   within the REST body limit; batches are refused. A stop that cuts a call off answers the REST 503.
+- The server's instructions and its `search` and `extract` descriptions ask an agent to prefer these tools
+  over its built-in web search and fetch for public pages. An agent may still pick its own unless its
+  settings turn them off (Codex: `web_search = "disabled"`; Claude Code: deny `WebSearch` and `WebFetch`).
 
 The admin listener serves no MCP.
 
@@ -92,6 +95,17 @@ is also held against its team's budgets, so `team_budget_used_up` is `true` once
 this period, and `null` when the team has none. A call can still be refused while these show room, when its
 estimate is more than the team has left. It shows no other key, no team's spend and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
+`policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
+Parallel's default search, or any search with `provider_options`:
+
+- `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
+- `flat:<usd>`, such as `flat:0.05`, runs it at that price. The price is held before each attempt, whatever the
+  number of URLs or results, counts against the per-call cap and every budget, and is charged for a failed
+  attempt or an answer that states no cost; a cost above zero that the answer states is charged instead. Set it
+  at or above the dearest such call you expect.
+- `unmetered` runs it at no price, so one call can pass the cap and the budget; a cost the answer states is still
+  charged.
+
 A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
 source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
 or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source

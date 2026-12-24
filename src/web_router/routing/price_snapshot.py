@@ -30,7 +30,7 @@ from web_router.constants_prices import (
     PRICES_DATA_FILE,
 )
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.prices_modes import mode_price, priced_mode
+from web_router.prices_modes import mode_price, price_modes, priced_mode
 
 PriceKey = tuple[str, str, str | None]
 """``(method, backend, mode)``: the mode ``None`` for the backend's default."""
@@ -97,9 +97,13 @@ class PriceSnapshot:
 
     def listed(self, method: str, backend: str, mode: str | None) -> float | None:
         """The price of one ``method`` call on ``backend`` at ``mode``: its override, else the list's, else ``None``.
-        A mode is matched as the list keys it, so ``None`` and the backend's default level are one price."""
-        override = self._keyed.get(_priced_key((method, backend, mode))) if self.overrides else None
-        return override if override is not None else mode_price(backend, method, mode)
+        A mode is matched as the list keys it, so ``None`` and the backend's default level are one price, and a
+        depth the vendor charges no more for takes the override of the mode without it, unless it has its own."""
+        if self.overrides:
+            for key in price_modes(backend, method, mode):
+                if (override := self._keyed.get(_priced_key((method, backend, key)))) is not None:
+                    return override
+        return mode_price(backend, method, mode)
 
 
 def _by_price(overrides: Mapping[PriceKey, float]) -> dict[PriceKey, float]:
