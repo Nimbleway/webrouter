@@ -9,20 +9,25 @@ behaves as it always has. The cap itself is :class:`~web_router.providers._limit
 from __future__ import annotations
 
 import math
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, Mapping
 from contextlib import AbstractContextManager, asynccontextmanager, contextmanager, nullcontext
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, TypeAlias
 
 from web_router.constants import DELEGATING_PROVIDERS
-from web_router.constants_production import MSG_INVALID_HOP_TIMEOUT
+from web_router.constants_production import HOP_METHODS, MSG_INVALID_HOP_METHOD, MSG_INVALID_HOP_TIMEOUT
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._cooldown import Cooldowns
 from web_router.providers._limiter import Limiter, checked_limit
 
 if TYPE_CHECKING:
     from web_router.providers._deadline import Deadline
+
+HopCap: TypeAlias = float | Literal[False] | None
+"""One hop's cap: seconds, ``None`` for a share of the call's time left, ``False`` for no cap."""
+HopTimeout: TypeAlias = HopCap | Mapping[str, HopCap]
+"""A router's ``hop_timeout``: one cap for every method, or one per method, a method left out keeping ``None``."""
 
 
 @dataclass(frozen=True)
@@ -31,15 +36,18 @@ class Runtime:
 
     cooldowns: Cooldowns = field(default_factory=Cooldowns)
     limiter: Limiter | None = None
-    hop_timeout: float | Literal[False] | None = None
-    """The most one ``auto`` hop may take before the chain moves on (:mod:`._hop`): ``None`` for a share of the
-    call's time left, ``False`` for no cap."""
+    hop_timeout: HopTimeout = None
+    """The most one ``auto`` hop may take before the chain moves on (:mod:`._hop`); :meth:`hop_cap` reads it."""
+
+    def hop_cap(self, method: str) -> HopCap:
+        """The cap on ``method``'s hops."""
+        return self.hop_timeout.get(method) if isinstance(self.hop_timeout, Mapping) else self.hop_timeout
 
     @classmethod
     def capped(
         cls,
         max_concurrency: int | None,
-        hop_timeout: float | Literal[False] | None = None,
+        hop_timeout: HopTimeout = None,
         timeout_cooldown: bool = True,
     ) -> Runtime:
         """A router's runtime, its vendor calls held to ``max_concurrency`` (``None`` caps nothing), each ``auto``
@@ -51,8 +59,23 @@ class Runtime:
         )
 
 
-def checked_hop_timeout(value: float | Literal[False] | None) -> float | Literal[False] | None:
-    """``hop_timeout`` as given: a finite number of seconds above 0, ``None`` (a share of the time left) or ``False``.
+def checked_hop_timeout(value: HopTimeout) -> HopTimeout:
+    """``hop_timeout`` as given, one cap or a copy of one per method (:data:`HOP_METHODS`), each checked.
+
+    Raises:
+        InvalidParameterError: for a method whose hops are never capped, or a cap :func:`_checked_cap` refuses.
+    """
+    if not isinstance(value, Mapping):
+        return _checked_cap(value)
+    for method in value:
+        if method not in HOP_METHODS:
+            message = MSG_INVALID_HOP_METHOD.format(methods=", ".join(HOP_METHODS), value=method)
+            raise InvalidParameterError("hop_timeout", message)
+    return {method: _checked_cap(cap) for method, cap in value.items()}
+
+
+def _checked_cap(value: HopCap) -> HopCap:
+    """One cap as given: a finite number of seconds above 0, ``None`` (a share of the time left) or ``False``.
 
     Raises:
         InvalidParameterError: for anything else, ``True`` included.

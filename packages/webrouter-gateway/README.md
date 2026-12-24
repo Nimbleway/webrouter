@@ -3,7 +3,7 @@
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
 operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command,
-the `gateway.yaml` loader, its storage, and the REST API that `up` serves.
+the `gateway.yaml` loader, its storage, and the REST API and MCP tools that `up` serves.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -26,7 +26,7 @@ PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), t
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
 `/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
-listener serves the REST API under `/v1`, to callers with a virtual key.
+listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
 `server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
@@ -48,6 +48,49 @@ keeps its record. Once a credential is stored in the database, the key cannot ch
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
+## MCP
+
+The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtual key in
+`Authorization: Bearer <key>`. A tool call takes the same path as the matching REST call: the key's
+grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
+
+- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
+  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
+  now: it is not listed over MCP, and a call to it there is refused.
+- Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
+  the next one when it fails. The tools take no `provider`, `mode`, `provider_options`, `profile` or
+  `prefer`. A `provider` that an older client still sends is ignored, and the result's `note` says so; the
+  others are refused by name. REST still takes `provider`. The vendor that answered is in the result's
+  `_meta["webrouter/provider"]`, not in the text the model reads.
+- A tool lists an option, or a value of one, only when a call with it could run now. That takes a vendor the
+  key may use that serves it, at a price the policy and the key's cap allow. A new vendor key or price
+  changes the list. A method with no vendor stays listed, and its description says that an admin needs to
+  add a key for one, or allow this key to use it.
+- `effort` and `search_depth` are hints. When no vendor the key may use can honor one with the rest of the
+  call, the call runs without it, holds the price of the request sent, and says so in `note`. Every other
+  option narrows the results and is never left out: the call is refused, and `details.fields` names the
+  option. REST leaves nothing out.
+- One exception: when the vendors with the `index` asked for fail, the general web is searched instead, and
+  `note` says so. With no vendor for that `index`, the call is refused.
+- Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
+  made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
+  8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
+  counts toward the key's rate limits like a call, and any other argument is refused. As over REST, a
+  result with a failed URL keeps no payload, and failure text names only the kind of failure. Over both,
+  answers and raw payloads have configured credentials masked.
+  Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
+  another replica, does not have them.
+- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
+- A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
+  REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
+  gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
+  within the REST body limit; batches are refused. A stop that cuts a call off answers the REST 503.
+- The server's instructions and its `search` and `extract` descriptions ask an agent to prefer these tools
+  over its built-in web search and fetch for public pages. An agent may still pick its own unless its
+  settings turn them off (Codex: `web_search = "disabled"`; Claude Code: deny `WebSearch` and `WebFetch`).
+
+The admin listener serves no MCP.
+
 ## Keys
 
 `webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
@@ -59,12 +102,56 @@ If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints an
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
 against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
-from the admin API at `/admin/v1/keys/NAME/usage`.
+from the admin API at `/admin/v1/keys/NAME/usage`. A key reads its own at `GET /v1/me`: its id, name, team
+and owner, the methods and backends it may call, its per-call cap and the `unpriced` policy, and the same budget
+view. `backends` is `null` when the key is not limited to some; it does not mean every backend is set up, and a
+call to one with no credential still answers 422 `no_backend_configured`. Its `budgets` are the key's own; a call
+is also held against its team's budgets, so `team_budget_used_up` is `true` once one of them refuses every call
+this period, and `null` when the team has none. A call can still be refused while these show room, when its
+estimate is more than the team has left. It shows no other key, no team's spend and no credential.
+A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
+`policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
+Parallel's default search, or any search with `provider_options`:
+
+- `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
+- `flat:<usd>`, such as `flat:0.05`, runs it at that price. The price is held before each attempt, whatever the
+  number of URLs or results, counts against the per-call cap and every budget, and is charged for a failed
+  attempt or an answer that states no cost; a cost above zero that the answer states is charged instead. Set it
+  at or above the dearest such call you expect.
+- `unmetered` runs it at no price, so one call can pass the cap and the budget; a cost the answer states is still
+  charged.
+
+A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
+source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
+or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
+cost, so a vendor that bills a source above that price costs the operator more than the key is charged. Listing and
+describing sources (`GET /v1/live_data/sources`) is not billed, but the key's grant and rate limits apply.
+Every string in a run's `inputs`, or key in it, that starts, in any case and after leading spaces or control
+characters (tabs and line breaks are ignored anywhere), with `http:`, `https:`, `ftp:`, `file:`, `ws:`, `wss:`,
+`gopher:` or two slashes or backslashes is checked as an `extract` URL is: only a well-formed http(s) URL the key's
+URL policy allows passes, at most 50 per call. Other schemes, such as `data:` or `s3:`, a URL inside a longer
+string, and a bare host such as `intranet.example/x` are passed to the backend as given. `inputs` may nest 8 deep
+and hold 1000 values, keys included.
+A source the library refuses without sending any request is a 400, neither sent nor charged. One found missing
+by a request (the backend's 404 on the run, or `merchant`'s registry lookup) is settled as any failed attempt is,
+at its estimate.
+A run's `extra` keeps each failed input's `error_code` and `input`, but the backend's own words in it and in its
+page's `document` (a Bright Data failed row's `error`, Oxylabs' parser notes, Nimble's warnings) are replaced with
+the Gateway's (a list stays a list), and an answer that held any leaves out `raw` even with `include_raw=true`;
+an empty value is left as it is.
 A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
 hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
 failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes
 after its call last renewed it. A call still running that is charged this way, because the store missed its
 renewals or the clock jumped, is corrected to its actual cost when it settles.
+
+## Usage
+
+`webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
+team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
+stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
+one that starts with `=`, is printed with a `'` in front.
 
 ## Configuration
 
@@ -145,6 +232,53 @@ teams:
   and one whose rate filled while it waited is refused when its slots come free.
 - **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
   (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
+
+### Timeouts
+
+With no `provider` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
+long it waits for one before it tries the next, and how long a whole call may take. These are the
+defaults, in seconds, each above 0 and up to 600:
+
+```yaml
+timeouts:
+  vendor_seconds: { search: 15, answer: 15, extract: 90 }
+  call_seconds: 300
+```
+
+- **A slow vendor is cut off** once it has used its method's `vendor_seconds`, and the next one is tried.
+- **The last vendor that can run is not cut off.** It may use what is left of `call_seconds`, up to the
+  vendor's own request timeout. A vendor counts as the last when the others are cooling down, not
+  granted to the key, over its cost cap per call or known to refuse the request's options. The same holds
+  for one the call names with `provider`. This is decided when the vendor starts: one that starts cooling
+  down later does not extend its time. A few vendors check a limit only when their turn comes, such as the
+  longest query Firecrawl and AgentCore take: the slow vendor before one is still cut off.
+- **`call_seconds` bounds all of a call's vendors together.** It starts once the Gateway has priced the
+  call and held its budget. A call that reaches it ends with `provider_error`. Each
+  `vendor_seconds` must be lower, so that a second vendor has time to answer: to set `call_seconds` to 90
+  or less, lower `extract` too. A vendor whose measured p90 latency is above the time left is not tried,
+  even when it is the only one or the vendor before it was cut off, so keep `call_seconds` well above
+  your vendors' usual times.
+- **A cut-off vendor is still charged for.** It may bill for the work it started, so its attempt is
+  recorded as failed and charged at its list price, or by the `unpriced` policy when it has none. When
+  only some URLs of an extract were cut off, the attempt counts as answered and is charged at the list
+  price of them all, or at the cost the vendor stated for the URLs it read.
+- **A vendor cut off three times in a row is passed over for 30 seconds**, by every call that shares its
+  credentials, while another vendor can answer.
+- **`live_data` runs keep their vendor's own time limit.** They name their vendor and can take minutes.
+- **An `index` search may try a vendor twice**, for the index and then for the general web. Each try is
+  its own attempt with its own charge. The first is cut off when any vendor, itself included, may still
+  search the general web.
+- **Each REST `search`, `extract` and `answer` response has a `decision`**: the vendors tried, how each failed and
+  its estimated cost.
+
+The defaults come from the calls that answered in this repository's benchmarks. In the vendors' default
+modes, the slowest search and the slowest answer took under 10 seconds. Deep search modes took up to 53
+seconds, and any caller can ask for a slower mode with `search_depth` or `effort`, which share the one
+`search` limit: raise it if your callers set them. Only nine extracts are recorded, all from one vendor,
+and the slowest took 61 seconds.
+
+A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
+slow vendor before it has already been cut off, and the call fails.
 
 ### Client addresses
 
