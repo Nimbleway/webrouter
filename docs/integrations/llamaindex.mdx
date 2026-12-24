@@ -41,7 +41,8 @@ for page in pages:
 ```
 
 The setup works when you see three results and the start of the Python page. `provider` names the
-backend that served each call.
+backend that served each call. If no results print, try a broader query. If the page
+cannot be read, `extract` raises a `ProviderError` that gives the reason.
 
 ## Give the tools to an agent
 
@@ -72,6 +73,8 @@ async def main():
 asyncio.run(main())
 ```
 
+In a notebook, replace the last line with `await main()`.
+
 The agent can set `max_results` (5 by default) and `include_domains` on each search.
 
 ## Load pages as documents
@@ -90,8 +93,9 @@ for document in documents:
 Each document uses its URL as the document ID. The text is Markdown by default. Pass
 `format="text"` or `format="html"` for another format.
 
-Pages that could not be read are left out and logged as warnings, in both the reader and the
-`extract` tool. Compare the returned URLs with your list if you need every page.
+When only some pages can be read, the reader and the `extract` tool return those and log a warning for
+each of the others. Compare the returned URLs with your list if you need every page. When no page can be
+read, both raise a `ProviderError`.
 
 ## Use a provider key
 
@@ -125,6 +129,8 @@ webrouter = WebRouterToolSpec(
   [Free web access](/free-web-access) for the keyless ones.
 - A key you pass goes only to its own provider.
 
-[Source and issues on GitHub](https://github.com/yogev-nimble/llama-index-tools-webrouter).
+The [example notebook](https://github.com/yogev-nimble/llama-index-tools-webrouter/blob/v0.1.1/examples/webrouter.ipynb)
+runs the same tools. [Source and issues](https://github.com/yogev-nimble/llama-index-tools-webrouter)
+are on GitHub.
 
 [Back to Integrations](/integrations/overview).
