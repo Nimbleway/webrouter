@@ -21,7 +21,7 @@ This guide was tested with DeepFolio 2.0.1 and WebRouter 0.19.0. The commands ar
 
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
-uvx --python ">=3.11" --from "webrouter[mcp]>=0.14" web-router-mcp --transport http
+uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http
 ```
 
 The server listens on `127.0.0.1:8000`. Keep it running while you use DeepFolio.
@@ -66,7 +66,7 @@ Start WebRouter in the same terminal, on an address DeepFolio can reach:
 
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
-uvx --python ">=3.11" --from "webrouter[mcp]>=0.14" web-router-mcp --transport http --host 0.0.0.0
+uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http --host 0.0.0.0
 ```
 
 Then point DeepFolio at that address and give it the token you kept:
