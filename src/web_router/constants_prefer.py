@@ -37,6 +37,11 @@ MSG_ACCURATE_NEEDS_SCORES = (
     "{vendor: score}, or a path to that JSON, or leave accuracy= unset for the shipped scores."
 )
 
+MSG_SCORES_UNUSED = (
+    "the preferred router at prefer={prefer!r} never reads accuracy scores: pass accuracy= only with prefer='accurate'."
+)
+"""No longer raised: the router takes scores at any goal. Kept because it was public."""
+
 MSG_ACCURACY_FILE = "accuracy= could not read {path!r} as JSON: {why}."
 
 MSG_ACCURACY_SHAPE = "accuracy= takes {{method: {{vendor or vendor:mode: score}}}}; got {got!r} at {where}."
