@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import json
 from pathlib import Path
 from typing import Any, get_type_hints
 
@@ -11,18 +12,25 @@ import pytest
 import web_router
 from tests.test_evals import FakeJudge
 from web_router import (
+    AnswerResponse,
     AsyncBrowserHandle,
     AsyncWebRouter,
     BenchmarkRun,
     BrowseJob,
+    BrowseResponse,
     BrowserHandle,
+    BrowserSession,
     ExtractBenchmarkRun,
+    ExtractResponse,
+    LiveDataResponse,
     LiveDataSource,
     LiveDataSourcePage,
     ResearchJob,
+    ResearchResponse,
     WebRouter,
     WebRouterError,
 )
+from web_router.cli import run
 from web_router.evals.datasets import Dataset, Question
 from web_router.evals.types import EvaluationRow, ProviderScore
 from web_router.exceptions_reattach import ReattachUnsupportedError
@@ -122,3 +130,24 @@ def test_spend_lines_and_report_rows_name_the_vendor_that_served(tmp_path: Path,
     assert [type(row) for row in produced] == [SpendEntry, EvaluationRow, ProviderScore]
     assert [row.vendor for row in produced] == ["fake"] * 3
     assert not any("vendor" in row.model_dump() for row in produced)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        AnswerResponse(provider="exa", query="q"),
+        ExtractResponse(provider="exa"),
+        ResearchResponse(provider="exa", query="q"),
+        BrowseResponse(provider="exa", task="a task"),
+        BrowserSession(provider="exa", session_id="one", cdp_url="ws://127.0.0.1:9222"),
+        LiveDataResponse(provider="exa", source="a-source"),
+    ],
+    ids=lambda response: type(response).__name__,
+)
+def test_a_response_names_its_vendor(response: Any) -> None:
+    assert response.vendor == response.provider == "exa"
+
+
+def test_the_clis_vendor_flag_picks_the_backend(fake_provider: Any, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(["search", "q", "--vendor", "fake"]) == 0
+    assert json.loads(capsys.readouterr().out)["provider"] == "fake"
