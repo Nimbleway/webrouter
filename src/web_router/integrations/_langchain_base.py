@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from functools import partial
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal, TypeVar, cast
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from web_router.client import AsyncWebRouter, WebRouter
 from web_router.constants import (
@@ -26,6 +26,7 @@ from web_router.integrations._messages import INTEGRATION_TIMEOUT, MSG_DID_NOT_R
 from web_router.integrations._plan import Planned, failed, failed_text, planned_extract
 from web_router.integrations.errors import TOOL_FAILURES
 from web_router.routing.url_policy import UrlPolicy, url_check
+from web_router.types_vendor import VendorNames, vendor_names
 
 try:
     from langchain_core.tools import BaseTool, ToolException
@@ -73,6 +74,12 @@ class _WebRouterTool(BaseTool):
     provider: str | None = None
     """The backend every call goes to; unset, the router's default -- ``auto`` unless it was built with one."""
 
+    vendor: str | None = Field(default=None, exclude=True)
+    """The other name for ``provider``, which holds what was passed here."""
+
+    vendor_options: dict[str, Any] | None = Field(default=None, exclude=True)
+    """The other name for ``provider_options``, which holds what was passed here."""
+
     timeout: float | None = INTEGRATION_TIMEOUT
     """Seconds each call may take; past it, the model reads a ``timeout`` failure. ``None`` lifts it."""
 
@@ -82,6 +89,17 @@ class _WebRouterTool(BaseTool):
 
     handle_validation_error: bool | str | Callable[..., str] | None = True
     """Input that breaks the schema -- a missing field, an extra one -- reaches the model as what was wrong."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _by_vendor_name(cls, data: Any) -> Any:
+        """The vendor names moved to the provider fields; both names of one option raise ``TypeError``."""
+        names = cast("VendorNames[str]", {key: data[key] for key in VendorNames.__annotations__ if key in data})
+        if not names:
+            return data
+        provider, options = vendor_names(data.get("provider"), data.get("provider_options"), names)
+        kept = {key: value for key, value in data.items() if key not in names}
+        return {**kept, "provider": provider, "provider_options": options}
 
     def model_post_init(self, context: Any, /) -> None:
         super().model_post_init(context)
