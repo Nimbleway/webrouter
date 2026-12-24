@@ -89,6 +89,12 @@ MSG_NO_VENDOR_TAKES = (
     "no vendor this key may use takes this call with {fields} set as it is; leave out or change one or more of them"
 )
 MSG_VENDOR_TAKES_NOT = "{vendor} does not take this call with {fields} set as it is; leave it out or change it"
+REASON_UNKNOWN_VENDOR = "unknown_vendor"
+REASON_METHOD_NOT_SERVED = "method_not_served"
+REASON_NOT_INSTALLED = "not_installed"
+REASON_NO_KEY = "no_key"
+REASON_NEVER_RUN_HERE = "never_run_here"
+"""``details.reason`` of a named vendor that cannot run: codes callers match on."""
 MSG_UNKNOWN_VENDOR = "provider names no vendor WebRouter knows; check its spelling"
 MSG_METHOD_NOT_SERVED = "{vendor} does not serve {method}"
 MSG_NOT_INSTALLED = "this Gateway is missing the package {vendor} needs; ask its admin to install it"

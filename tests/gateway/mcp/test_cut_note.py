@@ -9,11 +9,13 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.providers import FakeExtract
-from tests.gateway.api.conftest import Rig
+from tests.gateway.api.conftest import Holding, Rig
 from tests.gateway.mcp.conftest import call
 from web_router import ExtractFailure, ExtractResponse
+from web_router.exceptions import ProviderError
 from web_router.mcp.shaping import result_budget
-from web_router.types import ExtractedDocument, ExtractRequest
+from web_router.providers.nimble import NimbleProvider
+from web_router.types import ExtractedDocument, ExtractRequest, SearchRequest, SearchResponse, SearchResult
 from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_PROVIDER_IGNORED, MSG_UNKEPT
 
 LONG = "word " * 60_000
@@ -45,10 +47,41 @@ async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
         result = await call(client, "extract", {"urls": urls, "provider": "vendor-b"})
         read = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
     text = result["content"][0]["text"]
-    assert case != "kept" or len(text) <= result_budget("extract"), "the note counts towards the result size"
+    assert len(text) <= result_budget("extract"), "the note counts towards the result size"
     ignored, note = MSG_PROVIDER_IGNORED + " ", result["structuredContent"]["note"]
     assert note.startswith(ignored), "what the call did otherwise comes first, and the cut note is kept"
     note = note.removeprefix(ignored)
     assert result["structuredContent"]["truncated"] is True and note.startswith("Cut to fit."), note
     assert ("fetch_raw" in json.dumps(result)) is (case == "kept") is (read["isError"] is False), note
     assert case == "kept" or note.endswith(MSG_UNKEPT[WHY[case]].strip()), note
+
+
+NOTED = {
+    "provider was ignored": {"provider": "exa"},
+    "Ran without search_depth": {"search_depth": "lite", "recency": "week"},
+    "from the general web": {"index": "news"},
+}
+"""What a note says, to the arguments that Nimble alone cannot honor as asked."""
+
+
+@pytest.mark.parametrize("says", NOTED)
+async def test_a_result_just_under_the_limit_stays_under_it_with_a_note(
+    rig: Rig, holding: Holding, monkeypatch: pytest.MonkeyPatch, says: str
+) -> None:
+    size = 0
+
+    async def answered(self: NimbleProvider, request: SearchRequest) -> SearchResponse:
+        if request.index is not None:
+            raise ProviderError("nimble", "the index is down")
+        found = SearchResult(title="t", url="https://docs.example/a", content="w" * size)
+        return SearchResponse(provider="nimble", query=request.query, results=[found], raw={"blob": "x"})
+
+    monkeypatch.setattr(NimbleProvider, "_asearch", answered)
+    limit = result_budget("search")
+    async with rig.client(holding("nimble")) as client:
+        empty = await call(client, "search", {"query": "q"})
+        size = limit - len(empty["content"][0]["text"]) - 40
+        plain = await call(client, "search", {"query": "q"})
+        noted = await call(client, "search", {"query": "q", **NOTED[says]})
+    assert plain["structuredContent"]["truncated"] is False and len(plain["content"][0]["text"]) > limit - 60
+    assert says in noted["structuredContent"]["note"] and len(noted["content"][0]["text"]) <= limit

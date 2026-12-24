@@ -33,7 +33,7 @@ class ServedGrant(Grant):
         """The grant's own check first (403), then 422 for a named backend this Gateway never runs."""
         Grant.check(dataclasses.replace(self, refused=frozenset()), method, provider)
         if backend(provider) in self.refused:
-            raise vendor_refused(Call(method, {}, provider), "never_run_here", c.MSG_LOCAL_FETCH)
+            raise vendor_refused(Call(method, {}, provider), c.REASON_NEVER_RUN_HERE, c.MSG_LOCAL_FETCH)
 
 
 def serving(grants: Grants) -> Callable[[Principal], ServedGrant]:

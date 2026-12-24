@@ -38,12 +38,12 @@ def unserved(error: WebRouterError, call: Call) -> ApiError:
     if vendor == PROFILE_AUTO:
         return ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR.format(method=call.method))
     if vendor not in every_provider_name():
-        return vendor_refused(call, "unknown_vendor", c.MSG_UNKNOWN_VENDOR)
+        return vendor_refused(call, c.REASON_UNKNOWN_VENDOR, c.MSG_UNKNOWN_VENDOR)
     if vendor not in VENDORS[call.method]():
-        return vendor_refused(call, "method_not_served", c.MSG_METHOD_NOT_SERVED)
+        return vendor_refused(call, c.REASON_METHOD_NOT_SERVED, c.MSG_METHOD_NOT_SERVED)
     if isinstance(error, ProviderNotInstalledError):
-        return vendor_refused(call, "not_installed", c.MSG_NOT_INSTALLED)
-    return vendor_refused(call, "no_key", c.MSG_NO_KEY)
+        return vendor_refused(call, c.REASON_NOT_INSTALLED, c.MSG_NOT_INSTALLED)
+    return vendor_refused(call, c.REASON_NO_KEY, c.MSG_NO_KEY)
 
 
 def unsupported(fields: list[str], call: Call) -> ApiError:

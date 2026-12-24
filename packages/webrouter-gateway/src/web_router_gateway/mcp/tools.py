@@ -115,10 +115,14 @@ class GatewayTools:
         response = executed.response
         raw = None if has_failures(response) else response.raw  # as on REST, never handed back after a failed URL
         record = self.handles.add(principal.kid, method, raw)
-        payload = SHAPERS[method](response, record.handle, budget=max(result_budget(method) - len(" ".join(notes)), 1))
-        if record.raw is None and isinstance(payload.get("note"), str):  # nothing for fetch_raw to return
+        tail = _FETCH_RAW_TAIL
+        if record.raw is None:  # nothing for fetch_raw to return
             why = "failed" if has_failures(response) else "none" if response.raw is None else "size"
-            payload["note"] = payload["note"].replace(_FETCH_RAW_TAIL, m.MSG_UNKEPT[why])
+            tail = m.MSG_UNKEPT[why]
+        added = len(" ".join(notes)) + len(tail) - len(_FETCH_RAW_TAIL)  # what goes in after the cut
+        payload = SHAPERS[method](response, record.handle, budget=max(result_budget(method) - added, 1))
+        if isinstance(payload.get("note"), str):
+            payload["note"] = payload["note"].replace(_FETCH_RAW_TAIL, tail)
         if notes:
             payload["note"] = " ".join([*notes, *filter(None, [payload.get("note")])])
         vendor = payload.pop(c.PROVIDER_FIELD)
