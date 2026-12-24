@@ -1,0 +1,47 @@
+"""The Terraform examples agree with the Gateway they run; `tofu test` checks the HCL itself."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from web_router_gateway.config import load_config
+from web_router_gateway.constants import ENV_CONFIG, ENV_FIELDS, ENV_PREFIX, ENV_SECRETS
+from web_router_gateway.server.bind import check_binds
+from web_router_gateway.server.constants import CUT_OFF_SETTLE_SECONDS, GRACEFUL_SHUTDOWN_SECONDS
+
+AWS_DIR = Path(__file__).resolve().parents[3] / "deploy" / "terraform" / "examples" / "aws-ecs"
+SERVICE = (AWS_DIR / "service.tf").read_text()
+NETWORK = (AWS_DIR / "network.tf").read_text()
+# What service.tf sets on the task, with one subnet's block for the load balancer's.
+TASK_ENV = {
+    f"{ENV_PREFIX}CLIENT_IP_MODE": "forwarded",
+    f"{ENV_PREFIX}TRUSTED_PROXIES": "10.0.0.0/24,10.0.1.0/24",
+    f"{ENV_PREFIX}DATABASE_URL": "postgresql://gateway:x@db.example:5432/gateway?sslmode=verify-full",
+}
+
+
+def _seconds(pattern: str, text: str) -> int:
+    (value,) = re.findall(pattern, text)
+    return int(value)
+
+
+def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in (ENV_CONFIG, f"{ENV_PREFIX}DATA_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    config = load_config(AWS_DIR / "gateway.yaml", environ=TASK_ENV).config
+    check_binds(config)
+    assert len(config.server.client_ip.trusted_proxies) == 2
+    assert _seconds(r"longest_call_seconds = (\d+)", NETWORK) > config.timeouts.call_seconds
+
+
+def test_the_task_sets_only_variables_the_gateway_reads() -> None:
+    names = set(re.findall(rf"{ENV_PREFIX}[A-Z_]+", SERVICE))
+    assert names == {*TASK_ENV, f"{ENV_PREFIX}MASTER_KEY"}
+    assert names <= {*ENV_FIELDS, *ENV_SECRETS}
+
+
+def test_ecs_waits_for_the_gateway_to_stop() -> None:
+    assert _seconds(r"stopTimeout\s+= (\d+)", SERVICE) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
