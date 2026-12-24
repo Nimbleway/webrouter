@@ -14,11 +14,10 @@ separately.
 ## Prerequisites
 
 - DeepChat 1.2.0 or later.
-- uv, which runs the server on your computer. DeepChat uses the
-  [uv you installed](https://docs.astral.sh/uv/getting-started/installation/), or installs its own
-  under **Settings > Toolchains**.
 - A model that can call tools.
 - No WebRouter account or provider key.
+
+DeepChat includes uv, the tool that runs the server on your computer, so there is nothing else to install.
 
 ## Turn on WebRouter
 
@@ -31,8 +30,8 @@ separately.
 The first start downloads WebRouter, so it takes longer than later ones. The card then shows
 **Running**.
 
-If you chose which servers an agent may use, turn WebRouter on for that agent too: select the agent,
-then go back to **Plugins** and the **MCP Settings** tab.
+If you chose which servers an agent may use, turn WebRouter on for that agent too. Select the agent, go
+back to **Plugins** and the **MCP Settings** tab, and turn on the WebRouter card there.
 
 ## Try it
 
@@ -56,14 +55,15 @@ WebRouter card, choose **Edit Server** and set the key under **Environment Varia
 ```
 
 WebRouter then prefers that backend for the calls it can serve, and the provider bills you for
-them. Some keys also add tools for answers and research, which cost more per call than a search. The
+them. Some keys also add tools for answers and research. Each of those calls is billed too, and
+research costs far more than a search. The
 [configuration guide](/configuration) lists the variable for each provider.
 
 ## When something does not work
 
 - If the card shows **Error**, point at its warning icon to read the reason.
-- If DeepChat says `A required runtime is missing`, it cannot find uv. Choose **Open Toolchains** and
-  install it there.
+- If DeepChat says `A required runtime is missing`, choose **Open Toolchains** and check that uv is ready.
+  The same message covers Node, which WebRouter does not need.
 - If the model answers without searching, check that the card shows **Running** and that your model can
   call tools.
 
