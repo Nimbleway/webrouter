@@ -1,1 +1,0 @@
-Data APIs: 12 more vendors, all read endpoints, written from each vendor's own documentation: data.gouv.fr, INSEE, BOAMP, BODACC, DECP, RappelConso, BOE (Spanish Official State Gazette), BrasilAPI, data.gov.sg, OpenHolidays API, IP Australia Trade Mark Search, CKAN open-data portals.
