@@ -9,110 +9,39 @@ from typing import Any
 
 import pytest
 
-from tests.conftest import FakeExtractProvider
-from web_router import AllProvidersFailedError, AsyncWebRouter, DeadlineExceededError, ProviderError, WebRouter
-from web_router.providers._deadline import call_budget
+from tests.deadline_extract_helpers import (
+    BY_NAME,
+    HANGS_ON,
+    MARGIN,
+    URLS,
+    AtDeadline,
+    Blank,
+    First,
+    Hang,
+    OneByOne,
+    Refuses,
+    Stalls,
+)
+from web_router import AllProvidersFailedError, AsyncWebRouter, DeadlineExceededError, WebRouter
 from web_router.registry import register_extract_provider, unregister_extract_provider
-from web_router.types import ExtractFailure, ExtractRequest, ExtractResponse
-
-URLS = ["https://a.example/page", "https://b.example/page", "https://c.example/page"]
-HANGS_ON = URLS[2]
-MARGIN = 2.0
-"""How long past its deadline a call may take on a busy machine; a backend that hangs takes far longer."""
-
-
-class _Stalls(FakeExtractProvider):
-    """Never answers for a URL in ``stalled``, as a request does until its read timeout, clamped to the time left."""
-
-    stalled: tuple[str, ...] = tuple(URLS)
-    hanging = 0
-    cancelled = 0
-
-    def _extract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-        if set(urls) & set(self.stalled):
-            time.sleep(call_budget(30))
-            raise TimeoutError("read timed out")
-        return self._respond(request, urls)
-
-    async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-        if set(urls) & set(self.stalled):
-            type(self).hanging += 1
-            try:
-                await asyncio.sleep(30)
-            except asyncio.CancelledError:
-                type(self).cancelled += 1
-                raise
-        return self._respond(request, urls)
-
-
-class _OneByOne(_Stalls):
-    name = "one-by-one"
-    stalled = (HANGS_ON,)
-
-
-class _Hang(_Stalls):
-    name = "hang"
-
-
-class _AtDeadline(FakeExtractProvider):
-    """Holds its last URL until the test lets it answer."""
-
-    name = "at-deadline"
-    waiting: asyncio.Event
-    answer: asyncio.Event
-
-    async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-        if HANGS_ON in urls:
-            self.waiting.set()
-            await self.answer.wait()
-        return self._respond(request, urls)
-
-
-class _First(FakeExtractProvider):
-    """Reads the first URL and fails the rest with an ``upstream`` failure, all in one call."""
-
-    name = "first"
-    batches_urls = True
-
-    def _respond(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-        failures = [ExtractFailure(url=url, error="upstream 503", kind="upstream") for url in urls[1:]]
-        return super()._respond(request, urls[:1]).model_copy(update={"failures": failures})
-
-
-class _Refuses(FakeExtractProvider):
-    name = "refuses"
-
-    def _respond(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-        raise ProviderError(self.name, "HTTP 401", kind="auth")
-
-
-class _Blank(FakeExtractProvider):
-    name = "blank"
-
-    def _respond(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
-        answer = super()._respond(request, urls)
-        blank = [document.model_copy(update={"content": ""}) for document in answer.documents]
-        return answer.model_copy(update={"documents": blank})
-
-
-_BY_NAME: dict[str, type[_Stalls]] = {"one-by-one": _OneByOne, "hang": _Hang}
+from web_router.types import ExtractResponse
 
 
 @pytest.fixture(scope="module", autouse=True)
 def warm() -> None:
     """The first call in a process imports what a router needs, which would spend a short deadline."""
-    register_extract_provider(_Blank.name, _Blank)
+    register_extract_provider(Blank.name, Blank)
     for provider in ("auto", "max"):
         _sync(provider, ["blank"], URLS[:1], 30)
-    unregister_extract_provider(_Blank.name)
+    unregister_extract_provider(Blank.name)
 
 
 @pytest.fixture(autouse=True)
 def backends() -> Iterator[None]:
-    members = (_OneByOne, _Hang, _First, _Blank, _AtDeadline, _Refuses)
-    for stalls in _BY_NAME.values():
+    members = (OneByOne, Hang, First, Blank, AtDeadline, Refuses)
+    for stalls in BY_NAME.values():
         stalls.hanging = stalls.cancelled = 0
-    _AtDeadline.waiting, _AtDeadline.answer = asyncio.Event(), asyncio.Event()
+    AtDeadline.waiting, AtDeadline.answer = asyncio.Event(), asyncio.Event()
     for member in members:
         register_extract_provider(member.name, member)
     yield
@@ -132,7 +61,7 @@ def _sync(provider: str, chain: list[str], urls: list[str], timeout: float) -> E
         return router.extract(urls, provider=provider, timeout=timeout)
 
 
-async def _all_hanging(backend: type[_Stalls]) -> None:
+async def _all_hanging(backend: type[Stalls]) -> None:
     """Wait until every request that stalls is in flight."""
     while backend.hanging < len(backend.stalled):
         await asyncio.sleep(0.005)
@@ -179,8 +108,8 @@ async def test_a_blank_page_held_at_the_deadline_is_returned_as_the_sync_call_re
 
 
 async def test_a_document_the_parser_read_is_kept_when_the_web_chain_hangs(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(_First, "name", "parser")
-    register_extract_provider("parser", _First)
+    monkeypatch.setattr(First, "name", "parser")
+    register_extract_provider("parser", First)
     document = "https://a.example/report.pdf"
     config = {"auto": {"chain": {"extract": ["hang"]}, "document_parser": "parser"}}
     try:
@@ -202,7 +131,7 @@ async def test_a_call_that_read_nothing_still_raises_the_deadline(provider: str)
             await arouter.extract(URLS[:2], provider=provider, timeout=0.2)
 
     assert str(caught.value) == str(sync.value)
-    assert _Hang.cancelled == 2, "each request in flight is cut off, not left running"
+    assert Hang.cancelled == 2, "each request in flight is cut off, not left running"
 
 
 async def test_max_names_a_backend_that_failed_by_itself_beside_one_that_hung() -> None:
@@ -223,9 +152,9 @@ async def test_an_answer_that_arrives_as_the_deadline_does_loses_no_page(provide
     timeout = 0.3
     async with AsyncWebRouter(**_options(["at-deadline"])) as router:
         call = asyncio.create_task(router.extract(URLS, provider=provider, timeout=timeout))
-        await _AtDeadline.waiting.wait()
+        await AtDeadline.waiting.wait()
         time.sleep(timeout)  # the deadline passes while the loop is held, so both are due when it turns
-        _AtDeadline.answer.set()
+        AtDeadline.answer.set()
         answer = await call
 
     assert [document.url for document in answer.documents][:2] == URLS[:2]
@@ -238,7 +167,7 @@ async def test_an_answer_that_arrives_as_the_deadline_does_loses_no_page(provide
 @pytest.mark.parametrize("times", [1, 2])
 async def test_a_callers_own_cancellation_propagates(provider: str, backend: str, times: int) -> None:
     """With pages read or none, and when the caller cancels again while the first cancellation is unwinding."""
-    stalled = _BY_NAME[backend]
+    stalled = BY_NAME[backend]
     async with AsyncWebRouter(**_options([backend])) as router:
         before = asyncio.all_tasks()
         call = asyncio.create_task(router.extract(URLS, provider=provider, timeout=30))
@@ -259,7 +188,7 @@ async def test_a_cancellation_as_the_deadline_arrives_is_not_taken_for_the_deadl
     timeout = 0.3
     async with AsyncWebRouter(**_options(["one-by-one"])) as router:
         call = asyncio.create_task(router.extract(URLS, provider=provider, timeout=timeout))
-        await _all_hanging(_OneByOne)
+        await _all_hanging(OneByOne)
         time.sleep(timeout)  # the deadline's timer is due, and has not run, when the caller cancels
         call.cancel()
         with pytest.raises(asyncio.CancelledError):
