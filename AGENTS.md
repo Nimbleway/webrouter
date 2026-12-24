@@ -382,6 +382,7 @@ src/web_router/
 │   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
 │   ├── goal.py         a call's own optimize_for: checked, and the router that orders by it when none is asked
+│   ├── router_config.py the message for a router_config its factory's signature refuses
 │   ├── prefer_compat.py the deprecation warnings for the older names, prefer and the preferred router
 │   ├── optimize_for.py OptimizeForRouter: the built-in router ordering every call by cost, p90 or scores
 │   ├── preferred.py    PreferredRouter: its deprecated name, retained for one release

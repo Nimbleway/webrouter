@@ -29,8 +29,6 @@ from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_ROUTER_NAME
 from web_router.constants_invoke import (
     MSG_ROUTER_BUILT_NONE,
-    MSG_ROUTER_CONFIG_MISSING,
-    MSG_ROUTER_CONFIG_UNKNOWN,
     MSG_ROUTER_CONFIG_UNNAMED,
     MSG_ROUTER_FACTORY,
     MSG_ROUTER_NAME,
@@ -48,6 +46,7 @@ from web_router.routing.route_tools import preference
 from web_router.routing.router_close import aclose_router as aclose_router  # re-exported: imported from here
 from web_router.routing.router_close import close_router as close_router
 from web_router.routing.router_close import discard_router as discard_router
+from web_router.routing.router_config import config_refusal
 
 RouterFactory = Callable[..., RouterLike]
 """What :func:`register_router` takes: called with ``router_config``'s entries as keyword arguments."""
@@ -163,18 +162,7 @@ def _fitted(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[st
     try:
         signature.bind(**{name: value for name, value in config.items() if name not in held})
     except TypeError:
-        named = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
-        params = signature.parameters.values()
-        takes = [p.name for p in params if p.kind in named]
-        open_ended = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
-        unknown = [] if open_ended else sorted(repr(name) for name in config if name not in takes)
-        needed = [repr(p.name) for p in params if p.kind in named and p.default is p.empty and p.name not in config]
-        message = (
-            MSG_ROUTER_CONFIG_UNKNOWN.format(name=key, keys=", ".join(unknown), takes=", ".join(takes) or "none")
-            if unknown
-            else MSG_ROUTER_CONFIG_MISSING.format(name=key, keys=", ".join(needed))
-        )
-        raise ConfigurationError(message) from None
+        raise ConfigurationError(config_refusal(key, signature.parameters, config, held)) from None
     return config
 
 
