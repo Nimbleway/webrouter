@@ -118,15 +118,14 @@ MCP_BUDGET_START_PROPERTIES: dict[str, dict[str, Any]] = {
     "time_limit_s": {**_MCP_TIME_PROPERTY, "description": "The most seconds the task may run billed calls, from now."},
 }
 
-_MCP_WEB_RUN_COST = (
-    "`max_cost_usd` admits it by estimated cost; the bill can exceed it. `dry_run=true` previews the plan."
-)
-MCP_DESC_WEB_RUN = "Runs a request in plain words: by default a search. " + _MCP_WEB_RUN_COST
+_MCP_WEB_RUN_PLAN = "`dry_run=true` previews the plan."
+"""``max_cost_usd`` is described on the argument alone: named here too, some agents set it on most calls unasked."""
+MCP_DESC_WEB_RUN = "Runs a request in plain words: by default a search. " + _MCP_WEB_RUN_PLAN
 MCP_DESC_WEB_RUN_ROUTED = (
     "Ask for one thing per call: {asks}. The router chooses from the methods available here ({methods}). "
-    + _MCP_WEB_RUN_COST
+    + _MCP_WEB_RUN_PLAN
 )
-MCP_DESC_WEB_RUN_SEARCH_ONLY = "A search: the router orders its backends. " + _MCP_WEB_RUN_COST
+MCP_DESC_WEB_RUN_SEARCH_ONLY = "A search: the router orders its backends. " + _MCP_WEB_RUN_PLAN
 MCP_WEB_RUN_ASK_FACT = "a fact"
 MCP_WEB_RUN_ASK_PAGE = "a page"
 MCP_WEB_RUN_ASK_LIST = "a list or table compiled across sources"
