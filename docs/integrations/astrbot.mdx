@@ -93,7 +93,8 @@ The key you need depends on what you use:
 - Research needs a key for `nimble`, `parallel`, `perplexity`, `linkup` or `you`.
 - Search and page reading need no key. If you add one, `auto` tries some providers, such as Tavily, before
   the free ones, and others, such as Firecrawl for searches, after them. See
-  [the auto order](/providers#the-auto-order). Each provider bills the calls it answers.
+  [the auto order](/providers#the-auto-order). A provider may bill you for every call sent
+  to it, even one that returns nothing.
 
 The plugin ignores provider keys in AstrBot's environment.
 
@@ -109,7 +110,7 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 | 启用网页读取工具 | `enable_extract` | on | Turns `webrouter_extract` on or off. |
 | 网页正文最大返回字符数 | `max_content_chars` | `8000` | Cuts page text at this many characters. |
 | 深度研究强度 | `research_effort` | `low` | Sets how deep research goes: `low`, `medium`, `high` or `max`. Higher costs more. |
-| 深度研究超时时间（秒） | `research_timeout` | `600` | Limits a research run, in seconds. |
+| 深度研究超时时间（秒） | `research_timeout` | `600` | Limits how long the plugin waits for a research run, in seconds. The run can continue after that, and the provider may bill you for it. |
 | 仅管理员可使用深度研究 | `research_admin_only` | on | Lets only admins run research. |
 
 ## When something does not work
