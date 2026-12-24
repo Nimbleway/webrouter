@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import os
 import threading
 from pathlib import Path
 from typing import Any
@@ -13,8 +14,10 @@ import pytest
 
 from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import (
+    CAPSOLVER,
     KEY,
     MANIFEST,
+    SITE,
     extension,
     no_solver_environment,
     solver_devtools,
@@ -25,6 +28,8 @@ from tests.providers.local_browser_helpers import FakeProcess, eventually
 from web_router.constants_captcha import EXTENSION_PLACEHOLDER_KEY
 from web_router.exceptions import ProviderError
 from web_router.providers import _local_captcha
+from web_router.providers._local_captcha_key import KeySwap
+from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
 
 __all__ = ["extension", "no_solver_environment"]
@@ -65,7 +70,6 @@ def _entries(*parts: bytes) -> list[dict[str, str]]:
 
 def _pause(devtools: FakeDevTools, request: dict[str, Any]) -> dict[str, Any]:
     """What a request held for the solver's host is let go with."""
-    _sent(devtools, "Target.setDiscoverTargets")
     before = len([name for name, _ in devtools.calls if name == "Fetch.continueRequest"])
     devtools.emit("Fetch.requestPaused", {"requestId": "R1", "request": request}, "0")
     return _sent(devtools, "Fetch.continueRequest", before + 1)[-1]
@@ -99,24 +103,27 @@ def test_any_other_request_leaves_as_it_was(request_: dict[str, Any], devtools: 
         assert _pause(devtools, request_) == {"requestId": "R1"}
 
 
-def test_only_the_extensions_own_worker_is_attached_to_when_it_runs_again(
-    devtools: FakeDevTools, extension: Path
+def test_a_request_that_cannot_be_read_ends_the_connection_and_holds_none(
+    devtools: FakeDevTools, extension: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def created(target: str, url: str) -> None:
-        devtools.emit(
-            "Target.targetCreated", {"targetInfo": {"targetId": target, "type": "service_worker", "url": url}}
-        )
+    def too_deep(self: KeySwap, request: dict[str, Any]) -> dict[str, str]:
+        raise RecursionError
 
+    monkeypatch.setattr(KeySwap, "_with_key", too_deep)
     with solver_provider(extension).open(SOLVE):
-        _sent(devtools, "Target.setDiscoverTargets")
-        created("0", "chrome-extension://0/background.js")  # The one already attached to, listed again.
-        created("site", "https://example.com/worker.js")
-        created("other", "chrome-extension://01/background.js")
-        created("again", "chrome-extension://0/background.js")
-        attached = _sent(devtools, "Target.attachToTarget", 2)
-        assert [params["targetId"] for params in attached] == ["0", "again"]
-        devtools.emit("Target.attachedToTarget", {"sessionId": "S2"})
-        assert _sent(devtools, "Fetch.enable", 2) == [WATCHED, WATCHED]
+        devtools.emit("Fetch.requestPaused", {"requestId": "R1", "request": {}}, "0")
+        assert eventually(lambda: "RecursionError" in caplog.text and not _swapping())
+
+
+def test_the_browser_does_not_inherit_the_key(
+    devtools: FakeDevTools, extension: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(CAPSOLVER.env_key, KEY)
+    solver = {"sites": [SITE], "extension_path": extension}
+    with LocalBrowserProvider(captcha_solver=solver).open(SOLVE):
+        env = FakeProcess.instances[-1].env
+    assert env is not None and KEY not in env.values()
+    assert env == {name: value for name, value in os.environ.items() if name != CAPSOLVER.env_key}
 
 
 def test_a_browser_that_cannot_hold_requests_is_stopped(devtools: FakeDevTools, extension: Path) -> None:
@@ -135,7 +142,6 @@ def test_releasing_the_session_ends_the_connection_without_a_warning(
     devtools: FakeDevTools, extension: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     browser = solver_provider(extension).open(SOLVE)
-    _sent(devtools, "Target.setDiscoverTargets")
     assert _swapping()
     browser.release()
     assert eventually(lambda: not _swapping())
@@ -147,7 +153,6 @@ def test_a_lost_connection_is_logged_without_the_key(
 ) -> None:
     caplog.set_level(logging.WARNING, logger="web_router")
     with solver_provider(extension).open(SOLVE):
-        _sent(devtools, "Target.setDiscoverTargets")
         devtools.drop()
         assert eventually(lambda: "solves no more CAPTCHAs" in caplog.text)
     assert KEY not in caplog.text

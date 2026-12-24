@@ -1,7 +1,7 @@
 """A CAPTCHA solver's extension, copied for one ``local`` browser session with its settings in it.
 
-The extension reads its key from a file of its own, so each session gets its own
-copy: the caller's folder is never written to, and two sessions never share a key.
+The extension reads its settings from a file of its own, so each session gets its own
+copy, and the caller's folder is never written to.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ _NO_EXTENSION = (
 
 @dataclass(frozen=True)
 class ResolvedSolver:
-    """A solver ready to stage: whose extension, the key to write, the sites it runs on, and where the extension is."""
+    """A solver ready to stage: whose extension, the caller's key, the sites it runs on, and where the extension is."""
 
     extension: SolverExtension
     api_key: SecretStr
@@ -98,7 +98,7 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
 
 
 def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
-    """Copy the extension under ``root``, limit it to the solver's sites, set the key and turn reCAPTCHA v3 off there,
+    """Copy the extension under ``root``, limit it to the solver's sites, set its key and turn reCAPTCHA v3 off there,
     and return its folder.
 
     ``root`` is a new session's own folder, which only this user can write to. Anything already where the copy goes is
@@ -256,7 +256,7 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
             missing = setting.format(file=extension.config_file)
             raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing))
         text = text[: found.end(1)] + value + text[found.end() :]
-    # Created owner-only rather than narrowed afterwards, so the key is never readable by anyone else.
+    # Created owner-only rather than narrowed afterwards, so the settings are never readable by anyone else.
     config.unlink()
     # Bytes, because Windows would end each line in CRLF, and CapSolver's parser then misreads every setting's name.
     with open(os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, _OWNER_ONLY), "wb") as file:

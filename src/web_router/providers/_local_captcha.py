@@ -189,9 +189,9 @@ def confirm_loaded(port: int, path: str, folder: Path, solver: ResolvedSolver) -
     try:
         cdp = CdpConnection(port, path)
         try:
-            session, worker = _wait_for_worker(cdp, manifest)
+            worker = _wait_for_worker(cdp, manifest)
             failed = MSG_CAPTCHA_KEY_SWAP_FAILED
-            swap = KeySwap(cdp, session, worker, solver)
+            swap = KeySwap(cdp, worker, solver)
         except BaseException:
             cdp.close()
             raise
@@ -201,8 +201,8 @@ def confirm_loaded(port: int, path: str, folder: Path, solver: ResolvedSolver) -
     return swap, {"name": extension.name, "extension_version": str(manifest["version"])}
 
 
-def _wait_for_worker(cdp: CdpConnection, manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    """The staged extension's service worker once it runs, as a session attached to it and its target.
+def _wait_for_worker(cdp: CdpConnection, manifest: dict[str, Any]) -> str:
+    """A session attached to the staged extension's service worker, once that runs.
 
     The connection's own deadline ends the wait.
     """
@@ -226,5 +226,5 @@ def _wait_for_worker(cdp: CdpConnection, manifest: dict[str, Any]) -> tuple[str,
                 sessions.pop(worker, None)
                 continue
             if all(running.get(name) == value for name, value in expected.items()):
-                return sessions[worker], target
+                return sessions[worker]
         time.sleep(EXTENSION_LOAD_POLL)
