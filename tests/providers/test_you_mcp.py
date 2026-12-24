@@ -10,6 +10,7 @@ import pytest
 
 from web_router import WebRouter
 from web_router.exceptions import ProviderError, UnsupportedParameterError
+from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers.you_mcp import YouMcpProvider
 from web_router.types import SearchRequest
 
@@ -114,6 +115,71 @@ def test_operators_the_tool_strips_do_not_count_toward_the_limit(provider: YouMc
     assert provider._build_payload(SearchRequest(query=fifty_words))["query"] == fifty_words
     indented = "a" + " " * 400 + "b"  # You.com counts a run of whitespace as one space
     assert provider._build_payload(SearchRequest(query=indented))["query"] == indented
+
+
+def test_operators_typed_in_the_query_do_not_count_either(
+    transport: httpx.MockTransport, sent: list[httpx.Request], provider: YouMcpProvider
+) -> None:
+    """You.com strips site:, lang: and loc: from the text it counts, whoever wrote them, and leaves any other form."""
+    for operator in ("site:python.org", "SITE:python.org/doc", "lang:EN", "loc:zzzz", 'site:"a.com"'):
+        query = f"{'w' * 400} {operator}"
+        assert provider._build_payload(SearchRequest(query=query))["query"] == query
+    for operator in ("-site:a.com", "+site:a.com", '"site:a.com"', '"b site:a.com"', '"b site:a.com', "(site:a.com)"):
+        with pytest.raises(ProviderError, match="at most 400 characters"):
+            YouMcpProvider(transport=transport).search(SearchRequest(query=f"{'w' * 398} {operator}"))
+    assert not sent
+
+
+def test_a_character_outside_the_bmp_counts_as_one(
+    transport: httpx.MockTransport, sent: list[httpx.Request], provider: YouMcpProvider
+) -> None:
+    """Two UTF-16 units each, yet You.com answered 400 emoji and refused 401 as "401 characters"."""
+    emoji = "\N{GRINNING FACE}"
+    assert provider._build_payload(SearchRequest(query=emoji * 400))["query"] == emoji * 400
+    with pytest.raises(ProviderError, match="401 characters"):
+        YouMcpProvider(transport=transport).search(SearchRequest(query=emoji * 401))
+    assert not sent
+
+
+def test_the_query_measured_is_the_one_sent(
+    transport: httpx.MockTransport, sent: list[httpx.Request], provider: YouMcpProvider
+) -> None:
+    """``provider_options`` may replace the query, so its size counts and the replaced one's does not."""
+    shortened = SearchRequest(query="w" * 401, provider_options={"query": "hi"})
+    assert provider._build_payload(shortened)["query"] == "hi"
+
+    lengthened = SearchRequest(query="hi", provider_options={"query": "w" * 401})
+    with pytest.raises(ProviderError, match="401 characters and 1 words") as caught:
+        YouMcpProvider(transport=transport).search(lengthened)
+    assert caught.value.kind == "bad_request" and not caught.value.retryable
+    assert not sent
+
+
+def test_a_vendor_option_the_endpoint_ignores_is_refused_unsent(
+    transport: httpx.MockTransport, sent: list[httpx.Request]
+) -> None:
+    """The free endpoint answers as if it were not there, so a caller would get unmoderated results unawares."""
+    options = {"safesearch": "strict", "offset": 1, "count": 3}
+    with pytest.raises(InvalidParameterError, match="does not take offset, safesearch"):
+        YouMcpProvider(transport=transport).search(SearchRequest(query="hi", provider_options=options))
+    assert not sent
+
+
+def test_auto_passes_over_you_mcp_for_a_vendor_option_it_ignores(
+    transport: httpx.MockTransport, sent: list[httpx.Request], fake_provider: Any
+) -> None:
+    router = WebRouter(provider_config={"auto": {"chain": {"search": [("you-mcp", {"transport": transport}), "fake"]}}})
+
+    assert router.search("hi", provider_options={"safesearch": "strict"}).provider == "fake"
+    assert not sent
+
+
+def test_the_vendor_options_the_endpoint_reads_are_sent(provider: YouMcpProvider) -> None:
+    options = {"query": "bye", "count": 3, "freshness": "week"}
+    request = SearchRequest(query="hi", provider_options=options)
+
+    provider.validate(request)
+    assert provider._build_payload(request) == options
 
 
 def test_filters_go_inline_or_as_tool_arguments(provider: YouMcpProvider) -> None:
