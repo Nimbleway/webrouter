@@ -37,15 +37,19 @@ bash examples/search/search_web/search_web.sh
 ```
 
 It searches for the two queries in `examples/input_examples/search_web_demo.jsonl` and asks for five
-results each. The first run can take a minute. It ends with `GraphGen completed successfully` and
-the output folder. Print the results of the latest run:
+results each. The first run can take a minute. It ends with `GraphGen completed successfully. Data saved to`
+and the run's output folder, such as `cache/output/1798100203`. Print the results from that folder,
+with your run's number in place of `1798100203`:
 
 ```bash
-cat "$(ls -td cache/output/*/ | head -1)"search_step/*.jsonl
+cat cache/output/1798100203/search_step/*.jsonl
 ```
 
 Each line is one result. `content` holds the title and the snippet, and `link` holds the page URL.
 The full page is not downloaded.
+
+If `search_step` has no JSONL file, the run got no results. Look for `Search engine error` in the
+terminal output or in the `cache/logs/search_*.log` files.
 
 The example only searches, so it needs no language model or model key.
 
@@ -69,21 +73,25 @@ Then edit `examples/search/search_web/search_web_config.yaml`:
      num_results: 3
    ```
 
-3. Run the example again. Each run saves to a new folder under `cache/output/`. If you already searched
-   the same file, [delete the saved results](#search-the-same-queries-again) first.
+3. If you already searched the same queries, [use a new working folder](#search-the-same-queries-again).
+4. Run the example again. It prints the new output folder.
 
 With `auto`, WebRouter tries its free providers in order.
 
 ### Search the same queries again
 
 GraphGen saves the results of each line in your query file and reuses them, even after you change
-`provider`, `api_key` or `num_results`. To search the same queries again, delete the saved results first:
+`provider`, `api_key` or `num_results`. To search the same queries again, change `working_dir` at the
+top of the config to a new folder inside `cache`:
 
-```bash
-rm -rf cache/search.db
+```yaml
+global_params:
+  working_dir: cache/tavily
 ```
 
-Your earlier output folders stay in `cache/output/`.
+The next run searches again. Its results are in `cache/tavily/output/` and its logs in
+`cache/tavily/logs/`. Your earlier results stay in `cache/`. To reuse them, set `working_dir` back to
+`cache`.
 
 ## Use a provider key
 
@@ -97,15 +105,16 @@ webrouter_params:
   num_results: 5
 ```
 
-If you already searched the same queries, [delete the saved results](#search-the-same-queries-again)
-before you run it. Otherwise GraphGen reuses them and never calls your provider, even if the key is wrong.
+If you already searched the same queries, [use a new working folder](#search-the-same-queries-again)
+first. Otherwise GraphGen reuses the saved results and never calls your provider, even if the key is
+wrong. Then run the example again.
 
 GraphGen rejects an `api_key` together with `auto`. Git tracks this config file in your clone, so do
 not commit it with your key in it. GraphGen also copies the config, key included, to `config.yaml` in
 the output folder. Delete that copy before you share the folder.
 
-If the provider rejects the key, the run still ends with `GraphGen completed successfully`. Look for
-`Search engine error` in the log when results are missing.
+If the provider rejects the key, the run still ends with `GraphGen completed successfully`, but its
+`search_step` folder is empty and the terminal output shows `Search engine error`.
 
 ## Credentials and data
 
@@ -113,5 +122,8 @@ If the provider rejects the key, the run still ends with `GraphGen completed suc
   [free providers](/free-web-access) in order until one answers, so more than one can receive a query.
 - GraphGen does not read provider keys from your environment. A search is billed only when you set
   `api_key` in the config.
+
+GraphGen's own [web search example](https://github.com/InternScience/GraphGen/blob/v20261217/examples/search/search_web/README.md)
+describes the same config.
 
 [Back to Integrations](/integrations/overview).
