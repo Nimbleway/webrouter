@@ -87,6 +87,7 @@ from web_router.mcp.browsers import BrowserSessions, check_target, playwright_in
 from web_router.mcp.budget import ConnectionBudget, wait_left
 from web_router.mcp.env import EnvSources, user_config_dir
 from web_router.mcp.env_tool import load_env_entry
+from web_router.mcp.handles import HandleStore, Record
 from web_router.mcp.jobs import settle, shape_waited, tool_waits
 from web_router.mcp.key_text import env_hint, no_backend_hint, nothing_configured, server_instructions
 from web_router.mcp.live_data_tools import live_data_source_tool, live_data_sources_tool, live_data_tool
@@ -95,8 +96,6 @@ from web_router.mcp.raw_tool import fetch_raw_tool
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.session_tools import SESSION_TOOLS
 from web_router.mcp.shaping import (
-    HandleStore,
-    Record,
     ToolOutput,
     redact,
     redaction_note,
