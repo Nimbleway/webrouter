@@ -75,7 +75,8 @@ class Executor:
         grant = self._grants(principal)
         grant.check(call.method, call.provider)
         async with self.lease(grant) as router:
-            hold, dropped = Fit(router, call, grant, self._config.policy.default.unpriced).fitted()
+            fit = Fit(router, call, grant, self._config.policy.default.unpriced)
+            hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
             await self._reserve(principal, request_id, hold.micros)
             holds = AttemptHolds(
                 hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal)
@@ -168,6 +169,18 @@ class Executor:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
             with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
                 yield router
+
+
+async def in_thread(function: Callable[..., Any], *args: Any) -> Any:
+    """``function``'s result from a worker thread. A cancel waits for it to end, so no lease it uses ends first."""
+    running = asyncio.ensure_future(asyncio.to_thread(function, *args))
+    try:
+        await asyncio.wait({running})
+    except asyncio.CancelledError:
+        await outliving_cancels(asyncio.wait({running}))
+        running.exception()  # read, so asyncio does not log a refusal the cancelled call no longer needs
+        raise
+    return running.result()
 
 
 async def outliving_cancels(work: Awaitable[Any]) -> Any:

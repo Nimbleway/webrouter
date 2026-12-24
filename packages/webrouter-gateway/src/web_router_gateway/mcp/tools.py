@@ -37,6 +37,7 @@ from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Call, Executed, Executor, Grants
 from web_router_gateway.execution.constants import HINTS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.execution.pipeline import in_thread
 from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.handles import KeyHandles
@@ -71,7 +72,7 @@ class GatewayTools:
         try:
             async with self.executor.lease(grant) as router:
                 for method in methods:  # off the loop: each prices one sample call per option and value
-                    tools.append(await asyncio.to_thread(offered, router, grant, self.rule.unpriced, method))
+                    tools.append(await in_thread(offered, router, grant, self.rule.unpriced, method))
         except ExecutionError as error:
             log.warning("no router to ask what the MCP tools can run (%s): every option is listed", error.code)
             tools = [tool_of(method) for method in methods]
