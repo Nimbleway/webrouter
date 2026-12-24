@@ -238,7 +238,7 @@ MSG_CAPTCHA_WINDOWS = (
 
 MSG_CAPTCHA_SAVED_PROFILE = (
     "solve_captchas=True on provider 'local' does not work with a saved profile: the solver's extension is third-party "
-    "code that would run on the signed-in pages. Leave 'profile' and 'persist_profile' "
+    "code that would run on the signed-in pages. Leave 'profile' and 'persist_profile' (over MCP, 'profile_alias') "
     "unset for a temporary session."
 )
 
