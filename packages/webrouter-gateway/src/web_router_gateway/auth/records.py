@@ -124,7 +124,7 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
 
 
 def set_off(
-    engine: Engine, plane: Plane, kid: str, off: bool, check: Callable[[Connection], None] | None = None
+    engine: Engine, plane: Plane, kid: str, off: bool, check: Callable[[Connection], object] | None = None
 ) -> bool:
     """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key.
 

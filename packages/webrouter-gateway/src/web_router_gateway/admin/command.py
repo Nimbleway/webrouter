@@ -145,7 +145,7 @@ def _create(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
 
 def _switch(*, enabled: bool) -> Action:
     def action(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
-        view = operations.set_enabled(engine, args.name, enabled, args.team)
+        view = operations.set_enabled(engine, args.name, enabled, args.team, args.locked_teams)
         state = "enabled" if view["enabled"] else "disabled"
         print(json.dumps(view, indent=2) if args.json else f"key {view['name']!r} (key id {view['kid']}) is {state}")
         return 0

@@ -78,7 +78,9 @@ def build_admin_app(
     def switch(enabled: bool) -> Handler:
         async def endpoint(request: Request) -> JSONResponse:
             name, team = request.path_params["name"], _team(request)
-            return JSONResponse(await run_in_threadpool(operations.set_enabled, engine, name, enabled, team))
+            return JSONResponse(
+                await run_in_threadpool(operations.set_enabled, engine, name, enabled, team, locked_teams)
+            )
 
         return endpoint
 

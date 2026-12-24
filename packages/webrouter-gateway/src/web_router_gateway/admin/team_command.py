@@ -1,6 +1,6 @@
 """``webrouter-gateway admin teams``: the team routes' operations, from the host.
 
-Each prints what it changed as JSON on stdout, the same shape the admin REST API returns. Teams set in
+Each prints what it changed as JSON on stdout, the same team objects the admin REST API returns. Teams set in
 gateway.yaml are locked: they are created and deleted there, not here.
 """
 
@@ -34,7 +34,7 @@ def configure(actions: Any, leaf: Adder) -> None:
 def _args(parser: argparse.ArgumentParser, *names: str) -> None:
     parser.set_defaults(positionals=names)
     for name in names:
-        parser.add_argument(name, help=f"the {name.replace('_', ' ')}")
+        parser.add_argument(name, help=f"the {name}")
 
 
 def _run(work: Work) -> Callable[[Engine, argparse.Namespace, str], int]:

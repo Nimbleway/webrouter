@@ -57,8 +57,12 @@ def create(
     return new.token, view
 
 
-def set_enabled(engine: Engine, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM) -> dict[str, Any]:
-    return views.key_view(keys.set_enabled(engine, name, enabled, team))
+def set_enabled(
+    engine: Engine, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
+) -> dict[str, Any]:
+    """A key whose team was deleted cannot be switched back on; the team's row stays locked until it is."""
+    check = (lambda connection: teams.live_team(connection, team, locked)) if enabled else None
+    return views.key_view(keys.set_enabled(engine, name, enabled, team, check))
 
 
 def set_budget(

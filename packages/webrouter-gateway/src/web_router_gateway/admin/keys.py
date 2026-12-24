@@ -7,9 +7,8 @@ database enforces it as well.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from functools import partial
 
 from sqlalchemy import ColumnElement, Connection, Engine, RowMapping, select
 from sqlalchemy.exc import IntegrityError
@@ -17,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
 from web_router_gateway.auth.records import MSG_ALL_ADDRESSES, MSG_TOO_MANY_RANGES, key_ranges
-from web_router_gateway.storage.models import team, virtual_key
+from web_router_gateway.storage.models import virtual_key
 
 DEFAULT_TEAM = "default"
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
@@ -26,11 +25,10 @@ MSG_NAME_TAKEN = "a key named {name!r} already exists in team {team!r}"
 MAX_OWNER = 128  # the owner column
 MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
 # The name is not repeated: an operator who pastes a token by mistake must not see it echoed.
-MSG_NOT_FOUND = "no key has that name in team {team!r}"
+MSG_NOT_FOUND = "no key has that name in that team"
 # The range parser names the bad entry; these do not, since a mistyped range could be a pasted secret.
 MSG_BAD_RANGE = "each allowed client range is an IP address or CIDR range"
 MSG_EVERY_ADDRESS = "an allowed client range may not cover every address; leave the key without ranges instead"
-MSG_TEAM_GONE = "the key's team was deleted, so the key stays off"
 
 
 @dataclass(frozen=True)
@@ -91,7 +89,7 @@ def create_key(
 def find_key(engine: Engine, name: str, team: str = DEFAULT_TEAM) -> KeyInfo:
     key = _info(_row(engine, virtual_key.c.team == team, virtual_key.c.alias == name))
     if key is None:
-        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=team))
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND)
     return key
 
 
@@ -100,23 +98,21 @@ def key_by_kid(engine: Engine, kid: str) -> KeyInfo | None:
     return _info(_row(engine, virtual_key.c.kid == kid))
 
 
-def set_enabled(engine: Engine, name: str, enabled: bool, team: str = DEFAULT_TEAM) -> KeyInfo:
+def set_enabled(
+    engine: Engine,
+    name: str,
+    enabled: bool,
+    team: str = DEFAULT_TEAM,
+    check: Callable[[Connection], object] | None = None,
+) -> KeyInfo:
     """Disable or re-enable a key by name; every process stops (or resumes) honouring it within a second.
 
-    A key whose team was deleted cannot be switched back on.
+    ``check`` runs in the same transaction as the change, before it, and may refuse it.
     """
     key = find_key(engine, name, team)
-    check = partial(_team_is_live, key.team) if enabled else None
     if not set_off(engine, Plane.DATA, key.kid, off=not enabled, check=check):
-        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=team))
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND)
     return find_key(engine, name, team)
-
-
-def _team_is_live(team_id: str, connection: Connection) -> None:
-    # Locks the team's row, so a delete running now finishes first or waits for this enable.
-    query = select(team.c.deleted_at).where(team.c.id == team_id).with_for_update()
-    if connection.execute(query).scalar() is not None:
-        raise AdminError(AdminCode.TEAM_NOT_FOUND, MSG_TEAM_GONE)
 
 
 def _info(row: RowMapping | None) -> KeyInfo | None:

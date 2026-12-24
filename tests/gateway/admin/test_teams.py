@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
+from web_router_gateway.admin import keys, operations, teams
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.keys import MAX_OWNER
 from web_router_gateway.admin.team_routes import TEAMS
@@ -47,9 +48,8 @@ def test_a_team_gateway_yaml_sets_cannot_be_created_here(admin: TestClient) -> N
     assert refused.status_code == 409 and "gateway.yaml" in refused.json()["error"]["message"]
 
 
-def test_a_locked_team_still_takes_members_and_keys(admin: TestClient) -> None:
+def test_a_locked_team_still_takes_members(admin: TestClient) -> None:
     assert admin.post(f"{TEAMS}/search/members", json={"member": "ana"}).status_code == 200
-    assert admin.post(KEYS, json={"name": "ci", "team": "search"}).json()["team"] == "search"
     assert admin.get(f"{TEAMS}/search").json()["members"] == ["ana"]
 
 
@@ -101,3 +101,17 @@ def test_a_gateway_yaml_team_takes_keys_with_no_row_and_no_member(admin: TestCli
 def test_a_bad_team_id_is_refused_without_echoing_it(admin: TestClient, body: dict[str, object]) -> None:
     refused = admin.post(TEAMS, json=body)
     assert refused.status_code == 422 and "Has Space" not in refused.text
+
+
+def test_an_unknown_team_in_a_key_route_is_not_repeated(admin: TestClient) -> None:
+    refused = admin.get(f"{KEYS}/ci/usage", params={"team": "pasted-secret"})
+    assert refused.status_code == 404 and "pasted-secret" not in refused.text
+
+
+def test_a_deleted_team_that_gateway_yaml_names_later_is_live(engine: Engine, cache: KeyCache) -> None:
+    teams.create_team(engine, "growth", ())
+    keys.create_key(engine, "ci", team="growth")
+    keys.set_enabled(engine, "ci", False, "growth")
+    teams.delete_team(engine, "growth", ())
+    assert operations.set_enabled(engine, "ci", True, "growth", {"growth"})["enabled"] is True
+    assert teams.read_team(engine, "growth", {"growth"})["locked"] is True

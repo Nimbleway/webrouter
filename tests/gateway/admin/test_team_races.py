@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import Engine, update
 
-from web_router_gateway.admin import keys, teams
+from web_router_gateway.admin import keys, operations, teams
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.storage.models import team
 
@@ -44,7 +44,7 @@ def test_an_enable_waits_for_its_team_being_deleted_and_then_refuses(engine: Eng
 
     def enable() -> None:
         try:
-            keys.set_enabled(engine, "ci", True, "growth")
+            operations.set_enabled(engine, "ci", True, "growth")
         except AdminError as refusal:
             refusals.append(refusal)
 

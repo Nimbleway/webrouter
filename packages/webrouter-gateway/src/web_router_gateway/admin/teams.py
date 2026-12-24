@@ -41,7 +41,8 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
     """``team_id`` if the team exists, its row locked until the caller's transaction ends.
 
     The lock keeps a key from being made in a team that a concurrent delete is removing: whichever
-    runs second sees what the first wrote. A gateway.yaml team gets its row here, on its first write.
+    runs second sees what the first wrote. A gateway.yaml team gets its row here, on its first write,
+    and is live even when the admin API deleted it before the file named it.
     """
     row = _locked_row(connection, team_id)
     if row is None and team_id in locked:
@@ -51,7 +52,7 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
         except IntegrityError:
             pass
         row = _locked_row(connection, team_id)
-    if row is None or row.deleted_at is not None:
+    if row is None or (row.deleted_at is not None and team_id not in locked):
         raise AdminError(AdminCode.TEAM_NOT_FOUND, MSG_NO_TEAM)
     return team_id
 
@@ -60,10 +61,12 @@ def create_team(engine: Engine, team_id: str, locked: Locked) -> dict[str, Any]:
     check_team(team_id)
     if team_id in locked:
         raise AdminError(AdminCode.TEAM_LOCKED, MSG_LOCKED)
-    with engine.begin() as connection:
-        if connection.execute(select(team.c.id).where(team.c.id == team_id)).first() is not None:
-            raise AdminError(AdminCode.NAME_TAKEN, MSG_TEAM_TAKEN)
-        connection.execute(insert(team).values(id=team_id, created_at=datetime.now(UTC)))
+    try:
+        with engine.begin() as connection:  # a deleted team's id stays taken: its row is still there
+            connection.execute(insert(team).values(id=team_id, created_at=datetime.now(UTC)))
+    except IntegrityError:
+        raise AdminError(AdminCode.NAME_TAKEN, MSG_TEAM_TAKEN) from None
+    with engine.connect() as connection:
         return _view(connection, team_id, locked)
 
 
