@@ -1,4 +1,4 @@
-"""The solver's key stays out of the browser: which requests get it, and what happens when that cannot be done."""
+"""The solver's key is kept from its extension: which requests get it, and what happens when that cannot be done."""
 
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ def test_only_the_extensions_own_worker_is_attached_to_when_it_runs_again(
 
 def test_a_browser_that_cannot_hold_requests_is_stopped(devtools: FakeDevTools, extension: Path) -> None:
     devtools.answers["Fetch.enable"] = {"error": {"code": -32601, "message": "'Fetch.enable' wasn't found"}}
-    with pytest.raises(ProviderError, match="could not be kept out of the browser") as raised:
+    with pytest.raises(ProviderError, match="could not be kept from its extension") as raised:
         solver_provider(extension).open(SOLVE)
     assert FakeProcess.instances[-1].terminated
     assert KEY not in str(raised.value)

@@ -114,8 +114,8 @@ class LocalBrowserProvider(BrowserProvider):
 
     ``solve_captchas=True`` loads CapSolver's extension on the sites of the caller's
     :class:`~web_router.types_captcha.CaptchaSolver`. Discovery takes Chromium only, because Google Chrome ignores the
-    extension, and the key is checked next. The key stays in this process, and the extension holds a placeholder.
-    Windows and a saved profile are refused.
+    extension, and the key is checked next. The extension holds a placeholder, and no page can read the key. Windows
+    and a saved profile are refused.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option

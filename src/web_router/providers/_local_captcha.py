@@ -186,7 +186,7 @@ def confirm_loaded(port: int, path: str, folder: Path, solver: ResolvedSolver) -
 
     Raises:
         ProviderError: if the extension is not running within the CDP connection's time limit, or the browser cannot
-            keep the key out of it.
+            hold its requests for the key.
     """
     extension = solver.extension
     manifest = read_manifest(folder, extension)

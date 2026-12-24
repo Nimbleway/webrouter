@@ -36,8 +36,8 @@ class CaptchaSolver(BaseModel):
 
     A field left unset is read from the solver's own environment variable, unless
     the router was built with ``use_environment=False``. The key is the caller's
-    own: the solver bills it directly. It stays in this process, and the pages can
-    read only a placeholder.
+    own: the solver bills it directly. Neither the extension nor a page sees it:
+    both have a placeholder.
     """
 
     # A mistyped field name would otherwise print the key it was given beside the error.
