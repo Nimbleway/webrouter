@@ -10,62 +10,54 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from sqlalchemy import ColumnElement, Connection, Update, exists, or_, select, update
+from sqlalchemy import Connection, Update, exists, or_, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.settle import claimed
 from web_router_gateway.notifications.destinations import Alert, Delivery, OpenDestination
 from web_router_gateway.storage.events.writer import now_ms
 from web_router_gateway.storage.models import budget_alerts as alerts
-from web_router_gateway.storage.models import budget_reservation_windows as links
 from web_router_gateway.storage.models import budget_windows as windows
-from web_router_gateway.storage.models import spend_events
 from web_router_gateway.storage.models.alerts import COVERED, PENDING, SENDING, SENT
 
 Send = Callable[[OpenDestination, Alert], Delivery]
-# Far longer than one send takes: an alert still marked as sending after this was left by a stopped process.
+# Far longer than a send normally takes: an alert still marked as sending after this was left by a stopped process.
 ABANDONED_MS = 5 * 60 * 1000
+# A charge can commit just after its period ends, and the Gateway may have been down when it did.
+ENDED_SECONDS = 24 * 60 * 60
+# PostgreSQL holds up a paid call on a budget while an alert for it is being inserted, so rows go in together.
+ROWS_PER_INSERT = 1000
 
 
-def raise_alerts(
-    connection: Connection,
-    percents: Sequence[int],
-    destinations: Sequence[str],
-    since_ms: int,
-    *,
-    unended: bool = False,
-) -> None:
-    """Record every percentage reached by a window charged since ``since_ms``; only the highest is left to send.
+def raise_alerts(connection: Connection, percents: Sequence[int], destinations: Sequence[str]) -> None:
+    """Record each percentage newly reached in a period that is open or ended in the last day.
 
-    Spend events find those windows by index. ``unended`` adds every window whose period had not ended by
-    ``since_ms``, a lifetime included, however long ago it was charged.
+    Only the highest of a period is left to send. A lifetime has no end, so it is always open.
     """
-    recent = (
-        select(links.c.window_id)
-        .join(spend_events, spend_events.c.reservation_id == links.c.reservation_id)
-        .where(spend_events.c.occurred_at_ms >= since_ms, spend_events.c.amount_micros > 0)
-    )
-    wanted: ColumnElement[bool] = windows.c.id.in_(recent)
-    if unended:
-        wanted = or_(wanted, windows.c.ends_at.is_(None), windows.c.ends_at > since_ms // 1000)
+    current = or_(windows.c.ends_at.is_(None), windows.c.ends_at > now_ms() // 1000 - ENDED_SECONDS)
     # A zero limit marks a window that only records spend. Ordered, so two replicas cannot deadlock.
-    touched = (
+    limited = (
         select(windows.c.id, windows.c.spent_micros, windows.c.limit_micros)
-        .where(wanted, windows.c.limit_micros > 0)
+        .where(current, windows.c.limit_micros > 0)
         .order_by(windows.c.id)
     )
+    raised = select(alerts.c.window_id, alerts.c.percent, alerts.c.destination).join(windows).where(current)
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
     with connection.begin():
         connection.execute(_free_abandoned())
+        known = {tuple(row) for row in connection.execute(raised)}
         rows = [
             {"window_id": window_id, "percent": percent, "destination": destination, "state": PENDING}
-            for window_id, spent, limit in connection.execute(touched).all()
+            for window_id, spent, limit in connection.execute(limited).all()
             for percent in percents
             if _reached(percent, spent, limit)
             for destination in destinations
+            if (window_id, percent, destination) not in known
         ]
+        for start in range(0, len(rows), ROWS_PER_INSERT):
+            batch = rows[start : start + ROWS_PER_INSERT]
+            connection.execute(dialect.insert(alerts).values(batch).on_conflict_do_nothing())
         if rows:
-            connection.execute(dialect.insert(alerts).on_conflict_do_nothing(), rows)
             connection.execute(_cover_lower())
 
 

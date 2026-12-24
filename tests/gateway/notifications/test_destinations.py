@@ -63,7 +63,14 @@ def test_an_opened_address_is_hidden_in_repr() -> None:
 
 
 @pytest.mark.parametrize(
-    "address", [f"ftp://example.com/{SECRET}", f"https:///{SECRET}", f"https://example.com:{SECRET}/"]
+    "address",
+    [
+        f"ftp://example.com/{SECRET}",
+        f"https:///{SECRET}",
+        f"https://example.com:{SECRET}/",
+        f"https://user:{SECRET}@example.com/",
+        f"https://a..example.com/{SECRET}",
+    ],
 )
 def test_an_unusable_address_is_refused_by_destination_id(address: str) -> None:
     settings = Notifications.model_validate({"destinations": [_settings()]})

@@ -424,19 +424,25 @@ notifications:
 
 - Each percentage is alerted once per budget, period and destination. When several are waiting, only the
   highest is sent. Every budget with a limit is covered.
-- Alerts are sent about once a minute from committed spend, by a background task no call waits for.
+- A hard budget refuses a call that would pass its limit, so its spend can stop just below 100. Keep a lower
+  percentage in the list to hear about it.
+- Alerts are sent about once a minute from committed spend, by a background task. No call waits for
+  an alert to be sent.
 - A destination that cannot be reached, or answers with an error, is tried again every minute. An alert it
   rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
   repeat costs less than a missed alert. It is never sent again once the destination's acceptance is recorded.
-- Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca). For them, a `NO_PROXY`
-  entry `.corp.example` also covers `corp.example` itself.
+- Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
+  `NO_PROXY` by the rules of Python's `urllib`. Write its entries as host names without a scheme: each also
+  covers its subdomains, and `*` counts only when it is the whole value.
+- `up` does not start when an address is missing, is not http or https, or holds a user name or password.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
   retry, so a receiver can drop a repeat.
-- A start checks every period that is open, and any that ended or was charged in the last 24 hours. A
-  destination given a new `id` counts as new.
-- A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted.
+- Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
+  catches up. A destination given a new `id` counts as new.
+- A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted,
+  or one skipped for a higher one.
 
 ## Reuse boundary
 

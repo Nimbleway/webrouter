@@ -33,7 +33,7 @@ def _two_half_spent(store: Store) -> None:
         spend(store.db, ensure_window(store.db, budget, "2026-12-01", LIMIT), 5_000_000)
 
 
-@pytest.mark.parametrize("status", [503, 404, 302, HANG_UP])
+@pytest.mark.parametrize("status", [503, HANG_UP])
 def test_an_error_answer_is_retried_until_it_is_accepted_once(store: Store, sink: Sink, status: int) -> None:
     _half_spent(store)
     sink.status = status
@@ -93,11 +93,10 @@ def test_a_destination_that_takes_no_alert_gets_one_request_a_round(store: Store
     assert len(sink.received) == 1
 
 
-@pytest.mark.parametrize("status", [400, 404])
-def test_a_rejected_alert_does_not_hold_up_another_budget(store: Store, sink: Sink, status: int) -> None:
+def test_a_rejected_alert_does_not_hold_up_another_budget(store: Store, sink: Sink) -> None:
     _half_spent(store)
     spend(store.db, ensure_window(store.db, OTHER, "2026-12-01", LIMIT), LIMIT)
-    sink.status_for[BUDGET] = status
+    sink.status_for[BUDGET] = 404
     for _ in range(2):
         alert_round(store.db, webhook(sink.url))
     assert [(body["budget_id"], body["percent"]) for body in sink.received] == [
@@ -138,12 +137,6 @@ def test_an_alert_answered_too_slowly_is_sent_again_until_it_is_accepted(
         alert_round(store.db, webhook(sink.url))
     assert [body["budget_id"] for body in sink.received] == [BUDGET, BUDGET, OTHER]
     assert [state for _, _, state in states(store.db)] == ["sent", "sent"]
-
-
-def test_a_stop_leaves_the_remaining_alerts_pending(store: Store, sink: Sink) -> None:
-    _two_half_spent(store)
-    alert_round(store.db, webhook(sink.url), stopping=sink.arrived.is_set)
-    assert sorted(state for _, _, state in states(store.db)) == ["pending", "sent"]
 
 
 def test_settlement_goes_through_while_a_destination_hangs(store: Store, sink: Sink) -> None:

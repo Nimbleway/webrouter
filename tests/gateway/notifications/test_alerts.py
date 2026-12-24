@@ -1,18 +1,18 @@
-"""When an alert is raised: once per percentage, destination and period, and only for recent spend."""
+"""When an alert is raised: once per percentage, destination and period."""
 
 from __future__ import annotations
 
-import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
+from typing import Any
 
-from tests.gateway.accounting.admission import reserve
+import pytest
+from sqlalchemy import event
+
 from tests.gateway.accounting.concurrency import contend
 from tests.gateway.accounting.db import Db, Store
 from tests.gateway.accounting.schema import ensure_window
-from tests.gateway.accounting.settlement import release
 from tests.gateway.notifications.helpers import (
     BUDGET,
-    FAR,
     LIMIT,
     PERCENTS,
     alert_round,
@@ -22,7 +22,7 @@ from tests.gateway.notifications.helpers import (
     webhook,
 )
 from tests.gateway.notifications.sink import Sink
-from web_router_gateway.budgets.periods import Period
+from web_router_gateway.notifications import alerts
 
 
 def test_each_percentage_is_alerted_when_spend_reaches_it(store: Store, sink: Sink) -> None:
@@ -74,38 +74,45 @@ def test_a_new_period_alerts_again(store: Store, sink: Sink) -> None:
     ]
 
 
-def test_spend_before_the_lookback_is_not_alerted(store: Store, sink: Sink) -> None:
-    spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), LIMIT)
-    alert_round(store.db, webhook(sink.url), since_ms=time.time_ns() // 1_000_000 + 60_000)
-    assert states(store.db) == []
+def test_a_round_covers_open_periods_and_those_that_ended_in_the_last_day(store: Store, sink: Sink) -> None:
+    now = datetime.now(UTC)
+    spend(store.db, open_period(store.db, "lifetime", now, "lifetime"), 5_000_000)
+    spend(store.db, open_period(store.db, "month", now, "open"), 5_000_000)
+    for hours in (23, 25):
+        ended = open_period(store.db, "day", now, f"ended {hours} hours ago")
+        spend(store.db, ended, 5_000_000)
+        end = int(now.timestamp()) - hours * 3600
+        store.db.execute("UPDATE budget_windows SET ends_at = ? WHERE id = ?", (end, ended))
+        store.db.commit()
+    alert_round(store.db, webhook(sink.url))
+    assert [body["budget_id"] for body in sink.received] == ["lifetime", "open", "ended 23 hours ago"]
 
 
-def test_a_start_checks_every_period_that_is_open_or_just_ended(store: Store, sink: Sink) -> None:
-    now = datetime(2026, 12, 20, 12, tzinfo=UTC)
-    yesterday, before = now - timedelta(days=1), now - timedelta(days=2)
-    periods: tuple[tuple[Period, datetime], ...] = (
-        ("lifetime", now),
-        ("month", now),
-        ("day", yesterday),
-        ("day", before),
-    )
-    for period, moment in periods:
-        spend(store.db, open_period(store.db, period, moment, f"key:{period}:{moment.day}"), 5_000_000)
-    store.db.execute("UPDATE spend_events SET occurred_at_ms = 0")
+def test_lowering_a_limit_alerts_without_another_charge(store: Store, sink: Sink) -> None:
+    spend(store.db, open_period(store.db, "lifetime", datetime.now(UTC)), 4_900_000)
+    alert_round(store.db, webhook(sink.url))
+    store.db.execute("UPDATE budget_windows SET limit_micros = ?", (4_900_000,))  # as an admin lowers a lifetime limit
     store.db.commit()
-    alert_round(store.db, webhook(sink.url), since_ms=int(yesterday.timestamp() * 1000), unended=True)
-    assert [body["budget_id"] for body in sink.received] == ["key:lifetime:20", "key:month:20", "key:day:19"]
+    alert_round(store.db, webhook(sink.url))
+    assert sink.percents == [100]
 
 
-def test_a_release_is_not_a_charge(store: Store, sink: Sink) -> None:
-    window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
-    spend(store.db, window, 9_000_000)
-    store.db.execute("UPDATE spend_events SET occurred_at_ms = 0")
-    store.db.commit()
-    reserve(store.db, "free", [window], 1, lease_until=FAR)
-    assert release(store.db, "free")
-    alert_round(store.db, webhook(sink.url), since_ms=1)
-    assert states(store.db) == []
+def test_alerts_are_inserted_together_and_only_once(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A paid call waits while an alert for its budget is being inserted, so a round must be brief."""
+    monkeypatch.setattr(alerts, "ROWS_PER_INSERT", 4)
+    for number in range(2):
+        spend(store.db, ensure_window(store.db, f"team:{number}:month", "2026-12-01", LIMIT), LIMIT)
+    inserts: list[bool] = []
+
+    def record(*args: Any) -> None:
+        if args[2].startswith("INSERT INTO budget_alerts"):
+            inserts.append(args[5])  # whether the driver sends the rows one by one
+
+    event.listen(store.db.connection, "before_cursor_execute", record)
+    for _ in range(2):
+        alerts.raise_alerts(store.db.connection, PERCENTS, ["ops"])
+    assert inserts == [False, False], "six alerts, four to a statement"
+    assert len(states(store.db)) == 6
 
 
 def test_a_window_with_no_limit_is_not_alerted(store: Store, sink: Sink) -> None:

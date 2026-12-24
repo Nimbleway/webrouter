@@ -1,4 +1,4 @@
-"""Budget alerts to Slack and webhooks, sent from committed spend by a background task no request waits for."""
+"""Budget alerts to Slack and webhooks, sent by a background task from committed spend."""
 
 from __future__ import annotations
 

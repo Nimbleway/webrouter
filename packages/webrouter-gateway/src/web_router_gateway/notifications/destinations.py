@@ -28,7 +28,9 @@ TIMEOUT = httpx.Timeout(3.0)
 EVENT_THRESHOLD = "budget.threshold_reached"
 MSG_SLACK = "WebRouter Gateway: budget {budget_id} reached {percent}% of ${limit:.2f}{period} (${spent:.2f} spent)"
 MSG_PERIOD = " in the period that started {period_start}"
-MSG_BAD_ADDRESS = "notifications.destinations.{id}.url must hold an http or https address"
+MSG_BAD_ADDRESS = (
+    "notifications.destinations.{id}.url must hold an http or https address, without a user name or password"
+)
 MSG_FAILED = "budget alerts to %s failed (%s) and will be retried"
 
 
@@ -73,9 +75,10 @@ def open_destinations(settings: Notifications, environ: Mapping[str, str] | None
 def _is_http(address: str) -> bool:
     try:
         url = httpx.URL(address)
-    except httpx.InvalidURL:
+        url.raw_host.decode().encode("idna")  # as a lookup does: an empty or overlong label fails here
+    except (httpx.InvalidURL, UnicodeError):
         return False
-    return url.scheme in ("http", "https") and bool(url.host)
+    return url.scheme in ("http", "https") and bool(url.host) and not url.userinfo
 
 
 def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Alert) -> Delivery:
