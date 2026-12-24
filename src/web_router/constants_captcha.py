@@ -110,6 +110,9 @@ EXTENSION_MANIFEST_VERSION = 3
 EXTENSION_OPENING_FIELDS: tuple[str, ...] = ("content_scripts", "web_accessible_resources")
 """The manifest fields that name the pages its scripts run on, and the pages that can load its files."""
 
+EXTENSION_CONNECTABLE_FIELD = "externally_connectable"
+"""The manifest field that lets web pages send messages to the extension's worker, which holds the key."""
+
 EXTENSION_SITE_PATTERN = "*://{host}/*"
 """A manifest's match pattern for every page of a host, on any port."""
 
