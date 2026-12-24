@@ -146,6 +146,7 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
         except ProviderError as exc:
             if not ocr_failed(exc):
                 raise
+            self._refuse_past_deadline()
             if readable(result := self._parsed(self._parser(request, ocr=False), url, data)):
                 return result
             raise

@@ -12,8 +12,10 @@ from typing import Any
 import pytest
 from liteparse import LiteParse, ParseError, ParseTimeoutError
 
+from tests.deadline_helpers import DEADLINE, _Clock
 from tests.providers.test_liteparse import URL, _provider
-from web_router.exceptions import ProviderError
+from web_router.exceptions import DeadlineExceededError, ProviderError
+from web_router.providers._deadline import call_deadline
 from web_router.types import ExtractRequest
 from web_router.types_errors import ERROR_KIND_TIMEOUT
 
@@ -143,5 +145,20 @@ def test_a_failure_that_is_not_ocrs_is_not_parsed_again(monkeypatch: pytest.Monk
     monkeypatch.setattr("web_router.providers.liteparse.LiteParse.parse", fail)
     with pytest.raises(ProviderError, match="not a PDF"):
         _extract(_pdf(LINE), is_async=is_async)
+
+    assert len(parses) == 1
+
+
+def test_no_second_parse_starts_once_the_first_used_up_the_call(clock: _Clock, monkeypatch: pytest.MonkeyPatch) -> None:
+    parses: list[bytes] = []
+
+    def fail(self: LiteParse, data: bytes) -> None:
+        parses.append(data)
+        clock.now += DEADLINE
+        raise ParseError("OCR failed: no language file")
+
+    monkeypatch.setattr("web_router.providers.liteparse.LiteParse.parse", fail)
+    with call_deadline(DEADLINE), pytest.raises(DeadlineExceededError):
+        _extract(_pdf(LINE))
 
     assert len(parses) == 1
