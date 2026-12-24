@@ -27,7 +27,7 @@ from web_router.routing.contract import Candidate, RouteDecision, RouteRequest, 
 from web_router.routing.decider import DeciderQuestion
 from web_router.routing.decider_modes import by_score, mode_does
 from web_router.routing.goal_names import goal_of
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import prefer_for_goal
 
 
 def describe(candidate: Candidate, scores: AccuracyScores | None = None) -> str:
@@ -66,7 +66,7 @@ def question_for(req: RouteRequest, scores: AccuracyScores | None = None) -> Dec
         budget=req.budget,
         pinned_tool=req.pinned_tool,
         deadline_s=req.deadline_s,
-        prefer=None if goal is None else PREFER_OF[goal],
+        prefer=prefer_for_goal(goal),
         optimize_for=goal,
     )
 

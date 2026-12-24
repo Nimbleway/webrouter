@@ -75,6 +75,11 @@ def goal_for_prefer(prefer: object) -> OptimizeFor | None:
     return next((goal for older, goal in GOAL_OF.items() if older == prefer), None)
 
 
+def prefer_for_goal(goal: OptimizeFor | None) -> Prefer | None:
+    """``goal`` by its older name; ``None`` for no goal, and for ``balanced``, which has none."""
+    return None if goal is None else PREFER_OF[goal]
+
+
 KNOWN_GOALS: Final = ", ".join(map(repr, PREFER_OF))
 """The goals as an error names them."""
 

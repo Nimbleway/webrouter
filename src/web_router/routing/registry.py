@@ -42,11 +42,12 @@ from web_router.exceptions import ConfigurationError
 from web_router.routing.invoke import RouterLike
 from web_router.routing.plugins import plugin_factory, plugin_names
 from web_router.routing.prefer_compat import warn_prefer
-from web_router.routing.route_tools import preference
+from web_router.routing.route_tools import router_goal
 from web_router.routing.router_close import aclose_router as aclose_router  # re-exported: imported from here
 from web_router.routing.router_close import close_router as close_router
 from web_router.routing.router_close import discard_router as discard_router
 from web_router.routing.router_config import config_refusal
+from web_router.types_decision import prefer_for_goal
 
 RouterFactory = Callable[..., RouterLike]
 """What :func:`register_router` takes: called with ``router_config``'s entries as keyword arguments."""
@@ -135,7 +136,7 @@ def _by_preference(key: str, takes: Mapping[str, inspect.Parameter], config: dic
     renames = "prefer" in takes and "optimize_for" not in takes and not open_ended
     goal = config.pop("optimize_for", None) if renames else None
     if goal is not None:
-        older = preference(config.get("prefer"), goal)  # warns of the older name itself
+        older = prefer_for_goal(router_goal(config.get("prefer"), goal))  # warns of the older name itself
         if older is None and takes["prefer"].default is inspect.Parameter.empty:
             raise ConfigurationError(MSG_ROUTER_NO_BALANCED.format(name=key))
         return config | {"prefer": older}

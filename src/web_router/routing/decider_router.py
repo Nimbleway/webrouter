@@ -36,7 +36,7 @@ from web_router.routing.decider_question import decision_for, question_for
 from web_router.routing.decider_reply import checked_reply
 from web_router.routing.registry import aclose_router, discard_router
 from web_router.routing.route_tools import asked_for, router_goal
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import prefer_for_goal
 
 _Factory = TypeVar("_Factory", bound=Callable[..., Any])
 
@@ -139,7 +139,7 @@ class DeciderRouter:
                 number of seconds, an unknown goal or ``prefer``, or scores refused, ones that hold none included.
         """
         self.optimize_for = router_goal(prefer, optimize_for)
-        self.prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]
+        self.prefer = prefer_for_goal(self.optimize_for)
         self._accuracy = accuracy_scores(accuracy)
         self._decide, self._adecide = getattr(decider, "decide", None), getattr(decider, "adecide", None)
         if not callable(self._decide) and not callable(self._adecide):

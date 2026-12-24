@@ -31,7 +31,7 @@ from web_router.routing.merge_shape import well_formed
 from web_router.routing.merge_types import Merged
 from web_router.routing.record import stamp
 from web_router.routing.request_modes import backends_only
-from web_router.types_decision import PREFER_OF, DecisionRecord
+from web_router.types_decision import DecisionRecord, prefer_for_goal
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -142,7 +142,7 @@ def decided(
     goal_met = req.optimize_for if merged.tool in by_goal_tools else _ranked_by(req, decision)
     out = DecisionRecord(
         router=router,
-        prefer=None if goal_met is None else PREFER_OF[goal_met],
+        prefer=prefer_for_goal(goal_met),
         optimize_for=goal_met,
         offered=[candidate.id for candidate in req.candidates],
         dropped={**(refused or {}), **found.dropped} or None,

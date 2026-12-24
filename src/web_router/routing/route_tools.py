@@ -26,7 +26,7 @@ from web_router.constants_invoke import (
 from web_router.exceptions import ConfigurationError
 from web_router.routing.contract import OptimizeFor, Prefer, RouteRequest, ToolName
 from web_router.routing.prefer_compat import warn_prefer
-from web_router.types_decision import GOAL_OF, KNOWN_GOALS, PREFER_OF, is_goal
+from web_router.types_decision import GOAL_OF, KNOWN_GOALS, is_goal
 
 ALL_TOOLS: frozenset[ToolName] = frozenset(get_args(ToolName))
 """Every tool a router can be consulted on."""
@@ -131,12 +131,6 @@ def asked_for(req: RouteRequest, goal: OptimizeFor | None) -> RouteRequest:
     """``req`` with the goal this call is ranked by: the call's own ``optimize_for``, else a router's ``goal``,
     else the ``prefer`` that ``req`` came with."""
     return req if goal is None or req.optimize_for is not None else replace(req, optimize_for=goal)
-
-
-def preference(prefer: object, optimize_for: object) -> Prefer | None:
-    """:func:`router_goal` by its older value: ``None`` for ``balanced`` too."""
-    goal = router_goal(prefer, optimize_for)
-    return None if goal is None else PREFER_OF[goal]
 
 
 def router_goal(prefer: object, optimize_for: object) -> OptimizeFor | None:

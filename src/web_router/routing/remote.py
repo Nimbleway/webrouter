@@ -49,7 +49,7 @@ from web_router.routing.remote_url import checked_url
 from web_router.routing.request_modes import shown
 from web_router.routing.route_tools import asked_for, checked_route_modes, router_goal
 from web_router.routing.wire import WireError, WireVersionError, decision_from_wire, request_to_wire
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import prefer_for_goal
 
 if TYPE_CHECKING:
     import httpx
@@ -102,7 +102,7 @@ class RemoteRouter(PoolCloser):
         self.route_tools = route_tools
         self.route_modes = checked_route_modes(route_modes)
         self.optimize_for = router_goal(prefer, optimize_for)
-        self.prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]
+        self.prefer = prefer_for_goal(self.optimize_for)
         key = bearer_key(api_key)
         self._request_headers = request_headers(key)
         self._key = key

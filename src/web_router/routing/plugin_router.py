@@ -37,7 +37,7 @@ from web_router.routing.plugin_describe import DescribeError, described
 from web_router.routing.registry import discard_router
 from web_router.routing.route_tools import asked_for, router_goal
 from web_router.routing.wire import WireError, WireVersionError, decision_from_wire, request_to_wire
-from web_router.types_decision import PREFER_OF
+from web_router.types_decision import prefer_for_goal
 
 
 class RouterPluginError(WebRouterError):
@@ -89,7 +89,7 @@ class PluginRouter:
     @property
     def prefer(self) -> Prefer | None:
         """The held goal by its older value."""
-        return None if self.optimize_for is None else PREFER_OF[self.optimize_for]
+        return prefer_for_goal(self.optimize_for)
 
     def route(self, req: RouteRequest) -> RouteDecision:
         """Ask the plugin: ``req`` as wire JSON in, its answer read as a router service's is.
