@@ -16,6 +16,7 @@ def test_a_research_plan_is_priced_at_the_effort_it_runs_at(
     monkeypatch: pytest.MonkeyPatch, order: list[str] | None
 ) -> None:
     monkeypatch.setenv("PARALLEL_API_KEY", "test-key")
+    monkeypatch.delenv("DIFFBOT_API_TOKEN", raising=False)  # free, so a key in .env would fit under the cap
     cap = Budget(max_cost_usd=0.01)
     assert prices.estimate("parallel", "research", "low") < 0.01 < prices.estimate("parallel", "research")
     plan = Plan(prompt="q", tool="research", params={"query": "q"}, providers={"research": order} if order else {})
