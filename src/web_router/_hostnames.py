@@ -24,14 +24,15 @@ def browser_name(host: str) -> str | None:
     """``host`` as a browser sends it, root dot kept; ``None`` where the URL Standard refuses it.
 
     An ASCII host is only lower-cased. A non-ASCII one is mapped, then refused, as a browser refuses it,
-    where a label is empty or, once mapped, starts with ``xn--``, holds a joiner out of context, or breaks
-    the bidi rule. An emoji, which IDNA 2008 itself refuses, passes: browsers open it.
+    where it maps to nothing, a label is empty, an ``xn--`` label does not decode, or a mapped label
+    starts with ``xn--``, holds a joiner out of context or breaks the bidi rule. An emoji, which IDNA 2008
+    itself refuses, passes: browsers open it.
     """
     if host.isascii():
         return host.lower()
     try:
         labels = idna.uts46_remap(host, std3_rules=False).split(".")
-        if "" in labels[:-1]:  # an empty label, which IDNA 2003 refused too; a root dot is kept
+        if "" in labels[:-1] or labels == [""]:  # an empty label or name; a root dot is kept
             return None
         return ".".join(map(_browser_label, labels))
     except UnicodeError:  # idna.IDNAError is one
@@ -40,6 +41,11 @@ def browser_name(host: str) -> str | None:
 
 def _browser_label(label: str) -> str:
     if label.isascii():
+        if (
+            label.startswith(_ACE_PREFIX)
+            and browser_name(label[len(_ACE_PREFIX) :].encode().decode("punycode")) != label
+        ):
+            raise idna.IDNAError(label)  # an A-label must decode to the label a browser would encode it from
         return label
     joiners = (i for i, char in enumerate(label) if char in "\u200c\u200d")
     if label.startswith(_ACE_PREFIX) or not all(idna.valid_contextj(label, i) for i in joiners):
