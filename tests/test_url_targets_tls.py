@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import ssl
-import threading
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import httpx
@@ -15,7 +14,7 @@ import pytest
 from web_router.routing.url_targets import Target
 
 pytest.importorskip("cryptography")
-from tests.tls_helpers import self_signed_certificate
+from tests.tls_helpers import tls_server
 
 GOOD, OTHER, LOCAL = "good.test", "other.test", "127.0.0.1"
 
@@ -36,15 +35,8 @@ class _Ok(BaseHTTPRequestHandler):
 @pytest.fixture
 def server(tmp_path: Path) -> Iterator[tuple[int, ssl.SSLContext]]:
     """A local TLS server for :data:`GOOD`, and a client context that trusts its certificate."""
-    cert, key = self_signed_certificate(tmp_path, [GOOD])
-    serving = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
-    serving.load_cert_chain(cert, key)
-    httpd = ThreadingHTTPServer((LOCAL, 0), _Ok)
-    httpd.socket = serving.wrap_socket(httpd.socket, server_side=True)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    yield httpd.server_address[1], ssl.create_default_context(cafile=str(cert))
-    httpd.shutdown()
-    httpd.server_close()
+    with tls_server(tmp_path, GOOD, _Ok) as (port, ca):
+        yield port, ssl.create_default_context(cafile=str(ca))
 
 
 def _request(name: str, port: int) -> httpx.Request:

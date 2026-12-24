@@ -1,0 +1,41 @@
+"""What would run here, or hold a call back here, is refused in Gateway mode and not silently ignored."""
+
+from __future__ import annotations
+
+from contextlib import AbstractContextManager
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from web_router import AsyncWebRouter, Budget, SharedBudget, WebRouter
+from web_router.exceptions import ConfigurationError
+from web_router.providers.exa import ExaProvider
+from web_router.routing import attempt_hooks
+
+GATEWAY = {"gateway_url": "http://127.0.0.1:1", "api_key": "wr-gateway-key-0123456789"}
+
+
+@pytest.mark.parametrize(
+    ("scope", "named"),
+    [
+        (SharedBudget(Budget(max_cost_usd=1)), "SharedBudget"),
+        (attempt_hooks(admit=lambda attempt: True), "attempt_hooks"),
+    ],
+)
+def test_a_block_that_limits_direct_calls_is_refused(scope: AbstractContextManager[Any], named: str) -> None:
+    with WebRouter(**GATEWAY) as router, scope, pytest.raises(ConfigurationError, match=named):
+        router.search("q")
+
+
+@pytest.mark.parametrize("router", [WebRouter, AsyncWebRouter])
+def test_the_environments_cache_is_not_opened(router: type, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEB_ROUTER_CACHE", str(tmp_path))  # a folder, which cannot be opened as a cache
+    with pytest.raises(ConfigurationError, match="WEB_ROUTER_CACHE"):
+        router()
+    router(**GATEWAY)
+
+
+def test_a_provider_object_is_refused_at_construction() -> None:
+    with pytest.raises(ConfigurationError, match="a provider object"):
+        WebRouter(ExaProvider(api_key="k"), **GATEWAY)

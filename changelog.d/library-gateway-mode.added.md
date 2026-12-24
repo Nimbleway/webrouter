@@ -1,0 +1,1 @@
+`WebRouter(gateway_url=..., api_key=...)` and `AsyncWebRouter` send `search`, `extract`, `answer` and `live_data` to a WebRouter Gateway instead of the vendors. Nothing else runs in that mode but `open_browser("local")`, and no call falls back to a direct one. New errors: `GatewayError` and `GatewayProviderError`.

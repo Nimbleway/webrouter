@@ -39,3 +39,30 @@ MSG_GATEWAY_NOT_AN_ERROR_BODY: Final = (
 MSG_GATEWAY_UNREADABLE: Final = (
     "The Gateway answered, but this version of web-router cannot read the answer; the two may be of different versions."
 )
+
+_WEB_OPTIONS = {"include_domains", "exclude_domains", "country", "locale", "recency", "safe_search"}
+_SESSION_OPTIONS = {"proxy_country", "stealth", "profile", "persist_profile", "idle_timeout", "viewport", "headless"}
+GATEWAY_ACCEPTS: Final[dict[str, set[str]]] = {
+    "search": {"query", "provider", "timeout", "max_results", "search_depth", "effort", "index"} | _WEB_OPTIONS,
+    "extract": {"urls", "provider", "timeout", "format"},
+    "answer": {"query", "provider", "timeout"} | _WEB_OPTIONS,
+    "live_data": {"source", "inputs", "provider", "format"},
+    "open_browser": {"provider", "timeout", "provider_options"} | _SESSION_OPTIONS,
+}
+"""The router methods Gateway mode serves, with the arguments each may set. Every other one is refused."""
+GATEWAY_MODE_NAMES: Final = {*GATEWAY_ACCEPTS} | {"default_provider", "close", "aclose"}
+"""The public names a router in Gateway mode has."""
+GATEWAY_MODE_OPTIONS: Final = {"provider", "gateway_url", "api_key"}
+"""The constructor options a router in Gateway mode takes."""
+
+PROVIDER_OBJECT: Final = "a provider object"
+"""What a refusal calls a provider that is no name: it would run here."""
+MSG_GATEWAY_BOTH: Final = "gateway_url and api_key go together: pass both to call a Gateway, or neither."
+MSG_GATEWAY_SUBCLASS: Final = (
+    "Gateway mode is for WebRouter and AsyncWebRouter themselves: a method {name} adds could run locally."
+)
+MSG_GATEWAY_REFUSED: Final = "Gateway mode does not support {names}; use a router without gateway_url for that."
+MSG_GATEWAY_LOCAL_BROWSER: Final = (
+    "In Gateway mode open_browser() opens a browser on this machine only: pass provider='local', not {provider!r}."
+)
+MSG_GATEWAY_LIVE_DATA_PROVIDER: Final = "Name the vendor whose source {source!r} is, with provider=."

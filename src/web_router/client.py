@@ -4,26 +4,14 @@
 call :meth:`WebRouter.search` or :meth:`WebRouter.extract`; swapping backends is a one-word change at construction,
 or a per-call ``provider=`` override.
 
-A name does not imply every method: most search backends do not extract, and some extract backends do not search.
-Each method resolves the name against its own registry, so asking one for a backend that only serves another
-reports it as unknown and lists the ones that method does serve.
+A name does not imply every method: each resolves it against its own registry, so asking one for a backend that
+only serves another reports it as unknown and lists the ones that method does serve.
 
-:meth:`WebRouter.live_data` runs one of a vendor's ready-made scrapers for one site and returns structured records
-fetched for this call; :meth:`WebRouter.live_data_sources` and :meth:`WebRouter.live_data_source` list and describe
-the catalogue (``client_live_data.py``).
-
-:meth:`WebRouter.research` behaves differently (:meth:`WebRouter.answer`, one cited answer, does not): an agentic
-run takes minutes rather than milliseconds, so it waits for the answer -- or hands back a
-:class:`~web_router.ResearchJob` through :meth:`WebRouter.submit_research` when you would rather not sit on it.
-:meth:`WebRouter.browse` and :meth:`WebRouter.submit_browse` are the same shape with a hosted browser agent in
-place of a search index; :meth:`WebRouter.reattach_research` picks a submitted run back up (``client_reattach.py``).
+:meth:`WebRouter.research` and :meth:`WebRouter.browse` take minutes rather than milliseconds, so each waits for the
+answer, or hands back a job through its ``submit_`` twin; :meth:`WebRouter.reattach_research` picks one back up.
 
 :meth:`WebRouter.open_browser` returns no answer but a handle on a cloud browser the caller drives over CDP; the
 router releases every handle still open when it is closed.
-
-:meth:`WebRouter.benchmark` is not a method of its own kind but a consumer of :meth:`WebRouter.search`: the same
-query fanned out across several backends, each row measured around the public call, so what is compared is what a
-caller gets. :meth:`WebRouter.benchmark_extract` is the same consumer of :meth:`WebRouter.extract`.
 """
 
 from __future__ import annotations
@@ -119,6 +107,8 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
         timeout_cooldown: bool = True,
         use_environment: bool = True,
         cache: CacheArg = FROM_ENVIRONMENT,
+        gateway_url: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         """
         Args:
@@ -137,7 +127,13 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
             hop_timeout, timeout_cooldown: Hop cap, or one per method (half time left; ``False``: none); its cooldown.
             cache: An opt-in response cache, which keeps query and page text: a store, a ``Cache``, ``"memory"`` or
                 a file path; unset, ``WEB_ROUTER_CACHE``; ``None`` for none (:mod:`web_router.client_cache`).
+            gateway_url, api_key: Send the calls to this WebRouter Gateway instead (:mod:`web_router.client_gateway`).
         """
+        if gateway_url is not None or api_key is not None:
+            from web_router.client_gateway import enter_gateway_mode  # it subclasses the routers below
+
+            enter_gateway_mode(self, locals())
+            return
         self.use_environment = use_environment
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)
         self._init_vendors(renamed_credentials(data_api_credentials, vendor_credentials))
@@ -295,6 +291,8 @@ class WebRouter(
         timeout_cooldown: bool = True,
         use_environment: bool = True,
         cache: CacheArg = FROM_ENVIRONMENT,
+        gateway_url: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         """
         Raises:
@@ -316,6 +314,8 @@ class WebRouter(
             timeout_cooldown=timeout_cooldown,
             use_environment=use_environment,
             cache=cache,
+            gateway_url=gateway_url,
+            api_key=api_key,
         )
         async_only = sorted(async_client_holders(self._config))
         if async_only:

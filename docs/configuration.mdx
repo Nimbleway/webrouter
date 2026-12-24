@@ -212,6 +212,53 @@ A custom provider honours the switch when it uses the base class's `env_api_key`
 or the shared `resolve_api_key` / `resolve_setting` helpers; reading `os.environ`
 directly bypasses it.
 
+## Calling a Gateway
+
+A [WebRouter Gateway](https://github.com/Nimbleway/webrouter/tree/main/packages/webrouter-gateway) is a
+server your team runs. It holds the vendor keys and gives each caller one key of its own. Pass its URL and
+your key, and the same methods send their calls to it instead of to the vendors:
+
+```python
+import os
+
+from web_router import WebRouter
+
+router = WebRouter(
+    gateway_url="https://gateway.example.com",
+    api_key=os.environ["GATEWAY_KEY"],
+)
+print(router.search("what is retrieval augmented generation").results)
+```
+
+`AsyncWebRouter` takes the same two options. WebRouter reads neither from the environment, and one without the
+other raises `ConfigurationError`. With both `None`, the router calls the vendors directly, as it does without them.
+
+The router in Gateway mode:
+
+- Serves `search`, `extract`, `answer` and `live_data`. The Gateway picks the vendor, or uses the one you name with
+  `provider`. A live data source needs its vendor named.
+- Opens `open_browser("local")` on your machine, as a direct router does. It opens no other browser.
+- Never calls a vendor itself, whatever the Gateway answers and also when it is down. The Gateway's refusals raise
+  [`GatewayError`](/errors).
+- Sends no vendor key from your environment.
+- Raises `ConfigurationError` for every other method and constructor option, and for an argument the Gateway does not
+  take, such as `provider_options` or `budget`. Nothing is sent. `search` therefore lists no data APIs.
+- Raises `ConfigurationError` inside a `SharedBudget` or `attempt_hooks` block too, except for a local browser. The
+  Gateway holds the limits of its callers.
+- Leaves `raw` unset on an answer.
+
+Four things to know about the connection:
+
+- The URL must be `https`, or `http` to the same machine.
+- For a Gateway whose certificate comes from a private authority, set `SSL_CERT_FILE` to that authority's
+  certificate, or `SSL_CERT_DIR` to a folder prepared with `openssl rehash`. Set it before you create the router.
+- Proxy variables such as `HTTPS_PROXY` are ignored. A Gateway that is only reachable through a proxy cannot be
+  called this way.
+- A call waits up to 600 seconds for the Gateway's answer, or up to `timeout`, which `live_data` does not take. The
+  limit is on each wait, so queueing for a free connection adds to it. A wait that runs out raises
+  `DeadlineExceededError`, but the Gateway may still finish the call and bill it. WebRouter never sends a call again
+  by itself.
+
 ## Which providers can I actually use?
 
 ```python
