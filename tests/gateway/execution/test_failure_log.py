@@ -20,6 +20,7 @@ from web_router_gateway.execution.settlement import Settled
 
 METHODS = ("search", "extract")
 MARKER_TEXT = "marker-vendor-text-9f3c"
+SHORT_KEY = "k7Qz"  # a short key, so no length rule can be what keeps it out
 CALLS = {
     "search": Call("search", {"query": "q"}, "auto"),
     "extract": Call("extract", {"urls": ["https://example.com/a"]}, "auto"),
@@ -40,10 +41,10 @@ def vendor() -> Iterator[FakeVendor]:
 
 @pytest.fixture
 def leaky(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make every failure carry the backend's key in its URL and header, and the backend's own text."""
+    """Make every failure carry a long and a short key in its URL and header, and the backend's own text."""
 
     def failure(provider: str, method: str, step: Step) -> httpx.HTTPError:
-        key = KEYS[provider]
+        key = f"{KEYS[provider]}-{SHORT_KEY}"
         request = httpx.Request("POST", f"https://{provider}.test/{method}?key={key}", headers={"x-api-key": key})
         body = {"error": f"{MARKER_TEXT}: key {key} refused"}
         response = httpx.Response(step.status, request=request, json=body)
@@ -53,7 +54,7 @@ def leaky(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def assert_nothing_leaked(caplog: pytest.LogCaptureFixture) -> None:
-    for secret in (MARKER_TEXT, *KEYS.values()):
+    for secret in (MARKER_TEXT, SHORT_KEY, *KEYS.values()):
         assert secret not in caplog.text  # the handler's text holds each record's traceback too
 
 
