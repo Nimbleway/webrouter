@@ -100,7 +100,8 @@ class LocalPermitStore:
         while counter.in_flight >= cap:
             left = deadline - loop.time()
             if left <= 0:
-                raise LimitError(LimitCode.CONCURRENCY_LIMITED, scope.kind, CONCURRENCY_RETRY_SECONDS)
+                code = LimitCode.LANE_SATURATED if scope.kind == "lane" else LimitCode.CONCURRENCY_LIMITED
+                raise LimitError(code, scope.kind, CONCURRENCY_RETRY_SECONDS)
             waiter: asyncio.Future[None] = loop.create_future()
             counter.waiters.add(waiter)
             try:

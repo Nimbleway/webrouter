@@ -1,4 +1,4 @@
-"""How much one key, and one team, may run at once and per minute before the Gateway refuses with 429."""
+"""How much one key, one team and one lane may run at once and per minute before the Gateway refuses with 429."""
 
 from __future__ import annotations
 

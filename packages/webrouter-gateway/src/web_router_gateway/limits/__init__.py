@@ -1,8 +1,8 @@
-"""Local rate and concurrency limits: a caller's key and team permits, taken before any provider work.
+"""Local rate and concurrency limits: a caller's key, team and lane permits, taken before any provider work.
 
 :class:`Limiter` takes the permits a :class:`LimitPolicy` names for a :class:`Principal` from a
 :class:`LocalPermitStore`, which counts them in this process. A refusal is a
-:class:`LimitError` (429, ``concurrency_limited`` or ``rate_limited``), never a budget refusal.
+:class:`LimitError` (429, ``concurrency_limited``, ``lane_saturated`` or ``rate_limited``), never a budget refusal.
 """
 
 from __future__ import annotations

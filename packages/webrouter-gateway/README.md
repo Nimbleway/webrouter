@@ -211,27 +211,39 @@ that setting, the file's reference is used and the variable is ignored.
 ### Limits
 
 The `limits` section caps how many calls each virtual key and each team may run at once
-(`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
-permits before it resolves a URL or calls a provider.
+(`max_concurrency`) and start per rolling minute (`rpm`). A lane can have `limits` of its own, shared by
+every call of the teams on it. Each call takes its key, team and lane permits before it resolves a URL or
+calls a provider, and holds them until it ends, fallbacks included.
 
 ```yaml
 limits:
   key:  { max_concurrency: 4, rpm: 60 }
   team: { max_concurrency: 16 }
   wait_seconds: 2
+lanes:
+  - { id: live, sets: [{ set: default }], limits: { max_concurrency: 32 } }
+  - { id: bulk, sets: [{ set: default }], limits: { max_concurrency: 4, rpm: 120 } }
 teams:
-  - { id: research, limits: { max_concurrency: 32, rpm: 600 } }
+  - { id: research, lane: live, limits: { max_concurrency: 32, rpm: 600 } }
+  - { id: crawler, lane: bulk }
 ```
 
 - **Each process counts alone.** Counts live in one Gateway process's memory, so N replicas allow up
   to N times each limit, and a restart clears every count.
 - **A team's own `limits` replace the whole team default.** A team that sets only `max_concurrency`
   has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
+- **Only a team's `lane` puts its keys on a lane.** A team that names no lane, or that `gateway.yaml` does
+  not list, has no lane limit. Its calls can use the same vendor accounts outside every lane's limits.
+- **A full lane leaves the others alone.** With `bulk` at its limit, `live` still has all its slots. New
+  secrets in a lane's credential set add none.
+- **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
+  live data catalogue count toward the lane too.
 - **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
-  60, default 0) for its key and team slots together. A call already over a rate is refused at once,
+  60, default 0) for its key, team and lane slots together. A call already over a rate is refused at once,
   and one whose rate filled while it waited is refused when its slots come free.
-- **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
-  (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
+- **A refusal is a 429.** It carries the code `concurrency_limited`, `lane_saturated` (a lane at its
+  `max_concurrency`) or `rate_limited`. It also carries the scope (`key`, `team` or `lane`) and
+  `retry_after` in whole seconds, which the `Retry-After` header repeats.
 
 ### Timeouts
 
