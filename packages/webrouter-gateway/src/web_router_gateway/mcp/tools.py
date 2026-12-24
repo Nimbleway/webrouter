@@ -21,7 +21,7 @@ from mcp.types import CallToolResult, ContentBlock, TextContent, Tool
 
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 from web_router.mcp.masking import render_masked
-from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
+from web_router.mcp.paging import MIN_PAGE_CHARS, page_end
 from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.untrusted import tool_output
