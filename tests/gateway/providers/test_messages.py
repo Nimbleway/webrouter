@@ -53,7 +53,7 @@ def test_a_credential_refusal_repeats_no_name(tmp_path: Path, environ: dict[str,
     [
         (Route("main", lane=PASTED), []),
         (Route("main", profile=PASTED), []),
-        (Route("main", profile=PASTED), [{"id": PASTED, "router": "data-driven"}]),
+        (Route("main", profile=PASTED), [{"id": PASTED, "router": "remote"}]),
     ],
 )
 def test_a_route_refusal_repeats_no_name(tmp_path: Path, route: Route, profiles: list[dict[str, str]]) -> None:

@@ -115,7 +115,7 @@ def test_an_allowed_keyless_tier_is_tried(
     [
         (Route("main", lane="nope"), "lane is not defined"),
         (Route("main", profile="nope"), "profile is not defined"),
-        (Route("main", profile="ranked"), "other than auto"),
+        (Route("main", profile="ranked"), "external_deciders off"),
     ],
 )
 def test_a_route_this_release_cannot_serve_is_refused(config: GatewayConfig, route: Route, refused: str) -> None:

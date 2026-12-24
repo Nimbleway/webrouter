@@ -280,6 +280,41 @@ and the slowest took 61 seconds.
 A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
 slow vendor before it has already been cut off, and the call fails.
 
+### Routing profiles
+
+A routing profile picks the router that orders a team's vendors when a call names no `provider`. With
+no profile, a team's calls use the library's own `auto` order. Define profiles under `routing` and give a
+team one with `profile`:
+
+```yaml
+routing:
+  external_deciders: false
+  profiles:
+    - { id: cheap, router: preferred, options: { prefer: cheap } }
+    - id: ranked
+      router: remote
+      options: { url: https://router.example.com/route }
+      secret: env:ROUTER_SERVICE_KEY
+teams:
+  - { id: research, profile: cheap }
+```
+
+- **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
+  A call that names its `provider` is never routed.
+- **Local routers need no network.** `rules`, `cheapest_first`, `preferred` and `data-driven`, and a
+  `fallback` made only of them, decide on the Gateway's own machine and always run.
+- **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
+  `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
+  `fallback` with any such member. While the switch is off, a key on such a profile is refused with
+  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor.
+- **A built-in network decider's key is the profile's `secret`**, an `env:` or `file:` reference like a
+  credential's. `options` cannot hold `api_key` or `api_key_env`, so these four deciders never read a key
+  from the Gateway's environment. A profile with `remote`, `llm`, `gemini` or `systemone` and no `secret`
+  is refused, and so is a `fallback` with two such members, or one member that is itself a `fallback`.
+- **The key is read on every call.** When it cannot be read, the call fails with
+  `credentials_unavailable` (503) before anything is sent. When it changes, new calls run on a router
+  with the new key, and calls already running finish on the old one.
+
 ### Client addresses
 
 A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403

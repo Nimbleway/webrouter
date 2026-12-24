@@ -1,0 +1,1 @@
+Gateway: teams can run on a routing profile, a named router with its options and a key reference in gateway.yaml. Local routers always run. A router that asks a decider over the network runs only with routing.external_deciders on, and is otherwise refused with routing_unavailable before anything is sent. A rotated decider key takes effect on the next call.

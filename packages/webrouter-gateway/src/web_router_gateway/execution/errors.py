@@ -20,6 +20,7 @@ class ExecutionCode(StrEnum):
     DUPLICATE_REQUEST_ID = "duplicate_request_id"
     BUDGET_STORE_UNAVAILABLE = "budget_store_unavailable"
     CREDENTIALS_UNAVAILABLE = "credentials_unavailable"
+    ROUTING_UNAVAILABLE = "routing_unavailable"
     GATEWAY_BUSY = "gateway_busy"
     PROVIDER_ERROR = "provider_error"
     SETTLEMENT_UNAVAILABLE = "settlement_unavailable"
@@ -36,6 +37,7 @@ STATUS = {
     ExecutionCode.DUPLICATE_REQUEST_ID: 409,
     ExecutionCode.BUDGET_STORE_UNAVAILABLE: 503,
     ExecutionCode.CREDENTIALS_UNAVAILABLE: 503,
+    ExecutionCode.ROUTING_UNAVAILABLE: 503,
     ExecutionCode.GATEWAY_BUSY: 503,
     ExecutionCode.PROVIDER_ERROR: 502,
     ExecutionCode.SETTLEMENT_UNAVAILABLE: 503,
@@ -51,6 +53,7 @@ MESSAGES = {
     ExecutionCode.DUPLICATE_REQUEST_ID: "a call with this request ID already holds budget; nothing new was sent",
     ExecutionCode.BUDGET_STORE_UNAVAILABLE: "the budget store cannot be reached; nothing was sent, retry shortly",
     ExecutionCode.CREDENTIALS_UNAVAILABLE: "provider credentials cannot be read; nothing was sent",
+    ExecutionCode.ROUTING_UNAVAILABLE: "this key's routing profile cannot run under gateway.yaml; nothing was sent",
     ExecutionCode.GATEWAY_BUSY: "the Gateway cannot take this call now; nothing was sent, retry shortly",
     ExecutionCode.PROVIDER_ERROR: "every provider this key may use failed",
     ExecutionCode.SETTLEMENT_UNAVAILABLE: "the call ran but its spend could not be recorded; it is not run again",

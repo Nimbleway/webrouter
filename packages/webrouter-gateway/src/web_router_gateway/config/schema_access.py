@@ -58,5 +58,6 @@ class Lane(Section):
 class Team(Section):
     id: Id
     lane: Id | None = None
+    profile: Id | None = None  # the routing profile its calls run on; none: auto's own order
     budgets: tuple[Budget, ...] = ()
     limits: Limit | None = None

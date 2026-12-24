@@ -163,7 +163,8 @@ class Executor:
         """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
         async with contextlib.AsyncExitStack() as stack:
             try:
-                router = await stack.enter_async_context(self._pool.lease_async(Route(grant.credential_set)))
+                route = Route(grant.credential_set, profile=grant.profile)
+                router = await stack.enter_async_context(self._pool.lease_async(route))
             except CredentialError as error:
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:
