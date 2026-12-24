@@ -29,7 +29,8 @@ def windows_for(connection: Connection, config: GatewayConfig, principal: Princi
     with connection.begin():
         zone = budget_timezone(connection, config.budgets.timezone)
         found = [use_window(connection, ledger, "day", LEDGER_LIMIT_MICROS, hard=False, now=now, zone=zone)]
-        for budget_id, period, limit in team_budgets(config, principal.team):
+        # Sorted, so gateways that list a team's budgets in another order lock them in the same one: no deadlock.
+        for budget_id, period, limit in sorted(team_budgets(config, principal.team)):
             found.append(use_window(connection, budget_id, period, limit, hard=True, now=now, zone=zone))
     # After that transaction: open_windows runs its own.
     return found + open_windows(connection, principal.kid, timezone=config.budgets.timezone, now=now)
