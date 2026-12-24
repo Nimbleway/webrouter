@@ -32,9 +32,8 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits.
-If the process is killed or crashes during a call, that call's budget hold can stay held and count
-against its key's budgets: `up` does not yet recover such holds.
+A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
+running (see below), which on PostgreSQL can wait on a locked row.
 Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
 `--stop-timeout` (or `stop_grace_period` in Compose) above 20.
 
@@ -47,7 +46,7 @@ records are gone. A completed call's record expires 24 hours after it; a call wh
 keeps its record. Once a credential is stored in the database, the key cannot change
 (see [The master key](#the-master-key)).
 
-Its container image is built from `packages/webrouter-gateway/Dockerfile`.
+Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
 ## Keys
 
@@ -61,6 +60,37 @@ key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the los
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
 against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
 from the admin API at `/admin/v1/keys/NAME/usage`.
+A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
+source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
+or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
+cost, so a vendor that bills a source above that price costs the operator more than the key is charged. Listing and
+describing sources (`GET /v1/live_data/sources`) is not billed, but the key's grant and rate limits apply.
+Every string in a run's `inputs`, or key in it, that starts, in any case and after leading spaces or control
+characters (tabs and line breaks are ignored anywhere), with `http:`, `https:`, `ftp:`, `file:`, `ws:`, `wss:`,
+`gopher:` or two slashes or backslashes is checked as an `extract` URL is: only a well-formed http(s) URL the key's
+URL policy allows passes, at most 50 per call. Other schemes, such as `data:` or `s3:`, a URL inside a longer
+string, and a bare host such as `intranet.example/x` are passed to the backend as given. `inputs` may nest 8 deep
+and hold 1000 values, keys included.
+A source the library refuses without sending any request is a 400, neither sent nor charged. One found missing
+by a request (the backend's 404 on the run, or `merchant`'s registry lookup) is settled as any failed attempt is,
+at its estimate.
+A run's `extra` keeps each failed input's `error_code` and `input`, but the backend's own words in it and in its
+page's `document` (a Bright Data failed row's `error`, Oxylabs' parser notes, Nimble's warnings) are replaced with
+the Gateway's (a list stays a list), and an answer that held any leaves out `raw` even with `include_raw=true`;
+an empty value is left as it is.
+A running call keeps its hold. A hold left behind is charged at its estimate and marked assumed. That covers a
+hold whose process died, as in a crash, and one whose call ended but the store could not record that end (a
+failed settle or release). `up` looks for such holds as it starts and then every minute, and charges one 11 to 12 minutes
+after its call last renewed it. A call still running that is charged this way, because the store missed its
+renewals or the clock jumped, is corrected to its actual cost when it settles.
+
+## Usage
+
+`webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
+team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
+stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
+one that starts with `=`, is printed with a `'` in front.
 
 ## Configuration
 

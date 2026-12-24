@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http import HTTPStatus
@@ -62,14 +63,13 @@ from web_router.types import (
 from web_router.types_answer import ANSWER_PARAMETERS, AnswerRequest, AnswerResponse
 from web_router.types_browse import BrowseProgress
 
-# Load .env before collection, so the integration tests' skipif conditions see
-# the keys. Unit tests never read them. Absent in CI, which is the point: no
-# key means every integration test skips rather than fails.
+# Before collection, so the integration tests' skipif conditions see the keys; with none, as in CI, each skips.
 _ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 if _ENV_FILE.is_file():
     from dotenv import load_dotenv
 
     load_dotenv(_ENV_FILE)
+os.environ.pop("WEB_ROUTER_CACHE", None)  # a developer's own cache must never serve, or keep, a test's calls
 
 pytest_plugins = ["tests.benchmarks._tools_effort_fakes"]
 """The tool and effort runner's fixtures, kept beside its tests rather than in ``tests/benchmarks/conftest.py``."""

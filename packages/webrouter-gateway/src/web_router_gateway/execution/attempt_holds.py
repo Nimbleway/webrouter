@@ -11,7 +11,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from sqlalchemy import Engine
+
 from web_router.routing import Attempt, AttemptResult
+from web_router_gateway.budgets import renew
+from web_router_gateway.execution.constants import HOLD_SECONDS
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.hold import Hold
 
@@ -68,3 +72,17 @@ class AttemptHolds:
             used.add(n)
             parts[n].append(result)
         return [(one, tuple(parts[n])) for n, one in enumerate(self.taken)]
+
+
+def renew_holds(engine: Engine, holds: AttemptHolds) -> None:
+    """Push the expiry of each of the call's holds still held :data:`HOLD_SECONDS` out.
+
+    Only a hold still held moves, so one already settled, given back or charged by recovery stays as it is, and a
+    fallback taken later is still renewed. Each hold is its own write, in order: if one fails, those after it wait
+    for the next renewal. If the store misses renewals past a hold's expiry, or the clock jumps,
+    recovery may charge the running call its estimate, which its own settlement then corrects to the actual cost.
+    """
+    expires_at = int(datetime.now(UTC).timestamp()) + HOLD_SECONDS
+    with engine.connect() as connection:
+        for one in list(holds.taken):
+            renew(connection, one.id, expires_at)
