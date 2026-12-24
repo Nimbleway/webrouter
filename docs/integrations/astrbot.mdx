@@ -83,7 +83,7 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 
 | Label in the dialog | Setting | Default | What it does |
 |---|---|---|---|
-| 搜索服务 | `provider` | `auto` | Names one provider for searches, page reading, answers and research, with no fallback. With `auto`, WebRouter picks. |
+| 搜索服务 | `provider` | `auto` | Names one provider for searches, page reading and research, with no fallback. With `auto`, WebRouter picks. |
 | 默认搜索结果数量 | `max_results` | `5` | Sets how many results a search returns, from 1 to 20. The model can ask for a different number. |
 | 请求超时时间（秒） | `timeout` | `30` | Limits each search, page read or answer, in seconds. |
 | 启用网页读取工具 | `enable_extract` | on | Turns `webrouter_extract` on or off. |
@@ -101,6 +101,10 @@ The settings dialog shows Chinese labels only. This table matches each label to 
   provider, check AstrBot's log for `Ignoring key for unknown provider`, which means the name is
   misspelled. With `provider` set to `auto`, WebRouter also moves on to another provider when a key is
   rejected.
+- If page reading or research fails after you change `provider`, that provider may not support it. For
+  example, `exa` and `brave` cannot read pages for this plugin. Set `provider` back to `auto`.
+- Answers can come from another provider you added a key for, when the one in `provider` cannot answer.
+  That provider bills the call.
 - If the plugin stops loading after you change `provider`, check the spelling against
   [Providers](/providers).
 
