@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import functools
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -29,6 +29,7 @@ from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispat
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
 from web_router_gateway.execution.hold import estimate_call, plan_hold, reserve_hold
+from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.periodic import every
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
@@ -103,7 +104,8 @@ class Executor:
             raise sent.refused
         if done.response is None:
             raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
-        return Executed(done.response, charged_micros(done.settled.results, holds.hold.flat_micros))
+        answer = await outliving_cancels(asyncio.to_thread(masked, done.response, router))  # off the loop: it is large
+        return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros))
 
     async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
         """Hold ``micros``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""
@@ -166,3 +168,14 @@ class Executor:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
             with price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
                 yield router
+
+
+async def outliving_cancels(work: Awaitable[Any]) -> Any:
+    """``work``'s result, however many cancels land meanwhile: a call charged by then keeps its answer at a stop."""
+    running = asyncio.ensure_future(work)
+    while not running.done():
+        try:
+            await asyncio.shield(running)
+        except asyncio.CancelledError:
+            cast(asyncio.Task[Any], asyncio.current_task()).uncancel()
+    return running.result()

@@ -27,6 +27,7 @@ from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _princip
 from web_router_gateway.execution import Executor, Grants
 from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.execution.masking import masked
 from web_router_gateway.limits import Limiter
 
 SOURCES_PATH = c.API_PREFIX + "/live_data/sources"
@@ -43,7 +44,11 @@ class SourceQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: str = Field(min_length=1, description=LIVE_DATA_PROVIDER_DESCRIPTION)
-    include_raw: bool = Field(default=False, description="Return the backend's untouched payloads in 'raw'.")
+    include_raw: bool = Field(
+        default=False,
+        description="Return the backend's untouched payloads in 'raw'. Left out by default, and from any response"
+        " where a backend did not answer.",
+    )
 
 
 class SourcesQuery(SourceQuery):
@@ -95,6 +100,7 @@ def _handler(
                     raise
                 except ProviderError as error:  # its message can quote the backend's answer
                     raise ExecutionError(ExecutionCode.PROVIDER_ERROR) from error
+                found = await asyncio.to_thread(masked, found, router)
             return JSONResponse(
                 shown(found, include_raw=query.include_raw), headers={**NO_STORE_HEADERS, REQUEST_ID: request_id}
             )
