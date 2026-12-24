@@ -83,14 +83,26 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 
 | Label in the dialog | Setting | Default | What it does |
 |---|---|---|---|
-| 搜索服务 | `provider` | `auto` | Names one provider to use. With `auto`, WebRouter picks. |
-| 默认搜索结果数量 | `max_results` | `5` | Sets how many results a search returns, from 1 to 20. |
+| 搜索服务 | `provider` | `auto` | Names one provider for searches, page reading, answers and research, with no fallback. With `auto`, WebRouter picks. |
+| 默认搜索结果数量 | `max_results` | `5` | Sets how many results a search returns, from 1 to 20. The model can ask for a different number. |
 | 请求超时时间（秒） | `timeout` | `30` | Limits each search, page read or answer, in seconds. |
 | 启用网页读取工具 | `enable_extract` | on | Turns `webrouter_extract` on or off. |
 | 网页正文最大返回字符数 | `max_content_chars` | `8000` | Cuts page text at this many characters. |
 | 深度研究强度 | `research_effort` | `low` | Sets how deep research goes: `low`, `medium`, `high` or `max`. Higher costs more. |
 | 深度研究超时时间（秒） | `research_timeout` | `600` | Limits a research run, in seconds. |
 | 仅管理员可使用深度研究 | `research_admin_only` | on | Lets only admins run research. |
+
+## When something does not work
+
+- `No results.` means the search ran and found nothing. Try a broader query.
+- `WebRouter search failed` gives the reason after it, such as a rejected key or a timeout. If it asks
+  for an environment variable such as `TAVILY_API_KEY`, add the key under `provider_keys` instead.
+- If your key seems unused, look at the `(via ...)` line of a `/webrouter` search. When it names another
+  provider, check AstrBot's log for `Ignoring key for unknown provider`, which means the name is
+  misspelled. With `provider` set to `auto`, WebRouter also moves on to another provider when a key is
+  rejected.
+- If the plugin stops loading after you change `provider`, check the spelling against
+  [Providers](/providers).
 
 ## Credentials and data
 
