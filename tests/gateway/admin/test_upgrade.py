@@ -8,7 +8,7 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from tests.gateway.accounting.db import Store
 from tests.gateway.storage.conftest import Target
 from tests.gateway.usage.helpers import DAY, catch_up, charge, on, recover, totals
@@ -19,7 +19,7 @@ from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import check, read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
-from web_router_gateway.storage.models import metadata
+from web_router_gateway.storage.models import metadata, team
 from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 
@@ -52,6 +52,18 @@ def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -
         assert records.load(connection, Plane.DATA, data.kid) is not None
         assert records.load(connection, Plane.ADMIN, admin.kid) is not None
     assert find_key(bare, "ci").kid == data.kid
+
+
+@pytest.mark.parametrize("revision", ["0006", "0009"])
+def test_an_earlier_schema_gives_each_team_its_keys_name_a_row(bare: Engine, revision: str) -> None:
+    _migrate_to(bare, revision)
+    named = [("a", "ci"), ("a", "deploy"), ("b", "ci")]
+    kids = [records.create_virtual_key(bare, team=name, alias=alias).kid for name, alias in named]
+    migrate.upgrade(bare)
+    with bare.connect() as connection:
+        rows = connection.execute(select(team.c.id, team.c.deleted_at).order_by(team.c.id)).all()
+    assert [tuple(row) for row in rows] == [("a", None), ("b", None), ("default", None)]
+    assert [find_key(bare, alias, name).kid for name, alias in named] == kids
 
 
 def test_a_schema_without_the_usage_tables_is_refused(bare: Engine) -> None:

@@ -23,8 +23,8 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
-data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
-`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key and team API
+under `/admin/v1`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
 listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
@@ -97,6 +97,19 @@ The admin listener serves no MCP.
 NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
 to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
 the key and create a new key under a new name.
+
+Every key belongs to one team. Without `--team TEAM`, a key goes to the `default` team, and the key
+commands and the `/admin/v1/keys` routes (with `?team=TEAM`) find a key by its name in that team. A team
+must exist before it takes keys: a team `gateway.yaml` sets always does, and other teams are made with
+`webrouter-gateway admin teams create TEAM` or `POST /admin/v1/teams`.
+
+- `admin teams list`, `show TEAM`, `add-member TEAM MEMBER` and `remove-member TEAM MEMBER` manage the
+  team and its member list. Membership is a record: it grants and limits nothing, and a key's
+  `--owner` need not be a member.
+- `admin teams delete TEAM` refuses while the team holds an enabled key. A deleted team's name stays
+  taken, and its keys cannot be switched back on.
+- A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
+- Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data

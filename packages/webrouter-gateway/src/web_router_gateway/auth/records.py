@@ -6,7 +6,7 @@ the change at its next version check, within a second, even when another process
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -123,12 +123,19 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
     return new
 
 
-def set_off(engine: Engine, plane: Plane, kid: str, off: bool) -> bool:
-    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key."""
+def set_off(
+    engine: Engine, plane: Plane, kid: str, off: bool, check: Callable[[Connection], None] | None = None
+) -> bool:
+    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key.
+
+    ``check`` runs first in the same transaction, so a refusal it raises leaves the key as it was.
+    """
     if plane is Plane.ADMIN and not off:
         raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
     with engine.begin() as connection:
+        if check is not None:
+            check(connection)
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
         changed = connection.execute(update(table).where(table.c.kid == kid).values(**values)).rowcount
         if changed:
