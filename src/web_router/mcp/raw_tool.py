@@ -89,14 +89,14 @@ def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[
     """
     offset = _page_argument(arguments, MCP_ARG_OFFSET, minimum=0) or 0
     asked = _page_argument(arguments, MCP_ARG_MAX_CHARS, minimum=MIN_PAGE_CHARS) or max_response_chars()
-    if record.text_unmoved is not None and offset > record.text_unmoved:
+    if record.text_unmoved is not None and offset > record.text_unmoved and offset not in record.text_offsets:
         raise ValueError(MCP_MSG_TEXT_MOVED.format(offset=offset, handle=record.handle, restart=record.text_unmoved))
     if offset >= len(text):
         raise ValueError(MCP_MSG_RAW_PAST_END.format(offset=offset, handle=record.handle, total=len(text)))
-    record.text_unmoved = None  # read from text that did not move, so the offsets given from here on are right
     end = page_end(text, offset, min(asked, MCP_TEXT_PAGE_MAX_CHARS))
     note = MCP_MSG_TEXT_PAGE.format(start=offset, end=end, total=len(text))
     if end < len(text):
+        record.text_offsets.add(end)
         note += MCP_MSG_TEXT_NEXT_PAGE.format(handle=record.handle, next_offset=end)
     paged: dict[str, Any] = {"handle": record.handle, "tool": record.tool, "page": text[offset:end], "offset": offset}
     if end < len(text):
@@ -108,7 +108,8 @@ def _masked_text(record: Record, text: str) -> str:
     """``record``'s page text, masked again only when a credential was added or changed since it was.
 
     A mask rarely has its credential's length, so offsets given out before may point elsewhere in the new text:
-    ``text_unmoved`` keeps how far they still hold.
+    ``text_unmoved`` keeps how far they still hold. A view of a page gives several at once, so reading on from one
+    says nothing of the others: past that point only the offsets given since are taken.
     """
     if record.text_stamp == (stamp := configured_stamp()):
         return text
@@ -116,6 +117,7 @@ def _masked_text(record: Record, text: str) -> str:
     if masked != text:
         unmoved = next((at for at, (old, new) in enumerate(zip(text, masked, strict=False)) if old != new), len(masked))
         record.text_unmoved = unmoved if record.text_unmoved is None else min(unmoved, record.text_unmoved)
+        record.text_offsets.clear()
     record.text, record.text_stamp = masked, stamp
     return masked
 

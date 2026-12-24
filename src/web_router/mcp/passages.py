@@ -61,9 +61,10 @@ def _chosen(spans: list[tuple[int, int]], scores: list[float], limit: int) -> se
     return chosen if len(chosen) > opening else set()
 
 
-def relevant_view(text: str, request: str, limit: int) -> str | None:
+def relevant_view(text: str, request: str, limit: int, *, shown: int = 0) -> str | None:
     """``text`` reduced to at most about ``limit`` characters around what ``request`` asks; ``None`` when it fits
-    already or nothing past its opening matches the request, so the caller cuts it as before."""
+    already, nothing past its opening matches the request, or every part chosen is within the first ``shown``
+    characters a plain cut shows, so the caller cuts it as before."""
     if len(text) <= limit:
         return None
     wanted = set(_terms(_URL.sub(" ", request)))
@@ -76,7 +77,8 @@ def relevant_view(text: str, request: str, limit: int) -> str | None:
     scores = [sum(idf[t] * min(c[t], 3) for t in idf if t in c) for c in counts]
     if not any(scores):
         return None
-    if not (chosen := _chosen(spans, scores, limit)):
+    chosen = _chosen(spans, scores, limit)
+    if not chosen or spans[max(chosen)][1] <= shown:
         return None
     parts, last = [], 0
     for i in sorted(chosen):

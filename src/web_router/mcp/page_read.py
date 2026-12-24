@@ -12,7 +12,7 @@ from web_router.constants import MCP_TOOL_EXTRACT
 from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_CHUNK_CHARS, MCP_VIEW_OVERHEAD_CHARS
 from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.passages import relevant_view
-from web_router.mcp.shaping import HandleStore, document_text, result_budget, shape_extract
+from web_router.mcp.shaping import HandleStore, document_text, result_budget, shape_extract, shown_chars
 from web_router.types import ExtractResponse
 
 
@@ -33,23 +33,26 @@ def shape_read(
     budget = result_budget(MCP_TOOL_EXTRACT)
     start = shape_extract(masked, record.handle, budget=budget)
     if request and len(documents) == 1 and start["truncated"]:
-        return _shape_view(masked, record.handle, request, budget) or start
+        return _shape_view(masked, record.handle, request, budget, shown_chars(start["documents"][0])) or start
     return start
 
 
-def _shape_view(response: ExtractResponse, handle: str, request: str, budget: int) -> dict[str, Any] | None:
-    """The page's relevant view, shaped whole; ``None`` when there is none or it cannot fit.
+def _shape_view(response: ExtractResponse, handle: str, request: str, budget: int, shown: int) -> dict[str, Any] | None:
+    """The page's relevant view, shaped whole and marked truncated, since it leaves page text out.
+
+    ``None`` when there is none, when it cannot fit, or when the page's start, its first ``shown`` characters, already
+    has every part of it.
 
     A view cut to fit would lose its last part and the offset of what follows it. Its gap markers and JSON escapes
     are only counted once shaped, so a view over ``budget`` is built again from fewer parts, never cut.
     """
     document = response.documents[0]
     for limit in range(budget - MCP_VIEW_OVERHEAD_CHARS, 0, -MCP_VIEW_CHUNK_CHARS):
-        view = relevant_view(document.content, request, limit)
+        view = relevant_view(document.content, request, limit, shown=shown)
         if view is None:
             return None
         viewed = response.model_copy(update={"documents": [document.model_copy(update={"content": view})]})
         shaped = shape_extract(viewed, handle, budget=budget, note=MCP_MSG_RELEVANT_VIEW)
         if not shaped["truncated"]:
-            return shaped
+            return {**shaped, "truncated": True}
     return None

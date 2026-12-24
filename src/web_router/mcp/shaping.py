@@ -110,8 +110,9 @@ class Record:
     text_stamp: int | None = field(default=None, repr=False, compare=False)
     """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
     text_unmoved: int | None = field(default=None, repr=False, compare=False)
-    """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
-    no offset given out is in doubt."""
+    """How much of ``text``'s start a later masking left as it was; ``None`` while no offset given out is in doubt."""
+    text_offsets: set[int] = field(default_factory=set, repr=False, compare=False)
+    """The offsets past ``text_unmoved`` given out since that masking, which are right again."""
 
 
 class HandleStore:
@@ -230,8 +231,12 @@ def document_text(response: ExtractResponse) -> str:
 
 def _continue_note(kept: dict[str, Any]) -> str:
     """Where a cut single page's text stopped."""
-    shown = kept.get("content", "").removesuffix(MCP_TRUNCATION_MARKER)
-    return MCP_MSG_CONTINUE_TEXT.format(offset=len(shown))
+    return MCP_MSG_CONTINUE_TEXT.format(offset=shown_chars(kept))
+
+
+def shown_chars(kept: dict[str, Any]) -> int:
+    """How many of a page's first characters its cut document still shows."""
+    return len(kept.get("content", "").removesuffix(MCP_TRUNCATION_MARKER))
 
 
 def _cut_answer(text: str | None, budget: int, share: float = MCP_ANSWER_SHARE) -> str | None:
