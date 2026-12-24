@@ -131,7 +131,9 @@ REMOTE_EXCLUDE_FIELD = "exclude"
 """The decision field whose mapping keys, candidate ids, are text a record shows."""
 REMOTE_PARAMS_FIELD = "params"
 """The decision field whose option names, under each tool, a record shows when it ignores one."""
-REMOTE_WHOLE_FIELDS = frozenset({"tools", OPTIMIZE_FOR_KEY, PREFER_KEY})
+REMOTE_TOOLS_FIELD = "tools"
+"""The decision field of tool names, each one the wire refuses unless it is a known tool."""
+REMOTE_WHOLE_FIELDS = frozenset({REMOTE_TOOLS_FIELD, OPTIMIZE_FOR_KEY, PREFER_KEY})
 """The decision fields the wire reads only known values from, so an echo cannot hide there: never redacted."""
 REMOTE_KEY_REDACTED = "[redacted]"
 """What an echo of the service's own bearer key in its answer's text becomes, before the answer is read."""
