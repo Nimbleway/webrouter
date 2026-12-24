@@ -123,14 +123,19 @@ async def test_a_cut_off_vendor_with_no_known_price_is_charged_the_flat_one(serv
         assert gateway.charged() == 3000 + 2000
 
 
-@pytest.mark.parametrize(("vendors", "limit"), [((A,), "call"), (CHAIN, "vendor")], ids=["only vendor", "two vendors"])
-async def test_an_index_search_waits_only_when_no_other_vendor_could_answer(
-    served: Serve, vendor: FakeVendor, vendors: tuple[str, ...], limit: str
+@pytest.mark.parametrize(
+    ("max_cost", "attempts"),
+    [(None, [(A, "answered", None), CUT_OFF]), (1500, [(A, "answered", None)])],
+    ids=["cut off, then the general web", "no budget for a second try"],
+)
+async def test_an_only_vendor_is_cut_off_on_the_index_when_it_may_still_search_the_general_web(
+    served: Serve, vendor: FakeVendor, max_cost: int | None, attempts: list[tuple[str, str, str | None]]
 ) -> None:
-    vendor.script(A, "search", LATE)
-    async with served(limits(), vendors=vendors) as gateway:
+    vendor.script(A, "search", LATE, Step.ok(0.001))
+    grant = Grant("shared", max_cost_micros=max_cost)
+    async with served(limits(), vendors=(A,), grants=lambda _: grant) as gateway:
         assert (await gateway.client.post("/v1/search", json={"query": "q", "index": "news"})).status_code == 200
-        assert (CUT_OFF in gateway.attempts()) is (limit == "vendor")
+        assert gateway.attempts() == attempts
 
 
 async def test_a_url_cut_off_beside_one_that_was_read_is_charged(

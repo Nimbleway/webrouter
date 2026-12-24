@@ -60,7 +60,7 @@ class IndexFirst:
     def _first(self, request: SearchRequest) -> Walk:
         """The call's one walk, or with an index the walk of its members: one its index refuses beside the call's
         options (a pinned ``nimble:fast``, Nimble's ``include_answer``) is passed over, and one is the last only when
-        the general web's walk, which follows, has no other backend. The first answer ends it, empty or not: an index
+        no backend could run in the general web's walk, which follows. The first answer ends it, empty or not: an index
         with nothing to show has served."""
         walk = self._walk(request)
         if request.index is None:

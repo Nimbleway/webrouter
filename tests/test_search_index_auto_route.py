@@ -69,7 +69,7 @@ def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_
     assert sent.names == ["exa", "exa"]
 
 
-def test_an_index_member_is_the_last_only_when_no_other_backend_follows() -> None:
+def test_an_index_member_is_the_last_only_when_no_backend_follows() -> None:
     from web_router.providers._attempt_loop import Walk, _last
     from web_router.providers._attempt_step import Tried
 
@@ -84,7 +84,7 @@ def test_an_index_member_is_the_last_only_when_no_other_backend_follows() -> Non
 
     request = SearchRequest(query="q")
     assert _last(walk, Tried(), 0, request)
-    assert _last(replace(walk, followed=[(0, "exa", None)]), Tried(), 0, request)
+    assert not _last(replace(walk, followed=[(0, "exa", None)]), Tried(), 0, request)
     assert not _last(replace(walk, followed=[(0, "exa", None), (1, "nimble", None)]), Tried(), 0, request)
 
 

@@ -21,7 +21,7 @@ raises when no other member could do better. What the walks differ in,
   (answer's options a member refused before sending).
 - ``exhausted``: what the walk returns or raises when no member answered.
 - ``followed``: the walk that runs when this one ends unanswered (search's index walk): a member is the chain's
-  last only when no other backend is in it either; else it keeps its hop cap and its cooldown.
+  last only when no backend in it, the member's own included, could run; else it keeps its hop cap and its cooldown.
 
 A walk that ends on an answer also hands back the member that gave it and the
 members after it, where extract retries the URLs that answer failed.
@@ -178,11 +178,10 @@ def _last(walk: Walk, tried: Tried, index: int, request: Any) -> bool:
     runtime, route = current_runtime(), current_route()
     could_run = None if route is None else route.could_run
     later = [one for one in walk.order[index + 1 :] if one[0] not in tried.stopped]
-    later += [one for one in walk.followed if one[1] != walk.order[index][1]]
     return all(
         (runtime is not None and runtime.cooldowns.refusal(name) is not None)
         or not (could_run is None or could_run(Attempt(tool=walk.tool, provider=name, request=request, mode=mode)))
-        for _, name, mode in later
+        for _, name, mode in [*later, *walk.followed]
     )
 
 

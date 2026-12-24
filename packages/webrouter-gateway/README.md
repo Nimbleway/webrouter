@@ -250,7 +250,8 @@ timeouts:
   credentials, while another vendor can answer.
 - **`live_data` runs keep their vendor's own time limit.** They name their vendor and can take minutes.
 - **An `index` search may try a vendor twice**, for the index and then for the general web. Each try is
-  its own attempt with its own charge. The first is cut off only when another vendor could still answer.
+  its own attempt with its own charge. The first is cut off when any vendor, itself included, may still
+  search the general web.
 - **Each REST `search`, `extract` and `answer` response has a `decision`**: the vendors tried, how each failed and
   its estimated cost.
 
