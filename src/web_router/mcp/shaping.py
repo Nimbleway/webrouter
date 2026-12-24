@@ -186,8 +186,12 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     return _fit(payload, results, ("content",), handle=handle, budget=budget, shortened=shortened, main=False)
 
 
-def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dict[str, Any]:
-    """An extract response, cut to fit. Failures are kept whole -- they are short and they matter."""
+def shape_extract(response: ExtractResponse, handle: str, *, budget: int, text_pages: bool = False) -> dict[str, Any]:
+    """An extract response, cut to fit. Failures are kept whole -- they are short and they matter.
+
+    With ``text_pages``, a cut result's note says how ``fetch_raw(text=true)`` reads on; the Gateway's ``fetch_raw``
+    has no ``text``, so it keeps the plain note.
+    """
     documents = [
         compact(
             {
@@ -215,7 +219,9 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dic
     def cut_note(dropped: str) -> str:
         return _continue_note(documents[0]) if single else MCP_MSG_TEXT_PAGES.format(dropped=dropped)
 
-    return _fit(payload, documents, ("content",), handle=handle, budget=budget, cut_note=cut_note)
+    return _fit(
+        payload, documents, ("content",), handle=handle, budget=budget, cut_note=cut_note if text_pages else None
+    )
 
 
 def document_text(response: ExtractResponse) -> str:

@@ -23,4 +23,4 @@ def shape_read(store: HandleStore, tool: str, response: ExtractResponse, *, raw:
     masked = response.model_copy(update={"documents": documents})
     record = store.add(tool, raw=response.raw if raw is None else raw, text=document_text(masked))
     record.text_stamp = configured_stamp()
-    return shape_extract(masked, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
+    return shape_extract(masked, record.handle, budget=result_budget(MCP_TOOL_EXTRACT), text_pages=True)
