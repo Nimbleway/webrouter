@@ -8,8 +8,10 @@ for [GPT Researcher](https://github.com/assafelovic/gpt-researcher), an agent th
 question on the web and writes a report. The plugin replaces the search step and needs no search key.
 GPT Researcher still needs its own model. Its default is OpenAI, which needs a key and bills you.
 
-WebRouter runs in the same process as GPT Researcher. If you set a search provider key, that provider
-bills you for its searches.
+WebRouter runs in the same process as GPT Researcher. If you give the plugin a provider key, that provider
+bills you for the calls it serves.
+
+This guide was tested with GPT Researcher 0.17.0, plugin 0.2.0 and WebRouter 0.19.0.
 
 The plugin adds two retrievers:
 
@@ -115,7 +117,7 @@ All settings are optional environment variables:
 
 | Variable | Default | What it does |
 |---|---|---|
-| `WEBROUTER_PROVIDER` | WebRouter picks | Sends every search to one provider, with no fallback. |
+| `WEBROUTER_PROVIDER` | WebRouter picks | Sends every search to the provider you name, with no fallback. `auto` is the same as leaving it unset. |
 | `WEBROUTER_API_KEY` | none | The key for the provider in `WEBROUTER_PROVIDER`. |
 | `WEBROUTER_EXTRACT_PROVIDER` | WebRouter picks | Names the provider that reads pages, with no fallback. `max` instead sends every page to all available providers at once. Applies to `webrouter_extract`. |
 
@@ -146,18 +148,18 @@ the log if a report has few sources, or says that no sources were found:
 - `WebRouter extract failed` means `webrouter_extract` could not read the pages, for example because
   `WEBROUTER_EXTRACT_PROVIDER` is misspelled or has no key. Reading can take up to 60 seconds. GPT
   Researcher's own scraper reads the pages instead.
-- With no message from WebRouter, one of two things happened. Either the search returned no results, or
-  GPT Researcher could not read the pages it found. An empty search can also hide failed providers,
-  because the plugin does not log them when another one answers with an empty list. Try a broader
-  question, or try again later.
+- `Error processing sub-query` comes from GPT Researcher, not WebRouter. Its own work on that question
+  failed, for example a call to its embedding model.
+- With none of these messages, the search may have returned no results, or GPT Researcher may not have been
+  able to read or use the pages. An empty search can also hide failed providers, because the plugin does
+  not log them when another one answers with an empty list. Try a broader question, or try again later.
 
 ## Credentials and data
 
 - Search queries go to each backend WebRouter tries, until one answers. See
   [Free web access](/free-web-access) for the keyless ones.
-- With `webrouter_extract`, page URLs go to backends the same way. With
-  `WEBROUTER_EXTRACT_PROVIDER=max`, they go to all available backends at once. The plugin first applies GPT Researcher's
-  own URL safety check.
+- With `webrouter_extract`, page URLs go to backends the same way. With `WEBROUTER_EXTRACT_PROVIDER=max`,
+  they go to all available backends at once. The plugin first applies GPT Researcher's own URL safety check.
 - With no `WEBROUTER_API_KEY`, WebRouter calls are not billed.
 
 [Source and issues on GitHub](https://github.com/yogev-nimble/gpt-researcher-webrouter).
