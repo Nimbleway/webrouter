@@ -26,7 +26,7 @@ from typing import Any
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider.ledger import Call
 from tests.fixtures.fake_provider.vendor import Accept
-from tests.gateway.isolation.accounts import CHAIN
+from tests.gateway.isolation.accounts import CHAIN, auto_tries_chain
 from web_router import AsyncWebRouter
 from web_router_gateway.cli import main
 from web_router_gateway.config import GatewayConfig
@@ -113,6 +113,7 @@ if __name__ == "__main__":
     if STALL_VARIABLE in os.environ:
         pipeline.reserve_hold = _stalled  # type: ignore[attr-defined,assignment]
         pipeline.Executor._release_after = _noting_cut_off  # type: ignore[method-assign]
+    auto_tries_chain(setattr)
     vendor = _SlowVendor({key: "up" for key in KEYS.values()})
     with vendor.installed(*CHAIN):
         raise SystemExit(main())
