@@ -55,12 +55,22 @@ async def test_a_nimble_only_key_is_offered_what_nimble_takes(rig: Rig, holding:
     ("vendors", "how", "effort"),
     [
         (("nimble",), {}, None),
-        (("nimble", "exa"), {}, ["medium"]),
-        (("nimble", "exa"), {"policy": "flat:0.001"}, ["low", "medium", "high", "max"]),
+        (("nimble", "exa"), {}, ["low", "medium", "high", "max"]),
+        (("nimble", "parallel"), {}, ["low", "high", "max"]),
+        (("nimble", "parallel"), {"policy": "flat:0.001"}, ["low", "medium", "high", "max"]),
         (("nimble", "exa"), {"providers": frozenset({"nimble"})}, None),
         (("nimble", "exa"), {"max_cost_micros": 6000}, None),
+        (("nimble", "exa"), {"max_cost_micros": 15_000}, ["low"]),
     ],
-    ids=["no key that takes it", "a key that does", "unpriced allowed", "not granted", "over the key's cap"],
+    ids=[
+        "no key that takes it",
+        "a key that does",
+        "one level unpriced",
+        "unpriced allowed",
+        "not granted",
+        "over the key's cap",
+        "one level under the cap",
+    ],
 )
 async def test_keys_prices_grants_and_caps_each_change_what_is_offered(
     rig: Rig, holding: Holding, vendors: tuple[str, ...], how: dict[str, Any], effort: list[str] | None

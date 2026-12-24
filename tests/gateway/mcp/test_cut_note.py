@@ -59,9 +59,9 @@ async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
 NOTED = {
     "provider was ignored": {"provider": "exa"},
     "Ran without search_depth": {"search_depth": "lite", "recency": "week"},
-    "from the general web": {"index": "news"},
+    "from the general web": {"index": "news", "provider": "exa"},
 }
-"""What a note says, to the arguments that Nimble alone cannot honor as asked."""
+"""What a note says, to the arguments that Nimble alone cannot honor as asked; the last pair adds two notes."""
 
 
 @pytest.mark.parametrize("says", NOTED)

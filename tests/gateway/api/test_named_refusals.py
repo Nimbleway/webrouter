@@ -104,8 +104,8 @@ def test_a_format_refused_at_run_time_is_named() -> None:
 
 async def test_an_option_with_no_known_price_or_over_the_cap_is_named(rig: Rig, holding: Holding) -> None:
     async with rig.client(holding("exa")) as client:
-        unpriced = await client.post("/v1/search", json={**SEARCH, "effort": "low", "country": "US"})
-        assert refusal(unpriced, 422, "unpriced_denied")["details"]["fields"] == ["effort"]
+        unpriced = await client.post("/v1/search", json={**SEARCH, "max_results": 20, "country": "US"})
+        assert refusal(unpriced, 422, "unpriced_denied")["details"]["fields"] == ["max_results"]
     async with rig.client(holding("tavily", max_cost_micros=10_000)) as client:
         dear = refusal(
             await client.post("/v1/search", json={**SEARCH, "search_depth": "deep"}), 402, "cost_cap_exceeded"
