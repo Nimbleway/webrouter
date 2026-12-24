@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -58,7 +59,8 @@ async def test_a_failed_vendor_is_followed_by_the_next_and_only_metadata_names_i
         result = await call(client, "search", {"query": "q"})
     assert result["isError"] is False and sent_to(vendor) == ["vendor-a", "vendor-b"]
     assert result["_meta"]["webrouter/provider"] == "vendor-b"
-    assert "provider" not in result["structuredContent"] and "note" not in result["structuredContent"]
+    for shown in (result["structuredContent"], json.loads(result["content"][0]["text"])):
+        assert not {"provider", "vendor", "note"} & shown.keys() and "vendor-b" not in shown.values()
 
 
 @pytest.mark.parametrize(("asked", "noted"), [("exa", True), (7, True), ("auto", False), (None, False)])
