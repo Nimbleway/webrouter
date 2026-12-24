@@ -42,10 +42,10 @@ from typing import Generic, TypeVar
 
 from pydantic import BaseModel
 
+from web_router._empty import empty_response
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_budget import SKIP_ROUTE_REFUSED
 from web_router.exceptions import WebRouterError
-from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import call_deadline, current_deadline, job_deadline
 from web_router.routing.attempt_hooks import hooked, surfacing
 from web_router.routing.attempts import call_route
@@ -82,7 +82,7 @@ class BudgetedCall(Generic[_BackendT]):
         """``response`` with its estimated spend recorded and its reported cost charged; as it came with no budget."""
         if self.ledger is None:
             return response
-        empty = _empty_response(response)
+        empty = empty_response(response)
         settle_reported(self.ledger, response, empty)
         if self.bare:
             return response  # metered for the hooks; the response is as it is with no budget

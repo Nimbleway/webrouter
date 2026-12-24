@@ -136,6 +136,10 @@ src/web_router/
 ├── client_browser.py   open_browser(), mixed into both routers
 ├── client_names.py     CallNames: the vendor names and optimize_for, which every routed method takes
 ├── client_answer.py    answer() and get_answer_provider(), mixed into both routers
+├── client_research.py  research() and submit_research(), mixed into both routers
+├── client_cache.py     cache=: the cache a router is built with, or WEB_ROUTER_CACHE names
+├── client_caching.py   the lookup around search, extract and answer, before the call is routed
+├── client_search_plan.py what a search needs before it runs, on either router
 ├── client_search.py    search(), with timeout=, mixed into both routers: the web results, plus the
 │                       data APIs that match, from data_api_discovery.py (types_data_api.py's DataApiMatch)
 ├── client_core.py      extract(), with timeout=, mixed into both routers: the pages, plus the data APIs
@@ -172,8 +176,18 @@ src/web_router/
 │   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss),
 │   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
 │   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
-│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass
-├── constants_cache.py  the cache's defaults and messages; exceptions_cache.py its errors
+│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass;
+│   │                   cache.py (Cache: scope, freshness on read, per-vendor entries, fail-open),
+│   │                   lookup.py (one lookup: its key and age limit, and the entries a response to it
+│   │                   is written as), judging.py (whether an entry found may be served),
+│   │                   checks.py (governance every hit passes: safe_search, and the caller's own),
+│   │                   caller.py (what is stored, and a hit made the caller's: its query, zero cost,
+│   │                   no other caller's request id, raw payload or decision), served.py (the
+│   │                   router's side: the params a call is keyed by, a hit as its response),
+│   │                   pages.py (which URL each page of an extract answers, and hits merged with live
+│   │                   pages) and opening.py (the store a path, "memory" or WEB_ROUTER_CACHE names)
+├── constants_cache.py  the cache's defaults; constants_cache_messages.py what a router's says, and
+│                       exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
 ├── client_scope.py     the BudgetScope / AsyncBudgetScope budget() returns
@@ -318,7 +332,7 @@ src/web_router/
 │   ├── in_loop.py      the sync router's warning when called on a thread running an event loop
 │   ├── routed.py       the routers' mixin every routable call runs through: whether
 │   │                   to ask the router (route_tools, auto only), its candidates, and
-│   │                   the budget's scope around it
+│   │                   the budget's scope around it. A cache hit comes out of it too
 │   ├── route_tools.py  the tools that ask the router: the caller's route_tools, else
 │   │                   the router's own, else all five; read once; route_modes likewise;
 │   │                   a router's extra_modes and prefer checked
@@ -376,6 +390,8 @@ src/web_router/
 │                       descriptions, environment variables and messages
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
 ├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
+├── _empty.py           empty_response() and its parts: the answer nobody could use, which a chain
+│                       goes on past and the response cache never keeps
 ├── _urls.py            urls_in(): the URLs written in a query's prose; host_of(): a
 │                       URL shown as its scheme and host only
 ├── _hosts.py           a URL host's kind -- loopback, cloud metadata, private -- in
@@ -533,6 +549,8 @@ src/web_router/
     │                   price, and a failure's outcome (refund, stop the backend, raise)
     ├── _mode_timeout.py whether a mode's timeout leaves the backend's next mode to
     │                   run: its p90 fits the time left (one-call walks only)
+    ├── _page_vendors.py which member read each page of a merged extract, for the
+    │                   response cache, which stores a page under its vendor
     ├── _auto_extract.py which members of extract `auto` can serve a request: the
     │                   format and every option it sets; apart so auto.py stops growing
     ├── auto.py         the default for search, extract, research, browser and
@@ -867,8 +885,8 @@ provider through `providers/_cost.py`) and `estimated` for anything made here
 
 **`constants.py` imports `types.py`, so `types.py` imports nothing of ours**
 but `types_decision`, a leaf that imports nothing of ours either (as are
-`types_page`, `types_options`, `types_errors`, `types_citation` and
-`types_cost`).
+`types_page`, `types_options`, `types_errors`, `types_citation`,
+`types_cost` and `types_cache_info`).
 The import graph is `types` ← `constants` ← `exceptions` ← everything else. A
 model that needs an exception type or a message template cannot live in
 `types.py` — put it in a subpackage's own `types.py` (as `evals/types.py`
@@ -1729,13 +1747,11 @@ Older pages still fail it, so it is not part of `make check`: run it on your pag
 
 ### Docs screenshots
 
-A PR that changes a page under `docs/` shows each changed page before and after in its description.
-Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
-for how to capture the pages, the table format and the check. Save the files outside the repo.
-`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
-upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
-to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
-the reload check.
+Most docs changes need no screenshot; a text edit never does.
+[Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes) lists
+the ones that do, and how to capture and publish them. Publish them yourself, with the human's OK; if you
+cannot, hand the files to the human to drag into the PR description. When you review a PR, do not ask for
+a screenshot that section does not call for.
 
 ### Merging
 

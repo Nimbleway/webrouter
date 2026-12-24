@@ -21,12 +21,10 @@ from sqlalchemy import Engine
 
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot, attempt_hooks, price_snapshot
-from web_router.routing.candidates import REQUEST_OF
-from web_router.routing.contract import ToolName
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.attempt_holds import AttemptHolds, renew_holds
-from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
+from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS, REQUESTS
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
@@ -73,8 +71,8 @@ class Executor:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
         grant = self._grants(principal)
         grant.check(call.method, call.provider)
-        request = REQUEST_OF[cast(ToolName, call.method)](**call.params)
-        async with self._lease(grant) as router:
+        request = REQUESTS[call.method](**call.params)
+        async with self.lease(grant) as router:
             estimate = estimate_call(router, request, call.provider)
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
             await self._reserve(principal, request_id, hold.micros)
@@ -157,7 +155,7 @@ class Executor:
         return await dispatch(self._engine, principal, router, call, holds, sent, request_id)
 
     @asynccontextmanager
-    async def _lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:
+    async def lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:
         """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
         async with contextlib.AsyncExitStack() as stack:
             try:
