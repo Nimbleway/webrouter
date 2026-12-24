@@ -159,7 +159,8 @@
               "integrations/deeptutor",
               "integrations/ragflow",
               "integrations/links/astrbot",
-              "integrations/links/learngraph"
+              "integrations/links/learngraph",
+              "integrations/links/orbit"
             ]
           },
           {

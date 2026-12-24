@@ -16,11 +16,7 @@ from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import EXTRACT_ENV_BY_PROVIDER
 from web_router.exceptions import ProviderError, UnsupportedFormatError, UnsupportedParameterError
 from web_router.providers.base import ExtractProvider
-from web_router.registry import (
-    available_extract_providers,
-    configured_extract_providers,
-    get_extract_provider_class,
-)
+from web_router.registry import available_extract_providers, configured_extract_providers, get_extract_provider_class
 from web_router.types import (
     EXTRACT_ALWAYS_SENT,
     EXTRACT_PARAMETERS,
@@ -460,6 +456,7 @@ _STUB_PAYLOADS: dict[str, Any] = {
     "browserbase": lambda urls: {"statusCode": 200, "content": _body(urls[0]), "contentType": "text/html"},
     "specstream": lambda urls: {"data": {"results": [{"url": u, "status": "ok", "text": _body(u)} for u in urls]}},
     "apify": lambda urls: {"url": urls[0], "fetch": {"httpStatusCode": 200}, "markdown": _body(urls[0])},
+    "diffbot": lambda urls: {"objects": [{"pageUrl": urls[0], "type": "other", "content": _body(urls[0])}]},
 }
 """The shape each backend really answers with, trimmed to what is mapped.
 

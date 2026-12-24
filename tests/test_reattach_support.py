@@ -17,7 +17,7 @@ from web_router.types import BrowseRequest, ResearchRequest
 LOOKUP = frozenset({"lookup"})
 EXPECTED = {
     "research": {name: LOOKUP for name in ("nimble", "parallel", "perplexity", "linkup", "you")}
-    | {"auto": frozenset()},
+    | {"auto": frozenset(), "diffbot": frozenset()},
     "browse": {name: LOOKUP for name in ("anchor", "browser-use", "browserbase", "skyvern")} | {"auto": frozenset()},
 }
 _TABLES = {"research": _BUILTIN_RESEARCH_PROVIDERS, "browse": _BUILTIN_BROWSE_PROVIDERS}

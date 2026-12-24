@@ -29,11 +29,12 @@ ROWS = (
     _row("deep", "depth", 20.0),
     _row("acme-turbo", "tier", 4.0),
     _row("acme-pro", "tier", 6.0, depth_assumed="deep"),
+    _row("acme-even", "tier", 3.0, same_price_depths=["fast"]),
     _row("acme-full", "content", 30.0, depth_assumed="deep"),
     _row("acme-extras", "flag", 11.0, adds_usd=1.0),
     _row("acme-snippets", "flag", None),
     _row("acme-turbo+acme-extras", "tier", 4.5),
-    _row("lite", "depth", None, method="answer", unit="token_billed", default=True),
+    _row("lite", "depth", None, method="answer", unit="token_billed", default=True, same_price_depths=["deep"]),
     _row("acme-extras", "flag", 11.0, method="answer", adds_usd=1.0),
     _row("acme-pro", "tier", None, method="answer", unit="token_billed"),
 )
@@ -58,6 +59,9 @@ def acme(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         ("acme-turbo", 0.004),  # a tier's own row
         ("acme-turbo+acme-extras", 0.0045),  # a canonical row wins over tier plus flag
         ("acme-extras+acme-turbo", 0.0045),  # read in any order
+        ("acme-even+fast", 0.003),  # a depth the vendor bills alike
+        ("acme-even+fast+acme-extras", 0.004),
+        ("acme-even+deep", None),
         ("acme-turbo+lite", 0.004),  # the default level is the depth a tier assumes when it assumes none
         ("acme-pro+deep", 0.006),  # depth_assumed matches
         ("acme-pro+acme-extras", None),  # acme-pro assumes deep, the call sends no depth
@@ -83,6 +87,7 @@ def test_a_token_billed_row_is_estimated_at_its_default_mode_only(acme: None) ->
 
 def test_a_flag_on_a_token_billed_default_has_no_price(acme: None) -> None:
     assert prices_modes.mode_price("acme", "answer", "lite+acme-extras") is None
+    assert prices_modes.mode_price("acme", "answer", "deep+acme-extras") is None  # nor at a depth billed alike
     assert prices_modes.mode_price("acme", "search", "lite+acme-extras") == pytest.approx(0.011)  # per_1k control
 
 
