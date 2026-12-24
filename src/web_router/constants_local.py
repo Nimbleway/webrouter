@@ -63,10 +63,10 @@ LOCAL_BROWSER_OWNER_FILE = "owner.json"
 the PIDs of the process that launched the browser and of the browser, and the
 PID namespace they are numbered in.
 
-The browser's is null while it is being started with a CAPTCHA solver's key in the root.
+The browser's is null while it is being started with a CAPTCHA solver's extension in the root.
 
-Read by the sweep before each launch, which removes a root once both have exited, or only the key where the browser is
-unknown and may still be running. A root from another namespace
+Read by the sweep before each launch, which removes a root once both have exited, or only the extension where the
+browser is unknown and may still be running. A root from another namespace
 (another container sharing the temp directory) is never removed: its PIDs mean nothing here.
 """
 
@@ -87,13 +87,11 @@ MSG_LOCAL_NOT_SWEPT = (
     "Could not remove %s, a local browser profile a killed process left (%s). "
     "It holds that session's cookies and storage; the next local launch tries again."
 )
-MSG_LOCAL_KEY_NOT_SWEPT = (
-    "Could not remove %s, which holds a CAPTCHA solver's key a killed process left (%s). "
-    "The next local launch tries again."
+MSG_LOCAL_EXTENSION_NOT_SWEPT = (
+    "Could not remove %s, a CAPTCHA solver's extension a killed process left (%s). The next local launch tries again."
 )
 MSG_LOCAL_NOT_DISCARDED = (
-    "Could not remove %s, the folder of a local browser session that did not start (%s). "
-    "It may hold a CAPTCHA solver's key, so remove it by hand."
+    "Could not remove %s, the folder of a local browser session that did not start (%s). Remove it by hand."
 )
 MSG_LOCAL_NO_PID_NAMESPACE = "this system does not say which PID namespace it runs in"
 MSG_LOCAL_OWNER_NOT_RECORDED = (

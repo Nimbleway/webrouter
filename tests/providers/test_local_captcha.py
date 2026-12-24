@@ -29,6 +29,7 @@ from tests.providers.captcha_extension_helpers import (
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router import CaptchaSolver, WebRouter
 from web_router.constants import ENV_LOCAL_BROWSER_PATH
+from web_router.constants_captcha import EXTENSION_PLACEHOLDER_KEY
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
 from web_router.providers import _local_captcha, _local_cdp, _local_find
 from web_router.providers._local_find import find_chromium
@@ -85,7 +86,8 @@ def test_the_extension_is_loaded_and_reported(
     with solver_provider(extension).open(SOLVE) as browser:
         staged = _switch("load-extension")
         assert _switch("disable-extensions-except") == staged
-        assert KEY in (Path(staged) / CAPSOLVER.config_file).read_text()
+        settings = (Path(staged) / CAPSOLVER.config_file).read_text()
+        assert EXTENSION_PLACEHOLDER_KEY in settings and KEY not in settings
         assert "--headless=new" in FakeProcess.instances[-1].command
         assert browser.session.raw is not None
         assert browser.session.raw["captcha_solver"] == {"name": "capsolver", "extension_version": "1.17.2"}

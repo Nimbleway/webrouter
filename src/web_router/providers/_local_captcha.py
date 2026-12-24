@@ -8,11 +8,12 @@ import os
 import sys
 import time
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import httpx
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from web_router._environment import environment
 from web_router.constants import LOCAL_BROWSER_SWITCH_VALUE_ARG, PROVIDER_LOCAL
@@ -23,10 +24,12 @@ from web_router.constants_captcha import (
     EXTENSION_LOAD_POLL,
     EXTENSION_MANIFEST_SCRIPT,
     EXTENSION_MESSAGE_PREFIX,
+    EXTENSION_PLACEHOLDER_KEY,
     EXTENSIONS_EXCEPT_SWITCH,
     LOAD_EXTENSION_SWITCH,
     MSG_CAPTCHA_BAD_SETTING,
     MSG_CAPTCHA_KEY_REJECTED,
+    MSG_CAPTCHA_KEY_SWAP_FAILED,
     MSG_CAPTCHA_KEY_UNCHECKED,
     MSG_CAPTCHA_LOADED,
     MSG_CAPTCHA_NO_BALANCE,
@@ -38,6 +41,7 @@ from web_router.constants_captcha import (
 )
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._captcha_extension import ResolvedSolver, read_manifest, resolve_solver, stage_extension
+from web_router.providers._local_captcha_key import KeySwap
 from web_router.providers._local_cdp import CdpConnection, CdpError
 from web_router.providers._local_switches import switch_name
 from web_router.providers._local_temp_profile import record_owner, write_owner
@@ -62,8 +66,8 @@ def solver_setting(value: CaptchaSolver | Mapping[str, Any] | None) -> CaptchaSo
     raise ConfigurationError(MSG_CAPTCHA_BAD_SETTING.format(option=CAPTCHA_SOLVER_OPTION, problems=problems))
 
 
-def refuse_where_key_stays(profile: str | None) -> None:
-    """Refuse a session that could leave the solver's key on disk, before the key goes anywhere.
+def refuse_unsupported(profile: str | None) -> None:
+    """Refuse a session that solving does not support, before the key goes anywhere.
 
     Raises:
         ConfigurationError: for a saved ``profile``, or on Windows.
@@ -124,8 +128,9 @@ def _refusal(answer: dict[str, Any], rejected_codes: frozenset[str]) -> str | No
 def stage_owned(solver: ResolvedSolver, root: Path) -> Path:
     """Stage the extension in a temporary session's ``root``, which first records this process as its owner.
 
-    The key is on disk from here on, so a process killed before its browser starts must leave a folder that the next
-    launch's sweep removes. :func:`record_browser` then names the browser itself.
+    The copy holds a placeholder, never the key: :func:`confirm_loaded` gives the key to the solver's requests alone.
+    A process killed before its browser starts must leave a folder that the next launch's sweep removes, so
+    :func:`record_browser` then names the browser itself.
 
     Raises:
         ConfigurationError: if the owner cannot be recorded, or the extension cannot be staged.
@@ -134,14 +139,14 @@ def stage_owned(solver: ResolvedSolver, root: Path) -> Path:
         write_owner(root, os.getpid())
     except OSError as exc:
         raise ConfigurationError(MSG_CAPTCHA_STAGE_FAILED.format(label=solver.extension.label, error=exc)) from exc
-    return stage_extension(solver, root)
+    return stage_extension(replace(solver, api_key=SecretStr(EXTENSION_PLACEHOLDER_KEY)), root)
 
 
 def record_browser(solver: ResolvedSolver | None, root: Path, pid: int) -> None:
     """Name a temporary session's browser in its owner record. Without a solver this is best effort.
 
     Raises:
-        ConfigurationError: if a solver's session cannot be recorded: were this process killed, its key would stay.
+        ConfigurationError: if a solver's session cannot be recorded: a kill would leave its extension there.
     """
     if solver is None:
         record_owner(root, pid)
@@ -169,25 +174,38 @@ def _listed(arguments: list[str], switch: str) -> list[str]:
     return [path for value in values for path in value.split(",") if path]
 
 
-def confirm_loaded(port: int, path: str, folder: Path, solver: ResolvedSolver) -> dict[str, str]:
-    """Wait until the staged extension runs in the browser, and return its solver's name and version.
+def confirm_loaded(port: int, path: str, folder: Path, solver: ResolvedSolver) -> tuple[KeySwap, dict[str, str]]:
+    """Wait until the staged extension runs in the browser, and start giving its requests the key.
+
+    Returns what does that, to close with the session, and the solver's name and version.
 
     Raises:
-        ProviderError: if it is not running within the CDP connection's time limit.
+        ProviderError: if the extension is not running within the CDP connection's time limit, or the browser cannot
+            keep the key out of it.
     """
     extension = solver.extension
     manifest = read_manifest(folder, extension)
+    failed = MSG_CAPTCHA_NOT_LOADED
     try:
-        with CdpConnection(port, path) as cdp:
-            _wait_for_worker(cdp, manifest)
+        cdp = CdpConnection(port, path)
+        try:
+            session, worker = _wait_for_worker(cdp, manifest)
+            failed = MSG_CAPTCHA_KEY_SWAP_FAILED
+            swap = KeySwap(cdp, session, worker, solver)
+        except BaseException:
+            cdp.close()
+            raise
     except (OSError, ValueError, KeyError, CdpError) as exc:
-        raise ProviderError(PROVIDER_LOCAL, MSG_CAPTCHA_NOT_LOADED.format(label=extension.label), original=exc) from exc
+        raise ProviderError(PROVIDER_LOCAL, failed.format(label=extension.label), original=exc) from exc
     _LOG.info(MSG_CAPTCHA_LOADED, extension.label, manifest["version"])
-    return {"name": extension.name, "extension_version": str(manifest["version"])}
+    return swap, {"name": extension.name, "extension_version": str(manifest["version"])}
 
 
-def _wait_for_worker(cdp: CdpConnection, manifest: dict[str, Any]) -> None:
-    """Return once the staged extension's service worker runs; the connection's own deadline ends the wait."""
+def _wait_for_worker(cdp: CdpConnection, manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """The staged extension's service worker once it runs, as a session attached to it and its target.
+
+    The connection's own deadline ends the wait.
+    """
     expected = {
         name: manifest[name]
         for name in EXTENSION_IDENTITY
@@ -208,5 +226,5 @@ def _wait_for_worker(cdp: CdpConnection, manifest: dict[str, Any]) -> None:
                 sessions.pop(worker, None)
                 continue
             if all(running.get(name) == value for name, value in expected.items()):
-                return
+                return sessions[worker], target
         time.sleep(EXTENSION_LOAD_POLL)

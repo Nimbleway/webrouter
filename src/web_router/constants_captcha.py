@@ -83,6 +83,9 @@ cannot see whose page it is on."""
 
 EXTENSION_TOKEN_MODE = "token"
 
+EXTENSION_PLACEHOLDER_KEY = "CAP-WEBROUTER-PLACEHOLDER-NOT-A-KEY"
+"""What the staged extension holds instead of the caller's key, which pages it runs on can read."""
+
 EXTENSION_IDENTITY: tuple[str, ...] = ("name", "version", "background")
 """The manifest fields that tell the staged extension from those Chrome runs of its own."""
 
@@ -111,7 +114,7 @@ EXTENSION_OPENING_FIELDS: tuple[str, ...] = ("content_scripts", "web_accessible_
 """The manifest fields that name the pages its scripts run on, and the pages that can load its files."""
 
 EXTENSION_CONNECTABLE_FIELD = "externally_connectable"
-"""The manifest field that lets web pages send messages to the extension's worker, which holds the key."""
+"""The manifest field that lets web pages send messages to the extension's worker, which asks for paid solves."""
 
 EXTENSION_SITE_PATTERN = "*://{host}/*"
 """A manifest's match pattern for every page of a host, on any port."""
@@ -180,14 +183,14 @@ MSG_CAPTCHA_NOT_PLAIN = (
 MSG_CAPTCHA_OCCUPIED = "{label}'s extension was not copied, because {path} already exists. It was left as it is."
 
 MSG_CAPTCHA_NOT_REMOVED = (
-    "{label}'s extension could not be copied, and what was copied could not be removed ({left}). It may hold your "
-    "{label} key, so delete {path}. The copy failed with: {error}"
+    "{label}'s extension could not be copied, and what was copied could not be removed ({left}), so delete {path}. "
+    "The copy failed with: {error}"
 )
 
 MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
 
 MSG_CAPTCHA_NOT_RECORDED = (
-    "the browser holding {label}'s key could not be recorded for later cleanup, so it was stopped: {error}"
+    "the browser running {label}'s extension could not be recorded for later cleanup, so it was stopped: {error}"
 )
 
 MSG_CAPTCHA_BAD_SETTING = "{option!r} for provider 'local' is not a CAPTCHA solver's settings: {problems}"
@@ -207,6 +210,16 @@ MSG_CAPTCHA_NOT_LOADED = (
     "run `uvx playwright install chromium`, and if a browser path is set for 'local', point it at a Chromium."
 )
 
+MSG_CAPTCHA_KEY_SWAP_FAILED = (
+    "{label}'s key could not be kept out of the browser, so the browser was stopped. This Chromium may be too old: "
+    "run `uvx playwright install chromium`, and if a browser path is set for 'local', point it at that one."
+)
+
+MSG_CAPTCHA_KEY_SWAP_LOST = (
+    "Lost the connection that adds the %s key to its extension's requests (%s). This local browser solves no more "
+    "CAPTCHAs; open a new one."
+)
+
 MSG_CAPTCHA_NO_CHROMIUM = (
     "solve_captchas=True on provider 'local' found no Chromium on this machine, and Google Chrome ignores the "
     "extension it needs. Run `uvx playwright install chromium`, or point {env_var} -- or "
@@ -219,12 +232,12 @@ MSG_CAPTCHA_NAMED_ONLY = "serves {names} only when it is named"
 MSG_CAPTCHA_LOADED = "Loaded %s's extension %s in a local browser."
 
 MSG_CAPTCHA_WINDOWS = (
-    "solve_captchas=True on provider 'local' does not work on Windows, where a process killed while its browser starts "
-    "can leave the solver's key on disk. Use macOS or Linux, or name a hosted browser that solves CAPTCHAs."
+    "solve_captchas=True on provider 'local' does not work on Windows, where it is not tested. Use macOS or Linux, or "
+    "name a hosted browser that solves CAPTCHAs."
 )
 
 MSG_CAPTCHA_SAVED_PROFILE = (
     "solve_captchas=True on provider 'local' does not work with a saved profile: the solver's extension is third-party "
-    "code that would run on the signed-in pages, and its key would stay on disk. Leave 'profile' and 'persist_profile' "
+    "code that would run on the signed-in pages. Leave 'profile' and 'persist_profile' "
     "unset for a temporary session."
 )

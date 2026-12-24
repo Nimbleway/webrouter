@@ -1,4 +1,4 @@
-"""A CAPTCHA solver's extension, copied for one ``local`` browser session with the caller's key in it.
+"""A CAPTCHA solver's extension, copied for one ``local`` browser session with its settings in it.
 
 The extension reads its key from a file of its own, so each session gets its own
 copy: the caller's folder is never written to, and two sessions never share a key.

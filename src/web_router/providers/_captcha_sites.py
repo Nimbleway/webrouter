@@ -1,7 +1,7 @@
 """The sites a CAPTCHA solver's extension runs on: which the caller named, and the manifest limited to them.
 
-A page the extension runs on, or whose requests its files answer, can read the caller's key. As published, that is
-every page, so anything here that cannot be limited is refused.
+A page the extension runs on can have it ask for a solve the caller pays for, and can read its settings. As published,
+that is every page, so anything here that cannot be limited is refused.
 """
 
 from __future__ import annotations
@@ -102,7 +102,7 @@ def limit_to_sites(manifest: dict[str, Any], sites: Sequence[str], extension: So
     """Make every script and file ``manifest`` opens to all sites open to ``sites`` instead, and drop the rest.
 
     What it drops works inside the CAPTCHA vendors' own frames. A script there runs on every page of the vendor's host,
-    which could then read the key, and cannot tell a named site's CAPTCHA from another's, which would be billed too.
+    and cannot tell a named site's CAPTCHA from another's, which would be billed too.
 
     Raises:
         ConfigurationError: if the manifest is laid out in a way that leaves unclear what it opens, and to whom.

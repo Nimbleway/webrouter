@@ -91,12 +91,18 @@ def solver_devtools(*manifests: dict[str, Any] | None) -> FakeDevTools:
     def evaluate(message: dict[str, Any]) -> dict[str, Any]:
         return {"result": {"result": {"value": manifests[int(message["sessionId"])]}}}
 
-    workers = [{"targetId": str(index), "type": "service_worker"} for index in range(len(manifests))]
+    workers = [
+        {"targetId": str(index), "type": "service_worker", "url": f"chrome-extension://{index}/background.js"}
+        for index in range(len(manifests))
+    ]
     return FakeDevTools(
         {
             "Target.getTargets": {"result": {"targetInfos": [{"targetId": "P1", "type": "page"}, *workers]}},
             "Target.attachToTarget": lambda message: {"result": {"sessionId": message["params"]["targetId"]}},
             "Runtime.evaluate": evaluate,
+            "Fetch.enable": {"result": {}},
+            "Fetch.continueRequest": {"result": {}},
+            "Target.setDiscoverTargets": {"result": {}},
             "Browser.close": {"result": {}},
         }
     )
