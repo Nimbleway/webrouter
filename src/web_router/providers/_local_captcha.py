@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import sys
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -31,7 +32,9 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_NO_BALANCE,
     MSG_CAPTCHA_NOT_LOADED,
     MSG_CAPTCHA_NOT_RECORDED,
+    MSG_CAPTCHA_SAVED_PROFILE,
     MSG_CAPTCHA_STAGE_FAILED,
+    MSG_CAPTCHA_WINDOWS,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._captcha_download import extension_source
@@ -58,6 +61,18 @@ def solver_setting(value: CaptchaSolver | Mapping[str, Any] | None) -> CaptchaSo
         problems = "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in exc.errors())
     # Outside the except: the validation error keeps the values it was given, and would ride along on __context__.
     raise ConfigurationError(MSG_CAPTCHA_BAD_SETTING.format(option=CAPTCHA_SOLVER_OPTION, problems=problems))
+
+
+def refuse_where_key_stays(profile: str | None) -> None:
+    """Refuse a session that could leave the solver's key on disk, before the key goes anywhere.
+
+    Raises:
+        ConfigurationError: for a saved ``profile``, or on Windows.
+    """
+    if profile is not None:
+        raise ConfigurationError(MSG_CAPTCHA_SAVED_PROFILE)
+    if sys.platform.startswith("win"):
+        raise ConfigurationError(MSG_CAPTCHA_WINDOWS)
 
 
 def ready_solver(setting: CaptchaSolver | None, reads_environment: bool) -> tuple[ResolvedSolver, Path | bytes]:

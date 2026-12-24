@@ -18,6 +18,7 @@ from web_router.constants_captcha import (
     EXTENSION_INJECTING_PERMISSIONS,
     EXTENSION_MANIFEST,
     EXTENSION_ONE_SITE,
+    EXTENSION_OPENING_FIELDS,
     EXTENSION_SITE_PATTERN,
     MSG_CAPTCHA_BAD_SITE,
     MSG_CAPTCHA_LAYOUT,
@@ -96,41 +97,33 @@ def _address(host: str) -> str | None:
 
 
 def limit_to_sites(manifest: dict[str, Any], sites: Sequence[str], extension: SolverExtension) -> None:
-    """Make every script and file ``manifest`` opens to all sites open to ``sites`` instead.
+    """Make every script and file ``manifest`` opens to all sites open to ``sites`` instead, and drop the rest.
 
-    Scripts for the CAPTCHA vendors' own frames stay as they are, and those frames may load the extension's files too:
-    their scripts do not start otherwise.
+    What it drops works inside the CAPTCHA vendors' own frames. A script there runs on every page of the vendor's host,
+    which could then read the key, and cannot tell a named site's CAPTCHA from another's, which would be billed too.
 
     Raises:
         ConfigurationError: if the manifest is laid out in a way that leaves unclear what it opens, and to whom.
     """
+    named = [EXTENSION_SITE_PATTERN.format(host=site) for site in sites]
     try:
         if EXTENSION_INJECTING_PERMISSIONS.intersection(
             [*manifest.get("permissions", ()), *manifest.get("optional_permissions", ())]
         ):
             raise ValueError
-        named = [EXTENSION_SITE_PATTERN.format(scheme="*", host=site) for site in sites]
-        frames: list[str] = []
-        limited = False
-        for script in manifest["content_scripts"]:
-            hosts = _hosts(script["matches"])
-            if hosts is None:
-                script["matches"] = named
-                limited = True
-            else:
-                frames += hosts
-        if not limited:
+        for field in EXTENSION_OPENING_FIELDS:
+            manifest[field] = [
+                {**entry, "matches": named} for entry in manifest[field] if _every_site(entry["matches"])
+            ]
+        if not manifest["content_scripts"]:
             raise ValueError
-        for files in manifest["web_accessible_resources"]:
-            if _hosts(files["matches"]) is None:
-                files["matches"] = [*named, *dict.fromkeys(frames)]
     except (KeyError, TypeError, ValueError) as exc:
         missing = MSG_CAPTCHA_LAYOUT_SITES.format(file=EXTENSION_MANIFEST)
         raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing)) from exc
 
 
-def _hosts(patterns: list[str]) -> list[str] | None:
-    """Each of ``patterns`` widened to its whole host, or ``None`` if one of them covers every site.
+def _every_site(patterns: list[str]) -> bool:
+    """Whether one of ``patterns`` covers every site, rather than each covering one site's pages.
 
     Raises:
         ValueError: for no pattern, or one that is neither.
@@ -138,11 +131,7 @@ def _hosts(patterns: list[str]) -> list[str] | None:
     if not patterns:
         raise ValueError
     if any(re.fullmatch(EXTENSION_EVERY_SITE, pattern) for pattern in patterns):
-        return None
-    hosts = []
-    for pattern in patterns:
-        found = re.fullmatch(EXTENSION_ONE_SITE, pattern)
-        if found is None:
-            raise ValueError
-        hosts.append(EXTENSION_SITE_PATTERN.format(scheme=found[1], host=found[2]))
-    return hosts
+        return True
+    if not all(re.fullmatch(EXTENSION_ONE_SITE, pattern) for pattern in patterns):
+        raise ValueError
+    return False

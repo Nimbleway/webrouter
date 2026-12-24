@@ -34,6 +34,9 @@ class SolverExtension:
     v3_pattern: str
     """The same for the reCAPTCHA v3 setting. It is switched off in the copy: v3 runs unseen on ordinary pages, and the
     extension asks for a paid solve on each one."""
+    mode_pattern: str
+    """The same for how reCAPTCHA v2 is solved. The copy asks the solver for the answer from the page itself. As
+    published, the extension clicks through images inside Google's frame, where it cannot see whose page it is on."""
     balance_url: str
     rejected_codes: frozenset[str]
     """The ``errorCode`` values that say the key cannot pay for a solve; any other failure says nothing about it."""
@@ -54,6 +57,7 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         config_file="assets/config.js",
         key_pattern=r"""(?m)^(\s*apiKey\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         v3_pattern=r"(?m)^(\s*enabledForRecaptchaV3\s*:\s*)(?:true|false)\b",
+        mode_pattern=r"""(?m)^(\s*reCaptchaMode\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         balance_url="https://api.capsolver.com/getBalance",
         rejected_codes=frozenset({"ERROR_KEY_DOES_NOT_EXIST", "ERROR_KEY_DENIED_ACCESS", "ERROR_ZERO_BALANCE"}),
     ),
@@ -73,6 +77,8 @@ GOOGLE_CHROME_MARKERS: tuple[str, ...] = ("Google Chrome.app/", "google-chrome",
 LOAD_EXTENSION_SWITCH = "load-extension"
 EXTENSIONS_EXCEPT_SWITCH = "disable-extensions-except"
 """Chrome reads one of each, holding a comma-separated list, and disables every extension the second leaves out."""
+
+EXTENSION_TOKEN_MODE = "token"
 
 EXTENSION_IDENTITY: tuple[str, ...] = ("name", "version", "background")
 """The manifest fields that tell the staged extension from those Chrome runs of its own."""
@@ -95,13 +101,16 @@ CAPTCHA_EXTENSIONS_DIR = "extensions"
 
 EXTENSION_MANIFEST = "manifest.json"
 
-EXTENSION_SITE_PATTERN = "{scheme}://{host}/*"
+EXTENSION_OPENING_FIELDS: tuple[str, ...] = ("content_scripts", "web_accessible_resources")
+"""The manifest fields that name the pages its scripts run on, and the pages that can load its files."""
+
+EXTENSION_SITE_PATTERN = "*://{host}/*"
 """A manifest's match pattern for every page of a host, on any port."""
 
 EXTENSION_EVERY_SITE = r"<all_urls>|(?:\*|https?)://\*/.*"
 
-EXTENSION_ONE_SITE = r"(\*|https?)://((?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+)/.*"
-"""A match pattern for one site's pages: group 1 is its scheme, group 2 its host. ``*.com`` is not one."""
+EXTENSION_ONE_SITE = r"(?:\*|https?)://(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+/.*"
+"""A match pattern for one site's pages. ``*.com`` is not one."""
 
 EXTENSION_INJECTING_PERMISSIONS = frozenset({"scripting", "userScripts"})
 """What lets an extension run scripts on pages its manifest does not list, so limiting the manifest is not enough."""
@@ -136,6 +145,8 @@ MSG_CAPTCHA_LAYOUT = "unsupported extension layout: {label}'s extension has no {
 MSG_CAPTCHA_LAYOUT_KEY = "API key setting in {file}"
 
 MSG_CAPTCHA_LAYOUT_V3 = "reCAPTCHA v3 setting in {file}"
+
+MSG_CAPTCHA_LAYOUT_MODE = "reCAPTCHA v2 mode setting in {file}"
 
 MSG_CAPTCHA_LAYOUT_SITES = "list of sites that can be limited in {file}"
 
@@ -197,6 +208,11 @@ MSG_CAPTCHA_NAMED_ONLY = "serves {names} only when it is named"
 """Why ``auto`` passes over ``local`` for ``solve_captchas``."""
 
 MSG_CAPTCHA_LOADED = "Loaded %s's extension %s in a local browser."
+
+MSG_CAPTCHA_WINDOWS = (
+    "solve_captchas=True on provider 'local' does not work on Windows, where a process killed while its browser starts "
+    "can leave the solver's key on disk. Use macOS or Linux, or name a hosted browser that solves CAPTCHAs."
+)
 
 MSG_CAPTCHA_SAVED_PROFILE = (
     "solve_captchas=True on provider 'local' does not work with a saved profile: the solver's extension is third-party "

@@ -21,14 +21,17 @@ def site_list(value: Any) -> Any:
     return value.split(",") if value.strip() else ()
 
 
+def unset_if_empty(value: Any) -> Any:
+    """An empty string as ``None``, before ``Path`` turns it into the working folder."""
+    return None if value == "" else value
+
+
 class CaptchaSolver(BaseModel):
     """The solver extension a ``local`` browser loads for ``solve_captchas=True``.
 
-    It runs on ``sites`` only, because a page it runs on can read the key. So
-    can any page on a CAPTCHA vendor's host, such as ``google.com``, whose
-    frames it works in. Those frames cannot see which site embeds them: once a
-    named site has been opened, reCAPTCHA and hCaptcha on other sites are
-    solved too, and billed, for the rest of the session.
+    It runs on ``sites`` only, because a page it runs on can read the key. A
+    reCAPTCHA v2 on such a page is solved, and billed, once the page shows it,
+    whether or not its form is used. Nothing is solved on any other site.
 
     A field left unset is read from the solver's own environment variable, unless
     the router was built with ``use_environment=False``. The key is the caller's
@@ -45,6 +48,6 @@ class CaptchaSolver(BaseModel):
         description="The hosts to solve on, each exact, such as 'example.com', 'localhost' or an IP address. "
         "'*.example.com' is that host and its subdomains.",
     )
-    extension_path: Path | None = Field(
+    extension_path: Annotated[Path | None, BeforeValidator(unset_if_empty)] = Field(
         default=None, description="The solver's extension on this machine: an unpacked folder, or a .zip."
     )

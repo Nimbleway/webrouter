@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import stat
 import sys
 import zipfile
@@ -80,24 +81,26 @@ def test_an_extension_nobody_named_is_left_to_the_download() -> None:
     assert resolve_solver(CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY))).source is None
 
 
-@pytest.mark.parametrize("path", ["", "."])
-def test_an_empty_path_in_code_counts_as_unset(
-    path: str, monkeypatch: pytest.MonkeyPatch, extension: Path, root: Path
+def test_an_empty_path_in_code_counts_as_unset_even_where_an_extension_is(
+    monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
 ) -> None:
-    monkeypatch.chdir(root)
-    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": path})
+    here = tmp_path / "here"
+    shutil.copytree(extension, here)
+    monkeypatch.chdir(here)
+    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": ""})
     assert resolve_solver(solver).source is None
 
     monkeypatch.setenv(CAPSOLVER.env_path, str(extension))
     assert resolve_solver(solver).source == extension
 
 
-def test_the_working_folder_can_be_named_when_it_holds_the_extension(
-    monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
+@pytest.mark.parametrize("path", [".", Path(".")])
+def test_the_working_folder_can_be_named(
+    path: str | Path, monkeypatch: pytest.MonkeyPatch, extension: Path, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(extension)
     monkeypatch.setenv(CAPSOLVER.env_path, str(tmp_path / "elsewhere"))
-    solver = CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY), extension_path=Path("."))
+    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": path})
     source = resolve_solver(solver).source
     assert source is not None
     assert source.samefile(extension)
@@ -135,13 +138,14 @@ def test_a_path_that_is_no_folder_or_zip_names_where_it_came_from(name: str, tmp
 
 
 @pytest.mark.parametrize("packed", [False, True], ids=["folder", "zip"])
-def test_only_the_manifest_and_two_settings_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
+def test_only_the_manifest_and_three_settings_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
 
     staged = stage(source, tmp_path)
 
     assert staged == tmp_path / "extensions" / "capsolver"
     changed = CONFIG.replace("apiKey: ''", f'apiKey: "{KEY}"').replace("RecaptchaV3: true", "RecaptchaV3: false")
+    changed = changed.replace("reCaptchaMode: 'click'", 'reCaptchaMode: "token"')
     assert (staged / CAPSOLVER.config_file).read_text() == changed
     ours, theirs = contents(staged), contents(extension)
     assert {name for name in theirs if ours[name] != theirs[name]} == {"manifest.json", CAPSOLVER.config_file}
@@ -201,7 +205,12 @@ def test_an_incomplete_extension_is_an_unsupported_layout_and_leaves_nothing_sta
 
 
 @pytest.mark.parametrize(
-    ("setting", "named"), [("apiKey", "API key setting"), ("enabledForRecaptchaV3", "reCAPTCHA v3 setting")]
+    ("setting", "named"),
+    [
+        ("apiKey", "API key setting"),
+        ("enabledForRecaptchaV3", "reCAPTCHA v3 setting"),
+        ("reCaptchaMode", "reCAPTCHA v2 mode setting"),
+    ],
 )
 def test_a_config_without_a_setting_it_changes_is_an_unsupported_layout(
     setting: str, named: str, extension: Path, tmp_path: Path
