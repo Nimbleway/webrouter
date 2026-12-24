@@ -206,8 +206,8 @@ agent should get its user's explicit consent to both first.
 - **CapSolver bills your account for its solves.** The browser is free, but
   WebRouter does not see what CapSolver charges. On a site you named, the
   extension pays to solve each reCAPTCHA v2 it finds as soon as the page has
-  loaded it, even in a form you never use, and also when another site embeds
-  that page. It can try other kinds there too, such as Turnstile and AWS WAF,
+  loaded it, even in a form you never use. That includes such a page embedded in
+  another site. It can try other kinds there too, such as Turnstile and AWS WAF,
   and those attempts can be billed. It solves nothing that belongs to another
   site. `router.budget()`
   [does not cover `open_browser`](/budgets#a-budget-for-several-calls), so it
