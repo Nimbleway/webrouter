@@ -9,6 +9,8 @@ import pytest
 
 pytest.importorskip("langchain_core")
 
+from pydantic import Field
+
 from tests.conftest import FakeExtractProvider, FakeProvider
 from web_router import WebRouter
 from web_router.integrations.langchain import WebRouterAnswer, WebRouterExtract, WebRouterSearch, web_router_tools
@@ -64,3 +66,15 @@ def test_the_toolkit_sends_both_tools_to_the_vendor_named() -> None:
 def test_the_toolkit_refuses_both_names_of_its_backend() -> None:
     with pytest.raises(TypeError, match="pass vendor= or provider=, not both"):
         web_router_tools(WebRouter(), provider="named", vendor="named")
+
+
+@pytest.mark.parametrize("tool_cls", TOOLS)
+def test_one_vendor_name_leaves_the_other_options_class_default(tool_cls: Any) -> None:
+    class OwnBackend(tool_cls):
+        provider: str | None = "named"
+
+    class OwnOptions(tool_cls):
+        provider_options: dict[str, Any] | None = Field(default={"category": "news"})
+
+    assert OwnBackend(vendor_options={"a": 1}).provider == "named"
+    assert OwnOptions(vendor="named").provider_options == {"category": "news"}

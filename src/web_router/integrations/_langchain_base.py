@@ -98,8 +98,9 @@ class _WebRouterTool(BaseTool):
         if not names:
             return data
         provider, options = vendor_names(data.get("provider"), data.get("provider_options"), names)
+        moved = {"vendor": ("provider", provider), "vendor_options": ("provider_options", options)}
         kept = {key: value for key, value in data.items() if key not in names}
-        return {**kept, "provider": provider, "provider_options": options}
+        return {**kept, **dict(moved[name] for name in names)}
 
     def model_post_init(self, context: Any, /) -> None:
         super().model_post_init(context)
