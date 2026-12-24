@@ -242,8 +242,9 @@ A model router at `quality` shows the shipped scores, or yours, beside each
 option; given scores with no goal, it shows them to the model as one
 more fact about each option, without asking it to favour them. An
 `optimize_for` router at `quality` with mode scores is shown vendor modes by
-default; at another goal, pass `route_modes=True` for a call's `quality` to
-rank them. For a model router, set `WebRouter(..., route_modes=True)` to offer those modes;
+default, and ranks them only for `quality`: a call's `cost` or `speed` ranks
+backends. Pass the router `route_modes=True` to rank modes at any goal, and,
+at another goal of its own, for a call's `quality`. For a model router, set `WebRouter(..., route_modes=True)` to offer those modes;
 without it, `llm` and `systemone` see only backends, so mode-specific scores
 are unused. An explicit `route_modes=False` keeps every router on backends
 only.

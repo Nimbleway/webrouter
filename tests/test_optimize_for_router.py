@@ -136,3 +136,14 @@ def test_a_busy_machine_does_not_cost_the_call_its_goal(monkeypatch: pytest.Monk
     decision = WebRouter(router=OptimizeForRouter("cost")).plan("q").decision
     assert decision is not None
     assert decision.reason == "cost first"
+
+
+@pytest.mark.parametrize("build", [OptimizeForRouter, _preferred], ids=["optimize_for", "preferred"])
+@pytest.mark.parametrize(("goal", "expected"), [("cost", ["a", "c"]), ("speed", ["c", "a"])])
+def test_modes_shown_by_default_are_ranked_only_for_quality(build: Any, goal: Any, expected: list[str]) -> None:
+    offered = _req(_c("a", 0.01, 2.0), _c("c", 0.02, 1.0), _c("c", 0.0, 0.5, mode="c-deep"))
+    default, asked = build("quality", accuracy=SCORES), build("quality", accuracy=SCORES, route_modes=True)
+    decision = default.route(replace(offered, optimize_for=goal))
+    assert (decision.providers, decision.attempts) == ({"search": expected}, None)
+    assert asked.route(replace(offered, optimize_for=goal)).attempts[0] == "search:c:c-deep"
+    assert default.route(offered).attempts[0] == "search:c:c-deep"

@@ -32,7 +32,7 @@ from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import AccuracyLike, AccuracyScores, accuracy_scores, live_scores, scoped
 from web_router.routing.contract import Candidate, OptimizeFor, Prefer, RouteDecision, RouteRequest, ToolName
 from web_router.routing.prefer_order import preferred_candidates
-from web_router.routing.request_modes import backends
+from web_router.routing.request_modes import backends, backends_only
 from web_router.routing.route_tools import asked_for, checked_route_modes
 from web_router.types_decision import GOAL_OF, KNOWN_GOALS, PREFER_OF, is_goal
 
@@ -58,7 +58,8 @@ class OptimizeForRouter:
             optimize_for: ``"balanced"``, ``"cost"``, ``"speed"`` or ``"quality"``.
             accuracy: The scores ``quality`` ranks by, a call's own included, or the path of a JSON file of them
                 (:mod:`.accuracy`); unset, the shipped scores for search and answer.
-            route_modes: Whether it is shown vendor modes; by default, at ``quality`` when ``accuracy`` scores one.
+            route_modes: Whether it is shown vendor modes; by default, at ``quality`` when ``accuracy`` scores one,
+                and then ranks them only for a ``quality`` goal.
 
         Raises:
             ConfigurationError: for an unknown goal, scores :func:`~.accuracy.accuracy_scores` refuses, or a
@@ -75,6 +76,7 @@ class OptimizeForRouter:
         # Only quality reads mode scores: at another goal, modes would change what the router ranks.
         moded = optimize_for == "quality" and any(":" in key for keys in (self.scores or {}).values() for key in keys)
         self.route_modes = moded if route_modes is None else checked_route_modes(route_modes, self)
+        self._modes_by_default = route_modes is None and moded
 
     @property
     def scores(self) -> AccuracyScores | None:
@@ -92,6 +94,8 @@ class OptimizeForRouter:
             return RouteDecision(
                 tools=[req.pinned_tool or LAST_RESORT_TOOL], reason=BALANCED_REASON, optimize_for="balanced"
             )
+        if self._modes_by_default and prefer != "accurate":
+            req = backends_only(req)
         req, scores = scoped(req, prefer, self._accuracy)
         return ordered(req, prefer, scores)
 
