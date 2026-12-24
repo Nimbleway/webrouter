@@ -113,8 +113,8 @@ connection is not encrypted, so use it only on a network you trust.
   [free backends](/free-web-access).
 - The server uses keys such as `TAVILY_API_KEY` from its environment, and from
   [a `.env` file you set up for WebRouter](/mcp-server#then-add-whichever-keys-you-have). Each provider
-  bills you for the calls it serves. WebRouter tries some keyed providers before the free backends and
-  others after them. See [the auto order](/providers#the-auto-order).
+  may bill you for every call sent to it, even one that returns nothing. WebRouter tries some keyed
+  providers before the free backends and others after them. See [the auto order](/providers#the-auto-order).
 - There is no spending limit unless you set one. Before you start a server that has keys, set
   `WEB_ROUTER_MCP_MAX_COST_USD` to a limit in US dollars. It works from estimated prices, so your bill can
   end higher. Everyone who has the token shares that limit, and the count starts again only when the server
