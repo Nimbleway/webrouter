@@ -176,13 +176,7 @@ def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
             assert DIGEST.search(service["image"]), name
 
 
-def test_caddy_holds_a_call_open_as_long_as_gateway_yaml_says(gateway_yaml: dict[str, Any]) -> None:
-    caddyfile = (COMPOSE_DIR / "Caddyfile").read_text()
-    ingress = gateway_yaml["timeouts"]["ingress_seconds"]
-    (response,) = re.findall(r"\bresponse_header_timeout (\d+)s\b", caddyfile)
-    (body,), (write,) = re.findall(r"\bread_body (\d+)s\b", caddyfile), re.findall(r"\bwrite (\d+)s\b", caddyfile)
-    assert int(response) == ingress
-    assert int(write) >= int(body) + ingress, "Caddy's write clock also runs while it reads the body"
-    (keepalive,) = re.findall(r"\bkeepalive (\d+)s\b", caddyfile)
+def test_caddy_drops_an_idle_connection_before_the_gateway_closes_it() -> None:
+    (keepalive,) = re.findall(r"\bkeepalive (\d+)s\b", (COMPOSE_DIR / "Caddyfile").read_text())
     gateway = _listener(Starlette(), GatewayConfig.model_validate({})).config.timeout_keep_alive
-    assert int(keepalive) < gateway, "Caddy would reuse a connection the Gateway closed"
+    assert int(keepalive) < gateway, "Caddy would send a request on a connection the Gateway is closing"

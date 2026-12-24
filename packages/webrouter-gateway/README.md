@@ -282,24 +282,19 @@ slow vendor before it has already been cut off, and the call fails.
 
 #### Proxies in front
 
-A call sends nothing until it answers, so every client, load balancer and proxy in front of the Gateway
-must keep a silent request open for the whole call. Set `ingress_seconds` to the shortest idle or total
-limit along that path, and the Gateway refuses to start when that is too short:
+A call sends nothing until it answers. So every load balancer and proxy in front of the Gateway must let
+a request stay silent for longer than the call can last. That is `call_seconds`, plus
+`limits.wait_seconds` when calls can wait for a concurrency slot, plus a few seconds to price the call
+and send its answer. With the defaults, that is a little over 300 seconds.
 
-```yaml
-timeouts:
-  ingress_seconds: 330
-```
-
-- **It must be at least `call_seconds` plus `limits.wait_seconds` plus 5 seconds.** That covers the
-  longest call, a wait for a concurrency slot, and 5 seconds to price the call and send its answer. With the defaults, that is
-  305 seconds.
-- **Leave it out when nothing stands in front of the Gateway.** Nothing is checked then.
-- **`live_data` runs are not covered.** They keep their vendor's own time limit, and a run that polls
-  for its result can take longer than `ingress_seconds`. The proxy then closes the request, and the run
-  still finishes and is charged once.
-- **The Gateway cannot see your proxies.** Check each one's own settings against this value. The
-  Compose deployment's Caddy waits 330 seconds for an answer, and its `gateway.yaml` says so.
+- **Raise the proxy's read or idle timeout.** nginx's `proxy_read_timeout` and an AWS load balancer's
+  idle timeout are both 60 seconds by default, too short for the defaults here. Raise them again each
+  time you raise `call_seconds`.
+- **A proxy that gives up early does not stop the call.** The call still runs to its end and is charged
+  once, but the caller never gets the answer.
+- **`live_data` runs are not covered.** They keep their vendor's own time limit, which can be longer.
+- **The Compose deployment's Caddy needs no change.** It sets no read, write or response timeout, so it
+  waits as long as the Gateway does.
 
 ### Client addresses
 

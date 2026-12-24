@@ -10,8 +10,6 @@ from web_router_gateway.config.base import NotBool, Section
 from web_router_gateway.constants import MSG_VENDOR_TIMEOUT_TOO_LONG
 
 Seconds = Annotated[float, NotBool, Field(gt=0, le=600)]
-# A proxy's limit may be far longer than any call: up to a day.
-PathSeconds = Annotated[float, NotBool, Field(gt=0, le=86400)]
 
 
 class VendorSeconds(Section):
@@ -30,9 +28,6 @@ class Timeouts(Section):
     vendor_seconds: VendorSeconds = VendorSeconds()
     # The whole call, its last backend included.
     call_seconds: Seconds = 300.0
-    # The shortest idle or total request limit of the client, load balancer and proxy in front of the Gateway.
-    # A call sends nothing until it answers, so the path must stay open for all of it. None: nothing in front.
-    ingress_seconds: PathSeconds | None = None
 
     @model_validator(mode="after")
     def _a_fallback_has_time(self) -> Timeouts:

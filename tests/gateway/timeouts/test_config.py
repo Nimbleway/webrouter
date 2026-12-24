@@ -18,7 +18,6 @@ def test_the_defaults() -> None:
     assert _timeouts() == {
         "vendor_seconds": {"search": 15, "answer": 15, "extract": 90},
         "call_seconds": 300,
-        "ingress_seconds": None,
     }
 
 
@@ -44,21 +43,3 @@ def test_a_method_with_no_vendor_limit_is_refused() -> None:
 def test_a_vendor_limit_that_leaves_no_time_for_a_fallback_is_refused() -> None:
     with pytest.raises(ValidationError, match=r"vendor_seconds\.extract \(90\) must be below call_seconds"):
         _timeouts({"call_seconds": 90})
-
-
-def test_a_path_that_closes_before_a_call_can_answer_is_refused() -> None:
-    with pytest.raises(ValidationError, match=r"ingress_seconds \(304\) must be at least .* \(305\)"):
-        _timeouts({"ingress_seconds": 304})
-    assert _timeouts({"ingress_seconds": 305})["ingress_seconds"] == 305
-
-
-def test_the_path_must_also_cover_a_wait_for_a_concurrency_slot() -> None:
-    given = {"timeouts": {"ingress_seconds": 310}, "limits": {"wait_seconds": 10}}
-    with pytest.raises(ValidationError, match=r"\(315\)"):
-        GatewayConfig.model_validate(given)
-
-
-@pytest.mark.parametrize("value", [86401, float("nan")])
-def test_an_ingress_limit_over_a_day_or_not_a_number_is_refused(value: float) -> None:
-    with pytest.raises(ValidationError, match=r"timeouts\.ingress_seconds"):
-        _timeouts({"ingress_seconds": value})

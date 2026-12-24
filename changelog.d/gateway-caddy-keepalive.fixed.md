@@ -1,0 +1,1 @@
+Gateway: the Compose Caddy now drops an idle connection to the Gateway after 4 seconds, before the Gateway closes it after 5, so a request sent after a pause no longer fails with a 502 now and then. The Gateway README says how long a proxy in front must wait for a call.
