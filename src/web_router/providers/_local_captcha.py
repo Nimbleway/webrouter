@@ -40,6 +40,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_WINDOWS,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._captcha_download import extension_source
 from web_router.providers._captcha_extension import ResolvedSolver, read_manifest, resolve_solver, stage_extension
 from web_router.providers._local_captcha_key import KeySwap
 from web_router.providers._local_cdp import CdpConnection, CdpError
@@ -78,12 +79,16 @@ def refuse_unsupported(profile: str | None) -> None:
         raise ConfigurationError(MSG_CAPTCHA_WINDOWS)
 
 
-def ready_solver(setting: CaptchaSolver | None, reads_environment: bool) -> ResolvedSolver:
-    """The solver a session will load, its key checked."""
+def ready_solver(setting: CaptchaSolver | None, reads_environment: bool) -> tuple[ResolvedSolver, Path | bytes]:
+    """The solver with its key checked, and its extension, downloaded if need be: all before a browser starts.
+
+    Raises:
+        ConfigurationError: if the key or the extension is missing or refused.
+    """
     with environment(reads_environment):
         solver = resolve_solver(setting)
         check_key(solver)
-    return solver
+        return solver, extension_source(solver)
 
 
 def check_key(solver: ResolvedSolver) -> None:
@@ -125,7 +130,7 @@ def _refusal(answer: dict[str, Any], rejected_codes: frozenset[str]) -> str | No
     return MSG_CAPTCHA_NO_BALANCE if balance <= 0 and not answer.get("packages") else None
 
 
-def stage_owned(solver: ResolvedSolver, root: Path) -> Path:
+def stage_owned(solver: ResolvedSolver, source: Path | bytes, root: Path) -> Path:
     """Stage the extension in a temporary session's ``root``, which first records this process as its owner.
 
     The copy holds a placeholder, never the key: :func:`confirm_loaded` gives the key to the solver's requests alone.
@@ -139,7 +144,7 @@ def stage_owned(solver: ResolvedSolver, root: Path) -> Path:
         write_owner(root, os.getpid())
     except OSError as exc:
         raise ConfigurationError(MSG_CAPTCHA_STAGE_FAILED.format(label=solver.extension.label, error=exc)) from exc
-    return stage_extension(replace(solver, api_key=SecretStr(EXTENSION_PLACEHOLDER_KEY)), root)
+    return stage_extension(replace(solver, api_key=SecretStr(EXTENSION_PLACEHOLDER_KEY)), source, root)
 
 
 def record_browser(solver: ResolvedSolver | None, root: Path, pid: int) -> None:

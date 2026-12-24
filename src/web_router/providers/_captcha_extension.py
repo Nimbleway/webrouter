@@ -6,7 +6,9 @@ copy, and the caller's folder is never written to.
 
 from __future__ import annotations
 
+import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -39,6 +41,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_OVERLAP,
     MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_UNSAFE_ZIP,
+    MSG_CAPTCHA_UNTESTED_VERSION,
     SOLVER_EXTENSIONS,
     SOLVER_MODE_PATTERNS,
     SolverExtension,
@@ -47,31 +50,29 @@ from web_router.exceptions import ConfigurationError, describe
 from web_router.providers._captcha_sites import limit_to_sites, named_sites
 from web_router.types_captcha import CaptchaSolver
 
+_LOG = logging.getLogger(__name__)
+
 _OWNER_ONLY = 0o600
 _OWNER_ONLY_DIR = 0o700
-
-_NO_EXTENSION = (
-    "solve_captchas=True on provider 'local' needs {label}'s browser extension. Download it from {label}, and point "
-    "{env_var} at the unpacked folder or the .zip."
-)
 
 
 @dataclass(frozen=True)
 class ResolvedSolver:
-    """A solver ready to stage: whose extension, the caller's key, the sites it runs on, and where the extension is."""
+    """A solver ready to stage: whose extension, the caller's key, the sites it runs on, and the caller's own copy."""
 
     extension: SolverExtension
     api_key: SecretStr
     sites: tuple[str, ...]
-    source: Path
+    source: Path | None
+    """``None`` when the caller named no extension, so it is downloaded."""
 
 
 def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
     """The solver's key, sites and extension, each from ``solver`` first and then its environment variable.
 
     Raises:
-        ConfigurationError: if there is no key, no site, no extension, or none where one was named; or if a site is not
-            a host.
+        ConfigurationError: if there is no key, no site, or no extension where one was named; or if a site is not a
+            host.
     """
     solver = solver or CaptchaSolver()
     extension = SOLVER_EXTENSIONS[solver.name]
@@ -84,22 +85,22 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
     return ResolvedSolver(extension, SecretStr(key), sites, _source(solver, extension))
 
 
-def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
+def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path | None:
     if solver.extension_path is not None:
         named, setting = str(solver.extension_path), f"{CAPTCHA_SOLVER_OPTION}.extension_path"
     else:
         named, setting = env_value(extension.env_path), extension.env_path
     if not named:
-        raise ConfigurationError(_NO_EXTENSION.format(label=extension.label, env_var=extension.env_path))
+        return None
     path = Path(os.path.expanduser(named))
     if path.is_dir() or (path.is_file() and path.suffix.lower() == ".zip"):
         return path
     raise ConfigurationError(MSG_CAPTCHA_BAD_PATH.format(source=setting, path=named, label=extension.label))
 
 
-def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
-    """Copy the extension under ``root``, limit it to the solver's sites, set its key and turn reCAPTCHA v3 off there,
-    and return its folder.
+def stage_extension(solver: ResolvedSolver, source: Path | bytes, root: Path) -> Path:
+    """Copy the extension in ``source``, a path or an archive's bytes, under ``root``, limit it to the solver's sites,
+    set its key and turn reCAPTCHA v3 off there, and return its folder.
 
     ``root`` is a new session's own folder, which only this user can write to. Anything already where the copy goes is
     refused and left as it is. A failure removes what was copied, or says which folder is left.
@@ -112,15 +113,15 @@ def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
     folder = root / CAPTCHA_EXTENSIONS_DIR
     target = folder / extension.name
     try:
-        if _within(root, solver.source):
-            raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=solver.source))
+        if isinstance(source, Path) and _within(root, source):
+            raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=source))
         try:
             # The check and the claim in one: this fails on a folder, a file and a link, wherever the link leads.
             folder.mkdir(mode=_OWNER_ONLY_DIR)
         except FileExistsError as exc:
             raise ConfigurationError(MSG_CAPTCHA_OCCUPIED.format(label=extension.label, path=folder)) from exc
         try:
-            _prepare(solver, target)
+            _prepare(solver, source, target)
         except BaseException as exc:
             _remove(folder, extension, exc)
             raise
@@ -129,16 +130,18 @@ def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
     return target
 
 
-def _prepare(solver: ResolvedSolver, copy: Path) -> None:
+def _prepare(solver: ResolvedSolver, source: Path | bytes, copy: Path) -> None:
     """Fill ``copy`` with the extension, checked, its settings written last."""
     extension = solver.extension
-    if solver.source.is_dir():
-        if not (solver.source / EXTENSION_MANIFEST).is_file():  # Before copying: a wrong folder may be a whole home.
+    if isinstance(source, Path) and source.is_dir():
+        if not (source / EXTENSION_MANIFEST).is_file():  # Before copying: a wrong folder may be a whole home.
             raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=EXTENSION_MANIFEST))
-        _copy_folder(solver.source, copy, extension)
+        _copy_folder(source, copy, extension)
     else:
-        _unpack(solver.source, copy, extension)
+        _unpack(source, copy, extension)
     manifest = read_manifest(copy, extension)
+    if manifest["version"] != extension.release.version:
+        _LOG.warning(MSG_CAPTCHA_UNTESTED_VERSION, extension.label, manifest["version"], extension.release.version)
     limit_to_sites(manifest, solver.sites, extension)
     (copy / EXTENSION_MANIFEST).write_text(json.dumps(manifest))
     _write_settings(copy, solver)
@@ -199,9 +202,9 @@ def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
     raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=f"valid {EXTENSION_MANIFEST}"))
 
 
-def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
+def _unpack(archive: Path | bytes, target: Path, extension: SolverExtension) -> None:
     try:
-        with zipfile.ZipFile(archive) as bundle:
+        with zipfile.ZipFile(io.BytesIO(archive) if isinstance(archive, bytes) else archive) as bundle:
             # extractall() would quietly move such an entry inside, and write a link as a file holding its target; an
             # archive holding either is not the vendor's.
             if any(_escapes(entry.filename) or _is_link(entry) for entry in bundle.infolist()):

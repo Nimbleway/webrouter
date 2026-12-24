@@ -241,3 +241,67 @@ MSG_CAPTCHA_SAVED_PROFILE = (
     "code that would run on the signed-in pages. Leave 'profile' and 'persist_profile' "
     "unset for a temporary session."
 )
+
+EXTENSION_CACHE_ROOT_BY_PLATFORM: dict[str, tuple[str, str]] = {
+    "darwin": ("", "~/Library/Caches"),
+}
+"""Per ``sys.platform``: the variable naming the per-user cache root, if there is one, and its default."""
+
+EXTENSION_CACHE_ROOT_DEFAULT = ("XDG_CACHE_HOME", "~/.cache")
+"""Every other platform's root: the XDG base-directory spec's, which has a relative path ignored."""
+
+EXTENSION_CACHE_DIR = "web-router/extensions"
+"""Under that root: one archive per solver and version, as released, so its pinned hash can be checked at each use."""
+
+EXTENSION_CACHE_LOCK = ".lock"
+EXTENSION_CACHE_PARTIAL = ".partial"
+"""Ends the archive's name while it is written."""
+
+EXTENSION_CACHE_WAIT = 60.0
+"""Seconds to wait while another process downloads."""
+
+EXTENSION_DOWNLOAD_TIMEOUT = 15.0
+"""Seconds without an answer or a byte before the download is given up."""
+
+EXTENSION_DOWNLOAD_DEADLINE = 45.0
+"""Seconds the whole download may take. Below ``EXTENSION_CACHE_WAIT``, so a process waiting on one download gets the
+file, or its own try if that one failed."""
+
+EXTENSION_DOWNLOAD_LIMIT = 50_000_000
+"""Bytes read at most; the pinned release is about 2 MB."""
+
+MSG_CAPTCHA_DOWNLOADING = "Downloading %s's extension %s, once for this user, from %s"
+
+MSG_CAPTCHA_DOWNLOAD_FAILED = (
+    "Could not download {label}'s browser extension from {url}: {reason}. No browser was opened. Set {env_var} "
+    "-- or provider_config={{'local': {{'{option}': {{'extension_path': ...}}}}}} -- to an unpacked folder or .zip of "
+    "your own to use that instead."
+)
+
+MSG_CAPTCHA_DOWNLOAD_HASH = "the file is not the release this version of web-router was tested with"
+
+MSG_CAPTCHA_DOWNLOAD_PROXY = "the proxy set for this process is not a valid URL"
+
+MSG_CAPTCHA_DOWNLOAD_SIZE = "the file is too large"
+
+MSG_CAPTCHA_DOWNLOAD_SLOW = "it was not complete after {timeout:g}s"
+
+MSG_CAPTCHA_DOWNLOAD_WAIT = "another process was still downloading it after {timeout:g}s"
+
+MSG_CAPTCHA_CACHE_NO_HOME = "this user has no home folder to keep it in"
+
+MSG_CAPTCHA_CACHE_NOT_OWN = "another user owns its cache folder {path}. Delete that folder, or have that user delete it"
+
+MSG_CAPTCHA_CACHE_WRITABLE = (
+    "other users can write to its cache folder {path}. Delete that folder, or close it to them with `chmod go-w`"
+)
+
+MSG_CAPTCHA_CACHE_NOT_A_FILE = "{path} in its cache folder is not a regular file. Delete it"
+
+MSG_CAPTCHA_CACHE_INVALID = (
+    "The cached copy of %s's extension at %s is not private or not the pinned release. Replacing it."
+)
+
+MSG_CAPTCHA_DOWNLOAD_STOPPED = "the call downloading it was interrupted"
+
+MSG_CAPTCHA_UNTESTED_VERSION = "%s's extension %s was not tested with web-router; %s was. Using it anyway."

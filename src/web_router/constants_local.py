@@ -98,3 +98,6 @@ MSG_LOCAL_OWNER_NOT_RECORDED = (
     "Could not record the owner of local browser profile %s (%s). "
     "If its process is killed, no later launch will remove it."
 )
+
+LOCAL_GUARD_POLL = 0.1
+"""Seconds between tries for a lock that is waited on for a limited time."""

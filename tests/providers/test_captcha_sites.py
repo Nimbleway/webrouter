@@ -179,7 +179,7 @@ def test_the_refusal_names_both_settings_and_an_mcp_client_only_the_variable(ext
 def _staged(extension: Path, root: Path, manifest: dict[str, Any], *sites: str) -> dict[str, Any]:
     (extension / "manifest.json").write_text(json.dumps(manifest))
     solver = ResolvedSolver(CAPSOLVER, SecretStr(KEY), sites or ("example.com",), extension)
-    staged: dict[str, Any] = json.loads((stage_extension(solver, root) / "manifest.json").read_text())
+    staged: dict[str, Any] = json.loads((stage_extension(solver, extension, root) / "manifest.json").read_text())
     return staged
 
 

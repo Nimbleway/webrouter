@@ -113,9 +113,9 @@ class LocalBrowserProvider(BrowserProvider):
     local browser has no stealth or proxy.
 
     ``solve_captchas=True`` loads CapSolver's extension on the sites of the caller's
-    :class:`~web_router.types_captcha.CaptchaSolver`. The key is checked first, and discovery then takes Chromium only:
-    Google Chrome ignores the extension. That holds a placeholder for the key, which no page can read. Windows and a
-    saved profile are refused.
+    :class:`~web_router.types_captcha.CaptchaSolver`. Discovery takes Chromium only, because Google Chrome ignores the
+    extension, and the key is checked next. The extension holds a placeholder, and no page can read the key. Windows
+    and a saved profile are refused.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -151,15 +151,15 @@ class LocalBrowserProvider(BrowserProvider):
         name = saved_profile_name(request.profile, request.persist_profile)
         if request.solve_captchas:
             refuse_unsupported(name)
-        solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
-        find = find_chromium if solver else find_browser
+        find = find_chromium if request.solve_captchas else find_browser
         executable = executable_for(find, self.executable_path, self.reads_environment)
         arguments = browser_arguments(request)
+        solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))
         profile = saved.path if saved else root / LOCAL_BROWSER_PROFILE_DIR
         try:
-            extension = stage_owned(solver, root) if solver else None
+            extension = stage_owned(*solver, root) if solver else None
             if extension:
                 arguments = with_extension(arguments, extension)
             command = [executable, LOCAL_BROWSER_USER_DATA_ARG.format(path=profile), *arguments]
@@ -175,11 +175,11 @@ class LocalBrowserProvider(BrowserProvider):
             if saved is not None:
                 saved.track_browser(process.pid)
             else:
-                record_browser(solver, root, process.pid)
+                record_browser(solver[0] if solver else None, root, process.pid)
             port, path = self._wait_for_devtools(launched, executable)
             launched.endpoint = (port, path) if saved else None
             if solver and extension:
-                launched.key_swap, raw["captcha_solver"] = confirm_loaded(port, path, extension, solver)
+                launched.key_swap, raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0])
             if request.viewport is not None:
                 _size_page(port, path, request.viewport, executable, private=saved is not None)
         except BaseException:
