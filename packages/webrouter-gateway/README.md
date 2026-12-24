@@ -80,7 +80,14 @@ If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints an
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
 against each budget it has. On SQLite, `up` holds the database, so while it runs read the same numbers
-from the admin API at `/admin/v1/keys/NAME/usage`.
+from the admin API at `/admin/v1/keys/NAME/usage`. A key reads its own at `GET /v1/me`: its id, name, team
+and owner, the methods and backends it may call, its per-call cap and the `unpriced` policy, and the same budget
+view. `backends` is `null` when the key is not limited to some; it does not mean every backend is set up, and a
+call to one with no credential still answers 422 `no_backend_configured`. Its `budgets` are the key's own; a call
+is also held against its team's budgets, so `team_budget_used_up` is `true` once one of them refuses every call
+this period, and `null` when the team has none. A call can still be refused while these show room, when its
+estimate is more than the team has left. It shows no other key, no team's spend and no credential.
+A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
 A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
 source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
 or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
