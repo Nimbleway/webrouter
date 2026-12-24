@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from web_router.constants import MCP_ARG_MAX_CHARS
+from web_router.constants_mcp_context import MCP_ARG_OFFSET
+from web_router.mcp.raw_tool import MIN_PAGE_CHARS
+
 MCP_PATH = "/mcp"
 SERVER_NAME = "webrouter-gateway"
 INSTRUCTIONS = (
@@ -12,11 +16,9 @@ INSTRUCTIONS = (
 
 TOOL_FETCH_RAW = "fetch_raw"
 ARG_HANDLE = "handle"
-ARG_OFFSET = "offset"
-ARG_MAX_CHARS = "max_chars"
+ARG_OFFSET = MCP_ARG_OFFSET
+ARG_MAX_CHARS = MCP_ARG_MAX_CHARS
 FETCH_RAW_ARGS = frozenset({ARG_HANDLE, ARG_OFFSET, ARG_MAX_CHARS})
-MIN_PAGE_CHARS = 6
-"""The smallest page: what one escaped character can cost, so every page moves forward."""
 MAX_PAGE_CHARS = 256 << 10
 """The largest page one ``fetch_raw`` returns, in characters as sent; the default is the shaped result's size."""
 DESCRIPTIONS = {

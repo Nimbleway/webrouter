@@ -21,6 +21,7 @@ from mcp.types import CallToolResult, ContentBlock, TextContent, Tool
 
 from web_router.constants import MCP_MSG_TRUNCATED
 from web_router.mcp.masking import render_masked
+from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
 from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.untrusted import tool_output
@@ -106,7 +107,7 @@ class GatewayTools:
         if unknown := sorted(set(arguments) - m.FETCH_RAW_ARGS):
             raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_RAW_ARGS.format(names=", ".join(unknown)))
         offset = _page_argument(arguments, m.ARG_OFFSET, 0, sys.maxsize) or 0
-        max_chars = _page_argument(arguments, m.ARG_MAX_CHARS, m.MIN_PAGE_CHARS, m.MAX_PAGE_CHARS)
+        max_chars = _page_argument(arguments, m.ARG_MAX_CHARS, MIN_PAGE_CHARS, m.MAX_PAGE_CHARS)
         handle = arguments.get(m.ARG_HANDLE)
         if not isinstance(handle, str):
             raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_NO_HANDLE)
@@ -145,13 +146,9 @@ def _page(raw: Any, handle: str, offset: int, max_chars: int) -> dict[str, Any]:
     text = render_masked(raw)
     if offset and offset >= len(text):
         raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_RAW_PAST_END.format(offset=offset, total=len(text)))
-    low, high = min(offset + 1, len(text)), min(offset + max_chars, len(text))
-    while low < high:  # the longest page that, sent as a JSON string, takes at most max_chars characters
-        middle = (low + high + 1) // 2
-        fits = len(json.dumps(text[offset:middle], ensure_ascii=False)) - 2 <= max_chars
-        low, high = (middle, high) if fits else (low, middle - 1)
-    page = {"handle": handle, "page": text[offset:low], "offset": offset, "total_chars": len(text)}
-    return {**page, "next_offset": low} if low < len(text) else page
+    end = page_end(text, offset, max_chars)
+    page = {"handle": handle, "page": text[offset:end], "offset": offset, "total_chars": len(text)}
+    return {**page, "next_offset": end} if end < len(text) else page
 
 
 def _method_tool(method: str) -> Tool:
