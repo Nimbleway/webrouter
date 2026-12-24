@@ -1,8 +1,8 @@
 """A solver's pinned extension, downloaded once per user and kept.
 
 What is cached is the release's own archive. Each use reads it once, checks those bytes against the pinned hash and
-unpacks the same bytes, because the caller's key is written into the copy: nothing that happens to the file afterwards
-can put the key into something else. A held lock means a download is running, which stays in memory until its hash
+unpacks the same bytes, because the copy runs on the caller's pages and has solves paid for: nothing that happens to the
+file afterwards can change what runs. A held lock means a download is running, which stays in memory until its hash
 matches and is only then written.
 """
 

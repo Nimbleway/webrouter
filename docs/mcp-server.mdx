@@ -776,15 +776,16 @@ option opens a session that solves.
 
 With `provider="local"`, `solve_captchas=true` runs CapSolver's third-party
 extension on the sites you list in `CAPSOLVER_SITES`, and on no others. Those
-pages can read [your CapSolver key](/browser#captcha-solving-on-local). CapSolver
-bills your account for each reCAPTCHA v2 they load, and possibly for other kinds
-it tries there. It works in a temporary
-session only: with `profile_alias` it is refused, as it is on Windows. Its price is unknown on every backend,
-so an active cost cap refuses it before a browser starts. Set
-`CAPSOLVER_API_KEY` and `CAPSOLVER_SITES` in the server's own environment for it:
-a file the server loads does not carry them. A
-[stateless app](#callers-who-must-not-share-a-stateless-app-from-python) does not
-read those variables. There, put both in the caller's own `provider_config`, as
+pages [cannot read your CapSolver key](/browser#captcha-solving-on-local),
+but they can cause paid solves. CapSolver bills your account for each
+reCAPTCHA v2 they load, and possibly for other kinds it tries there. It works
+in a temporary session only: with `profile_alias` it is refused, as it is on
+Windows. Its price is unknown on every backend, so an active cost cap refuses
+it before a browser starts. Set `CAPSOLVER_API_KEY` and `CAPSOLVER_SITES` in
+the server's own environment for it: a file the server loads does not carry
+them. A [stateless
+app](#callers-who-must-not-share-a-stateless-app-from-python) does not read
+those variables. There, put both in the caller's own `provider_config`, as
 [`captcha_solver`](/browser#setting-it-up).
 
 The SDK handles raw profile names, the persistence flag, and browser

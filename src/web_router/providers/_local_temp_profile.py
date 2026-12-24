@@ -22,7 +22,7 @@ from web_router.constants_local import (
     LOCAL_PID_NAMESPACE_LINK,
     LOCAL_PROFILE_REMOVE_DELAY,
     LOCAL_PROFILE_REMOVE_RETRIES,
-    MSG_LOCAL_KEY_NOT_SWEPT,
+    MSG_LOCAL_EXTENSION_NOT_SWEPT,
     MSG_LOCAL_NO_PID_NAMESPACE,
     MSG_LOCAL_NOT_SWEPT,
     MSG_LOCAL_OWNER_NOT_RECORDED,
@@ -46,7 +46,7 @@ def remove_profile(root: Path) -> OSError | None:
 
 
 def _remove_once(root: Path) -> OSError | None:
-    # The folder with a solver's key first, so a profile that cannot be removed does not keep it there too, and the
+    # A solver's extension first, so a profile that cannot be removed does not keep it there too, and the
     # owner record with the root last: a removal stopped partway then leaves a root the next launch's sweep can still
     # recognize and remove.
     extensions = root / CAPTCHA_EXTENSIONS_DIR
@@ -95,7 +95,7 @@ def mark_starting(root: Path) -> None:
     """Note that a browser is about to start in ``root``, if it has an owner on record: only a solver's session does.
 
     The browser can outlive this process, always on Windows. Until its PID is on record, a sweep that finds this process
-    gone removes the solver's key and leaves the profile.
+    gone removes the solver's extension and leaves the profile.
     """
     if (root / LOCAL_BROWSER_OWNER_FILE).exists():
         write_owner(root, None)
@@ -106,25 +106,25 @@ def sweep_abandoned() -> None:
 
     A process that is killed runs none of its cleanup, so its profiles stay in the temp directory -- on tmpfs,
     in memory -- with the session's cookies in them. Each launch clears what earlier ones left. From one killed as its
-    browser started, which may still be running, only the solver's extension and key are removed.
+    browser started, which may still be running, only the solver's extension is removed.
     """
     for root in Path(tempfile.gettempdir()).glob(f"{LOCAL_BROWSER_TEMP_PREFIX}*"):
         pids = _recorded(root)
         if pids is None or not process_exited(pids[0]):
             continue
         if pids[1] is None:
-            _sweep_key(root / CAPTCHA_EXTENSIONS_DIR)
+            _sweep_extension(root / CAPTCHA_EXTENSIONS_DIR)
         elif process_exited(pids[1]) and (error := _remove_once(root)) is not None:
             _LOG.warning(MSG_LOCAL_NOT_SWEPT, root, error)
 
 
-def _sweep_key(extensions: Path) -> None:
+def _sweep_extension(extensions: Path) -> None:
     try:
         shutil.rmtree(extensions)
     except FileNotFoundError:
         return  # An earlier sweep's work.
     except OSError as exc:
-        _LOG.warning(MSG_LOCAL_KEY_NOT_SWEPT, extensions, exc)
+        _LOG.warning(MSG_LOCAL_EXTENSION_NOT_SWEPT, extensions, exc)
 
 
 def _recorded(root: Path) -> tuple[int, int | None] | None:

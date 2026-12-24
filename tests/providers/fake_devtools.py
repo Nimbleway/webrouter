@@ -8,6 +8,8 @@ import socket
 import threading
 from typing import Any
 
+PAGE = {"targetId": "P0", "type": "page", "url": "about:blank"}
+
 
 class FakeDevTools:
     """A browser's DevTools websocket, answering each CDP call from ``answers`` and recording it.
@@ -21,6 +23,7 @@ class FakeDevTools:
         self.answers = answers
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.paths: list[str] = []
+        self._connection: socket.socket | None = None
         self._server = socket.create_server(("127.0.0.1", 0))
         self.port = self._server.getsockname()[1]
         threading.Thread(target=self._serve, daemon=True).start()
@@ -28,6 +31,7 @@ class FakeDevTools:
     def _serve(self) -> None:
         with self._server, contextlib.suppress(OSError):
             connection, _ = self._server.accept()
+            self._connection = connection
             with connection:
                 buffer = b""
                 while b"\r\n\r\n" not in buffer:
@@ -51,8 +55,18 @@ class FakeDevTools:
                     self.calls.append((message["method"], message["params"]))
                     answer = self.answers[message["method"]]
                     answer = answer(message) if callable(answer) else answer
-                    self._frame(connection, {"method": "Target.targetCreated", "params": {}})
+                    self._frame(connection, {"method": "Target.targetCreated", "params": {"targetInfo": PAGE}})
                     self._frame(connection, {"id": message["id"], **answer})
+
+    def emit(self, method: str, params: dict[str, Any], session: str | None = None) -> None:
+        """Send an event of the browser's own accord. Between a test's calls only: frames are not interleaved."""
+        assert self._connection is not None
+        self._frame(self._connection, {"method": method, "params": params, "sessionId": session})
+
+    def drop(self) -> None:
+        """End the connection from the browser's side."""
+        assert self._connection is not None
+        self._connection.shutdown(socket.SHUT_RDWR)
 
     @staticmethod
     def _frame(connection: socket.socket, message: dict[str, Any]) -> None:

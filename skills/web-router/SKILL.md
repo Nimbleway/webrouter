@@ -139,10 +139,10 @@ Beside the ladder:
   cloud vendor may open and bill, even when you set no options.
 - Set `solve_captchas` only after the user explicitly agrees to it. On `local`
   it runs CapSolver's third-party extension on the sites the user listed in
-  `CAPSOLVER_SITES`, and on no others. Those sites can read the user's CapSolver
-  key. It solves reCAPTCHA v2, and bills that account for each one a listed page
-  loads, and possibly for other kinds it tries there. Tell the user all of this
-  when you ask. Give a solve up to 90 seconds. Use a temporary
+  `CAPSOLVER_SITES`, and on no others. Those sites can cause paid solves. It
+  solves reCAPTCHA v2, and bills the user's CapSolver account for each one a
+  listed page loads, and possibly for other kinds it tries there. Tell the user
+  all of this when you ask. Give a solve up to 90 seconds. Use a temporary
   session with no `profile_alias`, and do not sign in to anything there. Under a
   cost cap, or on Windows, the call is refused.
 - Leaving `solve_captchas` out does not turn solving off everywhere: Browserbase

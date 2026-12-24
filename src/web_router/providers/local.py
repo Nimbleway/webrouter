@@ -36,7 +36,6 @@ from web_router.constants import (
     LOCAL_BROWSER_USER_DATA_ARG,
     LOCAL_CDP_URL,
     LOCAL_DEVTOOLS_LISTENING_PATTERN,
-    LOCAL_DEVTOOLS_PORT_FILE,
     MSG_LOCAL_CLEANUP_FAILED,
     MSG_LOCAL_DID_NOT_START,
     MSG_LOCAL_EXITED,
@@ -57,12 +56,13 @@ from web_router.providers._local_captcha import (
     confirm_loaded,
     ready_solver,
     record_browser,
-    refuse_where_key_stays,
+    refuse_unsupported,
     solver_setting,
     stage_owned,
     with_extension,
 )
-from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
+from web_router.providers._local_captcha_key import KeySwap
+from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser, read_port_file
 from web_router.providers._local_find import find_browser as find_browser
 from web_router.providers._local_find import find_chromium
 from web_router.providers._local_lifeline import launch, stop
@@ -84,6 +84,7 @@ class Launched:
     timer: threading.Timer | None = None
     saved: SavedProfile | None = None
     endpoint: tuple[int, str] | None = field(default=None, repr=False)
+    key_swap: KeySwap | None = field(default=None, repr=False)
     cleanup_failed: bool = False
 
 
@@ -111,9 +112,10 @@ class LocalBrowserProvider(BrowserProvider):
     fails the open rather than handing back a page of another size. A stock
     local browser has no stealth or proxy.
 
-    ``solve_captchas=True`` loads CapSolver's extension with the key and on the sites of the caller's
+    ``solve_captchas=True`` loads CapSolver's extension on the sites of the caller's
     :class:`~web_router.types_captcha.CaptchaSolver`. Discovery takes Chromium only, because Google Chrome ignores the
-    extension, and the key is checked next. Windows and a saved profile are refused: the key could stay on disk.
+    extension, and the key is checked next. The extension holds a placeholder, and no page can read the key. Windows
+    and a saved profile are refused.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -148,7 +150,7 @@ class LocalBrowserProvider(BrowserProvider):
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
         if request.solve_captchas:
-            refuse_where_key_stays(name)
+            refuse_unsupported(name)
         find = find_chromium if request.solve_captchas else find_browser
         executable = executable_for(find, self.executable_path, self.reads_environment)
         arguments = browser_arguments(request)
@@ -177,7 +179,7 @@ class LocalBrowserProvider(BrowserProvider):
             port, path = self._wait_for_devtools(launched, executable)
             launched.endpoint = (port, path) if saved else None
             if solver and extension:
-                raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0])
+                launched.key_swap, raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0])
             if request.viewport is not None:
                 _size_page(port, path, request.viewport, executable, private=saved is not None)
         except BaseException:
@@ -313,7 +315,7 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _endpoint(self, launched: Launched) -> tuple[int, str] | None:
         """The DevTools port and path the browser reports once it listens, or ``None`` until it does."""
-        found = _read_port_file(launched.root / LOCAL_BROWSER_PROFILE_DIR)
+        found = read_port_file(launched.root / LOCAL_BROWSER_PROFILE_DIR)
         if found is not None or launched.saved is not None:
             return found
         match = _LISTENING.search(log_text(launched.root))
@@ -345,17 +347,6 @@ def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, pri
         raise ProviderError(PROVIDER_LOCAL, detail, original=exc) from exc
 
 
-def _read_port_file(profile: Path) -> tuple[int, str] | None:
-    try:
-        lines = (profile / LOCAL_DEVTOOLS_PORT_FILE).read_text().splitlines()
-    except OSError:
-        return None
-    # The browser may be caught halfway through writing it; a later poll sees the whole file.
-    if len(lines) < 2 or not lines[0].isdigit() or not lines[1].startswith("/"):
-        return None
-    return int(lines[0]), lines[1]
-
-
 def log_text(root: Path) -> str:
     """The browser's own output so far, or nothing when there is none to read."""
     try:
@@ -368,6 +359,8 @@ def _end(launched: Launched) -> OSError | None:
     """Stop Chromium, then release saved storage or remove the temporary profile."""
     if launched.timer is not None:
         launched.timer.cancel()
+    if launched.key_swap is not None:
+        launched.key_swap.close()
     if launched.saved:
         try:
             _stop_saved(launched)

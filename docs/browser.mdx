@@ -187,21 +187,21 @@ agent should get its user's explicit consent to both first.
 - **Third-party code reads your pages.** The extension is CapSolver's code, not
   WebRouter's. It runs on the pages of the sites you name, and on no others. Do
   not sign in to an account in that session.
-- **The sites you name can read your key.** The extension shares its settings,
-  your key included, with the pages it runs on. Other pages cannot read it. Name
-  only sites you trust, and use a separate CapSolver account with a small
-  balance, which limits what a page could spend.
-- **The key is on disk while the session is open.** WebRouter writes it in plain
-  text into the session's temporary folder and removes that folder on release.
-  Only your OS user can read it. If the folder cannot be removed, a warning names
-  it: delete it by hand. A killed process can leave the key behind, as
-  [described below](#after-a-killed-process).
+- **The sites you name can cause paid solves.** A page there can have the
+  extension ask for solves while it is open. Name only sites you trust, and use
+  a separate CapSolver account with a small balance, which limits what a page
+  could spend.
+- **The sites you name cannot read your key.** The extension shares its
+  settings with the pages it runs on, so WebRouter gives it a placeholder
+  instead of your key. Your own process adds the key to the extension's
+  requests to CapSolver, and never writes it to disk. If the browser does not
+  allow that, the session does not open. If the connection for it is lost
+  later, a warning says so and solving stops: open a new session.
 - **Saved profiles are refused.** `profile` and `persist_profile` with
-  `solve_captchas=True` raise `ConfigurationError`, because the key would stay
-  in the profile and the extension would run on pages you are signed in to. Use
-  a temporary session, which starts with no logins and is removed on release.
-- **Windows is refused.** There, a process killed while its browser starts can
-  leave the key in a profile that nothing removes, so `solve_captchas=True`
+  `solve_captchas=True` raise `ConfigurationError`, because the extension would
+  run on pages you are signed in to. Use a temporary session, which starts with
+  no logins and is removed on release.
+- **Windows is refused.** Solving is not tested there, so `solve_captchas=True`
   raises `ConfigurationError`.
 - **CapSolver bills your account for its solves.** The browser is free, but
   WebRouter does not see what CapSolver charges. On a site you named, the
@@ -227,15 +227,15 @@ Three kinds of CAPTCHA are not solved on `local`:
 ### After a killed process
 
 A process that is killed cannot remove its session's folder. The next temporary
-`local` session under the same OS user removes it, key included, once the old
-browser has stopped too. This is best effort. Four cases are different:
+`local` session under the same OS user removes it, once the old browser has
+stopped too. This is best effort. Four cases are different:
 
 - The folder cannot be removed. The log names it, and it stays.
 - The process ran in another container, or before this one restarted. The folder
   stays.
 - The process ran before a Linux machine restarted. The folder stays.
-- The process was killed while its browser was starting. The extension and its
-  key are removed, but the browser profile stays.
+- The process was killed while its browser was starting. The extension is
+  removed, but the browser profile stays.
 
 Delete such a folder by hand, after closing its browser. Its name starts with
 `web-router-local-`, in your system's temporary directory. Close your open
