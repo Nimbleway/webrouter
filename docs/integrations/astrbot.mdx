@@ -91,8 +91,9 @@ The key you need depends on what you use:
 - If you add keys for two or more answer providers, keep `provider` set to `auto`. When one fails or
   returns nothing, WebRouter tries the next, and each provider it tries may bill you.
 - Research needs a key for `nimble`, `parallel`, `perplexity`, `linkup` or `you`.
-- Search and page reading need no key. If you add one, most providers with a key are tried before the
-  free ones, and that provider bills the calls it answers.
+- Search and page reading need no key. If you add one, `auto` tries some providers, such as Tavily, before
+  the free ones, and others, such as Firecrawl for searches, after them. See
+  [the auto order](/providers#the-auto-order). Each provider bills the calls it answers.
 
 The plugin ignores provider keys in AstrBot's environment.
 
@@ -102,7 +103,7 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 
 | Label in the dialog | Setting | Default | What it does |
 |---|---|---|---|
-| 搜索服务 | `provider` | `auto` | Names one provider for searches, page reading and research, with no fallback. With `auto`, WebRouter picks. |
+| 搜索服务 | `provider` | `auto` | Names one provider for searches, page reading and research, with no fallback, and for answers if it offers them. With `auto`, WebRouter picks. |
 | 默认搜索结果数量 | `max_results` | `5` | Sets how many results a search returns, from 1 to 20. The model can ask for a different number. |
 | 请求超时时间（秒） | `timeout` | `30` | Limits each search, page read or answer, in seconds. |
 | 启用网页读取工具 | `enable_extract` | on | Turns `webrouter_extract` on or off. |
@@ -113,7 +114,8 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 
 ## When something does not work
 
-- `No results.` means the search ran and found nothing. Try a broader query.
+- `No results.` means no backend returned any, and some may have failed. Try a broader query, or try again
+  later.
 - `WebRouter search failed` gives the reason after it, such as a rejected key or a timeout. If it asks
   for an environment variable such as `TAVILY_API_KEY`, add the key under `provider_keys` instead.
 - If your key seems unused, look at the `(via ...)` line of a `/webrouter` search. When it names another
