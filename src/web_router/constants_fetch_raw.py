@@ -29,12 +29,6 @@ MCP_TEXT_PAGE_MAX_CHARS = 20_000
 MCP_TEXT_PAGE_HEADER = "# {url}\n\n{content}"
 """One page of a read of several, in the joined text ``text=true`` pages: its URL, then its content."""
 
-MCP_MSG_CONTINUE_TEXT = "Cut to fit. fetch_raw with this handle, text=true and offset={offset} continues the page text."
-"""The note on a cut page: where its text stopped, so the next read starts there and repeats nothing."""
-
-MCP_MSG_TEXT_PAGES = "Cut to fit.{dropped} fetch_raw with this handle and text=true pages the documents' full text."
-"""The note on a cut read of several pages: their text, joined under their URLs, is what ``text=true`` pages."""
-
 MCP_MSG_TEXT_PAGE = "Characters {start}-{end} of {total} of the page text."
 """Where a page of a read page's text sits."""
 

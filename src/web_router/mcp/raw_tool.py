@@ -5,6 +5,7 @@ Kept out of :mod:`web_router.mcp.tools`, which is at its size limit.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -226,5 +227,7 @@ def without_raw_hints(payload: dict[str, Any]) -> None:
         kept = text.replace(MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle), "")
         rest = kept
         for hint in hints:
-            rest = rest.replace(hint.format(handle=handle), "")
+            # An offset is the one part that differs from note to note, so any number is taken there.
+            said = r"\d+".join(re.escape(part.format(handle=handle)) for part in hint.split("{offset}"))
+            rest = re.sub(said, "", rest)
         payload[key] = kept if rest == kept else rest + MCP_MSG_RAW_NOT_SERVED

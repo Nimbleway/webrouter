@@ -28,8 +28,9 @@ from web_router.constants import (
     MCP_MAX_RESPONSE_CHARS,
     MCP_TRUNCATION_MARKER,
 )
-from web_router.constants_fetch_raw import MCP_MSG_CONTINUE_TEXT, MCP_MSG_TEXT_PAGES, MCP_TEXT_PAGE_HEADER
+from web_router.constants_fetch_raw import MCP_TEXT_PAGE_HEADER
 from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_CONTINUE_TEXT, MCP_MSG_RAW_HINT_TEXT_PAGES
 from web_router.mcp.handles import HandleStore as HandleStore  # both re-exported: callers import them from here
 from web_router.mcp.handles import Record as Record
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
@@ -166,14 +167,14 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int, text_p
     )
     single = len(documents) == 1
 
-    def cut_note(dropped: str) -> str:
+    def text_hint() -> str:
         if not single:
-            return MCP_MSG_TEXT_PAGES.format(dropped=dropped)
+            return MCP_MSG_RAW_HINT_TEXT_PAGES
         shown = documents[0].get("content", "").removesuffix(MCP_TRUNCATION_MARKER)
-        return MCP_MSG_CONTINUE_TEXT.format(offset=len(shown))
+        return MCP_MSG_RAW_HINT_CONTINUE_TEXT.format(offset=len(shown))
 
     return _fit(
-        payload, documents, ("content",), handle=handle, budget=budget, cut_note=cut_note if text_pages else None
+        payload, documents, ("content",), handle=handle, budget=budget, raw_hint=text_hint if text_pages else None
     )
 
 

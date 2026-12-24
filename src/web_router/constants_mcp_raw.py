@@ -17,11 +17,19 @@ MCP_MSG_RAW_HINT_DATA_API = " fetch_raw with handle {handle!r} returns the whole
 MCP_MSG_RAW_HINT_BINARY = " fetch_raw on handle {handle!r} returns them in content, URL-safe base64."
 """Where a data API's binary answer says its bytes are."""
 
+MCP_MSG_RAW_HINT_CONTINUE_TEXT = " fetch_raw with this handle, text=true and offset={offset} continues the page text."
+"""Where a cut page's text stopped, so the next read starts there and repeats nothing."""
+
+MCP_MSG_RAW_HINT_TEXT_PAGES = " fetch_raw with this handle and text=true pages the documents' full text."
+"""Where the rest of a cut read of several pages is: their text, joined under their URLs."""
+
 MCP_MSG_RAW_HINTS = (
     MCP_MSG_RAW_HINT,
     MCP_MSG_RAW_HINT_OVERSIZED,
     MCP_MSG_RAW_HINT_DATA_API,
     MCP_MSG_RAW_HINT_BINARY,
+    MCP_MSG_RAW_HINT_CONTINUE_TEXT,
+    MCP_MSG_RAW_HINT_TEXT_PAGES,
 )
 """Every pointer to fetch_raw that is the only way to the rest of a result."""
 
