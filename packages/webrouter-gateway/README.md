@@ -287,9 +287,9 @@ a request stay silent for longer than the call can last. That is `call_seconds`,
 `limits.wait_seconds` when calls can wait for a concurrency slot, plus a few seconds to price the call
 and send its answer. With the defaults, that is a little over 300 seconds.
 
-- **Raise the proxy's read or idle timeout.** nginx's `proxy_read_timeout` and an AWS load balancer's
-  idle timeout are both 60 seconds by default, too short for the defaults here. Raise them again each
-  time you raise `call_seconds`.
+- **Raise the proxy's read or idle timeout.** nginx's `proxy_read_timeout` and an AWS Application Load
+  Balancer's idle timeout are both 60 seconds by default, too short for the defaults here. Raise them
+  again each time you raise `call_seconds`.
 - **A proxy that gives up early does not stop the call.** The call still runs to its end and is charged
   once, but the caller never gets the answer.
 - **`live_data` runs are not covered.** They keep their vendor's own time limit, which can be longer.

@@ -177,6 +177,6 @@ def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
 
 
 def test_caddy_drops_an_idle_connection_before_the_gateway_closes_it() -> None:
-    (keepalive,) = re.findall(r"\bkeepalive (\d+)s\b", (COMPOSE_DIR / "Caddyfile").read_text())
+    (keepalive,) = re.findall(r"^\s*keepalive (\d+)s\b", (COMPOSE_DIR / "Caddyfile").read_text(), re.MULTILINE)
     gateway = _listener(Starlette(), GatewayConfig.model_validate({})).config.timeout_keep_alive
     assert int(keepalive) < gateway, "Caddy would send a request on a connection the Gateway is closing"
