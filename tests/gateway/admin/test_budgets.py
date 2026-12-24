@@ -123,3 +123,17 @@ def test_open_windows_reuses_the_same_window(engine: Engine) -> None:
     budgets.set_budget(engine, kid, "day", 5_000_000)
     with engine.connect() as connection:
         assert key_windows.open_windows(connection, kid, now=NOW) == key_windows.open_windows(connection, kid, now=NOW)
+
+
+def test_a_budget_added_mid_period_starts_at_zero_and_one_set_again_does_not(engine: Engine) -> None:
+    kid = keys.create_key(engine, "ci-bot").kid
+    for call, period in (("first", "week"), ("second", "day")):
+        budgets.set_budget(engine, kid, period, 5_000_000, now=NOW)  # type: ignore[arg-type]
+        with engine.connect() as connection:
+            windows = key_windows.open_windows(connection, kid, now=NOW)
+            assert reserve(connection, call, windows, 1_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
+            assert settle(connection, call, 1_000_000)
+    budgets.set_budget(engine, kid, "week", None)
+    budgets.set_budget(engine, kid, "week", 9_000_000, now=NOW)
+    found = budgets.read_usage(engine, kid, now=NOW)
+    assert [(b.window_limit_micros, b.spent_micros) for b in found] == [(5_000_000, 1_000_000), (5_000_000, 2_000_000)]

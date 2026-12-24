@@ -20,9 +20,9 @@ from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.models import META_ROW, meta
 
 # The schema the newest migration in this binary writes; tests check it matches the Alembic head.
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 11
 # The oldest schema this binary can serve. Raise it with a migration this binary needs.
-MIN_SCHEMA_VERSION = 9
+MIN_SCHEMA_VERSION = 11
 
 MSG_EMPTY = f"the database holds no Gateway schema yet: run `{PROG} migrate` to create it"
 MSG_OLD_SCHEMA = (
@@ -56,7 +56,9 @@ def read_state(connection: Connection) -> SchemaState | None:
     """The ``meta`` row, or ``None`` on a database no migration has touched."""
     if not inspect(connection).has_table(meta.name):
         return None
-    row = connection.execute(select(meta).where(meta.c.id == META_ROW)).one_or_none()
+    # Only the columns every schema has: this must also read a database older than this binary's tables.
+    stamped = select(_STAMPED.c.schema_version, _STAMPED.c.min_app_version).where(_STAMPED.c.id == META_ROW)
+    row = connection.execute(stamped).one_or_none()
     if row is None:  # every migration writes the row in the transaction that creates the table
         raise GatewayStoreError(MSG_BAD_ROW)
     return SchemaState(row.schema_version, row.min_app_version)

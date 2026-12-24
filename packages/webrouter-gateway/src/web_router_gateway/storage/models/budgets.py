@@ -35,9 +35,11 @@ budget_windows = Table(
     metadata,
     Column("id", WindowId, primary_key=True, autoincrement=True),
     Column("budget_id", String(128), nullable=False),
-    # The period's first instant in the deployment's time zone, as text, so the key is the same on both stores.
+    # The period's first instant in the time zone it opened in, as text, so the key is the same on both stores.
     Column("period_start", String(32), nullable=False),
-    # The limit when the window opened: changing a budget never rewrites a running window.
+    # When the period ends, in Unix seconds, fixed when the window opens; NULL when it never does (a lifetime).
+    Column("ends_at", BigInteger, nullable=True),
+    # The limit when the window opened: changing a day, week or month budget never rewrites a running window.
     Column("limit_micros", BigInteger, nullable=False),
     Column("hard", Boolean, nullable=False),
     Column("spent_micros", BigInteger, nullable=False, server_default="0"),

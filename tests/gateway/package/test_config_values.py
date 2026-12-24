@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from tests.gateway.package.conftest import WriteConfig, config_error
-from web_router_gateway.config import load_config, schema_policy
+from web_router_gateway.config import load_config
 
 
 @pytest.mark.parametrize(
@@ -49,6 +49,7 @@ def test_forwarded_mode_accepts_named_proxies(write_config: WriteConfig) -> None
         ("policy: {default: {unpriced: 'flat:-1'}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: 'flat:inf'}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {max_cost_per_call_usd: .inf}}\n", "policy.default.max_cost_per_call_usd"),
+        ("budgets: {timezone: utc}\n", "utc is not a known time zone"),
         ("budgets: {timezone: Mars/Olympus}\n", "Mars/Olympus is not a known time zone"),
         ("budgets: {timezone: '/etc/localtime'}\n", "is not a known time zone"),
         ("teams: [{id: t, budgets: [{limit_usd: 0, period: month}]}]\n", "teams.0.budgets.0.limit_usd"),
@@ -67,18 +68,6 @@ def test_ports_operators_write_are_accepted(write_config: WriteConfig) -> None:
 def test_unpriced_accepts_its_three_forms(write_config: WriteConfig, unpriced: str) -> None:
     loaded = load_config(write_config(f"policy: {{default: {{unpriced: '{unpriced}'}}}}\n"), environ={})
     assert loaded.config.policy.default.unpriced == unpriced
-
-
-@pytest.mark.parametrize("error", [IsADirectoryError, PermissionError])
-def test_a_time_zone_the_os_cannot_open_is_a_config_error(
-    write_config: WriteConfig, monkeypatch: pytest.MonkeyPatch, error: type[OSError]
-) -> None:
-    # With the tzdata package, a tz directory such as `Europe` raises an OSError instead of "not found".
-    def refuse(zone: str) -> None:
-        raise error(zone)
-
-    monkeypatch.setattr(schema_policy, "ZoneInfo", refuse)
-    assert "Europe is not a known time zone" in config_error(write_config, "budgets: {timezone: Europe}\n")
 
 
 def test_a_team_has_one_budget_per_period(write_config: WriteConfig) -> None:

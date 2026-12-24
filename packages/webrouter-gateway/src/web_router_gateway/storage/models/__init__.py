@@ -15,6 +15,7 @@ from web_router_gateway.storage.models.events import access_events, attempt_even
 from web_router_gateway.storage.models.key_budgets import key_budgets
 from web_router_gateway.storage.models.keys import admin_key, virtual_key
 from web_router_gateway.storage.models.meta import META_ROW, meta
+from web_router_gateway.storage.models.usage import usage_cursor, usage_daily
 
 __all__ = [
     "KEY_CHECK_ROW",
@@ -33,6 +34,8 @@ __all__ = [
     "metadata",
     "request_claim",
     "spend_events",
+    "usage_cursor",
+    "usage_daily",
     "vendor_credential",
     "virtual_key",
 ]

@@ -6,7 +6,6 @@ through. Database work runs in a thread so the event loop keeps serving.
 
 from __future__ import annotations
 
-import json
 import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -21,6 +20,7 @@ from starlette.routing import Route
 from web_router_gateway.admin import operations
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
+from web_router_gateway.body import BodyRefused, json_object
 from web_router_gateway.errors import REQUEST_ID_HEADER, error_body
 
 ADMIN_PREFIX = "/admin"
@@ -36,7 +36,7 @@ PUT_FIELDS = frozenset({"limit_usd", "hard"})
 Handler = Callable[[Request], Awaitable[JSONResponse]]
 
 
-def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -> KeyAuthMiddleware:
+def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str | None = None) -> KeyAuthMiddleware:
     """The admin routes over ``engine``, behind the admin plane's key check at their own boundary.
 
     Data keys, revoked or expired admin keys, and missing or malformed credentials are refused
@@ -100,19 +100,11 @@ def _invalid() -> AdminError:
 
 
 async def _body(request: Request) -> dict[str, Any]:
-    """The request's JSON object, read in chunks and refused once it passes :data:`MAX_BODY_BYTES`."""
-    raw = bytearray()
-    async for chunk in request.stream():
-        if len(raw) + len(chunk) > MAX_BODY_BYTES:  # checked before copying, so one huge chunk is never kept
-            raise AdminError(AdminCode.BODY_TOO_LARGE, MSG_BODY_TOO_LARGE)
-        raw += chunk
+    """The request's JSON object, at most :data:`MAX_BODY_BYTES`."""
     try:
-        body = json.loads(raw)
-    except (ValueError, UnicodeDecodeError, RecursionError):  # nesting deeper than the parser can follow
-        raise _invalid() from None
-    if not isinstance(body, dict):
-        raise _invalid()
-    return body
+        return await json_object(request, MAX_BODY_BYTES)
+    except BodyRefused as refused:
+        raise (AdminError(AdminCode.BODY_TOO_LARGE, MSG_BODY_TOO_LARGE) if refused.too_large else _invalid()) from None
 
 
 def _only(body: dict[str, Any], fields: frozenset[str]) -> dict[str, Any]:

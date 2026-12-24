@@ -39,6 +39,7 @@ Keys are read from the environment, or passed explicitly through
 | Octen | `OCTEN_API_KEY` | search |
 | Keirolabs | `KEIROLABS_API_KEY` | search |
 | SpecStream | `SPECSTREAM_API_KEY` | search, extract |
+| Diffbot | `DIFFBOT_API_TOKEN` | search, extract, research |
 | AgentCore Web Search | `AGENTCORE_GATEWAY_URL`, plus an AWS credential from botocore's usual chain *(not a key: see [setup](https://github.com/Nimbleway/webrouter/blob/main/docs/agentcore-setup.md))* | search |
 | Firecrawl | `FIRECRAWL_API_KEY` | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` | search, extract |
@@ -184,8 +185,9 @@ That router reads no backend key or setting from the environment:
 - A backend named with `provider=` and given no key in `provider_config`
   raises `ConfigurationError`, its variable set or not.
 - Settings it would read like a key are left unread too: `AGENTCORE_GATEWAY_URL`,
-  `LITELLM_PROXY_API_BASE`, `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`, `LIGHTPANDA_PATH`,
-  and the key of a router named with `router=`. Pass them in `provider_config` or `router_config`.
+  `LITELLM_PROXY_API_BASE`, `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`, `CHROME_PATH`,
+  `OBSCURA_PATH`, `LIGHTPANDA_PATH`, and the key of a router named with `router=`.
+  Pass them in `provider_config` or `router_config`.
 - Data APIs (`call_data_api`, `data_api_request`, `data_apis()`) take vendor
   credentials and settings from `data_api_credentials` only. A credential it
   does not hold raises `ConfigurationError` before anything is sent, its
@@ -201,7 +203,7 @@ The switch belongs to the router: another router in the same process, and
 - AgentCore's AWS credentials (botocore resolves them) or `AWS_REGION`.
 - Standard HTTP proxy and CA settings such as `HTTP_PROXY`, `HTTPS_PROXY`,
   `ALL_PROXY`, `SSL_CERT_FILE` and `SSL_CERT_DIR`, or netrc authentication.
-- `CHROME_PATH`, `OBSCURA_PATH`, or a vendor SDK's own non-key variables.
+- A vendor SDK's own non-key variables.
 - `WEB_ROUTER_VENDOR_CATALOG`, a process-wide folder of data API definitions, which sets
   each data API's host and where its credentials go.
 - The CLI and MCP server: both build routers with environment reads enabled.
