@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from web_router.client import AsyncWebRouter
-from web_router.constants import MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
+from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA_SOURCE, MCP_TOOL_LIVE_DATA_SOURCES
 from web_router.constants_mcp_context import (
     ENV_MCP_TOOLS,
@@ -20,7 +20,7 @@ from web_router.mcp.identity import LOCAL, Principal
 from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.shaping import result_budget
 from web_router.mcp.tools import WebRouterTools
-from web_router.types import SearchResponse, SearchResult
+from web_router.types import ExtractedDocument, ExtractResponse, SearchResponse, SearchResult
 from web_router.types_live_data import LiveDataSample, LiveDataSource, LiveDataSourcePage
 from web_router.vendors.types import VendorResponse
 
@@ -43,7 +43,7 @@ ANSWER: dict[str, Any] = {
     "url": "https://example.com",
 }
 
-SERVED = "search,live_data_source,live_data_sources,call_data_api"
+SERVED = "search,extract,live_data_source,live_data_sources,call_data_api"
 CUT = {
     MCP_TOOL_SEARCH: (
         "search",
@@ -53,6 +53,11 @@ CUT = {
             query="q",
             results=[SearchResult(url=f"https://example.com/{i}", title=f"page {i}", content=LONG) for i in range(60)],
         ),
+    ),
+    MCP_TOOL_EXTRACT: (
+        "extract",
+        {"urls": ["https://example.com"]},
+        ExtractResponse(provider="fake", documents=[ExtractedDocument(url="https://example.com", content=LONG)]),
     ),
     MCP_TOOL_LIVE_DATA_SOURCE: ("live_data_source", {"name": "books", "provider": "fake"}, SOURCE),
     MCP_TOOL_CALL_VENDOR: ("call_data_api", {"endpoint": "datadog.monitors.list"}, VendorResponse(**ANSWER, data=ROWS)),
