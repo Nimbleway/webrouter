@@ -31,7 +31,8 @@ class CaptchaSolver(BaseModel):
 
     It runs on ``sites`` only, because a page it runs on can read the key. A
     reCAPTCHA v2 on such a page is solved, and billed, once the page shows it,
-    whether or not its form is used. Nothing is solved on any other site.
+    whether or not its form is used, and also when another site embeds that page.
+    Other kinds may be tried and billed there too. No other site's CAPTCHA is.
 
     A field left unset is read from the solver's own environment variable, unless
     the router was built with ``use_environment=False``. The key is the caller's

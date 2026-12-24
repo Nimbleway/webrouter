@@ -40,6 +40,7 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_UNSAFE_ZIP,
     SOLVER_EXTENSIONS,
+    SOLVER_MODE_PATTERNS,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
@@ -248,7 +249,7 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     for pattern, value, setting in (
         (extension.key_pattern, key, MSG_CAPTCHA_LAYOUT_KEY),
         (extension.v3_pattern, "false", MSG_CAPTCHA_LAYOUT_V3),
-        (extension.mode_pattern, json.dumps(EXTENSION_TOKEN_MODE), MSG_CAPTCHA_LAYOUT_MODE),
+        (SOLVER_MODE_PATTERNS[extension.name], json.dumps(EXTENSION_TOKEN_MODE), MSG_CAPTCHA_LAYOUT_MODE),
     ):
         found = re.search(pattern, text)
         if not found:

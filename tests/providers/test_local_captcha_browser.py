@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import shutil
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -43,6 +44,7 @@ CHROMIUM = _chromium()
 pytestmark = [
     pytest.mark.browser,
     pytest.mark.skipif(CHROMIUM is None, reason="no Chromium is installed"),
+    pytest.mark.skipif(sys.platform == "win32", reason="solving is refused on Windows"),
     pytest.mark.usefixtures("no_solver_environment"),
 ]
 
@@ -118,12 +120,17 @@ READ_KEY = """(async () => {
 })()"""
 
 
-def _seen_by(url: str, cdp: CdpConnection, extension_id: str) -> Any:
-    """Whether the extension's script runs on the page at ``url``, and what the page reads of the key."""
+def _open_page(url: str, cdp: CdpConnection) -> str:
+    """The session attached to a new page, once ``url`` has loaded in it."""
     session = cdp.attach(cdp.call("Target.createTarget", {"url": url})["targetId"])
     while cdp.evaluate("location.href + document.readyState", session) != f"{url}complete":
         time.sleep(0.05)  # The connection's own deadline ends this.
-    return cdp.evaluate(READ_KEY % extension_id, session)
+    return session
+
+
+def _seen_by(url: str, cdp: CdpConnection, extension_id: str) -> Any:
+    """Whether the extension's script runs on the page at ``url``, and what the page reads of the key."""
+    return cdp.evaluate(READ_KEY % extension_id, _open_page(url, cdp))
 
 
 def test_only_a_page_on_a_named_site_meets_the_extension_and_its_key(extension: Path, port: int) -> None:
@@ -151,9 +158,8 @@ def test_only_a_page_on_a_named_site_meets_the_extension_and_its_key(extension: 
 
 
 BILLING_WORKER = """globalThis.billed = [];
-chrome.runtime.onMessage.addListener((message, sender) => { billed.push(new URL(sender.url).hostname); });
+chrome.runtime.onMessage.addListener((message, sender) => { billed.push(sender.url); });
 """
-ASK_FOR_A_SOLVE = "document.documentElement.dataset.solver = 'on'; chrome.runtime.sendMessage('solve');"
 
 
 def test_only_a_named_site_is_billed_even_once_it_was_visited(extension: Path, port: int) -> None:
@@ -163,27 +169,21 @@ def test_only_a_named_site_is_billed_even_once_it_was_visited(extension: Path, p
     (extension / "manifest.json").write_text(json.dumps(manifest))
     (extension / "background.js").write_text(BILLING_WORKER)
     for script in ("page.js", "frame.js"):
-        (extension / script).write_text(ASK_FOR_A_SOLVE)
+        (extension / script).write_text("chrome.runtime.sendMessage('solve');")
     solver = {"api_key": KEY, "sites": ["named.test"], "extension_path": extension}
     provider = LocalBrowserProvider(executable_path=CHROMIUM, captcha_solver=solver)
     mapped = {"host-resolver-rules": "MAP *.test 127.0.0.1"}
-    billed, read = {}, {}
+    unnamed = ["other.test/", "vendor.test/widget/"]
     with provider.open(BrowserRequest(solve_captchas=True, provider_options=mapped)) as browser:
-        extension_id = _in_extension(browser.cdp_url, "chrome.runtime.id")
         endpoint = urlsplit(browser.cdp_url)
         assert endpoint.port is not None
         with CdpConnection(endpoint.port, endpoint.path) as cdp:
-            for visit in (
-                "other.test/before",
-                "vendor.test/widget/",
-                "named.test/",
-                "other.test/after",
-                "vendor.test/widget/2",
-            ):
+            for visit in (*unnamed, "named.test/first", *unnamed, "named.test/last"):
                 host, _, path = visit.partition("/")
-                read[visit] = _seen_by(f"http://{host}:{port}/{path}", cdp, extension_id)
-                billed[visit] = set(_in_extension(browser.cdp_url, "billed.splice(0)"))
-    unmet = ["off", "blocked"]
-    assert billed.pop("named.test/") == {"named.test"} and read.pop("named.test/") == ["on", KEY]
-    assert set(map(str, billed.values())) == {"set()"}
-    assert list(read.values()) == [unmet] * 4
+                _open_page(f"http://{host}:{port}/{path}", cdp)
+        deadline = time.monotonic() + 10
+        # A page's script may ask after the page has loaded. By the time the last one has, so have those before it.
+        while "/last" not in "".join(billed := _in_extension(browser.cdp_url, "billed")):
+            assert time.monotonic() < deadline, billed
+            time.sleep(0.05)
+    assert set(billed) == {f"http://named.test:{port}/first", f"http://named.test:{port}/last"}
