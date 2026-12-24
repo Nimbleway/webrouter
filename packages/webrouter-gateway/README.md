@@ -104,12 +104,40 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 `webrouter-gateway admin teams create TEAM` or `POST /admin/v1/teams`.
 
 - `admin teams list`, `show TEAM`, `add-member TEAM MEMBER` and `remove-member TEAM MEMBER` manage the
-  team and its member list. Membership is a record: it grants and limits nothing, and a key's
-  `--owner` need not be a member.
+  team and its member list. Membership alone grants nothing: a member manages keys only with a credential
+  an admin issues, as below. A key's `--owner` need not be a member.
 - `admin teams delete TEAM` refuses while the team holds an enabled key. A deleted team's name stays
   taken, and its keys cannot be switched back on.
 - A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
 - Every admin key manages every team.
+
+A member credential lets one team member manage their own keys without an admin key. Issue it on the admin
+listener with `POST /admin/v1/teams/TEAM/members/MEMBER/credential`:
+
+```json
+{"max_keys": 3, "budget": {"period": "month", "limit_usd": 50}, "expires_in_days": 90}
+```
+
+`budget` is required; `max_keys` defaults to 5 and `expires_in_days` to 90. The answer holds the `wrm_`
+credential, shown once. Issuing again replaces it at once, and `DELETE` on the same path revokes it.
+
+With that credential, the member calls three routes on the data listener:
+
+- `POST /v1/me/keys` with `{"name": "laptop"}` makes a virtual key in their team and shows it once.
+- `GET /v1/me/keys` lists the enabled keys they made, and what those keys spent of the budget.
+- `DELETE /v1/me/keys/NAME` disables one of those keys. Only an admin can enable it again.
+
+A member credential opens these three routes and nothing else, and no other key opens them. A virtual key
+can never make another key.
+
+- All the keys a member makes share the credential's budget, which refuses calls once it is spent. A new
+  credential, or leaving the team and joining again, does not reset what was spent in the period.
+- Only `GET /v1/me/keys` shows that shared budget. `GET /v1/me` and `keys usage` show a key's own budgets.
+- A new limit applies from the next period. A new period type starts a new budget.
+- When a credential expires or is revoked, the keys made with it keep working within the budget.
+- Removing a member revokes their credential and disables the keys they made. Those keys cannot be enabled
+  again until the member is back in the team.
+- A key a member makes accepts calls from any address.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data

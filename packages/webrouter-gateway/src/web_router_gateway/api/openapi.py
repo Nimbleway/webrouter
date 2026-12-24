@@ -17,6 +17,7 @@ from pydantic.json_schema import JsonSchemaMode, models_json_schema
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
 from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, NULLABLE_STRING, me_paths
+from web_router_gateway.api.openapi_me_keys import MEMBER_SCHEMAS, MEMBER_SCHEME, member_paths
 from web_router_gateway.api.openapi_parts import CATALOGUE_MODELS, RESPONSE_OF, SUMMARIES, catalogue_paths
 from web_router_gateway.api.registry import ERRORS
 from web_router_gateway.api.routes import METHODS, REQUEST_ID
@@ -112,15 +113,16 @@ def openapi_document() -> dict[str, Any]:
     components["ExtractBody"]["properties"][c.URLS_FIELD]["maxItems"] = c.MAX_URLS
     components["Error"] = ERROR_SCHEMA
     components["RequestStatus"], components["Me"] = STATUS_SCHEMA, ME_SCHEMA
+    components |= MEMBER_SCHEMAS
     paths: dict[str, Any] = {c.OPERATION_PATH.format(method=m): {"post": _operation(m)} for m in METHODS}
     paths |= {**catalogue_paths(REF, _error_responses), STATUS_PATH: {"get": _status_operation()}}
-    paths |= me_paths(_error_responses(ME_CODES))
+    paths |= me_paths(_error_responses(ME_CODES)) | member_paths(_error_responses)
     return {
         "openapi": "3.1.0",
         "info": {"title": "WebRouter Gateway", "version": API_VERSION},
         "components": {
             "schemas": dict(sorted(components.items())),
-            "securitySchemes": {"virtualKey": {"type": "http", "scheme": "bearer"}},
+            "securitySchemes": {name: {"type": "http", "scheme": "bearer"} for name in ("virtualKey", MEMBER_SCHEME)},
         },
         "security": [{"virtualKey": []}],
         "paths": paths,

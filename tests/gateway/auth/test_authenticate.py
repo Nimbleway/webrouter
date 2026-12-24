@@ -71,9 +71,9 @@ def test_a_corrupt_or_wrong_plane_key_is_refused_without_reading_sql(plane: Plan
     auth = Authenticator(plane, _NoSql())
     token = generate(plane).token
     broken = token[:-1] + ("a" if token[-1] != "a" else "b")
-    other = generate(Plane.ADMIN if plane is Plane.DATA else Plane.DATA).token
     assert _refusal(auth, bearer(broken)) is AuthCode.INVALID_KEY
-    assert _refusal(auth, bearer(other)) is AuthCode.INVALID_KEY
+    for other in set(Plane) - {plane}:
+        assert _refusal(auth, bearer(generate(other).token)) is AuthCode.INVALID_KEY
 
 
 def test_an_unknown_kid_is_an_invalid_key(data_auth: Authenticator) -> None:

@@ -41,6 +41,7 @@ class KeyInfo:
     owner: str | None
     enabled: bool
     allowed_cidrs: tuple[str, ...] = ()  # empty: any client address
+    issued_by: str | None = None  # the team member who made it with their own credential
 
 
 def check_name(name: str) -> str:
@@ -68,6 +69,7 @@ def create_key(
     team: str = DEFAULT_TEAM,
     owner: str | None = None,
     allowed_cidrs: Sequence[str] = (),
+    issued_by: str | None = None,
 ) -> NewKey:
     """Mint a named ``wrk_`` key; the returned token is the only copy of its secret.
 
@@ -81,7 +83,7 @@ def create_key(
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
     ranges = check_ranges(allowed_cidrs)
     try:
-        return create_virtual_key(engine, team=team, owner=owner, alias=name, allowed_cidrs=ranges)
+        return create_virtual_key(engine, team=team, owner=owner, alias=name, allowed_cidrs=ranges, issued_by=issued_by)
     except IntegrityError:  # the unique (team, alias) index: the name is taken
         raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=team)) from None
 
@@ -120,7 +122,7 @@ def _info(row: RowMapping | None) -> KeyInfo | None:
         return None
     ranges = tuple(str(row["allowed_cidrs"] or "").split())
     enabled = row["disabled_at"] is None
-    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled, ranges)
+    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled, ranges, row["issued_by"])
 
 
 def _row(engine: Engine, *match: ColumnElement[bool]) -> RowMapping | None:

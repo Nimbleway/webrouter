@@ -9,13 +9,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from web_router_gateway.admin import budgets, keys, teams, views
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.periods import Period
 
 MSG_REPEATED_PERIOD = "a key holds one budget per period: list each period once"
+MSG_MAKER_LEFT = "the member who made that key is no longer in the team; add them back to re-enable it"
 
 
 @dataclass(frozen=True)
@@ -60,9 +61,18 @@ def create(
 def set_enabled(
     engine: Engine, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
 ) -> dict[str, Any]:
-    """A key whose team was deleted cannot be switched back on; the team's row stays locked until it is."""
-    check = (lambda connection: teams.live_team(connection, team, locked)) if enabled else None
-    return views.key_view(keys.set_enabled(engine, name, enabled, team, check))
+    """A key whose team was deleted, or whose maker left the team, cannot be switched back on.
+
+    The team's row stays locked until the key is, so a concurrent team delete or member removal waits.
+    """
+    maker = keys.find_key(engine, name, team).issued_by
+
+    def can_enable(connection: Connection) -> None:
+        teams.live_team(connection, team, locked)
+        if maker is not None and not teams.is_member(connection, team, maker):
+            raise AdminError(AdminCode.INVALID_REQUEST, MSG_MAKER_LEFT)
+
+    return views.key_view(keys.set_enabled(engine, name, enabled, team, can_enable if enabled else None))
 
 
 def set_budget(

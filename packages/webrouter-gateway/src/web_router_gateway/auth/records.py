@@ -14,11 +14,11 @@ from sqlalchemy import Connection, Engine, Table, insert, select, update
 
 from web_router_gateway.auth.keys import NewKey, Plane, generate
 from web_router_gateway.config.networks import checked_network
-from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
+from web_router_gateway.storage.models import META_ROW, admin_key, member_key, meta, virtual_key
 
-TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
-# The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked for good.
-OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at"}
+TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key, Plane.MEMBER: member_key}
+# The column that switches a key off: a virtual key is disabled (and may come back), the others revoked for good.
+OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at", Plane.MEMBER: "revoked_at"}
 MSG_REVOKE_IS_FINAL = "a revoked admin key cannot be switched back on; mint a new one instead"
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 MAX_KEY_RANGES = 100  # every call re-reads a key's ranges, so a key holds only this many
@@ -42,6 +42,7 @@ class KeyRecord:
     actor: str | None
     scopes: frozenset[str]
     allowed_cidrs: tuple[str, ...] = ()
+    issued_by: str | None = None
 
 
 def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
@@ -53,16 +54,17 @@ def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
         plane=plane,
         kid=row["kid"],
         secret_hash=row["secret_hash"],
-        previous_hash=row["previous_hash"],
-        grace_until=utc(row["grace_until"]),
+        previous_hash=row.get("previous_hash"),
+        grace_until=utc(row.get("grace_until")),
         expires_at=utc(row["expires_at"]),
         off_at=utc(row[OFF_COLUMN[plane]]),
         deleted_at=utc(row.get("deleted_at")),
         team=row.get("team"),
         owner=row.get("owner"),
-        actor=row.get("actor"),
+        actor=row.get("member") if plane is Plane.MEMBER else row.get("actor"),
         scopes=frozenset(str(row.get("scopes") or "").split()),
         allowed_cidrs=tuple(str(row.get("allowed_cidrs") or "").split()),
+        issued_by=row.get("issued_by"),
     )
 
 
@@ -88,14 +90,18 @@ def create_virtual_key(
     alias: str | None = None,
     expires_at: datetime | None = None,
     allowed_cidrs: tuple[str, ...] = (),
+    issued_by: str | None = None,
 ) -> NewKey:
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
     ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
+    ``issued_by`` is the team member who made the key with their own credential.
     Given a ``Connection``, the key is written in the caller's open transaction.
     """
     ranges = " ".join(key_ranges(allowed_cidrs)) or None
     owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
+    if issued_by is not None:  # left out otherwise, so a key can still be seeded on an older schema
+        owned["issued_by"] = issued_by
     return _create(engine, Plane.DATA, owned, expires_at)
 
 
@@ -119,7 +125,7 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
         statement = update(table).where(table.c.kid == kid).values(**values, grace_until=datetime.now(UTC) + grace)
         if not connection.execute(statement).rowcount:
             return None
-        _bump(connection)
+        bump(connection)
     return new
 
 
@@ -139,7 +145,7 @@ def set_off(
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
         changed = connection.execute(update(table).where(table.c.kid == kid).values(**values)).rowcount
         if changed:
-            _bump(connection)
+            bump(connection)
     return bool(changed)
 
 
@@ -169,8 +175,9 @@ def _create(
 
 def _insert(connection: Connection, plane: Plane, row: dict[str, object]) -> None:
     connection.execute(insert(TABLES[plane]).values(**row))
-    _bump(connection)  # caches remember unknown kids too; this tells them to look again
+    bump(connection)  # caches remember unknown kids too; this tells them to look again
 
 
-def _bump(connection: Connection) -> None:
+def bump(connection: Connection) -> None:
+    """Raise ``meta.config_version``: every key cache drops what it holds within about a second."""
     connection.execute(update(meta).where(meta.c.id == META_ROW).values(config_version=meta.c.config_version + 1))

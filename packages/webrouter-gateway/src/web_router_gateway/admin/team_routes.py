@@ -1,6 +1,6 @@
-"""The admin REST routes for teams and their members, under ``/admin/v1/teams``.
+"""The admin REST routes for teams, their members and member credentials, under ``/admin/v1/teams``.
 
-Each route calls the same operation the CLI runs, so both refuse and answer alike.
+A team or member route calls the same operation the CLI runs, so both refuse and answer alike.
 """
 
 from __future__ import annotations
@@ -14,11 +14,15 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from web_router_gateway.admin import teams
-from web_router_gateway.admin.bodies import as_text, only, read_body
+from web_router_gateway.admin import members, teams
+from web_router_gateway.admin.bodies import as_amount, as_text, as_whole, invalid, only, read_body
+from web_router_gateway.errors import NO_STORE
 
 ADMIN_V1 = "/admin/v1"
 TEAMS = f"{ADMIN_V1}/teams"
+CREDENTIAL = TEAMS + "/{team}/members/{member}/credential"
+CREDENTIAL_FIELDS = frozenset({"budget", "max_keys", "expires_in_days"})
+CREDENTIAL_BUDGET_FIELDS = frozenset({"period", "limit_usd"})
 Endpoint = Callable[[Request], Awaitable[Response]]
 
 
@@ -38,6 +42,26 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
 
         return endpoint
 
+    async def issue(request: Request) -> Response:
+        body = only(await read_body(request), CREDENTIAL_FIELDS)
+        budget = body.get("budget")
+        if not isinstance(budget, dict):
+            raise invalid()
+        only(budget, CREDENTIAL_BUDGET_FIELDS)
+        token, view = await run_in_threadpool(
+            members.issue,
+            engine,
+            request.path_params["team"],
+            request.path_params["member"],
+            period=as_text(budget.get("period")),
+            limit_usd=as_amount(budget.get("limit_usd")),
+            max_keys=as_whole(body.get("max_keys", members.DEFAULT_KEYS)),
+            days=as_whole(body.get("expires_in_days", members.DEFAULT_DAYS)),
+            locked=locked,
+        )
+        headers = {NO_STORE[0].decode(): NO_STORE[1].decode()}  # the only answer that ever carries the secret
+        return JSONResponse({"key": token, **view}, status_code=201, headers=headers)
+
     return [
         Route(TEAMS, run(teams.create_team, "id", status=201), methods=["POST"]),
         Route(TEAMS, run(teams.list_teams), methods=["GET"]),
@@ -45,4 +69,6 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         Route(TEAMS + "/{team}", run(teams.delete_team), methods=["DELETE"]),
         Route(TEAMS + "/{team}/members", run(teams.add_member, "member"), methods=["POST"]),
         Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member), methods=["DELETE"]),
+        Route(CREDENTIAL, issue, methods=["POST"]),
+        Route(CREDENTIAL, run(members.revoke), methods=["DELETE"]),
     ]

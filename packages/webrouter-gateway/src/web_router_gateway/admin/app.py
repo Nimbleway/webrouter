@@ -19,6 +19,7 @@ from starlette.routing import Route
 from web_router_gateway.admin import operations
 from web_router_gateway.admin.bodies import (
     MAX_BODY_BYTES,
+    as_amount,
     as_flag,
     as_list,
     as_text,
@@ -90,7 +91,7 @@ def build_admin_app(
         hard: bool | None = None  # not stated: the budget keeps its setting
         if request.method == "PUT":
             body = only(await read_body(request), PUT_FIELDS)
-            limit = _amount(body.get("limit_usd"))
+            limit = as_amount(body.get("limit_usd"))
             hard = None if body.get("hard") is None else as_flag(body.get("hard"))
         view = await run_in_threadpool(
             operations.set_budget, engine, name, period, limit, hard=hard, timezone=timezone, team=_team(request)
@@ -113,17 +114,10 @@ def _team(request: Request) -> str:
     return str(request.query_params.get("team", DEFAULT_TEAM))
 
 
-def _amount(value: object) -> str:
-    """A dollar amount as text or a JSON number; :func:`budgets.limit_micros` checks its value."""
-    if not isinstance(value, (str, int, float)):
-        raise invalid()
-    return str(value)
-
-
 def _spec(item: object) -> operations.BudgetSpec:
     if not isinstance(item, dict):
         raise invalid()
     only(item, BUDGET_FIELDS)
     return operations.budget_spec(
-        as_text(item.get("period")), _amount(item.get("limit_usd")), hard=as_flag(item.get("hard", True))
+        as_text(item.get("period")), as_amount(item.get("limit_usd")), hard=as_flag(item.get("hard", True))
     )

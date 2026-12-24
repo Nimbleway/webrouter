@@ -1,8 +1,8 @@
 """``team`` and ``team_member``: the teams virtual keys belong to, and who is on each.
 
 A team is soft deleted, so its id stays taken: its old keys keep their names in it. A team set in
-gateway.yaml gets its row the first time anything is written to it. Membership is a record: it
-grants and limits nothing.
+gateway.yaml gets its row the first time anything is written to it. Membership
+alone grants nothing: an admin may issue a member a credential (``member_key``).
 """
 
 from __future__ import annotations

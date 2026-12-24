@@ -1,4 +1,4 @@
-"""Open a virtual key's current budget windows: what a paid call on that key reserves against.
+"""Open a virtual key's current budget windows, its own and its maker's: what a paid call on that key reserves against.
 
 The data path calls this, so it sits beside the budget code and not in the admin package.
 """
@@ -11,8 +11,9 @@ from sqlalchemy import Connection, select
 
 from web_router_gateway.budgets.periods import period_start
 from web_router_gateway.budgets.windows import open_window
-from web_router_gateway.storage.models import key_budgets
+from web_router_gateway.storage.models import key_budgets, member_key
 from web_router_gateway.storage.models.key_budgets import budget_id
+from web_router_gateway.storage.models.members import member_budget_id
 
 
 def open_windows(connection: Connection, kid: str, *, timezone: str = "UTC", now: datetime | None = None) -> list[int]:
@@ -35,3 +36,16 @@ def open_windows(connection: Connection, kid: str, *, timezone: str = "UTC", now
             )
             for row in rows
         ]
+
+
+def open_member_window(connection: Connection, team: str, member: str, *, timezone: str, now: datetime) -> int:
+    """The current window of the budget all keys ``member`` made in ``team`` share, opened at its limit if new.
+
+    The budget outlives its credential: a revoked or expired one still limits the keys made with it.
+    """
+    query = select(member_key.c.period, member_key.c.limit_micros)
+    with connection.begin():
+        row = connection.execute(query.where(member_key.c.team == team, member_key.c.member == member)).one()
+        start = period_start(row.period, now, timezone)
+        budget = member_budget_id(team, member, row.period)
+        return open_window(connection, budget, start, int(row.limit_micros), hard=True)

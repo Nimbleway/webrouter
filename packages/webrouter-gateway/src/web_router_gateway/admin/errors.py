@@ -14,6 +14,7 @@ class AdminCode(StrEnum):
     TEAM_NOT_FOUND = "team_not_found"
     TEAM_LOCKED = "team_locked"
     TEAM_IN_USE = "team_in_use"
+    KEY_LIMIT_REACHED = "key_limit_reached"
 
 
 STATUS = {
@@ -25,6 +26,7 @@ STATUS = {
     AdminCode.TEAM_NOT_FOUND: 404,
     AdminCode.TEAM_LOCKED: 409,
     AdminCode.TEAM_IN_USE: 409,
+    AdminCode.KEY_LIMIT_REACHED: 409,
 }
 
 
