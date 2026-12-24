@@ -59,4 +59,10 @@ MSG_BAD_UNPRICED = "must be deny, unmetered or flat:<price in USD>"
 MSG_VENDOR_TIMEOUT_TOO_LONG = (
     "vendor_seconds.{method} ({seconds:g}) must be below call_seconds, or no fallback has time"
 )
+MSG_INGRESS_TOO_SHORT = (
+    "timeouts.ingress_seconds ({ingress:g}) must be at least call_seconds plus limits.wait_seconds plus {margin:g} "
+    "({needed:g}), or the path in front closes on a call before it answers"
+)
+# Time left after a call, and a wait for its concurrency slot, to send the answer back through the path in front.
+DEADLINE_MARGIN_SECONDS = 5.0
 MSG_BAD_TIMEZONE = "{zone} is not a known time zone"

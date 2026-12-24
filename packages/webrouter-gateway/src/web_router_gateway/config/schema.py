@@ -12,7 +12,13 @@ from web_router_gateway.config.schema_limits import Limits
 from web_router_gateway.config.schema_policy import BudgetSettings, Policy, Routing, Telemetry
 from web_router_gateway.config.schema_server import Database, Logging, Secrets, Server
 from web_router_gateway.config.schema_timeouts import Timeouts
-from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_DUPLICATE_PERIOD, MSG_UNKNOWN_ID
+from web_router_gateway.constants import (
+    DEADLINE_MARGIN_SECONDS,
+    MSG_DUPLICATE_ID,
+    MSG_DUPLICATE_PERIOD,
+    MSG_INGRESS_TOO_SHORT,
+    MSG_UNKNOWN_ID,
+)
 
 
 class GatewayConfig(Section):
@@ -50,6 +56,15 @@ class GatewayConfig(Section):
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
             _unique(f"teams.{team.id}.budgets", (budget.period for budget in team.budgets), MSG_DUPLICATE_PERIOD)
+        return self
+
+    @model_validator(mode="after")
+    def _ingress_outlasts_a_call(self) -> GatewayConfig:
+        ingress = self.timeouts.ingress_seconds
+        needed = self.timeouts.call_seconds + self.limits.wait_seconds + DEADLINE_MARGIN_SECONDS
+        if ingress is not None and ingress < needed:
+            message = MSG_INGRESS_TOO_SHORT.format(ingress=ingress, margin=DEADLINE_MARGIN_SECONDS, needed=needed)
+            raise ValueError(message)
         return self
 
 

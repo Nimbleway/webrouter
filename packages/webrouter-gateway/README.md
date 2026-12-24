@@ -280,6 +280,24 @@ and the slowest took 61 seconds.
 A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
 slow vendor before it has already been cut off, and the call fails.
 
+#### Proxies in front
+
+A call sends nothing until it answers, so every client, load balancer and proxy in front of the Gateway
+must keep a silent request open for the whole call. Set `ingress_seconds` to the shortest idle or total
+limit along that path, and the Gateway refuses to start when that is too short:
+
+```yaml
+timeouts:
+  ingress_seconds: 330
+```
+
+- **It must be at least `call_seconds` plus `limits.wait_seconds` plus 5 seconds.** That covers the
+  longest call, a wait for a concurrency slot and the time to send the answer. With the defaults, that is
+  305 seconds.
+- **Leave it out when nothing stands in front of the Gateway.** Nothing is checked then.
+- **The Gateway cannot see your proxies.** Check each one's own settings against this value. The
+  Compose deployment's Caddy is set to 330 seconds, and its `gateway.yaml` says so.
+
 ### Client addresses
 
 A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403

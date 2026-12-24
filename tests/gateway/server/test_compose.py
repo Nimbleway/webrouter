@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import uvicorn
 import yaml
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
@@ -172,3 +173,13 @@ def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
     for name, service in compose["services"].items():
         if "build" not in service:
             assert DIGEST.search(service["image"]), name
+
+
+def test_caddy_holds_a_call_open_as_long_as_gateway_yaml_says(gateway_yaml: dict[str, Any]) -> None:
+    caddyfile = (COMPOSE_DIR / "Caddyfile").read_text()
+    ingress = gateway_yaml["timeouts"]["ingress_seconds"]
+    assert {int(seconds) for seconds in re.findall(r"\b(?:write|response_header_timeout) (\d+)s\b", caddyfile)} == {
+        ingress
+    }
+    (keepalive,) = re.findall(r"\bkeepalive (\d+)s\b", caddyfile)
+    assert int(keepalive) < uvicorn.Config(app=Starlette()).timeout_keep_alive, "Caddy would reuse a closed connection"
