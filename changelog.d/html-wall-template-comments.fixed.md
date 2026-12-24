@@ -1,1 +1,0 @@
-An HTML extract now strips inert `<template>` elements and HTML comments alongside scripts and styles before measuring visible text, so inert modal markup or commented-out copy on a short page is not read as a bot challenge or login wall.
