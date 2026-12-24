@@ -215,7 +215,7 @@ Without a router ranking them, extract, research and browse keep their order:
 no benchmark ranks their backends' quality, so there is nothing to trade cost
 against. The same holds for the keyless tier, which the benchmark does not
 rank; attach the `optimize_for` router at `cost` (below) to run its `$0` backends first. A `chain` you set
-or a backend you name runs as given.
+runs as given unless the call sets `optimize_for`, and a backend you name always does.
 
 ## Free backends first
 
@@ -241,7 +241,7 @@ stores nothing. A call on `max` or on a vendor you name is cached as if it set n
 
 A `chain` in `provider_config` fixes one order for every call, the backends
 you list and no others. With `router=`, the router decides their order for each call
-from the candidates, their prices and the budget.
+from the candidates, their prices and the budget. A call on `auto` that sets `optimize_for` puts them in that goal's order.
 
 ## When the budget runs out
 
