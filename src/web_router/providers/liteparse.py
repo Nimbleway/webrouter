@@ -20,7 +20,6 @@ from __future__ import annotations
 import asyncio
 import threading
 from collections.abc import AsyncIterator, Iterator
-from contextlib import suppress
 from typing import Any, ClassVar
 
 import httpx
@@ -147,9 +146,8 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
         except ProviderError as exc:
             if not ocr_failed(exc):
                 raise
-            with suppress(ProviderError):  # the first error names the cause, so a second parse that fails keeps it
-                if readable(result := self._parsed(self._parser(request, ocr=False), url, data)):
-                    return result
+            if readable(result := self._parsed(self._parser(request, ocr=False), url, data)):
+                return result
             raise
 
     async def _aparse(self, request: ExtractRequest, url: str, data: bytes) -> ParseResult:
@@ -159,9 +157,8 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
         except ProviderError as exc:
             if not ocr_failed(exc):
                 raise
-            with suppress(ProviderError):
-                if readable(result := await self._in_thread(self._parser(request, ocr=False), url, data)):
-                    return result
+            if readable(result := await self._in_thread(self._parser(request, ocr=False), url, data)):
+                return result
             raise
 
     async def _in_thread(self, parser: LiteParse, url: str, data: bytes) -> ParseResult:

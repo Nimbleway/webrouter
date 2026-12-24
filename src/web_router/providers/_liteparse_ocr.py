@@ -15,7 +15,8 @@ from liteparse import ParsedPage, ParseError, ParseResult
 from web_router.constants_liteparse import (
     LITEPARSE_OCR_FAILED,
     LITEPARSE_READABLE_REASONS,
-    LITEPARSE_SCAN_IMAGE_COVERAGE,
+    LITEPARSE_SPARSE_IMAGE_COVERAGE,
+    LITEPARSE_SPARSE_TEXT,
 )
 from web_router.exceptions import ProviderError
 
@@ -26,16 +27,18 @@ def ocr_failed(error: ProviderError) -> bool:
 
 
 def readable(result: ParseResult) -> bool:
-    """Whether every page's text was in the file, so a parse without OCR missed no page."""
-    return all(_has_its_text(page) for page in result.pages)
+    """Whether every page's text was in the file, so a parse without OCR missed no page.
+
+    LiteParse stops at 1,000 pages by default, so a longer file has pages nobody checked.
+    """
+    return len(result.pages) == result.total_pages and all(_has_its_text(page) for page in result.pages)
 
 
 def _has_its_text(page: ParsedPage) -> bool:
-    """A page LiteParse has no reason to call unread, and whose images are too small to be a scan of it."""
+    """A page full of text stands whatever its images, as when OCR works; one with little may be a scan's caption."""
     stats = page.complexity
-    return (
-        stats is not None
-        and LITEPARSE_READABLE_REASONS.issuperset(stats.reasons)
-        and not stats.full_page_image
-        and stats.image_coverage < LITEPARSE_SCAN_IMAGE_COVERAGE
-    )
+    if stats is None or not LITEPARSE_READABLE_REASONS.issuperset(stats.reasons):
+        return False
+    if LITEPARSE_SPARSE_TEXT not in stats.reasons:
+        return True
+    return not stats.full_page_image and stats.image_coverage < LITEPARSE_SPARSE_IMAGE_COVERAGE

@@ -10,14 +10,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from liteparse import LiteParse, ParseError
+from liteparse import LiteParse, ParseError, ParseTimeoutError
 
 from tests.providers.test_liteparse import URL, _provider
 from web_router.exceptions import ProviderError
 from web_router.types import ExtractRequest
+from web_router.types_errors import ERROR_KIND_TIMEOUT
 
 TEXT = "Quarterly revenue grew"
 LINE = f"BT /F1 24 Tf 72 720 Td ({TEXT}) Tj ET"
+FULL = "".join(f"BT /F1 11 Tf 40 {760 - row * 14} Td ({TEXT} in every region we sell to) Tj ET " for row in range(40))
 CLOSED_PORT = "http://127.0.0.1:9"
 
 pytestmark = pytest.mark.usefixtures("public_dns")
@@ -83,8 +85,20 @@ def test_a_text_pdf_is_read_when_the_ocr_language_file_cannot_be_downloaded(is_a
     assert _extract(_pdf(LINE), is_async=is_async) == TEXT
 
 
-def test_a_small_figure_does_not_make_a_text_page_unread() -> None:
-    assert TEXT in _extract(_pdf(_image(0.1) + LINE))
+@pytest.mark.parametrize(
+    "pages",
+    [
+        pytest.param([_image(0.04) + LINE], id="a logo"),
+        pytest.param([LINE, _image(0.4) + FULL], id="a figure in full text"),
+    ],
+)
+def test_an_image_does_not_make_a_text_page_unread(pages: list[str]) -> None:
+    assert TEXT in _extract(_pdf(*pages))
+
+
+def test_a_file_longer_than_liteparse_reads_fails_rather_than_losing_its_last_pages() -> None:
+    with pytest.raises(ProviderError, match="OCR failed"):
+        _extract(_pdf(*[LINE] * 1001))
 
 
 @pytest.mark.parametrize("is_async", [False, True])
@@ -96,6 +110,7 @@ def test_a_small_figure_does_not_make_a_text_page_unread() -> None:
         pytest.param([LINE, "60 60 400 500 re f"], id="a text page and one of drawn shapes"),
         pytest.param([_image(0.9) + LINE], id="a scan LiteParse calls sparse text only"),
         pytest.param([_image(0.7) + LINE], id="a scan with margins"),
+        pytest.param([_image(0.4) + LINE], id="a small scan with a caption"),
     ],
 )
 def test_a_page_that_needed_ocr_fails_the_file_rather_than_going_missing(pages: list[str], is_async: bool) -> None:
@@ -104,19 +119,17 @@ def test_a_page_that_needed_ocr_fails_the_file_rather_than_going_missing(pages: 
 
 
 @pytest.mark.parametrize("is_async", [False, True])
-def test_a_second_parse_that_fails_leaves_the_ocr_failure_as_the_error(
-    monkeypatch: pytest.MonkeyPatch, is_async: bool
-) -> None:
-    errors = [ParseError("OCR failed: no language file"), ParseError("worker died")]
+def test_a_second_parse_that_runs_out_of_time_is_a_timeout(monkeypatch: pytest.MonkeyPatch, is_async: bool) -> None:
+    errors = [ParseError("OCR failed: no language file"), ParseTimeoutError("too slow", source="<bytes>", timeout=1.0)]
 
     def fail(self: LiteParse, data: Any) -> None:
         raise errors.pop(0)
 
     monkeypatch.setattr("web_router.providers.liteparse.LiteParse.parse", fail)
-    with pytest.raises(ProviderError, match="no language file"):
+    with pytest.raises(ProviderError) as raised:
         _extract(_pdf(LINE), is_async=is_async)
 
-    assert errors == []
+    assert raised.value.kind == ERROR_KIND_TIMEOUT
 
 
 @pytest.mark.parametrize("is_async", [False, True])
