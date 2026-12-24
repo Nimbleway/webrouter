@@ -49,7 +49,6 @@ from web_router.types_decision import DecisionRecord
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
 
-
 TOOL_OF: dict[type[NormalizedRequest], ToolName] = {cls: tool for tool, cls in REQUEST_OF.items()}
 """The tool a request is for, read from its type."""
 
