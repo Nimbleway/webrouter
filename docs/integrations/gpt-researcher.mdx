@@ -90,8 +90,8 @@ async def main():
 asyncio.run(main())
 ```
 
-The last line printed is the list of pages the report used. In a notebook, replace
-`asyncio.run(main())` with `await main()`.
+The last line printed lists the pages GPT Researcher visited, including any it could not read. In a
+notebook, replace `asyncio.run(main())` with `await main()`.
 
 ## Settings
 
@@ -127,8 +127,9 @@ the log if a report has few sources, or says that no sources were found:
   `WEBROUTER_API_KEY` instead, since the plugin ignores the others.
 - `WebRouter search failed` means the search itself failed. The rest of the line gives the reason, such
   as a misspelled provider, a rejected key or a timeout. A search waits up to 30 seconds.
-- `WebRouter extract failed` means `webrouter_extract` could not read the pages, which can take up to
-  60 seconds. GPT Researcher's own scraper reads them instead.
+- `WebRouter extract failed` means `webrouter_extract` could not read the pages, for example because
+  `WEBROUTER_EXTRACT_PROVIDER` is misspelled or has no key. Reading can take up to 60 seconds. GPT
+  Researcher's own scraper reads the pages instead.
 - With no message from WebRouter, the search ran and found nothing. Try a broader question.
 
 ## Credentials and data
