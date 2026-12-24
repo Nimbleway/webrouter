@@ -6,8 +6,10 @@ import os
 import stat
 import sys
 import tempfile
+import threading
 import zipfile
 from collections.abc import Callable
+from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
@@ -122,6 +124,36 @@ def test_an_invalid_cached_copy_opens_no_browser_when_it_cannot_be_replaced(
     with pytest.raises(ConfigurationError, match="Could not download"):
         LocalBrowserProvider().open(BrowserRequest(solve_captchas=True))
     assert FakeProcess.instances == []
+
+
+def _in_time(call: Callable[[], object]) -> object:
+    """What ``call`` returns or raises, or TimeoutError if it hangs, as opening a named pipe would."""
+    outcome: Future[object] = Future()
+
+    def run() -> None:
+        try:
+            outcome.set_result(call())
+        except BaseException as exc:
+            outcome.set_exception(exc)
+
+    threading.Thread(target=run, daemon=True).start()
+    return outcome.result(timeout=10)
+
+
+@posix_only
+@pytest.mark.parametrize("entry", [ARCHIVE, ".lock"])
+def test_a_named_pipe_in_the_cache_is_refused_at_once_with_nothing_staged_or_launched(
+    entry: str, launch: Any, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache.mkdir(mode=0o700, parents=True)
+    os.mkfifo(cache / entry, 0o600)
+    monkeypatch.setattr(_local_captcha, "check_key", lambda solver: None)
+    monkeypatch.setattr(_local_captcha, "resolve_solver", lambda setting: solver)
+    monkeypatch.setattr(tempfile, "mkdtemp", lambda **kwargs: pytest.fail("a session folder was made"))
+    with pytest.raises(ConfigurationError, match="not a regular file") as raised:
+        _in_time(lambda: LocalBrowserProvider().open(BrowserRequest(solve_captchas=True)))
+    assert str(cache / entry) in str(raised.value)
+    assert host.requests == 0 and FakeProcess.instances == []
 
 
 @posix_only

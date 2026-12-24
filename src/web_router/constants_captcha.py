@@ -283,6 +283,8 @@ MSG_CAPTCHA_CACHE_WRITABLE = (
     "other users can write to its cache folder {path}. Delete that folder, or close it to them with `chmod go-w`"
 )
 
+MSG_CAPTCHA_CACHE_NOT_A_FILE = "{path} in its cache folder is not a regular file. Delete it"
+
 MSG_CAPTCHA_CACHE_INVALID = (
     "The cached copy of %s's extension at %s is not private or not the pinned release. Replacing it."
 )
