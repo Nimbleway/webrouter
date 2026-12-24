@@ -23,6 +23,7 @@ import inspect
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_ROUTER_NAME
@@ -115,12 +116,19 @@ def _factory(key: str) -> RouterFactory:
     raise ConfigurationError(MSG_ROUTER_UNKNOWN.format(name=key, known=", ".join(available_routers())))
 
 
+def _holds_goal(key: str) -> bool:
+    """Whether ``key`` builds the router whose goal :func:`~.plugin_router.plugin_router` holds itself."""
+    return key == DATA_DRIVEN_ROUTER_NAME and is_plugin(key)
+
+
 def _by_preference(key: str, takes: Mapping[str, inspect.Parameter], config: dict[str, Any]) -> dict[str, Any]:
     """``config`` with ``optimize_for`` as ``prefer``, for a factory that ``takes`` only the older name.
 
     An installed package's factory never warns of ``prefer`` itself, so it is warned of here, whether or not it
     takes ``optimize_for`` too. A built-in warns when it is built, and a router you registered names its own options.
     """
+    if _holds_goal(key):
+        return config  # plugin_router takes both names out, and warns of the older one
     open_ended = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in takes.values())
     renames = "prefer" in takes and "optimize_for" not in takes and not open_ended
     goal = config.pop("optimize_for", None) if renames else None
@@ -145,8 +153,9 @@ def _fitted(key: str, factory: RouterFactory, config: dict[str, Any]) -> dict[st
     except (TypeError, ValueError):  # no signature to read: the call itself decides
         return config
     config = _by_preference(key, signature.parameters, config)
+    held = ("prefer", "optimize_for") if _holds_goal(key) else ()
     try:
-        signature.bind(**config)
+        signature.bind(**{name: value for name, value in config.items() if name not in held})
     except TypeError:
         named = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
         params = signature.parameters.values()

@@ -15,6 +15,7 @@ from web_router import AsyncWebRouter, Budget, OptimizeForRouter, WebRouter
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.cheapest import cheapest_first
 from web_router.routing.contract import Candidate, RouteDecision, RouteRequest
+from web_router.routing.plugin_router import PluginRouter
 from web_router.routing.registry import resolve_router
 from web_router.routing.remote import RemoteRouter
 from web_router.routing.wire import request_from_wire, request_to_wire
@@ -249,3 +250,23 @@ async def test_a_routers_own_ranking_is_kept_over_the_calls_goal(tool: Tool, cal
     response = await _call(wr(WebRouter, router=_Ranks("third")), tool.name, optimize_for="speed")
     assert order(called)[0] == "third"
     assert response.decision.optimize_for is None
+
+
+def _data_driven_taking_both(*, prefer: str | None = None, optimize_for: str | None = None) -> Tiny:
+    built = Tiny()
+    built.extras = {name: goal for name, goal in (("prefer", prefer), ("optimize_for", optimize_for)) if goal}
+    return built
+
+
+@pytest.mark.parametrize("factory", ["_data_driven_taking_both", "tests.routing_plugin_helpers:Tiny"])
+def test_data_driven_sends_one_goal_whatever_names_its_factory_takes(installed: list[Any], factory: str) -> None:
+    value = factory if ":" in factory else f"{__name__}:{factory}"
+    installed.append(entry("data-driven", value))
+    with pytest.warns(DeprecationWarning, match="optimize_for='cost'") as caught:
+        router, _ = resolve_router("data-driven", {"prefer": "cheap", "optimize_for": "speed"})
+    assert [warning.filename for warning in caught] == [__file__]
+    assert isinstance(router, PluginRouter)
+    router.route(RouteRequest(prompt="q", candidates=(), deadline_s=1.0))
+    plugin: Any = router.plugin
+    assert plugin.extras == {}, "the factory is given neither name"
+    assert (plugin.seen[-1]["optimize_for"], plugin.seen[-1]["prefer"]) == ("speed", "fast")
