@@ -6,21 +6,31 @@ description: "Run Hercules web tests in Chromium through WebRouter, on your mach
 [TestZeus Hercules](https://github.com/test-zeus-ai/testzeus-hercules) is an open-source testing agent. It
 runs a test written in plain language, and can replay a passed test as Playwright code. With WebRouter,
 Hercules replays that test in a Chromium session on the [browser backend](/browser) you choose. The
-`local` backend needs no key. Cloud backends need their own key.
+`local` backend needs no key. Cloud backends need their own key, and that provider bills you. WebRouter itself
+bills nothing. The first run of a test uses the language model you set up in Hercules.
 
 This guide was tested with Hercules 2.3.2 and WebRouter 0.19.0 on macOS, with the `local` backend. No test
 was run on a paid cloud browser. The commands are for bash or zsh.
 
 ## Prerequisites
 
-- Hercules 2.3.1 or later, on Python 3.13, 3.14 or 3.15.
+- Hercules 2.3.2 or later, on Python 3.13, 3.14 or 3.15.
 - A web test that passed in Chromium, and its run ID. `hercules run` prints the ID, which starts with `r_`.
-- For `local`, Chromium on your machine.
+- For `local`, Google Chrome or Chromium on your machine. WebRouter uses Chrome if it finds it, and otherwise
+  Chromium, including the copy that Playwright installs.
 
 ## Install
 
+If you installed Hercules with pip, activate its environment and add the `webrouter` extra:
+
 ```bash
-pip install "testzeus-hercules[webrouter]>=2.3.1"
+python -m pip install "testzeus-hercules[webrouter]>=2.3.2"
+```
+
+If you installed it with `uv` or its one-line installer, pip does not reach it. Use this instead:
+
+```bash
+uv tool install --force --python 3.13 "testzeus-hercules[webrouter]>=2.3.2"
 ```
 
 ## Run a test on your machine
@@ -33,16 +43,18 @@ hercules cloud check webrouter --launch
 ```
 
 The check ends with `WebRouter launched local Chromium and Playwright connected over CDP`. If it fails, set
-`CHROME_PATH` to the full path of your Chromium and run it again.
+`CHROME_PATH` to the full path of your Chrome or Chromium and run it again.
 
-Then replay the test. Run this in the project folder where the test passed, with your run ID:
+Then replay the test. Run this in the project folder where the test passed, and replace the example ID with
+yours:
 
 ```bash
-hercules cloud run <run-id> --cloud webrouter
+hercules cloud run r_20261112_101500_ab12cd --cloud webrouter
 ```
 
 When the replay passes, Hercules prints a line that starts with `passed:`, and the path of the full output.
-The replay runs the saved steps, so it does not call a language model.
+The replay runs the saved steps, so it does not call a language model. Checks that a model judged in the first
+run, by meaning or from a screenshot, are not repeated. A replay can pass without them.
 
 If your test uses secrets, set the same environment variables before you replay it.
 
@@ -53,16 +65,23 @@ run command:
 
 ```bash
 echo "$STEEL_API_KEY" | hercules cloud connect webrouter --backend steel
-hercules cloud run <run-id> --cloud webrouter
+hercules cloud run r_20261112_101500_ab12cd --cloud webrouter
 ```
 
+- Hercules asks for a 30-minute session. Check that your plan allows it.
 - Hercules does not check the key when you connect. A wrong key fails when you run the test.
 - A cloud browser cannot open an app at `localhost` or on a private network. Use a test that passed on an
   address the internet can reach.
 - To return to your own browser, connect the `local` backend again.
 
-In CI, set `WEBROUTER_BROWSER` to the backend and `WEBROUTER_BROWSER_KEY` to its key instead. They replace
-the saved values. Hercules does not read the backend's own variable, such as `STEEL_API_KEY`.
+To use environment variables instead of the saved values, set `WEBROUTER_BROWSER` to the backend and
+`WEBROUTER_BROWSER_KEY` to its key. Set both: without the key, Hercules uses the saved backend and does not
+warn you. `local` needs only the first. Hercules does not read the backend's own variable, such as
+`STEEL_API_KEY`.
+
+A CI machine does not have your saved run. Follow
+[Run it from CI](https://github.com/test-zeus-ai/testzeus-hercules/blob/2.3.2/docs/guide/clouds.md#run-it-from-ci)
+in the Hercules guide, with `--cloud webrouter`, to export the test as a project that CI can run.
 
 <Note>
   Hercules also lists `kernel`, but it does not work in 2.3.2. Hercules sets a time limit on each session,
@@ -72,21 +91,20 @@ the saved values. Hercules does not read the backend's own variable, such as `ST
 
 ## Limits
 
-- Tests run in Chromium only. Edge, Firefox and WebKit are refused.
-- A test that uses a proxy or other browser launch options is refused.
-- WebRouter runs web tests from the command line. It does not run native app tests and is not on the
-  Hercules **Integrations** screen.
+- Tests run in Chrome or Chromium only. Edge, Firefox and WebKit are refused.
+- A test that uses a proxy, browser arguments (`args`) or `launch_extra` options is refused.
+- Hercules stops a replay after 30 minutes and marks it failed.
+- It runs web tests only, from the command line.
 - On Linux, `local` can fail to start when `TMPDIR` is a long path or when AppArmor blocks Chromium's
   sandbox. The
-  [Hercules cloud guide](https://github.com/test-zeus-ai/testzeus-hercules/blob/main/docs/guide/clouds.md)
+  [Hercules cloud guide](https://github.com/test-zeus-ai/testzeus-hercules/blob/2.3.2/docs/guide/clouds.md#webrouter-chromium-on-your-machine-or-a-cloud-backend)
   explains both.
 
 ## Credentials and data
 
-- With `local`, the browser runs on your machine and WebRouter bills nothing.
-- With a cloud backend, the session runs at that provider, which bills you while it is open.
-- Hercules closes the session when the test ends. If Hercules is killed first, the session can stay open for
-  up to 30 minutes.
+- With `local`, the browser runs on your machine. With a cloud backend, it runs at that provider.
+- Hercules closes the session when the test ends. If Hercules is killed first, a cloud session can stay open,
+  and billed, until the 30-minute limit that Hercules asked for.
 - `hercules cloud connect` saves the key in `~/.hercules/clouds.env`, in a file only you can read.
 - Hercules refuses cloud backends when its egress policy is `local`. Its default, `hybrid`, allows them, and
   so does `hybrid-text`.
