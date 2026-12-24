@@ -31,7 +31,7 @@ def shape_read(
     record = store.add(tool, raw=response.raw if raw is None else raw, text=document_text(masked))
     record.text_stamp = configured_stamp()
     budget = result_budget(MCP_TOOL_EXTRACT)
-    start = shape_extract(masked, record.handle, budget=budget)
+    start = shape_extract(masked, record.handle, budget=budget, text_pages=True)
     if request and len(documents) == 1 and start["truncated"]:
         return _shape_view(masked, record.handle, request, budget, shown_chars(start["documents"][0])) or start
     return start
