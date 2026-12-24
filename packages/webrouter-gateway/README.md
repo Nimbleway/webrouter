@@ -292,7 +292,8 @@ and send its answer. With the defaults, that is a little over 300 seconds.
   again each time you raise `call_seconds`.
 - **Close idle connections before the Gateway does.** The Gateway keeps an idle connection open for 620
   seconds, so a proxy's idle timeout towards the Gateway must be shorter. Otherwise a request sent on a
-  connection the Gateway is closing fails with a 502.
+  connection the Gateway is closing fails with a 502. An AWS Application Load Balancer has one idle
+  timeout for both rules, so behind one keep `call_seconds` plus `limits.wait_seconds` under 600.
 - **A proxy that gives up early does not stop the call.** The call still runs to its end and is charged
   once, but the caller never gets the answer.
 - **`live_data` runs are not covered.** They keep their vendor's own time limit, which can be longer.
