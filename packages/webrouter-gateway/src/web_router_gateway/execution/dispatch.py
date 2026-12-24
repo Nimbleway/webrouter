@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from sqlalchemy import Engine
@@ -15,10 +16,10 @@ from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing.attempts import CallRoute, call_route
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.execution.constants import MS_PER_SECOND
+from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNSENT
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, settle_call
-from web_router_gateway.requests import ClaimError
+from web_router_gateway.requests import ClaimError, NotSent
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
 
@@ -32,6 +33,20 @@ class Call:
     method: str
     params: dict[str, Any]
     provider: str
+    shown: dict[str, Any] = field(default_factory=dict)
+    """Choices that shape the answer but are never sent, such as REST's ``include_raw``: a retry must repeat them."""
+
+    hints: frozenset[str] = frozenset()
+    """Options the call may run without when no usable vendor takes them; none by default, as on REST."""
+
+    def without(self, names: Iterable[str]) -> Call:
+        """This call with none of ``names`` set."""
+        left = {name: value for name, value in self.params.items() if name not in set(names)}
+        return replace(self, params=left)
+
+    def inputs(self) -> dict[str, Any]:
+        """Everything a retry must repeat, as the request digest signs it."""
+        return {"method": self.method, "provider": self.provider, "params": self.params, "shown": self.shown}
 
 
 @dataclass(frozen=True)
@@ -60,8 +75,11 @@ async def dispatch(
     holds: AttemptHolds,
     sent: Sent,
     request_id: str,
+    call_seconds: float,
 ) -> tuple[Dispatched, int]:
-    """Run ``call`` and settle it; returns the result and the status ``paid_call`` records for its claim.
+    """Run ``call`` for at most ``call_seconds`` (a live data run, as long as its backend allows) and settle it.
+
+    Returns the result and the status ``paid_call`` records for its claim.
 
     A hold the ledger refused stops the chain: once what ran is settled, the call answers with that refusal, or
     with an earlier attempt's answer if the router kept one.
@@ -70,10 +88,17 @@ async def dispatch(
     results: list[AttemptResult] = []
     started = time.monotonic()
     response = None
-    with attempt_hooks(on_result=results.append), call_route(CallRoute(before_attempt=holds.before)):
+    with (
+        attempt_hooks(on_result=results.append),
+        call_route(CallRoute(before_attempt=holds.before, could_run=holds.could_run)),
+    ):
         try:
-            response = await getattr(router, call.method)(**call.params, provider=call.provider, budget=holds.hold.cap)
-        except WebRouterError:
+            # a run's cost cap is its attempt hold, and its backend bounds its time
+            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap, "timeout": call_seconds}
+            response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
+        except WebRouterError as error:
+            if unsent(results):
+                raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
@@ -85,10 +110,16 @@ async def dispatch(
     return Dispatched(None, settled), HTTP_BAD_GATEWAY if holds.refused is None else holds.refused.status
 
 
+def unsent(results: list[AttemptResult]) -> bool:
+    """Whether the call made attempts and each was refused before reaching its backend."""
+    return bool(results) and all(result.error in UNSENT for result in results)
+
+
 def _settled(call: Call, response: Any, results: list[AttemptResult], holds: AttemptHolds, started: float) -> Settled:
     total_ms = int((time.monotonic() - started) * MS_PER_SECOND)
     selected = None if response is None else response.provider
-    return Settled(call.method, selected, tuple(results), holds.hold.micros, total_ms)
+    decision_id = getattr(getattr(response, "decision", None), "decision_id", None)
+    return Settled(call.method, selected, tuple(results), holds.hold.micros, total_ms, decision_id)
 
 
 async def _settle_anyway(

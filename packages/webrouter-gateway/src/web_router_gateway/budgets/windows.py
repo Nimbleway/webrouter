@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Connection, RowMapping, func, select
+from sqlalchemy import Connection, func, select
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.outcomes import Outcome
@@ -20,6 +21,8 @@ from web_router_gateway.storage.models.budgets import HELD
 MSG_NO_WINDOWS = "a reservation needs at least one budget window"
 MSG_UNKNOWN_WINDOW = "unknown window among {ids}"
 _KEY = ["budget_id", "period_start"]
+_FIELDS = ("id", "limit_micros", "hard", "spent_micros", "reserved_micros", "overage_micros")
+_COLUMNS = [windows.c[name] for name in _FIELDS]
 
 
 @dataclass(frozen=True)
@@ -66,20 +69,20 @@ def open_window(
 
 def current_window(
     connection: Connection, budget_id: str, period: Period, now: datetime, timezone: str
-) -> tuple[str, RowMapping | None]:
+) -> tuple[str, Window | None]:
     """Where the budget's current period starts, and its window if one is open.
 
     A window runs to the end it opened with, even if the time zone has changed since. The next one opens only
     once the current zone has reached a later date than that window's, so no day, week or month gets two limits.
     """
-    query = select(windows).where(windows.c.budget_id == budget_id).order_by(windows.c.period_start.desc()).limit(1)
-    latest = connection.execute(query).mappings().one_or_none()
+    query = select(windows.c.period_start, windows.c.ends_at, *_COLUMNS).where(windows.c.budget_id == budget_id)
+    latest = connection.execute(query.order_by(windows.c.period_start.desc()).limit(1)).one_or_none()
     start = period_start(period, now, timezone)
     if latest is None:
         return start, None
-    running = latest["ends_at"] is not None and now.timestamp() < latest["ends_at"]
-    if running or start[:10] <= latest["period_start"][:10]:
-        return str(latest["period_start"]), latest
+    opened, ends_at, *columns = latest
+    if (ends_at is not None and now.timestamp() < ends_at) or start[:10] <= opened[:10]:
+        return str(opened), _window(columns)
     return start, None
 
 
@@ -95,7 +98,7 @@ def use_window(
         connection.execute(select(meta.c.id).where(meta.c.id == META_ROW).with_for_update())
         start, window = current_window(connection, budget_id, period, now, zone)
     if window is not None:
-        return int(window["id"])
+        return window.id
     ends_at = period_end(period, start, zone)
     return open_window(connection, budget_id, start, limit_micros, hard=hard, ends_at=ends_at)
 
@@ -108,13 +111,15 @@ def lock_windows(connection: Connection, window_ids: Sequence[int]) -> list[Wind
     ids = sorted(set(window_ids))
     if not ids:
         raise ValueError(MSG_NO_WINDOWS)
-    columns = (windows.c.id, windows.c.limit_micros, windows.c.hard)
-    money = (windows.c.spent_micros, windows.c.reserved_micros, windows.c.overage_micros)
-    query = select(*columns, *money).where(windows.c.id.in_(ids)).order_by(windows.c.id).with_for_update()
-    found = [Window(int(r[0]), int(r[1]), bool(r[2]), *(int(v) for v in r[3:])) for r in connection.execute(query)]
+    query = select(*_COLUMNS).where(windows.c.id.in_(ids)).order_by(windows.c.id).with_for_update()
+    found = [_window(row) for row in connection.execute(query)]
     if len(found) != len(ids):
         raise ValueError(MSG_UNKNOWN_WINDOW.format(ids=ids))
     return found
+
+
+def _window(row: Sequence[Any]) -> Window:
+    return Window(int(row[0]), int(row[1]), bool(row[2]), int(row[3]), int(row[4]), int(row[5]))
 
 
 def classify(found: Sequence[Window], amount: int) -> Outcome:

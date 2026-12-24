@@ -20,7 +20,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.money import settled_micros
 from web_router_gateway.budgets.periods import PERIODS, Period
-from web_router_gateway.budgets.windows import current_window
+from web_router_gateway.budgets.windows import Window, current_window
 from web_router_gateway.budgets.zones import budget_timezone
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
@@ -116,7 +116,7 @@ def write_budget(
     changed: dict[str, object] = {"hard": select(key_budgets.c.hard).where(*where).scalar_subquery()}
     if period == "lifetime":
         changed["limit_micros"] = micros
-    connection.execute(update(budget_windows).where(budget_windows.c.id == window["id"]).values(**changed))
+    connection.execute(update(budget_windows).where(budget_windows.c.id == window.id).values(**changed))
 
 
 def read_usage(
@@ -140,9 +140,8 @@ def usage_in(
     ]
 
 
-def _usage(row: RowMapping, start: str, window: RowMapping | None) -> BudgetUsage:
+def _usage(row: RowMapping, start: str, window: Window | None) -> BudgetUsage:
     configured = (row["period"], int(row["limit_micros"]), bool(row["hard"]), start)
     if window is None:
         return BudgetUsage(*configured, None, None, 0, 0, 0)
-    money = (int(window["spent_micros"]), int(window["reserved_micros"]), int(window["overage_micros"]))
-    return BudgetUsage(*configured, int(window["limit_micros"]), bool(window["hard"]), *money)
+    return BudgetUsage(*configured, window.limit, window.hard, window.spent, window.reserved, window.overage)

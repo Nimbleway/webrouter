@@ -10,7 +10,7 @@ from tests.gateway.admin.conftest import Cli
 
 from web_router_gateway.admin import budgets, keys, operations
 from web_router_gateway.admin.command import EXIT_REFUSED
-from web_router_gateway.budgets import Outcome, key_windows, reserve, settle
+from web_router_gateway.budgets import Outcome, key_windows, recover_orphans, reserve, settle
 from web_router_gateway.budgets.periods import Period
 from web_router_gateway.storage.models import budget_windows
 
@@ -54,6 +54,20 @@ def test_a_zone_change_waits_for_the_period_to_end_in_both_zones(
         money = select(budget_windows.c.spent_micros, budget_windows.c.reserved_micros).order_by(budget_windows.c.id)
         windows = [tuple(row) for row in connection.execute(money)]
     assert windows == [(LIMIT - 1, 0), (0, LIMIT)], "the late spend stays in the window it was reserved in"
+
+
+def test_an_abandoned_hold_is_charged_to_the_window_it_was_taken_in(engine: Engine) -> None:
+    now = datetime(2026, 12, 17, 12, tzinfo=UTC)
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "day", LIMIT)
+    assert _hold(engine, kid, "old", 400, now) is Outcome.ADMITTED
+    operations.set_timezone(engine, "Asia/Tokyo", None)
+    assert _hold(engine, kid, "new", 700, now + timedelta(days=1)) is Outcome.ADMITTED
+    with engine.connect() as connection:
+        assert len(recover_orphans(connection, 2**41, sink=lambda *_: None)) == 2
+    with engine.connect() as connection:
+        money = select(budget_windows.c.spent_micros, budget_windows.c.reserved_micros).order_by(budget_windows.c.id)
+        assert [tuple(row) for row in connection.execute(money)] == [(400, 0), (700, 0)]
 
 
 def test_usage_shows_the_running_period_after_a_zone_change(engine: Engine) -> None:

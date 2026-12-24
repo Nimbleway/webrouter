@@ -32,7 +32,7 @@ from web_router.constants_budget import (
     SKIP_OVER_TIME,
     SKIP_REASONS,
 )
-from web_router.exceptions import WebRouterError
+from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import current_deadline
 from web_router.routing.attempt_hooks import report
@@ -128,14 +128,14 @@ class Ledger(Settling):
     def close(self, raised: BaseException | None = None) -> None:
         """Move the reservation to spend before a late job bill can adjust that spend; report the call's attempts.
 
-        ``raised`` is what the call is raising. One a backend's failure did not record (a cancellation, say) ends the
-        call's last attempt, and a hook's exception is noted on it rather than raised in its place.
+        ``raised`` is what the call is raising. One a backend's failure did not record (a cancellation, or the call's
+        deadline) ends the call's last attempt, and a hook's exception is noted on it rather than raised in its place.
         """
         with self._lock:
             self.closed = True
             if self.pool is not None:
                 self.pool.settle(self.reserved)
-            if raised is not None and not isinstance(raised, WebRouterError):
+            if isinstance(raised, DeadlineExceededError) or not isinstance(raised, WebRouterError | None):
                 self.aborted = error_code(raised)
         if raised is None:
             report(self)

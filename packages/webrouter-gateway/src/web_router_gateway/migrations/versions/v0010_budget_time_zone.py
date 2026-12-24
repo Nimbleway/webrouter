@@ -1,7 +1,7 @@
 """Budget periods follow a stored time zone, windows record when they end, and a key can hold a lifetime budget.
 
-Revision ID: 0009
-Revises: 0008
+Revision ID: 0010
+Revises: 0009
 """
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ from alembic import op
 
 from web_router_gateway.storage.compat import stamp
 
-revision = "0009"
-down_revision: str | None = "0008"
+revision = "0010"
+down_revision: str | None = "0009"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 MIN_APP_VERSION = "0.1.0.dev0"
 BATCH = 1000
 

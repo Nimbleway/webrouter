@@ -1,0 +1,1 @@
+Gateway: `POST /v1/live_data` runs a source on the backend it names, as one priced attempt charged once. `GET /v1/live_data/sources` and `/v1/live_data/sources/{name}` list and describe a backend's sources, unbilled. A backend the key may not use is refused before it is asked, and each http(s), ftp, file, ws(s), gopher or scheme-relative input is checked as an extract URL is.

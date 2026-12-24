@@ -1,4 +1,4 @@
-"""A store migrated by an earlier release upgrades to this one with its keys intact and usable."""
+"""A store migrated by an earlier release upgrades to this one with its keys and recorded spend intact."""
 
 from __future__ import annotations
 
@@ -11,14 +11,16 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, select, text
 from sqlalchemy.exc import DBAPIError
+from tests.gateway.accounting.db import Store
 from tests.gateway.storage.conftest import Target
+from tests.gateway.usage.helpers import DAY, catch_up, on, totals
 
 from web_router_gateway.admin import budgets, operations
 from web_router_gateway.admin.keys import find_key
 from web_router_gateway.auth import Plane, records
-from web_router_gateway.budgets import key_windows
+from web_router_gateway.budgets import key_windows, recover_orphans, reserve, settle
 from web_router_gateway.storage import SCHEMA_VERSION, migrate
-from web_router_gateway.storage.compat import read_state
+from web_router_gateway.storage.compat import check, read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.models import budget_windows, key_budgets, metadata
@@ -41,7 +43,7 @@ def _migrate_to(engine: Engine, revision: str) -> None:
         command.upgrade(migrate.alembic_config(connection), revision)
 
 
-@pytest.mark.parametrize("revision", ["0006", "0007"])
+@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0009"])
 def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -> None:
     _migrate_to(bare, revision)
     data = records.create_virtual_key(bare, team="default", alias="ci")
@@ -54,6 +56,39 @@ def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -
         assert records.load(connection, Plane.DATA, data.kid) is not None
         assert records.load(connection, Plane.ADMIN, admin.kid) is not None
     assert find_key(bare, "ci").kid == data.kid
+
+
+def test_the_previous_schema_is_refused(bare: Engine) -> None:
+    _migrate_to(bare, "0009")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 9"):
+        check(read_state(connection))
+
+
+@pytest.mark.parametrize("revision", ["0008", "0009"])
+def test_a_store_in_use_upgrades_with_its_spend_holds_and_usage(bare: Engine, target: Target, revision: str) -> None:
+    _migrate_to(bare, revision)
+    kid = records.create_virtual_key(bare, team="red", alias="ci").kid
+    row = {"kid": kid, "period": "day", "limit_micros": 5000, "hard": True, "updated_at": datetime.now(UTC)}
+    with bare.begin() as connection:
+        connection.execute(key_budgets.insert().values(**row))
+    _open_before(bare, budgets.budget_id(kid, "day"), start=f"{DAY}T00:00:00+00:00")
+    _open_before(bare, "team:red:day", start=str(DAY))  # as paid calls stored it
+    store = Store("postgres" if target.dialect == "postgres" else "sqlite", bare)
+    ledger = store.db.connection
+    for call, micros in (("settled", 700), ("running", 400), ("abandoned", 300)):
+        reserve(ledger, call, [1, 2], micros, expires_at=0 if call == "abandoned" else 2**40)
+    assert settle(ledger, "settled", 700, sink=on(DAY))
+    counted = catch_up(store) if revision == "0009" else 0
+
+    migrate.upgrade(bare)
+    noon = datetime(DAY.year, DAY.month, DAY.day, 12, tzinfo=UTC)
+    assert key_windows.open_windows(ledger, kid, now=noon) == [1]
+    assert settle(ledger, "running", 350, sink=on(DAY))
+    assert recover_orphans(ledger, 10**6, sink=on(DAY)) == ["abandoned"]
+    assert store.db.rows("SELECT spent_micros, reserved_micros FROM budget_windows") == [(1350, 0)] * 2
+    assert counted + catch_up(store) == 3
+    assert totals(store) == [(str(DAY), "red", 3, 1050, 1, 300)]
+    store.close()
 
 
 def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None:
@@ -79,7 +114,7 @@ def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None
 
 
 def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine) -> None:
-    _migrate_to(bare, "0007")
+    _migrate_to(bare, "0009")
     kid = records.create_virtual_key(bare, team="default", alias="ci").kid
     row = {"kid": kid, "limit_micros": 5, "hard": True, "updated_at": datetime.now(UTC)}
     with bare.begin() as connection:
@@ -103,7 +138,7 @@ def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine
     ],
 )
 def test_the_upgrade_gives_a_window_already_open_its_end(bare: Engine, budget: str, start: str, end: str) -> None:
-    _migrate_to(bare, "0007")
+    _migrate_to(bare, "0009")
     _open_before(bare, budget, start=start)
     migrate.upgrade(bare)
     with bare.connect() as connection:
@@ -112,7 +147,7 @@ def test_the_upgrade_gives_a_window_already_open_its_end(bare: Engine, budget: s
 
 
 def test_the_upgrade_gives_every_window_of_a_long_history_its_end(bare: Engine) -> None:
-    _migrate_to(bare, "0007")
+    _migrate_to(bare, "0009")
     _open_before(bare, *(f"key:{n}" for n in range(1001)), start="2026-12-17")  # more than one batch
     migrate.upgrade(bare)
     with bare.connect() as connection:
@@ -120,7 +155,7 @@ def test_the_upgrade_gives_every_window_of_a_long_history_its_end(bare: Engine) 
 
 
 def test_a_zone_change_after_the_upgrade_waits_for_a_window_opened_before_it(bare: Engine) -> None:
-    _migrate_to(bare, "0007")
+    _migrate_to(bare, "0009")
     kid = records.create_virtual_key(bare, team="default", alias="ci").kid
     _open_before(bare, budgets.budget_id(kid, "day"), start="2026-12-17T00:00:00+00:00")
     migrate.upgrade(bare)
@@ -136,7 +171,7 @@ def test_a_zone_change_after_the_upgrade_waits_for_a_window_opened_before_it(bar
 def _open_before(engine: Engine, *budgets: str, start: str) -> None:
     """One window per budget, as the schema before this one stored them."""
     insert = (
-        "INSERT INTO budget_windows (budget_id, period_start, limit_micros, hard) VALUES (:budget, :start, 5, :hard)"
+        "INSERT INTO budget_windows (budget_id, period_start, limit_micros, hard) VALUES (:budget, :start, 5000, :hard)"
     )
     with engine.begin() as connection:
         connection.execute(text(insert), [{"budget": one, "start": start, "hard": True} for one in budgets])
