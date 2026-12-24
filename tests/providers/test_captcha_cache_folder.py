@@ -16,8 +16,6 @@ from web_router.providers import _captcha_download
         ("linux", "XDG_CACHE_HOME", "", "~/.cache"),
         ("linux", "XDG_CACHE_HOME", "relative", "~/.cache"),
         ("linux", "XDG_CACHE_HOME", "/elsewhere", "/elsewhere"),
-        ("win32", "LOCALAPPDATA", "", "~/AppData/Local"),
-        ("win32", "LOCALAPPDATA", "/elsewhere", "/elsewhere"),
     ],
 )
 def test_the_cache_is_the_users_own(

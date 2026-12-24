@@ -123,8 +123,6 @@ def _require_private(extension: SolverExtension, cache: Path) -> None:
 
     Root counts as this user, because a container image can hold what root downloaded while building it.
     """
-    if sys.platform == "win32":
-        return
     found = cache.stat()
     if found.st_uid not in (0, os.getuid()):
         raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_OWN.format(path=cache))
@@ -134,8 +132,6 @@ def _require_private(extension: SolverExtension, cache: Path) -> None:
 
 def _owner_only(archive: os.stat_result) -> bool:
     """Whether the archive is closed to others, or root's, which others may read."""
-    if sys.platform == "win32":
-        return True
     if archive.st_uid == os.getuid():
         return not archive.st_mode & _OTHERS
     return archive.st_uid == 0
