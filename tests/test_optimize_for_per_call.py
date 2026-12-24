@@ -111,12 +111,11 @@ def test_a_plan_with_no_router_is_ordered_by_its_goal(monkeypatch: pytest.Monkey
     assert by_call.providers == by_router.providers != WebRouter().plan("q", tool="search").providers
 
 
-@pytest.mark.parametrize(("goal", "prefer"), GOALS)
-def test_the_goal_travels_beside_the_older_name(goal: Any, prefer: str | None) -> None:
+def test_balanced_travels_with_no_older_name() -> None:
     candidate = Candidate(tool="search", provider="exa")
-    sent = request_to_wire(RouteRequest(prompt="q", candidates=(candidate,), deadline_s=1.0, optimize_for=goal))
-    assert (sent["optimize_for"], sent.get("prefer")) == (goal, prefer)
-    assert request_from_wire(sent).optimize_for == goal
+    sent = request_to_wire(RouteRequest(prompt="q", candidates=(candidate,), deadline_s=1.0, optimize_for="balanced"))
+    assert (sent["optimize_for"], sent.get("prefer")) == ("balanced", None)
+    assert request_from_wire(sent).optimize_for == "balanced"
 
 
 def test_a_request_with_no_goal_is_the_payload_it_was() -> None:

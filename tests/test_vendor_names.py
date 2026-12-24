@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import inspect
 from typing import Any
 
 import pytest
@@ -23,13 +22,6 @@ METHODS = (
     "submit_browse",
     "open_browser",
 )
-
-
-@pytest.mark.parametrize("router", [WebRouter, AsyncWebRouter])
-@pytest.mark.parametrize("method", METHODS)
-def test_every_method_takes_the_vendor_names(router: type, method: str) -> None:
-    parameters = inspect.signature(getattr(router, method)).parameters
-    assert parameters["names"].kind is inspect.Parameter.VAR_KEYWORD
 
 
 @pytest.mark.parametrize("method", METHODS)

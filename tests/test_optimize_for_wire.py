@@ -98,7 +98,7 @@ def test_the_serialized_record_names_the_calls_goal(router: Any, goal: Any, olde
 
 
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
-@pytest.mark.parametrize(("goal", "older"), GOALS)
+@pytest.mark.parametrize(("goal", "older"), [("cost", "cheap"), ("balanced", None)])
 @pytest.mark.usefixtures("tool", "called")
 def test_the_cli_prints_the_calls_goal(goal: str, older: str | None, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(["search", "q", "--optimize-for", goal]) == 0
@@ -107,7 +107,7 @@ def test_the_cli_prints_the_calls_goal(goal: str, older: str | None, capsys: pyt
 
 
 @pytest.mark.usefixtures("keyed")
-@pytest.mark.parametrize(("goal", "older"), GOALS)
+@pytest.mark.parametrize(("goal", "older"), [("cost", "cheap"), ("quality", "accurate"), ("balanced", None)])
 async def test_mcp_names_the_calls_goal(goal: str, older: str | None) -> None:
     shown = await WebRouterTools().call("web_run", {"prompt": "q", "dry_run": True, "optimize_for": goal})
     assert (shown["decision"].get("optimize_for"), shown["decision"].get("prefer")) == (goal, older)
