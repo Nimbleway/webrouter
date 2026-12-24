@@ -1,0 +1,1 @@
+A search with an `effort`, or with a `search_depth` the vendor bills like its default, now has a price where the vendor publishes one (Brave, Exa, Keenable, Linkup, Parallel, Perplexity). A cost cap, or a budget that denies unpriced backends, no longer skips those backends for it.
