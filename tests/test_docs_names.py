@@ -19,7 +19,9 @@ def test_the_options_listed_are_the_methods_own(tool: str) -> None:
     row = re.search(rf"^\| {tool} \| (`.*(?:timeout|budget).*) \|$", PAGE, re.MULTILINE)
     assert row is not None
     listed = set(re.findall(r"`(\w+)`", row.group(1))) - {"max"}
-    assert listed <= set(inspect.signature(getattr(WebRouter, tool.lower())).parameters)
+    taken = set(inspect.signature(getattr(WebRouter, tool.lower())).parameters)
+    assert listed <= taken
+    assert "max_age" in listed or "max_age" not in taken, "the cache's option is the library's own"
 
 
 def test_the_class_names_listed_are_exported() -> None:
