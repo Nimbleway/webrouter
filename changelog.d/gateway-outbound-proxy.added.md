@@ -1,1 +1,0 @@
-The Gateway documents and checks its outbound proxy: HTTP calls to vendors follow `HTTPS_PROXY`, `NO_PROXY` and `SSL_CERT_FILE`, and a malformed value is refused by the variable's name when the router pool is created, never showing a proxy password. The connection that drives a remote browser does not use the proxy.
