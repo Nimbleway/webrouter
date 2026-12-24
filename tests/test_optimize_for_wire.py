@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from tests.decider_helpers import respond, serve
+from tests.routing_helpers import wr
 from web_router import AsyncWebRouter, Candidate, OptimizeForRouter, RouteDecision, RouteRequest, WebRouter
 from web_router.cli import run
 from web_router.mcp.tools import WebRouterTools
@@ -100,7 +101,10 @@ def test_the_serialized_record_names_the_calls_goal(router: Any, goal: Any, olde
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
 @pytest.mark.parametrize(("goal", "older"), [("cost", "cheap"), ("balanced", None)])
 @pytest.mark.usefixtures("tool", "called")
-def test_the_cli_prints_the_calls_goal(goal: str, older: str | None, capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_cli_prints_the_calls_goal(
+    goal: str, older: str | None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("web_router.cli.WebRouter", lambda: wr(use_environment=False))
     assert run(["search", "q", "--optimize-for", goal]) == 0
     decision = json.loads(capsys.readouterr().out).get("decision") or {}
     assert (decision.get("optimize_for"), decision.get("prefer")) == (goal, older)
