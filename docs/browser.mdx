@@ -274,8 +274,7 @@ with WebRouter("local").open_browser(solve_captchas=True) as browser:
 The extension works on the page by itself, and nothing in WebRouter waits for it.
 It fills in the answer and calls the page's own callback, without ticking the
 box. In seven test runs, six were solved in 7 to 63 seconds, and one had no answer
-after a minute. Set a time limit of your own, such as 90 seconds, and reload the
-page to try again. Each attempt can be billed.
+after a minute. Each attempt can be billed, also when a page is loaded again.
 
 Without a named backend, `auto` passes over `local` for `solve_captchas`: the
 option brings in a second vendor and its bill, so you ask for it by name.
@@ -303,7 +302,8 @@ under `$XDG_CACHE_HOME` or `~/.cache` on Linux.
 The open fails with `ConfigurationError` if another user, other than root, owns
 that folder, or if others can write to it. A mounted volume that its group can
 write to is one such case. Delete the folder, or run `chmod go-w` on it if you
-own it.
+own it. It also fails if the archive or the lock file there is not a regular
+file: delete the one the error names.
 
 To use your own copy and download nothing, point `CAPSOLVER_EXTENSION_PATH` at
 the unpacked folder or the `.zip`, or pass `extension_path` inside
