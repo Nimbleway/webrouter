@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -203,17 +205,24 @@ def test_a_check_with_no_verdict_warns_once_and_opens(
     assert KEY not in warnings[0] and "secret-package-token" not in warnings[0]
 
 
-def test_a_solver_that_never_answers_cannot_hold_up_the_open(extension: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    allowed: list[Any] = []
+def test_a_solver_whose_answer_never_ends_cannot_hold_up_the_open(
+    extension: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One that sends a byte at a time never runs into httpx's own limit, which is on each read."""
+    released = threading.Event()
 
-    def post(url: str, *, json: dict[str, Any], timeout: Any) -> httpx.Response:
-        allowed.append(timeout)
-        raise httpx.ReadTimeout("no answer")
+    def post(*_: object, **__: object) -> httpx.Response:
+        released.wait(10)
+        return httpx.Response(200, json=FUNDED)
 
     monkeypatch.setattr(_local_captcha.httpx, "post", post)
+    monkeypatch.setattr(_local_captcha, "BALANCE_TIMEOUT", 0.1)
     solver = CaptchaSolver(api_key=KEY, sites=(SITE,), extension_path=extension)
+    started = time.monotonic()
     _local_captcha.check_key(_local_captcha.resolve_solver(solver))
-    assert len(allowed) == 1 and isinstance(allowed[0], float) and 0 < allowed[0] <= 10
+    released.set()
+    assert time.monotonic() - started < 5
+    assert "Could not check the CapSolver key" in caplog.text
 
 
 def test_a_missing_key_is_reported_before_anything_is_sent(launch: Any, extension: Path, balance: Balance) -> None:
@@ -263,6 +272,12 @@ def test_a_wrong_setting_is_named_without_its_value() -> None:
         LocalBrowserProvider(captcha_solver={"apikey": KEY})
     assert KEY not in str(raised.value)
     assert raised.value.__cause__ is None and raised.value.__context__ is None
+
+
+def test_a_key_given_as_the_whole_setting_is_refused_in_plain_words() -> None:
+    with pytest.raises(ConfigurationError, match=r"settings: Input should be") as raised:
+        LocalBrowserProvider(captcha_solver=KEY)  # type: ignore[arg-type]
+    assert KEY not in str(raised.value)
 
 
 # -- The extension has to be running -----------------------------------------

@@ -1,7 +1,7 @@
 """Local provider: a Chromium-family browser launched on this machine.
 
-A keyless subprocess with a loopback DevTools endpoint. Opening and closing
-use the standard library. Viewport sizing uses CDP.
+A keyless subprocess with a loopback DevTools endpoint. CAPTCHA solving uses
+httpx, viewport sizing uses CDP, and the rest the standard library.
 """
 
 from __future__ import annotations
@@ -96,8 +96,8 @@ class LocalBrowserProvider(BrowserProvider):
     uses a WebRouter-managed directory exclusively until Chromium stops.
     The DevTools endpoint listens on ``127.0.0.1`` only.
 
-    Discovery checks ``executable_path``, ``CHROME_PATH``, standard OS install
-    locations, then Playwright's Chromium. An invalid explicit path raises.
+    Discovery checks ``executable_path``, ``CHROME_PATH``, OS install locations, then Playwright's Chromium, which
+    CAPTCHA solving tries first, passing over an installed Google Chrome. An invalid explicit path raises.
 
     Maps ``headless`` -- on unless it is ``False`` -- ``timeout`` and
     ``viewport``, and pairs ``profile`` with ``persist_profile=True``.

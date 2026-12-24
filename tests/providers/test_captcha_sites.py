@@ -68,8 +68,6 @@ def test_a_site_is_read_as_chrome_spells_it(named: str, read: str, extension: Pa
 @pytest.mark.parametrize(
     "entry",
     [
-        "",
-        " ",
         "https://example.com",
         "//example.com",
         "example.com/login",
@@ -110,6 +108,13 @@ def test_an_entry_that_is_no_host_is_refused_by_its_place(
         _sites(extension, sites)
 
     assert str(raised.value).startswith(f"Entry 2 of {source} is not a site")
+
+
+@pytest.mark.parametrize("blank", ["", " "])
+def test_a_blank_entry_is_refused_in_a_list_and_left_out_of_a_string(blank: str, extension: Path) -> None:
+    with pytest.raises(ConfigurationError, match="Entry 2"):
+        _sites(extension, ["example.com", blank])
+    assert _sites(extension, f"example.com,{blank}") == ("example.com",)
 
 
 def test_a_password_in_an_entry_is_not_repeated(extension: Path) -> None:
@@ -186,13 +191,15 @@ def _staged(extension: Path, root: Path, manifest: dict[str, Any], *sites: str) 
 def test_scripts_and_files_for_every_site_are_limited_to_the_named_ones_and_the_rest_dropped(
     extension: Path, root: Path
 ) -> None:
-    staged = _staged(extension, root, MANIFEST, "example.com", "*.example.org", "[::1]")
+    manifest = {**MANIFEST, "optional_host_permissions": ["<all_urls>"]}
+    staged = _staged(extension, root, manifest, "example.com", "*.example.org", "[::1]")
 
     named = ["*://example.com/*", "*://*.example.org/*", "*://[::1]/*"]
     expected: dict[str, Any] = copy.deepcopy(MANIFEST)
     for_every_site = [MANIFEST["content_scripts"][0], MANIFEST["content_scripts"][3]]
     expected["content_scripts"] = [{**script, "matches": named} for script in for_every_site]
     expected["web_accessible_resources"][0]["matches"] = named
+    expected["host_permissions"] = [*named, "*://api.capsolver.com/*"]
     assert staged == expected
 
 

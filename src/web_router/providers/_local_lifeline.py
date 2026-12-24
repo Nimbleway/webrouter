@@ -19,11 +19,9 @@ from web_router.constants import (
     LOCAL_BROWSER_LOG_FILE,
     LOCAL_BROWSER_TERMINATE_TIMEOUT,
 )
-from web_router.constants_captcha import SOLVER_EXTENSIONS
+from web_router.constants_captcha import SOLVER_KEY_VARIABLES
 from web_router.constants_local import LOCAL_BROWSER_PIPE_ARG, LOCAL_BROWSER_PIPE_SCRIPT, LOCAL_BROWSER_PIPE_SHELL
 from web_router.providers._local_temp_profile import mark_starting, sweep_abandoned
-
-_SOLVER_KEYS = frozenset(solver.env_key for solver in SOLVER_EXTENSIONS.values())
 
 
 def launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen[bytes]:
@@ -34,7 +32,7 @@ def launch(command: list[str], root: Path, *, private: bool) -> subprocess.Popen
     ``root``, whose owner is this process or not recorded yet. The caller then records the browser's PID.
     The browser does not inherit a CAPTCHA solver's key, which its extension is not to have.
     """
-    env = {name: value for name, value in os.environ.items() if name not in _SOLVER_KEYS}
+    env = {name: value for name, value in os.environ.items() if name not in SOLVER_KEY_VARIABLES}
     if not private:
         sweep_abandoned()
     stdin = subprocess.DEVNULL

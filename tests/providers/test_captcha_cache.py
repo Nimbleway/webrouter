@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import stat
 import sys
@@ -16,7 +17,7 @@ from typing import Any
 import pytest
 
 from tests.providers import local_browser_helpers
-from tests.providers.captcha_download_helpers import ARCHIVE, Host, cache, host, solver
+from tests.providers.captcha_download_helpers import ARCHIVE, PARTIAL, Host, cache, host, solver
 from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, SITE, extension, zipped
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router.exceptions import ConfigurationError
@@ -141,7 +142,7 @@ def _in_time(call: Callable[[], object]) -> object:
 
 
 @posix_only
-@pytest.mark.parametrize("entry", [ARCHIVE, ".lock"])
+@pytest.mark.parametrize("entry", [ARCHIVE, PARTIAL, ".lock"])
 def test_a_named_pipe_in_the_cache_is_refused_at_once_with_nothing_staged_or_launched(
     entry: str, launch: Any, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -154,6 +155,18 @@ def test_a_named_pipe_in_the_cache_is_refused_at_once_with_nothing_staged_or_lau
         _in_time(lambda: LocalBrowserProvider().open(BrowserRequest(solve_captchas=True)))
     assert str(cache / entry) in str(raised.value)
     assert host.requests == 0 and FakeProcess.instances == []
+
+
+def test_a_failed_write_leaves_no_unfinished_archive(
+    solver: ResolvedSolver, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(*args: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(Path, "replace", full)
+    with pytest.raises(ConfigurationError, match="No space left"):
+        extension_source(solver)
+    assert [path.name for path in cache.iterdir()] == [".lock"]
 
 
 @posix_only

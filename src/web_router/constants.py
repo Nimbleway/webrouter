@@ -3578,7 +3578,7 @@ MCP_DESC_FETCH_RAW = (
 MCP_DESC_BROWSER_OPEN = (
     "Open a browser for browser_* tools. `local` is free; a cloud one BILLS FOR EVERY MINUTE and may open "
     "if `provider` is unset. `solve_captchas` needs the user's explicit consent: on `local` a third-party "
-    "extension reads pages and bills their CapSolver key. Unset, Browserbase solves. "
+    "extension reads pages and bills their CapSolver key. With it unset, Browserbase solves. "
     "Ask first for logins, forms and portals; headless=false shows a window. "
     "`browser_close` when done (idle {idle:g}s ends it; {max_sessions} at most)."
 )

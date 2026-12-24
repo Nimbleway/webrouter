@@ -15,10 +15,13 @@ CaptchaSolverName = Literal["capsolver"]
 
 
 def site_list(value: Any) -> Any:
-    """A comma-separated string as its entries, so that one host given alone is not read letter by letter."""
+    """A comma-separated string as its entries, so that one host given alone is not read letter by letter.
+
+    Blank entries, such as after a final comma, are left out.
+    """
     if not isinstance(value, str):
         return value
-    return value.split(",") if value.strip() else ()
+    return tuple(entry for entry in value.split(",") if entry.strip())
 
 
 def unset_if_empty(value: Any) -> Any:

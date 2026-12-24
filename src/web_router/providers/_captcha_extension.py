@@ -42,8 +42,9 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_UNSAFE_ZIP,
     MSG_CAPTCHA_UNTESTED_VERSION,
+    OWNER_ONLY,
+    OWNER_ONLY_DIR,
     SOLVER_EXTENSIONS,
-    SOLVER_MODE_PATTERNS,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
@@ -51,9 +52,6 @@ from web_router.providers._captcha_sites import limit_to_sites, named_sites
 from web_router.types_captcha import CaptchaSolver
 
 _LOG = logging.getLogger(__name__)
-
-_OWNER_ONLY = 0o600
-_OWNER_ONLY_DIR = 0o700
 
 
 @dataclass(frozen=True)
@@ -117,7 +115,7 @@ def stage_extension(solver: ResolvedSolver, source: Path | bytes, root: Path) ->
             raise ConfigurationError(MSG_CAPTCHA_OVERLAP.format(label=extension.label, path=source))
         try:
             # The check and the claim in one: this fails on a folder, a file and a link, wherever the link leads.
-            folder.mkdir(mode=_OWNER_ONLY_DIR)
+            folder.mkdir(mode=OWNER_ONLY_DIR)
         except FileExistsError as exc:
             raise ConfigurationError(MSG_CAPTCHA_OCCUPIED.format(label=extension.label, path=folder)) from exc
         try:
@@ -252,7 +250,7 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     for pattern, value, setting in (
         (extension.key_pattern, key, MSG_CAPTCHA_LAYOUT_KEY),
         (extension.v3_pattern, "false", MSG_CAPTCHA_LAYOUT_V3),
-        (SOLVER_MODE_PATTERNS[extension.name], json.dumps(EXTENSION_TOKEN_MODE), MSG_CAPTCHA_LAYOUT_MODE),
+        (extension.mode_pattern, json.dumps(EXTENSION_TOKEN_MODE), MSG_CAPTCHA_LAYOUT_MODE),
     ):
         found = re.search(pattern, text)
         if not found:
@@ -262,5 +260,5 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     # Created owner-only rather than narrowed afterwards, so the settings are never readable by anyone else.
     config.unlink()
     # Bytes, because Windows would end each line in CRLF, and CapSolver's parser then misreads every setting's name.
-    with open(os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, _OWNER_ONLY), "wb") as file:
+    with open(os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, OWNER_ONLY), "wb") as file:
         file.write(text.encode())

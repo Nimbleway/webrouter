@@ -8,14 +8,13 @@ matches and is only then written.
 
 from __future__ import annotations
 
-import contextvars
 import hashlib
 import logging
 import os
 import stat
 import sys
 import threading
-from concurrent.futures import Future, wait
+from concurrent.futures import Future
 from pathlib import Path
 
 import httpx
@@ -44,16 +43,20 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_DOWNLOAD_STOPPED,
     MSG_CAPTCHA_DOWNLOAD_WAIT,
     MSG_CAPTCHA_DOWNLOADING,
+    OWNER_ONLY,
+    OWNER_ONLY_DIR,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
 from web_router.providers._captcha_extension import ResolvedSolver
 from web_router.providers._local_claim import claim_guard
+from web_router.providers._total_limit import within
 
 _LOG = logging.getLogger(__name__)
 _OTHERS = stat.S_IRWXG | stat.S_IRWXO
 _OTHERS_WRITE = stat.S_IWGRP | stat.S_IWOTH
-_FLIGHTS: dict[Path, Future[bytes]] = {}
+_FLIGHTS: dict[tuple[int, Path], Future[bytes]] = {}
+"""The downloads under way, by process: a forked child copies this, but not the threads that would finish them."""
 _FLIGHTS_LOCK = threading.Lock()
 
 
@@ -75,9 +78,10 @@ def extension_source(solver: ResolvedSolver) -> Path | bytes:
     cached = _cached(extension, archive)
     if cached is not None:
         return cached
+    key = (os.getpid(), archive)
     with _FLIGHTS_LOCK:
-        running = _FLIGHTS.get(archive)
-        flight = running or _FLIGHTS.setdefault(archive, Future())
+        running = _FLIGHTS.get(key)
+        flight = running or _FLIGHTS.setdefault(key, Future())
     if running is not None:
         return running.result()
     try:
@@ -91,7 +95,7 @@ def extension_source(solver: ResolvedSolver) -> Path | bytes:
         return data
     finally:
         with _FLIGHTS_LOCK:
-            del _FLIGHTS[archive]
+            del _FLIGHTS[key]
 
 
 def _cache() -> Path:
@@ -106,11 +110,12 @@ def _cached(extension: SolverExtension, archive: Path) -> bytes | None:
 
     Raises:
         ConfigurationError: if another user owns the cache or can write to it, since its root can be a shared folder,
-            or if the archive or the lock is not a regular file.
+            or if the archive, an unfinished one or the lock is not a regular file.
     """
     try:
         _require_private(extension, archive.parent)
-        for entry in (archive, archive.with_name(EXTENSION_CACHE_LOCK)):
+        partial = archive.with_suffix(EXTENSION_CACHE_PARTIAL)
+        for entry in (archive, partial, archive.with_name(EXTENSION_CACHE_LOCK)):
             if entry.exists() and not entry.is_file():  # Opening a named pipe would wait for its other end.
                 raise _failed(extension, MSG_CAPTCHA_CACHE_NOT_A_FILE.format(path=entry))
         with archive.open("rb") as file:
@@ -150,7 +155,7 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
     """Download the release and keep it at ``archive``, unless another process does so first."""
     cache = archive.parent
     try:
-        cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+        cache.mkdir(mode=OWNER_ONLY_DIR, parents=True, exist_ok=True)
         with claim_guard(cache / EXTENSION_CACHE_LOCK, EXTENSION_CACHE_WAIT):
             cached = _cached(extension, archive)
             if cached is not None:
@@ -162,9 +167,12 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
             partial = archive.with_suffix(EXTENSION_CACHE_PARTIAL)
             partial.unlink(missing_ok=True)  # Left by a process killed while writing it.
             create = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-            with open(os.open(partial, create, 0o600), "wb") as file:
-                file.write(data)
-            partial.replace(archive)
+            try:
+                with open(os.open(partial, create, OWNER_ONLY), "wb") as file:
+                    file.write(data)
+                partial.replace(archive)
+            finally:
+                partial.unlink(missing_ok=True)
             return data
     except TimeoutError as exc:
         raise _failed(extension, MSG_CAPTCHA_DOWNLOAD_WAIT.format(timeout=EXTENSION_CACHE_WAIT)) from exc
@@ -181,28 +189,16 @@ def _fetch(extension: SolverExtension, archive: Path) -> bytes:
 def _download(extension: SolverExtension) -> bytes:
     """The release, checked, or an error once ``EXTENSION_DOWNLOAD_DEADLINE`` has passed.
 
-    httpx limits each read and not their sum, so a host that sends a byte at a time, headers included, would hold the
-    caller and the lock. The download therefore runs in a thread that can be left behind: it writes no file, and stops
-    at the first part of the body it receives after that, or when a read times out.
+    One left behind writes no file, and stops at the first part of the body it receives after that, or when a read
+    times out.
     """
-    download: Future[bytes] = Future()
     given_up = threading.Event()
-
-    def run() -> None:
-        try:
-            download.set_result(_receive(extension, given_up))
-        except BaseException as exc:
-            download.set_exception(exc)
-
-    # In the caller's context, which says whether the environment is read: an error's advice depends on it.
-    threading.Thread(target=contextvars.copy_context().run, args=(run,), daemon=True).start()
     try:
-        finished, _ = wait([download], EXTENSION_DOWNLOAD_DEADLINE)
+        return within(EXTENSION_DOWNLOAD_DEADLINE, lambda: _receive(extension, given_up))
+    except TimeoutError as exc:
+        raise _too_slow(extension) from exc
     finally:
         given_up.set()
-    if not finished:  # Not download.done(): one that ends after the wait is late too.
-        raise _too_slow(extension)
-    return download.result()
 
 
 def _receive(extension: SolverExtension, given_up: threading.Event) -> bytes:

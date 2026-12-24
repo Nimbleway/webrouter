@@ -178,15 +178,16 @@ at the end of a browser session.
 
 `solve_captchas=True` on `local` loads [CapSolver](https://www.capsolver.com)'s
 browser extension into the session, with your own CapSolver key and only for the
-sites you name. It solves reCAPTCHA v2, on macOS and Linux. It is off unless you
-ask for it. Read what it can reach and what it costs before you set it up. An
+sites you name. It solves reCAPTCHA v2, on macOS and Linux. We tested live solves
+on macOS only. It is off unless you ask for it. Read what it can reach and what it costs before you set it up. An
 agent should get its user's explicit consent to both first.
 
 ### What you accept by turning it on
 
 - **Third-party code reads your pages.** The extension is CapSolver's code, not
-  WebRouter's. It runs on the pages of the sites you name, and on no others. Do
-  not sign in to an account in that session.
+  WebRouter's. It runs on the pages of the sites you name, and on no others:
+  WebRouter removes its permission for every other site except CapSolver's API.
+  Do not sign in to an account in that session.
 - **The sites you name can cause paid solves.** A page there can have the
   extension ask for solves while it is open. Name only sites you trust, and use
   a separate CapSolver account with a small balance, which limits what a page
@@ -243,8 +244,10 @@ Delete such a folder by hand, after closing its browser. Its name starts with
 
 ### Setting it up
 
-Set `CAPSOLVER_API_KEY` to your key, and `CAPSOLVER_SITES` to the sites to solve
-on, separated by commas:
+Install WebRouter with page actions: `python -m pip install "webrouter[browser]"`.
+[Create a CapSolver account](https://dashboard.capsolver.com/passport/register),
+add a small balance and copy its API key. Set `CAPSOLVER_API_KEY` to that key,
+and `CAPSOLVER_SITES` to the sites to solve on, separated by commas:
 
 ```bash
 export CAPSOLVER_SITES="example.com,*.example.org"
@@ -265,10 +268,14 @@ If `CHROME_PATH` is set, point it at a Chromium: a Google Chrome there fails the
 open. Then name the backend and the option:
 
 ```python
+import time
+
 from web_router import WebRouter
 
 with WebRouter("local").open_browser(solve_captchas=True) as browser:
-    print(browser.session.raw["captcha_solver"])
+    browser.goto("https://example.com/form")  # a page on a site you named
+    time.sleep(60)  # nothing reports when the CAPTCHA is solved
+    browser.click(selector="button[type=submit]")
 ```
 
 The extension works on the page by itself, and nothing in WebRouter waits for it.
@@ -279,11 +286,11 @@ after a minute. Each attempt can be billed, also when a page is loaded again.
 Without a named backend, `auto` passes over `local` for `solve_captchas`: the
 option brings in a second vendor and its bill, so you ask for it by name.
 
-Both are read when the session opens. To pass them in code, use
+The key and the sites are read when the session opens. To pass them in code, use
 `captcha_solver`, which wins over the variables:
 
 ```python
-solver = {"api_key": key, "sites": ["example.com", "*.example.org"]}
+solver = {"api_key": "your-capsolver-key", "sites": ["example.com", "*.example.org"]}
 router = WebRouter("local", provider_config={"local": {"captcha_solver": solver}})
 ```
 
@@ -474,7 +481,9 @@ or when your Python process exits. It deletes temporary profiles at shutdown and
 keeps explicitly named profiles for future opens. It looks for `executable_path` in `provider_config`, then
 `CHROME_PATH`, then the usual Chrome and Chromium install locations, then
 Playwright's downloaded Chromium, and raises `ConfigurationError` naming
-`uvx playwright install chromium` when it finds none. It is headless unless you
+`uvx playwright install chromium` when it finds none. With `solve_captchas=True`
+it looks for Playwright's Chromium first and passes over an installed Google
+Chrome. It is headless unless you
 pass `headless=False`: the one place an unset option is filled in because the
 binary's own default, a window, would open on your screen. It maps `viewport`
 through CDP's `Browser.setContentsSize` once the browser is up, which gives a

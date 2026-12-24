@@ -23,8 +23,8 @@ _LOG = logging.getLogger(__name__)
 class KeySwap:
     """Puts the key into the requests one extension's worker sends to its solver, until :meth:`close`.
 
-    Only that worker's requests are held, only those to the solver's own host, and only a ``clientKey`` holding exactly
-    the placeholder is replaced. Once the connection is gone the browser sends requests as they are, so the solver
+    Only that worker's requests are held, only those to the solver's own host, and only a key field holding exactly the
+    placeholder is replaced. Once the connection is gone the browser sends requests as they are, so the solver
     refuses the placeholder: solving stops, and the key stays here.
     """
 
@@ -38,6 +38,7 @@ class KeySwap:
         """
         self._cdp = cdp
         self._key = solver.api_key
+        self._field = solver.extension.key_field
         self._label = solver.extension.label
         self._closed = False
         cdp.call(
@@ -65,9 +66,9 @@ class KeySwap:
         """What to change in ``request``: its body with the key in it, or nothing without the placeholder."""
         try:
             body = json.loads(b"".join(base64.b64decode(part["bytes"]) for part in request["postDataEntries"]))
-            if body["clientKey"] != EXTENSION_PLACEHOLDER_KEY:
+            if body[self._field] != EXTENSION_PLACEHOLDER_KEY:
                 return {}
         except (KeyError, TypeError, ValueError):
             return {}
-        body["clientKey"] = self._key.get_secret_value()
+        body[self._field] = self._key.get_secret_value()
         return {"postData": base64.b64encode(json.dumps(body).encode()).decode()}

@@ -27,6 +27,7 @@ from web_router.constants import (
     MSG_AUTO_BROWSER_UNMAPPED,
     MSG_AUTO_BROWSER_UNSUPPORTED,
     PROVIDER_AUTO,
+    PROVIDER_LOCAL,
 )
 from web_router.constants_captcha import MSG_CAPTCHA_NAMED_ONLY
 from web_router.exceptions import MissingParameterError, ProviderError, UnsupportedParameterError, WebRouterError
@@ -44,7 +45,7 @@ from web_router.providers._members import _Members
 from web_router.providers.base import AsyncBrowserHandle, BrowserHandle, BrowserProvider
 from web_router.types import BROWSER_PARAMETERS, BrowserRequest, BrowserSession, StealthLevel
 
-_NAMED_ONLY: dict[str, frozenset[str]] = {"local": frozenset({"solve_captchas"})}
+_NAMED_ONLY: dict[str, frozenset[str]] = {PROVIDER_LOCAL: frozenset({"solve_captchas"})}
 """Options a browser backend serves only when it is named, so ``auto`` passes over it for one of them.
 
 ``local`` solves CAPTCHAs with a third party's extension, billed to a second key: a caller who never named it has
@@ -59,8 +60,9 @@ class AutoBrowserProvider(BrowserProvider):
     opened, as ``auto`` research does: ``stealth="low"`` passes over ``local``,
     which has none, ``idle_timeout`` passes over every backend without an idle
     limit, and a member is passed over too for a stealth level it lacks, a
-    country it has no proxy in, or an option it serves only beside one the
-    request left unset. The :data:`~web_router.constants.BROWSER_TIMEOUT` default does
+    country it has no proxy in, an option it serves only beside one the
+    request left unset, or one it serves only when named, as ``local`` does
+    CAPTCHA solving. The :data:`~web_router.constants.BROWSER_TIMEOUT` default does
     not count, because it is ours rather than the caller's: counted, it would
     pass over every backend with no lifetime limit on behalf of an option
     nobody set. The member still applies it for itself, exactly as it would if

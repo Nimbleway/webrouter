@@ -619,7 +619,8 @@ live data run is charged its list price; a cloud browser per minute of its
 lifetime (`timeout`), rounded up to whole minutes, on the dearest backend that
 can serve the options asked for. A browser option that can bill an extra
 charge (a proxy country, stealth, CAPTCHA solving, a profile) makes a paid
-backend's price unknown. Under a cost cap a backend whose price is
+backend's price unknown. `solve_captchas=true` does so on the free `local` too,
+because CapSolver bills each solve. Under a cost cap a backend whose price is
 unknown never runs, and the refusal names the unknown price. So `extract` with
 `provider="max"`, which races every member at once and has no price before the
 race, is refused under a cost cap; name a backend or use `auto`. The calls the

@@ -20,7 +20,7 @@ from typing import Any
 from pydantic import SecretStr
 
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
-from web_router.constants_captcha import SOLVER_EXTENSIONS
+from web_router.constants_captcha import SOLVER_KEY_VARIABLES
 from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.exceptions import WebRouterError
@@ -36,9 +36,6 @@ _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
 """Variables a file may set that are no secret: AgentCore's gateway URL is an address, signed for with the AWS
 credential, and an error about a malformed one must show it."""
 
-_SOLVER_KEYS = frozenset(solver.env_key for solver in SOLVER_EXTENSIONS.values())
-"""CAPTCHA solvers' keys in the server's environment: no credential table names them."""
-
 CREDENTIAL_SETTINGS = frozenset({"username", "zone"})
 """Provider settings read from a credential variable whose name marks no secret (``OXYLABS_USERNAME``,
 ``BRIGHTDATA_ZONE``): the server masks those from its environment, so a caller's own are masked too."""
@@ -53,7 +50,7 @@ def configured_secrets() -> list[str]:
     the keys a router was given in code are added. Each is listed as set and stripped, since every reader strips it
     before use: a key with the newline of the file it came from is echoed without it.
     """
-    names = (credential_variables(secrets_only=True) | _SOLVER_KEYS) - _NOT_SECRET
+    names = (credential_variables(secrets_only=True) | SOLVER_KEY_VARIABLES) - _NOT_SECRET
     values = (*(os.environ.get(name, "") for name in sorted(names)), *_CALLER_SECRETS.get())
     return [form for value in values if value.strip() for form in dict.fromkeys((value, value.strip()))]
 

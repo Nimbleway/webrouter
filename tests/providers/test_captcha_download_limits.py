@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 from concurrent.futures import Future
 from pathlib import Path
@@ -12,7 +13,7 @@ from tests.providers.captcha_download_helpers import Host, cache, host, solver
 from tests.providers.captcha_extension_helpers import extension
 from web_router.constants_captcha import EXTENSION_CACHE_WAIT, EXTENSION_DOWNLOAD_DEADLINE
 from web_router.exceptions import ConfigurationError
-from web_router.providers import _captcha_download, _captcha_extension, _local_captcha
+from web_router.providers import _captcha_download, _captcha_extension, _local_captcha, _total_limit
 from web_router.providers._captcha_download import extension_source
 from web_router.providers._captcha_extension import ResolvedSolver
 from web_router.types_captcha import CaptchaSolver
@@ -47,7 +48,7 @@ def test_an_interrupted_call_leaves_no_download_running(
     def interrupted(*_: object) -> None:
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(_captcha_download, "wait", interrupted)
+    monkeypatch.setattr(_total_limit, "wait", interrupted)
     with pytest.raises(KeyboardInterrupt):
         extension_source(solver)
     assert host.dropped.wait(1)
@@ -60,10 +61,32 @@ def test_a_download_that_ends_after_the_deadline_is_not_used(
         downloads[0].result(5)  # It ends between the wait running out and the caller looking.
         return set(), set(downloads)
 
-    monkeypatch.setattr(_captcha_download, "wait", late)
+    monkeypatch.setattr(_total_limit, "wait", late)
     with pytest.raises(ConfigurationError, match="it was not complete after"):
         extension_source(solver)
     assert [path.name for path in cache.iterdir()] == [".lock"]
+
+
+def test_a_child_forked_during_a_download_does_its_own(solver: ResolvedSolver, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The child copies the list of downloads, but not the thread that would finish the one on it."""
+    started, finish = threading.Event(), threading.Event()
+
+    def parents(*_: object) -> bytes:
+        started.set()
+        finish.wait(10)
+        return b"parent"
+
+    monkeypatch.setattr(_captcha_download, "_fetch", parents)
+    parent = threading.Thread(target=extension_source, args=(solver,))
+    parent.start()
+    assert started.wait(5)
+    with monkeypatch.context() as child:
+        child.setattr(os, "getpid", lambda: -1)
+        child.setattr(_captcha_download, "_fetch", lambda *_: b"child")
+        child.setattr(Future, "result", lambda *_: pytest.fail("the child waits for its parent's download"))
+        assert extension_source(solver) == b"child"
+    finish.set()
+    parent.join(5)
 
 
 def test_a_process_waiting_on_a_download_outlasts_it() -> None:

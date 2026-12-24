@@ -27,6 +27,8 @@ class SolverExtension:
     label: str
     env_key: str
     env_path: str
+    env_sites: str
+    """The variable naming the sites it runs on, comma-separated."""
     release: ExtensionRelease
     config_file: str
     key_pattern: str
@@ -34,7 +36,12 @@ class SolverExtension:
     v3_pattern: str
     """The same for the reCAPTCHA v3 setting. It is switched off in the copy: v3 runs unseen on ordinary pages, and the
     extension asks for a paid solve on each one."""
+    mode_pattern: str
+    """The same for how reCAPTCHA v2 is solved. The copy asks the solver for the answer from the page itself. As
+    published, the extension clicks through images inside Google's frame, where it cannot see whose page it is on."""
     balance_url: str
+    key_field: str
+    """Names the key in the body of each request to the solver."""
     rejected_codes: frozenset[str]
     """The ``errorCode`` values that say the key cannot pay for a solve; any other failure says nothing about it."""
 
@@ -45,6 +52,7 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         label="CapSolver",
         env_key="CAPSOLVER_API_KEY",
         env_path="CAPSOLVER_EXTENSION_PATH",
+        env_sites="CAPSOLVER_SITES",
         release=ExtensionRelease(
             version="1.17.2",
             url="https://github.com/capsolver/capsolver-browser-extension/releases/download/v1.17.2/"
@@ -54,7 +62,9 @@ SOLVER_EXTENSIONS: dict[CaptchaSolverName, SolverExtension] = {
         config_file="assets/config.js",
         key_pattern=r"""(?m)^(\s*apiKey\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         v3_pattern=r"(?m)^(\s*enabledForRecaptchaV3\s*:\s*)(?:true|false)\b",
+        mode_pattern=r"""(?m)^(\s*reCaptchaMode\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")""",
         balance_url="https://api.capsolver.com/getBalance",
+        key_field="clientKey",
         rejected_codes=frozenset({"ERROR_KEY_DOES_NOT_EXIST", "ERROR_KEY_DENIED_ACCESS", "ERROR_ZERO_BALANCE"}),
     ),
 }
@@ -64,8 +74,8 @@ CapSolver answers an unknown key with ``ERROR_KEY_DOES_NOT_EXIST`` (checked live
 are from its documentation.
 """
 
-SOLVER_SITES_VARIABLES: dict[CaptchaSolverName, str] = {"capsolver": "CAPSOLVER_SITES"}
-"""The environment variable naming the sites each solver runs on, comma-separated."""
+SOLVER_KEY_VARIABLES = frozenset(extension.env_key for extension in SOLVER_EXTENSIONS.values())
+"""Kept from the browser's environment, and masked in what the MCP server returns."""
 
 GOOGLE_CHROME_MARKERS: tuple[str, ...] = ("Google Chrome.app/", "google-chrome", "Google/Chrome/")
 """What the path of an installed Google Chrome holds, and Chromium's or Chrome for Testing's does not."""
@@ -73,13 +83,6 @@ GOOGLE_CHROME_MARKERS: tuple[str, ...] = ("Google Chrome.app/", "google-chrome",
 LOAD_EXTENSION_SWITCH = "load-extension"
 EXTENSIONS_EXCEPT_SWITCH = "disable-extensions-except"
 """Chrome reads one of each, holding a comma-separated list, and disables every extension the second leaves out."""
-
-SOLVER_MODE_PATTERNS: dict[CaptchaSolverName, str] = {
-    "capsolver": r"""(?m)^(\s*reCaptchaMode\s*:\s*)(?:'[^'\n]*'|"[^"\n]*")"""
-}
-"""Per solver: matches the setting for how reCAPTCHA v2 is solved, up to its value as group 1. The copy asks the solver
-for the answer from the page itself. As published, the extension clicks through images inside Google's frame, where it
-cannot see whose page it is on."""
 
 EXTENSION_TOKEN_MODE = "token"
 
@@ -189,6 +192,10 @@ MSG_CAPTCHA_NOT_REMOVED = (
 
 MSG_CAPTCHA_STAGE_FAILED = "{label}'s extension could not be copied into the browser session's folder: {error}"
 
+MSG_CAPTCHA_NO_OWNER = (
+    "the browser session's folder could not be marked as in use, so {label}'s extension was not copied: {error}"
+)
+
 MSG_CAPTCHA_NOT_RECORDED = (
     "the browser running {label}'s extension could not be recorded for later cleanup, so it was stopped: {error}"
 )
@@ -270,10 +277,15 @@ file, or its own try if that one failed."""
 EXTENSION_DOWNLOAD_LIMIT = 50_000_000
 """Bytes read at most; the pinned release is about 2 MB."""
 
+OWNER_ONLY = 0o600
+OWNER_ONLY_DIR = 0o700
+"""The modes of what a session or the cache holds of an extension."""
+
 MSG_CAPTCHA_DOWNLOADING = "Downloading %s's extension %s, once for this user, from %s"
 
 MSG_CAPTCHA_DOWNLOAD_FAILED = (
-    "Could not download {label}'s browser extension from {url}: {reason}. No browser was opened. Set {env_var} "
+    "Could not download {label}'s browser extension ({url}) or read it from the cache: {reason}. No browser was "
+    "opened. Set {env_var} "
     "-- or provider_config={{'local': {{'{option}': {{'extension_path': ...}}}}}} -- to an unpacked folder or .zip of "
     "your own to use that instead."
 )

@@ -11,12 +11,12 @@ import pytest
 from pydantic import SecretStr
 
 from tests.providers.fake_devtools import FakeDevTools
-from web_router.constants_captcha import SOLVER_EXTENSIONS, SOLVER_SITES_VARIABLES
+from web_router.constants_captcha import SOLVER_EXTENSIONS
 from web_router.providers._captcha_extension import ResolvedSolver, stage_extension
 from web_router.providers.local import LocalBrowserProvider
 
 CAPSOLVER = SOLVER_EXTENSIONS["capsolver"]
-SITES_VARIABLE = SOLVER_SITES_VARIABLES["capsolver"]
+SITES_VARIABLE = CAPSOLVER.env_sites
 KEY = "captcha-test-key"
 CONFIG = """export const defaultConfig = {
   // API key
@@ -36,6 +36,7 @@ MANIFEST = {
     "version": "1.17.2",
     "background": {"service_worker": "background.js"},
     "permissions": ["storage"],
+    "host_permissions": ["*://*/*"],
     "content_scripts": [
         {"matches": ["http://*/*", "https://*/*"], "js": ["page.js"], "all_frames": True},
         {"matches": ["*://*.hcaptcha.com/captcha/*"], "js": ["frame.js"], "all_frames": True},

@@ -20,7 +20,8 @@ way when offered and another when run.
   per minute of its lifetime (``timeout``), rounded up to whole minutes as
   vendors bill: unknown without one, and unknown with any option that can
   turn on an extra billed apart -- a proxy, stealth, CAPTCHA solving, a
-  profile -- unless the backend is free.
+  profile -- unless the backend is free. CAPTCHA solving is unknown on a free
+  backend too, whose solver bills each solve.
 - **p90** is the price list's measured latency; for research, the effort
   table's measured p90 for the effort first (the backend's default when none
   is set), then the price list's. Unknown otherwise, and with

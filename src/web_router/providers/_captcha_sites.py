@@ -10,6 +10,7 @@ import ipaddress
 import re
 from collections.abc import Sequence
 from typing import Any
+from urllib.parse import urlsplit
 
 from web_router._environment import env_value
 from web_router.constants_captcha import (
@@ -28,7 +29,6 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_NO_SITES,
     SITE_NAME,
     SITE_WILDCARD,
-    SOLVER_SITES_VARIABLES,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError
@@ -41,7 +41,7 @@ def named_sites(solver: CaptchaSolver, extension: SolverExtension) -> tuple[str,
     Raises:
         ConfigurationError: if none is named, or saying which entry is not a host.
     """
-    variable = SOLVER_SITES_VARIABLES[extension.name]
+    variable = extension.env_sites
     entries, source = solver.sites, f"{CAPTCHA_SOLVER_OPTION}.sites"
     if not entries:
         entries, source = site_list(env_value(variable)), variable
@@ -76,7 +76,7 @@ def _site(entry: str) -> str | None:
 def _ascii(host: str) -> str | None:
     """An international ``host`` as a browser sends it, or ``None``.
 
-    There is no fallback to Python's older codec, which can name another host and so give that one the key.
+    There is no fallback to Python's older codec, which can name another host and so have solves paid for there.
     """
     try:
         import idna  # arrives with httpx
@@ -101,6 +101,8 @@ def _address(host: str) -> str | None:
 def limit_to_sites(manifest: dict[str, Any], sites: Sequence[str], extension: SolverExtension) -> None:
     """Make every script and file ``manifest`` opens to all sites open to ``sites`` instead, and drop the rest.
 
+    The extension's own access, such as seeing a page's requests, is cut to those sites and the solver's host.
+
     What it drops works inside the CAPTCHA vendors' own frames. A script there runs on every page of the vendor's host,
     and cannot tell a named site's CAPTCHA from another's, which would be billed too.
 
@@ -121,6 +123,9 @@ def limit_to_sites(manifest: dict[str, Any], sites: Sequence[str], extension: So
             ]
         if not manifest["content_scripts"]:
             raise ValueError
+        solver = EXTENSION_SITE_PATTERN.format(host=urlsplit(extension.balance_url).hostname)
+        manifest["host_permissions"] = [*named, solver]
+        manifest.pop("optional_host_permissions", None)
     except (KeyError, TypeError, ValueError) as exc:
         missing = MSG_CAPTCHA_LAYOUT_SITES.format(file=EXTENSION_MANIFEST)
         raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing)) from exc

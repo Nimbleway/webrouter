@@ -33,10 +33,10 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_KEY_UNCHECKED,
     MSG_CAPTCHA_LOADED,
     MSG_CAPTCHA_NO_BALANCE,
+    MSG_CAPTCHA_NO_OWNER,
     MSG_CAPTCHA_NOT_LOADED,
     MSG_CAPTCHA_NOT_RECORDED,
     MSG_CAPTCHA_SAVED_PROFILE,
-    MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_WINDOWS,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
@@ -46,6 +46,7 @@ from web_router.providers._local_captcha_key import KeySwap
 from web_router.providers._local_cdp import CdpConnection, CdpError
 from web_router.providers._local_switches import switch_name
 from web_router.providers._local_temp_profile import record_owner, write_owner
+from web_router.providers._total_limit import within
 from web_router.types_captcha import CaptchaSolver
 
 _LOG = logging.getLogger(__name__)
@@ -62,7 +63,7 @@ def solver_setting(value: CaptchaSolver | Mapping[str, Any] | None) -> CaptchaSo
     try:
         return CaptchaSolver.model_validate(value)
     except ValidationError as exc:
-        problems = "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in exc.errors())
+        problems = "; ".join(": ".join([*map(str, error["loc"]), error["msg"]]) for error in exc.errors())
     # Outside the except: the validation error keeps the values it was given, and would ride along on __context__.
     raise ConfigurationError(MSG_CAPTCHA_BAD_SETTING.format(option=CAPTCHA_SOLVER_OPTION, problems=problems))
 
@@ -102,8 +103,9 @@ def check_key(solver: ResolvedSolver) -> None:
     """
     extension = solver.extension
     try:
-        response = httpx.post(
-            extension.balance_url, json={"clientKey": solver.api_key.get_secret_value()}, timeout=BALANCE_TIMEOUT
+        question = {extension.key_field: solver.api_key.get_secret_value()}
+        response = within(
+            BALANCE_TIMEOUT, lambda: httpx.post(extension.balance_url, json=question, timeout=BALANCE_TIMEOUT)
         )
         reason = _refusal(response.json(), extension.rejected_codes)
     except Exception as exc:
@@ -143,7 +145,7 @@ def stage_owned(solver: ResolvedSolver, source: Path | bytes, root: Path) -> Pat
     try:
         write_owner(root, os.getpid())
     except OSError as exc:
-        raise ConfigurationError(MSG_CAPTCHA_STAGE_FAILED.format(label=solver.extension.label, error=exc)) from exc
+        raise ConfigurationError(MSG_CAPTCHA_NO_OWNER.format(label=solver.extension.label, error=exc)) from exc
     return stage_extension(replace(solver, api_key=SecretStr(EXTENSION_PLACEHOLDER_KEY)), source, root)
 
 
