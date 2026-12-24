@@ -145,8 +145,11 @@ def test_a_disk_that_fills_while_unpacking_is_not_called_a_damaged_zip(
 
 
 @pytest.fixture
-def stuck(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A disk that fills while the key is being written, and a folder that then cannot be removed."""
+def stuck(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A disk that fills while the settings are written, and a folder that then cannot be removed.
+
+    ``root`` comes first, because pytest makes its folder with ``os.open`` too.
+    """
 
     def full(*args: object) -> int:
         raise OSError(errno.ENOSPC, "No space left on device")

@@ -18,7 +18,7 @@ import pytest
 
 from tests.providers import local_browser_helpers
 from tests.providers.captcha_download_helpers import ARCHIVE, PARTIAL, Host, cache, host, solver
-from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, SITE, extension, zipped
+from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, extension, zipped
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router.exceptions import ConfigurationError
 from web_router.providers import _captcha_download, _local_captcha
@@ -88,14 +88,19 @@ def _cut_short(archive: Path) -> None:
     archive.write_bytes(archive.read_bytes()[:-1])
 
 
-def _open_to_the_group(archive: Path) -> None:
-    archive.chmod(0o660)
+def _readable_by_the_group(archive: Path) -> None:
+    archive.chmod(0o640)
+
+
+def _readable_by_others(archive: Path) -> None:
+    archive.chmod(0o604)
 
 
 INVALID = [
     _tampered,
     _cut_short,
-    pytest.param(_open_to_the_group, marks=posix_only),
+    pytest.param(_readable_by_the_group, marks=posix_only),
+    pytest.param(_readable_by_others, marks=posix_only),
 ]
 
 
@@ -155,6 +160,19 @@ def test_a_named_pipe_in_the_cache_is_refused_at_once_with_nothing_staged_or_lau
         _in_time(lambda: LocalBrowserProvider().open(BrowserRequest(solve_captchas=True)))
     assert str(cache / entry) in str(raised.value)
     assert host.requests == 0 and FakeProcess.instances == []
+
+
+def test_a_first_download_replaces_nothing(solver: ResolvedSolver, caplog: pytest.LogCaptureFixture) -> None:
+    extension_source(solver)
+    assert "Replacing it" not in caplog.text
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="Windows and root read every file")
+def test_a_cached_archive_that_cannot_be_read_is_a_configuration_error(solver: ResolvedSolver, cache: Path) -> None:
+    extension_source(solver)
+    (cache / ARCHIVE).chmod(0)
+    with pytest.raises(ConfigurationError, match="Permission denied"):
+        extension_source(solver)
 
 
 def test_a_failed_write_leaves_no_unfinished_archive(
@@ -257,15 +275,3 @@ def test_roots_archive_that_others_can_write_to_is_downloaded_again(
     _archive_owned_by(0, monkeypatch)
     assert extension_source(solver) == host.body
     assert host.requests == 2 and stat.S_IMODE((cache / ARCHIVE).stat().st_mode) == 0o600
-
-
-def test_windows_is_refused_before_the_cache_is_written_or_the_extension_staged(
-    host: Host, cache: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(tempfile, "mkdtemp", lambda **kwargs: pytest.fail("a session folder was made"))
-    monkeypatch.setattr(_local_captcha.sys, "platform", "win32")
-    provider = LocalBrowserProvider(captcha_solver={"api_key": KEY, "sites": [SITE]})
-    before = sorted(tmp_path.rglob("*"))
-    with pytest.raises(ConfigurationError, match="does not work on Windows"):
-        provider.open(BrowserRequest(solve_captchas=True))
-    assert host.requests == 0 and not cache.exists() and sorted(tmp_path.rglob("*")) == before

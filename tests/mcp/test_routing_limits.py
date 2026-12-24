@@ -61,12 +61,14 @@ def test_a_browser_is_charged_whole_minutes(priced: Table) -> None:
     assert _browser(timeout=120, headless=True, idle_timeout=30) == pytest.approx(0.02)
 
 
-@pytest.mark.parametrize("extra", [{"proxy_country": "us"}, {"stealth": "low"}, {"solve_captchas": True}])
+@pytest.mark.parametrize(
+    "extra", [{"proxy_country": "us"}, {"stealth": "low"}, {"solve_captchas": True}, {"solve_captchas": False}]
+)
 def test_a_browser_option_that_can_bill_apart_makes_the_price_unknown(priced: Table, extra: dict[str, Any]) -> None:
     priced.update(cheap=0.01, local=0.0)
     assert _browser(timeout=60, **extra) is None
     free = Attempt(tool="open_browser", provider="local", request=BrowserRequest(timeout=60, **extra))  # type: ignore[arg-type]
-    bills_apart = "solve_captchas" in extra
+    bills_apart = extra.get("solve_captchas")
     assert attempt_cost(free) == (None if bills_apart else 0.0), "a free browser's CAPTCHA solver still bills"
 
 

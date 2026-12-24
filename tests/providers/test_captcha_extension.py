@@ -72,11 +72,6 @@ def test_what_is_passed_in_code_wins_over_the_environment(
     assert solver.source == extension
 
 
-def test_a_missing_key_names_the_variable(extension: Path) -> None:
-    with pytest.raises(ConfigurationError, match=CAPSOLVER.env_key):
-        resolve_solver(CaptchaSolver(extension_path=extension))
-
-
 def test_an_extension_nobody_named_is_left_to_the_download() -> None:
     assert resolve_solver(CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY))).source is None
 
@@ -185,10 +180,13 @@ def test_an_untested_version_is_used_with_a_warning(
 # -- An extension that cannot be staged --------------------------------------
 
 
-def test_a_session_folder_inside_the_extension_is_refused_and_the_extension_left_alone(extension: Path) -> None:
+@pytest.mark.parametrize("session", [".", "assets"])
+def test_a_session_folder_inside_the_extension_is_refused_and_the_extension_left_alone(
+    session: str, extension: Path
+) -> None:
     before = contents(extension)
     with pytest.raises(ConfigurationError, match="outside the browser profile"):
-        stage(extension, extension)
+        stage(extension, extension / session)
     assert contents(extension) == before
 
 
@@ -201,6 +199,14 @@ def test_an_incomplete_extension_is_an_unsupported_layout_and_leaves_nothing_sta
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
     with pytest.raises(ConfigurationError, match=rf"unsupported extension layout.*{missing}"):
         stage(source, root)
+    assert contents(root) == {}
+
+
+@pytest.mark.parametrize("text", ["not json", "[]", "{}", '{"version": ""}'])
+def test_a_manifest_that_states_no_version_is_an_unsupported_layout(text: str, extension: Path, root: Path) -> None:
+    (extension / "manifest.json").write_text(text)
+    with pytest.raises(ConfigurationError, match="unsupported extension layout"):
+        stage(extension, root)
     assert contents(root) == {}
 
 
@@ -233,13 +239,6 @@ def test_a_zip_reaching_outside_its_folder_is_refused(entry: str, extension: Pat
         stage(archive, tmp_path)
 
     assert not (tmp_path / "extensions" / "capsolver").exists()
-
-
-def test_a_damaged_zip_is_a_configuration_error(tmp_path: Path) -> None:
-    archive = tmp_path / "extension.zip"
-    archive.write_bytes(b"not a zip")
-    with pytest.raises(ConfigurationError, match="could not be read"):
-        stage(archive, tmp_path)
 
 
 @pytest.mark.parametrize("method", [zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])

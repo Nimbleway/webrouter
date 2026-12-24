@@ -207,6 +207,6 @@ def test_the_description_asks_for_consent_and_states_the_bill() -> None:
         "explicit consent",
         "third-party extension",
         "bills their CapSolver key",
-        "Unset, Browserbase solves",
+        "With it unset, Browserbase solves",
     ):
         assert said in opener.description

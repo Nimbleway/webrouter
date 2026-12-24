@@ -31,12 +31,6 @@ def test_a_missing_key_names_the_variable_and_no_code() -> None:
     assert "load_env" not in text, "load_env does not load this key"
 
 
-def test_the_key_is_masked_in_errors_and_results(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(CAPSOLVER.env_key, "CAP-0123456789abcdef")
-    assert "0123456789abcdef" not in error_text(ConfigurationError("rejected CAP-0123456789abcdef"))
-    assert mask_configured({"text": "clientKey CAP-0123456789abcdef"}) != {"text": "clientKey CAP-0123456789abcdef"}
-
-
 @pytest.mark.parametrize("variable", [CAPSOLVER.env_key, "EXA_API_KEY"])
 def test_a_key_set_with_the_newline_of_its_file_is_masked(variable: str, monkeypatch: pytest.MonkeyPatch) -> None:
     key = "CAP-0123456789abcdef"

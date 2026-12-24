@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import os
 import re
 import shutil
@@ -219,6 +220,9 @@ def test_an_extension_that_stays_is_reported_with_its_folder(ending: str, launch
             with pytest.raises(ProviderError):
                 browser.release()
     shutil.rmtree(root)
+    with pytest.warns(ResourceWarning):  # Here, and not during whichever test runs when it is collected.
+        del browser
+        gc.collect()
 
 
 def test_nothing_is_staged_when_linux_does_not_name_the_pid_namespace(

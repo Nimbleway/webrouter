@@ -32,6 +32,7 @@ class Host:
         self.delay = 0.0
         self.slow = ""
         """The part sent a byte at a time: "headers", "body" or neither."""
+        self.closing = threading.Event()
         self.dropped = threading.Event()
         """Set once a client hangs up on a slow answer."""
         self.requests = 0
@@ -69,7 +70,8 @@ def host(extension: Path, tmp_path: Path) -> Iterator[Host]:
                 self.wfile.write(start)
                 for byte in slow:
                     self.wfile.write(bytes([byte]))
-                    time.sleep(SLOW_GAP)
+                    if served.closing.wait(SLOW_GAP):
+                        return
                 self.wfile.write(rest)
             except OSError:
                 served.dropped.set()
@@ -81,6 +83,7 @@ def host(extension: Path, tmp_path: Path) -> Iterator[Host]:
     threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     served.url = f"http://127.0.0.1:{server.server_port}/release.zip"
     yield served
+    served.closing.set()
     server.shutdown()
     server.server_close()
 

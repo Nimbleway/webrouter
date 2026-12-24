@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,7 @@ from tests.providers.fake_devtools import FakeDevTools
 from tests.providers.local_browser_helpers import FakeProcess, eventually
 from web_router.constants_captcha import EXTENSION_PLACEHOLDER_KEY
 from web_router.exceptions import ProviderError
-from web_router.providers import _local_captcha
+from web_router.providers import _local_captcha, _local_cdp
 from web_router.providers._local_captcha_key import KeySwap
 from web_router.providers.local import LocalBrowserProvider
 from web_router.types import BrowserRequest
@@ -35,6 +36,7 @@ from web_router.types import BrowserRequest
 __all__ = ["extension", "no_solver_environment"]
 
 launch = local_browser_helpers.launch
+saved_profiles = local_browser_helpers.saved_profiles
 
 pytestmark = pytest.mark.usefixtures("no_solver_environment")
 
@@ -81,8 +83,18 @@ def test_a_request_to_the_solver_gets_the_key_as_it_leaves(devtools: FakeDevTool
     with solver_provider(extension).open(SOLVE):
         assert _sent(devtools, "Fetch.enable") == [WATCHED]
         sent = _pause(devtools, {"postDataEntries": _entries(text[:20], text[20:])})
-    assert sent["requestId"] == "R1"
+    assert sent["requestId"] == "R1" and devtools.sessions["Fetch.continueRequest"] == "0"
     assert json.loads(base64.b64decode(sent["postData"])) == {**body, "clientKey": KEY}
+
+
+def test_the_key_is_still_added_once_the_time_to_connect_has_passed(
+    devtools: FakeDevTools, extension: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_local_cdp, "LOCAL_CDP_TIMEOUT", 0.3)
+    text = json.dumps({"clientKey": EXTENSION_PLACEHOLDER_KEY}).encode()
+    with solver_provider(extension).open(SOLVE):
+        time.sleep(0.4)
+        assert "postData" in _pause(devtools, {"postDataEntries": _entries(text)})
 
 
 def test_a_request_held_before_the_browser_confirms_is_let_go_with_the_key(
@@ -130,6 +142,7 @@ def test_a_request_that_cannot_be_read_ends_the_connection_and_holds_none(
     with solver_provider(extension).open(SOLVE):
         devtools.emit("Fetch.requestPaused", {"requestId": "R1", "request": {}}, "0")
         assert eventually(lambda: "RecursionError" in caplog.text and not _swapping())
+        assert devtools.closed.wait(2)
 
 
 def test_the_browser_does_not_inherit_the_key(
@@ -143,23 +156,31 @@ def test_the_browser_does_not_inherit_the_key(
     assert env == {name: value for name, value in os.environ.items() if name != CAPSOLVER.env_key}
 
 
+def test_a_saved_profiles_browser_does_not_inherit_the_key_either(
+    launch: Any, saved_profiles: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(CAPSOLVER.env_key, KEY)
+    with LocalBrowserProvider().open(BrowserRequest(profile="work", persist_profile=True)):
+        assert KEY not in (FakeProcess.instances[-1].env or {}).values()
+
+
 def test_a_browser_that_cannot_hold_requests_is_stopped(devtools: FakeDevTools, extension: Path) -> None:
     devtools.answers["Fetch.enable"] = {"error": {"code": -32601, "message": "'Fetch.enable' wasn't found"}}
     with pytest.raises(ProviderError, match="could not be kept from its extension") as raised:
         solver_provider(extension).open(SOLVE)
-    assert FakeProcess.instances[-1].terminated
+    assert FakeProcess.instances[-1].terminated and devtools.closed.wait(2)
     assert KEY not in str(raised.value)
 
 
-def _swapping() -> bool:
-    return any(thread.name == "web-router-captcha-key" for thread in threading.enumerate())
+def _swapping() -> list[threading.Thread]:
+    return [thread for thread in threading.enumerate() if thread.name == "web-router-captcha-key"]
 
 
 def test_releasing_the_session_ends_the_connection_without_a_warning(
     devtools: FakeDevTools, extension: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     browser = solver_provider(extension).open(SOLVE)
-    assert _swapping()
+    assert _swapping() and all(thread.daemon for thread in _swapping())
     browser.release()
     assert eventually(lambda: not _swapping())
     assert caplog.text == ""

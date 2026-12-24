@@ -16,12 +16,15 @@ class FakeDevTools:
 
     Sends an event before every answer, as a real browser may, so a client that
     takes the first frame for its reply fails here. An answer may be a function
-    of the message it answers.
+    of the message it answers. ``sessions`` holds the session of each method's
+    last call, and ``closed`` is set once the client hangs up.
     """
 
     def __init__(self, answers: dict[str, Any]) -> None:
         self.answers = answers
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.sessions: dict[str, str | None] = {}
+        self.closed = threading.Event()
         self.paths: list[str] = []
         self._connection: socket.socket | None = None
         self._server = socket.create_server(("127.0.0.1", 0))
@@ -43,6 +46,7 @@ class FakeDevTools:
                 while True:
                     header = connection.recv(2)
                     if len(header) < 2:
+                        self.closed.set()
                         return
                     size = header[1] & 0x7F
                     if size == 126:
@@ -52,6 +56,7 @@ class FakeDevTools:
                     while len(body) < size:
                         body += connection.recv(size - len(body))
                     message = json.loads(bytes(byte ^ mask[i % 4] for i, byte in enumerate(body)))
+                    self.sessions[message["method"]] = message.get("sessionId")
                     self.calls.append((message["method"], message["params"]))
                     answer = self.answers[message["method"]]
                     answer = answer(message) if callable(answer) else answer

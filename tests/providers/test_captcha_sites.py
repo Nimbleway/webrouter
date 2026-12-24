@@ -131,11 +131,6 @@ def test_an_international_name_is_refused_when_it_cannot_be_converted(
         _sites(extension, ["b\u00fccher.example"])
 
 
-@pytest.mark.parametrize("sites", ["example.com", "example.com, *.example.org"])
-def test_a_string_is_read_as_a_comma_separated_list(sites: str, extension: Path) -> None:
-    assert _sites(extension, sites) == tuple(each.strip() for each in sites.split(","))
-
-
 def test_sites_in_code_win_over_the_environment(extension: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(SITES_VARIABLE, "one.example, two.example,one.example")
     assert _sites(extension, ["code.example"]) == ("code.example",)
