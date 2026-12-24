@@ -133,7 +133,7 @@ def test_an_unusable_success_or_data_is_a_failure(
 
 
 def test_named_extract_preserves_vendor_error_with_malformed_data() -> None:
-    payload = {"success": "true", "error": "Scrape was refused", "data": ["unexpected"]}
+    payload = {"success": True, "error": "Scrape was refused", "data": ["unexpected"]}
     transport = httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
 
     with (
