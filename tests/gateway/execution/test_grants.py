@@ -87,6 +87,14 @@ def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
     assert sorted(rows) == [(f"key:{WIDE.kid}", start, False), (f"team:{TEAM}:day", start, True)]
 
 
+def test_team_windows_open_in_one_order_however_the_file_lists_them(rig: Rig) -> None:
+    listed = [{"limit_usd": 1, "period": period} for period in ("month", "day")]
+    with rig.engine.connect() as connection:
+        windows_for(connection, config(teams=[{"id": TEAM, "budgets": listed}]), WIDE, datetime.now(UTC))
+        opened = connection.execute(select(budget_windows.c.budget_id).order_by(budget_windows.c.id)).scalars().all()
+    assert opened == [f"key:{WIDE.kid}", f"team:{TEAM}:day", f"team:{TEAM}:month"]
+
+
 def test_a_zone_change_opens_no_second_team_window_until_the_period_ends(rig: Rig) -> None:
     gateway = config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}])
     evening = datetime(2026, 3, 4, 16, tzinfo=UTC)  # already the 5th in Tokyo
