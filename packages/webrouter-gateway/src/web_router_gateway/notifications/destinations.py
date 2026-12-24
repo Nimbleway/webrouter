@@ -16,6 +16,7 @@ import httpx
 from pydantic import SecretStr
 
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
+from web_router_gateway.budgets.periods import LIFETIME_START
 from web_router_gateway.config.refs import resolve
 from web_router_gateway.config.schema_notifications import Notifications
 from web_router_gateway.errors import GatewayConfigError
@@ -25,10 +26,8 @@ log = logging.getLogger(__name__)
 # For each step: connecting, sending and waiting. An alert cut off by a stop is sent after ABANDONED_MS.
 TIMEOUT = httpx.Timeout(3.0)
 EVENT_THRESHOLD = "budget.threshold_reached"
-MSG_SLACK = (
-    "WebRouter Gateway: budget {budget_id} reached {percent}% of ${limit:.2f} "
-    "in the period that started {period_start} (${spent:.2f} spent)"
-)
+MSG_SLACK = "WebRouter Gateway: budget {budget_id} reached {percent}% of ${limit:.2f}{period} (${spent:.2f} spent)"
+MSG_PERIOD = " in the period that started {period_start}"
 MSG_BAD_ADDRESS = "notifications.destinations.{id}.url must hold an http or https address"
 MSG_FAILED = "budget alerts to %s failed (%s) and will be retried"
 
@@ -113,7 +112,7 @@ def _slack(alert: Alert) -> dict[str, object]:
         budget_id=alert.budget_id,
         percent=alert.percent,
         limit=alert.limit_micros / MICROS_PER_DOLLAR,
-        period_start=alert.period_start,
+        period="" if alert.period_start == LIFETIME_START else MSG_PERIOD.format(period_start=alert.period_start),
         spent=alert.spent_micros / MICROS_PER_DOLLAR,
     )
     return {"text": html.escape(text, quote=False)}  # an unescaped <!channel> would notify everyone

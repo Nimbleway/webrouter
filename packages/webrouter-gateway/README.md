@@ -427,14 +427,15 @@ notifications:
 - A destination that cannot be reached, or answers with an error, is tried again every minute. An alert it
   rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
-  repeat costs less than a missed alert. It is never sent again once the
-  destination's acceptance is recorded.
+  repeat costs less than a missed alert. It is never sent again once the destination's acceptance is recorded.
 - Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca). For them, a `NO_PROXY`
   entry `.corp.example` also covers `corp.example` itself.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
   retry, so a receiver can drop a repeat.
-- A start checks each budget's latest period, and any period charged in the last 24 hours. A destination given a new `id` counts as new.
+- A start checks every period that is open, and any that ended or was charged in the last 24 hours. A
+  destination given a new `id` counts as new.
+- A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted.
 
 ## Reuse boundary
 

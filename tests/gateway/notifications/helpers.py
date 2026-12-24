@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections.abc import Callable
+from datetime import datetime
 from functools import partial
 
 import httpx
@@ -13,6 +14,8 @@ from pydantic import SecretStr
 from tests.gateway.accounting.admission import reserve
 from tests.gateway.accounting.db import Db
 from tests.gateway.accounting.settlement import settle
+from web_router_gateway.budgets.periods import Period
+from web_router_gateway.budgets.windows import use_window
 from web_router_gateway.notifications.alerts import deliver, raise_alerts
 from web_router_gateway.notifications.destinations import OpenDestination, send
 
@@ -20,6 +23,12 @@ BUDGET = "team:research:month"
 LIMIT = 10_000_000
 PERCENTS = (50, 80, 100)
 FAR = 2**40
+
+
+def open_period(db: Db, period: Period, moment: datetime, budget: str = BUDGET) -> int:
+    """The window a call at ``moment`` opens, with the end a paid call gives it."""
+    with db.connection.begin():
+        return use_window(db.connection, budget, period, LIMIT, hard=True, now=moment, zone="UTC")
 
 
 def spend(db: Db, window_id: int, micros: int) -> None:
@@ -36,10 +45,10 @@ def alert_round(
     db: Db,
     *destinations: OpenDestination,
     since_ms: int = 0,
-    opened_since: str | None = None,
+    unended: bool = False,
     stopping: Callable[[], bool] = lambda: False,
 ) -> None:
-    raise_alerts(db.connection, PERCENTS, [d.id for d in destinations], since_ms, opened_since)
+    raise_alerts(db.connection, PERCENTS, [d.id for d in destinations], since_ms, unended=unended)
     with httpx.HTTPTransport() as transport:
         for destination in destinations:
             deliver(db.connection, destination, partial(send, transport), stopping)

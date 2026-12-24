@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -12,7 +13,7 @@ from tests.gateway.accounting.concurrency import contend
 from tests.gateway.accounting.db import Db, Store
 from tests.gateway.accounting.schema import ensure_window
 from tests.gateway.accounting.settlement import settle
-from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, alert_round, spend, states, webhook
+from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, alert_round, open_period, spend, states, webhook
 from tests.gateway.notifications.sink import HANG_UP, SECRET, Sink
 from web_router_gateway.notifications import destinations
 from web_router_gateway.notifications.alerts import deliver
@@ -67,6 +68,21 @@ def test_a_waiting_alert_gives_way_to_a_higher_one(store: Store, sink: Sink) -> 
     alert_round(store.db, webhook(sink.url))
     assert sink.percents == [50, 80]
     assert states(store.db) == [(50, "ops", "covered"), (80, "ops", "sent")]
+
+
+def test_a_waiting_alert_is_held_back_while_a_raised_limit_makes_it_untrue(store: Store, sink: Sink) -> None:
+    window = open_period(store.db, "lifetime", datetime.now(UTC))
+    spend(store.db, window, LIMIT)
+    sink.status = 503
+    alert_round(store.db, webhook(sink.url))
+    sink.status = 200
+    store.db.execute("UPDATE budget_windows SET limit_micros = ?", (2 * LIMIT,))  # as an admin raises a lifetime limit
+    store.db.commit()
+    alert_round(store.db, webhook(sink.url))
+    assert len(sink.received) == 1
+    spend(store.db, window, LIMIT)
+    alert_round(store.db, webhook(sink.url))
+    assert [(body["percent"], body["limit_usd"]) for body in sink.received] == [(100, 10.0), (100, 20.0)]
 
 
 @pytest.mark.parametrize("status", [503, 429, 302])

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 from pydantic import SecretStr, ValidationError
 
 from tests.gateway.notifications.helpers import BUDGET
 from tests.gateway.notifications.sink import SECRET, Sink
+from web_router_gateway.budgets.periods import period_start
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.config.schema_notifications import Notifications
 from web_router_gateway.errors import GatewayConfigError
@@ -19,8 +22,8 @@ def _settings(**changes: object) -> dict[str, object]:
     return {"id": "ops", "kind": "slack", "url": "env:ALERTS_URL", **changes}
 
 
-def _post(sink: Sink, kind: str, budget_id: str = BUDGET) -> dict[str, object]:
-    alert = Alert(7, budget_id, "2026-12-01", 80, 161_200_000, 200_000_000)
+def _post(sink: Sink, kind: str, budget_id: str = BUDGET, start: str = "2026-12-01") -> dict[str, object]:
+    alert = Alert(7, budget_id, start, 80, 161_200_000, 200_000_000)
     with httpx.HTTPTransport() as transport:
         assert send(transport, OpenDestination("ops", kind, SecretStr(sink.url)), alert) is Delivery.SENT
     (body,) = sink.received
@@ -43,6 +46,12 @@ def test_slack_gets_text_that_cannot_mention_a_channel(sink: Sink) -> None:
     assert _post(sink, "slack", "<!channel>") == {
         "text": "WebRouter Gateway: budget &lt;!channel&gt; reached 80% of $200.00 "
         "in the period that started 2026-12-01 ($161.20 spent)"
+    }
+
+
+def test_a_lifetime_alert_names_no_start_date(sink: Sink) -> None:
+    assert _post(sink, "slack", "key:abc:lifetime", period_start("lifetime", datetime.now(UTC))) == {
+        "text": "WebRouter Gateway: budget key:abc:lifetime reached 80% of $200.00 ($161.20 spent)"
     }
 
 

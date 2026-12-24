@@ -12,7 +12,7 @@ from sqlalchemy import create_engine
 
 from tests.gateway.accounting.db import Store, sqlite_engine
 from tests.gateway.accounting.schema import ensure_window, fresh_store
-from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, spend, wait_for, webhook
+from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, open_period, spend, wait_for, webhook
 from tests.gateway.notifications.sink import Sink
 from tests.gateway.server.test_up import running_up
 from web_router_gateway.notifications import alert_worker, worker
@@ -33,17 +33,16 @@ def test_the_worker_alerts_spend_made_while_it_runs_and_then_stops(store: Store,
 
 
 def test_a_start_catches_up_on_old_and_recent_charges(store: Store, sink: Sink) -> None:
-    today = datetime.now(UTC).date()
-    spend(store.db, ensure_window(store.db, BUDGET, today.isoformat(), LIMIT), 5_000_000)
-    ended = (today - timedelta(days=1)).isoformat()
+    now = datetime.now(UTC)
+    spend(store.db, open_period(store.db, "lifetime", now, "open"), 5_000_000)
     store.db.execute("UPDATE spend_events SET occurred_at_ms = 0")
     store.db.commit()
-    spend(store.db, ensure_window(store.db, BUDGET, ended, LIMIT), 5_000_000)
+    spend(store.db, open_period(store.db, "day", now - timedelta(days=3), "ended"), 5_000_000)
     store.db.execute("UPDATE spend_events SET occurred_at_ms = occurred_at_ms - 3600000 WHERE occurred_at_ms > 0")
     store.db.commit()
     with alert_worker(store.engine, PERCENTS, (webhook(sink.url),), interval=0.01):
         wait_for(lambda: len(sink.received) == 2)
-    assert {body["period_start"] for body in sink.received} == {today.isoformat(), ended}
+    assert {body["budget_id"] for body in sink.received} == {"open", "ended"}
 
 
 def test_a_failed_round_is_logged_and_the_next_one_runs(caplog: pytest.LogCaptureFixture) -> None:
@@ -61,10 +60,10 @@ def test_a_failed_first_round_keeps_the_startup_catch_up(
     store.db.commit()
     rounds = iter([RuntimeError("the first round fails")])
 
-    def fail_once(*args: Any) -> None:
+    def fail_once(*args: Any, **options: Any) -> None:
         for error in rounds:
             raise error
-        raise_alerts(*args)
+        raise_alerts(*args, **options)
 
     monkeypatch.setattr(worker, "raise_alerts", fail_once)
     with alert_worker(store.engine, PERCENTS, (webhook(sink.url),), interval=0.01):

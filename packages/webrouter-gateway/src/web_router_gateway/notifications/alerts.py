@@ -32,12 +32,13 @@ def raise_alerts(
     percents: Sequence[int],
     destinations: Sequence[str],
     since_ms: int,
-    opened_since: str | None = None,
+    *,
+    unended: bool = False,
 ) -> None:
     """Record every percentage reached by a window charged since ``since_ms``; only the highest is left to send.
 
-    Spend events find those windows by index, and a window does not say when its period ends. ``opened_since``,
-    a date, adds each budget's latest window from that day on, however long ago it was charged.
+    Spend events find those windows by index. ``unended`` adds every window whose period had not ended by
+    ``since_ms``, a lifetime included, however long ago it was charged.
     """
     recent = (
         select(links.c.window_id)
@@ -45,8 +46,8 @@ def raise_alerts(
         .where(spend_events.c.occurred_at_ms >= since_ms, spend_events.c.amount_micros > 0)
     )
     wanted: ColumnElement[bool] = windows.c.id.in_(recent)
-    if opened_since is not None:
-        wanted = or_(wanted, _latest(opened_since))
+    if unended:
+        wanted = or_(wanted, windows.c.ends_at.is_(None), windows.c.ends_at > since_ms // 1000)
     # A zero limit marks a window that only records spend. Ordered, so two replicas cannot deadlock.
     touched = (
         select(windows.c.id, windows.c.spent_micros, windows.c.limit_micros)
@@ -60,7 +61,7 @@ def raise_alerts(
             {"window_id": window_id, "percent": percent, "destination": destination, "state": PENDING}
             for window_id, spent, limit in connection.execute(touched).all()
             for percent in percents
-            if spent * 100 >= limit * percent
+            if _reached(percent, spent, limit)
             for destination in destinations
         ]
         if rows:
@@ -68,10 +69,8 @@ def raise_alerts(
             connection.execute(_cover_lower())
 
 
-def _latest(opened_since: str) -> ColumnElement[bool]:
-    newer = windows.alias()
-    superseded = exists().where(newer.c.budget_id == windows.c.budget_id, newer.c.period_start > windows.c.period_start)
-    return (windows.c.period_start >= opened_since) & ~superseded
+def _reached(percent: int, spent: int, limit: int) -> bool:
+    return spent * 100 >= limit * percent
 
 
 def _free_abandoned() -> Update:
@@ -101,6 +100,7 @@ def deliver(connection: Connection, destination: OpenDestination, send: Send, st
 
 
 def _pending(connection: Connection, destination: str) -> list[Alert]:
+    """The alerts to send, without those a raised lifetime limit or a corrected charge has made untrue for now."""
     query = (
         select(
             windows.c.id,
@@ -115,7 +115,8 @@ def _pending(connection: Connection, destination: str) -> list[Alert]:
         .order_by(windows.c.id, alerts.c.percent)
     )
     with connection.begin():
-        return [Alert(*row) for row in connection.execute(query)]
+        waiting = [Alert(*row) for row in connection.execute(query)]
+    return [alert for alert in waiting if _reached(alert.percent, alert.spent_micros, alert.limit_micros)]
 
 
 def _move(connection: Connection, alert: Alert, destination: str, before: str, after: str) -> bool:
