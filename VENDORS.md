@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-694 vendors, 9731 endpoints.
+695 vendors, 9762 endpoints.
 
 ### advertising
 
@@ -123,6 +123,7 @@ Social networks and communities: profiles, posts, creators.
 | [Reddit](https://www.reddit.com/dev/api/) `reddit` | Reddit's Data API with an app-only token: subreddit listings (hot, new, top), posts with their comment trees, search across Reddit or one subreddit, subreddit details, rules and wikis, public user profiles and histories, custom feeds and live threads. | 55 read | OAuth client credentials | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | docs 2026-12-09 |
 | [Scrape Creators](https://docs.scrapecreators.com) `scrapecreators` | Public social media data over one API: TikTok, Instagram, YouTube, X, LinkedIn and Reddit profiles, posts, comments and search. | 26 read | key in header | `SCRAPECREATORS_API_KEY` | docs 2026-11-08 |
 | [ScrapingRabbit](https://scrapingrabbit.com/docs) `scrapingrabbit` | Web data API: YouTube search, channels, playlists and transcripts, TikTok profiles, videos, comments, hashtags and Ad Library, X, Threads, Instagram, Pinterest, Bluesky, Twitch and Snapchat data, Spotify music and podcasts, Amazon and Walmart products and reviews, Yelp and Airbnb, Google Maps, News, Trends, Flights, Hotels, Patents, Scholar, Finance, Play and Ads Transparency, Yahoo Finance, App Store apps, SEO data and email checks. | 117 read | key in header | `SCRAPINGRABBIT_API_KEY` | docs 2026-12-20 |
+| [SocialTap](https://socialtap.dev/docs/) `socialtap` | Public social media data in one schema: profiles, posts, comments, transcripts and search on TikTok, Instagram, YouTube, X, LinkedIn, Reddit and Threads, and ad library search. | 31 read | key in header | `SOCIALTAP_API_KEY` | live 2026-12-09 |
 | [SoundCloud](https://developers.soundcloud.com/docs/api/guide) `soundcloud` | SoundCloud's public API: search tracks, playlists and users, resolve soundcloud.com URLs, and read tracks, users, their uploads, followers and related artists. | 10 read | OAuth client credentials | `SOUNDCLOUD_CLIENT_ID`, `SOUNDCLOUD_CLIENT_SECRET` | docs 2026-11-09 |
 | [Sprout Social](https://api.sproutsocial.com/docs/) `sprout-social` | Your Sprout Social account's connected social profiles, their daily metrics, post performance, and inbox messages. | 7 read | key in header | `SPROUT_SOCIAL_API_KEY` | docs 2026-11-16 |
 | [Stack Exchange](https://api.stackexchange.com/docs) `stackexchange` | Questions, answers, users and tags across Stack Overflow and the other Stack Exchange sites, through the Stack Exchange API v2.3. | 9 read | key in header | `STACKEXCHANGE_API_KEY` | docs 2026-11-09 |
@@ -264,7 +265,7 @@ Companies, funding, jobs, technographics and business registries.
 | [Crustdata](https://docs.crustdata.com) `crustdata` | Company and people search, enrichment, job listings and web search from Crustdata's datasets. | 11 read | key in header | `CRUSTDATA_API_KEY` | docs 2026-11-08 |
 | [Dealroom](https://docs.dealroom.co/docs/premium-api) `dealroom` | Startups, scale-ups, investors, founders, funding rounds and universities: search, profiles, fundings, investors, team, news, patents and bulk exports. | 61 read | HTTP Basic | `DEALROOM_API_KEY` | docs 2026-12-09 |
 | [Demandbase](https://developer.demandbase.com/docs/demandbase-api-overview) `demandbase` | Search and enrich B2B companies and contacts, read company intent and news, and export your Demandbase account, people and activity data. | 41 read | key in header | `DEMANDBASE_ACCESS_TOKEN` | docs 2026-12-09 |
-| [Diffbot](https://www.diffbot.com/docs/) `diffbot` | Diffbot Knowledge Graph: search organizations, people and articles with DQL, and enhance records from partial data. | 4 read | key in query | `DIFFBOT_TOKEN` | docs 2026-11-08 |
+| [Diffbot](https://www.diffbot.com/docs/) `diffbot` | Diffbot Knowledge Graph: search organizations, people and articles with DQL, and enhance records from partial data. | 4 read | key in query | `DIFFBOT_API_TOKEN` | docs 2026-11-08 |
 | [Engagemii](https://engagemii.com/aeo/data/api) `engagemii` | Company records with AI visibility scores, AI engine reads, category, location, tech stack and social profiles from the Engagemii index. | 4 read | key in header | `ENGAGEMII_DATA_KEY` | docs 2026-11-22 |
 | [Explorium AgentSource](https://developers.explorium.ai/v2/overview) `explorium` | B2B business data for 80M+ companies: match companies to ids, filter and count companies by firmographics, and enrich them with firmographics, technographics, funding, financials, workforce trends, hierarchies and recent business events. | 12 read | key in header | `EXPLORIUM_API_KEY` | docs 2026-11-16 |
 | [Extruct AI](https://docs.extruct.ai/api-reference/introduction) `extruct` | Company search by natural-language description, lookalikes of a reference company, company profiles, and async Deep Search and Deep Research tasks. | 9 read | key in header | `EXTRUCT_API_TOKEN` | docs 2026-11-09 |

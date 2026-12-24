@@ -35,19 +35,24 @@ class Taken:
 class AttemptHolds:
     """The holds of one call: the first, taken before the claim, and one per fallback taken as it starts."""
 
-    def __init__(self, hold: Hold, request_id: str, reserve: Reserve) -> None:
+    def __init__(self, hold: Hold, request_id: str, reserve: Reserve, granted: Callable[[Attempt], bool]) -> None:
         self.hold = hold
         self.taken = [Taken(request_id, hold.micros)]
         self.refused: ExecutionError | None = None
-        self._reserve = reserve
+        self._reserve, self._granted = reserve, granted
 
-    def before(self, attempt: Attempt) -> bool:
-        """The route's ``before_attempt``: hold ``attempt``; pass over one it skips, and all once one is refused.
+    def could_run(self, attempt: Attempt) -> bool:
+        """The route's ``could_run``, which holds nothing: whether the key's grant and the hold let ``attempt`` run.
 
-        The per-call cap counts what the call's earlier attempts hold, so fallbacks together stay within it.
+        A backend with only refused ones after it is the last, so it keeps the time left. The per-call cap counts what
+        the call's earlier attempts hold, so fallbacks together stay within it. Once one is refused, all are.
         """
         spent = sum(one.micros for one in self.taken if one.attempt is not None)
-        if self.refused is not None or self.hold.skips(attempt.id, spent):
+        return self.refused is None and self._granted(attempt) and not self.hold.skips(attempt.id, spent)
+
+    def before(self, attempt: Attempt) -> bool:
+        """The route's ``before_attempt``: hold ``attempt``, unless :meth:`could_run` or the ledger refuses it."""
+        if not self.could_run(attempt):
             return False
         micros = self.hold.attempt_micros(attempt.id)
         spare = next((one for one in self.taken if one.attempt is None and one.micros >= micros), None)
