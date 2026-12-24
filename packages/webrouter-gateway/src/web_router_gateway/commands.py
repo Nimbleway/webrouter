@@ -16,8 +16,8 @@ from web_router_gateway.admin.command import HELP as ADMIN_HELP
 from web_router_gateway.admin.command import configure as configure_admin
 from web_router_gateway.admin.command import run_admin
 from web_router_gateway.config import load_config
-from web_router_gateway.secrets.command import configure_set, run_check, run_set
-from web_router_gateway.secrets.constants import CHECK_HELP, SET_HELP
+from web_router_gateway.secrets.command import configure_set, run_check, run_rotate, run_set
+from web_router_gateway.secrets.constants import CHECK_HELP, ROTATE_HELP, SET_HELP
 from web_router_gateway.server.constants import UP_HELP
 from web_router_gateway.server.up import run_up
 from web_router_gateway.storage.command import HELP as MIGRATE_HELP
@@ -54,6 +54,7 @@ COMMANDS: tuple[Command, ...] = (
     Command(name="team-usage", help=TEAM_USAGE_HELP, run=run_team_usage, configure=configure_team_usage),
     Command(name="set-credential", help=SET_HELP, run=run_set, configure=configure_set),
     Command(name="check-credentials", help=CHECK_HELP, run=run_check),
+    Command(name="rotate-master-key", help=ROTATE_HELP, run=run_rotate),
     Command(name="up", help=UP_HELP, run=run_up),
     Command(name="admin", help=ADMIN_HELP, run=run_admin, configure=configure_admin),
 )

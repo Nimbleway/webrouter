@@ -60,6 +60,8 @@ class Secrets(Section):
     """The key that encrypts the credentials the database holds."""
 
     master_key: SecretRef | None = None
+    previous_master_key: SecretRef | None = None
+    """The key being rotated away from: it still opens what it encrypted, and encrypts nothing new once rotated."""
 
 
 class Logging(Section):

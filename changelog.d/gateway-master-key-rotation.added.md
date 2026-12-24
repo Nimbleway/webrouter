@@ -1,0 +1,1 @@
+The self-hosted Gateway can change its master key: set the new key as `secrets.master_key` and the old one as `secrets.previous_master_key`, restart, then run `webrouter-gateway rotate-master-key`. Every stored credential moves to the new key, or none does, and swapping the two settings moves them back. Retries of requests signed with the previous key still match while it is set.

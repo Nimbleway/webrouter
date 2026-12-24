@@ -97,7 +97,7 @@ def test_a_first_write_between_the_two_reads_is_not_a_missing_key_check(target: 
         event.listen(store.engine, "after_cursor_execute", write_after_the_first_read)
         unlock(store.engine, keyed.config, keyed.environ)
 
-    assert len(selects) == 4, "the write ran inside the read"
+    assert len(selects) == 5, "the write ran inside the read"
 
 
 def test_a_process_that_loses_the_first_use_race_must_hold_the_same_key(

@@ -6,7 +6,7 @@ from web_router_gateway.constants import PROG
 
 KEY_BYTES = 32
 
-MSG_BAD_KEY = f"the master key must be {KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints"
+MSG_BAD_KEY = f"secrets.{{setting}} must be {KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints"
 MSG_KEY_UNSET = (
     "set secrets.master_key to an env: or file: reference that holds "
     f"{KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints, "
@@ -16,7 +16,10 @@ MSG_KEY_LOST = (
     "the database holds credentials encrypted with a master key that cannot be used: {reason}. "
     "The Gateway never replaces that key; if it is lost, restore it from its backup"
 )
-MSG_KEY_WRONG = "the master key is not the one this database was encrypted with; restore that key from its backup"
+MSG_KEY_WRONG = (
+    "the master key is not the one this database was encrypted with; restore that key from its backup, "
+    "or, to change keys, give it as secrets.previous_master_key"
+)
 MSG_NO_CHECK = "the database holds encrypted credentials but no master key check; restore it from a backup"
 MSG_NO_VAULT = (
     "gateway.yaml marks a credential `stored: true`, but the database holds none; "
@@ -35,6 +38,17 @@ SET_DESCRIPTION = (
 CHECK_HELP = (
     "Check that the master key opens every `stored: true` credential of gateway.yaml. "
     "Run it on a restored database before sending traffic."
+)
+ROTATE_HELP = (
+    "Rewrap every stored credential from secrets.previous_master_key to secrets.master_key, all of them or none. "
+    "Run it once every replica has both keys."
+)
+MSG_ROTATED = "secrets.master_key now opens all {count} stored credentials"
+MSG_ALREADY_ROTATED = "the database already uses secrets.master_key, so nothing was changed"
+MSG_NOTHING_TO_ROTATE = "the database holds no encrypted credential, so nothing was changed"
+MSG_ROTATE_DAMAGED = (
+    "credential {id} does not decrypt, so nothing was changed; "
+    f"store it again with `{PROG} set-credential`, then rotate again"
 )
 MSG_NOT_A_STORED_CREDENTIAL = "gateway.yaml defines no credential with that id and `stored: true`"
 MSG_BAD_NAMES = "give each value's name once, such as api_key; never the value itself"

@@ -188,6 +188,27 @@ def test_check_fails_when_a_stored_secret_does_not_open(
     assert "credential exa-main: the stored credential does not decrypt" in capsys.readouterr().err
 
 
+def test_rotate_moves_the_store_to_the_new_key_and_shows_neither(
+    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    old, new = os.environ[KEY_VARIABLE], new_key()
+    path.write_text(f"{path.read_text()}secrets: {{ previous_master_key: env:GW_TEST_PREVIOUS }}\n")
+    monkeypatch.setenv("GW_TEST_PREVIOUS", old)
+    monkeypatch.setenv(KEY_VARIABLE, new)
+    assert _run(path, "rotate-master-key") == 0
+    assert "holds no encrypted credential" in capsys.readouterr().out
+
+    monkeypatch.setenv(KEY_VARIABLE, old)
+    assert _set(path, monkeypatch, f"{SECRET}\n") == 0
+    monkeypatch.setenv(KEY_VARIABLE, new)
+    for expected in ("now opens all 1 stored", "already uses secrets.master_key"):
+        assert _run(path, "rotate-master-key") == 0
+        shown = capsys.readouterr()
+        assert expected in shown.out
+        assert not [secret for secret in (old, new, SECRET) if secret in shown.out + shown.err]
+    assert _stored(path) == {"api_key": SECRET}
+
+
 def test_an_unmigrated_database_is_reported(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (path.parent / "data" / "gateway.sqlite3").unlink()
 

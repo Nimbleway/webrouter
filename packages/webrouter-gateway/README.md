@@ -41,10 +41,9 @@ Give the process more than 20 seconds to stop: `docker stop` kills it after 10 b
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
 exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
 each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
-Changing the master key makes retries of requests signed with the old one fail with a 503 until those
-records are gone. A completed call's record expires 24 hours after it; a call whose outcome is uncertain
-keeps its record. Once a credential is stored in the database, the key cannot change
-(see [The master key](#the-master-key)).
+Without the key that signed a request, its retry fails with a 503 until the record is gone. A completed
+call's record expires 24 hours after it; a call whose outcome is uncertain keeps its record. To change the
+key, see [Rotate the master key](#rotate-the-master-key).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
@@ -397,6 +396,32 @@ traffic. It fails unless the key opens every `stored: true` credential.
 
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
+
+### Rotate the master key
+
+1. Set `secrets.master_key` to the new key and `secrets.previous_master_key` to the old one, both as
+   references, and restart every replica. Either key now opens stored credentials.
+
+   ```yaml
+   secrets:
+     master_key: file:/run/secrets/master-new
+     previous_master_key: file:/run/secrets/master-old
+   ```
+
+2. Run `webrouter-gateway rotate-master-key`. It moves every stored credential to the new key in one
+   transaction: if it is interrupted, nothing has changed, so run it again. On SQLite, stop the Gateway first.
+3. Remove `previous_master_key` and restart, once the requests signed with the old key are gone: 24 hours
+   after the last replica restarted in step 1, or longer for a call whose outcome is uncertain.
+
+To go back, swap the two references, restart every replica and run the command again. Keep the old key as
+long as you keep a database backup from before the rotation: to restore one, set both keys as in step 1,
+then run the command again.
+
+- While replicas restart in step 1, a retry fails with a 503 if it reaches a replica without the key that
+  signed the first request.
+- After step 2, a replica that has only the old key answers calls that need a stored credential with a 503.
+- Rotation changes neither the vendor credentials nor the data keys that encrypt them. If the old master key
+  leaked together with a copy of the database, replace the vendor credentials too.
 
 ## Reuse boundary
 

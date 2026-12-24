@@ -45,6 +45,12 @@ def decrypt(master: bytes, credential_id: str, wrapped_key: bytes, ciphertext: b
     return _open(_open(master, wrapped_key, bound), ciphertext, bound)
 
 
+def rewrap(old: bytes, new: bytes, credential_id: str, wrapped_key: bytes) -> bytes:
+    """The same data key, wrapped by ``new``. Raises :class:`InvalidTag` when ``old`` does not open it."""
+    bound = _CREDENTIAL + credential_id.encode()
+    return _seal(new, _open(old, wrapped_key, bound), bound)
+
+
 def _seal(key: bytes, plaintext: bytes, associated: bytes) -> bytes:
     nonce = os.urandom(NONCE_BYTES)
     return nonce + AESGCM(key).encrypt(nonce, plaintext, associated)
