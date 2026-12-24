@@ -770,6 +770,9 @@ description tells the model that a configured cloud vendor may open and bill.
 `solve_captchas` needs the user's explicit consent, and the description asks the
 model to get it. Leaving it unset does not turn solving off everywhere:
 Browserbase solves CAPTCHAs by default, and `solve_captchas=false` stops that.
+The price of a Browserbase session with `solve_captchas=false` is unknown, so an
+active cost cap refuses it. An agent should stop there: the same call without the
+option opens a session that solves.
 
 With `provider="local"`, `solve_captchas=true` runs CapSolver's third-party
 extension on the sites you list in `CAPSOLVER_SITES`, and on no others. Those

@@ -32,6 +32,7 @@ from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
 from web_router.providers import _local_captcha
 from web_router.providers.auto_browser import AutoBrowserProvider
+from web_router.providers.browserbase import BrowserbaseBrowserProvider
 from web_router.providers.local import LocalBrowserProvider
 from web_router.providers.steel import SteelBrowserProvider
 from web_router.registry import register_browser_provider, unregister_browser_provider
@@ -147,6 +148,42 @@ async def test_a_cost_cap_refuses_a_local_solve_before_the_key_is_sent(checked: 
     assert checked == [] and FakeProcess.instances == []
 
 
+@pytest.mark.parametrize(
+    ("capped", "options", "sent"),
+    [
+        (False, {}, [None]),
+        (False, {"solve_captchas": False}, [{"solveCaptchas": False}]),
+        (True, {}, [None]),
+        (True, {"solve_captchas": False}, []),
+    ],
+)
+async def test_browserbase_is_told_not_to_solve_only_when_asked_and_a_cost_cap_refuses_that(
+    capped: bool, options: dict[str, Any], sent: list[Any], no_keys: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Left out, the option leaves Browserbase's own default on, so a refused ``false`` must not be retried without."""
+    settings: list[Any] = []
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        settings.append(json.loads(request.content).get("browserSettings"))
+        return httpx.Response(402, json={"message": "out of credit"})
+
+    monkeypatch.setenv("BROWSERBASE_API_KEY", "browserbase-test-key")
+    transport = httpx.MockTransport(refuse)
+    monkeypatch.setattr(
+        BrowserbaseBrowserProvider, "__init__", partialmethod(BrowserbaseBrowserProvider.__init__, transport=transport)
+    )
+    tools = WebRouterTools()
+    try:
+        if capped:
+            started = await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 5.0, "time_limit_s": 60})
+            assert not started.is_error
+        refusal = await _open(tools, provider="browserbase", **options)
+    finally:
+        await tools.aclose()
+    assert settings == sent, refusal
+    assert ("budget" in refusal.lower()) == (not sent)
+
+
 async def test_a_saved_profile_alias_refuses_a_solve(
     launch: Any, saved_profiles: Path, checked: list[Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -170,5 +207,6 @@ def test_the_description_asks_for_consent_and_states_the_bill() -> None:
         "explicit consent",
         "third-party extension",
         "bills their CapSolver key",
+        "Unset, Browserbase solves",
     ):
         assert said in opener.description

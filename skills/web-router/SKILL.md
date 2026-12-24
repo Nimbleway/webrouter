@@ -145,6 +145,10 @@ Beside the ladder:
   when you ask. Give a solve up to a minute, then reload once. Use a temporary
   session with no `profile_alias`, and do not sign in to anything there. Under a
   cost cap, or on Windows, the call is refused.
+- Leaving `solve_captchas` out does not turn solving off everywhere: Browserbase
+  solves by default. Pass `solve_captchas=false` there if the user has not agreed.
+  If that is refused, as it is under a cost cap, stop and tell the user. Do not
+  retry with the setting left out.
 - Leave `provider` unset (`auto`) unless you have a reason: it prefers the
   backends configured here and, for `search` and `extract`, falls back to the
   keyless tier.

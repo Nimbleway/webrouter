@@ -42,7 +42,8 @@ Work up this list and stop at the first step that serves the task:
    a third-party extension reads the pages of the sites the user listed. Those sites can read
    the CapSolver key, and each reCAPTCHA v2 they load is billed to that account, possibly with
    other kinds it tries. Use a temporary session with no `profile_alias`, and do not sign in
-   there.
+   there. Browserbase solves unless you pass `solve_captchas=false`. If that is refused, stop
+   and tell the user; do not retry without it.
 
 Rules that save money and mistakes:
 
