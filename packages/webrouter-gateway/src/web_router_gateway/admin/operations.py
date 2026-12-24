@@ -11,7 +11,7 @@ from typing import Any
 
 from sqlalchemy import Connection, Engine
 
-from web_router_gateway.admin import budgets, keys, teams, views
+from web_router_gateway.admin import budgets, keys, service_accounts, teams, views
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.periods import Period
 
@@ -39,6 +39,7 @@ def create(
     allowed_cidrs: Sequence[str] = (),
     timezone: str = "UTC",
     team: str = keys.DEFAULT_TEAM,
+    service_account: str | None = None,
     locked: teams.Locked = (),
 ) -> tuple[str, dict[str, Any]]:
     """Mint a named key with its budgets: the token, shown once, and the key's usage view.
@@ -50,10 +51,14 @@ def create(
     with engine.begin() as connection:
         ranges = keys.check_ranges(allowed_cidrs)
         teams.live_team(connection, team, locked)
-        new = keys.create_key(connection, name, team=team, owner=owner, allowed_cidrs=ranges)
+        if service_account is not None:
+            service_accounts.require_live(connection, team, service_account)
+        new = keys.create_key(
+            connection, name, team=team, owner=owner, service_account=service_account, allowed_cidrs=ranges
+        )
         for spec in limits:
             budgets.write_budget(connection, new.kid, spec.period, spec.limit_micros, hard=spec.hard)
-        key = keys.KeyInfo(new.kid, name, team, owner, True, ranges)
+        key = keys.KeyInfo(new.kid, name, team, owner, True, ranges, service_account)
         view = views.usage_view(key, budgets.usage_in(connection, new.kid, timezone=timezone))
     return new.token, view
 
@@ -61,15 +66,17 @@ def create(
 def set_enabled(
     engine: Engine, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
 ) -> dict[str, Any]:
-    """A key whose team was deleted, or whose maker left the team, cannot be switched back on.
+    """A key cannot be switched back on once its team is deleted, its service account revoked or its maker removed.
 
-    The team's row stays locked until the key is, so a concurrent team delete or member removal waits.
+    The team's row stays locked until the key is, so a concurrent change to any of the three waits.
     """
-    maker = keys.find_key(engine, name, team).issued_by
+    key = keys.find_key(engine, name, team)
 
     def can_enable(connection: Connection) -> None:
         teams.live_team(connection, team, locked)
-        if maker is not None and not teams.is_member(connection, team, maker):
+        if key.service_account is not None:
+            service_accounts.require_live(connection, team, key.service_account)
+        if key.issued_by is not None and not teams.is_member(connection, team, key.issued_by):
             raise AdminError(AdminCode.INVALID_REQUEST, MSG_MAKER_LEFT)
 
     return views.key_view(keys.set_enabled(engine, name, enabled, team, can_enable if enabled else None))

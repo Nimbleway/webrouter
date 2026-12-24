@@ -90,18 +90,21 @@ def create_virtual_key(
     alias: str | None = None,
     expires_at: datetime | None = None,
     allowed_cidrs: tuple[str, ...] = (),
+    service_account: str | None = None,
     issued_by: str | None = None,
 ) -> NewKey:
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
     ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
     ``issued_by`` is the team member who made the key with their own credential.
-    Given a ``Connection``, the key is written in the caller's open transaction.
+    Given a ``Connection``, the key is written in the caller's open transaction. This layer stores
+    what it is given: the admin operations check that the team and ``service_account`` are live.
     """
     ranges = " ".join(key_ranges(allowed_cidrs)) or None
     owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
-    if issued_by is not None:  # left out otherwise, so a key can still be seeded on an older schema
-        owned["issued_by"] = issued_by
+    # Left out when not given, so a key can still be seeded on an older schema.
+    holders = {"service_account": service_account, "issued_by": issued_by}
+    owned |= {column: holder for column, holder in holders.items() if holder is not None}
     return _create(engine, Plane.DATA, owned, expires_at)
 
 

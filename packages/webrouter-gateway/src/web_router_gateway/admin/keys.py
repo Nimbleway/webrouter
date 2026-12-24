@@ -1,7 +1,8 @@
 """Named virtual keys, each bound to one team: create one, find it by name, switch it off and on.
 
 A key made without a team belongs to :data:`DEFAULT_TEAM`. A name is unique in its team; the
-database enforces it as well.
+database enforces it as well. A key belongs to a person (its owner) or to one of its team's
+service accounts, never both.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ MSG_NOT_FOUND = "no key has that name in that team"
 # The range parser names the bad entry; these do not, since a mistyped range could be a pasted secret.
 MSG_BAD_RANGE = "each allowed client range is an IP address or CIDR range"
 MSG_EVERY_ADDRESS = "an allowed client range may not cover every address; leave the key without ranges instead"
+MSG_OWNER_OR_ACCOUNT = "a key belongs to an owner or to a service account, not both"
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class KeyInfo:
     owner: str | None
     enabled: bool
     allowed_cidrs: tuple[str, ...] = ()  # empty: any client address
+    service_account: str | None = None
     issued_by: str | None = None  # the team member who made it with their own credential
 
 
@@ -68,6 +71,7 @@ def create_key(
     *,
     team: str = DEFAULT_TEAM,
     owner: str | None = None,
+    service_account: str | None = None,
     allowed_cidrs: Sequence[str] = (),
     issued_by: str | None = None,
 ) -> NewKey:
@@ -75,15 +79,25 @@ def create_key(
 
     A key's ranges cannot be changed later: disable it and create a new key under a new name.
 
-    The caller checks that ``team`` exists. Given a ``Connection``, the key is
+    The caller checks that ``team`` and ``service_account`` exist. Given a ``Connection``, the key is
     written in the caller's open transaction.
     """
     check_name(name)
+    if owner is not None and service_account is not None:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_OWNER_OR_ACCOUNT)
     if owner is not None and len(owner) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
     ranges = check_ranges(allowed_cidrs)
     try:
-        return create_virtual_key(engine, team=team, owner=owner, alias=name, allowed_cidrs=ranges, issued_by=issued_by)
+        return create_virtual_key(
+            engine,
+            team=team,
+            owner=owner,
+            service_account=service_account,
+            alias=name,
+            allowed_cidrs=ranges,
+            issued_by=issued_by,
+        )
     except IntegrityError:  # the unique (team, alias) index: the name is taken
         raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=team)) from None
 
@@ -122,7 +136,8 @@ def _info(row: RowMapping | None) -> KeyInfo | None:
         return None
     ranges = tuple(str(row["allowed_cidrs"] or "").split())
     enabled = row["disabled_at"] is None
-    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled, ranges, row["issued_by"])
+    holders = {"service_account": row["service_account"], "issued_by": row["issued_by"]}
+    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled, ranges, **holders)
 
 
 def _row(engine: Engine, *match: ColumnElement[bool]) -> RowMapping | None:

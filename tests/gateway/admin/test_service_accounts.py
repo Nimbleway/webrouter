@@ -1,0 +1,96 @@
+"""Service accounts: keys a team owns, revoked with every key they hold, without a restart."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+from sqlalchemy import Engine
+from starlette.testclient import TestClient
+from tests.gateway.auth.conftest import Clock, bearer
+
+from web_router_gateway.admin.app import KEYS, build_admin_app
+from web_router_gateway.admin.team_routes import TEAMS
+from web_router_gateway.auth import Authenticator, AuthError, KeyCache, Plane, create_admin_key
+
+ACCOUNTS = f"{TEAMS}/growth/service-accounts"
+
+
+@pytest.fixture
+def admin(engine: Engine, cache: KeyCache) -> Iterator[TestClient]:
+    token = create_admin_key(engine, actor="operator").token
+    with TestClient(build_admin_app(engine, cache), headers={"Authorization": bearer(token)}) as client:
+        client.post(TEAMS, json={"id": "growth"})
+        assert client.post(ACCOUNTS, json={"name": "ci-bot"}).status_code == 201
+        yield client
+
+
+def _key(admin: TestClient, name: str, **body: str) -> str:
+    created = admin.post(KEYS, json={"name": name, "team": "growth", **body})
+    assert created.status_code == 201, created.text
+    return str(created.json()["key"])
+
+
+def test_revoking_an_account_stops_its_keys_within_a_second(admin: TestClient, cache: KeyCache, clock: Clock) -> None:
+    bot, person = _key(admin, "deploy", service_account="ci-bot"), _key(admin, "ana-laptop", owner="ana")
+    auth = Authenticator(Plane.DATA, cache)
+    auth.authenticate(bearer(bot))
+    clock.now += 1
+    auth.authenticate(bearer(bot))  # the cache has seen every write so far: only the revoke can make it look again
+    revoked = admin.post(f"{ACCOUNTS}/ci-bot/revoke").json()
+    assert revoked == {"team": "growth", "name": "ci-bot", "revoked": True, "keys_disabled": 1}
+    clock.now += 1  # the next version check: no restart, no call into this cache
+    with pytest.raises(AuthError):
+        auth.authenticate(bearer(bot))
+    assert auth.authenticate(bearer(person)).team == "growth"
+
+
+def test_a_revoked_account_keeps_its_keys_off_and_takes_no_new_ones(admin: TestClient) -> None:
+    _key(admin, "deploy", service_account="ci-bot")
+    admin.post(f"{ACCOUNTS}/ci-bot/revoke")
+    enable = admin.post(f"{KEYS}/deploy/enable", params={"team": "growth"})
+    assert enable.status_code == 404 and enable.json()["error"]["code"] == "service_account_not_found"
+    new = admin.post(KEYS, json={"name": "other", "team": "growth", "service_account": "ci-bot"})
+    assert new.json()["error"]["code"] == "service_account_not_found"
+    assert admin.post(f"{ACCOUNTS}/ci-bot/revoke").status_code == 404
+    again = admin.post(ACCOUNTS, json={"name": "ci-bot"})
+    assert again.json()["error"]["code"] == "name_taken"
+
+
+def test_an_account_is_listed_under_its_own_team_only(admin: TestClient) -> None:
+    assert admin.get(ACCOUNTS).json()["items"] == [{"team": "growth", "name": "ci-bot", "revoked": False}]
+    assert admin.get(f"{TEAMS}/default/service-accounts").json()["items"] == []
+
+
+def test_an_account_needs_a_live_team(admin: TestClient) -> None:
+    def make_in(team: str) -> object:
+        return admin.post(f"{TEAMS}/{team}/service-accounts", json={"name": "other"}).json()["error"]["code"]
+
+    assert make_in("nobody") == "team_not_found"
+    admin.post(f"{ACCOUNTS}/ci-bot/revoke")
+    admin.delete(f"{TEAMS}/growth")
+    assert make_in("growth") == "team_not_found"
+
+
+def test_a_key_binds_only_to_an_account_of_its_own_team(admin: TestClient) -> None:
+    other = admin.post(KEYS, json={"name": "deploy", "service_account": "ci-bot"})  # the default team
+    assert other.status_code == 404 and other.json()["error"]["code"] == "service_account_not_found"
+
+
+def test_a_refusal_does_not_repeat_the_account_it_was_given(admin: TestClient) -> None:
+    for refused in (
+        admin.post(KEYS, json={"name": "x", "team": "growth", "service_account": "pasted-secret"}),
+        admin.post(f"{ACCOUNTS}/pasted-secret/revoke"),
+    ):
+        assert refused.status_code == 404 and "pasted-secret" not in refused.text
+
+
+def test_a_key_has_an_owner_or_an_account_not_both(admin: TestClient) -> None:
+    both = admin.post(KEYS, json={"name": "x", "team": "growth", "owner": "ana", "service_account": "ci-bot"})
+    assert both.status_code == 422
+
+
+def test_a_team_with_a_live_account_cannot_be_deleted(admin: TestClient) -> None:
+    assert admin.delete(f"{TEAMS}/growth").json()["error"]["code"] == "team_in_use"
+    admin.post(f"{ACCOUNTS}/ci-bot/revoke")
+    assert admin.delete(f"{TEAMS}/growth").status_code == 204
