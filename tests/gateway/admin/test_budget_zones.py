@@ -32,8 +32,6 @@ def _hold(engine: Engine, kid: str, call: str, micros: int, now: datetime) -> Ou
         ("day", "Europe/Berlin", "America/New_York", "2026-10-25T12:00Z", "2026-10-26T04:00Z"),
         # New York's 23-hour day ends at 04:00 UTC, when Berlin is already on the 9th.
         ("day", "America/New_York", "Europe/Berlin", "2026-03-08T23:30Z", "2026-03-09T04:00Z"),
-        # A day behind: Midway is still on the 17th when Kiritimati's 18th ends, and reaches the 19th at 11:00 UTC.
-        ("day", "Pacific/Kiritimati", "Pacific/Midway", "2026-12-17T12:00Z", "2026-12-19T11:00Z"),
     ],
 )
 def test_a_zone_change_waits_for_the_period_to_end_in_both_zones(
@@ -68,20 +66,30 @@ def test_usage_shows_the_running_period_after_a_zone_change(engine: Engine) -> N
     assert (usage.period_start, usage.reserved_micros) == ("2026-12-17T00:00:00+00:00", 400)
 
 
-@pytest.mark.parametrize("configured", [None, "Asia/Tokyo"])
-def test_a_hard_or_soft_switch_finds_the_window_open_in_the_zone_in_force(
-    engine: Engine, configured: str | None
-) -> None:
-    now = datetime(2026, 12, 17, 16, tzinfo=UTC)  # already the 18th in Tokyo
+def test_a_zone_a_day_behind_opens_no_window_for_an_earlier_day(engine: Engine) -> None:
     kid = keys.create_key(engine, "ci-bot").kid
     budgets.set_budget(engine, kid, "day", LIMIT)
-    if configured is None:
-        operations.set_timezone(engine, "Asia/Tokyo", None)
+    operations.set_timezone(engine, "Pacific/Kiritimati", None)
+    assert _hold(engine, kid, "old", LIMIT, datetime(2026, 12, 17, 12, tzinfo=UTC)) is Outcome.ADMITTED  # its 18th
+    operations.set_timezone(engine, "Pacific/Midway", None)
+    ended = datetime(2026, 12, 18, 10, tzinfo=UTC)  # that window's end, and still the 17th in Midway
+    assert _hold(engine, kid, "new", 1, ended) is Outcome.TEMPORARILY_RESERVED
+
+
+@pytest.mark.parametrize("configured", [None, "Pacific/Honolulu"])
+def test_a_hard_or_soft_switch_reaches_a_window_kept_open_by_the_zone_in_force(
+    engine: Engine, configured: str | None
+) -> None:
+    now = datetime(2026, 12, 17, 12, tzinfo=UTC)
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "day", LIMIT)
     with engine.connect() as connection:
-        key_windows.open_windows(connection, kid, timezone=configured, now=now)
-    evening = now + timedelta(hours=20)  # noon UTC on the 18th, before that window ends
-    budgets.set_budget(engine, kid, "day", LIMIT, hard=False, timezone=configured, now=evening)
-    [usage] = budgets.read_usage(engine, kid, timezone=configured, now=evening)
+        key_windows.open_windows(connection, kid, now=now)
+    if configured is None:
+        operations.set_timezone(engine, "Pacific/Honolulu", None)
+    later = now + timedelta(hours=17)  # the 18th in UTC, still the 17th in Honolulu
+    budgets.set_budget(engine, kid, "day", LIMIT, hard=False, timezone=configured, now=later)
+    [usage] = budgets.read_usage(engine, kid, timezone=configured, now=later)
     assert usage.window_hard is False
 
 
