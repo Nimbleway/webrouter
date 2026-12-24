@@ -93,7 +93,7 @@ A ``dry_run`` plan, asked for to see the routing, always carries all of it."""
 
 MCP_DECISION_BRIEF = "brief"
 MCP_DECISION_FULL = "full"
-MCP_DECISION_BRIEF_FIELDS = frozenset({"decision_id", "router", "reason"})
+MCP_DECISION_BRIEF_FIELDS = frozenset({"decision_id", "router", "reason", "ignored"})
 """The fields a brief decision keeps: the full record is about a third of a typical result, and an agent re-reads it
 on every later turn."""
 

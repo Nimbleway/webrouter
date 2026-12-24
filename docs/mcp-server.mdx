@@ -487,10 +487,12 @@ claim unverified. A URL in a `web_run` prompt can still select search.
 The result is the
 method's own tool output (`search`'s, `extract`'s, ...) with `tool`, the
 method that ran, a `handle` for `fetch_raw`, and a brief `decision`. The brief
-decision always has a `decision_id`. `router` and `reason` are optional:
+decision always has a `decision_id`. `router`, `reason` and `ignored` are optional:
 
 - With no router, the default, `decision` holds only `decision_id`.
 - With a router, it adds `router`, and `reason` when one is recorded.
+- When part of the router's choice was set aside, `ignored` says what and why, such
+  as a method the budget left no backend for.
 
 The whole [decision record](/smart-routing#the-decision-record) is about a third of a
 typical result and the model re-reads it on every later turn, so a run leaves the
@@ -1223,7 +1225,7 @@ the cloud browsers are.
 | --- | --- | --- |
 | `WEB_ROUTER_ENV_FILE` | unset | The `.env` file to load provider keys from, looked at before any other; see [Then add whichever keys you have](#then-add-whichever-keys-you-have). Read from the real environment only — no file can set it. |
 | `WEB_ROUTER_MCP_PROFILE` | `slim` | Which tools are served when `WEB_ROUTER_MCP_TOOLS` is unset: `slim` or `full`. See [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools). A value it does not take stops the server. Read from the real environment only. |
-| `WEB_ROUTER_MCP_DECISION` | `brief` | How much of its routing decision a `web_run` result carries: `brief` (`decision_id`, plus `router` and `reason` when a router recorded them) or `full` (the whole [decision record](/smart-routing#the-decision-record)). A `dry_run` plan always carries the whole record. A value it does not take stops the server. Read from the real environment only. |
+| `WEB_ROUTER_MCP_DECISION` | `brief` | How much of its routing decision a `web_run` result carries: `brief` (`decision_id`, plus `router`, `reason` and `ignored` when a router recorded them) or `full` (the whole [decision record](/smart-routing#the-decision-record)). A `dry_run` plan always carries the whole record. A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOOLS` | unset | The tools to serve, comma-separated, a trailing `*` matching a prefix; wins over the profile. |
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
 | `WEB_ROUTER_MCP_PRIVATE_URLS` | `off` | `on` lets the browser tools open loopback and private-network addresses. See [Where the browser may go](#where-the-browser-may-go). Read from the real environment only. |

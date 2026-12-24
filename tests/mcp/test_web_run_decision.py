@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from tests.mcp.conftest import URL, Table, data_driven, ok_on, routed
@@ -19,6 +21,21 @@ async def test_a_run_carries_only_the_brief_decision_by_default(priced: Table) -
     assert {"decision_id", "router"} <= set(shaped["decision"])
 
 
+@pytest.mark.usefixtures("members", "priced")
+async def test_a_brief_decision_says_when_the_budget_set_the_routers_method_aside(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def price(provider: str, method: str, mode: str | None = None) -> SimpleNamespace:
+        usd = 1.0 if method == "extract" else 0.001
+        return SimpleNamespace(unit="per_1k", default=False, estimate_usd=usd, estimate_is_floor=False, mode=mode)
+
+    monkeypatch.setattr("web_router.prices.price", price)
+    fits = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    assert fits["tool"] == "extract" and "ignored" not in fits["decision"]
+    capped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", max_cost_usd=0.02)
+    assert capped["tool"] == "search" and "budget" in capped["decision"]["ignored"]["extract"]
+
+
 @pytest.mark.usefixtures("members")
 async def test_a_run_with_no_router_carries_only_the_decision_id() -> None:
     shaped = await ok_on(routed(), MCP_TOOL_WEB_RUN, prompt="q")
@@ -30,7 +47,7 @@ async def test_full_restores_the_whole_decision_on_a_run(priced: Table) -> None:
     priced.update(first=0.01)
     shaped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
     assert shaped["decision"]["ran"] == 0 and shaped["decision"]["estimated_cost_usd"] == 0.01
-    assert set(shaped["decision"]) > MCP_DECISION_BRIEF_FIELDS
+    assert {"decision_id", "router", "reason"} < set(shaped["decision"])
 
 
 @pytest.mark.usefixtures("members")
