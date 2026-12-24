@@ -8,11 +8,10 @@ way when offered and another when run.
 - **Cost** is the override the price snapshot in force sets (:mod:`.price_snapshot`), else the price list's
   estimate for (provider, method, mode); for a row billed by tokens, at its default mode, the mean cost per call the
   benchmark behind the method's ``auto`` order measured (``data/chains.json``).
-  Where the list has no price, the attached router's ``measured_costs`` for
-  the same (method, provider, mode) prices it, for that router's calls only.
-  It is unknown -- ``None`` -- when the list has no price (no row, ``unknown``,
-  or billed by tokens and unmeasured), when the row is only a floor with charges billed on top
-  (``estimate_is_floor``), when the request carries ``provider_options``,
+  Where the list has no price, the attached router's ``measured_costs`` for the same (method, provider, mode), or
+  for the mode it is billed as, prices it, for that router's calls only. It is unknown -- ``None`` -- when the list
+  has no price (no row, ``unknown``, or billed by tokens and unmeasured), when the row is only a floor with charges
+  billed on top (``estimate_is_floor``), when the request carries ``provider_options``,
   which can change the mode the vendor bills, and when a search asks for more
   results than the row's price assumes (``results_assumed``), where each
   result is charged. A search ``effort`` is priced at the tier the backend sends for it
@@ -49,7 +48,7 @@ from web_router.constants_budget import (
 from web_router.constants_modes import PART_SEP
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.modes import split_mode
-from web_router.prices_modes import declared, same_price_mode
+from web_router.prices_modes import declared, price_modes, same_price_mode
 from web_router.providers._pinning import pinned_mode, split_pin
 from web_router.routing.attempts import Attempt
 from web_router.routing.budget_rules import charged, refused
@@ -165,13 +164,14 @@ def measured_costs_in_force() -> MeasuredCosts:
 def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> float | None:
     """The estimated price of ``attempt`` in US dollars by ``snapshot`` (else the one in force,
     :mod:`.price_snapshot`), or ``None`` when it cannot be known before the call. With neither an override nor a
-    list price, the attached router's measured cost for the (method, backend, mode) is used (:func:`measured_costs`).
+    list price, the attached router's :func:`measured_costs` price it: for its mode, else for the mode it is billed as.
     """
     if _unpriced_mode(attempt) or _more_results_than_priced(attempt):
         return None
     provider, mode = priced_as(attempt)
     if (cost := (snapshot or snapshot_in_force()).listed(attempt.tool, provider, mode)) is None:
-        cost = _MEASURED.get().get((attempt.tool, provider, mode))
+        costs, modes = _MEASURED.get(), price_modes(provider, attempt.tool, mode)
+        cost = next((costs[key] for each in modes if (key := (attempt.tool, provider, each)) in costs), None)
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)
     if cost and isinstance(attempt.request, BrowserRequest):

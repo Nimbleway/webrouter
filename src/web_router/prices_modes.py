@@ -111,6 +111,11 @@ def same_price_mode(provider: str, method: str, mode: str | None) -> str | None:
     return Slots(slots.tier, None, slots.flags).mode
 
 
+def price_modes(provider: str, method: str, mode: str | None) -> tuple[str | None, str | None]:
+    """The modes a caller's own price for ``mode`` is looked up at, in order: its own, then the one it is billed as."""
+    return mode, same_price_mode(provider, method, mode)
+
+
 def mode_price(provider: str | Provider, method: str, mode: str | None) -> float | None:
     """The list price of one ``method`` call on ``provider`` at ``mode``, by the order above; ``None`` when unknown."""
     name = provider_name(provider)

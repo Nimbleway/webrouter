@@ -11,7 +11,7 @@ from web_router.constants_modes import VENDOR_SEP
 from web_router.routing.attempts import Attempt
 from web_router.routing.effort_tiers import TIER_BY_EFFORT
 from web_router.routing.price_snapshot import PriceKey, PriceSnapshot, price_snapshot
-from web_router.routing.pricing import attempt_cost, attempt_p90
+from web_router.routing.pricing import attempt_cost, attempt_p90, measured_costs
 from web_router.types import SearchRequest
 
 TYPE_FIELD = {
@@ -150,3 +150,16 @@ def test_every_backend_that_takes_an_effort_is_in_the_map() -> None:
         if "effort" in registry.get_provider_class(name).supported_parameters
     }
     assert takes - {"auto", "exa-litellm", "parallel-litellm"} == set(TIER_BY_EFFORT)
+
+
+def test_a_measured_cost_prices_the_depths_billed_alike_but_no_other() -> None:
+    default = {("search", "parallel", None): 0.004}  # the list has no price for Parallel's default search
+    with measured_costs(default):
+        assert [attempt_cost(attempt("parallel", search_depth=depth)) for depth in (None, "lite")] == [0.004, 0.004]
+        assert attempt_cost(attempt("parallel", search_depth="deep")) is None
+        assert attempt_cost(attempt("parallel", search_depth="lite", max_results=11)) is None
+    with measured_costs(default | {("search", "parallel", "lite"): 0.006}):
+        assert attempt_cost(attempt("parallel", search_depth="lite")) == 0.006
+        assert attempt_cost(attempt("parallel", search_depth="fast")) == 0.004
+    with measured_costs(default | {("search", "parallel", "lite"): 0.0}):
+        assert attempt_cost(attempt("parallel", search_depth="lite")) == 0.0
