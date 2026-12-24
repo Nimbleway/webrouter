@@ -88,12 +88,12 @@ def test_room_held_by_running_calls_is_not_used_up(rig: Rig) -> None:
 
 
 def test_a_spent_team_budget_stays_used_up_until_its_period_ends_after_a_zone_change(rig: Rig) -> None:
-    gateway, now = _team(0.001), datetime(2026, 12, 17, 16, tzinfo=UTC)  # already the 18th in Tokyo
+    gateway, now = _team(0.001), datetime(2026, 12, 17, 16, tzinfo=UTC)
     principal = Principal(Plane.DATA, create_key(rig.engine, "ci-bot").kid, DEFAULT_TEAM, None, None, frozenset())
     with rig.engine.connect() as connection:
         reserve(connection, "spent", windows_for(connection, gateway, principal, now), 1000, expires_at=2**40)
         assert settle(connection, "spent", 1000)
-    set_timezone(rig.engine, "Asia/Tokyo", None)
+    set_timezone(rig.engine, "Pacific/Honolulu", None)  # still the 17th there until 10:00 UTC on the 18th
     with rig.engine.connect() as connection:
-        assert team_budget_used_up(connection, gateway, DEFAULT_TEAM, now) is True
-        assert team_budget_used_up(connection, gateway, DEFAULT_TEAM, now + timedelta(hours=8)) is False
+        assert team_budget_used_up(connection, gateway, DEFAULT_TEAM, now + timedelta(hours=17)) is True
+        assert team_budget_used_up(connection, gateway, DEFAULT_TEAM, now + timedelta(hours=18)) is False

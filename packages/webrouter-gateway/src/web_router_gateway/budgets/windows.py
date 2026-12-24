@@ -35,15 +35,6 @@ class Window:
     overage: int
 
 
-def ensure_window(connection: Connection, budget_id: str, period_start: str, limit_micros: int, *, hard: bool) -> int:
-    """Open the window for this budget and period on first use (so no reset job exists) and return its id.
-
-    A window that already exists keeps the limit it opened with.
-    """
-    with connection.begin():
-        return open_window(connection, budget_id, period_start, limit_micros, hard=hard)
-
-
 def open_window(
     connection: Connection,
     budget_id: str,
@@ -51,9 +42,12 @@ def open_window(
     limit_micros: int,
     *,
     hard: bool,
-    ends_at: int | None = None,
+    ends_at: int | None,
 ) -> int:
-    """:func:`ensure_window` inside the caller's transaction; ``ends_at`` is what :func:`current_window` honours."""
+    """Open the window for this budget and period on first use (so no reset job exists) and return its id.
+
+    Runs inside the caller's transaction. A window that already exists keeps the limit and end it opened with.
+    """
     values = {
         "budget_id": budget_id,
         "period_start": period_start,

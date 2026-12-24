@@ -5,12 +5,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 
 from web_router_gateway.admin import budgets, keys
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.views import usage_text, usage_view
 from web_router_gateway.budgets import Outcome, key_windows, reserve, settle
+from web_router_gateway.storage.models import budget_windows
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
 
@@ -97,6 +98,12 @@ def test_a_switch_between_hard_and_soft_applies_to_the_open_window(engine: Engin
     assert (day.hard, day.window_hard) == (True, True)
     (tomorrow,) = budgets.read_usage(engine, kid, now=NOW.replace(day=18))
     assert tomorrow.window_hard is None
+    with engine.connect() as connection:
+        key_windows.open_windows(connection, kid, now=NOW.replace(day=18))
+    budgets.set_budget(engine, kid, "day", 1_000_000, hard=False, now=NOW.replace(day=18))
+    with engine.connect() as connection:
+        kinds = connection.execute(select(budget_windows.c.hard).order_by(budget_windows.c.id)).scalars().all()
+    assert kinds == [True, False]  # the ended window is left alone
 
 
 def test_a_soft_budget_opens_a_soft_window(engine: Engine) -> None:
