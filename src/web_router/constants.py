@@ -2256,7 +2256,7 @@ MSG_AUTO_BROWSER_NO_PROFILE = (
 )
 
 MSG_AUTO_BROWSER_NO_PROVIDER_OPTIONS = (
-    "`auto` does not pass provider_options on: they are one backend's own fields, untranslated, and "
+    "`auto` does not pass vendor_options on: they are one backend's own fields, untranslated, and "
     "every member reads them differently -- `local` as Chrome command-line switches. Name the "
     "backend they are meant for."
 )
@@ -2288,7 +2288,7 @@ MSG_PROVIDER_NOT_INSTALLED = "Vendor {name!r} requires an optional dependency. I
 MSG_UNSUPPORTED_PARAMETERS = "Vendor {provider!r} does not map {names}."
 
 MSG_UNSUPPORTED_PARAMETERS_ADVICE = (
-    "Pass it through provider_options if the underlying API supports it, or add the mapping -- see CONTRIBUTING.md."
+    "Pass it through vendor_options if the underlying API supports it, or add the mapping -- see CONTRIBUTING.md."
 )
 """Follows :data:`MSG_UNSUPPORTED_PARAMETERS` unless the raiser has better advice, as ``auto`` does."""
 
@@ -2378,8 +2378,8 @@ MSG_MISSING_PARAMETERS_ADVICE = "Set it, or name a vendor that does not need it.
 MSG_BROWSER_FAILED = "browser session failed: {error}"
 
 MSG_BROWSER_OPTION_CONFLICT = (
-    "provider_options sets {field}, which web-router also sets from the request's {parameter!r}{aside}; "
-    "set it in one place only: pass it as {parameter}= rather than in provider_options."
+    "vendor_options sets {field}, which web-router also sets from the request's {parameter!r}{aside}; "
+    "set it in one place only: pass it as {parameter}= rather than in vendor_options."
 )
 
 MSG_BROWSER_OPTION_CONFLICT_ASIDES: dict[str, str] = {
@@ -2450,12 +2450,12 @@ MSG_LOCAL_VIEWPORT_NO_PAGE = "it opened no page to size"
 MSG_LOCAL_CDP_CLOSED = "it closed the DevTools connection"
 
 MSG_LOCAL_VIEWPORT_SWITCH = (
-    "provider_options sets {names}, which size the window that 'viewport' sizes for vendor 'local'; "
+    "vendor_options sets {names}, which size the window that 'viewport' sizes for vendor 'local'; "
     "set the size in one place only"
 )
 
 MSG_LOCAL_RESERVED_SWITCH = (
-    "provider_options may not set {names} for vendor 'local': web-router sets them itself, to find "
+    "vendor_options may not set {names} for vendor 'local': web-router sets them itself, to find "
     "the session or to apply a normalized option"
 )
 

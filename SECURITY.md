@@ -116,7 +116,7 @@ search; Nimble's, then Tavily's keyless mode and Jina Reader for an extract. So 
 still sends queries and URLs to a third party you did not name**, under that
 vendor's terms for anonymous use rather than under an account you control.
 
-`response.provider` always names the backend that answered. If that matters for
+`response.vendor` always names the backend that answered. If that matters for
 your data, name a provider explicitly rather than relying on the default.
 
 Extract backends fetch through their own proxy networks, and some cache what

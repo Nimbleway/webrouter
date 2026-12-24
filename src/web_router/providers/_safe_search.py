@@ -36,7 +36,7 @@ LEVELS: Final[tuple[SafeSearch, ...]] = get_args(SafeSearch)
 OFF: Final[SafeSearch] = "off"
 
 MSG_SAFE_SEARCH_CLASH: Final = (
-    "safe_search is set beside provider_options naming the same vendor field, or on a vendor mode that takes no "
+    "safe_search is set beside vendor_options naming the same vendor field, or on a vendor mode that takes no "
     "safe search: set it one way."
 )
 REFUSALS: Final[Mapping[str, str]] = {"safe_search": MSG_SAFE_SEARCH_CLASH}

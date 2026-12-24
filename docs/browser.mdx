@@ -16,7 +16,7 @@ from web_router import WebRouter
 
 with WebRouter().open_browser(timeout=300) as browser:
     browser.goto("https://example.com")
-    print(browser.provider, browser.snapshot().tree)
+    print(browser.vendor, browser.snapshot().tree)
 # released here -- on an exception too, and on router.close()
 ```
 
@@ -69,7 +69,7 @@ wrote it for. `profile` and `persist_profile` are refused for the same reason:
 a profile is saved on one backend. `auto` never opens a second session in one call: it moves on only
 after a failure that proves nothing opened, and a read timeout, a 5xx or an
 unreadable answer, which may have left a session billing, is raised instead.
-The handle it returns is the member's own, so `browser.provider` names the
+The handle it returns is the member's own, so `browser.vendor` names the
 backend that served it.
 
 `stealth` is a level, not a switch: `"off"`, `"low"` (the backend's standard

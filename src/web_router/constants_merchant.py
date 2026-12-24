@@ -60,5 +60,5 @@ MSG_REDIRECTS_REFUSED = (
 MSG_STORE_ERROR = "{domain} answered the call with an error: {detail}"
 MSG_NO_PRODUCTS_FIELD = "{domain} answered, but its reply carries no product list this client can read"
 MSG_BAD_INPUTS = "inputs for {domain} are not valid: {reason}"
-MSG_RESERVED_OPTION = "provider_options may not set {keys}: they carry the gated options and the caller's identity"
+MSG_RESERVED_OPTION = "vendor_options may not set {keys}: they carry the gated options and the caller's identity"
 MSG_HOST_REFUSED = "the route's host {host} is not {domain}, a subdomain of it, or a platform host this client trusts"

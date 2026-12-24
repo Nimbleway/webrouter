@@ -71,7 +71,7 @@ mcp server:
 
 cost:
   search, extract and answer answer in seconds. research and browse are jobs of minutes and bill per run;
-  live-data runs a vendor's scraper on your account. Omit --provider and the router picks the backend.
+  live-data runs a vendor's scraper on your account. Omit --vendor and the router picks the backend.
 """
 
 HELP_COMMAND = {

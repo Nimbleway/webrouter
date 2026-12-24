@@ -65,8 +65,8 @@ def _refused(pin: str, monkeypatch: pytest.MonkeyPatch, **options: Any) -> Inval
 @pytest.mark.parametrize(
     ("pin", "options", "named"),
     [
-        ("exa:exa-instant", {"provider_options": {"type": "auto"}}, "provider_options"),
-        ("exa:exa-highlights", {"provider_options": {"contents": {"text": True}}}, "provider_options"),
+        ("exa:exa-instant", {"provider_options": {"type": "auto"}}, "vendor_options"),
+        ("exa:exa-highlights", {"provider_options": {"contents": {"text": True}}}, "vendor_options"),
         ("exa:exa-instant+lite", {"search_depth": "deep"}, "search_depth='lite'"),
         ("exa:exa-highlights", {"search_depth": "fast"}, "search_depth='lite'"),
         ("exa:exa-instant", {"effort": "high"}, "effort='high'"),

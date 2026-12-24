@@ -115,10 +115,10 @@ MSG_INDEX_REFUSES = (
 MSG_INDEX_DEPTH = "Its {index!r} index is served at search_depth {levels} only: ask for that, or leave it unset."
 """Follows it for a ``search_depth`` the index is not served at."""
 
-MSG_INDEX_OPTION = "{provider} takes index={index!r} as its own {keys}, which provider_options sets too: drop one"
+MSG_INDEX_OPTION = "{provider} takes index={index!r} as its own {keys}, which vendor_options sets too: drop one"
 """Why ``index`` is refused beside the vendor option that selects an index: one would overwrite the other."""
 
-MSG_INDEX_SELECTOR = "provider_options sets {keys}, which a backend with index={index!r} selects it by: drop one"
+MSG_INDEX_SELECTOR = "vendor_options sets {keys}, which a backend with index={index!r} selects it by: drop one"
 """Why ``auto`` refuses ``index`` beside a vendor key that selects an index on one of its backends."""
 
 MSG_INDEX_VENDOR_OPTION = "{provider} does not take {keys} beside index={index!r}: drop one"

@@ -34,9 +34,9 @@ report = router.benchmark("nvidia q3 earnings", providers=["nimble", "tavily", "
 
 for run in report.runs:
     if run.ok:
-        print(f"{run.provider:10} {run.latency * 1000:6.0f} ms  {run.count} results")
+        print(f"{run.vendor:10} {run.latency * 1000:6.0f} ms  {run.count} results")
     else:
-        print(f"{run.provider:10} {run.error}")
+        print(f"{run.vendor:10} {run.error}")
 
 report["tavily"].response.urls  # the full SearchResponse rides along
 ```
@@ -73,9 +73,9 @@ report = router.benchmark_extract(["https://example.com", "https://arxiv.org/abs
 
 for run in report.runs:
     if run.ok:
-        print(f"{run.provider:10} {run.latency * 1000:6.0f} ms  {run.count} pages, {len(run.response.failures)} failed")
+        print(f"{run.vendor:10} {run.latency * 1000:6.0f} ms  {run.count} pages, {len(run.response.failures)} failed")
     else:
-        print(f"{run.provider:10} {run.error}")
+        print(f"{run.vendor:10} {run.error}")
 
 report["nimble"].response.documents[0].content  # the full ExtractResponse rides along
 ```
@@ -137,7 +137,7 @@ report = router.evaluate(dataset, providers=["nimble", "tavily", "brave"])
 
 for score in report.scores:
     print(
-        f"{score.provider:10} {score.accuracy or 0:6.1%}  "
+        f"{score.vendor:10} {score.accuracy or 0:6.1%}  "
         f"failure rate {score.failure_rate:.1%}  p50 {(score.latency_p50 or 0) * 1000:5.0f} ms"
     )
 ```

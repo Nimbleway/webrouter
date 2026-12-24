@@ -1018,7 +1018,7 @@ def test_two_fields_the_table_produces_that_meet_are_its_fault_not_the_callers(
     with pytest.raises(ConfigurationError, match="field table sends") as caught:
         build_browser_payload(request, fields, _minutes)
 
-    assert "provider_options" not in str(caught.value)
+    assert "vendor_options" not in str(caught.value)
 
 
 def test_fields_beside_each_other_in_one_object_do_not_meet() -> None:

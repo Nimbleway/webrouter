@@ -21,7 +21,7 @@ router = WebRouter()
 # 1. Find a source, on every vendor with a key
 page = router.live_data_sources(query="google maps")
 for source in page.sources:
-    print(source.provider, source.name, source.domain, source.description)
+    print(source.vendor, source.name, source.domain, source.description)
 page.failures  # each vendor that could not answer, and why; its sources are missing
 
 # 2. Read what it takes, from its own vendor
@@ -39,7 +39,7 @@ result.fetched_at  # when the vendor says it fetched the page; None when it does
 Naming the vendor, with `vendor=`, is optional on all three calls. A search with
 none named merges the vendors' sources, taking each in turn so no one catalogue crowds out the
 others; `limit` and `offset` page the merged list. The page's `provider` is
-`"auto"`, and each source names the vendor that holds it in `source.provider`.
+`"auto"`, and each source names the vendor that holds it in `source.vendor`.
 The call raises only when every vendor failed, or with a `ConfigurationError`
 when no live data vendor has a key. The vendor scrapers have no keyless tier;
 [Merchant](#a-stores-own-agent-interface-merchant) needs no key.
