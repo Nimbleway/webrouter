@@ -8,7 +8,7 @@ server:
   # Trust forwarded client addresses from the bundled Caddy only (its fixed address in compose.yaml).
   client_ip: { mode: forwarded, trusted_proxies: [172.31.240.2/32] }
 timeouts:
-  # Caddyfile's write and response_header_timeout: the call's 300 s, with time to price it and answer.
+  # The Caddyfile's response_header_timeout: the call's 300 s, with time to price it and answer.
   ingress_seconds: 330
 database:
   # Written by init-secrets.sh; a file, so the password never sits in the environment.

@@ -11,18 +11,19 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import uvicorn
 import yaml
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
 from web_router_gateway.config import load_config
+from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants import ENV_CONFIG, ENV_FIELDS, ENV_PREFIX, ENV_SECRETS
 from web_router_gateway.observability import with_probes
 from web_router_gateway.observability.constants import READY_PATH
 from web_router_gateway.observability.readiness import Readiness
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import CUT_OFF_SETTLE_SECONDS, GRACEFUL_SHUTDOWN_SECONDS
+from web_router_gateway.server.up import _listener
 
 COMPOSE_DIR = Path(__file__).resolve().parents[3] / "deploy" / "compose"
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
@@ -178,8 +179,10 @@ def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
 def test_caddy_holds_a_call_open_as_long_as_gateway_yaml_says(gateway_yaml: dict[str, Any]) -> None:
     caddyfile = (COMPOSE_DIR / "Caddyfile").read_text()
     ingress = gateway_yaml["timeouts"]["ingress_seconds"]
-    assert {int(seconds) for seconds in re.findall(r"\b(?:write|response_header_timeout) (\d+)s\b", caddyfile)} == {
-        ingress
-    }
+    (response,) = re.findall(r"\bresponse_header_timeout (\d+)s\b", caddyfile)
+    (body,), (write,) = re.findall(r"\bread_body (\d+)s\b", caddyfile), re.findall(r"\bwrite (\d+)s\b", caddyfile)
+    assert int(response) == ingress
+    assert int(write) >= int(body) + ingress, "Caddy's write clock also runs while it reads the body"
     (keepalive,) = re.findall(r"\bkeepalive (\d+)s\b", caddyfile)
-    assert int(keepalive) < uvicorn.Config(app=Starlette()).timeout_keep_alive, "Caddy would reuse a closed connection"
+    gateway = _listener(Starlette(), GatewayConfig.model_validate({})).config.timeout_keep_alive
+    assert int(keepalive) < gateway, "Caddy would reuse a connection the Gateway closed"

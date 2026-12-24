@@ -292,11 +292,14 @@ timeouts:
 ```
 
 - **It must be at least `call_seconds` plus `limits.wait_seconds` plus 5 seconds.** That covers the
-  longest call, a wait for a concurrency slot and the time to send the answer. With the defaults, that is
+  longest call, a wait for a concurrency slot, and 5 seconds to price the call and send its answer. With the defaults, that is
   305 seconds.
 - **Leave it out when nothing stands in front of the Gateway.** Nothing is checked then.
+- **`live_data` runs are not covered.** They keep their vendor's own time limit, and a run that polls
+  for its result can take longer than `ingress_seconds`. The proxy then closes the request, and the run
+  still finishes and is charged once.
 - **The Gateway cannot see your proxies.** Check each one's own settings against this value. The
-  Compose deployment's Caddy is set to 330 seconds, and its `gateway.yaml` says so.
+  Compose deployment's Caddy waits 330 seconds for an answer, and its `gateway.yaml` says so.
 
 ### Client addresses
 

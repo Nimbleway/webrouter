@@ -1,1 +1,1 @@
-Gateway: `timeouts.ingress_seconds` states the shortest limit of the proxies in front, and the Gateway refuses to start when it cannot cover a whole call. The Compose Caddy now keeps a silent call open for 330 seconds and closes idle upstream connections before the Gateway does.
+Gateway: `timeouts.ingress_seconds` states the shortest limit of the proxies in front, and the Gateway refuses to start when it cannot cover a whole call. The Compose Caddy now caps a call at 330 seconds, matching that setting, and closes idle connections to the Gateway before the Gateway does.

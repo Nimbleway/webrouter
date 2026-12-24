@@ -4,13 +4,13 @@
 {
 	admin off
 	skip_install_trust
-	# A call sends nothing until it answers. `write` must cover the longest one, as timeouts.ingress_seconds
-	# in gateway.yaml says; the other limits only bound reading a request and an idle keep-alive connection.
+	# A call sends nothing until it answers. `write` runs from the end of the request's headers, so it covers
+	# reading the body (read_body) and then the call (timeouts.ingress_seconds in gateway.yaml): 30 s + 330 s.
 	servers {
 		timeouts {
 			read_header 10s
 			read_body 30s
-			write 330s
+			write 360s
 			idle 2m
 		}
 	}
@@ -22,8 +22,6 @@
 		reverse_proxy gateway:4000 {
 			# Replace, never append to, the address a client claims for itself.
 			header_up X-Forwarded-For {remote_host}
-			# Pass each part of a streamed answer on at once.
-			flush_interval -1
 			transport http {
 				# Wait for a call's answer as long as a client may: timeouts.ingress_seconds.
 				response_header_timeout 330s

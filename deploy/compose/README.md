@@ -119,9 +119,10 @@ returns page text, not markdown, and without either the call gets a 422 `no_back
 - The Gateway trusts forwarded client addresses from Caddy's fixed address (`172.31.240.2` on the `edge`
   network) and nowhere else, and Caddy replaces any `X-Forwarded-For` a client sends. If that subnet clashes
   with one of yours, change it in `compose.yaml` and `gateway.yaml` together.
-- Caddy keeps a call open for up to 330 seconds, the value of `timeouts.ingress_seconds` in `gateway.yaml`.
-  After raising `timeouts.call_seconds`, raise that value, and `write` and `response_header_timeout` in
-  the `Caddyfile`, together. A load balancer or proxy in front of Caddy needs at least the same limits.
+- Caddy waits up to 330 seconds for a call's answer, the value of `timeouts.ingress_seconds` in
+  `gateway.yaml`. After raising `timeouts.call_seconds`, raise that value and `response_header_timeout`
+  in the `Caddyfile` together, and keep `write` at least `read_body` more. A load balancer or proxy in
+  front of Caddy needs limits at least as long.
 
 ## Back up and restore
 
