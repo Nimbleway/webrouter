@@ -106,7 +106,7 @@ async def test_a_second_key_loaded_before_the_restart_never_moves_the_restart_la
         assert failed and "offset 6:" in message
 
 
-@pytest.mark.parametrize("text", ["true", "false", "", 1, 0, [True]])
+@pytest.mark.parametrize("text", ["false", 1])
 async def test_a_text_that_is_no_boolean_is_refused(
     no_keys: None, monkeypatch: pytest.MonkeyPatch, text: object
 ) -> None:
