@@ -137,8 +137,9 @@ def release_quietly(engine: Engine, request_id: str) -> None:
 def give_back_crashed(engine: Engine, request_id: str) -> None:
     """Give back the hold of a resumed claim's crashed call, which never reached its router.
 
-    Orphan recovery charges an expired hold at its estimate. Once it has, sending the retry would bill the call
-    twice, so the retry is refused as already completed. A store that cannot say refuses it with 503.
+    Orphan recovery charges an expired hold at its estimate, assumed. While that charge is unverified it is corrected
+    to zero and the retry is sent. Once the hold settled normally or its charge was verified, sending the retry would
+    bill the call twice, so it is refused as already completed. A store that cannot say refuses it with 503.
     """
     try:
         with engine.connect() as connection:
