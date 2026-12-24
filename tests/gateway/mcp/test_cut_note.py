@@ -1,0 +1,49 @@
+"""A cut result points at ``fetch_raw`` only when its record kept a payload for it to return."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider.providers import FakeExtract
+from tests.gateway.api.conftest import Rig
+from tests.gateway.mcp.conftest import call
+from web_router import ExtractFailure, ExtractResponse
+from web_router.types import ExtractedDocument, ExtractRequest
+from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_UNKEPT
+
+LONG = "word " * 60_000
+"""A document far past one result's size, so the result is cut."""
+FAILED = "https://docs.example/b"
+CASES = {
+    "kept": ([], [{"blob": "x" * (100 << 10)}]),
+    "oversized": ([], [{"blob": "x" * (MAX_RAW_BYTES + (1 << 20))}]),
+    "failed URL": ([ExtractFailure(url=FAILED, error="down", kind="upstream")], [{"blob": "x"}]),
+    "no payload": ([], None),
+}
+
+WHY = {"oversized": "size", "failed URL": "failed", "no payload": "none"}
+
+
+@pytest.mark.parametrize("case", CASES)
+async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    failures, raw = CASES[case]
+
+    async def extracted(self: FakeExtract, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+        documents = [ExtractedDocument(url=urls[0], content=LONG)]
+        return ExtractResponse(provider="vendor-a", documents=documents, failures=failures, raw=raw)
+
+    monkeypatch.setattr(FakeExtract, "_aextract", extracted)
+    urls: list[Any] = ["https://docs.example/a", *([FAILED] if failures else [])]
+    async with rig.client(rig.app()) as client:
+        result = await call(client, "extract", {"urls": urls, "provider": "vendor-a"})
+        read = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
+    note = result["structuredContent"]["note"]
+    assert result["structuredContent"]["truncated"] is True and note.startswith("Cut to fit."), note
+    assert ("fetch_raw" in json.dumps(result)) is (case == "kept") is (read["isError"] is False), note
+    assert case == "kept" or note.endswith(MSG_UNKEPT[WHY[case]].strip()), note

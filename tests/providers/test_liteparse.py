@@ -64,6 +64,19 @@ def test_a_pdf_is_parsed_into_the_format_asked_for(fmt: str) -> None:
     assert document.extra == {"total_pages": 1, "content_type": "application/pdf"}
 
 
+def test_the_parsed_text_is_kept_as_the_raw_payload_so_a_cut_document_can_be_read_in_full() -> None:
+    provider = _provider(body=_pdf(TEXT))
+    try:
+        response = provider.extract(ExtractRequest(urls=[URL]))
+    finally:
+        provider.close()
+
+    assert response.raw is not None
+    assert response.raw[0]["url"] == URL
+    assert TEXT in response.raw[0]["text"]
+    assert response.raw[0]["total_pages"] == 1
+
+
 def test_markdown_is_the_default() -> None:
     provider = _provider(body=_pdf(TEXT))
     try:

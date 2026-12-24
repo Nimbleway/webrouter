@@ -15,7 +15,7 @@ from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing.attempts import CallRoute, call_route
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.execution.constants import MS_PER_SECOND, UNSENT
+from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNSENT
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, settle_call
 from web_router_gateway.requests import ClaimError, NotSent
@@ -78,7 +78,8 @@ async def dispatch(
     response = None
     with attempt_hooks(on_result=results.append), call_route(CallRoute(before_attempt=holds.before)):
         try:
-            response = await getattr(router, call.method)(**call.params, provider=call.provider, budget=holds.hold.cap)
+            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap}  # a run's cap is its attempt hold
+            response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
         except WebRouterError as error:
             if unsent(results):
                 raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
