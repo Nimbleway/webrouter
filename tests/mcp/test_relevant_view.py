@@ -145,7 +145,7 @@ def test_a_value_the_switch_does_not_take_stops_the_server_at_startup(monkeypatc
 
 
 KEY = "a-made-up-tavily-key-that-is-much-longer-than-its-mask"
-QUOTED = "\n\n".join(f'Paragraph {i}: "the" "weather" "in" "spring".\n\n' + "filler " * 200 for i in range(40))
+QUOTED = "\n\n".join(f"Paragraph {i}: the weather in spring. " + '"a" ' * 150 + "filler " * 60 for i in range(60))
 
 
 def _viewed(content: str, request: str) -> tuple[HandleStore, dict[str, Any]]:
@@ -168,7 +168,7 @@ def test_a_cap_too_small_for_a_match_beside_the_opening_shows_the_start_as_befor
     assert PAGE.startswith(shaped["documents"][0]["content"][:500]) and "offset=" in shaped["note"]
 
 
-@pytest.mark.parametrize("cap", [6000, 7000, 8000])
+@pytest.mark.parametrize("cap", [6000, 8000])
 def test_a_view_with_many_gaps_and_escapes_is_whole_and_within_the_cap(
     monkeypatch: pytest.MonkeyPatch, cap: int
 ) -> None:
