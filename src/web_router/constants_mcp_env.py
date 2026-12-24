@@ -94,8 +94,8 @@ A ``dry_run`` plan, asked for to see the routing, always carries all of it."""
 MCP_DECISION_BRIEF = "brief"
 MCP_DECISION_FULL = "full"
 MCP_DECISION_BRIEF_FIELDS = frozenset({"decision_id", "router", "reason", "ignored"})
-"""The fields a brief decision keeps: the full record is about a third of a typical result, and an agent re-reads it
-on every later turn."""
+"""The fields a brief decision keeps: the full record grows with the router and the number of backends, and an agent
+re-reads it on every later turn."""
 
 MCP_PROFILE_ALLOWLIST = "allowlist"
 """What the capabilities resource names as the profile when ``WEB_ROUTER_MCP_TOOLS`` chose the tools instead."""

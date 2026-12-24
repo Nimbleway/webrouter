@@ -494,9 +494,9 @@ decision always has a `decision_id`. `router`, `reason` and `ignored` are option
 - When part of the router's choice was set aside, `ignored` says what and why, such
   as a method the budget left no backend for.
 
-The whole [decision record](/smart-routing#the-decision-record) is about a third of a
-typical result and the model re-reads it on every later turn, so a run leaves the
-rest out; set `WEB_ROUTER_MCP_DECISION=full` to return all of it.
+The whole [decision record](/smart-routing#the-decision-record) grows with the router
+and the number of backends, and the model re-reads it on every later turn, so a run
+leaves the rest out; set `WEB_ROUTER_MCP_DECISION=full` to return all of it.
 `dry_run=true` returns the plan alone and calls nothing. A plan for a method
 the server does not serve, which a router can fall back to, is still shown with
 `not_served` saying why it would not run; without `dry_run` it is refused. `max_cost_usd` and
