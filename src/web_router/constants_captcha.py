@@ -89,8 +89,9 @@ EXTENSION_TOKEN_MODE = "token"
 EXTENSION_PLACEHOLDER_KEY = "CAP-WEBROUTER-PLACEHOLDER-NOT-A-KEY"
 """What the staged extension holds instead of the caller's key, which pages it runs on can read."""
 
-EXTENSION_IDENTITY: tuple[str, ...] = ("name", "version", "background")
-"""The manifest fields that tell the staged extension from those Chrome runs of its own."""
+EXTENSION_IDENTITY: tuple[str, ...] = ("name", "version", "background", "host_permissions")
+"""The manifest fields that tell the staged extension from those Chrome runs of its own, and from another copy of it the
+caller loads: only the staged one is limited to the named sites."""
 
 EXTENSION_MESSAGE_PREFIX = "__MSG_"
 """Starts a manifest value the browser replaces with a translated one, which the file does not hold."""

@@ -18,8 +18,8 @@ import pytest
 from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import (
     KEY,
-    MANIFEST,
     SITE,
+    STAGED,
     extension,
     no_solver_environment,
     solver_devtools,
@@ -86,7 +86,7 @@ def test_the_extension_is_gone_and_the_key_never_there_however_the_session_ends(
 ) -> None:
     held: list[Path] = []
     monkeypatch.setattr(_local_cdp, "LOCAL_CDP_TIMEOUT", 0.3)
-    launch["port"] = solver_devtools(*([] if ending == "extension-missing" else [MANIFEST])).port
+    launch["port"] = solver_devtools(*([] if ending == "extension-missing" else [STAGED])).port
     start = local.launch
 
     def started(*args: Any, **kwargs: Any) -> Any:
@@ -177,7 +177,7 @@ def _removal_failing(monkeypatch: pytest.MonkeyPatch, *names: str) -> None:
 def test_a_profile_that_cannot_be_removed_does_not_keep_the_extension(
     launch: Any, extension: Path, tmp_path: Path
 ) -> None:
-    launch["port"] = solver_devtools(MANIFEST).port
+    launch["port"] = solver_devtools(STAGED).port
     provider = solver_provider(extension)
     browser = provider.open(SOLVE)
     with pytest.MonkeyPatch.context() as patched, pytest.warns(RuntimeWarning, match="could not be removed"):
@@ -207,7 +207,7 @@ def test_an_extension_left_by_a_failed_start_is_removed_by_close(
 
 @pytest.mark.parametrize("ending", ["release", "exit"])
 def test_an_extension_that_stays_is_reported_with_its_folder(ending: str, launch: Any, extension: Path) -> None:
-    launch["port"] = solver_devtools(MANIFEST).port
+    launch["port"] = solver_devtools(STAGED).port
     launch["undying"] = ending == "release"
     provider = solver_provider(extension)
     browser = provider.open(SOLVE)

@@ -22,6 +22,7 @@ from tests.providers.captcha_extension_helpers import (
     KEY,
     MANIFEST,
     SITE,
+    STAGED,
     extension,
     no_solver_environment,
     solver_devtools,
@@ -78,7 +79,7 @@ def _switch(name: str) -> str:
 def test_the_extension_is_loaded_and_reported(
     launch: Any, extension: Path, balance: Balance, caplog: pytest.LogCaptureFixture
 ) -> None:
-    launch["port"] = solver_devtools(BUILT_IN, MANIFEST).port
+    launch["port"] = solver_devtools(BUILT_IN, STAGED).port
     caplog.set_level(logging.INFO, logger="web_router")
 
     with solver_provider(extension).open(SOLVE) as browser:
@@ -117,7 +118,7 @@ def test_nothing_is_loaded_or_checked_unless_asked(
 def test_the_callers_own_extensions_stay_loaded(
     options: dict[str, Any], loaded: str, kept: str, launch: Any, extension: Path, balance: Balance
 ) -> None:
-    launch["port"] = solver_devtools(MANIFEST).port
+    launch["port"] = solver_devtools(STAGED).port
     with solver_provider(extension).open(BrowserRequest(solve_captchas=True, provider_options=options)):
         staged = str(Path(_switch("user-data-dir")).parent / "extensions" / "capsolver")
         assert _switch("load-extension") == loaded + staged
@@ -155,7 +156,7 @@ def test_a_balance_that_is_no_number_leaves_the_key_unchecked(
     launch: Any, extension: Path, balance: Balance, caplog: pytest.LogCaptureFixture
 ) -> None:
     balance({"errorId": 0, "balance": "NaN", "packages": []})
-    launch["port"] = solver_devtools(MANIFEST).port
+    launch["port"] = solver_devtools(STAGED).port
     with solver_provider(extension).open(SOLVE) as browser:
         assert browser.session_id
     assert "Could not check the CapSolver key" in caplog.text
@@ -171,7 +172,7 @@ def test_a_refused_key_says_so_when_the_environment_is_not_read(launch: Any, ext
 
 def test_a_package_pays_when_the_balance_is_zero(launch: Any, extension: Path, balance: Balance) -> None:
     balance({"errorId": 0, "balance": 0, "packages": [{"token": "secret-package-token"}]})
-    launch["port"] = solver_devtools(MANIFEST).port
+    launch["port"] = solver_devtools(STAGED).port
     with solver_provider(extension).open(SOLVE) as browser:
         assert browser.session_id
 
@@ -193,7 +194,7 @@ def test_a_check_with_no_verdict_warns_once_and_opens(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     balance(answer)
-    launch["port"] = solver_devtools(MANIFEST).port
+    launch["port"] = solver_devtools(STAGED).port
     with solver_provider(extension).open(SOLVE):
         pass
     warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
@@ -293,7 +294,7 @@ def test_a_key_given_as_the_whole_setting_is_refused_in_plain_words() -> None:
 def test_a_worker_that_stops_while_it_is_checked_is_passed_over(
     fails: str, says: dict[str, Any], launch: Any, extension: Path, balance: Balance
 ) -> None:
-    devtools = solver_devtools(BUILT_IN, MANIFEST)
+    devtools = solver_devtools(BUILT_IN, STAGED)
     answer = devtools.answers[fails]
 
     def gone(message: dict[str, Any]) -> dict[str, Any]:
@@ -310,7 +311,7 @@ def test_a_worker_whose_session_dies_is_attached_to_again(
     launch: Any, extension: Path, balance: Balance, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(_local_cdp, "LOCAL_CDP_TIMEOUT", 2)
-    devtools = solver_devtools(MANIFEST)
+    devtools = solver_devtools(STAGED)
     attached: list[str] = []
 
     def attach(message: dict[str, Any]) -> dict[str, Any]:
@@ -320,7 +321,7 @@ def test_a_worker_whose_session_dies_is_attached_to_again(
     def evaluate(message: dict[str, Any]) -> dict[str, Any]:
         if message["sessionId"] == "session 0":
             return {"error": {"code": -32001, "message": "Session with given id not found."}}
-        return {"result": {"result": {"value": MANIFEST}}}
+        return {"result": {"result": {"value": STAGED}}}
 
     devtools.answers |= {"Target.attachToTarget": attach, "Runtime.evaluate": evaluate}
     launch["port"] = devtools.port
@@ -328,7 +329,14 @@ def test_a_worker_whose_session_dies_is_attached_to_again(
         assert browser.session.raw["captcha_solver"]["name"] == "capsolver"
 
 
-@pytest.mark.parametrize("workers", [(), (BUILT_IN,), ({**MANIFEST, "version": "1.0.0"},), (None,)])
+def test_the_callers_own_copy_is_not_taken_for_the_staged_one(launch: Any, extension: Path, balance: Balance) -> None:
+    devtools = solver_devtools(MANIFEST, STAGED)
+    launch["port"] = devtools.port
+    with solver_provider(extension).open(SOLVE):
+        assert devtools.sessions["Fetch.enable"] == "1", "the key would be added to the other copy's requests"
+
+
+@pytest.mark.parametrize("workers", [(), (BUILT_IN,), ({**STAGED, "version": "1.0.0"},), (None,)])
 def test_a_browser_without_the_staged_extension_is_stopped(
     workers: tuple[Any, ...], launch: Any, extension: Path, balance: Balance, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -340,7 +348,7 @@ def test_a_browser_without_the_staged_extension_is_stopped(
 
 
 def test_a_translated_name_does_not_hide_the_extension(launch: Any, extension: Path, balance: Balance) -> None:
-    (extension / "manifest.json").write_text(json.dumps({**MANIFEST, "name": "__MSG_extName__"}))
-    launch["port"] = solver_devtools(BUILT_IN, MANIFEST).port
+    (extension / "manifest.json").write_text(json.dumps({**STAGED, "name": "__MSG_extName__"}))
+    launch["port"] = solver_devtools(BUILT_IN, STAGED).port
     with solver_provider(extension).open(SOLVE) as browser:
         assert browser.session_id

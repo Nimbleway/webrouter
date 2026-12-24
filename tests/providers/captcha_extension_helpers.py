@@ -50,6 +50,8 @@ MANIFEST = {
     "web_accessible_resources": [{"resources": ["*"], "matches": ["<all_urls>"]}],
 }
 SITE = "example.com"
+STAGED = {**MANIFEST, "host_permissions": [f"*://{SITE}/*", "*://api.capsolver.com/*"]}
+"""What the browser reports of ``MANIFEST`` once it is staged for ``SITE``."""
 
 
 @pytest.fixture

@@ -12,7 +12,7 @@ from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import (
     CAPSOLVER,
     KEY,
-    MANIFEST,
+    STAGED,
     extension,
     no_solver_environment,
     solver_devtools,
@@ -82,7 +82,7 @@ def test_chromium_is_taken_and_google_chrome_never(
         solver_provider(extension).open(SOLVE)
     installed.append(listed[1])
     assert find_chromium() == chromium
-    launch["port"] = solver_devtools(MANIFEST).port
+    launch["port"] = solver_devtools(STAGED).port
     with solver_provider(extension).open(SOLVE):
         assert FakeProcess.instances[-1].command.count(chromium) == 1
     testing = _program(tmp_path / "ms-playwright/chromium-1200/chrome-linux64/chrome")

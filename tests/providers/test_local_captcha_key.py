@@ -17,8 +17,8 @@ from tests.providers import local_browser_helpers
 from tests.providers.captcha_extension_helpers import (
     CAPSOLVER,
     KEY,
-    MANIFEST,
     SITE,
+    STAGED,
     extension,
     no_solver_environment,
     solver_devtools,
@@ -51,7 +51,7 @@ def _unchecked_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def devtools(launch: Any) -> FakeDevTools:
-    devtools = solver_devtools(MANIFEST)
+    devtools = solver_devtools(STAGED)
     launch["port"] = devtools.port
     return devtools
 
