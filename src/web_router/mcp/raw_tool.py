@@ -37,6 +37,7 @@ from web_router.constants_mcp_raw import (
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.paging import MIN_PAGE_CHARS, page_argument, page_of
+from web_router.mcp.paging import page_end as page_end  # re-exported: callers import it from here
 from web_router.mcp.shaping import max_response_chars, redact, redaction_note
 from web_router.mcp.shaping_fit import render
 from web_router.providers.base import BrowseJob

@@ -7,10 +7,9 @@ from typing import Any
 from web_router.constants import MCP_TRUNCATION_MARKER
 from web_router.constants_fetch_raw import MCP_TEXT_PAGE_HEADER
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_CONTINUE_TEXT, MCP_MSG_RAW_HINT_TEXT_PAGES
-from web_router.mcp.shaping import compact
 from web_router.mcp.shaping_cache import cache_fields
 from web_router.mcp.shaping_cost import cost_fields
-from web_router.mcp.shaping_fit import _fit
+from web_router.mcp.shaping_fit import _fit, compact
 from web_router.types import ExtractResponse
 
 
