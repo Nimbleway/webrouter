@@ -27,6 +27,7 @@ from web_router.constants_decider import (
     SYSTEMONE_ROUTE_TOOLS,
     SYSTEMONE_ROUTER_NAME,
 )
+from web_router.constants_remote import OPTIMIZE_FOR_KEY, PREFER_KEY
 from web_router.routing.decider import DeciderQuestion, DeciderReply
 from web_router.routing.decider_http import choice_answer, post_json
 from web_router.routing.decider_reply import rank
@@ -55,8 +56,8 @@ class SystemOneDecider(HttpDecider):
             state["budget"] = {k: v for k, v in asdict(question.budget).items() if v is not None}
         goal = goal_of(question)
         if goal in DECIDER_GOAL:
-            state["optimize_for"] = goal
-            state["prefer"] = PREFER_OF[goal]
+            state[OPTIMIZE_FOR_KEY] = goal
+            state[PREFER_KEY] = PREFER_OF[goal]
         return {"state": state, "model": self.model, "questions": {SYSTEMONE_QUESTION: choice}}
 
     async def adecide(self, question: DeciderQuestion) -> DeciderReply:
