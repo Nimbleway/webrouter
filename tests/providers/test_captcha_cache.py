@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import stat
 import sys
+import tempfile
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -14,7 +15,7 @@ import pytest
 
 from tests.providers import local_browser_helpers
 from tests.providers.captcha_download_helpers import ARCHIVE, Host, cache, host, solver
-from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, extension, zipped
+from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, SITE, extension, zipped
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router.exceptions import ConfigurationError
 from web_router.providers import _captcha_download, _local_captcha
@@ -199,3 +200,27 @@ def test_roots_cache_is_used_unless_others_can_write_to_it(
         with pytest.raises(ConfigurationError, match="other users can write"):
             extension_source(solver)
     assert host.requests == 1
+
+
+@posix_only
+@pytest.mark.parametrize("mode", [0o664, 0o666, 0o646])
+def test_roots_archive_that_others_can_write_to_is_downloaded_again(
+    mode: int, solver: ResolvedSolver, host: Host, cache: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    extension_source(solver)
+    (cache / ARCHIVE).chmod(mode)
+    _archive_owned_by(0, monkeypatch)
+    assert extension_source(solver) == host.body
+    assert host.requests == 2 and stat.S_IMODE((cache / ARCHIVE).stat().st_mode) == 0o600
+
+
+def test_windows_is_refused_before_the_cache_is_written_or_the_extension_staged(
+    host: Host, cache: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tempfile, "mkdtemp", lambda **kwargs: pytest.fail("a session folder was made"))
+    monkeypatch.setattr(_local_captcha.sys, "platform", "win32")
+    provider = LocalBrowserProvider(captcha_solver={"api_key": KEY, "sites": [SITE]})
+    before = sorted(tmp_path.rglob("*"))
+    with pytest.raises(ConfigurationError, match="does not work on Windows"):
+        provider.open(BrowserRequest(solve_captchas=True))
+    assert host.requests == 0 and not cache.exists() and sorted(tmp_path.rglob("*")) == before
