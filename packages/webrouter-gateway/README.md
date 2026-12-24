@@ -84,6 +84,9 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
   gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
   within the REST body limit; batches are refused. A stop that cuts a call off answers the REST 503.
+- The server's instructions and its `search` and `extract` descriptions ask an agent to prefer these tools
+  over its built-in web search and fetch for public pages. An agent may still pick its own unless its
+  settings turn them off (Codex: `web_search = "disabled"`; Claude Code: deny `WebSearch` and `WebFetch`).
 
 The admin listener serves no MCP.
 
