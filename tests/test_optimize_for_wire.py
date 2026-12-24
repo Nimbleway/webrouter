@@ -13,7 +13,7 @@ from tests.decider_helpers import respond, serve
 from web_router import AsyncWebRouter, Candidate, OptimizeForRouter, RouteDecision, RouteRequest, WebRouter
 from web_router.cli import run
 from web_router.mcp.tools import WebRouterTools
-from web_router.routing.contract import goal_of
+from web_router.routing.goal_names import goal_of
 from web_router.routing.remote import RemoteRouter
 from web_router.routing.wire import WireError, decision_from_wire, decision_to_wire, request_from_wire, request_to_wire
 from web_router.types_decision import DecisionRecord

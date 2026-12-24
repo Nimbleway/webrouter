@@ -30,7 +30,7 @@ from web_router.constants import (
     RESEARCH_ENV_BY_PROVIDER,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA_SOURCES
-from web_router.constants_mcp import MCP_ARG_VENDOR
+from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.constants_mcp_instructions import MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR

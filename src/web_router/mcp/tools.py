@@ -71,7 +71,7 @@ from web_router.constants import (
     MCP_TOOL_SEARCH,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA, MCP_TOOL_LIVE_DATA_SOURCE, MCP_TOOL_LIVE_DATA_SOURCES
-from web_router.constants_mcp import MCP_ARG_VENDOR
+from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS

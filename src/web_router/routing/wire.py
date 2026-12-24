@@ -43,7 +43,8 @@ from web_router.constants_remote import (
     WIRE_SCHEMA_VERSION,
 )
 from web_router.routing._runner import InvalidAnswer
-from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest, goal_of
+from web_router.routing.contract import Prefer, RouteDecision, RouteRequest
+from web_router.routing.goal_names import _goal_named, goal_of
 from web_router.routing.request_modes import within
 from web_router.types_decision import KNOWN_GOALS, is_goal
 
@@ -110,12 +111,6 @@ def request_to_wire(req: RouteRequest, *, limit: int | None = WIRE_MAX_NAMES) ->
         if candidate.get(CANDIDATE_MEASURED_KEY) is True:
             del candidate[CANDIDATE_MEASURED_KEY]
     return _versioned(_goal_named(body, goal_of(req)))
-
-
-def _goal_named(body: dict[str, Any], goal: OptimizeFor | None) -> dict[str, Any]:
-    """``body`` with ``goal`` as its ``optimize_for``, and neither name when unset: the payload a peer got before."""
-    body = {**body, OPTIMIZE_FOR_KEY: goal}
-    return {key: value for key, value in body.items() if value is not None or key not in (PREFER_KEY, OPTIMIZE_FOR_KEY)}
 
 
 def request_from_wire(data: object) -> RouteRequest:

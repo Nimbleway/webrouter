@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -20,8 +19,9 @@ from web_router._urls import urls_in
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_invoke import ROUTER_URL_POLICY_ATTR
 from web_router.providers._runtime import Runtime
+from web_router.routing.asked import Asked
 from web_router.routing.attempts import CallRoute
-from web_router.routing.candidates import REQUEST_OF, CandidateSet, build_candidates
+from web_router.routing.candidates import REQUEST_OF, build_candidates
 from web_router.routing.contract import Budget, OptimizeFor, RouteRequest, ToolName
 from web_router.routing.cost_order import cost_route
 from web_router.routing.decide import decided
@@ -48,15 +48,6 @@ from web_router.types_decision import DecisionRecord
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
-
-
-@dataclass(frozen=True)
-class Asked:
-    """A call a router is asked about: the router, what it is shown, and the candidates behind that."""
-
-    router: AttachedRouter
-    req: RouteRequest
-    found: CandidateSet
 
 
 TOOL_OF: dict[type[NormalizedRequest], ToolName] = {cls: tool for tool, cls in REQUEST_OF.items()}

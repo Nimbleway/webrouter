@@ -121,15 +121,6 @@ async def test_the_server_starts_and_offers_every_tool_that_can_run() -> None:
     assert all(tool.description for tool in listed.tools), "a tool with no description cannot be chosen well"
 
 
-async def test_the_unlisted_provider_name_still_passes_the_protocol() -> None:
-    """The schema allows no extra property and lists only ``vendor``; a call sending ``provider`` must still arrive."""
-    async with _session() as session:
-        await session.list_tools()
-        for name in ("vendor", "provider"):
-            result = await session.call_tool(MCP_TOOL_SEARCH, {"query": "q", name: "nobody"})
-            assert result.is_error and "'nobody'" in result.content[0].text
-
-
 async def test_a_fresh_keyless_server_offers_only_the_slim_tools_that_can_run() -> None:
     """No browser, no vendor API, no ``load_env``, and nothing that needs a key: what a new install serves."""
     async with _session(defaults=True) as session:

@@ -38,7 +38,8 @@ from web_router.constants_remote import (
     REMOTE_WHY_TRANSPORT,
 )
 from web_router.providers._user_agent import with_user_agent
-from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest, goal_of
+from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest
+from web_router.routing.goal_names import goal_of
 from web_router.routing.remote_close import PoolCloser, close_failed
 from web_router.routing.remote_config import bearer_key, checked_timeout, load_httpx, request_headers
 from web_router.routing.remote_errors import RemoteRouterError, RemoteRouterInvalid, RemoteRouterTimeout

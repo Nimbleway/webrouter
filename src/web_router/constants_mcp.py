@@ -6,9 +6,11 @@ imports the tool tables from here. Experimental, as routing is.
 
 from __future__ import annotations
 
-from typing import Any, Literal, get_args
+from typing import Any, Literal
 
-from web_router.types_decision import OptimizeFor
+from web_router.constants_mcp_args import MCP_MSG_UNKNOWN_ARGUMENTS as MCP_MSG_UNKNOWN_ARGUMENTS
+from web_router.constants_mcp_args import MCP_NO_ARGUMENTS as MCP_NO_ARGUMENTS
+from web_router.constants_mcp_args import MCP_OPTIMIZE_FOR_PROPERTY
 
 ENV_MCP_MAX_COST_USD = "WEB_ROUTER_MCP_MAX_COST_USD"
 """The operator's ceiling on what one connection may spend, in US dollars at estimated list prices."""
@@ -104,11 +106,7 @@ MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
         "the final bill can exceed it.",
     },
     "time_limit_s": {**_MCP_TIME_PROPERTY, "description": "Caps this call's wait, within the session's budget."},
-    "optimize_for": {
-        "type": "string",
-        "enum": list(get_args(OptimizeFor)),
-        "description": "What to put first.",
-    },
+    "optimize_for": MCP_OPTIMIZE_FOR_PROPERTY,
     "dry_run": {
         "type": "boolean",
         "default": False,
@@ -183,13 +181,6 @@ MCP_MSG_KEY_HINT = (
 
 MCP_RESOURCE_NOT_FOUND = -32002
 """The JSON-RPC error code MCP gives a read of a resource the server does not have."""
-
-MCP_ARG_VENDOR = "vendor"
-"""The argument a tool lists for the backend to use. ``provider``, its older name, is still taken, unlisted."""
-
-MCP_MSG_UNKNOWN_ARGUMENTS = "{tool} does not take {names}, so nothing was run. It takes: {allowed}."
-MCP_NO_ARGUMENTS = "no arguments"
-"""An argument the tool does not declare -- a typo, a guessed option -- refused rather than dropped."""
 
 MCP_MSG_ROUTER_SPEC = (
     "{env_var}={value!r} names no router: expected <module>:<attribute>, a built-in router's name, or 'off'. "

@@ -11,7 +11,7 @@ from web_router.cache import AsyncMemoryCacheStore
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_ARG_FORMAT, MCP_TOOL_PROPERTIES
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
-from web_router.constants_mcp import MCP_ARG_VENDOR
+from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.identity import Principal

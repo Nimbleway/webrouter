@@ -18,7 +18,7 @@ from mcp_types import Tool
 
 from web_router._environment import environment
 from web_router.constants import MCP_MSG_NO_BACKEND
-from web_router.constants_mcp import MCP_ARG_VENDOR
+from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
 from web_router.mcp.methods import METHODS
 from web_router.mcp.tools import WebRouterTools

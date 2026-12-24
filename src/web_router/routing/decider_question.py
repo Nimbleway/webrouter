@@ -23,9 +23,10 @@ from web_router.constants_decider import (
     DECIDER_REASON_SCORE,
 )
 from web_router.routing.accuracy import AccuracyScores, score_of
-from web_router.routing.contract import Candidate, RouteDecision, RouteRequest, ToolName, goal_of
+from web_router.routing.contract import Candidate, RouteDecision, RouteRequest, ToolName
 from web_router.routing.decider import DeciderQuestion
 from web_router.routing.decider_modes import by_score, mode_does
+from web_router.routing.goal_names import goal_of
 from web_router.types_decision import PREFER_OF
 
 

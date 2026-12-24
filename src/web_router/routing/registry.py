@@ -40,11 +40,13 @@ from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUT
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
-from web_router.routing._runner import _on_private_loop
 from web_router.routing.invoke import RouterLike
 from web_router.routing.plugins import plugin_factory, plugin_names
 from web_router.routing.prefer_compat import warn_prefer
 from web_router.routing.route_tools import preference
+from web_router.routing.router_close import aclose_router as aclose_router  # re-exported: imported from here
+from web_router.routing.router_close import close_router as close_router
+from web_router.routing.router_close import discard_router as discard_router
 
 RouterFactory = Callable[..., RouterLike]
 """What :func:`register_router` takes: called with ``router_config``'s entries as keyword arguments."""
@@ -192,36 +194,3 @@ def resolve_router(
     if built is None:  # attached as is, None would turn routing off without a word
         raise ConfigurationError(MSG_ROUTER_BUILT_NONE.format(name=key))
     return built, built
-
-
-def close_router(router: object) -> None:
-    """Call an owned router's ``close()``, when it has one."""
-    close = getattr(router, "close", None)
-    if callable(close):
-        close()
-
-
-def discard_router(router: object) -> None:
-    """Close a router built here from sync code: its ``close()``, else its ``aclose()``, awaited before this returns.
-
-    An ``aclose()`` runs on web-router's private loop, where a sync caller's async router ran its calls, so it
-    is finished -- or its error raised -- whether or not this thread has a loop running.
-    """
-    if callable(getattr(router, "close", None)):
-        close_router(router)
-        return
-    aclose = getattr(router, "aclose", None)
-    result = aclose() if callable(aclose) else None
-    if inspect.isawaitable(result):
-        _on_private_loop(result).result()
-
-
-async def aclose_router(router: object) -> None:
-    """Await an owned router's ``aclose()``, else call its ``close()``, when it has either."""
-    aclose = getattr(router, "aclose", None)
-    if callable(aclose):
-        result = aclose()
-        if inspect.isawaitable(result):
-            await result
-        return
-    close_router(router)

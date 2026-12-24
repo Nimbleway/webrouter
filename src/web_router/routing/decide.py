@@ -21,8 +21,9 @@ from web_router.constants_merge import MSG_UNKNOWN_ID, ROUTER_TIMEOUT
 from web_router.constants_params import PARAMS_SOURCE_ROUTER
 from web_router.routing.candidates import CandidateSet
 from web_router.routing.composite import decides_nothing, members_of, none_answered
-from web_router.routing.contract import OptimizeFor, RouteDecision, RouteRequest, ToolName, candidate_id, goal_of
+from web_router.routing.contract import OptimizeFor, RouteDecision, RouteRequest, ToolName, candidate_id
 from web_router.routing.goal import goal_ranking
+from web_router.routing.goal_names import goal_of
 from web_router.routing.invoke import RouterOutcome
 from web_router.routing.merge import FallbackReason, UrlCheck, merge
 from web_router.routing.merge_attempts import ranks, reasoned
@@ -93,6 +94,20 @@ def _base_order(
     return static_order(found) | {tool: list(names) for tool, names in unranked.items()}
 
 
+def _starting_order(
+    req: RouteRequest, found: CandidateSet, usable: RouteDecision | None
+) -> tuple[dict[ToolName, list[str]], set[ToolName]]:
+    """The order the merge starts from, and the methods in it that run by the call's own goal."""
+    ranked = _ranked(found, usable)
+    goal = _goal_order(req) if any(c.tool not in ranked for c in req.candidates) else {}
+    return _base_order(found, ranked, goal), set(goal) - ranked
+
+
+def _noted(found: CandidateSet, ignored: Mapping[str, str] | None) -> dict[str, str] | None:
+    """``ignored`` without the candidates the call's attempt hooks refused; ``None`` when nothing is left."""
+    return {cid: why for cid, why in (ignored or {}).items() if not _refused(found, cid, why)} or None
+
+
 def decided(
     req: RouteRequest,
     found: CandidateSet,
@@ -114,27 +129,17 @@ def decided(
     if failure is None and none_answered(decision) == ROUTER_TIMEOUT:
         failure = ROUTER_TIMEOUT  # a composite out of time: a timeout, its members still recorded
     usable = None if failure is not None or not well_formed(decision) else decision
-    ranked = _ranked(found, usable)
-    goal = _goal_order(req) if any(c.tool not in ranked for c in req.candidates) else {}
+    order, by_goal_tools = _starting_order(req, found, usable)
     merged = merge(
-        req,
-        decision,
-        _base_order(found, ranked, goal),
-        failure=failure,
-        caller_set=caller_set,
-        url_check=url_check,
-        requests=found.requests,
+        req, decision, order, failure=failure, caller_set=caller_set, url_check=url_check, requests=found.requests
     )
-    by_goal = merged.tool in goal and merged.tool not in ranked
     params = dict(merged.params)
     fields = merged.record()
-    fields["ignored"] = {
-        cid: why for cid, why in (fields["ignored"] or {}).items() if not _refused(found, cid, why)
-    } or None
+    fields["ignored"] = _noted(found, fields["ignored"])
     _with_effort(found, merged, params, fields)
     if outcome is None:
         fields["reason"] = None  # no router: the static order is no router's empty answer
-    goal_met = req.optimize_for if by_goal else _ranked_by(req, decision)
+    goal_met = req.optimize_for if merged.tool in by_goal_tools else _ranked_by(req, decision)
     out = DecisionRecord(
         router=router,
         prefer=None if goal_met is None else PREFER_OF[goal_met],

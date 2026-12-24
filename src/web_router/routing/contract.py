@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
@@ -14,11 +13,11 @@ from typing import Any, ClassVar, Literal
 from pydantic import ConfigDict
 
 from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
-from web_router.constants_prefer import WHY_OPTIMIZE_FOR
 from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.routing.caps import _finite_cap
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
-from web_router.types_decision import GOAL_OF, KNOWN_GOALS, PREFER_OF, is_goal
+from web_router.routing.goal_names import _name_older
 from web_router.types_decision import OptimizeFor as OptimizeFor
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
 
@@ -28,16 +27,6 @@ ToolName = Literal["search", "extract", "answer", "research", "browse"]
 
 _WIRE_CONFIG = ConfigDict(use_attribute_docstrings=True)
 """How pydantic reads these types for the wire format's JSON Schema: each field's docstring is its description."""
-
-
-def _finite_cap(value: object) -> bool:
-    """A real number, finite as a float, and not negative."""
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return False
-    try:
-        return math.isfinite(float(value)) and value >= 0
-    except OverflowError:  # an int too large for a float, such as 10**400
-        return False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -207,24 +196,3 @@ class RouteDecision:
 
     def __post_init__(self) -> None:
         _name_older(self)
-
-
-def goal_of(named: RouteRequest | RouteDecision) -> OptimizeFor | None:
-    """The goal ``named`` carries under either name; ``None`` for neither, or for an unknown ``prefer``."""
-    if named.optimize_for is not None:
-        return named.optimize_for
-    return next((goal for older, goal in GOAL_OF.items() if older == named.prefer), None)
-
-
-def _name_older(named: RouteRequest | RouteDecision) -> None:
-    """Set ``prefer`` to the older value of ``named``'s ``optimize_for``, when it has one.
-
-    Raises:
-        ValueError: for an ``optimize_for`` that is not one of the four goals.
-    """
-    if named.optimize_for is None:
-        return
-    if not is_goal(named.optimize_for):
-        why = WHY_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=named.optimize_for)
-        raise ValueError(f"optimize_for {why}")
-    object.__setattr__(named, "prefer", PREFER_OF[named.optimize_for])

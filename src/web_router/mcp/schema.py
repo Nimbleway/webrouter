@@ -17,7 +17,7 @@ from web_router.constants import (
     MCP_TOOL_SEARCH,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
-from web_router.constants_mcp import MCP_ARG_VENDOR, MCP_MSG_UNKNOWN_ARGUMENTS, MCP_NO_ARGUMENTS
+from web_router.constants_mcp_args import MCP_ARG_VENDOR, MCP_MSG_UNKNOWN_ARGUMENTS, MCP_NO_ARGUMENTS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.exceptions import ProviderNotFoundError, ProviderNotInstalledError
 from web_router.mcp.chains import CHAIN_OF

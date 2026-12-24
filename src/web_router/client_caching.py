@@ -16,6 +16,7 @@ from web_router.cache.lookup import CacheLookup
 from web_router.cache.pages import hits_only, merged_pages, missed_pages, page_params, paired, stored_under
 from web_router.cache.served import permitted, permitted_pages, pinned_vendor, request_params, served
 from web_router.client_cache import RouterCache, checked_max_age
+from web_router.client_names import _goal_keyed
 from web_router.constants_cache import CACHE_REASON_STORE_ERROR
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.exceptions_budget import BudgetExceededError
@@ -191,14 +192,6 @@ class AsyncCaching(RouterCache):
                 if said.reason == CACHE_REASON_STORE_ERROR:  # asked once, as on the sync router
                     stored.update((left, said) for left, _, _ in pages if left not in stored)
                     break
-
-
-def _goal_keyed(params: dict[str, Any], goal: OptimizeFor | None, chain: Any) -> dict[str, Any]:
-    """``params`` and the call's own goal, unless the call names its vendor, which leaves a goal nothing to order.
-
-    No key spec knows ``optimize_for``, so on ``auto`` or ``max`` a call that sets one bypasses the cache: its goal
-    picks the vendor, and it must neither be served nor leave an entry another choice made."""
-    return {**params, "optimize_for": None if pinned_vendor(chain) else goal}
 
 
 def _hit(looked: CacheLookup, request: Any, started: float) -> Any:
