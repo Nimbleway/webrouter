@@ -290,11 +290,14 @@ and send its answer. With the defaults, that is a little over 300 seconds.
 - **Raise the proxy's read or idle timeout.** nginx's `proxy_read_timeout` and an AWS Application Load
   Balancer's idle timeout are both 60 seconds by default, too short for the defaults here. Raise them
   again each time you raise `call_seconds`.
+- **Close idle connections before the Gateway does.** The Gateway keeps an idle connection open for 620
+  seconds, so a proxy's idle timeout towards the Gateway must be shorter. Otherwise a request sent on a
+  connection the Gateway is closing fails with a 502.
 - **A proxy that gives up early does not stop the call.** The call still runs to its end and is charged
   once, but the caller never gets the answer.
 - **`live_data` runs are not covered.** They keep their vendor's own time limit, which can be longer.
 - **The Compose deployment's Caddy needs no change.** It sets no read, write or response timeout, so it
-  waits as long as the Gateway does.
+  waits as long as the Gateway does, and it closes an idle connection after 2 minutes.
 
 ### Client addresses
 

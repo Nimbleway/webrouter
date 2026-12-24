@@ -12,11 +12,6 @@
 		reverse_proxy gateway:4000 {
 			# Replace, never append to, the address a client claims for itself.
 			header_up X-Forwarded-For {remote_host}
-			# The Gateway closes an idle connection after 5 seconds. Drop it sooner, so a request is not sent
-			# on a connection the Gateway is closing, which would fail with a 502.
-			transport http {
-				keepalive 4s
-			}
 		}
 	}
 	handle {
