@@ -16,7 +16,7 @@ from web_router.routing.contract import Candidate, RouteRequest
 from web_router.routing.decider_router import DeciderRouter
 from web_router.routing.registry import resolve_router
 from web_router.routing.remote import RemoteRouter
-from web_router.types_decision import DecisionRecord
+from web_router.types_decision import GOAL_OF, DecisionRecord
 
 GOALS = [("cost", "cheap"), ("speed", "fast"), ("quality", "accurate"), ("balanced", None)]
 URL = "https://router.example/route"
@@ -99,6 +99,28 @@ def test_a_factory_with_open_ended_config_gets_the_goal_under_its_own_name(
     monkeypatch.setitem(registry._CUSTOM_ROUTERS, "open-ended", factory)
     resolve_router("open-ended", {"optimize_for": "speed"})
     assert built == [{"prefer": None, "optimize_for": "speed"}]
+
+
+def _requires_prefer(*, prefer: Any) -> OptimizeForRouter:
+    return OptimizeForRouter(GOAL_OF[prefer] if prefer else "balanced")
+
+
+def test_a_factory_that_needs_prefer_takes_no_balanced_goal(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(registry._CUSTOM_ROUTERS, "needs-prefer", _requires_prefer)
+    with pytest.raises(ConfigurationError, match=r"takes no `balanced` goal.*'cost', 'speed' or 'quality'"):
+        resolve_router("needs-prefer", {"optimize_for": "balanced"})
+
+
+def test_a_factory_with_a_default_prefer_is_given_none_for_balanced(monkeypatch: pytest.MonkeyPatch) -> None:
+    built: list[Any] = []
+
+    def factory(*, prefer: Any = "cheap") -> OptimizeForRouter:
+        built.append(prefer)
+        return OptimizeForRouter("balanced")
+
+    monkeypatch.setitem(registry._CUSTOM_ROUTERS, "default-prefer", factory)
+    resolve_router("default-prefer", {"optimize_for": "balanced"})
+    assert built == [None]
 
 
 @pytest.mark.parametrize(("goal", "prefer"), GOALS)

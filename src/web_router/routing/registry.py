@@ -34,6 +34,7 @@ from web_router.constants_invoke import (
     MSG_ROUTER_CONFIG_UNNAMED,
     MSG_ROUTER_FACTORY,
     MSG_ROUTER_NAME,
+    MSG_ROUTER_NO_BALANCED,
     MSG_ROUTER_UNKNOWN,
 )
 from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUTER_NAME
@@ -135,7 +136,10 @@ def _by_preference(key: str, takes: Mapping[str, inspect.Parameter], config: dic
     renames = "prefer" in takes and "optimize_for" not in takes and not open_ended
     goal = config.pop("optimize_for", None) if renames else None
     if goal is not None:
-        return config | {"prefer": preference(config.get("prefer"), goal)}  # warns of the older name itself
+        older = preference(config.get("prefer"), goal)  # warns of the older name itself
+        if older is None and takes["prefer"].default is inspect.Parameter.empty:
+            raise ConfigurationError(MSG_ROUTER_NO_BALANCED.format(name=key))
+        return config | {"prefer": older}
     if "prefer" in takes and config.get("prefer") is not None and is_plugin(key):
         warn_prefer(config["prefer"])
     return config
