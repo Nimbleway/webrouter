@@ -5,8 +5,8 @@ description: "Give Presenton web search for its presentations through WebRouter,
 
 [Presenton](https://presenton.ai) is an open-source AI presentation generator that you can host
 yourself. With WebRouter as its search provider, it looks up current information before it writes
-slides, and reads the public pages you link in your prompt. WebRouter ships with Presenton and
-needs no key.
+slides. In Standard mode it also reads the public pages you link in your prompt. WebRouter ships with
+Presenton and needs no key.
 
 ## Prerequisites
 
@@ -39,18 +39,21 @@ Options already saved in Presenton take priority over these variables.
 
 ## Check that it works
 
-The line at the top of **Settings** ends with `Web: WebRouter`. After you create a presentation, the
-server's log has a line that starts with `Web search started: provider=webrouter`. With Docker, run
-`docker logs presenton`.
+After you save and reload the page, the line at the top of **Settings** ends with `Web: WebRouter`.
+After you create a presentation, the server's log contains `Web search started: provider=webrouter`.
+With Docker, run `docker logs presenton`.
 
 If you create presentations through Presenton's API, set `web_search` to `true` in each request. It is
 off by default there.
 
 ## Use a page as source material
 
-Put the page's URL in your prompt. When web search is on, Presenton takes the first three links in the
-prompt, reads them through WebRouter and passes the first 6,000 characters of each to the model. It
-skips addresses that are not public, and a skipped link still counts as one of the three.
+Choose **Standard** mode and put the page's URL in your prompt. **Smart** mode searches the web but does
+not read linked pages.
+
+When web search is on, Presenton takes the first three links in the prompt, reads them through
+WebRouter and passes the first 6,000 characters of each to the model. It skips addresses that are not
+public, and a skipped link still counts as one of the three.
 
 ## When something does not work
 
@@ -64,8 +67,8 @@ presentation can look finished with no web sources behind it. To find out, look 
 
 ## Credentials and data
 
-- Search queries and linked URLs go to the keyless backend that serves the call. See
-  [Free web access](/free-web-access) for the list.
+- Search queries and linked URLs go to the keyless backends that WebRouter tries, in order, until one
+  answers. See [Free web access](/free-web-access) for the list.
 - WebRouter ignores search provider keys in Presenton's environment, so its calls are never billed
   to you. Your text model is billed as usual.
 
