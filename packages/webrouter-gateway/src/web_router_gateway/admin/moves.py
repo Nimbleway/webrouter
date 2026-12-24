@@ -1,0 +1,34 @@
+"""Moving a key to another team, the CLI's and the admin REST API's shared operation.
+
+From the move on, the key's calls count against its new team's budgets and limits. Spend already
+charged, and the hold of a call running during the move, stay with the team the call was made in:
+a call is held, settled and recorded under the team it started with. Every process sees the new
+team within a second; one that cannot read the configuration version keeps a key's old team until
+its cached entry expires, after at most 30 seconds.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import Engine
+
+from web_router_gateway.admin import keys, teams, views
+from web_router_gateway.admin.errors import AdminCode, AdminError
+
+MSG_SAME_TEAM = "the key is already in that team"
+MSG_ACCOUNT_KEY = "a service account's key stays in its account's team: make a new key in the other team"
+
+
+def move(engine: Engine, name: str, team: str, to: str, locked: teams.Locked) -> dict[str, Any]:
+    """Move the key ``name`` from ``team`` to ``to``, which must be live; returns its view there."""
+    teams.check_team(to)
+    key = keys.find_key(engine, name, team)
+    if key.service_account is not None:
+        raise AdminError(AdminCode.KEY_HELD_BY_ACCOUNT, MSG_ACCOUNT_KEY)
+    if to == team:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_SAME_TEAM)
+    with engine.begin() as connection:
+        teams.live_team(connection, to, locked)  # locked until the move commits: a delete of it waits
+        keys.move_key(connection, key, to)
+    return views.key_view(keys.find_key(engine, name, to))

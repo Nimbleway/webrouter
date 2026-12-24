@@ -16,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from web_router_gateway.admin import operations
+from web_router_gateway.admin import moves, operations
 from web_router_gateway.admin.bodies import (
     MAX_BODY_BYTES,
     as_flag,
@@ -37,6 +37,7 @@ KEYS = f"{ADMIN_V1}/keys"
 CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team", "service_account"})
 BUDGET_FIELDS = frozenset({"period", "limit_usd", "hard"})
 PUT_FIELDS = frozenset({"limit_usd", "hard"})
+MOVE_FIELDS = frozenset({"to"})
 __all__ = ["KEYS", "MAX_BODY_BYTES", "build_admin_app"]
 Handler = Callable[[Request], Awaitable[JSONResponse]]
 
@@ -85,6 +86,11 @@ def build_admin_app(
 
         return endpoint
 
+    async def move(request: Request) -> JSONResponse:
+        name, team = request.path_params["name"], _team(request)
+        to = as_text(only(await read_body(request), MOVE_FIELDS).get("to"))
+        return JSONResponse(await run_in_threadpool(moves.move, engine, name, team, to, locked_teams))
+
     async def budget(request: Request) -> JSONResponse:
         name, period = request.path_params["name"], request.path_params["period"]
         limit: str | None = None
@@ -103,6 +109,7 @@ def build_admin_app(
         Route(KEYS + "/{name}/usage", usage, methods=["GET"]),
         Route(KEYS + "/{name}/disable", switch(False), methods=["POST"]),
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
+        Route(KEYS + "/{name}/team", move, methods=["POST"]),
         Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
         *team_routes(engine, locked_teams),
     ]

@@ -1,0 +1,1 @@
+A Gateway key can now move to another team with `admin keys move` or `POST /admin/v1/keys/NAME/team`. Its new calls count against the new team's budgets, while its past spend and any call already running stay with the old team. Every process sees the move within a second, without a restart.

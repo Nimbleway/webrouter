@@ -115,6 +115,10 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   service account, not both. `admin service-accounts revoke TEAM NAME` disables every key it
   holds in the same write, effective within a second without a restart; its keys cannot be enabled again,
   and its name stays taken. A team with a live service account cannot be deleted.
+- `admin keys move NAME --to TEAM` (or `POST /admin/v1/keys/NAME/team` with `{"to": "TEAM"}`) moves a
+  key to another live team where its name is free. From then on its calls count against the new team's
+  budgets; what it spent before, and a call already running, stay with the old team. Every process sees
+  the move within a second. A service account's key cannot move: make a new key in the other team.
 - Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
