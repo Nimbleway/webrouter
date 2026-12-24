@@ -164,8 +164,9 @@ def since_launch(entry, params):
 cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS, since_launch))
 ```
 
-A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The live response
-is then stored over the entry. A check sees stored responses only: it does not filter the live one.
+A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The log names a
+check that raised. The live response is then stored over the entry. A check sees stored responses only: it does
+not filter the live one.
 
 A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and
 about the one a call pinned with `provider=` names. If either is refused, the response is not served and the call
