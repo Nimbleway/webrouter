@@ -22,10 +22,10 @@ from collections import defaultdict
 from web_router.constants_merge import LAST_RESORT_TOOL
 from web_router.constants_prefer import (
     BALANCED_REASON,
+    MSG_OPTIMIZE_FOR,
     OPTIMIZE_FOR_ROUTER_NAME,
     PREFERRED_REASON,
     PREFERRED_TIMEOUT_S,
-    WHY_OPTIMIZE_FOR,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.routing.accuracy import AccuracyLike, AccuracyScores, accuracy_scores, live_scores, scoped
@@ -65,7 +65,7 @@ class OptimizeForRouter:
                 ``route_modes`` that is not a bool.
         """
         if not is_goal(optimize_for):
-            raise ConfigurationError(f"optimize_for {WHY_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=optimize_for)}")
+            raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=optimize_for))
         self.optimize_for: OptimizeFor = optimize_for
         self.prefer = PREFER_OF[optimize_for]
         self.router_name = OPTIMIZE_FOR_ROUTER_NAME

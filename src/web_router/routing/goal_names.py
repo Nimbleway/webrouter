@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from web_router.constants_prefer import WHY_OPTIMIZE_FOR
+from web_router.constants_prefer import MSG_OPTIMIZE_FOR
 from web_router.constants_remote import OPTIMIZE_FOR_KEY, PREFER_KEY
 from web_router.types_decision import KNOWN_GOALS, PREFER_OF, OptimizeFor, goal_for_prefer, is_goal
 
@@ -28,8 +28,7 @@ def _name_older(named: RouteRequest | RouteDecision) -> None:
     if named.optimize_for is None:
         return
     if not is_goal(named.optimize_for):
-        why = WHY_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=named.optimize_for)
-        raise ValueError(f"optimize_for {why}")
+        raise ValueError(MSG_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=named.optimize_for))
     object.__setattr__(named, "prefer", PREFER_OF[named.optimize_for])
 
 

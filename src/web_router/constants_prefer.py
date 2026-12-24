@@ -16,6 +16,7 @@ MSG_PREFERRED_DEPRECATED = (
 MSG_PREFER_DEPRECATED = "prefer={old!r} is deprecated and will be removed: use optimize_for={new!r}."
 
 WHY_OPTIMIZE_FOR = "takes {known}; got {got!r}"
+MSG_OPTIMIZE_FOR = f"optimize_for {WHY_OPTIMIZE_FOR}."
 
 PREFERRED_TIMEOUT_S = 1.0
 """How long the ``optimize_for`` router may take: it only sorts, in this process, so the default 50 ms would run out

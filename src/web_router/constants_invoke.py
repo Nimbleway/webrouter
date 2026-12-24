@@ -69,8 +69,6 @@ MSG_ROUTER_MEASURED_COSTS = (
     "more, such as {{('browse', 'browser-use', None): 0.2}}; got {got!r}."
 )
 MSG_ROUTER_MEASURED_COSTS_TOO_LONG = "a cost with too many digits to show"
-MSG_OPTIMIZE_FOR = "optimize_for takes {known} or None; got {got!r}."
-
 MSG_PREFER = "prefer takes {known} or None; got {got!r}."
 MSG_ROUTER_FAILED = (
     "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than use the static order."

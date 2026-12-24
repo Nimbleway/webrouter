@@ -9,7 +9,6 @@ from dataclasses import replace
 from typing import cast, get_args
 
 from web_router.constants_invoke import (
-    MSG_OPTIMIZE_FOR,
     MSG_PREFER,
     MSG_ROUTE_MODES,
     MSG_ROUTE_TOOLS,
@@ -23,6 +22,7 @@ from web_router.constants_invoke import (
     ROUTER_ROUTE_MODES_ATTR,
     ROUTER_ROUTE_TOOLS_ATTR,
 )
+from web_router.constants_prefer import MSG_OPTIMIZE_FOR
 from web_router.exceptions import ConfigurationError
 from web_router.routing.contract import OptimizeFor, Prefer, RouteRequest, ToolName
 from web_router.routing.prefer_compat import warn_prefer
