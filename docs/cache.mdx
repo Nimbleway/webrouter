@@ -1,0 +1,275 @@
+---
+title: "Response cache"
+description: "Serve a repeated search, extract or answer from a cache you keep: no vendor call, no cost, and every hit says how old it is."
+icon: "database"
+---
+
+An opt-in cache keeps the responses of `search`, `extract` and `answer`, so a repeated call skips the vendor.
+A hit calls no vendor, reserves no budget and costs nothing. Nothing else is
+cached: not research, live data, browse or a browser session, nor a call made through `run()` or the MCP
+server's `web_run` tool. The cache is experimental.
+
+<Warning>
+A cache keeps the text of every query and every page it stores: on disk for SQLite, in your Redis for Redis. A
+router without a cache keeps none. Put the cache where only you can read it; a new SQLite file and a folder
+made for it are created readable by their owner alone.
+</Warning>
+
+## Turn it on
+
+Give the router a cache when you build it:
+
+```python
+from web_router import WebRouter
+
+router = WebRouter(cache="~/.webrouter/cache.db")
+router.search("nvidia q3 earnings")             # a miss: fetched live, then stored
+response = router.search("NVIDIA Q3 earnings")  # a hit
+response.cache.status, response.cost_usd, response.cost_source
+# ('hit', 0.0, 'cached')
+```
+
+`cache=` takes one of these:
+
+| Value | Cache |
+| --- | --- |
+| A file path, such as `"~/.webrouter/cache.db"` | `SqliteCacheStore` in that file |
+| `"memory"` | `MemoryCacheStore`, for this process only |
+| A store, such as `MemoryCacheStore()` | That store, with the default rules |
+| `Cache(store, ...)` | That store with your scope and freshness rule; see [Freshness](#freshness) |
+| `None` | No cache |
+
+Left unset, `WEB_ROUTER_CACHE` names the cache the same way, or a Redis URL (`redis://` or `rediss://`). A Redis
+URL is read from that variable only, and any other URL is refused. `cache=None` turns the cache off even when
+the variable is set, and a router built with `use_environment=False` does not read it.
+
+`AsyncWebRouter` takes the async stores (`AsyncSqliteCacheStore`, `AsyncMemoryCacheStore`,
+`AsyncRedisCacheStore`), and `WebRouter` the sync ones. A store of the wrong kind raises `ConfigurationError` when
+the router is built. The router closes a store it built from a path, a name or the environment. A store you pass
+in stays yours to close.
+
+## Freshness
+
+A stored response is served only while it is younger than the call allows:
+
+- The call's `max_age`, in seconds, when it sets one: `router.search(query, max_age=3600)`.
+- The cache's own rule: `Cache(store, max_age=...)`, 24 hours for every tool by default.
+- The ceiling: `Cache(store, ceiling_s=...)`, 24 hours by default. Every entry is written with this as its time to
+  live, so to serve responses older than a day, raise both.
+
+The shortest of the three wins. `max_age=0` skips the cached response, and still stores the new one. A `max_age`
+that is not a number of seconds raises `InvalidParameterError`, with or without a cache.
+
+To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
+
+```python
+from web_router import WebRouter
+from web_router.cache import Cache, SqliteCacheStore
+
+def max_age(tool, params):
+    return 3 * 3600 if params.get("index") == "news" else 24 * 3600
+
+router = WebRouter(cache=Cache(SqliteCacheStore("~/.webrouter/cache.db"), max_age=max_age))
+```
+
+## What each response says
+
+A router with a cache puts a `cache` block on each `SearchResponse` and `AnswerResponse`, and on each page of an
+`ExtractResponse`:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `hit` (served from the cache), `miss` (fetched live) or `bypass` (the cache was not used) |
+| `reason` | Why a call missed or bypassed, when there is a reason; see below |
+| `match` | `exact` on a hit |
+| `age_s`, `fetched_at` | How old a hit is, and when it was fetched |
+| `vendor` | The vendor whose response a hit is |
+| `layer` | Set only by a store that has layers |
+
+| `reason` | When |
+| --- | --- |
+| `max_age_0` | The call set `max_age=0` |
+| `provider_options` | The call set vendor options, which are one vendor's own fields |
+| `profile` | An extract used a saved profile's cookies |
+| `unkeyed_param` | The call set a param the [key spec](/cache-key-spec) does not know |
+| `unkeyable` | The call has no key: for example, an extract URL with no scheme, such as `example.com/a` |
+| `tool` | A direct `lookup` named a tool that is not registered; see [Without a router](#without-a-router) |
+| `too_large` | The response was larger than the store keeps |
+| `store_error` | The store failed; the call went live, as with no cache |
+| `data_apis_only` | A search listed data APIs alone and called no vendor |
+| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), or an `admit` hook passed over its vendor, so the call went live |
+| `unmatched` | An extract page came back under a URL that cannot be told to be one asked for, so it was returned and not stored |
+| `max_age_rule` | Your freshness rule raised; the call went live |
+
+A hit's `cost_usd` is `0.0` and its `cost_source` is `cached`. A [spend log](/budgets) records it as one line at
+that cost. A hit carries your own query, and never another caller's `request_id`, `raw` payload or routing
+`decision`.
+
+## What is cached
+
+A call is matched exactly, by a key made from the tool, its normalized params and your scope. Case and spacing
+in the query fold together, and the order of domain filters does not matter; the
+[cache key spec](/cache-key-spec) has every rule.
+
+- **The vendor is not part of the key.** A response one vendor gave serves a call another vendor would have
+  served, which is where the savings come from. To serve a call pinned with `provider=` only from that vendor,
+  build `Cache(store, per_vendor=True)`. A backend the call names still refuses what it cannot serve, such as a
+  format it does not return.
+- **Search result counts.** A stored list serves a call for as many results as it holds, or fewer. A list shorter
+  than the count it was fetched for also serves a call for up to that count, unless the call names another
+  vendor. A call for more goes live. A call that names no count is served only a list fetched with none.
+- **Extract, page by page.** Each URL is stored on its own, under the format it was returned in. A call for
+  several URLs fetches only those the cache does not hold. If fetching them fails, the cached pages come back
+  with the rest listed in `failures`. When the cache serves every page, the response's `provider` is `cache`,
+  and each page's `cache.vendor` names its vendor.
+- **A cached page** has the URL your call asked for, or the one a redirect led to, and an empty `extra`,
+  whoever stored it. It never shows the `#section` of another call's URL.
+- **Checked on every hit.** A stored response is served only if it passes the cache's checks; see
+  [Checks on every hit](#checks-on-every-hit).
+
+These are never stored:
+
+- An error, an empty search, or a blank page or answer.
+- An answer the vendor says it stopped early.
+- A page with an error status, or one `auto` tries another backend for, such as a page from another site.
+- A search the general web answered in place of the `index` the call named.
+- The response to a call with vendor options or a saved profile.
+
+A store that fails is logged, and the call goes live. A store that fails while it is read is not written to in
+the same call. So a store that raises never fails a router's call.
+
+A stored response does not record the vendor mode, the depth or the count a router chose. So a call that names
+none of them may be served what a router chose for another call, and an `admit` hook that refuses only that mode
+does not stop the hit.
+
+## Checks on every hit
+
+A stored response must pass the cache's checks before it is served. By default there is one, for
+`safe_search`: a response whose record says the vendor filtered less than the call asks for is never
+served. A response you store yourself with no such record passes. A check is a
+function of the stored entry and the call's params that returns whether the entry may be served. Add your own
+beside the default:
+
+```python
+from datetime import UTC, datetime
+
+from web_router.cache import Cache, SqliteCacheStore
+from web_router.cache.checks import DEFAULT_CHECKS
+
+LAUNCH = datetime(2026, 1, 15, 9, tzinfo=UTC)
+
+def since_launch(entry, params):
+    return entry.fetched_at >= LAUNCH  # what was fetched before the launch is asked again
+
+cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS, since_launch))
+```
+
+A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The log names a
+check that raised. The live response is then stored over the entry. A check sees stored responses only: it does
+not filter the live one.
+
+A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and
+about the one a call pinned with `provider=` names. If either is refused, the response is not served and the call
+goes live. There it reaches only the backends the caller may use, and a call that names a refused one fails.
+
+## Stores
+
+| Store | For | Limits |
+| --- | --- | --- |
+| `MemoryCacheStore` | Tests, notebooks, one process | 100 MB by default, counted in compressed bytes |
+| `SqliteCacheStore` | One machine: the command line, the MCP server | 500 MB file by default |
+| `RedisCacheStore` | Several processes or machines sharing one cache; Redis or Valkey | Redis's own memory policy |
+
+Memory and SQLite bound themselves. Past `max_bytes` they drop the least recently read entries until they hold
+90% of it. SQLite also deletes expired entries when it opens and every 100 writes, and returns the space to the
+file system. Its write-ahead log, the `-wal` file beside the database, is extra to the cap: up to about 4 MB, or
+a tenth of the cap when that is less.
+
+An entry is not stored when it is over `max_entry_bytes` (5 MB compressed), over 100 MB before compression, or
+too large for the store's cap. The response is still returned.
+
+`RedisCacheStore` needs the Redis client, which you install beside WebRouter:
+
+```bash
+pip install "redis>=5.0.1"
+```
+
+Give it a URL or a client you built: `RedisCacheStore("redis://localhost:6379/0")`. A client that decodes
+replies to text (`decode_responses=True`) is refused, since entries are compressed bytes.
+
+With a URL, a Redis server that does not connect or reply within one second counts as a failed store, and the
+call goes live. Add `?socket_timeout=0.2&socket_connect_timeout=0.2` to the URL to change that. A client you
+built keeps its own timeouts.
+
+Any object with `get_many`, `set` and `delete` is a store, so you can write your own: see
+`web_router.cache.CacheStore` and `AsyncCacheStore`. Keep `entry.model_dump(mode="json")`, and build the entry
+again with `web_router.cache.entry_from`, which raises `ValueError` or `TypeError` for one it cannot read: return
+`None` for it. Raise `CacheEntryTooLargeError` from `set` to refuse an entry.
+
+## Scope
+
+A scope keeps one caller's entries apart from another's. You map it to whatever you need, such as a team, an
+agent or an account:
+
+```python
+from web_router import WebRouter
+from web_router.cache import Cache, SqliteCacheStore
+
+router = WebRouter(cache=Cache(SqliteCacheStore("~/.webrouter/cache.db"), scope="team-7"))
+```
+
+Two scopes never share an entry, even in one store.
+
+## Without a router
+
+A router built with `cache=` is the way to cache WebRouter calls. A service that calls its own vendor code
+caches it with `lookup` and `store` around that call:
+
+```python
+from web_router import SearchResponse, SearchResult
+from web_router.cache import Cache, MemoryCacheStore
+
+def my_search(query):
+    found = [SearchResult(title="Q3 results", url="https://example.com/q3")]  # your own vendor call
+    return SearchResponse(provider="my-vendor", query=query, results=found)
+
+cache = Cache(MemoryCacheStore(), scope="team-7")
+looked = cache.lookup("search", {"query": "nvidia q3 earnings"})
+if looked.hit:
+    response = looked.entry.payload
+else:
+    response = my_search("nvidia q3 earnings")
+    cache.store(looked, response, vendor="my-vendor")
+```
+
+`lookup` applies the freshness rules and the checks, and returns the entry with its `cache` block in
+`looked.info`. `store` keeps the response without the fetching call's `request_id`, `raw` payload or `decision`.
+A model of your own is stored as given, so clear anything that belongs to one caller first.
+`alookup` and `astore` take an async store. If your call asks for a number of results, pass it to `lookup` as
+`requested`.
+
+`lookup` does not read a `provider` param. If your call pins a vendor mode, as `exa:exa-instant` does, pass that mode
+as `mode`: the key spec's [pinned ids](/cache-key-spec#pinned-ids) says how. A router does this itself.
+
+The payload of a hit is as stored: its query is spelled as the call that fetched it spelled it, and it carries no
+cost. A router replaces both on its own hits; your service does so itself.
+
+The `search`, `extract` and `answer` tools store a `SearchResponse`, an `ExtractedDocument` (one page) and an
+`AnswerResponse`. `store` never raises for a payload: one it cannot keep, such as one of another shape, is reported
+as `store_error`, and the log names the error. To cache another shape,
+[register your own tool](/cache-key-spec#register-a-tool): an unregistered name is never cached.
+
+## Command line and MCP server
+
+The [command line](/cli) and the [MCP server](/mcp-server) use the cache `WEB_ROUTER_CACHE` names. Set it in the
+environment the command or the server runs in. The MCP server reads it from the real environment only, never
+from a `.env` file.
+
+- **Command line:** `search`, `extract` and `answer` take `--max-age SECONDS`, and `--no-cache` to leave the
+  cache unused for one command. Name a file or a Redis URL: each command is its own process, so `memory` never
+  gives a hit. A command that names a backend with `-p` can be served any vendor's stored response; `--no-cache` or
+  `--max-age 0` asks that vendor.
+- **MCP server:** with a cache, the `search`, `extract` and `answer` tools take `max_age`, and each result
+  carries its `cache` status, age and reason, without the other fields. Without one, `max_age` is not offered, and a call that sends it is
+  refused. `fetch_raw` on a result the cache served
+  returns WebRouter's full response, since a cache keeps no vendor payload.

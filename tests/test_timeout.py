@@ -9,8 +9,10 @@ from typing import Any, ClassVar
 import pytest
 
 from tests.conftest import FakeAnswerProvider, FakeExtractProvider, FakeProvider
+from tests.test_cli import _run
 from web_router import AsyncWebRouter, Budget, DeadlineExceededError, InvalidParameterError, WebRouter
 from web_router.client_requests import with_timeout
+from web_router.constants_cli import EXIT_FAILED
 from web_router.providers._deadline import current_deadline
 from web_router.registry import (
     register_extract_provider,
@@ -145,3 +147,12 @@ async def test_an_extract_where_every_call_ran_out_raises_the_deadline() -> None
         with pytest.raises(DeadlineExceededError) as caught:
             await router.extract(list(FAST), timeout=0.1)
     assert caught.value.seconds == 0.1
+
+
+def test_the_cli_names_an_auto_chain_out_of_time_as_a_deadline_exceeded_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chain = {"auto": {"chain": {"extract": ["slowpage"]}}}
+    monkeypatch.setattr("web_router.cli.WebRouter", lambda: WebRouter(provider_config=chain, use_environment=False))
+    status, out, err = _run(capsys, "extract", SLOW, "--timeout", "0.3")
+    assert (status, out, err["error"]["type"]) == (EXIT_FAILED, None, "DeadlineExceededError"), err

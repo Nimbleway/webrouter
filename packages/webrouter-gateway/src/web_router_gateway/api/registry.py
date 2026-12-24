@@ -18,6 +18,7 @@ from typing import Any
 
 from web_router import InvalidParameterError
 from web_router.exceptions import ConfigurationError, ProviderNotFoundError, ProviderNotInstalledError
+from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router_gateway.api import constants as c
 from web_router_gateway.auth import AuthCode, AuthError
 from web_router_gateway.auth import errors as auth_errors
@@ -41,6 +42,7 @@ class ApiCode(StrEnum):
     ROUTE_NOT_FOUND = "route_not_found"
     HTTP_METHOD_NOT_SUPPORTED = "http_method_not_supported"
     INTERNAL_ERROR = "internal_error"
+    GATEWAY_STOPPING = "gateway_stopping"
 
 
 API_STATUS = {
@@ -51,6 +53,7 @@ API_STATUS = {
     ApiCode.ROUTE_NOT_FOUND: 404,
     ApiCode.HTTP_METHOD_NOT_SUPPORTED: 405,
     ApiCode.INTERNAL_ERROR: 500,
+    ApiCode.GATEWAY_STOPPING: 503,
 }
 
 
@@ -137,6 +140,8 @@ def failure_of(error: BaseException) -> Failure:
         return _claim(error)
     if isinstance(error, UNSUPPORTED_ERRORS):
         return Failure(ApiCode.UNSUPPORTED_PARAMETER.value, c.MSG_BACKEND_UNSUPPORTED)
+    if isinstance(error, LiveDataSourceNotFoundError):
+        return Failure(ApiCode.INVALID_REQUEST.value, c.MSG_UNKNOWN_SOURCE)
     if isinstance(error, InvalidParameterError):  # a pinned mode or method prefix, or a field past a backend's limit
         return Failure(ApiCode.INVALID_REQUEST.value, c.MSG_BAD_VALUE)
     if isinstance(error, _NOT_CONFIGURED):

@@ -28,7 +28,7 @@ async def answer_tool(tools: WebRouterTools, arguments: Mapping[str, Any]) -> di
         # "false" is truthy: a string here is refused, never read as the opposite of what it says.
         raise ValueError(MCP_MSG_ANSWER_BAD_FLAGS)
     response = await tools.router.answer(**kwargs)
-    record = tools.store.add(MCP_TOOL_ANSWER, raw=response.raw)
+    record = tools.store.keep(MCP_TOOL_ANSWER, response)
     return shape_answer(
         response, record.handle, budget=result_budget(MCP_TOOL_ANSWER), all_sources=all_sources, snippets=snippets
     )

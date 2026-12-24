@@ -1,0 +1,5 @@
+secrets/
+gateway.env
+.env
+*.dump
+root.crt

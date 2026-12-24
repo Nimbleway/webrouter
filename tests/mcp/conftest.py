@@ -25,6 +25,7 @@ from web_router.constants import (
 )
 from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import ENV_MCP_ROUTER
+from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_env import MCP_ENV_SWITCHES
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.http_transport import HTTP_OFF_SWITCHES, http_env_defaults
@@ -198,3 +199,25 @@ def stdio_switches(monkeypatch: pytest.MonkeyPatch) -> None:
 def http_switches(stdio_switches: None) -> None:
     """The switches as ``--transport http`` sets them."""
     http_env_defaults()
+
+
+# -- the tool list's size, measured --------
+
+
+def size_of(value: Any) -> int:
+    return len(json.dumps(value, separators=(",", ":")))
+
+
+def listed_by(tools: WebRouterTools) -> list[dict[str, Any]]:
+    """The tool list as a client is sent it."""
+    return [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools.list_tools()]
+
+
+@pytest.fixture
+def every_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every credential set, and Playwright and Lightpanda taken as installed: the longest tool list there is."""
+    for env_var in credential_variables():
+        monkeypatch.setenv(env_var, "fake")
+    monkeypatch.setattr("web_router.mcp.tools.playwright_installed", lambda: True)
+    monkeypatch.setattr("web_router.providers.lightpanda.lightpanda_installed", lambda: True)
+    monkeypatch.delenv(ENV_MCP_TOOLS, raising=False)

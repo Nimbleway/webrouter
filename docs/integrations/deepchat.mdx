@@ -8,21 +8,31 @@ models and agents. It ships with an entry for the [WebRouter MCP server](/mcp-se
 your chats a `search` tool and an `extract` tool. The entry is off until you turn it on, and it
 works with no key.
 
+These steps are for DeepChat's own agents. Other agents that DeepChat runs choose their MCP servers
+separately.
+
 ## Prerequisites
 
 - DeepChat 1.2.0 or later.
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the server on your
-  computer.
+- uv, which runs the server on your computer. DeepChat uses the
+  [uv you installed](https://docs.astral.sh/uv/getting-started/installation/), or installs its own
+  under **Settings > Toolchains**.
 - A model that can call tools.
 - No WebRouter account or provider key.
 
 ## Turn on WebRouter
 
-1. Open **Settings** and choose **MCP Settings**.
-2. Turn on **Enable MCP**.
-3. Find `WebRouter — web search without an API key` in the server list and start it.
+1. In the main window's sidebar, choose **Plugins**, then the **MCP Settings** tab.
+2. Choose **Open MCP settings**. The **MCP Center** page opens.
+3. If the switch at the top of the page is off, turn it on.
+4. Search for `webrouter`, then turn on the switch on the card named
+   `WebRouter — web search without an API key`.
 
-The first start downloads WebRouter, so it takes longer than later ones.
+The first start downloads WebRouter, so it takes longer than later ones. The card then shows
+**Running**.
+
+If you chose which servers an agent may use, turn WebRouter on for that agent too: select the agent,
+then go back to **Plugins** and the **MCP Settings** tab.
 
 ## Try it
 
@@ -32,12 +42,12 @@ Ask a question that needs current information:
 Search the web for the latest Python release, then read the release page and list what changed.
 ```
 
-DeepChat shows each tool call in the chat.
+DeepChat shows each tool call in the chat, so you can check that `search` and `extract` ran.
 
 ## Add your own keys
 
-With no key, calls go to the free backends. To add a backend you have a key for, edit the server
-and set the key under **Environment Variables**:
+With no key, calls go to the free backends. To add a backend you have a key for, open the menu on the
+WebRouter card, choose **Edit Server** and set the key under **Environment Variables**:
 
 ```json
 {
@@ -46,11 +56,22 @@ and set the key under **Environment Variables**:
 ```
 
 WebRouter then prefers that backend for the calls it can serve, and the provider bills you for
-them. The [configuration guide](/configuration) lists the variable for each provider.
+them. Some keys also add tools for answers and research, which cost more per call than a search. The
+[configuration guide](/configuration) lists the variable for each provider.
+
+## When something does not work
+
+- If the card shows **Error**, point at its warning icon to read the reason.
+- If DeepChat says `A required runtime is missing`, it cannot find uv. Choose **Open Toolchains** and
+  install it there.
+- If the model answers without searching, check that the card shows **Running** and that your model can
+  call tools.
 
 ## Credentials and data
 
 - The server runs on your computer. Queries and page URLs go to the backend that serves the call.
-- The server reads the keys you set on its entry.
+- DeepChat gives the server the keys you set on its entry, and none from your shell. The server can
+  also read keys from a `.env` file you set up for WebRouter. See
+  [MCP server](/mcp-server#then-add-whichever-keys-you-have).
 
 [Back to Integrations](/integrations/overview).
