@@ -71,7 +71,8 @@ MSG_ROUTER_MEASURED_COSTS = (
 MSG_ROUTER_MEASURED_COSTS_TOO_LONG = "a cost with too many digits to show"
 MSG_PREFER = "prefer takes {known} or None; got {got!r}."
 MSG_ROUTER_FAILED = (
-    "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than use the static order."
+    "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than "
+    "run the call on the static order, or by its own goal."
 )
 MSG_ROUTER_OTHER_LOOP = "The router answered with a future bound to another event loop, which this call cannot await."
 

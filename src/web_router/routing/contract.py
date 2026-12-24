@@ -133,7 +133,7 @@ class RouteRequest:
     """Every (tool, provider) pair that could serve the call and that the budget allows."""
 
     deadline_s: float
-    """Seconds the router has to answer before the static order is used instead."""
+    """Seconds the router has to answer before the call runs on the static order instead, or by its own goal."""
 
     urls: tuple[str, ...] = ()
     """The URLs the call names: extract's URLs, or browse's ``start_url``."""

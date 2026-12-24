@@ -60,7 +60,7 @@ _ROUTER_KEYS = ("optimize_for", "prefer", "accuracy")
 
 
 def decider_router(decider: Callable[..., Decider], config: dict[str, Any]) -> DeciderRouter:
-    """A :class:`DeciderRouter` on ``decider(**config)``, with ``config``'s ``prefer`` and ``accuracy`` its own."""
+    """A :class:`DeciderRouter` on ``decider(**config)``, keeping ``optimize_for``, ``prefer`` and ``accuracy``."""
     own = {key: config.pop(key) for key in _ROUTER_KEYS if key in config}
     return DeciderRouter(decider(**config), **own)
 
@@ -128,8 +128,8 @@ class DeciderRouter:
         Args:
             decider: An object with ``decide(question)``, ``adecide(question)`` or both.
             owns_decider: Whether ``close()`` and ``aclose()`` close the decider too. True unless set.
-            prefer: What every question asks the decider to prefer: ``cheap``, ``fast`` or ``accurate``. Unset,
-                a request's own ``prefer`` -- one a router service was sent -- is asked.
+            prefer: What a question asks the decider to prefer if its call has no goal of its own: ``cheap``,
+                ``fast`` or ``accurate``. Unset, a request's own ``prefer``, as sent to a router service, is asked.
             accuracy: Scores shown beside each option (:mod:`.accuracy`); at ``accurate``, the shipped ones unless set.
             optimize_for: The goal, by the name to use in new code: ``cost``, ``speed`` or ``quality`` for ``prefer``'s
                 three, or ``balanced`` to ask for none. It wins over ``prefer``.

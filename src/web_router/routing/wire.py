@@ -12,7 +12,7 @@ Two rules keep the two sides working across versions, as they do in process: a
 service ignores request fields it does not know, and the client ignores
 decision fields it does not know. A decision naming another major version is
 a router error (:class:`WireVersionError`); one with no ``schema`` is an invalid
-answer. Either way the call runs on the static order.
+answer. Either way the call runs on the static order, or by its own goal.
 """
 
 from __future__ import annotations
