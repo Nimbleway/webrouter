@@ -41,7 +41,8 @@ These keep the older word and have no `vendor` form:
 - The `*_providers()` and `register_*provider()` functions.
 - The spend report: `report(by=["provider"])`, and that key in each `SpendRow.key`.
 - The `provider` argument of the Claude and OpenAI tools, and the framework tools' `extract_provider` and
-  `answer_provider`. The LangChain tools also take `vendor` and `vendor_options`.
+  `answer_provider`. The LangChain tools also take `vendor` and `vendor_options`, but a subclass default and a
+  configurable field use `provider`.
 - The `provider` field of `Candidate`, `Attempt`, `AttemptResult` and `Price`, and of JSON the CLI prints.
 
 ```python

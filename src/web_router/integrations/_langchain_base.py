@@ -6,10 +6,9 @@ input models; importing either needs langchain-core.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from functools import partial
-from inspect import get_annotations
-from typing import TYPE_CHECKING, Any, Final, Literal, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, Self, TypeVar, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -39,6 +38,8 @@ T = TypeVar("T")
 _PROVIDER_NAMES: Final = {"vendor": "provider", "vendor_options": "provider_options"}
 """Each vendor name's provider field, which alone holds the value."""
 
+MSG_VENDOR_DEFAULT: Final = "{tool} declares {name!r}: set provider or provider_options there instead."
+
 
 class SearchInput(BaseModel):
     """What the model supplies to :class:`WebRouterSearch`."""
@@ -66,6 +67,17 @@ class AnswerInput(BaseModel):
     query: str = Field(min_length=1, description=INTEGRATION_ANSWER_QUERY_DESCRIPTION)
 
 
+def _as_provider_names(data: dict[str, Any]) -> dict[str, Any]:
+    """``data`` with each vendor name's value moved to its provider name; both names of one raise ``TypeError``."""
+    names = cast("VendorNames[str]", {key: data[key] for key in VendorNames.__annotations__ if key in data})
+    vendor_names(data.get("provider"), data.get("provider_options"), names)
+    kept = {key: value for key, value in data.items() if key not in names}
+    for new, old in _PROVIDER_NAMES.items():
+        if new in data and kept.get(old) is None:
+            kept[old] = data[new]
+    return kept
+
+
 class _WebRouterTool(BaseTool):
     """The router, the provider and the error handling every tool shares."""
 
@@ -78,12 +90,6 @@ class _WebRouterTool(BaseTool):
     provider: str | None = None
     """The backend every call goes to; unset, the router's default -- ``auto`` unless it was built with one."""
 
-    vendor: str | None = Field(default=None, exclude=True)
-    """The other name for ``provider``: one value, under whichever name it is read, assigned or defaulted."""
-
-    vendor_options: dict[str, Any] | None = Field(default=None, exclude=True)
-    """The other name for ``provider_options``, on the same terms."""
-
     timeout: float | None = INTEGRATION_TIMEOUT
     """Seconds each call may take; past it, the model reads a ``timeout`` failure. ``None`` lifts it."""
 
@@ -94,35 +100,45 @@ class _WebRouterTool(BaseTool):
     handle_validation_error: bool | str | Callable[..., str] | None = True
     """Input that breaks the schema -- a missing field, an extra one -- reaches the model as what was wrong."""
 
+    if TYPE_CHECKING:  # no fields: annotated so that a constructor call naming them type-checks
+        vendor: str | None = None
+        vendor_options: dict[str, Any] | None = None
+    else:
+
+        @property
+        def vendor(self):
+            """The other name for ``provider``."""
+            return self.provider
+
+        @vendor.setter
+        def vendor(self, value):
+            self.provider = value
+
+        @property
+        def vendor_options(self):
+            """The other name for ``provider_options``."""
+            return self.provider_options
+
+        @vendor_options.setter
+        def vendor_options(self, value):
+            self.provider_options = value
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name in _PROVIDER_NAMES:
+            if name in cls.__dict__:  # a default here would hide the property and reach no call
+                raise TypeError(MSG_VENDOR_DEFAULT.format(tool=cls.__name__, name=name))
+
     @model_validator(mode="before")
     @classmethod
     def _by_vendor_name(cls, data: Any) -> Any:
-        """A vendor name's argument or class default moved to the provider field; both names raise ``TypeError``."""
-        if not isinstance(data, dict):
-            return data
-        names = cast("VendorNames[str]", {key: data[key] for key in VendorNames.__annotations__ if key in data})
-        vendor_names(data.get("provider"), data.get("provider_options"), names)
-        kept = {key: value for key, value in data.items() if key not in names}
-        for new, old in _PROVIDER_NAMES.items():
-            if new in data and kept.get(old) is None:
-                kept[old] = data[new]
-            elif old not in kept and cls._defaulted_as(new, old):
-                kept[old] = cls.model_fields[new].get_default(call_default_factory=True)
-        return kept
+        """A vendor name's argument moved to the provider field."""
+        return _as_provider_names(data) if isinstance(data, dict) else data
 
-    @classmethod
-    def _defaulted_as(cls, new: str, old: str) -> bool:
-        """Whether the nearest class to declare the option named it ``new``, so that name's default is in force."""
-        declared = (name for base in cls.__mro__ for name in get_annotations(base) if name in (new, old))
-        return next(declared) == new
-
-    if not TYPE_CHECKING:  # hidden from type checkers, which would read every unknown attribute as fine
-
-        def __getattribute__(self, name: str) -> Any:
-            return super().__getattribute__(_PROVIDER_NAMES.get(name, name))
-
-        def __setattr__(self, name: str, value: Any) -> None:
-            super().__setattr__(_PROVIDER_NAMES.get(name, name), value)
+    def model_copy(self, *, update: Mapping[str, Any] | None = None, deep: bool = False) -> Self:
+        """pydantic's copy, with ``update`` taking the vendor names too."""
+        named = None if update is None else _as_provider_names(dict(update))
+        return super().model_copy(update=named, deep=deep)
 
     def model_post_init(self, context: Any, /) -> None:
         super().model_post_init(context)

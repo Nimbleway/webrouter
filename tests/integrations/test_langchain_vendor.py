@@ -9,6 +9,7 @@ import pytest
 
 pytest.importorskip("langchain_core")
 
+from langchain_core.runnables import ConfigurableField
 from pydantic import Field
 
 from tests.conftest import FakeAnswerProvider, FakeExtractProvider, FakeProvider
@@ -110,23 +111,56 @@ def test_a_tool_reads_and_assigns_one_option_under_either_name(tool_cls: Any) ->
 
 
 @pytest.mark.parametrize("tool_cls", TOOLS)
-def test_a_class_default_under_a_vendor_name_is_used(tool_cls: Any) -> None:
-    class Own(tool_cls):
-        vendor: str | None = "named"
-        vendor_options: dict[str, Any] | None = Field(default={"a": 1})
+@pytest.mark.parametrize(
+    ("name", "annotation", "value"),
+    [
+        ("vendor", None, "named"),
+        ("vendor", str | None, "named"),
+        ("vendor_options", None, {"a": 1}),
+        ("vendor_options", dict[str, Any] | None, Field(default={"a": 1})),
+    ],
+)
+def test_a_class_default_under_a_vendor_name_is_refused(tool_cls: Any, name: str, annotation: Any, value: Any) -> None:
+    body: dict[str, Any] = {"__module__": __name__, name: value}
+    if annotation is not None:
+        body["__annotations__"] = {name: annotation}
 
-    class Inherited(Own):
-        timeout: float | None = 5
+    with pytest.raises(TypeError, match="set provider or provider_options there"):
+        type(tool_cls)("Own", (tool_cls,), body)
 
-    class Overridden(Own):
-        provider: str | None = "other"
 
-    for tool in (Own(), Inherited()):
-        assert (tool.provider, tool.vendor) == ("named", "named")
-        assert tool.provider_options == tool.vendor_options == {"a": 1}
-    assert Overridden().vendor == "other"
-    assert Own(provider="other").vendor == "other"
-    assert Own(vendor="other").provider == "other"
+@pytest.mark.parametrize("tool_cls", TOOLS)
+def test_a_copy_is_updated_under_either_name(tool_cls: Any) -> None:
+    tool = tool_cls(provider="named", provider_options={"a": 1})
+
+    copied = tool.model_copy(update={"vendor": "other", "vendor_options": {"b": 2}})
+
+    assert (copied.provider, copied.provider_options) == ("other", {"b": 2})
+    assert (tool.provider, tool.provider_options) == ("named", {"a": 1})
+    assert tool.model_copy(update={"vendor": None}).provider is None
+
+
+@pytest.mark.parametrize("tool_cls", TOOLS)
+def test_a_copy_refuses_both_names_of_one_option(tool_cls: Any) -> None:
+    with pytest.raises(TypeError, match="pass vendor= or provider=, not both"):
+        tool_cls().model_copy(update={"vendor": "named", "provider": "other"})
+
+
+@pytest.mark.parametrize("tool_cls", TOOLS)
+def test_a_configurable_provider_applies_to_a_tool_built_with_vendor(tool_cls: Any) -> None:
+    tool = tool_cls(router=WebRouter(), vendor="unregistered")
+    configurable = tool.configurable_fields(provider=ConfigurableField(id="backend"))
+
+    message = configurable.with_config(configurable={"backend": "named"}).invoke(
+        {"type": "tool_call", "name": tool.name, "args": CALLS[tool_cls], "id": "1"}
+    )
+
+    assert message.artifact.provider == "named"
+
+
+@pytest.mark.parametrize("tool_cls", TOOLS)
+def test_no_vendor_name_is_a_field_of_a_tool(tool_cls: Any) -> None:
+    assert not {"vendor", "vendor_options"} & tool_cls.model_fields.keys()
 
 
 @pytest.mark.parametrize("tool_cls", TOOLS)
