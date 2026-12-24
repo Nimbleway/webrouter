@@ -16,7 +16,7 @@ from web_router.routing.contract import Candidate, RouteRequest
 from web_router.routing.decider_router import DeciderRouter
 from web_router.routing.registry import resolve_router
 from web_router.routing.remote import RemoteRouter
-from web_router.types_decision import GOAL_OF, DecisionRecord
+from web_router.types_decision import GOAL_OF, DecisionRecord, goal_for_prefer
 
 GOALS = [("cost", "cheap"), ("speed", "fast"), ("quality", "accurate"), ("balanced", None)]
 URL = "https://router.example/route"
@@ -145,3 +145,8 @@ def test_a_misspelled_prefer_is_refused_beside_a_goal(router: Callable[..., obje
 def test_a_misspelled_prefer_is_refused_beside_an_installed_routers_goal() -> None:
     with pytest.raises(ConfigurationError, match="cheep"):
         resolve_router("data-driven", {"prefer": "cheep", "optimize_for": "cost"})
+
+
+@pytest.mark.parametrize("prefer", [None, "balanced", "cost", [], {}])
+def test_only_an_older_value_names_a_goal(prefer: object) -> None:
+    assert goal_for_prefer(prefer) is None

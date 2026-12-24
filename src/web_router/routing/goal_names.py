@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from web_router.constants_prefer import WHY_OPTIMIZE_FOR
 from web_router.constants_remote import OPTIMIZE_FOR_KEY, PREFER_KEY
-from web_router.types_decision import GOAL_OF, KNOWN_GOALS, PREFER_OF, OptimizeFor, is_goal
+from web_router.types_decision import KNOWN_GOALS, PREFER_OF, OptimizeFor, goal_for_prefer, is_goal
 
 if TYPE_CHECKING:
     from web_router.routing.contract import RouteDecision, RouteRequest
@@ -16,7 +16,7 @@ def goal_of(named: RouteRequest | RouteDecision) -> OptimizeFor | None:
     """The goal ``named`` carries under either name; ``None`` for neither, or for an unknown ``prefer``."""
     if named.optimize_for is not None:
         return named.optimize_for
-    return next((goal for older, goal in GOAL_OF.items() if older == named.prefer), None)
+    return goal_for_prefer(named.prefer)
 
 
 def _name_older(named: RouteRequest | RouteDecision) -> None:

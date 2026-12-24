@@ -7,7 +7,7 @@ import sys
 import warnings
 
 from web_router.constants_prefer import MSG_PREFER_DEPRECATED, MSG_PREFERRED_DEPRECATED
-from web_router.types_decision import GOAL_OF, OptimizeFor
+from web_router.types_decision import OptimizeFor, goal_for_prefer
 
 _OURS = ("web_router", "contextlib")
 """The packages a router is built through: ``contextlib`` runs the block that attaches one built by name."""
@@ -15,7 +15,7 @@ _OURS = ("web_router", "contextlib")
 
 def warn_prefer(prefer: object) -> None:
     """Warn, at the first line outside this package, that ``prefer`` is now ``optimize_for``, with the value to use."""
-    goal = next((goal for older, goal in GOAL_OF.items() if older == prefer), None)
+    goal = goal_for_prefer(prefer)
     if goal is not None:  # an unknown value is refused, and its error names the ones to use
         _warn(MSG_PREFER_DEPRECATED.format(old=prefer, new=goal))
 

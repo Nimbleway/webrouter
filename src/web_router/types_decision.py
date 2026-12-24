@@ -69,6 +69,12 @@ GOAL_OF: Final[Mapping[Prefer, OptimizeFor]] = MappingProxyType(
     {prefer: goal for goal, prefer in PREFER_OF.items() if prefer is not None}
 )
 
+
+def goal_for_prefer(prefer: object) -> OptimizeFor | None:
+    """The goal whose older name is ``prefer``; ``None`` for any other value, an unhashable one included."""
+    return next((goal for older, goal in GOAL_OF.items() if older == prefer), None)
+
+
 KNOWN_GOALS: Final = ", ".join(map(repr, PREFER_OF))
 """The goals as an error names them."""
 
