@@ -60,6 +60,12 @@ MSG_NO_RAW = (
     "The result under {handle!r} kept no raw payload: one with a failed URL never does, nor one past "
     f"{MAX_RAW_BYTES} bytes."
 )
+MSG_UNKEPT = {
+    "failed": " The full payload is not available for this result: one with a failed URL keeps none.",
+    "size": f" The full payload is not available for this result: it was over {MAX_RAW_BYTES} bytes.",
+    "none": " The full payload is not available for this result: the backend sent none.",
+}
+"""What a cut result says in place of pointing at ``fetch_raw`` when its record kept no payload, by why."""
 MSG_POST_ONLY = "/mcp takes POST only: this server keeps no session and sends no stream"
 MSG_NO_HANDLE = "fetch_raw needs a 'handle' string."
 MSG_RAW_ARGS = "fetch_raw takes only handle, offset and max_chars, not {names}."
