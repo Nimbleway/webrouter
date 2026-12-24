@@ -22,8 +22,9 @@ from web_router.constants_mcp_context import (
     MCP_MSG_RAW_PAGE,
     MCP_MSG_RAW_PAST_END,
 )
+from web_router.mcp.handles import Record
 from web_router.mcp.masking import configured_secrets, mask_configured
-from web_router.mcp.shaping import Record, max_response_chars, redact, redaction_note
+from web_router.mcp.shaping import max_response_chars, redact, redaction_note
 from web_router.mcp.shaping_fit import render
 from web_router.providers.base import BrowseJob
 

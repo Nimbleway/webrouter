@@ -72,7 +72,8 @@ def _passes(entry: CacheEntry[Any], params: Mapping[str, Any], checks: Sequence[
             if not check(entry, params):
                 return False
         except Exception as exc:
-            logger.warning(MSG_CACHE_CHECK_FAILED, type(exc).__name__)
+            name = getattr(check, "__name__", type(check).__name__)  # never its repr, which may hold the call
+            logger.warning(MSG_CACHE_CHECK_FAILED, name, type(exc).__name__)
             return False
     return True
 
