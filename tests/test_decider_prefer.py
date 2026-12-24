@@ -34,13 +34,18 @@ MODES = (
 )
 
 
-@pytest.mark.parametrize(("goal", "ranks_by"), [("cost", "lower cost first"), ("speed", "lower p90 latency first")])
-def test_the_question_carries_the_preference_and_says_it_in_the_instructions(goal: Any, ranks_by: str) -> None:
+@pytest.mark.parametrize(
+    ("goal", "says", "ranks_by"),
+    [("cost", "optimizes for cost", "lower cost first"), ("speed", "prefers fast", "lower p90 latency first")],
+)
+def test_the_question_carries_the_preference_and_says_it_in_the_instructions(
+    goal: Any, says: str, ranks_by: str
+) -> None:
     question = question_for(replace(request(), optimize_for=goal))
     assert (question.optimize_for, question.prefer) == (goal, PREFER_OF[goal])
     assert question == question_for(replace(request(), prefer=PREFER_OF[goal])), "the older name asks the same"
     added = question.instructions.removeprefix(DECIDER_INSTRUCTIONS)
-    assert f"optimizes for {goal}" in added and ranks_by in added
+    assert says in added and ranks_by in added
 
 
 def test_unset_the_question_is_the_one_asked_before() -> None:

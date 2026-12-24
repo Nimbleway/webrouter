@@ -26,9 +26,9 @@ DECIDER_PINNED = " The method is fixed to {tool}: rank its backends only."
 
 DECIDER_GOAL = {
     "cost": " The caller optimizes for cost: among options that serve the request alike, rank lower cost first.",
-    "speed": (
-        " The caller optimizes for speed: among options that serve the request alike, rank lower p90 latency first."
-    ),
+    # Worded unlike the other two on purpose: with "optimizes for speed" the model repeated options far more often
+    # and its replies were refused.
+    "speed": " The caller prefers fast: among options that serve the request alike, rank lower p90 latency first.",
     "quality": (
         " The caller optimizes for quality: rank higher measured accuracy first; "
         "a score compares only within one method."
