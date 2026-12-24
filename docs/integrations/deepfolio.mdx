@@ -21,7 +21,7 @@ can add provider keys to it later.
 uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http
 ```
 
-The server listens on `127.0.0.1:8000`.
+The server listens on `127.0.0.1:8000`. Keep it running while you use DeepFolio.
 
 ## Connect DeepFolio
 
@@ -33,7 +33,11 @@ NUXT_PUBLIC_WEB_SEARCH_PROVIDER=webrouter
 NUXT_WEB_SEARCH_API_BASE=http://127.0.0.1:8000/mcp
 ```
 
-The last line is the default. You need it only when the server has another address.
+The last line is the default. You need it only when the server has another address, or when an address
+for another search provider is already set.
+
+Clear `NUXT_WEB_SEARCH_API_KEY` if it holds a key for another provider. DeepFolio would send that key to
+your WebRouter server.
 
 ## Connect from Docker or another machine
 
@@ -42,22 +46,37 @@ reach, with a token to protect it:
 
 ```bash
 export WEB_ROUTER_MCP_TOKEN=$(openssl rand -hex 32)
+echo "$WEB_ROUTER_MCP_TOKEN"
 uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http --host 0.0.0.0
 ```
 
-Then point DeepFolio at that address and give it the same token:
+Then point DeepFolio at that address and give it the token the second line printed:
 
 ```bash
 NUXT_WEB_SEARCH_API_BASE=http://your-host:8000/mcp
 NUXT_WEB_SEARCH_API_KEY=your-token
 ```
 
+If DeepFolio runs in Docker Desktop on the same computer, `your-host` is `host.docker.internal`. The
+connection is not encrypted, so use it only on a network you trust.
+
 ## What to expect
 
-- A search returns 5 results by default and 20 at most.
-- News, time, domain and language filters do not apply. DeepFolio shows a notice when you use one.
+- DeepFolio asks for 5 results by default and 20 at most. With no key, expect 10 at most.
+- News, time, domain and language filters do not apply. DeepFolio shows a notice that names the ones it
+  could not use.
 - WebRouter fetches the pages, not DeepFolio. If the server runs on an internal network, block its
   access to internal services.
+
+## When something does not work
+
+- **Search access denied** means the token is missing or different on one side.
+- **Connection failed** means DeepFolio cannot reach the WebRouter server. Check that it is running, and
+  that the address is not `127.0.0.1` when DeepFolio is in a container.
+- `The search provider request failed` can mean that `NUXT_WEB_SEARCH_API_BASE` is not an `http` or `https`
+  address.
+- `Refusing to listen on 0.0.0.0 without a token` comes from WebRouter. Set `WEB_ROUTER_MCP_TOKEN` in the
+  same terminal first.
 
 ## Credentials and data
 

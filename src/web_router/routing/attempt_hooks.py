@@ -20,6 +20,10 @@ and is named nowhere in the call's record; a refused backend the caller named fa
 the call with :class:`~web_router.GovernanceViolation`. ``admit`` should only decide: it
 may be asked more than once about one candidate. ``tool`` is ``live_data`` for a live data run.
 
+On a router with a cache, ``admit`` is asked about the vendor a stored response came from, and the one the call
+names, before it is served, with the same answers: ``False`` sends the call live, to the backends it admits, or
+refuses a call that names a refused one. ``on_result`` hears nothing of a hit.
+
 ``admit`` answers ``True`` to admit, ``False`` to pass the candidate over, or :class:`Deny` to stop the call:
 it raises :class:`~web_router.GovernanceViolation`, and no other backend is tried. Anything else it returns
 (``None``, a truthy value) or raises fails closed, as :class:`~web_router.GovernanceUnavailable`; a

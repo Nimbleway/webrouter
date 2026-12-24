@@ -1,4 +1,4 @@
-"""The data listener's ASGI app: key authentication, request status and the REST routes.
+"""The data listener's ASGI app: key authentication, request status, the REST routes and ``/mcp``.
 
 :func:`build_data_app` wires one :class:`Executor` under the transport's backend rule (never a backend that fetches
 from the Gateway's own host) and returns the app a server runs.
@@ -19,14 +19,17 @@ from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import serving
+from web_router_gateway.api.live_data import discovery_routes
+from web_router_gateway.api.me import me_route
 from web_router_gateway.api.openapi import openapi_document
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import error_response, operation_routes
-from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
+from web_router_gateway.auth import Authenticator, KeyCache, Plane
 from web_router_gateway.auth.middleware import App
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution import Executor, Grants, Prices, grant_for
 from web_router_gateway.limits import Limiter
+from web_router_gateway.middleware.asgi import guard
 from web_router_gateway.providers import RouterPool
 from web_router_gateway.requests import ClaimStore, RequestStatusApp
 
@@ -43,7 +46,9 @@ def build_data_app(
     prices: Prices = PriceSnapshot,
     grants: Grants | None = None,
 ) -> App:
-    """The data listener's app: every request authenticated, then status reads and the REST routes under its limits."""
+    """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
+    from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
+
     base = grants or (lambda principal: grant_for(config, principal))
     served = serving(base)
     executor = Executor(config, pool, engine, claims, prices=prices, grants=served)
@@ -54,9 +59,12 @@ def build_data_app(
 
     limiter = Limiter.from_config(config)
     routes = [*operation_routes(executor, served, config.policy.default, limiter), Route(c.OPENAPI_PATH, openapi)]
+    routes += discovery_routes(executor, served, limiter)
+    routes.append(Route(MCP_PATH, McpApp(GatewayTools(executor, served, config.policy.default, limiter))))
+    routes.append(me_route(engine, served, limiter, config))
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
-    return KeyAuthMiddleware(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache))
+    return guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)
 
 
 async def _http_error(_: Request, error: Exception) -> Response:

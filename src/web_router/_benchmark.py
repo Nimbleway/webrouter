@@ -119,6 +119,13 @@ def fan_out(
     deadline is reported as timed out and its call left to finish on its
     thread, tracked in ``stragglers`` until it does.
     """
+    # A zero wait would still dispatch every request, and close() would have to join them.
+    if timeout is not None and timeout <= 0:
+        return [
+            row_of(name, None, member if isinstance(member, WebRouterError) else BenchmarkTimeoutError(name, timeout))
+            for name, member in members
+        ]
+
     started = time.perf_counter()
     # A member that could not be built is its row already, with nothing to time.
     runs = {name: row_of(name, None, member) for name, member in members if isinstance(member, WebRouterError)}
@@ -194,10 +201,16 @@ async def afan_out(
         # One deadline for the whole comparison: a row that starts late
         # gets what is left of it, not a fresh timeout of its own.
         remaining = None if deadline is None else max(0.0, deadline - own)
+        if remaining == 0:
+            return row_of(name, own, BenchmarkTimeoutError(name, timeout or 0.0))
+        budget = asyncio.timeout(remaining)
         try:
-            outcome: _AnswerT | WebRouterError = await asyncio.wait_for(call(member), remaining)
-        except TimeoutError:
-            outcome = BenchmarkTimeoutError(name, timeout or 0.0)
+            async with budget:
+                outcome: _AnswerT | WebRouterError = await call(member)
+        except TimeoutError as exc:
+            # A provider can time out on its own or while handling cancellation.
+            # Only the comparison's timer knows whether its deadline expired.
+            outcome = BenchmarkTimeoutError(name, timeout or 0.0) if budget.expired() else _failure(name, exc)
         except Exception as exc:
             outcome = _failure(name, exc)
         return row_of(name, own, outcome)
