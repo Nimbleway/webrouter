@@ -293,7 +293,7 @@ routing:
     - { id: cheap, router: preferred, options: { prefer: cheap } }
     - id: ranked
       router: remote
-      options: { url: https://router.example.com/route }
+      options: { url: https://router.example.com/route, decision_cost_usd: 0 }
       secret: env:ROUTER_SERVICE_KEY
 teams:
   - { id: research, profile: cheap }
@@ -301,16 +301,27 @@ teams:
 
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
   A call that names its `provider` is never routed.
+- **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
+  profile's router once, with no network call. A misspelled router or option then stops `up` instead of
+  failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
 - **Local routers need no network.** `rules`, `cheapest_first`, `preferred` and `data-driven`, and a
-  `fallback` made only of them, decide on the Gateway's own machine and always run.
+  `fallback` made only of them, decide on the Gateway's own machine and run whatever the switch.
 - **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
   `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
-  `fallback` with any such member. While the switch is off, a key on such a profile is refused with
-  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor.
+  `fallback` with any such member. While the switch is off, a routed call on such a profile is refused with
+  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that names its
+  `provider` is not routed, so it still runs.
+- **A network decider is sent the text of each call it routes.** That is the query, or for an extract the URLs,
+  with the vendors the key may use. With the switch on, that text leaves for whoever runs the decider.
+- **A network router must be declared free.** The Gateway does not count a decider's cost toward any budget.
+  With the switch on, gateway.yaml does not load unless each network router in a profile sets
+  `decision_cost_usd: 0`: in `options` for a single router, or in each fallback member's own mapping. A
+  self-hosted model is the usual case. The Gateway takes `decision_cost_usd` out before it builds the router.
 - **A built-in network decider's key is the profile's `secret`**, an `env:` or `file:` reference like a
-  credential's. `options` cannot hold `api_key` or `api_key_env`, so these four deciders never read a key
-  from the Gateway's environment. A profile with `remote`, `llm`, `gemini` or `systemone` and no `secret`
-  is refused, and so is a `fallback` with two such members, or one member that is itself a `fallback`.
+  credential's. Gateway routers never read keys from the Gateway's environment, and `options` cannot hold
+  `api_key` or `api_key_env`. A profile with `remote`, `llm`, `gemini` or `systemone` needs a `secret`; it
+  can hold only one such router, and a `fallback` member cannot itself be a `fallback`. In a `fallback`, only
+  that member is given the key. A profile with no such router cannot have a `secret`.
 - **The key is read on every call.** When it cannot be read, the call fails with
   `credentials_unavailable` (503) before anything is sent. When it changes, new calls run on a router
   with the new key, and calls already running finish on the old one.

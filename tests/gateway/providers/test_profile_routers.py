@@ -22,6 +22,7 @@ from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import CredentialError, Route, gateway_pool
 
 RANKED = Route("main", profile="ranked")
+SECRET = "env:GW_ROUTER_KEY"
 LOOPBACK = "127.0.0.1"
 
 
@@ -60,16 +61,12 @@ def decider() -> Iterator[tuple[Any, Recorder]]:
 
 
 def _config(tmp_path: Path, router: dict[str, Any], *, external: bool) -> GatewayConfig:
-    profile = {"id": "ranked", "secret": "env:GW_ROUTER_KEY", **router}
+    profile = {"id": "ranked", **router}
     return gateway_config(tmp_path, routing={"profiles": [profile], "external_deciders": external})
 
 
 def _remote(server: Any) -> dict[str, Any]:
-    return {"router": "remote", "options": {"url": server.url}}
-
-
-def _member(server: Any) -> dict[str, Any]:
-    return {"name": "remote", "url": server.url}
+    return {"router": "remote", "options": {"url": server.url, "decision_cost_usd": 0}, "secret": SECRET}
 
 
 async def _search(config: GatewayConfig, environ: dict[str, str], provider: str = "auto") -> str:
@@ -81,8 +78,11 @@ async def _search(config: GatewayConfig, environ: dict[str, str], provider: str 
     "router",
     [
         lambda server: _remote(server),
-        lambda server: {"router": "fallback", "options": {"routers": ["preferred", _member(server)]}},
-        lambda server: {"router": "llm", "options": {"base_url": f"{server.url.rsplit('/', 1)[0]}/v1", "model": "m"}},
+        lambda server: {
+            "router": "fallback",
+            "options": {"routers": ["rules", {"name": "remote", "url": server.url}]},
+            "secret": SECRET,
+        },
     ],
 )
 async def test_with_the_switch_off_no_decider_is_sent_anything(

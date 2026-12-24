@@ -16,13 +16,14 @@ from web_router import AsyncWebRouter, ConfigurationError, Provider, WebRouter
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_modes import ID_SEP, TOOLS
 from web_router.types import provider_name
+from web_router_gateway.config.routers import router_arguments
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import (
     BACKEND_LOOKUPS,
     BROWSER_METHOD,
     KEYLESS_METHODS,
     MSG_BACKEND_NOT_HELD,
-    MSG_SECRET_MISSING,
+    MSG_PROFILE_SECRET_MISSING,
     MSG_UNKNOWN_LANE,
     PROFILE_AUTO,
     URL_POLICY,
@@ -30,7 +31,7 @@ from web_router_gateway.constants_providers import (
 from web_router_gateway.providers.credentials import ResolvedSet
 from web_router_gateway.providers.errors import CredentialError
 from web_router_gateway.providers.keys import Route
-from web_router_gateway.providers.profiles import profile_refusal, router_arguments
+from web_router_gateway.providers.profiles import profile_refusal
 
 R = TypeVar("R", WebRouter, AsyncWebRouter)
 
@@ -87,10 +88,11 @@ def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet, pro
     profile = next((one for one in config.routing.profiles if one.id == profile_id), None)
     secret = resolved.routing.get(profile_id)
     if profile is not None and profile.secret is not None and secret is None:
-        raise CredentialError(MSG_SECRET_MISSING)
+        raise CredentialError(MSG_PROFILE_SECRET_MISSING)
     hop_timeout = config.timeouts.vendor_seconds.model_dump()
     options = router_options(resolved, keyless=config.keyless)
-    router = cls(**options, **router_arguments(profile, secret), hop_timeout=hop_timeout)
+    routed = {} if profile is None else router_arguments(profile.router, profile.options, secret)
+    router = cls(**options, **routed, hop_timeout=hop_timeout)
     if not config.keyless:
         for lookup in BACKEND_LOOKUPS:
             setattr(router, lookup, functools.partial(_held_only, getattr(router, lookup), resolved.held))

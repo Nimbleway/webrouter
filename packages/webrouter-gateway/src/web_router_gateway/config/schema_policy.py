@@ -5,11 +5,16 @@ from __future__ import annotations
 import math
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, JsonValue, field_validator
+from pydantic import Field, JsonValue, field_validator, model_validator
 
 from web_router_gateway.config.base import Id, Section, Usd
 from web_router_gateway.config.refs import SecretRef
-from web_router_gateway.constants import MSG_BAD_TIMEZONE, MSG_BAD_UNPRICED, MSG_PROFILE_KEY_OPTION
+from web_router_gateway.config.routers import profile_problem
+from web_router_gateway.constants import (
+    MSG_BAD_TIMEZONE,
+    MSG_BAD_UNPRICED,
+    MSG_PROFILE_KEY_OPTION,
+)
 
 
 class RoutingProfile(Section):
@@ -31,6 +36,15 @@ class RoutingProfile(Section):
 class Routing(Section):
     profiles: tuple[RoutingProfile, ...] = ()
     external_deciders: bool = False  # off: no profile may ask a decider over the network
+
+    @model_validator(mode="after")
+    def _profiles_build(self) -> Routing:
+        for profile in self.profiles:
+            secret, external = profile.secret is not None, self.external_deciders
+            problem = profile_problem(profile.id, profile.router, profile.options, secret=secret, external=external)
+            if problem is not None:
+                raise ValueError(problem.format(id=profile.id))
+        return self
 
 
 _KEY_OPTIONS = frozenset({"api_key", "api_key_env"})

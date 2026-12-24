@@ -37,7 +37,7 @@ def gateway_config(tmp_path: Path, **overrides: Any) -> GatewayConfig:
         "lanes": [{"id": "live", "sets": [{"set": "main"}]}],
         "routing": {
             "profiles": [
-                {"id": "plain", "router": "auto"},
+                {"id": "plain", "router": "preferred", "options": {"prefer": "cheap"}},
                 {"id": "ranked", "router": "remote", "options": {"url": REMOTE_URL}, "secret": "env:GW_ROUTER_KEY"},
             ]
         },

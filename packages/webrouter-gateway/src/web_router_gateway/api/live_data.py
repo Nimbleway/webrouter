@@ -94,7 +94,7 @@ def _handler(
             principal = _principal(request)
             grant = grants(principal)
             grant.check(LIVE_DATA, query.provider)
-            async with limiter.admit(principal), executor.lease(grant) as router:
+            async with limiter.admit(principal), executor.lease(grant, query.provider) as router:
                 try:
                     found = await read(router, query, request)
                 except LiveDataSourceNotFoundError:  # the caller's mistake, which the registry words as a 400

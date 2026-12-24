@@ -20,6 +20,7 @@ from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution.constants import OPERATIONS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.providers.keys import Route
 from web_router_gateway.providers.profiles import profile_refusal
 
 
@@ -33,6 +34,20 @@ class Grant:
     max_cost_micros: int | None = None
     profile: str = PROFILE_AUTO
     """The routing profile its calls run on: its team's, else auto's own order."""
+    routing_refused: bool = False
+    """Whether that profile cannot run under gateway.yaml now; a call that names its provider is not routed."""
+
+    def route(self, provider: str | None) -> Route:
+        """The router a call leases: a named provider runs on the set alone, a routed call on the profile.
+
+        Raises:
+            ExecutionError: ``routing_unavailable`` for a routed call while the profile cannot run.
+        """
+        if provider is not None and provider not in DELEGATING_PROVIDERS:
+            return Route(self.credential_set)
+        if self.routing_refused:
+            raise ExecutionError(ExecutionCode.ROUTING_UNAVAILABLE)
+        return Route(self.credential_set, profile=self.profile)
 
     def allows(self, method: str, provider: str) -> bool:
         """Whether this key may send ``method`` to ``provider``, by the backend it names however it is spelled."""
@@ -91,13 +106,12 @@ def grant_for(config: GatewayConfig, principal: Principal) -> Grant:
     cap = rule.max_cost_per_call_usd
     team = next((one for one in config.teams if one.id == principal.team), None)
     profile = PROFILE_AUTO if team is None or team.profile is None else team.profile
-    if profile_refusal(config, profile) is not None:  # checked again before every lease, by the pool
-        raise ExecutionError(ExecutionCode.ROUTING_UNAVAILABLE)
     return Grant(
         credential_set=_credential_set(config, principal.team),
         methods=None if rule.methods is None else frozenset(rule.methods),
         max_cost_micros=None if cap is None else estimate_micros(Decimal(str(cap))),
         profile=profile,
+        routing_refused=profile_refusal(config, profile) is not None,  # the pool checks it again on every lease
     )
 
 

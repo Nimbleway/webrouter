@@ -10,12 +10,11 @@ ME_CODES = frozenset(
     {
         *("invalid_key", "key_expired", "key_disabled", "ip_not_allowed", "not_ready", "key_not_allowed"),
         *("rate_limited", "concurrency_limited", "credentials_unavailable", "internal_error", "gateway_stopping"),
-        "routing_unavailable",
     }
 )
 """The refusals a read of the caller's own key can meet: a key turned away or not yet checkable, one over its rate
-limits, a grant a call would fail to read too (a team without credentials, or with a routing profile that cannot
-run), a store that failed the read, and a stop that cut the read off."""
+limits, a grant a call would fail to read too (a team without credentials), a store that failed the read, and a stop
+that cut the read off."""
 
 NULLABLE_STRING = {"type": ["string", "null"]}
 _STRING, _MAYBE_STRING, _MAYBE_INTEGER = {"type": "string"}, NULLABLE_STRING, {"type": ["integer", "null"]}
