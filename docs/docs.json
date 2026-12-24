@@ -144,6 +144,7 @@
               "integrations/opencode",
               "integrations/gsd-core",
               "integrations/links/gpt-researcher",
+              "integrations/links/hob",
               "integrations/links/goose"
             ]
           },
@@ -155,7 +156,8 @@
               "integrations/librechat",
               "integrations/deeptutor",
               "integrations/ragflow",
-              "integrations/links/astrbot"
+              "integrations/links/astrbot",
+              "integrations/links/learngraph"
             ]
           },
           {

@@ -6,17 +6,13 @@ Kept apart from :mod:`._auto_extract_chain`, which walks the chain with them, so
 from __future__ import annotations
 
 from web_router.constants_extract import (
+    EXTRACT_NOT_THE_PAGE,
     MSG_EXTRACT_JUNK,
     MSG_EXTRACT_OFF_SITE,
-    MSG_EXTRACT_RAW_PDF,
-    MSG_EXTRACT_TRACKER_PIXEL,
 )
 from web_router.providers._url_match import asked_for, owners
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_errors import ERROR_KIND_TARGET, ERROR_KIND_UPSTREAM
-
-_FAIL_OVER = frozenset({MSG_EXTRACT_TRACKER_PIXEL, MSG_EXTRACT_RAW_PDF})
-"""The page warnings that fail its URL on to the next member even when none is left."""
 
 Held = dict[str, ExtractedDocument]
 """The off-site page each URL first got, put back when no later member reads it."""
@@ -30,11 +26,11 @@ def _screened(response: ExtractResponse, urls: list[str], more: bool, held: Held
     """
     documents, failures = [], list(response.failures)
     for document, url in zip(response.documents, _asked(response, urls), strict=True):
-        why = [w for w in document.warnings if w in _FAIL_OVER or (more and w == MSG_EXTRACT_OFF_SITE)]
+        why = [w for w in document.warnings if w in EXTRACT_NOT_THE_PAGE or (more and w == MSG_EXTRACT_OFF_SITE)]
         if url is None or not why:
             documents.append(document)
             continue
-        if not set(why) & _FAIL_OVER:
+        if not set(why) & EXTRACT_NOT_THE_PAGE:
             held.setdefault(url, document)
         error = "; ".join(MSG_EXTRACT_JUNK.format(provider=response.provider, reason=reason) for reason in why)
         status = document.status_code

@@ -21,7 +21,7 @@ import pytest
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.integration.conftest import WIDE, Rig
 from tests.gateway.integration.kill_child import CHARGE_USD, CRASHED, RETRY_KEY, SEARCH, SUBJECT
-from tests.gateway.integration.trace import checked, micros
+from tests.gateway.integration.trace import checked, micros, replay
 from tests.gateway.isolation.accounts import alias
 from tests.gateway.storage.conftest import DATABASE_VARIABLE
 from web_router_gateway.budgets import ORPHAN_GRACE_SECONDS, post_verified, recover_orphans
@@ -44,15 +44,6 @@ def _kill(rig: Rig, point: str, books: Path) -> None:
     done = subprocess.run(child, cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
     assert done.returncode == -signal.SIGKILL, done.stderr
     rig.store = open_store(target.config, environ=target.environ)
-
-
-def _replay(vendor: FakeVendor, books: Path) -> int:
-    """Book the dead process's vendor calls in this vendor's ledger; returns what the vendor billed for them."""
-    calls = json.loads(books.read_text(encoding="utf-8"))
-    for call in calls:
-        step = Step(call["fate"], call["charge_usd"])
-        vendor.ledger.book(call["provider"], call["method"], call["alias"], call["subject"], step)
-    return sum(micros(call["charge_usd"]) for call in calls)
 
 
 async def _retry(rig: Rig, clock: datetime) -> str:
@@ -88,7 +79,7 @@ async def test_a_killed_call_is_billed_what_the_vendor_confirmed_once(
 ) -> None:
     books = tmp_path / "books.json"
     _kill(rig, point, books)
-    confirmed = _replay(vendor, books)
+    confirmed = replay(vendor, json.loads(books.read_text(encoding="utf-8")))
     vendor.script("vendor-a", "search", Step.ok(CHARGE_USD))  # what a retry that is sent would be billed
     clock = datetime.now(UTC) + timedelta(hours=1)  # past the dead call's claim lease
 
