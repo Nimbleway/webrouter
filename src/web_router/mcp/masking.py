@@ -17,7 +17,10 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from pydantic import SecretStr
+
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
+from web_router.constants_captcha import SOLVER_EXTENSIONS
 from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.exceptions import WebRouterError
@@ -25,12 +28,16 @@ from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
 from web_router.mcp.redaction import secret_field
 from web_router.mcp.shaping import render
+from web_router.types_captcha import CaptchaSolver
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.masking import answer_masker, map_strings, mask
 
 _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
 """Variables a file may set that are no secret: AgentCore's gateway URL is an address, signed for with the AWS
 credential, and an error about a malformed one must show it."""
+
+_SOLVER_KEYS = frozenset(solver.env_key for solver in SOLVER_EXTENSIONS.values())
+"""CAPTCHA solvers' keys in the server's environment: no credential table names them."""
 
 CREDENTIAL_SETTINGS = frozenset({"username", "zone"})
 """Provider settings read from a credential variable whose name marks no secret (``OXYLABS_USERNAME``,
@@ -43,10 +50,12 @@ def configured_secrets() -> list[str]:
     """The value of every credential variable set here, less a vendor's settings -- a region like ``us5`` is no secret.
 
     A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it. Inside :func:`masking_too`,
-    the keys a router was given in code are added.
+    the keys a router was given in code are added. Each is listed as set and stripped, since every reader strips it
+    before use: a key with the newline of the file it came from is echoed without it.
     """
-    names = credential_variables(secrets_only=True) - _NOT_SECRET
-    return [*(value for name in sorted(names) if (value := os.environ.get(name))), *_CALLER_SECRETS.get()]
+    names = (credential_variables(secrets_only=True) | _SOLVER_KEYS) - _NOT_SECRET
+    values = (*(os.environ.get(name, "") for name in sorted(names)), *_CALLER_SECRETS.get())
+    return [form for value in values if value.strip() for form in dict.fromkeys((value, value.strip()))]
 
 
 @contextmanager
@@ -62,13 +71,20 @@ def masking_too(config: Mapping[str, Mapping[str, Any]], data_api: object = None
 
 
 def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
-    """Every non-empty string under a credential field, at any depth: ``auto``'s ``members_config`` and ``chain``."""
+    """Every non-empty string wrapped as a secret or under a credential field, at any depth.
+
+    ``auto``'s ``members_config`` and ``chain`` nest a provider's own.
+    """
     if isinstance(value, Mapping):
         for field, each in value.items():
             yield from _secret_values(each, secret or secret_field(str(field)) or field in CREDENTIAL_SETTINGS)
     elif isinstance(value, list | tuple):
         for each in value:
             yield from _secret_values(each, secret)
+    elif isinstance(value, CaptchaSolver):
+        yield from _secret_values(value.api_key, True)
+    elif isinstance(value, SecretStr):
+        yield from _secret_values(value.get_secret_value(), True)  # secret whatever its field is called
     elif secret and isinstance(value, str) and value.strip():  # a blank one is no key, and would mask every space
         yield value
 

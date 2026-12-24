@@ -1,7 +1,7 @@
-"""A CAPTCHA solver's extension, copied for one ``local`` browser session with the caller's key in it.
+"""A CAPTCHA solver's extension, copied for one ``local`` browser session with its settings in it.
 
-The extension reads its key from a file of its own, so each session gets its own
-copy: the caller's folder is never written to, and two sessions never share a key.
+The extension reads its settings from a file of its own, so each session gets its own
+copy, and the caller's folder is never written to.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import sys
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import Any
 
 from pydantic import SecretStr
 
@@ -23,10 +24,12 @@ from web_router.constants_captcha import (
     CAPTCHA_EXTENSIONS_DIR,
     CAPTCHA_SOLVER_OPTION,
     EXTENSION_MANIFEST,
+    EXTENSION_TOKEN_MODE,
     MSG_CAPTCHA_BAD_PATH,
     MSG_CAPTCHA_BAD_ZIP,
     MSG_CAPTCHA_LAYOUT,
     MSG_CAPTCHA_LAYOUT_KEY,
+    MSG_CAPTCHA_LAYOUT_MODE,
     MSG_CAPTCHA_LAYOUT_READABLE,
     MSG_CAPTCHA_LAYOUT_V3,
     MSG_CAPTCHA_NO_KEY,
@@ -37,9 +40,11 @@ from web_router.constants_captcha import (
     MSG_CAPTCHA_STAGE_FAILED,
     MSG_CAPTCHA_UNSAFE_ZIP,
     SOLVER_EXTENSIONS,
+    SOLVER_MODE_PATTERNS,
     SolverExtension,
 )
 from web_router.exceptions import ConfigurationError, describe
+from web_router.providers._captcha_sites import limit_to_sites, named_sites
 from web_router.types_captcha import CaptchaSolver
 
 _OWNER_ONLY = 0o600
@@ -53,18 +58,20 @@ _NO_EXTENSION = (
 
 @dataclass(frozen=True)
 class ResolvedSolver:
-    """A solver ready to stage: whose extension, the key to write, and where the extension is."""
+    """A solver ready to stage: whose extension, the caller's key, the sites it runs on, and where the extension is."""
 
     extension: SolverExtension
     api_key: SecretStr
+    sites: tuple[str, ...]
     source: Path
 
 
 def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
-    """The solver's key and extension, each from ``solver`` first and then its environment variable.
+    """The solver's key, sites and extension, each from ``solver`` first and then its environment variable.
 
     Raises:
-        ConfigurationError: if there is no key, no extension, or none where one was named.
+        ConfigurationError: if there is no key, no site, no extension, or none where one was named; or if a site is not
+            a host.
     """
     solver = solver or CaptchaSolver()
     extension = SOLVER_EXTENSIONS[solver.name]
@@ -73,7 +80,8 @@ def resolve_solver(solver: CaptchaSolver | None = None) -> ResolvedSolver:
         raise ConfigurationError(
             MSG_CAPTCHA_NO_KEY.format(label=extension.label, env_var=extension.env_key, option=CAPTCHA_SOLVER_OPTION)
         )
-    return ResolvedSolver(extension, SecretStr(key), _source(solver, extension))
+    sites = named_sites(solver, extension)  # Before the extension is looked for.
+    return ResolvedSolver(extension, SecretStr(key), sites, _source(solver, extension))
 
 
 def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
@@ -90,7 +98,8 @@ def _source(solver: CaptchaSolver, extension: SolverExtension) -> Path:
 
 
 def stage_extension(solver: ResolvedSolver, root: Path) -> Path:
-    """Copy the extension under ``root``, set the key and turn reCAPTCHA v3 off there, and return its folder.
+    """Copy the extension under ``root``, limit it to the solver's sites, set its key and turn reCAPTCHA v3 off there,
+    and return its folder.
 
     ``root`` is a new session's own folder, which only this user can write to. Anything already where the copy goes is
     refused and left as it is. A failure removes what was copied, or says which folder is left.
@@ -129,6 +138,9 @@ def _prepare(solver: ResolvedSolver, copy: Path) -> None:
         _copy_folder(solver.source, copy, extension)
     else:
         _unpack(solver.source, copy, extension)
+    manifest = read_manifest(copy, extension)
+    limit_to_sites(manifest, solver.sites, extension)
+    (copy / EXTENSION_MANIFEST).write_text(json.dumps(manifest))
     _write_settings(copy, solver)
 
 
@@ -172,6 +184,21 @@ def _is_junction(entry: os.DirEntry[str]) -> bool:
     return entry.stat(follow_symlinks=False).st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
 
 
+def read_manifest(folder: Path, extension: SolverExtension) -> dict[str, Any]:
+    """The extension's manifest, which always states a version.
+
+    Raises:
+        ConfigurationError: if it is missing, unreadable or states none.
+    """
+    try:
+        manifest = json.loads((folder / EXTENSION_MANIFEST).read_text(encoding="utf-8"))
+        if manifest["version"]:
+            return dict(manifest)
+    except (FileNotFoundError, ValueError, TypeError, KeyError):
+        pass
+    raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=f"valid {EXTENSION_MANIFEST}"))
+
+
 def _unpack(archive: Path, target: Path, extension: SolverExtension) -> None:
     try:
         with zipfile.ZipFile(archive) as bundle:
@@ -207,9 +234,8 @@ def _within(path: Path, folder: Path) -> bool:
 def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     extension = solver.extension
     config = target / extension.config_file
-    for name in (EXTENSION_MANIFEST, extension.config_file):
-        if not (target / name).is_file():
-            raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=name))
+    if not config.is_file():
+        raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=extension.config_file))
     try:
         original = config.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -223,13 +249,14 @@ def _write_settings(target: Path, solver: ResolvedSolver) -> None:
     for pattern, value, setting in (
         (extension.key_pattern, key, MSG_CAPTCHA_LAYOUT_KEY),
         (extension.v3_pattern, "false", MSG_CAPTCHA_LAYOUT_V3),
+        (SOLVER_MODE_PATTERNS[extension.name], json.dumps(EXTENSION_TOKEN_MODE), MSG_CAPTCHA_LAYOUT_MODE),
     ):
         found = re.search(pattern, text)
         if not found:
             missing = setting.format(file=extension.config_file)
             raise ConfigurationError(MSG_CAPTCHA_LAYOUT.format(label=extension.label, missing=missing))
         text = text[: found.end(1)] + value + text[found.end() :]
-    # Created owner-only rather than narrowed afterwards, so the key is never readable by anyone else.
+    # Created owner-only rather than narrowed afterwards, so the settings are never readable by anyone else.
     config.unlink()
     # Bytes, because Windows would end each line in CRLF, and CapSolver's parser then misreads every setting's name.
     with open(os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, _OWNER_ONLY), "wb") as file:

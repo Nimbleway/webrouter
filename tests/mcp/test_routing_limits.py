@@ -66,7 +66,8 @@ def test_a_browser_option_that_can_bill_apart_makes_the_price_unknown(priced: Ta
     priced.update(cheap=0.01, local=0.0)
     assert _browser(timeout=60, **extra) is None
     free = Attempt(tool="open_browser", provider="local", request=BrowserRequest(timeout=60, **extra))  # type: ignore[arg-type]
-    assert attempt_cost(free) == 0.0, "a free backend bills no extra"
+    bills_apart = "solve_captchas" in extra
+    assert attempt_cost(free) == (None if bills_apart else 0.0), "a free browser's CAPTCHA solver still bills"
 
 
 def test_a_browser_with_a_charge_per_session_on_top_is_a_floor_and_unknown_under_a_cap() -> None:
@@ -105,6 +106,17 @@ def test_a_browser_open_prices_only_the_members_that_can_serve_it(priced: Table)
     with budget.bound(), pytest.raises(BudgetExceededError) as refused, browser_charged(router, {"timeout": 60}):
         pass
     assert refused.value.skipped == {"open_browser:unpriced": SKIP_PRICE_UNKNOWN}, "both may open it"
+
+
+@pytest.mark.usefixtures("browsers")
+def test_a_captcha_solve_is_refused_under_a_cap_before_a_browser_opens(priced: Table) -> None:
+    priced.update(cheap=0.0)
+    router: Any = SimpleNamespace(get_browser_provider=lambda name: AutoBrowserProvider(chain=(("cheap", {}),)))
+    budget = ConnectionBudget(Budget(max_cost_usd=1.0))
+    options = {"timeout": 60, "solve_captchas": True}
+    with budget.bound(), pytest.raises(BudgetExceededError) as refused, browser_charged(router, options):
+        pytest.fail("the open ran")
+    assert refused.value.skipped == {"open_browser:cheap": SKIP_PRICE_UNKNOWN}
 
 
 # -- the clock around a call and a job's wait ----------------------------------------

@@ -19,6 +19,8 @@ from tests.providers.captcha_extension_helpers import (
     CAPSOLVER,
     CONFIG,
     KEY,
+    SITE,
+    SITES_VARIABLE,
     contents,
     extension,
     no_solver_environment,
@@ -38,7 +40,7 @@ posix_only = pytest.mark.skipif(sys.platform == "win32", reason="Windows has no 
 
 
 def _resolved(source: Path, key: str = KEY) -> ResolvedSolver:
-    return ResolvedSolver(CAPSOLVER, SecretStr(key), source)
+    return ResolvedSolver(CAPSOLVER, SecretStr(key), (SITE,), source)
 
 
 def _mode(path: Path) -> int:
@@ -51,6 +53,7 @@ def _mode(path: Path) -> int:
 def test_the_environment_supplies_the_key_and_the_extension(monkeypatch: pytest.MonkeyPatch, extension: Path) -> None:
     monkeypatch.setenv(CAPSOLVER.env_key, KEY)
     monkeypatch.setenv(CAPSOLVER.env_path, str(extension))
+    monkeypatch.setenv(SITES_VARIABLE, SITE)
 
     solver = resolve_solver()
 
@@ -64,7 +67,7 @@ def test_what_is_passed_in_code_wins_over_the_environment(
     monkeypatch.setenv(CAPSOLVER.env_key, "from-the-environment")
     monkeypatch.setenv(CAPSOLVER.env_path, str(tmp_path / "elsewhere"))
 
-    solver = resolve_solver(CaptchaSolver(api_key=SecretStr(KEY), extension_path=extension))
+    solver = resolve_solver(CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY), extension_path=extension))
 
     assert solver.api_key.get_secret_value() == KEY
     assert solver.source == extension
@@ -77,7 +80,7 @@ def test_a_missing_key_names_the_variable(extension: Path) -> None:
 
 def test_a_missing_extension_names_the_variable() -> None:
     with pytest.raises(ConfigurationError, match=CAPSOLVER.env_path):
-        resolve_solver(CaptchaSolver(api_key=SecretStr(KEY)))
+        resolve_solver(CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY)))
 
 
 def test_an_empty_path_in_code_counts_as_unset_even_where_an_extension_is(
@@ -86,7 +89,7 @@ def test_an_empty_path_in_code_counts_as_unset_even_where_an_extension_is(
     here = tmp_path / "here"
     shutil.copytree(extension, here)
     monkeypatch.chdir(here)
-    solver = CaptchaSolver.model_validate({"api_key": KEY, "extension_path": ""})
+    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": ""})
     with pytest.raises(ConfigurationError, match=CAPSOLVER.env_path):
         resolve_solver(solver)
 
@@ -100,7 +103,7 @@ def test_the_working_folder_can_be_named(
 ) -> None:
     monkeypatch.chdir(extension)
     monkeypatch.setenv(CAPSOLVER.env_path, str(tmp_path / "elsewhere"))
-    solver = CaptchaSolver.model_validate({"api_key": KEY, "extension_path": path})
+    solver = CaptchaSolver.model_validate({"api_key": KEY, "sites": [SITE], "extension_path": path})
     assert resolve_solver(solver).source.samefile(extension)
 
 
@@ -111,7 +114,7 @@ def test_a_path_may_start_at_the_home_folder(
     zipped(extension, tmp_path / "extension.ZIP")
     for variable in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(variable, str(tmp_path))
-    solver = resolve_solver(CaptchaSolver(api_key=SecretStr(KEY), extension_path=Path("~") / name))
+    solver = resolve_solver(CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY), extension_path=Path("~") / name))
     assert solver.source == tmp_path / name
 
 
@@ -121,7 +124,11 @@ def test_neither_variable_is_read_when_the_environment_is_off(
 ) -> None:
     monkeypatch.setenv(CAPSOLVER.env_key, KEY)
     monkeypatch.setenv(CAPSOLVER.env_path, str(extension))
-    in_code = CaptchaSolver(extension_path=extension) if option == "key" else CaptchaSolver(api_key=SecretStr(KEY))
+    in_code = (
+        CaptchaSolver(extension_path=extension)
+        if option == "key"
+        else CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY))
+    )
 
     with environment(False), pytest.raises(ConfigurationError):
         resolve_solver(in_code)
@@ -131,22 +138,25 @@ def test_neither_variable_is_read_when_the_environment_is_off(
 def test_a_path_that_is_no_folder_or_zip_names_where_it_came_from(name: str, tmp_path: Path) -> None:
     (tmp_path / "extension.crx").write_bytes(b"Cr24")
     with pytest.raises(ConfigurationError, match=r"captcha_solver\.extension_path"):
-        resolve_solver(CaptchaSolver(api_key=SecretStr(KEY), extension_path=tmp_path / name))
+        resolve_solver(CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY), extension_path=tmp_path / name))
 
 
 # -- The staged copy ---------------------------------------------------------
 
 
 @pytest.mark.parametrize("packed", [False, True], ids=["folder", "zip"])
-def test_only_the_key_and_the_v3_setting_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
+def test_only_the_manifest_and_three_settings_change_in_the_copy(packed: bool, extension: Path, tmp_path: Path) -> None:
     source = zipped(extension, tmp_path / "extension.zip") if packed else extension
 
     staged = stage_extension(_resolved(source), tmp_path)
 
     assert staged == tmp_path / "extensions" / "capsolver"
     changed = CONFIG.replace("apiKey: ''", f'apiKey: "{KEY}"').replace("RecaptchaV3: true", "RecaptchaV3: false")
+    changed = changed.replace("reCaptchaMode: 'click'", 'reCaptchaMode: "token"')
     assert (staged / CAPSOLVER.config_file).read_text() == changed
-    assert (staged / "manifest.json").read_bytes() == (extension / "manifest.json").read_bytes()
+    ours, theirs = contents(staged), contents(extension)
+    assert {name for name in theirs if ours[name] != theirs[name]} == {"manifest.json", CAPSOLVER.config_file}
+    assert ours.keys() == theirs.keys()
     assert (extension / CAPSOLVER.config_file).read_text() == CONFIG, "the caller's own copy was written to"
 
 
@@ -190,7 +200,12 @@ def test_an_incomplete_extension_is_an_unsupported_layout_and_leaves_nothing_sta
 
 
 @pytest.mark.parametrize(
-    ("setting", "named"), [("apiKey", "API key setting"), ("enabledForRecaptchaV3", "reCAPTCHA v3 setting")]
+    ("setting", "named"),
+    [
+        ("apiKey", "API key setting"),
+        ("enabledForRecaptchaV3", "reCAPTCHA v3 setting"),
+        ("reCaptchaMode", "reCAPTCHA v2 mode setting"),
+    ],
 )
 def test_a_config_without_a_setting_it_changes_is_an_unsupported_layout(
     setting: str, named: str, extension: Path, tmp_path: Path
@@ -266,7 +281,7 @@ def test_the_config_keeps_unix_line_ends(extension: Path, tmp_path: Path) -> Non
 
 
 def test_the_key_is_in_no_repr() -> None:
-    solver = CaptchaSolver(api_key=SecretStr(KEY))
+    solver = CaptchaSolver(sites=(SITE,), api_key=SecretStr(KEY))
     assert KEY not in repr(solver)
     assert KEY not in repr(_resolved(Path("extension")))
 

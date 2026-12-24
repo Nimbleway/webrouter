@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr
 
-from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, contents, extension, root, zipped
+from tests.providers.captcha_extension_helpers import CAPSOLVER, KEY, SITE, contents, extension, root, zipped
 from web_router.exceptions import ConfigurationError
 from web_router.providers._captcha_extension import ResolvedSolver, stage_extension
 
@@ -24,7 +24,7 @@ needs_links = pytest.mark.skipif(sys.platform == "win32", reason="making a symli
 
 
 def _stage(source: Path, root: Path, key: str = KEY) -> Path:
-    return stage_extension(ResolvedSolver(CAPSOLVER, SecretStr(key), source), root)
+    return stage_extension(ResolvedSolver(CAPSOLVER, SecretStr(key), (SITE,), source), root)
 
 
 @pytest.mark.parametrize("source", ["folder", "damaged zip", "the copy itself"])
