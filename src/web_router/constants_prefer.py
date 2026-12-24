@@ -33,7 +33,7 @@ MSG_PREFER_NEEDED = (
 )
 
 MSG_ACCURATE_NEEDS_SCORES = (
-    "optimize_for='quality' ranks by accuracy scores, and accuracy= holds none: pass a mapping of method to "
+    "accuracy= holds no scores, and a call at optimize_for='quality' ranks by them: pass a mapping of method to "
     "{vendor: score}, or a path to that JSON, or leave accuracy= unset for the shipped scores."
 )
 

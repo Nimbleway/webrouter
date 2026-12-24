@@ -22,7 +22,6 @@ from collections import defaultdict
 from web_router.constants_merge import LAST_RESORT_TOOL
 from web_router.constants_prefer import (
     BALANCED_REASON,
-    MSG_ACCURATE_NEEDS_SCORES,
     OPTIMIZE_FOR_ROUTER_NAME,
     PREFERRED_REASON,
     PREFERRED_TIMEOUT_S,
@@ -71,8 +70,6 @@ class OptimizeForRouter:
         self.prefer = PREFER_OF[optimize_for]
         self.router_name = OPTIMIZE_FOR_ROUTER_NAME
         self._accuracy = accuracy_scores(accuracy)
-        if optimize_for == "quality" and not self.scores:
-            raise ConfigurationError(MSG_ACCURATE_NEEDS_SCORES)
         # Only quality reads mode scores: at another goal, modes would change what the router ranks.
         moded = optimize_for == "quality" and any(":" in key for keys in (self.scores or {}).values() for key in keys)
         self.route_modes = moded if route_modes is None else checked_route_modes(route_modes, self)

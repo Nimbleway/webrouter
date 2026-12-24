@@ -85,7 +85,7 @@ def test_quality_with_no_scores_ranks_by_the_shipped_ones() -> None:
 
 @pytest.mark.parametrize("goal", ["balanced", "cost", "speed", "quality"])
 def test_scores_that_hold_none_are_refused_at_any_goal(goal: Any) -> None:
-    with pytest.raises(ConfigurationError, match="holds none"):
+    with pytest.raises(ConfigurationError, match="holds no scores"):
         OptimizeForRouter(goal, accuracy={})
 
 

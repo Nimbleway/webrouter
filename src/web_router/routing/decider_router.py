@@ -26,7 +26,6 @@ from collections.abc import Awaitable, Callable, Generator
 from typing import Any, TypeVar
 
 from web_router.constants_decider import MSG_DECIDER_FORM
-from web_router.constants_prefer import MSG_ACCURATE_NEEDS_SCORES
 from web_router.exceptions import ConfigurationError
 from web_router.routing._forms import _declared_timeout
 from web_router.routing._runner import _close, _close_late, _on_thread
@@ -142,8 +141,6 @@ class DeciderRouter:
         self.optimize_for = router_goal(prefer, optimize_for)
         self.prefer = None if self.optimize_for is None else PREFER_OF[self.optimize_for]
         self._accuracy = accuracy_scores(accuracy)
-        if self.prefer == "accurate" and not self.scores:
-            raise ConfigurationError(MSG_ACCURATE_NEEDS_SCORES)
         self._decide, self._adecide = getattr(decider, "decide", None), getattr(decider, "adecide", None)
         if not callable(self._decide) and not callable(self._adecide):
             raise ConfigurationError(MSG_DECIDER_FORM.format(kind=type(decider).__name__))

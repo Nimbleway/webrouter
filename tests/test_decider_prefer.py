@@ -132,7 +132,7 @@ def test_with_scores_each_option_carries_its_accuracy_and_without_them_reads_as_
 )
 def test_accurate_holds_the_shipped_scores_unless_given_its_own(build: Any) -> None:
     assert build(prefer="accurate").scores == shipped_scores()
-    with pytest.raises(ConfigurationError, match="holds none"):
+    with pytest.raises(ConfigurationError, match="holds no scores"):
         build(prefer="accurate", accuracy={})
 
 
@@ -169,5 +169,5 @@ def test_the_older_table_says_what_the_goal_table_says() -> None:
 @pytest.mark.parametrize("accuracy", [{}, {"search": {}}])
 def test_scores_that_hold_none_are_refused_at_any_goal(goal: Any, accuracy: Any) -> None:
     """A call's own ``optimize_for="quality"`` would ask the model to rank by scores it is not shown."""
-    with pytest.raises(ConfigurationError, match="holds none"):
+    with pytest.raises(ConfigurationError, match="holds no scores"):
         DeciderRouter(Fixed(reply()), accuracy=accuracy, optimize_for=goal)
