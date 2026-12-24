@@ -8,15 +8,14 @@ way when offered and another when run.
 - **Cost** is the override the price snapshot in force sets (:mod:`.price_snapshot`), else the price list's
   estimate for (provider, method, mode); for a row billed by tokens, at its default mode, the mean cost per call the
   benchmark behind the method's ``auto`` order measured (``data/chains.json``).
-  Where the list has no price, the attached router's ``measured_costs`` for
-  the same (method, provider, mode) prices it, for that router's calls only.
-  It is unknown -- ``None`` -- when the list has no price (no row, ``unknown``,
-  or billed by tokens and unmeasured), when the row is only a floor with charges billed on top
-  (``estimate_is_floor``), when the request carries ``provider_options``,
-  which can change the mode the vendor bills, or a search ``effort`` other
-  than ``medium`` (which sends nothing), whose tier the list does not key, and when a search asks for more
+  Where the list has no price, the attached router's ``measured_costs`` for the same (method, provider, mode), or
+  for the mode it is billed as, prices it, for that router's calls only. It is unknown -- ``None`` -- when the list
+  has no price (no row, ``unknown``, or billed by tokens and unmeasured), when the row is only a floor with charges
+  billed on top (``estimate_is_floor``), when the request carries ``provider_options``,
+  which can change the mode the vendor bills, and when a search asks for more
   results than the row's price assumes (``results_assumed``), where each
-  result is charged. An extract is charged per URL, and a browser session
+  result is charged. A search ``effort`` is priced at the tier the backend sends for it
+  (:mod:`.effort_tiers`), unknown beside a pinned mode. An extract is charged per URL, and a browser session
   per minute of its lifetime (``timeout``), rounded up to whole minutes as
   vendors bill: unknown without one, and unknown with any option that can
   turn on an extra billed apart -- a proxy, stealth, CAPTCHA solving, a
@@ -25,7 +24,7 @@ way when offered and another when run.
 - **p90** is the price list's measured latency; for research, the effort
   table's measured p90 for the effort first (the backend's default when none
   is set), then the price list's. Unknown otherwise, and with
-  ``provider_options`` or a search ``effort`` past ``medium``, which change the mode that runs.
+  ``provider_options``, which change the mode that runs.
 """
 
 from __future__ import annotations
@@ -50,12 +49,13 @@ from web_router.constants_budget import (
 from web_router.constants_modes import PART_SEP
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.modes import split_mode
-from web_router.prices_modes import declared
+from web_router.prices_modes import declared, price_modes, same_price_mode
 from web_router.providers._pinning import pinned_mode, split_pin
 from web_router.routing.attempts import Attempt
 from web_router.routing.budget_rules import charged, refused
 from web_router.routing.contract import Budget
 from web_router.routing.effort_table import RESEARCH, effort_p90
+from web_router.routing.effort_tiers import picks_unknown_tier, search_mode
 from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
 from web_router.types import BrowserRequest, ExtractRequest, ResearchRequest, SearchRequest
 
@@ -113,13 +113,15 @@ def mode_p90(provider: str, tool: str, mode: str | None) -> float | None:
 
 
 def attempt_mode(attempt: Attempt) -> str | None:
-    """The price list's mode for ``attempt``: a search's pinned mode, else its depth; a research run's effort; any
-    other request's pinned mode (an extract, an answer, a browse task), when it has one."""
+    """The price list's mode for ``attempt``: a search's pinned mode, else its effort's tier and its depth; a
+    research run's effort; any other request's pinned mode (an extract, an answer, a browse task), when it has one."""
     request = attempt.request
     if isinstance(request, SearchRequest):
         from web_router.providers._index import index_depth  # the providers import the routing package
 
-        return request.mode or request.search_depth or index_depth(split_pin(attempt.provider)[0], request.index)
+        provider = split_pin(attempt.provider)[0]
+        depth = request.search_depth or index_depth(provider, request.index)
+        return request.mode or search_mode(provider, request.effort, depth)
     if isinstance(request, ResearchRequest):
         return request.effort
     return getattr(request, "mode", None)
@@ -163,13 +165,14 @@ def measured_costs_in_force() -> MeasuredCosts:
 def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> float | None:
     """The estimated price of ``attempt`` in US dollars by ``snapshot`` (else the one in force,
     :mod:`.price_snapshot`), or ``None`` when it cannot be known before the call. With neither an override nor a
-    list price, the attached router's measured cost for the (method, backend, mode) is used (:func:`measured_costs`).
+    list price, the attached router's :func:`measured_costs` price it: for its mode, else for the mode it is billed as.
     """
     if _unpriced_mode(attempt) or _more_results_than_priced(attempt):
         return None
     provider, mode = priced_as(attempt)
     if (cost := (snapshot or snapshot_in_force()).listed(attempt.tool, provider, mode)) is None:
-        cost = _MEASURED.get().get((attempt.tool, provider, mode))
+        costs, modes = _MEASURED.get(), price_modes(provider, attempt.tool, mode)
+        cost = next((costs[key] for each in modes if (key := (attempt.tool, provider, each)) in costs), None)
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)
     if isinstance(attempt.request, BrowserRequest) and attempt.request.solve_captchas:
@@ -183,11 +186,8 @@ def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> flo
 
 
 def _unpriced_mode(attempt: Attempt) -> bool:
-    """``provider_options``, or a search ``effort`` that picks a vendor tier: either can change the mode billed."""
-    request = attempt.request
-    return bool(request.provider_options) or (
-        isinstance(request, SearchRequest) and request.effort not in (None, "medium")
-    )
+    """``provider_options``, or an ``effort`` whose tier is not known: either can change the mode billed."""
+    return bool(attempt.request.provider_options) or picks_unknown_tier(attempt.provider, attempt.request)
 
 
 def _more_results_than_priced(attempt: Attempt) -> bool:
@@ -196,7 +196,7 @@ def _more_results_than_priced(attempt: Attempt) -> bool:
     if not isinstance(request, SearchRequest) or request.max_results is None:
         return False
     provider, mode = priced_as(attempt)
-    row = prices.price(provider, attempt.tool, mode)
+    row = prices.price(provider, attempt.tool, same_price_mode(provider, attempt.tool, mode))
     assumed = None if row is None else row.results_assumed
     return assumed is not None and request.max_results > assumed
 

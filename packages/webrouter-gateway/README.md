@@ -57,6 +57,21 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
 - `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
   `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
   now: it is not listed over MCP, and a call to it there is refused.
+- Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
+  the next one when it fails. The tools take no `provider`, `mode`, `provider_options`, `profile` or
+  `prefer`. A `provider` that an older client still sends is ignored, and the result's `note` says so; the
+  others are refused by name. REST still takes `provider`. The vendor that answered is in the result's
+  `_meta["webrouter/provider"]`, not in the text the model reads.
+- A tool lists an option, or a value of one, only when a call with it could run now. That takes a vendor the
+  key may use that serves it, at a price the policy and the key's cap allow. A new vendor key or price
+  changes the list. A method with no vendor stays listed, and its description says that an admin needs to
+  add a key for one, or allow this key to use it.
+- `effort` and `search_depth` are hints. When no vendor the key may use can honor one with the rest of the
+  call, the call runs without it, holds the price of the request sent, and says so in `note`. Every other
+  option narrows the results and is never left out: the call is refused, and `details.fields` names the
+  option. REST leaves nothing out.
+- One exception: when the vendors with the `index` asked for fail, the general web is searched instead, and
+  `note` says so. With no vendor for that `index`, the call is refused.
 - Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
   made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
   8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
@@ -95,6 +110,17 @@ is also held against its team's budgets, so `team_budget_used_up` is `true` once
 this period, and `null` when the team has none. A call can still be refused while these show room, when its
 estimate is more than the team has left. It shows no other key, no team's spend and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
+`policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
+Parallel's default search, or any search with `provider_options`:
+
+- `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
+- `flat:<usd>`, such as `flat:0.05`, runs it at that price. The price is held before each attempt, whatever the
+  number of URLs or results, counts against the per-call cap and every budget, and is charged for a failed
+  attempt or an answer that states no cost; a cost above zero that the answer states is charged instead. Set it
+  at or above the dearest such call you expect.
+- `unmetered` runs it at no price, so one call can pass the cap and the budget; a cost the answer states is still
+  charged.
+
 A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
 source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
 or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source

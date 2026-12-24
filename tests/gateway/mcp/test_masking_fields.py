@@ -15,7 +15,7 @@ from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.live_data import SOURCE
 from tests.gateway.api.conftest import Rig, config
 from tests.gateway.execution.conftest import SET
-from tests.gateway.isolation.accounts import CHAIN
+from tests.gateway.isolation.accounts import CHAIN, auto_tries_chain
 from tests.gateway.mcp.conftest import call
 from tests.gateway.mcp.test_calls import spends
 from web_router.types import SearchResponse
@@ -46,7 +46,8 @@ def word(request: pytest.FixtureRequest) -> str:
 
 
 @pytest.fixture
-def vendor(word: str) -> Iterator[FakeVendor]:
+def vendor(word: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeVendor]:
+    auto_tries_chain(monkeypatch.setattr)
     fake = FakeVendor({word: SET})
     with fake.installed(*CHAIN, methods=list(METHODS)):
         yield fake
@@ -61,11 +62,12 @@ async def test_a_credential_that_spells_a_field_keeps_every_answer(
         "credential_sets": [{"id": SET, "members": ["a"]}],
     }
     pool = gateway_pool(config(**gateway), {"OUR_KEY": word}, engine=rig.engine)
-    body = {**BODIES[method], "provider": CHAIN[0]}
     try:
         async with rig.client(rig.app(config(**gateway), pool=pool)) as client:
-            rest = await client.post(f"/v1/{method}", json={**body, "include_raw": True})
-            mcp = None if method == "live_data" else await call(client, method, body)
+            rest = await client.post(
+                f"/v1/{method}", json={**BODIES[method], "provider": CHAIN[0], "include_raw": True}
+            )
+            mcp = None if method == "live_data" else await call(client, method, BODIES[method])
     finally:
         pool.close()
     assert rest.status_code == 200 and rest.json()[KEPT[method]], rest.text

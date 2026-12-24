@@ -22,9 +22,10 @@ from web_router import AsyncWebRouter, ProviderError
 from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import LIVE_DATA_PROVIDER_DESCRIPTION, check_live_data_backend, errors_of
-from web_router_gateway.api.registry import ApiCode, ApiError
+from web_router_gateway.api.refusals import unserved
+from web_router_gateway.api.registry import UNSERVED, ApiCode, ApiError
 from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
-from web_router_gateway.execution import Executor, Grants
+from web_router_gateway.execution import Call, Executor, Grants
 from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.masking import masked
@@ -98,6 +99,8 @@ def _handler(
                     found = await read(router, query, request)
                 except LiveDataSourceNotFoundError:  # the caller's mistake, which the registry words as a 400
                     raise
+                except UNSERVED as error:
+                    raise unserved(error, Call(LIVE_DATA, {}, query.provider)) from error
                 except ProviderError as error:  # its message can quote the backend's answer
                     raise ExecutionError(ExecutionCode.PROVIDER_ERROR) from error
                 found = await asyncio.to_thread(masked, found, router)

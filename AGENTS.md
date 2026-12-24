@@ -275,6 +275,8 @@ src/web_router/
 │   │                   cost, else the pricing rule's estimate
 │   ├── pricing.py      the one cost and p90 rule: price list, floor, provider_options and
 │   │                   results past a row's price unknown, research's p90 from the effort table
+│   ├── effort_tiers.py the vendor tier a search `effort` sends, read from the providers' own maps,
+│   │                   and so the price list mode it is billed at
 │   ├── price_snapshot.py the frozen prices one call is estimated and charged by: the list
 │   │                   and any approved overrides, with a version
 │   ├── estimate.py     CostEstimate: expected cost, upper bound, unpriced attempts, planning cost
@@ -703,6 +705,11 @@ provider gains support for a parameter, add it to that set — do not special-ca
 it at the call site. The one exception is `index` under `auto`: when no member
 serves the index, `auto` searches the general web and says so with
 `response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
+The Gateway's MCP tools add two more, and the result's `note` reports each.
+A call no vendor could take with `effort` or `search_depth` runs without it.
+The tools take no `provider`, since the Gateway picks the vendor: one that an
+older client still sends is ignored. `mode`, `provider_options`, `profile` and
+`prefer` are refused by name there, and REST still honors `provider`.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one
@@ -1399,7 +1406,9 @@ Every built-in (provider, method) has a row in `src/web_router/data/prices.json`
 and `tests/test_prices.py` fails for one that does not (`auto`, `max` and
 `local` are exempt). A new backend adds its rows from the vendor's own pricing
 page -- `unit` `unknown` when none is published, `token_billed` when it bills by
-tokens, never a guess -- then `make prices` rewrites PRICING.md's tables to
+tokens, never a guess, `same_price_depths` naming the search depths the page bills like
+the row; one that takes a search `effort` also joins `TIER_BY_EFFORT` in
+`routing/effort_tiers.py` -- then `make prices` rewrites PRICING.md's tables to
 match. The `latency_*` fields are not edited by hand: `make latency` writes
 them from the frozen results in `benchmarks/providers/frozen/` (search and
 answer only, null elsewhere), and `tests/test_prices.py` fails while they are
