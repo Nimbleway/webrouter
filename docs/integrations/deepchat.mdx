@@ -60,8 +60,9 @@ them. Some keys also add tools for answers and research. Each of those calls is 
 research costs far more than a search. The
 [configuration guide](/configuration) lists the variable for each provider.
 
-`WEB_ROUTER_MCP_MAX_COST_USD` caps what the server may spend, in US dollars at estimated list prices,
-until it restarts. There is no cap unless you set one.
+`WEB_ROUTER_MCP_MAX_COST_USD` makes the server refuse a call that would take its spending past that many
+US dollars. It works from estimated prices, so your bill can end higher. The count restarts with the
+server, and there is no limit unless you set one.
 
 ## When something does not work
 
