@@ -16,17 +16,17 @@ the language model, so how well a real model decides to search was not tested.
 - AI Runner services 6.1.29 or later, installed with pip on Python 3.13.3 or later. The Docker image was
   not tested, and its package list does not include WebRouter.
 - A language model that already answers in AI Runner and can call tools.
-- No WebRouter account or provider key.
 
 ## Install
 
-Add the WebRouter extra to the Python environment that runs AI Runner:
+Activate the Python environment that runs AI Runner, then add its `search` and `webrouter` extras:
 
 ```bash
-pip install "airunner-services[webrouter]>=6.1.29"
+python -m pip install "airunner-services[search,webrouter]>=6.1.29"
 ```
 
-This extra adds only WebRouter. It does not install what AI Runner needs to run a language model.
+You need both. The WebRouter search uses `aiohttp`, which only the `search` extra adds. Neither extra installs
+what AI Runner needs to run a language model.
 
 ## Turn on search
 
@@ -49,11 +49,15 @@ AI Runner blocks outside calls by default, so this takes two settings and one en
    export AIRUNNER_OFFLINE_MODE=0
    ```
 
-3. Restart AI Runner from that terminal.
+3. Stop AI Runner, then start it from that terminal. If a copy still runs in the background, starting it
+   again leaves the old one running without the new variable. If AI Runner runs as a service, set the
+   variable in the service instead.
 
 <Warning>
   `AIRUNNER_OFFLINE_MODE=0` also lifts the block for AI Runner's other outside services, and several of
-  them are allowed by default. Review the `[privacy]` settings before you turn it off.
+  them are allowed by default. Review the `[privacy]` settings before you turn it off. It also lifts
+  the block on AI Runner's tool that reads web pages from your machine, and no `[privacy]` setting controls
+  that tool. In 6.1.29 it fails before it opens a page, but a later release may fix it.
 </Warning>
 
 ## Check that it works
@@ -62,14 +66,16 @@ Ask a question that needs the web. This request offers the model AI Runner's sea
 
 ```bash
 curl http://127.0.0.1:8080/llm/generate \
-  -H "Authorization: Bearer $(cat ~/.local/share/airunner/config/loopback_token)" \
+  -H "Authorization: Bearer $(cat "${AIRUNNER_BASE_PATH:-$HOME/.local/share/airunner}/config/loopback_token")" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "Search the web for how HTTP caching works.", "stream": false, "tool_categories": ["search"]}'
 ```
 
-AI Runner creates the `loopback_token` file when it starts. If the model searched, `tool_calls` in the
-answer contains `search_web`, and AI Runner's log has a line with `WebRouter returned` and the number of
-results.
+AI Runner creates the `loopback_token` file when it starts. If your server requires an API key, send that key
+instead.
+
+If the model searched, `tool_calls` in the answer contains `search_web`. The terminal where AI Runner runs
+shows a line with `WebRouter returned` and the number of results.
 
 Trust the log line, not the model's answer. The tool's description still names DuckDuckGo, so a model can
 say it used DuckDuckGo when WebRouter ran the search.
@@ -81,14 +87,16 @@ say it used DuckDuckGo when WebRouter ran the search.
 - Only `search_web` uses WebRouter. The `search_news` tool always uses DuckDuckGo, and a model can pick
   it for current events.
 - AI Runner's OpenAI-compatible and Ollama-compatible chat routes do not offer `search_web` to the model.
-- To go back to DuckDuckGo, set `web_provider = duckduckgo` and restart.
+- To go back to DuckDuckGo, set `web_provider = duckduckgo`.
 
 ## When something does not work
 
 - `Web search disabled by privacy settings` in the log means `allow_webrouter` is not `true`, or
   `AIRUNNER_OFFLINE_MODE=0` is not set where AI Runner starts.
-- `WebRouter search needs the optional 'webrouter' package` means the extra is not in the environment
-  that runs AI Runner.
+- `No module named 'aiohttp'` means the `search` extra is not in the environment that runs AI Runner.
+- `WebRouter search needs the optional 'webrouter' package` means the `webrouter` extra is not in
+  that environment.
+- Any other `Web search error` in the log means the search started and failed. The text after it says why.
 - If searches work but the log has no `WebRouter returned` line, check the spelling of `web_provider`.
   AI Runner uses DuckDuckGo when it does not know the value, without an error.
 - An empty `tool_calls` list means the model did not search. Check that your model can call tools.
@@ -101,6 +109,7 @@ say it used DuckDuckGo when WebRouter ran the search.
 
 - Search queries go to the keyless backends that WebRouter tries, in order, until one answers. See
   [Free web access](/free-web-access) for the list.
+- `search_news` queries go to DuckDuckGo.
 - WebRouter ignores provider keys in AI Runner's environment, so these searches are not billed to you.
 
 [Back to Integrations](/integrations/overview).
