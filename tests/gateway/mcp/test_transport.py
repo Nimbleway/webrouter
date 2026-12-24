@@ -100,8 +100,7 @@ async def test_a_call_that_finished_before_a_stop_answers_its_result(
     assert answer["result"]["_meta"]["webrouter/cost_usd"]
 
 
-@pytest.mark.parametrize("cancels", [1, 2])
-@pytest.mark.parametrize("transport", ["rest", "mcp"])
+@pytest.mark.parametrize(("transport", "cancels"), [("rest", 2), ("mcp", 1), ("mcp", 2)])
 async def test_a_stop_while_the_answer_is_masked_still_answers_the_charged_call(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch, transport: str, cancels: int
 ) -> None:

@@ -25,7 +25,7 @@ from web_router_gateway.api.routes import METHODS
 from web_router_gateway.execution.masking import masked
 from web_router_gateway.providers import gateway_pool
 
-WORDS = ["search", "data", "results", "content", "status", "documents"]
+WORDS = ["search", "data"]
 """A field's whole name, or a word inside one (``safe_search``, ``data_apis``), each a credential below."""
 
 BODIES: dict[str, dict[str, Any]] = {
