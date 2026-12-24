@@ -112,17 +112,19 @@ async def test_a_chain_a_budget_hold_stopped_says_so(
     ) in caplog.text
 
 
-async def test_a_backend_cut_off_by_its_deadline_is_named_by_the_deadline(
+async def test_backends_out_of_time_are_named_by_the_limit_that_stopped_them(
     rig: Rig, vendor: FakeVendor, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A backend stopped with call time left was cut off for the next one; the last one ran into the call's deadline."""
     monkeypatch.setattr(fake_vendor, "_failure", lambda provider, *_: DeadlineExceededError(provider, 1.0))
     vendor.script("vendor-a", "search", Step.fail()).script("vendor-b", "search", Step.fail())
     request_id = new_id()
     with pytest.raises(ExecutionError):
         await rig.executor(prices=prices).run(WIDE, CALLS["search"], request_id=request_id)
-    assert f"request {request_id}: no backend answered this search call: vendor-a=DeadlineExceededError" in (
-        caplog.text
-    )
+    assert (
+        f"request {request_id}: no backend answered this search call: "
+        "vendor-a=HopTimeoutError, vendor-b=DeadlineExceededError"
+    ) in caplog.messages
 
 
 def test_a_label_that_is_not_a_status_or_a_class_name_is_logged_as_unknown(
