@@ -27,9 +27,9 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
-from web_router.constants_mcp_router import MCP_READ_LIMIT_S
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
+from web_router.mcp.page_read import read_page
 from web_router.mcp.shaping import (
     redact,
     result_budget,
@@ -125,9 +125,9 @@ async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict
     """``plan`` run, shaped as its method's own tool shapes it; a job still going after its wait, as a handle."""
     if plan.tool in _JOBS:
         return await _job_ran(tools, plan, budget)
-    with call_deadline(MCP_READ_LIMIT_S if plan.tool == MCP_TOOL_EXTRACT else None):
-        response = await tools.router.run(plan, budget=budget)
-    return _shaped(tools, response)
+    if plan.tool == MCP_TOOL_EXTRACT:
+        return _shaped(tools, await read_page(tools.router, plan, budget))
+    return _shaped(tools, await tools.router.run(plan, budget=budget))
 
 
 async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:

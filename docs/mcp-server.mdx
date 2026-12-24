@@ -1042,8 +1042,8 @@ escapes included, so a page of quotes or line breaks stays under the cut too.
 
 A `web_run` that reads a page gives up after 60 seconds, counting every backend
 it tries, so one document that arrives slowly cannot hold an agent for minutes.
-A shorter `time_limit_s` still applies. `extract`, which can read many pages in
-one call, has no such limit.
+The error tells the agent to use another source. A shorter `time_limit_s` still
+applies. `extract`, which can read many pages in one call, has no such limit.
 
 Everything else — parameter names, vendor selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
