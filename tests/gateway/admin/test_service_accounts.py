@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import Clock, bearer
 
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.team_routes import TEAMS
 from web_router_gateway.auth import Authenticator, AuthError, KeyCache, Plane, create_admin_key
+from web_router_gateway.storage.models import team as team_table
 
 ACCOUNTS = f"{TEAMS}/growth/service-accounts"
 
@@ -94,3 +95,13 @@ def test_a_team_with_a_live_account_cannot_be_deleted(admin: TestClient) -> None
     assert admin.delete(f"{TEAMS}/growth").json()["error"]["code"] == "team_in_use"
     admin.post(f"{ACCOUNTS}/ci-bot/revoke")
     assert admin.delete(f"{TEAMS}/growth").status_code == 204
+
+
+def test_listing_a_gateway_yaml_teams_accounts_writes_no_row(engine: Engine, cache: KeyCache) -> None:
+    token = create_admin_key(engine, actor="operator").token
+    app = build_admin_app(engine, cache, locked_teams=frozenset({"search"}))
+    with TestClient(app, headers={"Authorization": bearer(token)}) as client:
+        assert client.get(f"{TEAMS}/search/service-accounts").json()["items"] == []
+        assert client.get(f"{TEAMS}/nobody/service-accounts").status_code == 404
+    with engine.connect() as connection:
+        assert connection.execute(select(team_table.c.id).where(team_table.c.id == "search")).first() is None
