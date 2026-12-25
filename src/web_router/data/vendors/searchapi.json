@@ -30,6 +30,7 @@
     "Only successful searches, those answered with HTTP 200, are billed (pricing page).",
     "Paging is by page number (1-based). Google phased out num in September 2025, so a Google web page holds at most 10 organic results and num is left out here; Bing pages with next_page_token.",
     "A Google result that is a redirect carries a link_token instead of a final URL; the Google Resolve API turns it into the destination.",
+    "Google web, News and Videos and Bing web and News answers carry favicons and thumbnails as data:image/...;base64 strings, often around half of the answer (called live on 2026-12-24). Read the fields you need rather than whole rows; engine google_light returned none.",
     "search_metadata.status is Success or Error, and search_metadata.json_url and html_url point at the stored copy of the response."
   ],
   "sources": [

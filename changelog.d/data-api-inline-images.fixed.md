@@ -1,0 +1,1 @@
+The MCP server's `call_data_api` no longer shows the model images a vendor's answer carries as `data:image/...` strings, which could fill the answer's budget. A short label takes each one's place, and `fetch_raw` still returns the whole answer.

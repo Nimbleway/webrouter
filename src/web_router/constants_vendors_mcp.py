@@ -72,8 +72,8 @@ MCP_DESC_VENDOR_ENDPOINT = (
     "wrong without (units, paging, quirks), and the credentials it needs. Read it before 'call_data_api'."
 )
 MCP_DESC_CALL_VENDOR = (
-    "Call a data API with the user's credentials (never shown) and return its answer as sent. Writes "
-    "are refused unless 'allow_writes' is true and the server allows them. A large answer stays behind "
+    "Call a data API with the user's credentials (never shown) and return its answer. Writes are refused "
+    "unless 'allow_writes' is true and the server allows them. Cut answers and images stay behind "
     "the handle for 'fetch_raw'."
 )
 
@@ -87,6 +87,10 @@ MCP_MSG_VENDOR_CALL_ARGS: Final = (
     "call_data_api needs either 'endpoint' (with 'params'), or 'vendor', 'method' and 'path' -- not both."
 )
 MCP_MSG_VENDOR_TRUNCATED: Final = "The answer was cut to fit; the whole of it is behind handle {handle!r} (fetch_raw)."
+MCP_INLINE_IMAGE_PATTERN: Final = r"\s*data:(image/[\w.+-]+)[;,]"
+"""The start of a string that is itself an image, as a data URI. Not a link to one, nor text that mentions one."""
+MCP_MSG_INLINE_IMAGE: Final = "[inline {media_type} left out, {size} characters]"
+MCP_MSG_INLINE_IMAGES: Final = "Inline images left out: {count}. They are behind handle {handle!r} (fetch_raw)."
 MCP_MSG_VENDOR_BINARY: Final = (
     "{size} bytes of {content_type}, not text; fetch_raw on handle {handle!r} returns them in content, URL-safe base64."
 )
