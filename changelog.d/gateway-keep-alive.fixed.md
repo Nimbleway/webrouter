@@ -1,0 +1,1 @@
+Gateway: the Gateway now keeps an idle connection open for 620 seconds instead of 5. A load balancer or proxy in front drops it first, so a request sent after a pause no longer fails with a 502 now and then. The README says how long a proxy in front must wait for a call.

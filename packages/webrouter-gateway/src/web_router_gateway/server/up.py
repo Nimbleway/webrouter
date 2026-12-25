@@ -34,6 +34,7 @@ from web_router_gateway.server.constants import (
     CUT_OFF_SETTLE_SECONDS,
     EXIT_LISTENER,
     GRACEFUL_SHUTDOWN_SECONDS,
+    KEEP_ALIVE_SECONDS,
     MSG_CANNOT_BIND,
     MSG_SERVING,
 )
@@ -100,6 +101,7 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
         proxy_headers=False,
         log_level=config.logging.level.lower(),
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
+        timeout_keep_alive=KEEP_ALIVE_SECONDS,
     )
     return _Listener(settings)
 
