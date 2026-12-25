@@ -159,6 +159,10 @@ Europe/Berlin` sets the zone; the default is UTC. `team-usage` counts UTC days w
 a running period ends at its old end, or when the date moves on in the new zone, whichever is later. A period that
 was already running when you upgraded to this release may end sooner, so let it finish before you change the zone.
 
+Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
+lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
+Go back to it only if you use neither.
+
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
 period. A lifetime budget keeps its spend too: to give the key more room, raise the limit.

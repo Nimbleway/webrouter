@@ -131,10 +131,10 @@ def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine
 @pytest.mark.parametrize(
     ("budget", "start", "end"),
     [
-        ("key:abc:week", "2026-12-14T00:00:00+09:00", "2026-12-20T15:00Z"),
-        ("team:ml:month", "2028-02-01T00:00:00-05:00", "2028-03-01T05:00Z"),
-        ("key:abc", "2026-12-17T00:00:00+00:00", "2026-12-18T00:00Z"),  # no period in the id: a day
-        ("team:ml:day", "2026-12-17", "2026-12-17T10:00Z"),  # no zone in the start: the earliest end
+        ("key:abc:week", "2099-12-14T00:00:00+09:00", "2099-12-20T15:00Z"),
+        ("team:ml:month", "2096-02-01T00:00:00-05:00", "2096-03-01T05:00Z"),
+        ("key:abc", "2099-12-17T00:00:00+00:00", "2099-12-18T00:00Z"),  # no period in the id: a day
+        ("team:ml:day", "2099-12-17", "2099-12-17T10:00Z"),  # no zone in the start: the earliest end
     ],
 )
 def test_the_upgrade_gives_a_window_already_open_its_end(bare: Engine, budget: str, start: str, end: str) -> None:
@@ -146,22 +146,44 @@ def test_the_upgrade_gives_a_window_already_open_its_end(bare: Engine, budget: s
     assert ends_at == datetime.fromisoformat(end).timestamp()
 
 
-def test_the_upgrade_gives_every_window_of_a_long_history_its_end(bare: Engine) -> None:
+def test_only_a_lifetime_window_has_no_end_after_the_upgrade(bare: Engine) -> None:
     _migrate_to(bare, "0009")
-    _open_before(bare, *(f"key:{n}" for n in range(1001)), start="2026-12-17")  # more than one batch
+    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    for budget, days in (("key:old:day", 400), ("key:ended:day", 3), ("key:running:month", 26)):
+        _open_before(bare, budget, start=(today - timedelta(days=days)).isoformat())
     migrate.upgrade(bare)
+    _open_before(bare, "key:late:day", start=today.isoformat())  # by an older Gateway that still runs
     with bare.connect() as connection:
-        assert connection.execute(select(budget_windows.c.id).where(budget_windows.c.ends_at.is_(None))).all() == []
+        ends = dict(connection.execute(select(budget_windows.c.budget_id, budget_windows.c.ends_at)).tuples().all())
+    assert ends.pop("key:running:month") > datetime.now(UTC).timestamp()
+    assert ends == {"key:old:day": 0, "key:ended:day": 0, "key:late:day": 0}
+
+
+def test_a_downgrade_drops_lifetime_budgets_and_keeps_the_spend_of_the_running_period(bare: Engine) -> None:
+    migrate.upgrade(bare)
+    kid = records.create_virtual_key(bare, team="default", alias="ci").kid
+    budgets.set_budget(bare, kid, "month", 5000)
+    budgets.set_budget(bare, kid, "lifetime", 5000)
+    with bare.connect() as connection:
+        reserve(connection, "call", key_windows.open_windows(connection, kid), 700, expires_at=2**40)
+        assert settle(connection, "call", 700)
+    with bare.begin() as connection:
+        command.downgrade(migrate.alembic_config(connection), "0009")
+    with bare.connect() as connection:
+        state = read_state(connection)
+        assert state is not None and state.schema_version == 9
+        assert connection.execute(select(key_budgets.c.period)).scalars().all() == ["month"]
+        assert connection.execute(select(budget_windows.c.spent_micros)).scalars().all() == [700, 700]
 
 
 def test_a_zone_change_after_the_upgrade_waits_for_a_window_opened_before_it(bare: Engine) -> None:
     _migrate_to(bare, "0009")
     kid = records.create_virtual_key(bare, team="default", alias="ci").kid
-    _open_before(bare, budgets.budget_id(kid, "day"), start="2026-12-17T00:00:00+00:00")
+    _open_before(bare, budgets.budget_id(kid, "day"), start="2099-12-17T00:00:00+00:00")
     migrate.upgrade(bare)
     budgets.set_budget(bare, kid, "day", 5)
     operations.set_timezone(bare, "Asia/Tokyo", None)
-    boundary = datetime(2026, 12, 18, tzinfo=UTC)
+    boundary = datetime(2099, 12, 18, tzinfo=UTC)
     with bare.connect() as connection:
         before = key_windows.open_windows(connection, kid, now=boundary - timedelta(seconds=1))
         after = key_windows.open_windows(connection, kid, now=boundary)
