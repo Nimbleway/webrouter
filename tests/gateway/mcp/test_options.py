@@ -145,14 +145,17 @@ async def test_with_no_router_to_ask_every_option_is_listed_and_logged(
 
 @pytest.mark.parametrize("method", SHAPERS)
 def test_no_tool_offers_a_vendor_choice_or_names_a_vendor(method: str) -> None:
+    """Live data alone names its vendor: a source belongs to one."""
     tool = tool_of(method)
-    assert "provider" not in json.dumps(tool.input_schema), "no description speaks of naming one either"
-    assert not {"provider", "mode", "provider_options", "profile", "include_raw"} & set(tool.input_schema["properties"])
+    named = method == "live_data"
+    assert named == ("provider" in json.dumps(tool.input_schema)), "no description speaks of naming one either"
+    assert named == ("provider" in tool.input_schema["properties"]) == ("provider" in tool.input_schema["required"])
+    assert not {"mode", "provider_options", "profile", "include_raw"} & set(tool.input_schema["properties"])
     words = set(re.findall(r"[a-z0-9]+", json.dumps(tool.model_dump(mode="json")).lower()))
     assert not words & (set(every_provider_name()) - GENERIC)
 
 
-@pytest.mark.parametrize("method", SHAPERS)
+@pytest.mark.parametrize("method", sorted(set(SHAPERS) - {"live_data"}))  # a source is one vendor's: nothing to price
 def test_every_option_has_a_way_to_be_tried(method: str) -> None:
     """A field added to a body model needs listed values or a sample, or the tools could not be listed."""
     fields = body_model(method).model_json_schema()["properties"]

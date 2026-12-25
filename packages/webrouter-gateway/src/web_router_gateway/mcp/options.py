@@ -39,7 +39,7 @@ def tool_of(method: str) -> Tool:
     """``method``'s tool with every option an agent may ever set: what a key is shown when no router can be asked."""
     schema = body_model(method).model_json_schema()
     properties: dict[str, dict[str, Any]] = schema["properties"]
-    for name in NEVER_OFFERED.intersection(properties):
+    for name in NEVER_OFFERED.intersection(properties) - set(schema["required"]):  # live data's source names its vendor
         del properties[name]
     for name, description in m.OPTION_DESCRIPTIONS.items():
         if name in properties:
@@ -51,6 +51,8 @@ def offered(router: AsyncWebRouter, grant: Grant, unpriced: str, method: str) ->
     """``method``'s tool with only the options and values that a call by this key could run with on ``router``."""
     tool = tool_of(method)
     schema = tool.input_schema
+    if not SAMPLES.keys() >= set(schema["required"]):  # no ordinary call to price: a source belongs to one vendor
+        return tool
     needed = {name: SAMPLES[name] for name in schema["required"]}
 
     def priced(**options: Any) -> Hold | Refusal:

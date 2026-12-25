@@ -32,6 +32,7 @@ FAILURES_FIELD = "failures"
 ERROR_FIELD = "error"
 KIND_FIELD = "kind"
 EXTRA_FIELD = "extra"
+ERRORS_FIELD = "errors"
 INPUT_FIELD = "input"
 DOCUMENT_FIELD = "document"
 UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer", "mode"})

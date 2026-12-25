@@ -23,7 +23,7 @@ from starlette.routing import Route
 
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import Parsed, parse
-from web_router_gateway.api.calls import cut_off_at_stop, has_failures, run_call
+from web_router_gateway.api.calls import cut_off_at_stop, has_failures, run_call, withheld
 from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.body import BodyRefused, json_object
@@ -95,7 +95,7 @@ def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONRespons
     exclude = None if parsed.include_raw and not has_failures(response) else {c.RAW_FIELD}
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
     if parsed.call.method == LIVE_DATA and any(
-        [_withheld(body.get(c.EXTRA_FIELD)), _withheld(body.get(c.DOCUMENT_FIELD))]
+        [withheld(body.get(c.EXTRA_FIELD)), withheld(body.get(c.DOCUMENT_FIELD))]
     ):
         body.pop(c.RAW_FIELD, None)  # the backend's payload holds the same words
     headers = {**NO_STORE_HEADERS, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
@@ -103,20 +103,6 @@ def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONRespons
     if source is not None:
         headers[c.HEADER_COST_SOURCE] = str(source)
     return JSONResponse(body, headers=headers)
-
-
-def _withheld(value: Any) -> bool:
-    """Whether ``value``, part of a live data answer's ``extra`` or ``document``, held a backend's own words; each
-    is replaced."""
-    found = False
-    pairs = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
-    for key, inner in list(pairs):
-        if key in c.BACKEND_WORDS:
-            if inner:  # an empty value says nothing; a list stays a list, so the answer keeps its schema
-                value[key], found = [c.MSG_WITHHELD] if isinstance(inner, list) else c.MSG_WITHHELD, True
-        elif key != c.INPUT_FIELD:  # a failed input's echo is the caller's own
-            found = _withheld(inner) or found
-    return found
 
 
 def usd(micros: int) -> str:
