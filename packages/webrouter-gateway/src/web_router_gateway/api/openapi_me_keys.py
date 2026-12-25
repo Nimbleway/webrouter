@@ -43,7 +43,7 @@ MEMBER_SCHEMAS = {
 
 def member_paths(errors: Callable[[frozenset[str]], dict[str, Any]]) -> dict[str, Any]:
     """The path entries; ``errors`` gives the error responses for a set of codes."""
-    name = {"name": "name", "in": "path", "required": True, "schema": _STRING}
+    name = {"name": "name", "in": "path", "required": True, "schema": _NAME}
     body = {"required": True, "content": {"application/json": {"schema": object_of({"name": _NAME})}}}
     return {
         ME_KEYS_PATH: {

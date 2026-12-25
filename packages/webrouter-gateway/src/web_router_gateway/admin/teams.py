@@ -144,10 +144,15 @@ def remove_member(engine: Engine | Connection, team_id: str, member: str, locked
         connection.execute(delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member))
         revoke_credentials(connection, member_key.c.team == team_id, member_key.c.member == member)
         # The keys first, then the version: every key change locks in that order, so none can deadlock with this.
-        made = (virtual_key.c.team == team_id, virtual_key.c.issued_by == member, virtual_key.c.disabled_at.is_(None))
-        connection.execute(update(virtual_key).where(*made).values(disabled_at=datetime.now(UTC)))
+        made = update(virtual_key).where(*member_keys(team_id, member))
+        connection.execute(made.values(disabled_at=datetime.now(UTC)))
         bump(connection)
         return _view(connection, team_id, locked)
+
+
+def member_keys(team_id: str, member: str) -> tuple[ColumnElement[bool], ...]:
+    """Matches the enabled keys ``member`` made in the team."""
+    return virtual_key.c.team == team_id, virtual_key.c.issued_by == member, virtual_key.c.disabled_at.is_(None)
 
 
 def is_member(connection: Connection, team_id: str, member: str) -> bool:

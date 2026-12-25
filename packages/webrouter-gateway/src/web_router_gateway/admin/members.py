@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, Connection, Engine, RowMapping, func, insert, select, update
+from sqlalchemy import Connection, Engine, RowMapping, func, insert, select, update
 
 from web_router_gateway.admin import budgets, keys, operations, teams, views
 from web_router_gateway.admin.errors import AdminCode, AdminError
@@ -85,7 +85,7 @@ def create_own(
         teams.live_team(connection, team, locked)
         held = _credential(connection, team, kid)
         member = held["member"]
-        enabled = select(func.count()).select_from(virtual_key).where(*_own(held))
+        enabled = select(func.count()).select_from(virtual_key).where(*teams.member_keys(team, member))
         if connection.execute(enabled).scalar_one() >= held["max_keys"]:
             raise AdminError(AdminCode.KEY_LIMIT_REACHED, MSG_KEY_LIMIT)
         new = keys.create_key(connection, name, team=team, owner=member, issued_by=member)
@@ -96,8 +96,8 @@ def list_own(engine: Engine, team: str, kid: str, timezone: str) -> dict[str, An
     """The holder's enabled keys, the credential's terms and what their keys spent of the shared budget."""
     with engine.connect() as connection:
         held = _credential(connection, team, kid)
-        found = select(virtual_key.c.kid, virtual_key.c.alias).where(*_own(held)).order_by(virtual_key.c.alias)
-        own = [{"kid": row.kid, "name": row.alias} for row in connection.execute(found)]
+        found = select(virtual_key.c.kid, virtual_key.c.alias).where(*teams.member_keys(team, held["member"]))
+        own = [{"kid": row.kid, "name": row.alias} for row in connection.execute(found.order_by(virtual_key.c.alias))]
         budget = member_budget_id(held["team"], held["member"], held["period"])
         spent = budgets.budget_usage(connection, budget, {**held, "hard": True}, datetime.now(UTC), timezone)
     expires = utc(held["expires_at"])
@@ -110,7 +110,7 @@ def disable_own(engine: Engine | Connection, team: str, kid: str, name: str) -> 
     keys.check_name(name)
     with transaction(engine) as connection:
         held = _credential(connection, team, kid)
-        found = update(virtual_key).where(*_own(held), virtual_key.c.alias == name)
+        found = update(virtual_key).where(*teams.member_keys(team, held["member"]), virtual_key.c.alias == name)
         if not connection.execute(found.values(disabled_at=datetime.now(UTC))).rowcount:
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_OWN_KEY)
         bump(connection)
@@ -125,9 +125,3 @@ def _credential(connection: Connection, team: str, kid: str) -> RowMapping:
     if row["revoked_at"] is not None:
         raise AuthError(AuthCode.KEY_DISABLED)
     return row
-
-
-def _own(held: RowMapping) -> tuple[ColumnElement[bool], ...]:
-    """The enabled keys the credential's member made."""
-    keys_of = (virtual_key.c.team == held["team"], virtual_key.c.issued_by == held["member"])
-    return (*keys_of, virtual_key.c.disabled_at.is_(None))
