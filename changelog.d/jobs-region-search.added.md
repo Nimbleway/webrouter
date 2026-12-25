@@ -1,0 +1,1 @@
+Filter The Jobs API searches by US state, Canadian province or territory, UK nation, Australian state or territory, or German state. The catalog explains why the default feed count can differ from search results.
