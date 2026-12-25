@@ -111,6 +111,7 @@ MSG_HTTP_METHOD = "this route does not take that HTTP method; see /v1/openapi.js
 MSG_INTERNAL = "the Gateway failed to serve this request"
 MSG_STOPPING = "the Gateway stopped before this call finished; the backend may already have run it and charged for it"
 MSG_STOPPING_READ = "the Gateway stopped before this read finished; try it again"
+MSG_STOPPING_KEYS = "the Gateway stopped before it answered; list your keys, as one may have been made or deleted"
 CUT_OFF_AT_STOP = "Task cancelled, timeout graceful shutdown exceeded"
 """The message uvicorn cancels a request with once a stop's grace runs out; no other cancellation carries it."""
 BACKEND_WORDS = frozenset({"error", "_errors", "warnings", "_warnings"})

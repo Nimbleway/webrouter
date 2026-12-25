@@ -15,12 +15,12 @@ from sqlalchemy import Connection, Engine, Table, insert, select, update
 from web_router_gateway.auth.keys import NewKey, Plane, generate
 from web_router_gateway.config.networks import checked_network
 from web_router_gateway.storage.engine import transaction
-from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
+from web_router_gateway.storage.models import META_ROW, admin_key, member_key, meta, virtual_key
 
-TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
-# The column that switches a key off: a virtual key is disabled (and may come back), an admin key revoked for good.
-OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at"}
-MSG_REVOKE_IS_FINAL = "a revoked admin key cannot be switched back on; mint a new one instead"
+TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key, Plane.MEMBER: member_key}
+# The column that switches a key off: a virtual key is disabled (and may come back), the others revoked for good.
+OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at", Plane.MEMBER: "revoked_at"}
+MSG_REVOKE_IS_FINAL = "a revoked key cannot be switched back on; mint a new one instead"
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 MAX_KEY_RANGES = 100  # every call re-reads a key's ranges, so a key holds only this many
 MSG_TOO_MANY_RANGES = f"a key holds at most {MAX_KEY_RANGES} address ranges"
@@ -43,6 +43,7 @@ class KeyRecord:
     actor: str | None
     scopes: frozenset[str]
     allowed_cidrs: tuple[str, ...] = ()
+    issued_by: str | None = None
 
 
 def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
@@ -54,16 +55,17 @@ def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
         plane=plane,
         kid=row["kid"],
         secret_hash=row["secret_hash"],
-        previous_hash=row["previous_hash"],
-        grace_until=utc(row["grace_until"]),
+        previous_hash=row.get("previous_hash"),
+        grace_until=utc(row.get("grace_until")),
         expires_at=utc(row["expires_at"]),
         off_at=utc(row[OFF_COLUMN[plane]]),
         deleted_at=utc(row.get("deleted_at")),
         team=row.get("team"),
         owner=row.get("owner"),
-        actor=row.get("actor"),
+        actor=row.get("member") if plane is Plane.MEMBER else row.get("actor"),
         scopes=frozenset(str(row.get("scopes") or "").split()),
         allowed_cidrs=tuple(str(row.get("allowed_cidrs") or "").split()),
+        issued_by=row.get("issued_by"),
     )
 
 
@@ -90,17 +92,20 @@ def create_virtual_key(
     expires_at: datetime | None = None,
     allowed_cidrs: tuple[str, ...] = (),
     service_account: str | None = None,
+    issued_by: str | None = None,
 ) -> NewKey:
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
     ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
+    ``issued_by`` is the team member who made the key with their own credential.
     Given a ``Connection``, the key is written in the caller's open transaction. This layer stores
     what it is given: the admin operations check that the team and ``service_account`` are live.
     """
     ranges = " ".join(key_ranges(allowed_cidrs)) or None
     owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
-    if service_account is not None:  # left out otherwise, so a key can still be seeded on an older schema
-        owned["service_account"] = service_account
+    # Left out when not given, so a key can still be seeded on an older schema.
+    holders = {"service_account": service_account, "issued_by": issued_by}
+    owned |= {column: holder for column, holder in holders.items() if holder is not None}
     return _create(engine, Plane.DATA, owned, expires_at)
 
 
@@ -141,7 +146,7 @@ def set_off(
     ``check`` runs first in the same transaction, so a refusal it raises leaves the key as it was. With
     ``team``, a virtual key changes only while it is still in that team, the one ``check`` checked.
     """
-    if plane is Plane.ADMIN and not off:
+    if plane is not Plane.DATA and not off:
         raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
     with transaction(engine) as connection:

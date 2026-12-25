@@ -18,6 +18,7 @@ audit_event = Table(
     Column("actor_kind", String(CODE), nullable=False),
     Column("actor_key_id", String(KID), nullable=True),
     Column("actor_name", String(NAME), nullable=True),
+    Column("actor_team", String(NAME), nullable=True),  # a member's
     Column("action", String(CODE), nullable=False),
     Column("team", String(NAME), nullable=True),  # the team changed, not the actor's
     Column("target", String(NAME), nullable=True),

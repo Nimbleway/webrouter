@@ -21,11 +21,12 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import serving
 from web_router_gateway.api.live_data import discovery_routes
 from web_router_gateway.api.me import me_route
+from web_router_gateway.api.me_keys import is_member_path, member_routes
 from web_router_gateway.api.openapi import openapi_document
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import error_response, operation_routes
 from web_router_gateway.auth import Authenticator, KeyCache, Plane
-from web_router_gateway.auth.middleware import App
+from web_router_gateway.auth.middleware import App, Receive, Scope, Send
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution import Executor, Grants, Prices, grant_for
 from web_router_gateway.limits import Limiter
@@ -46,7 +47,10 @@ def build_data_app(
     prices: Prices = PriceSnapshot,
     grants: Grants | None = None,
 ) -> App:
-    """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
+    """The data listener's app: each client resolved, then authenticated, then status reads and REST routes.
+
+    ``/v1/me/keys`` sits behind a guard of its own, which takes member credentials and no virtual key.
+    """
     from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
 
     base = grants or (lambda principal: grant_for(config, principal))
@@ -64,7 +68,16 @@ def build_data_app(
     routes.append(me_route(engine, served, limiter, config))
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
-    return guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)
+    data = guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)
+    in_file = frozenset(team.id for team in config.teams)
+    own_routes = member_routes(engine, limiter, config.budgets.timezone, in_file)
+    own_keys = Starlette(routes=own_routes, exception_handlers=handlers)
+    member = guard(own_keys, Authenticator(Plane.MEMBER, cache), config.server.client_ip)
+
+    async def listener(scope: Scope, receive: Receive, send: Send) -> None:
+        await (member if is_member_path(scope.get("path", "")) else data)(scope, receive, send)
+
+    return listener
 
 
 async def _http_error(_: Request, error: Exception) -> Response:

@@ -104,8 +104,8 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 `webrouter-gateway admin teams create TEAM` or `POST /admin/v1/teams`.
 
 - `admin teams list`, `show TEAM`, `add-member TEAM MEMBER` and `remove-member TEAM MEMBER` manage the
-  team and its member list. Membership is a record: it grants and limits nothing, and a key's
-  `--owner` need not be a member.
+  team and its member list. Membership alone grants nothing: a member manages keys only with a credential
+  an admin issues, as below. A key's `--owner` need not be a member.
 - `admin teams delete TEAM` refuses while the team holds an enabled key. A deleted team's name stays
   taken, and its keys cannot be switched back on.
 - A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
@@ -122,16 +122,51 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   earlier requests at `/v1/requests/ID`. A service account's key cannot move: make a new key in the other team.
 - Every admin key manages every team.
 
-Every change made with an admin key, the `admin` commands or `set-credential` adds a row to the database's
-`audit_event` table: when, who, the action, the team, the target, the new values and the outcome. A virtual
-key is named by its name and its key id.
+A member credential lets one team member manage their own keys without an admin key. Issue it on the admin
+listener with `POST /admin/v1/teams/TEAM/members/MEMBER/credential`:
 
-- An admin change that is refused, such as deleting a team still in use, gets a row too: about 100 an hour at
-  most for each admin key, and as many for the commands. A name that matches no team or key is left out.
+```json
+{"max_keys": 3, "budget": {"period": "month", "limit_usd": 50}, "expires_in_days": 90}
+```
+
+`budget` is required; `max_keys` defaults to 5 and `expires_in_days` to 90. The answer holds the `wrm_`
+credential, shown once. Issuing again replaces it at once, and `DELETE` on the same path revokes it.
+
+With that credential, the member calls three routes on the data listener:
+
+- `POST /v1/me/keys` with `{"name": "laptop"}` makes a virtual key in their team and shows it once.
+- `GET /v1/me/keys` lists the enabled keys they made, and what those keys spent of the budget.
+- `DELETE /v1/me/keys/NAME` disables one of those keys, and its name stays taken. Only an admin can enable it
+  again, even past `max_keys`.
+
+A member credential opens these three routes and nothing else, and no other key opens them. A virtual key
+can never make another key.
+
+- All the keys a member makes share the credential's budget, which refuses calls once it is spent. A new
+  credential, or leaving the team and joining again, does not reset what was spent in the period.
+- Only `GET /v1/me/keys` shows that shared budget. `GET /v1/me` and `keys usage` show a key's own budgets.
+- Once a call has used the budget in a period, a new limit waits for the next period. A new period type starts
+  a new budget.
+- When a credential expires or is revoked, the keys made with it keep working within the budget.
+- Removing a member revokes their credential and disables the keys they made. Those keys cannot be enabled
+  again until the member is back in the team. The admin view of a key names that member in `issued_by`.
+- A key a member makes accepts calls from any address.
+- A Gateway process of an older version does not hold calls to this budget. Stop every one of them before you
+  issue the first credential.
+
+Every change made with an admin key, a member credential, the `admin` commands or `set-credential` adds a row
+to the database's `audit_event` table. It holds when, who, the action, the team, the target, the new values
+and the outcome. A virtual key is named by its name and its key id. A member who acts is named by their name,
+team and credential's key id.
+
+- A change that is refused, such as deleting a team still in use, gets a row too. Each admin key, each member
+  credential and the commands leave about 100 of these an hour at most. A name that matches no team or key is
+  left out.
 - What is refused before the change starts leaves no row: a request body or command line that cannot be read,
-  command options that conflict, a bad budget amount or period for a new key, and a call with an invalid admin
-  key. Nor does a failed `set-credential`.
-- Revoking a service account leaves one row, not one more for each key it disables.
+  command options that conflict, or a bad budget amount or period for a new key. Nor does a call with an invalid
+  key or member credential, a member's call over a rate limit, or a failed `set-credential`.
+- Revoking a service account or removing a member leaves one row, not one more for each key it disables.
+- Issuing a member credential records its budget, `max_keys` and days, never the credential.
 - No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
   member is recorded as typed.
 - A change whose row cannot be written is not made.
