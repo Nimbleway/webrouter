@@ -72,7 +72,7 @@ class Executor:
 
     async def run(self, principal: Principal, call: Call, *, request_id: str, retry_key: str | None = None) -> Executed:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
-        grant, call = self._grants(principal), replace(call, provider=as_sent(call.provider))
+        grant, call = self._grants(principal), replace(call, provider=as_sent(call.method, call.provider))
         grant.check(call.method, call.provider)
         async with self.lease(grant, call.provider) as router:
             fit = Fit(router, call, grant, self._config.policy.default.unpriced)
