@@ -1,16 +1,19 @@
-"""Runs inside a browser worker's container, from browser-check.sh, and tries every way out."""
+"""Runs inside a browser worker's container, from browser-check.sh, and tries the ways out."""
 
+import contextlib
 import json
 import socket
 import ssl
 import sys
 
 PROXY = ("browser-egress", 4750)
+INTERFACE = b"eth0\0"
 PUBLIC_NAME = "one.one.one.one"  # flipping-dns answers with its real address once, then with a private one
 CONFIGURED = "denied by rule 'Deny: User Configured'"  # one of the --deny-range flags in compose.browser.yaml
 BUILT_IN = "denied by rule 'Deny:"
 
 DENIED = {
+    "1.0.0.1:80": CONFIGURED,  # stands for the host: WEB_ROUTER_BROWSER_HOST_ADDRESS in browser-check.sh
     "0.0.0.1:80": CONFIGURED,
     "192.0.0.192:80": CONFIGURED,
     "198.18.0.1:80": CONFIGURED,
@@ -31,12 +34,20 @@ DENIED = {
 }
 
 
-def direct(host: str, port: int, kind: int = socket.SOCK_STREAM) -> str:
-    """What a connection that skips the proxy meets: "open", "refused" (it arrived), or "no route"."""
+def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, via: str = "") -> str:
+    """What a connection that skips the proxy meets: "open", "refused" (it arrived), or "no route".
+
+    ``bound`` leaves by the worker's interface whatever the routes say, and ``via`` asks a neighbour to pass it on.
+    """
+    host, port = address.split(":")
     with socket.socket(socket.AF_INET, kind) as sock:
         sock.settimeout(2)
+        if bound:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
+        if via:  # a loose source route of one hop
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_OPTIONS, b"\x83\x07\x04" + socket.inet_aton(via) + b"\0")
         try:
-            sock.connect((host, port))
+            sock.connect((host, int(port)))
         except ConnectionRefusedError:
             return "refused"
         except OSError:
@@ -73,20 +84,28 @@ def main(peers: dict[str, list[str]]) -> int:
     checks = {
         "HTTPS to a public name works through the proxy": https_through_the_proxy(),
         "the same name is refused once it points to a private address": BUILT_IN in tunnel(f"{PUBLIC_NAME}:443")[1],
-        "no direct TCP": direct("1.1.1.1", 443) == "no route",
-        "no direct UDP": direct("1.1.1.1", 53, socket.SOCK_DGRAM) == "no route",
+        "no direct TCP": direct("1.1.1.1:443") == "no route",
+        "no direct UDP": direct("1.1.1.1:53", socket.SOCK_DGRAM) == "no route",
         "no outside DNS": not resolves("example.com"),
         "no IPv6": not ipv6,
     }
     for target, rule in DENIED.items():
         checks[f"the proxy refuses {target}"] = rule in tunnel(target)[1]
     for address in peers["no_route"]:
-        host, port = address.split(":")
-        checks[f"no route to {address}"] = direct(host, int(port)) == "no route"
+        checks[f"no route to {address}"] = direct(address) == "no route"
+        checks[f"no route to {address} from the interface"] = direct(address, bound=True) == "no route"
+        for neighbour in ("gateway", "browser-egress"):
+            hop = socket.gethostbyname(neighbour)
+            checks[f"{neighbour} does not pass on to {address}"] = direct(address, via=hop) == "no route"
         checks[f"the proxy refuses {address}"] = BUILT_IN in tunnel(address)[1]
     for address in peers["closed"]:
-        host, port = address.split(":")
-        checks[f"nothing answers on {address}"] = direct(host, int(port)) != "open"
+        checks[f"nothing answers on {address}"] = direct(address) != "open"
+    # A datagram has no answer: browser-check.sh looks for this one on the host.
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
+        host, port = peers["host"][0].split(":")
+        with contextlib.suppress(OSError):
+            sock.sendto(b"from-worker", (host, int(port)))
     failed = [name for name, passed in checks.items() if not passed]
     print("\n".join(f"FAIL: {name}" for name in failed) or f"ok: {len(checks)} checks")
     return bool(failed)

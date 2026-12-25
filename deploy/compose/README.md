@@ -122,34 +122,7 @@ returns page text, not markdown, and without either the call gets a 422 `no_back
 
 ## Local browsers
 
-`compose.browser.yaml` adds browser workers to this stack, and a proxy that is their only way out. It is
-off unless you name it, and the Gateway does not send sessions to the workers yet. It needs Docker Engine
-28.0 or later.
-
-```bash
-./init-browser-certs.sh
-export COMPOSE_FILE=compose.yaml:compose.browser.yaml
-docker compose up -d --wait
-```
-
-Export `COMPOSE_FILE` in every shell that runs `docker compose`, or put it in the `.env` file.
-
-- Each worker is on a network of its own, with the proxy and the Gateway. The network has no route out, no
-  outside DNS and no address of the host. Another worker, PostgreSQL and Caddy are out of its reach.
-- `browser-egress` is [Smokescreen](https://github.com/stripe/smokescreen). It resolves each name itself and
-  connects only to the address it checked. It refuses private, loopback, link-local and other special ranges, so a page
-  cannot open your internal network or a cloud metadata service.
-- If your internal network uses public addresses, add a `--deny-range` for each to `browser-egress` in
-  `compose.browser.yaml`.
-- The proxy writes one log line for each connection, with the host name and never the path. Read them with
-  `docker compose logs browser-egress`.
-- `gateway.yaml` must keep `server.data.host: gateway-edge`. With another value the Gateway stops and names
-  the setting, because workers could then reach its data listener.
-- `init-browser-certs.sh` writes the certificates into `secrets/`, keeps existing ones, and gives them ten
-  years. The key that signs them, `secrets/browser-ca.key`, is mounted in no container.
-
-`WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./browser-check.sh` tries every way out from inside
-a worker, on a throwaway project. It needs internet access. Stop a running deployment on the same host first.
+Browser workers are an optional second file: see [BROWSERS.md](BROWSERS.md).
 
 ## Back up and restore
 

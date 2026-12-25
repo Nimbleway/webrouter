@@ -1,32 +1,38 @@
-# Local browsers for the Gateway. Off unless you add this file to compose.yaml; see README.md, "Local browsers".
+# Local browsers for the Gateway. Off unless you add this file to compose.yaml; see BROWSERS.md.
 # A browser runs pages nobody vouches for, so each worker sits alone on a network whose only way out is
-# browser-egress, which refuses private addresses. Needs Docker Engine 28.0 or later.
+# browser-egress, which refuses private addresses.
 x-browser-worker: &browser-worker
   image: ${WEB_ROUTER_BROWSER_WORKER_IMAGE:-webrouter-browser-worker:local}
   environment: { WEB_ROUTER_BROWSER_PROXY: "http://browser-egress:4750" }
   read_only: true
-  tmpfs: [/tmp]
+  tmpfs: ["/tmp:size=1g"]
   shm_size: 1gb
+  mem_limit: 3g  # holds /tmp and the shared memory too
+  pids_limit: 1024
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
+  logging: &small-log { driver: local, options: { max-size: 10m, max-file: "3" } }
   restart: always  # a worker exits after each session, so the next one starts empty
 
-# `internal` removes the way out. `isolated` also removes the host's own address on the network, where a
-# worker could otherwise reach whatever the host listens on.
-x-worker-network: &worker-network
-  internal: true
-  enable_ipv6: false
-  driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+# An internal macvlan network has no way out, and unlike a bridge the host itself is not on it.
+x-worker-network: &worker-network { driver: macvlan, internal: true, enable_ipv6: false }
+
+# For the two containers that share a network with a worker. Linux answers there for the addresses of its
+# other networks too, and may pass on packets that name their own route: both would let a worker past.
+x-worker-neighbour: &worker-neighbour
+  net.ipv4.conf.all.arp_ignore: 1
+  net.ipv4.conf.all.accept_source_route: 0
 
 services:
   # Resolves each name itself, checks the address, and connects to the address it checked.
   browser-egress:
     image: ghcr.io/stripe/smokescreen:v1.0.1@sha256:e62052a184ce5ef97c32b00a32583fc5376d4ca5d9ec941cf9a4566eef0556e8
     # It refuses private, loopback, link-local and shared ranges by itself. These are the ones it leaves open.
-    # Add a --deny-range for every public address your own network uses internally.
+    # Add a --deny-range for every other public address of this host or your own network.
     command:
       - --listen-ip=0.0.0.0
       - --listen-port=4750
+      - --deny-range=${WEB_ROUTER_BROWSER_HOST_ADDRESS:?set WEB_ROUTER_BROWSER_HOST_ADDRESS to the public IPv4 address of this host, so pages cannot open its ports}/32
       - --deny-range=0.0.0.0/8
       - --deny-range=192.0.0.0/24  # holds Oracle Cloud's metadata address
       - --deny-range=198.18.0.0/15
@@ -37,6 +43,8 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    sysctls: *worker-neighbour
+    logging: *small-log
     networks: [browser-1, browser-2, browser-out]
     restart: unless-stopped
 
@@ -54,6 +62,7 @@ services:
     environment:
       # Repeats gateway.yaml: a file that listens anywhere else would let workers in, and stops the Gateway here.
       WEB_ROUTER_GATEWAY_HOST: gateway-edge
+    sysctls: *worker-neighbour
     networks: { browser-1: {}, browser-2: {} }
 
 networks:

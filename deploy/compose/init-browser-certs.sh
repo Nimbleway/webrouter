@@ -10,27 +10,34 @@ mkdir -p secrets
 chmod 0700 secrets
 cd secrets
 
-if [[ ! -s browser-ca.key ]]; then  # signs these certificates only, and no container gets it
+# The CA signs these certificates only, and no container gets its key.
+if [[ ! -s browser-ca.key || ! -s browser-ca.crt ]]; then
+  if compgen -G '*/tls.crt' >/dev/null; then
+    echo "secrets/browser-ca.key or browser-ca.crt is missing, and a new pair would not match the certificates" \
+      "already in secrets/. Restore it, or delete secrets/gateway and secrets/browser-worker-* to replace them all." >&2
+    exit 1
+  fi
   openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 3650 -keyout browser-ca.key -out browser-ca.crt -config <(
     printf '%s\n' '[req]' 'distinguished_name = name' 'x509_extensions = ca' 'prompt = no' \
       '[name]' 'CN = WebRouter browser CA' '[ca]' 'basicConstraints = critical, CA:true' \
       'keyUsage = critical, keyCertSign' 'subjectKeyIdentifier = hash'
-  ) 2>/dev/null
+  )
 fi
 
 certificate() {  # $1: folder and host name, $2: what it may do
   [[ ! -s "$1/tls.crt" ]] || return 0
   mkdir -p "$1"
-  openssl req -new -newkey rsa:2048 -nodes -subj "/CN=$1" -keyout "$1/tls.key" -out "$1/tls.csr" 2>/dev/null
+  openssl req -new -newkey rsa:2048 -nodes -subj "/CN=$1" -keyout "$1/tls.key" -out "$1/tls.csr"
   openssl x509 -req -sha256 -days 3650 -in "$1/tls.csr" -CA browser-ca.crt -CAkey browser-ca.key \
-    -set_serial "0x$(openssl rand -hex 16)" -out "$1/tls.crt" -extfile <(
+    -set_serial "0x$(openssl rand -hex 16)" -out "$1/tls.new" -extfile <(
       printf '%s\n' "subjectAltName = DNS:$1" "extendedKeyUsage = $2" 'authorityKeyIdentifier = keyid'
-    ) 2>/dev/null
+    )
   cp browser-ca.crt "$1/ca.crt"
   rm "$1/tls.csr"
   # Readable to the containers' own user; `secrets` keeps other host users out.
   chmod 0755 "$1"
   chmod 0644 "$1"/*
+  mv "$1/tls.new" "$1/tls.crt"  # last, so that an interrupted run is done again
 }
 
 certificate gateway clientAuth
