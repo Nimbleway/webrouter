@@ -14,7 +14,7 @@ from sqlalchemy import Connection, Engine, insert, select, update
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import check_name
-from web_router_gateway.admin.teams import Locked, live_team
+from web_router_gateway.admin.teams import Locked, check_live, live_team
 from web_router_gateway.auth.records import bump
 from web_router_gateway.storage.models import service_account, virtual_key
 
@@ -33,8 +33,8 @@ def create(engine: Engine, team_id: str, name: str, locked: Locked) -> dict[str,
 
 
 def list_in(engine: Engine, team_id: str, locked: Locked) -> list[dict[str, Any]]:
-    with engine.begin() as connection:
-        live_team(connection, team_id, locked)
+    with engine.connect() as connection:  # a read: no row written for a gateway.yaml team, no lock
+        check_live(connection, team_id, locked)
         query = select(service_account).where(service_account.c.team == team_id).order_by(service_account.c.name)
         rows = connection.execute(query).mappings().all()
     return [{"team": team_id, "name": row["name"], "revoked": row["revoked_at"] is not None} for row in rows]
