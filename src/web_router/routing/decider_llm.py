@@ -6,8 +6,8 @@ Experimental. Opt in by name::
 
 A preset fills the base URL, the key variable and how JSON is asked for:
 ``openai`` and ``anthropic`` (a strict ``json_schema`` whose enum is the offered
-ids), ``openrouter`` (the same, where the model supports it), ``deepseek`` and
-``groq`` (``json_object``). A ``base_url`` with no preset -- a local server, a
+ids), ``openrouter`` and ``trustedrouter`` (the same, where the model supports it),
+``deepseek`` and ``groq`` (``json_object``). A ``base_url`` with no preset -- a local server, a
 proxy -- takes ``api_key_env`` unless it is on this machine, and asks for JSON
 in the prompt only. ``response_format`` (``json_schema``, ``json_object`` or
 ``prompt``) overrides either. Either way the reply is checked strictly

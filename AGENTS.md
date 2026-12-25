@@ -1811,7 +1811,7 @@ definitions the caller's own client sends.
 `CAPSOLVER_SITES` and `CAPSOLVER_EXTENSION_PATH`, and no `*_ENV_BY_PROVIDER` table names it.
 The built-in `llm`, `systemone` and `gemini` routers read a key only
 when a caller names them: a preset's variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`,
-`GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`), or the one `api_key_env`
+`GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`), or the one `api_key_env`
 names, once, when the router is built; `KEY_HOMES` in `constants_decider.py` sends each preset variable
 only to its vendor's host. `.env` is gitignored — keep it that way. `LIVE_DATA_ENV_BY_PROVIDER`, in
 `constants_live_data.py`, is live data's table: Apify's token, Oxylabs' Web API key, and Nimble's and

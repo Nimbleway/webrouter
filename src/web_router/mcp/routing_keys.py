@@ -17,7 +17,6 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from web_router.constants_decider import (
-    KEY_HOMES,
     LLM_PRESETS,
     LLM_ROUTER_NAME,
     SYSTEMONE_PRESETS,
@@ -35,6 +34,7 @@ from web_router.constants_mcp_router import (
 )
 from web_router.constants_remote import ENV_REMOTE_ROUTER_API_KEY, REMOTE_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
+from web_router.routing.decider_http import key_home
 
 DECIDER_PRESETS: dict[str, dict[str, tuple[str, str]]] = {
     LLM_ROUTER_NAME: {preset: (row[0], row[1]) for preset, row in LLM_PRESETS.items()},
@@ -108,7 +108,7 @@ def captured_key(name: str | None, config: dict[str, Any], env: Mapping[str, str
     variable = _variable(name, config)
     if variable is None:  # no key to read, or an explicit one: nothing is left to read the environment
         return {key: item for key, item in config.items() if key != MCP_CONFIG_KEY_ENV}
-    home = KEY_HOMES.get(variable)
+    home = key_home(variable)
     target = target_url(name, config)
     if home is not None and (target is None or hostname(target) != home):
         raise ConfigurationError(

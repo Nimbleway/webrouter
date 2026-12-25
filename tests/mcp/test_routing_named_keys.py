@@ -69,6 +69,13 @@ def test_a_vendors_variable_is_never_captured_for_another_host(config: dict[str,
         McpRouting.from_environ(named("fallback", {"routers": [config]}, OPENAI_API_KEY=SECRET))
 
 
+def test_windows_key_alias_is_not_captured_for_another_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("web_router.routing.decider_http.os_name", "nt")
+    config = {"preset": "openrouter", "api_key_env": "trustedrouter_api_key", "model": "m"}
+    with pytest.raises(ConfigurationError, match=r"is sent only to api\.trustedrouter\.com"):
+        McpRouting.from_environ(named("llm", config, trustedrouter_api_key=SECRET))
+
+
 def test_the_entry_point_reads_the_router_before_any_env_file(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(ENV_MCP_ROUTER, "llm")
     monkeypatch.setenv(ENV_MCP_ROUTER_CONFIG, json.dumps({"preset": "deepseek", "model": "m"}))
