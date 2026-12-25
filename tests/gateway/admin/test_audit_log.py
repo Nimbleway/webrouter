@@ -47,6 +47,11 @@ def test_filters_narrow_the_log_and_combine(engine: Engine) -> None:
     assert _hours(engine, since="2026-03-01T15:00:00+02:00", until="2026-03-01T14:00:00Z") == [13]
 
 
+def test_rows_of_the_same_moment_come_newest_first(engine: Engine) -> None:
+    _add(engine, *({"at": NOON, "id": n, "target": str(n)} for n in (2, 5, 1, 4, 3)))
+    assert [row["target"] for row in read_log(engine, {"limit": "3"})] == ["5", "4", "3"]
+
+
 def test_until_reaches_the_rows_past_the_limit(engine: Engine) -> None:
     _add(engine, *({"at": NOON + timedelta(microseconds=n), "target": str(n)} for n in range(MAX_LIMIT + 5)))
     assert len(read_log(engine, {})) == DEFAULT_LIMIT

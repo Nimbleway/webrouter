@@ -33,7 +33,7 @@ MSG_BAD_TEXT = "a filter holds printable characters only"
 def read_log(engine: Engine, filters: Mapping[str, str]) -> list[dict[str, Any]]:
     """The newest rows that match every one of ``filters``, named in :data:`FILTERS`."""
     row = audit_event.c
-    query = select(audit_event).order_by(row.at.desc()).limit(_limit(filters.get("limit")))
+    query = select(audit_event).order_by(row.at.desc(), row.id.desc()).limit(_limit(filters.get("limit")))
     for name, column in _COLUMNS.items():
         if name in filters:
             if not filters[name].isprintable():  # PostgreSQL refuses some of these as text
