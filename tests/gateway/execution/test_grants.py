@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import select
 from tests.gateway.execution.conftest import NARROW, TEAM, WIDE, Rig, config
 
@@ -30,10 +32,29 @@ def test_the_default_policy_sets_methods_and_cap() -> None:
     assert grant == Grant("first", methods=frozenset({"search"}), max_cost_micros=10500)
 
 
-def test_a_teams_lane_picks_its_credential_set() -> None:
-    lanes = [{"id": "fast", "sets": [{"set": "second"}]}]
-    grant = grant_for(gateway(lanes=lanes, teams=[{"id": TEAM, "lane": "fast"}]), NARROW)
-    assert grant.credential_set == "second"
+def test_a_teams_lane_splits_its_calls_across_its_credential_sets_by_weight() -> None:
+    lanes = [{"id": "fast", "sets": [{"set": "first"}, {"set": "second", "weight": 3}]}]
+    on_lane = gateway(lanes=lanes, teams=[{"id": TEAM, "lane": "fast"}])
+    drawn = Counter(grant_for(on_lane, NARROW).credential_set for _ in range(4000))
+    assert drawn.keys() == {"first", "second"}
+    assert abs(drawn["second"] - 3000) < 200  # over 7 standard deviations: chance alone does not fail this
+
+
+@pytest.mark.parametrize(
+    ("sets", "reason"),
+    [
+        ([{"set": "first"}, {"set": "other"}], "lanes.fast.sets: every set of a lane must hold the same vendors"),
+        ([{"set": "first"}, {"set": "first", "weight": 3}], "lanes.fast.sets: duplicate id 'first'"),
+        ([{"set": "first", "weight": 0}], "greater than or equal to 1"),
+        ([{"set": "first", "weight": True}], "must be a number, not true or false"),
+        ([{"set": "first", "weight": 10**400}], "less than or equal to 1000"),
+    ],
+)
+def test_a_lane_that_cannot_split_its_calls_is_refused_as_it_loads(sets: list[dict[str, object]], reason: str) -> None:
+    credentials = [*SETS["credentials"], {"id": "c2", "vendor": "exa", "values": {"api_key": "env:TEST_ONLY_KEY"}}]
+    known = [*SETS["credential_sets"], {"id": "other", "members": ["c1", "c2"]}]
+    with pytest.raises(ValidationError, match=reason):
+        gateway(credentials=credentials, credential_sets=known, lanes=[{"id": "fast", "sets": sets}])
 
 
 def test_no_credential_set_means_nothing_can_run() -> None:

@@ -1,0 +1,1 @@
+The self-hosted Gateway splits a lane's calls across all its credential sets, by an optional `weight` on each set in gateway.yaml (default 1). Before, only a lane's first set was used, so a lane that already lists several starts sending calls to each of them. A lane whose sets hold different vendors, or that lists a set twice, is now refused at startup.
