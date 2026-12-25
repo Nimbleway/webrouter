@@ -9,10 +9,14 @@ events on each worker's connection, since the Gateway's ledger runs its own SQL.
 
 from __future__ import annotations
 
+import math
 import statistics
 import threading
 import time
+from bisect import bisect_left
+from collections import Counter
 from collections.abc import Callable
+from itertools import accumulate
 from typing import Any
 
 from sqlalchemy import event
@@ -68,3 +72,29 @@ def percentiles(samples: list[float]) -> dict[str, float | None]:
         return {"p50": None, "p99": None}
     cuts = statistics.quantiles(samples, n=100, method="inclusive")
     return {"p50": round(cuts[49], 3), "p99": round(cuts[98], 3)}
+
+
+class Histogram:
+    """Timings in buckets 1% wide, from any number of threads: an hour of calls takes the memory of a minute."""
+
+    def __init__(self) -> None:
+        self._buckets: Counter[int] = Counter()
+        self._guard = threading.Lock()
+
+    def add(self, ms: float) -> None:
+        bucket = round(math.log(max(ms, 0.001), 1.01))
+        with self._guard:
+            self._buckets[bucket] += 1
+
+    def summary(self) -> dict[str, float | None]:
+        """How many timings, and their p50, p95, p99 and largest in milliseconds, each within 1%."""
+        with self._guard:
+            buckets = sorted(self._buckets.items())
+        seen = list(accumulate(n for _, n in buckets))
+        if not seen:
+            return {"count": 0} | dict.fromkeys(RANKS)
+        ranks = {name: buckets[bisect_left(seen, share * seen[-1])][0] for name, share in RANKS.items()}
+        return {"count": seen[-1]} | {name: round(1.01**bucket, 3) for name, bucket in ranks.items()}
+
+
+RANKS = {"p50": 0.50, "p95": 0.95, "p99": 0.99, "max": 1.0}

@@ -4,7 +4,7 @@ A gateway that enforces a spend window has to hold money before it calls a
 backend, because the real cost is only known afterwards. This benchmark compares
 two ways to hold it, on the budget ledger prototype in `tests/gateway/accounting/`
 and the fake vendor in `tests/fixtures/fake_provider/`. It makes no network or paid
-calls.
+calls. [The load test](#gateway-load-test) below measures the Gateway itself.
 
 - **Whole-chain hold.** One hold per call, for the sum of every backend's list
   price in the fallback chain, settled once when the chain ends.
@@ -151,3 +151,67 @@ cost. Fixing that needs a smaller hold: a price nearer the observed cost, or a
 hold that shrinks as the backend's costs are learned. A 429 should tell the
 client to retry soon, because the room comes back once holds settle. A 402
 should not, because the money is spent.
+
+## Gateway load test
+
+`load.py` measures the real Gateway end to end. It starts `webrouter-gateway up` in its own process on an empty
+PostgreSQL database, sends searches over REST at a fixed rate, and lets a fake vendor answer at once. It makes no paid
+calls, and refuses a PostgreSQL server that is not on this machine.
+
+The targets are 500 reserve-and-settle pairs per second, with a p99 below 10 ms for the SQL of one pair.
+The Gateway holds each attempt on its own, so whole-chain holds are not measured here: the comparison above covers them.
+
+```bash
+uv run --all-extras --all-packages python -m benchmarks.gateway.load \
+    --postgres-url postgresql://postgres@127.0.0.1:5432/postgres --out /tmp/load.jsonl
+```
+
+The user in the URL must be a superuser, because the disk check reads the server's data folder. Run PostgreSQL
+natively: a server in a container fails that check.
+
+A result holds for the disk it ran on. Each call commits twice, and the second commit holds the one lock that orders
+the event outbox. The time of a commit therefore limits the rate. On macOS, PostgreSQL's default commit does not wait
+for the drive to store the data, so it costs far less than a durable one. Start the server with
+`wal_sync_method=fsync_writethrough` to measure durable commits there. Every row records the setting under `postgres`.
+
+### Runs
+
+Each run but `direct` has a database of its own, dropped afterwards, also after a failure. The file gets one row per run:
+
+| Row | What runs |
+|---|---|
+| `ramp` | Ten rising rates up to the target. It stops at the first one a single Gateway process does not hold. |
+| `direct` | The same searches through the library, with no Gateway. |
+| `untimed` | A short run without the SQL timing. |
+| `timed` | The same run with it. The difference from `untimed` is what the timing costs. |
+| `many-teams` | The short run spread over 50 teams, each with its own key and budget. |
+| `shared-budget` | The long run, an hour by default. |
+
+A rate is held when no call is unsent, every answer is a 200, and the queue does not grow. The queue grows when the
+calls open at the end outnumber those open halfway by more than 1% of the run's calls, or by more than one call.
+The later runs use the target rate if the ramp held it, and otherwise 90% of the highest rate it held. An hour above
+that rate would only measure a growing queue.
+
+One shared budget is the worst case: every call of `shared-budget` updates the same two rows, the team's budget and
+the key's daily ledger. `many-teams` removes that contention. The difference between it and `timed` is the cost of
+sharing a budget. Both still take the one lock that orders the event outbox.
+
+### Fields
+
+- `held`: whether the run kept its rate. Read no other number of a run that did not.
+- `latency_ms`: from the moment a call was due to its answer, for calls answered with a 200. Unsent calls have none.
+  Its p50 minus the p50 of `direct` is roughly what the Gateway and the HTTP request to it add. The other percentiles
+  do not subtract.
+- `sent_late_ms`: how late the sender was. If this is high, the sender is the limit and not the Gateway.
+- `unsent`: calls that came due with `--in-flight` calls already open. They are counted and never sent.
+- `sql_ms`: time one call's reserve and settle spend in the database driver, lock waits and commits included.
+- `ledger_ms`: the same two steps start to end. It adds the wait for a pooled connection and the Python between.
+- `gateway_cpu_s`: processor time of the Gateway process, the fake vendor included. Close to `seconds` means one core is full.
+- `lock_waits`: connections waiting for each kind of lock, sampled every second.
+- `timeline`: the Gateway's memory, the database size, and the budget table's dead rows and size, over the run.
+- `tables`: each table's row changes, dead rows, vacuums and sizes. `hot_ratio` is the share of updates that touched
+  no index.
+- `holds`: holds by state after the Gateway stopped. Any state but `settled` is a hold left behind.
+
+`tables`, `holds` and `database_bytes` include the 60 warm-up calls before each run; the timings do not. Every
+timing is within 1%.
