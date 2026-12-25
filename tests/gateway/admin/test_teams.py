@@ -67,7 +67,7 @@ def test_members_are_added_once_and_removed(admin: TestClient) -> None:
         assert admin.post(f"{TEAMS}/growth/members", json={"member": "ana"}).json()["members"] == ["ana"]
     assert admin.delete(f"{TEAMS}/growth/members/ana").json()["members"] == []
     assert admin.delete(f"{TEAMS}/growth/members/ana").status_code == 422
-    for member in ("", "x" * (MAX_OWNER + 1)):  # an empty name, and one longer than the column holds
+    for member in ("", "x" * (MAX_OWNER + 1), "a\0"):  # empty, longer than the column holds, and not storable
         assert admin.post(f"{TEAMS}/growth/members", json={"member": member}).status_code == 422
 
 
