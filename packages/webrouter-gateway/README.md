@@ -123,6 +123,7 @@ key is named by its name and its key id.
 
 - An admin change that is refused, such as deleting a team still in use, gets a row too: about 100 an hour at
   most for each admin key, and as many for the commands. A name that matches no team or key is left out.
+  A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
 - What is refused before the change starts leaves no row: a request body or command line that cannot be read,
   command options that conflict, a bad budget amount or period for a new key, and a call with an invalid admin
   key. Nor does a failed `set-credential`.
