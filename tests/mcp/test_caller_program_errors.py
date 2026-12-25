@@ -24,7 +24,7 @@ from web_router.mcp.identity import LOCAL, Principal
 from web_router.mcp.messages import error_text
 from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
-from web_router.providers import local
+from web_router.providers import _local_find
 
 CALLS: list[tuple[str, str, dict[str, Any], str, str]] = [
     (MCP_TOOL_BROWSER_OPEN, "local", {}, ENV_LOCAL_BROWSER_PATH, "found no Chromium-family browser"),
@@ -40,7 +40,7 @@ IDS = [provider for _, provider, *_ in CALLS]
 def no_program(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """No program on ``PATH`` or where ``local`` looks for one."""
     monkeypatch.setenv("PATH", str(tmp_path))
-    monkeypatch.setattr(local, "_candidates", lambda: [])
+    monkeypatch.setattr(_local_find, "_candidates", lambda: [])
     monkeypatch.setenv(ENV_MCP_TOOLS, ",".join(CALLER.tools or ()))
     for _, _, _, variable, _ in CALLS:
         monkeypatch.delenv(variable, raising=False)

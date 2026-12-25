@@ -4,28 +4,60 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
+
+from web_router.constants_local import LOCAL_GUARD_POLL
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 
 @contextmanager
-def claim_guard(path: Path) -> Iterator[None]:
-    """Serialize claims and recovery across processes using a stable file."""
+def claim_guard(path: Path, timeout: float | None = None) -> Iterator[None]:
+    """Serialize claims and recovery across processes using a stable file.
+
+    The operating system lets go of it when its process ends, however it ends.
+
+    Raises:
+        TimeoutError: if ``timeout`` seconds pass and another process still holds it.
+    """
     with path.open("ab") as guard:
         guard.seek(0)
-        if sys.platform == "win32":
-            import msvcrt
-
-            msvcrt.locking(guard.fileno(), msvcrt.LK_LOCK, 1)
+        if timeout is not None:
+            _wait(guard, time.monotonic() + timeout)
         else:
-            import fcntl
-
-            fcntl.flock(guard.fileno(), fcntl.LOCK_EX)
+            _lock(guard, wait=True)
         yield
+
+
+def _lock(guard: IO[bytes], *, wait: bool) -> None:
+    if sys.platform == "win32":
+        import msvcrt
+
+        msvcrt.locking(guard.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(guard.fileno(), fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _wait(guard: IO[bytes], deadline: float) -> None:
+    while not _taken(guard):
+        if time.monotonic() >= deadline:
+            raise TimeoutError
+        time.sleep(LOCAL_GUARD_POLL)
+
+
+def _taken(guard: IO[bytes]) -> bool:
+    """Take the lock if nobody holds it."""
+    try:
+        _lock(guard, wait=False)
+    except (BlockingIOError, PermissionError):
+        return False
+    return True
 
 
 def process_exited(pid: int) -> bool:
