@@ -575,8 +575,8 @@ class AsyncPage(_PageCore):
         page = await self._ready("snapshot")
 
         async def take() -> PageSnapshot:
-            full = compact_snapshot(await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds)))
-            tree, truncated = truncate_tree(full, max_chars)
+            taken = await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
+            tree, truncated = truncate_tree(await asyncio.to_thread(compact_snapshot, taken), max_chars)
             self._refs = refs_in(tree)
             return PageSnapshot(url=page.url, title=await page.title(), tree=tree, truncated=truncated)
 

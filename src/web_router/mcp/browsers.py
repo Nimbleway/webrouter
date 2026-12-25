@@ -59,10 +59,10 @@ from web_router.constants import (
     MCP_MSG_BROWSER_UNKNOWN_SESSION,
     MCP_MSG_BROWSER_URL_REFUSED,
     MCP_MSG_BROWSER_URL_REFUSED_BEFORE,
-    MCP_REDACTED,
 )
 from web_router.exceptions import BrowserActionError, ConfigurationError, PageClosedError, WebRouterError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
+from web_router.mcp.page_text import cut_text, replace_literals
 from web_router.mcp.shaping import redact, redaction_note
 from web_router.providers.base import AsyncBrowserHandle
 
@@ -124,6 +124,7 @@ class BrowserSessions:
         reap_interval: float = MCP_BROWSER_REAP_INTERVAL,
         clock: Callable[[], float] = time.monotonic,
         policy: Callable[[str], NavigationPolicy] | None = None,
+        max_text: int | None = None,
     ) -> None:
         """
         Args:
@@ -132,12 +133,15 @@ class BrowserSessions:
             reap_interval: Seconds between sweeps of :meth:`run_reaper`.
             clock: Where "now" comes from, so a test can move it.
             policy: Makes a session's rules from its CDP URL. When omitted, they come from the process environment.
+            max_text: The most characters of a page's text one answer is made from, since searching it for secrets
+                blocks the event loop. What passes it is cut and says so. When omitted, all of it is read.
         """
         self.idle_timeout = idle_timeout
         self.max_sessions = max_sessions
         self.reap_interval = reap_interval
         self._clock = clock
         self._policy = policy
+        self._max_text = max_text
         self._sessions: dict[str, _Session] = {}
         self._ended: OrderedDict[str, str] = OrderedDict()
         self._opening = 0
@@ -309,10 +313,11 @@ class BrowserSessions:
         """``value`` with every session value this server holds, and every browser-session URL, redacted.
 
         Literal first -- the CDP URL, its query, backend id and live-view URL, wherever they
-        appear -- then :func:`~web_router.mcp.shaping.redact` for the ones only a pattern finds.
+        appear -- then :func:`~web_router.mcp.shaping.redact` for the ones only a pattern finds, in what
+        ``max_text`` leaves of it.
         """
-        literal, literal_count = _replace_literals(value, sorted(self._open_secrets | extra, key=len, reverse=True))
-        redacted, count = redact(literal)
+        literal, literal_count = replace_literals(value, sorted(self._open_secrets | extra, key=len, reverse=True))
+        redacted, count = redact(literal if self._max_text is None else cut_text(literal, self._max_text))
         return redacted, literal_count + count
 
     def scrub_text(self, text: str, extra: frozenset[str] = frozenset()) -> str:
@@ -373,28 +378,3 @@ async def _release_quietly(handle: AsyncBrowserHandle) -> None:
     # and one session that will not end must not keep the others open.
     with contextlib.suppress(Exception):
         await handle.release()
-
-
-def _replace_literals(value: Any, needles: list[str]) -> tuple[Any, int]:
-    if not needles:
-        return value, 0
-    if isinstance(value, str):
-        count = 0
-        for needle in needles:
-            hits = value.count(needle)
-            if hits:
-                value = value.replace(needle, MCP_REDACTED)
-                count += hits
-        return value, count
-    if isinstance(value, dict):
-        total = 0
-        cleaned: dict[Any, Any] = {}
-        for key, item in value.items():
-            cleaned[key], count = _replace_literals(item, needles)
-            total += count
-        return cleaned, total
-    if isinstance(value, (list, tuple)):
-        items = [_replace_literals(item, needles) for item in value]
-        cleaned_items = [item for item, _ in items]
-        return (tuple(cleaned_items) if isinstance(value, tuple) else cleaned_items), sum(n for _, n in items)
-    return value, 0
