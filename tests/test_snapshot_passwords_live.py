@@ -37,6 +37,8 @@ LEAKS = [
     f"<div><template shadowrootmode=open><label><slot></slot><input type=checkbox></label></template>{FIELD}></div>",
     '<iframe srcdoc="<input type=password value=hunter22>"></iframe>',
     "<input autocomplete=current-password value=hunter22>",
+    "<input type=password value=hunter22 aria-label='Pass: hunter22'>",
+    "<input type=password value=hunter22 title=hunter22>",
 ]
 # Elements a snapshot names by what is in them.
 NAMED = [
@@ -133,7 +135,8 @@ def test_a_password_typed_after_a_snapshot_stays_hidden_once_the_page_shows_it(t
 @needs_chrome
 def test_a_password_that_is_a_common_word_leaves_the_pages_names_alone(tmp_path: Path) -> None:
     html = "<label>Your password <input type=password value=password></label><button>Reset password</button>"
+    html += "<input type=password aria-label='Digit 1' value=1>"
     with WebRouter("local") as router, router.open_browser() as browser:
         tree = _snapshot(browser, tmp_path, html + "<input aria-label=User value=ann>")
 
-    assert all(name in tree for name in ('"Your password"', '"Reset password"', ": ann", ": (hidden)"))
+    assert all(name in tree for name in ('"Your password"', '"Reset password"', '"Digit 1"', ": ann", ": (hidden)"))

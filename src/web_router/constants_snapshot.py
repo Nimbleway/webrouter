@@ -63,14 +63,15 @@ BROWSER_FIELDS_JS = r"""() => {
       const typed = at.matches('input, textarea');
       const text = typed ? at.value : at.textContent;
       const drawn = typed ? text + css(at, '::before') + css(at, '::after') : words(at);
-      found.push([text, drawn, !!at[seen], !!at[seen] && labelled(at)]);
+      const repeated = text.length > 3 && [at.ariaLabel, at.title].some((name) => name?.includes(text));
+      found.push([text, drawn, !!at[seen], !!at[seen] && (repeated || labelled(at))]);
     }
   };
   read(document);
   return found;
 }"""
 """What each field in a frame holds: alone, with what CSS draws around it (printed after it), and whether it is a
-password inside an element that is named by its contents, or that names another.
+password inside an element that is named by its contents, that names another, or whose own label repeats it.
 
 A password field is marked, empty or not, so it is still known once the page's
 "show password" turns it into a text field. One that asks the browser to fill
