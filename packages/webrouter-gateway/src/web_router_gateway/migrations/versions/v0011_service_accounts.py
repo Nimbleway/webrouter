@@ -36,7 +36,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("virtual_key") as table:
-        table.drop_column("service_account")
+    # A plain drop, not a batch rebuild: rebuilding virtual_key on SQLite breaks its key_budgets references.
+    op.drop_column("virtual_key", "service_account")
     op.drop_table("service_account")
     stamp(op.get_bind(), SCHEMA_VERSION - 1, MIN_APP_VERSION)

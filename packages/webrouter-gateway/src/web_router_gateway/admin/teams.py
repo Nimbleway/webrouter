@@ -61,6 +61,14 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
     return team_id
 
 
+def lock_team(connection: Connection, team_id: str) -> None:
+    """Lock ``team_id``'s row, live or not, until the caller's transaction ends; a key made there waits.
+
+    A team with no row locks nothing: the caller's next check is what refuses.
+    """
+    _locked_row(connection, team_id)
+
+
 def create_team(engine: Engine | Connection, team_id: str, locked: Locked) -> dict[str, Any]:
     check_team(team_id)
     if team_id in locked:
