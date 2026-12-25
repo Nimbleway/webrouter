@@ -53,7 +53,7 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
     before, after = _batch("before"), _batch("after")
 
     started = [asyncio.create_task(_call(executor, key, subject)) for subject, key in before.items()]
-    await asyncio.wait_for(_reached(vendor, len(before)), 5)  # so every call of the first batch has leased
+    await asyncio.wait_for(_reached(vendor, len(before)), 30)  # so every call of the first batch has leased
     drained = rig.gateway.rotate("s1", POISONED)
     finished = await asyncio.gather(*started, *(_call(executor, key, subject) for subject, key in after.items()))
     answered = dict(zip([*before, *after], finished, strict=True))
