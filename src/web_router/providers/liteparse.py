@@ -9,6 +9,10 @@ LibreOffice first, and fail without it. A URL that serves a web page rather
 than a file fails too: this reads documents, and extract ``auto`` sends it
 only the URLs that name one (:mod:`web_router.providers._auto_documents`).
 :meth:`parse_bytes` parses a file already in hand.
+
+LiteParse runs OCR on a page with little or no text, and downloads the language
+file for it from GitHub the first time. When OCR fails, a file whose every page
+has readable text is parsed without it; one with a scanned page fails.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from web_router.exceptions import ProviderError
 from web_router.providers._deadline import job_budget
 from web_router.providers._http_base import _HttpProvider
 from web_router.providers._liteparse_hops import next_hop, pinned
+from web_router.providers._liteparse_ocr import ocr_failed, readable
 from web_router.providers._utils import compact
 from web_router.providers.base import ExtractProvider
 from web_router.types import EXTRACT_FORMAT_ONLY, ExtractedDocument, ExtractFormat, ExtractRequest, ExtractResponse
@@ -121,17 +126,43 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
         """The URL fetched is the file itself, not an API, so a 404 is the target's and not worth another backend."""
         return ERROR_KIND_TARGET if exc.response.status_code in LITEPARSE_GONE_STATUSES else None
 
-    def _parser(self, request: ExtractRequest) -> LiteParse:
+    def _parser(self, request: ExtractRequest, *, ocr: bool = True) -> LiteParse:
         """A parser in its own worker process, killed once the call's time (or the default cap) runs out."""
         timeout = max(LITEPARSE_MIN_PARSE_SECONDS, job_budget(LITEPARSE_PARSE_TIMEOUT))
         output = LITEPARSE_EXTRACT_FORMATS[self.format_of(request)]
-        return LiteParse(output_format=output, quiet=True, pool_size=1, parse_timeout=timeout)
+        # Without OCR, the page signals are what `readable` tells a scan by.
+        return LiteParse(
+            output_format=output,
+            quiet=True,
+            pool_size=1,
+            parse_timeout=timeout,
+            ocr_enabled=ocr,
+            include_complexity=not ocr,
+        )
 
     def _parse(self, request: ExtractRequest, url: str, data: bytes) -> ParseResult:
-        return self._parsed(self._parser(request), url, data)
+        try:
+            return self._parsed(self._parser(request), url, data)
+        except ProviderError as exc:
+            if not ocr_failed(exc):
+                raise
+            self._refuse_past_deadline()
+            if readable(result := self._parsed(self._parser(request, ocr=False), url, data)):
+                return result
+            raise
 
     async def _aparse(self, request: ExtractRequest, url: str, data: bytes) -> ParseResult:
-        parser = self._parser(request)
+        """Async counterpart of :meth:`_parse`."""
+        try:
+            return await self._in_thread(self._parser(request), url, data)
+        except ProviderError as exc:
+            if not ocr_failed(exc):
+                raise
+            if readable(result := await self._in_thread(self._parser(request, ocr=False), url, data)):
+                return result
+            raise
+
+    async def _in_thread(self, parser: LiteParse, url: str, data: bytes) -> ParseResult:
         try:
             return await asyncio.to_thread(self._parsed, parser, url, data)
         except asyncio.CancelledError:
