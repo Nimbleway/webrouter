@@ -24,6 +24,7 @@ from tests.gateway.isolation.gateway_adapter import GatewayPool
 
 from web_router import AsyncWebRouter, RouteDecision
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.routing import Attempt
 from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.config.routers import router_arguments
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, attempt_holds
@@ -41,10 +42,15 @@ class AsyncShown(Shown):
         return self.route(req)
 
 
-@pytest.fixture(params=[Shown, AsyncShown])
+FORMS = {"route": lambda shown: shown, "function": lambda shown: shown.route, "coroutine": lambda shown: shown.aroute}
+"""Each form a router takes: an object, a plain function and a coroutine function."""
+
+
+@pytest.fixture(params=[(Shown, "route"), (AsyncShown, "route"), (Shown, "function"), (AsyncShown, "coroutine")])
 def decider(request: pytest.FixtureRequest, rig: Rig) -> Iterator[Shown]:
-    shown = request.param(RouteDecision(attempts=["search:vendor-b"]))
-    register_router(DECIDER, lambda: shown)
+    kind, form = request.param
+    shown = kind(RouteDecision(attempts=["search:vendor-b"]))
+    register_router(DECIDER, lambda: FORMS[form](shown))
 
     def routed(backend_keys: Mapping[str, str]) -> AsyncWebRouter:
         priced = router_arguments(DECIDER, {"decision_cost_usd": PRICE}, None)
@@ -77,6 +83,7 @@ async def test_a_routed_call_holds_its_decision_apart_and_settles_it(rig: Rig, d
     done = await rig.executor().run(WIDE, search("call"), request_id=request_id)
 
     assert done.response.provider == "vendor-b" and len(decider.reqs) == 1
+    assert done.charged_micros == 500  # the vendor answered free: the decision is what the call cost
     assert _holds(rig)[f"{request_id}:decision:0"] == ("settled", 500)
     assert _decided(rig) == [(f"{request_id}:decision:0", 500)]
     assert usage(rig, TEAM) == [(None, "decided", 1, 500, 0), ("vendor-b", "answered", 1, 0, 0)]
@@ -112,6 +119,18 @@ async def test_a_decision_is_settled_when_every_backend_refuses_the_request_unse
     assert len(decider.reqs) == 1 and _decided(rig) == [(f"{request_id}:decision:0", 500)]
 
 
+async def test_a_decision_held_but_never_asked_is_given_back(
+    rig: Rig, decider: Shown, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = AttemptHolds.decide
+    monkeypatch.setattr(AttemptHolds, "decide", lambda self, price: held(self, price) and None)  # held, then stopped
+    request_id = new_id()
+    done = await rig.executor().run(WIDE, search("call"), request_id=request_id)
+
+    assert not decider.reqs and done.charged_micros == 0 and _holds(rig)[f"{request_id}:decision:0"][0] == "released"
+    assert all(amount == 0 for _, amount in _decided(rig))
+
+
 async def test_a_decision_the_budget_cannot_hold_is_never_asked(rig: Rig, decider: Shown, vendor: FakeVendor) -> None:
     request_id = new_id()  # 0.001 held for vendor-a leaves less than the decision's 0.0005
     done = await rig.executor(_budget(0.0012)).run(WIDE, search("call"), request_id=request_id)
@@ -133,13 +152,14 @@ def _attempt_holds(reserved: list[str], refuse: bool = False) -> AttemptHolds:
             raise ExecutionError(ExecutionCode.BUDGET_EXCEEDED)
         reserved.append(f"{reservation_id}={micros}")
 
-    return AttemptHolds(Hold(1000, None, {}), "rid", reserve, Grant("shared").admit)
+    capped = Hold(1000, None, {"search:a": 1000}, cap_micros=1200)
+    return AttemptHolds(capped, "rid", reserve, Grant("shared").admit)
 
 
 def test_each_decision_takes_its_own_hold_and_is_renewed_with_the_call(monkeypatch: pytest.MonkeyPatch) -> None:
     reserved: list[str] = []
     holds = _attempt_holds(reserved)
-    assert holds.decide(PRICE) and holds.decide(PRICE)
+    assert holds.decide(PRICE) and holds.decide(PRICE)  # held, not asked: neither counts toward the cap
     renewed: list[str] = []
     monkeypatch.setattr(attempt_holds, "renew", lambda _connection, one, _expires: renewed.append(one))
 
@@ -152,3 +172,12 @@ def test_each_decision_takes_its_own_hold_and_is_renewed_with_the_call(monkeypat
 def test_a_decision_the_ledger_refuses_is_not_kept() -> None:
     holds = _attempt_holds([], refuse=True)
     assert not holds.decide(PRICE) and holds.decisions == []
+
+
+def test_an_asked_decision_counts_toward_the_per_call_cap() -> None:
+    holds = _attempt_holds([])
+    vendor_a = Attempt(tool="search", provider="a", request=None)  # type: ignore[arg-type]
+    asked = holds.decide(PRICE)
+    assert asked is not None and holds.could_run(vendor_a), "held but not asked yet: the vendor still fits"
+    asked()
+    assert not holds.could_run(vendor_a) and holds.decide(0.001) is None  # 500 asked + 1000 is past 1200

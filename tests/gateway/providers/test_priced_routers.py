@@ -48,6 +48,7 @@ def test_a_priced_fallback_member_is_wrapped_and_a_free_one_is_not() -> None:
     [
         REMOTE | {"options": {"url": URL, "decision_cost_usd": 0.002}},
         {"router": "acme-plugin", "options": {"decision_cost_usd": 1}},
+        {"router": "acme-plugin", "options": {"decision_cost_usd": 10**400}},  # too large for a float
         _fallback("rules", {"name": "remote", "url": URL, "decision_cost_usd": 0.002}) | {"secret": SECRET},
     ],
 )

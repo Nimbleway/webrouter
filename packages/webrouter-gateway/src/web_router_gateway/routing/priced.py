@@ -41,8 +41,11 @@ _SHOWN = (
 )
 """What the library reads from a router, shown as the wrapped router declares it."""
 
-Decide = Callable[[float], bool]
-"""Holds a decision's price in US dollars on the running call; ``False`` when the budget refuses it. Blocks."""
+Decide = Callable[[float], Callable[[], None] | None]
+"""Holds a decision's price in US dollars on the running call. Blocks.
+
+It returns what marks the decision asked, which then makes it charged, or ``None`` when the budget refuses it.
+"""
 
 _DECIDE: ContextVar[Decide | None] = ContextVar("gateway_decide", default=None)
 
@@ -68,11 +71,14 @@ class Priced:
             DecisionNotHeldError: no call is in force, or its budget refused the price; nothing was sent.
         """
         decide = _DECIDE.get()
-        if decide is None or not await asyncio.to_thread(decide, self._price):
+        asked = None if decide is None else await asyncio.to_thread(decide, self._price)
+        if asked is None:
             raise DecisionNotHeldError(MSG_DECISION_NOT_HELD)
-        if callable(getattr(self._inner, "aroute", None)):
-            return await self._inner.aroute(req)
-        return await asyncio.to_thread(self._inner.route, req)
+        asked()  # a hold this call stopped waiting for stays unmarked, and is given back
+        if callable(aroute := getattr(self._inner, "aroute", None)):
+            return await aroute(req)
+        # a router can be a plain function; a coroutine one's answer is awaited by the library
+        return await asyncio.to_thread(getattr(self._inner, "route", self._inner), req)
 
     def close(self) -> None:
         discard_router(self._inner)

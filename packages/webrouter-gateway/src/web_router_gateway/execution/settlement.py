@@ -122,13 +122,21 @@ def settle_decisions(
         log.warning("could not settle the decisions of a call that was not sent", exc_info=True)
 
 
+def decided(holds: AttemptHolds) -> int:
+    """What the call's asked decisions are charged."""
+    return sum(one.micros for one in holds.decisions if one.attempt is not None)
+
+
 def _settle_decisions(
     connection: Connection, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds
 ) -> None:
-    """Charge each decision its price, under its own spend event."""
+    """Charge each decision asked its price, under its own spend event, and give back one never asked."""
     for taken in holds.decisions:
-        part = call_record(principal, request_id, _part(settled, taken, ()))
-        settle(connection, taken.id, taken.micros, sink=sink_for(replace(part, outcome=DECIDED)))
+        sink = sink_for(replace(call_record(principal, request_id, _part(settled, taken, ())), outcome=DECIDED))
+        if taken.attempt is None:
+            release(connection, taken.id, sink=sink)
+        else:
+            settle(connection, taken.id, taken.micros, sink=sink)
 
 
 def _part(settled: Settled, taken: Taken, results: tuple[AttemptResult, ...]) -> Settled:

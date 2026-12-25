@@ -12,6 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from functools import partial
 
 from sqlalchemy import Engine
 
@@ -44,16 +45,25 @@ class AttemptHolds:
         self.refused: ExecutionError | None = None
         self._reserve, self._granted = reserve, granted
 
-    def decide(self, price_usd: float) -> bool:
-        """Hold one decision of a priced router before it is asked; ``False`` when the ledger refuses it."""
+    def decide(self, price_usd: float) -> Callable[[], None] | None:
+        """Hold one decision of a priced router before it is asked, within the per-call cap.
+
+        Returns what marks it asked, so it is charged; ``None`` when the cap or the ledger refuses it.
+        """
         micros = estimate_micros(Decimal(str(price_usd)))
-        taken = Taken(f"{self.taken[0].id}:decision:{len(self.decisions)}", micros, DECIDED)
+        if self.hold.cap_micros is not None and self.spent() + micros > self.hold.cap_micros:
+            return None
+        taken = Taken(f"{self.taken[0].id}:decision:{len(self.decisions)}", micros)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError:
-            return False
+            return None
         self.decisions.append(taken)
-        return True
+        return partial(setattr, taken, "attempt", DECIDED)
+
+    def spent(self) -> int:
+        """What the call's sent attempts and asked decisions hold, counted against the per-call cap."""
+        return sum(one.micros for one in [*self.taken, *self.decisions] if one.attempt is not None)
 
     def could_run(self, attempt: Attempt) -> bool:
         """The route's ``could_run``, which holds nothing: whether the key's grant and the hold let ``attempt`` run.
@@ -61,8 +71,7 @@ class AttemptHolds:
         A backend with only refused ones after it is the last, so it keeps the time left. The per-call cap counts what
         the call's earlier attempts hold, so fallbacks together stay within it. Once one is refused, all are.
         """
-        spent = sum(one.micros for one in self.taken if one.attempt is not None)
-        return self.refused is None and self._granted(attempt) and not self.hold.skips(attempt.id, spent)
+        return self.refused is None and self._granted(attempt) and not self.hold.skips(attempt.id, self.spent())
 
     def before(self, attempt: Attempt) -> bool:
         """The route's ``before_attempt``: hold ``attempt``, unless :meth:`could_run` or the ledger refuses it."""

@@ -113,7 +113,12 @@ def members(router: str, options: dict[str, JsonValue]) -> list[tuple[str, JsonV
 
 def priced(price: JsonValue) -> bool:
     """Whether ``price`` declares what a decision costs: a finite number, 0 or more, not a flag or a string."""
-    return isinstance(price, int | float) and not isinstance(price, bool) and math.isfinite(price) and price >= 0
+    return (
+        isinstance(price, int | float)
+        and not isinstance(price, bool)
+        and (isinstance(price, int) or math.isfinite(price))
+        and price >= 0
+    )
 
 
 def _held(router: JsonValue, price: JsonValue) -> bool:
