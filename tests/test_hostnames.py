@@ -25,6 +25,7 @@ _SNOWMAN = "\u2603.net"  # an emoji-style name a browser opens; idna's own encod
         ("\u0430pple.com", "xn--pple-43d.com"),  # a Cyrillic letter a (U+0430) is not the Latin one
         (_SNOWMAN, "xn--n3h.net"),
         ("\u00e9.a_b.com", "xn--9ca.a_b.com"),  # an underscore, which a browser opens, is kept
+        ("\u05d0.example.com", "xn--4db.example.com"),  # a right-to-left label beside left-to-right ones
         ("xn--zz.com", "xn--zz.com"),  # an ASCII host is not judged: a bad A-label passes as a browser sends it
     ],
 )
@@ -34,11 +35,18 @@ def test_a_host_is_read_as_a_browser_maps_it(host: str, mapped: str) -> None:
 
 _JOINER = "a\u200db.com"  # a zero-width joiner between Latin letters, which the URL Standard refuses
 _BIDI = "\u05d0a.com"  # a Hebrew letter then a Latin one in one label, which the bidi rule refuses
+_MAPS_TO_PERCENT = ["a\uff05b.example", "\u00e9\uff05b.example"]  # full-width % maps to %, plain or encoded
+_MAPS_TO_REFUSED = [f"a{chr(0xFF00 + ord(char) - 0x20)}b.example" for char in "\\^|<>["]  # full-width forms
+# A bidi name needs the rule in every label; U+10D40 is a right-to-left letter newer than some Unicode tables.
+_BIDI_NAME = [
+    "\u05d0.123.example",
+    "\u00e9.xn--4db.123.example",
+    "\U00010d40.123.example",
+]
+_REFUSED = ["a\x80b.com", "\u3002", "\u00ad", "\u00e9..com", "xn--\u00e9.com", "\u00e9.xn--", _JOINER, _BIDI]
 
 
-@pytest.mark.parametrize(
-    "host", ["a\x80b.com", "\u3002", "\u00ad", "\u00e9..com", "xn--\u00e9.com", "\u00e9.xn--", _JOINER, _BIDI]
-)
+@pytest.mark.parametrize("host", [*_REFUSED, *_BIDI_NAME, *_MAPS_TO_PERCENT, *_MAPS_TO_REFUSED])
 def test_a_host_a_browser_refuses_reads_as_none(host: str) -> None:
     assert browser_host(host) is None
     assert public_as_written(f"http://{host}/") == MSG_URL_AMBIGUOUS

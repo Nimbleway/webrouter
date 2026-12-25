@@ -10,12 +10,16 @@ as a hostname like any other.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 import idna
 
 _ACE_PREFIX = "xn--"
 _LABEL = re.compile(r"[a-z0-9_-]+")
 """Letters, digits, ``-`` and ``_``: the only ASCII a label of a mapped hostname may hold."""
+# The URL Standard's forbidden domain code points: a mapped host that holds one is refused.
+_FORBIDDEN = frozenset(map(chr, range(0x21))) | frozenset("#/:<>?@[\\]^|%\x7f")
+_RIGHT_TO_LEFT = ("R", "AL", "AN")  # the bidi classes that make a name a bidi name (RFC 5893)
 
 
 def browser_host(host: str) -> str | None:
@@ -28,9 +32,10 @@ def browser_name(host: str) -> str | None:
     """``host`` as a browser sends it, root dot kept; ``None`` where the URL Standard refuses it.
 
     An ASCII host is only lower-cased. A non-ASCII one is mapped, then refused, as a browser refuses it,
-    where it maps to nothing, a label is empty, an ``xn--`` label does not decode, or a mapped label
-    starts with ``xn--``, holds a joiner out of context or breaks the bidi rule. An emoji, which IDNA 2008
-    itself refuses, passes: browsers open it.
+    where it maps to nothing, a label is empty, an ``xn--`` label does not decode, a mapped label starts
+    with ``xn--``, holds a joiner out of context or breaks the bidi rule, or the mapped name holds a
+    character no host may (full-width ``U+FF05`` maps to ``%``). An emoji, which IDNA 2008 itself refuses,
+    passes: browsers open it.
     """
     if host.isascii():
         return host.lower()
@@ -38,23 +43,22 @@ def browser_name(host: str) -> str | None:
         labels = idna.uts46_remap(host, std3_rules=False).split(".")
         if "" in labels[:-1] or labels == [""]:  # an empty label or name; a root dot is kept
             return None
-        return ".".join(map(_browser_label, labels))
+        name = ".".join(map(_browser_label, labels))
+        _keep_bidi_rule(labels)
     except UnicodeError:  # idna.IDNAError is one
         return None
+    return None if _FORBIDDEN.intersection(name) else name
 
 
 def _browser_label(label: str) -> str:
     if label.isascii():
-        if (
-            label.startswith(_ACE_PREFIX)
-            and browser_name(label[len(_ACE_PREFIX) :].encode().decode("punycode")) != label
-        ):
+        if label.startswith(_ACE_PREFIX) and browser_name(_unencoded(label)) != label:
             raise idna.IDNAError(label)  # an A-label must decode to the label a browser would encode it from
         return label
     joiners = (i for i, char in enumerate(label) if char in "\u200c\u200d")
     if label.startswith(_ACE_PREFIX) or not all(idna.valid_contextj(label, i) for i in joiners):
         raise idna.IDNAError(label)
-    idna.check_bidi(label)
+    idna.check_bidi(label)  # refuses, too, a character newer than this Python's Unicode tables
     return _ACE_PREFIX + label.encode("punycode").decode("ascii")
 
 
@@ -78,6 +82,19 @@ def _strict_label(label: str) -> str:
             raise UnicodeError(label)
         return label
     return idna.alabel(label).decode("ascii")
+
+
+def _keep_bidi_rule(labels: list[str]) -> None:
+    """Raise unless every label keeps the bidi rule, where any label reads right to left: UTS #46 applies
+    the rule to the whole name, so a Hebrew label beside ``123`` is refused for the ``123``."""
+    shown = [_unencoded(label) for label in labels if label]
+    if any(unicodedata.bidirectional(char) in _RIGHT_TO_LEFT for label in shown for char in label):
+        for label in shown:
+            idna.check_bidi(label, check_ltr=True)
+
+
+def _unencoded(label: str) -> str:
+    return label[len(_ACE_PREFIX) :].encode().decode("punycode") if label.startswith(_ACE_PREFIX) else label
 
 
 def in_subtree(host: str, domain: str) -> bool:
