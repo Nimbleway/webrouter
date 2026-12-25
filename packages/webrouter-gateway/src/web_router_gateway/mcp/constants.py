@@ -95,9 +95,9 @@ MSG_UNKEPT = {
 }
 """What a cut result says in place of pointing at ``fetch_raw`` when its record kept no payload, by why."""
 MSG_BACKEND_REPORTED = (
-    "The backend reported errors or warnings for this run; their text is withheld, so some inputs may have failed."
+    "The backend reported errors or warnings for this run, so some inputs may have failed; their text is not shown."
 )
-"""What a live data result always says when its payload holds the backend's own words."""
+"""What a live data result says when the backend reported a failed input or its own words, which it leaves out."""
 MSG_PROVIDER_IGNORED = "provider was ignored: the Gateway picks the vendor, and falls back to another if one fails."
 MSG_HINTS_DROPPED = (
     "Ran without {names}: no vendor this key may use can serve the call with it, at a price allowed for this key."

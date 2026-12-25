@@ -7,7 +7,7 @@ import json
 import httpx
 import pytest
 
-from tests.fixtures.fake_provider.live_data import EMPTY, FLAWED, VENDOR_WORDS
+from tests.fixtures.fake_provider.live_data import CODED, EMPTY, FLAWED, VENDOR_WORDS
 from tests.gateway.api.conftest import Rig
 from tests.gateway.api.test_live_data import RUN
 from tests.gateway.mcp.conftest import call, refused
@@ -60,6 +60,11 @@ async def test_over_mcp_an_uncut_result_still_says_the_backend_reported_errors(c
     content = result["structuredContent"]
     assert result["isError"] is False and content["truncated"] is False and VENDOR_WORDS not in json.dumps(result)
     assert MSG_BACKEND_REPORTED in content["note"] and MSG_UNKEPT["withheld"] not in content["note"]
+
+
+async def test_over_mcp_a_failed_input_with_only_its_code_is_still_reported(client: httpx.AsyncClient) -> None:
+    result = await call(client, "live_data", {**RUN, "source": CODED})
+    assert result["isError"] is False and MSG_BACKEND_REPORTED in result["structuredContent"]["note"]
 
 
 async def test_over_mcp_a_clean_answer_says_nothing_about_backend_errors(client: httpx.AsyncClient) -> None:

@@ -60,6 +60,11 @@ def unkept(method: str, response: Any) -> str | None:
     return "withheld" if withheld(response.model_dump(mode="json", include={c.EXTRA_FIELD, c.DOCUMENT_FIELD})) else None
 
 
+def reported(method: str, response: Any) -> bool:
+    """Whether a live data answer lists a failed input in ``extra``, which MCP's shaped result leaves out."""
+    return method == LIVE_DATA and bool(response.extra.get(c.ERRORS_FIELD))
+
+
 def withheld(value: Any) -> bool:
     """Whether ``value``, part of a live data answer's ``extra`` or ``document``, held a backend's own words; each
     is replaced in ``value``, which REST then sends."""

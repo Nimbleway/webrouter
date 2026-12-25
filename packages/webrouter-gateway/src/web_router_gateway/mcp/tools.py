@@ -29,7 +29,7 @@ from web_router.mcp.shaping_live_data import shape_live_data
 from web_router.mcp.untrusted import tool_output
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import parse
-from web_router_gateway.api.calls import run_call, unkept
+from web_router_gateway.api.calls import reported, run_call, unkept
 from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.api.routes import METHODS, usd
 from web_router_gateway.auth import Principal
@@ -117,7 +117,7 @@ class GatewayTools:
     ) -> CallToolResult:
         response = executed.response
         why = unkept(method, response)  # as on REST: never handed back after a failed URL or withheld words
-        notes = [*notes, m.MSG_BACKEND_REPORTED] if why == "withheld" else notes  # the shaper drops extra.errors
+        notes = [*notes, m.MSG_BACKEND_REPORTED] if why == "withheld" or reported(method, response) else notes
         record = self.handles.add(principal.kid, method, None if why else response.raw)
         tail = _FETCH_RAW_TAIL
         if record.raw is None:  # nothing for fetch_raw to return

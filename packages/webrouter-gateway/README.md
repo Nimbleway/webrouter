@@ -58,7 +58,7 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   and `fetch_raw` when it allows any. A key that may call none sees no tool.
 - `live_data` takes `provider`, as on REST: a source belongs to one vendor, so no other is tried. Its
   inputs pass the same URL policy. A result that holds the backend's own words keeps no payload for
-  `fetch_raw`, and its `note` says the backend reported errors or warnings.
+  `fetch_raw`. Its `note` says when the backend reported a failed input, errors or warnings.
 - Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
   the next one when it fails. These tools take no `provider`, `mode`, `provider_options`, `profile` or
   `prefer`. A `provider` that an older client still sends is ignored, and the result's `note` says so; the
