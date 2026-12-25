@@ -125,9 +125,7 @@ class Session:
         self.end()
 
     async def _open(self, router: AsyncWebRouter, vendor: str) -> None:
-        if (
-            self._ending.is_set()
-        ):  # the wait was cancelled or the Gateway is stopping, and the vendor was asked for nothing
+        if self._ending.is_set():  # cancelled, or the Gateway is stopping, before the vendor was asked
             self._refused = True
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
 
