@@ -1,4 +1,5 @@
-"""``up`` marks the replica ready once it serves, and draining on a stop signal before the listeners stop."""
+"""``up`` marks the replica ready once it serves, and draining on a stop signal before the listeners stop;
+its workers run in between."""
 
 from __future__ import annotations
 
@@ -6,20 +7,23 @@ import asyncio
 import os
 import signal
 import socket
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select, update
 from sqlalchemy.engine import URL
 
 from tests.gateway.storage.conftest import sqlite_target
+from web_router_gateway.auth import create_virtual_key
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.observability import Observability, Phase, observability
 from web_router_gateway.requests import RequestDigester
-from web_router_gateway.server import up
+from web_router_gateway.server import dormant, up
 from web_router_gateway.server.data import open_data_plane
 from web_router_gateway.storage import open_store
+from web_router_gateway.storage.models import virtual_key
 
 
 async def test_a_stop_signal_drains_readiness_before_the_listeners_stop(
@@ -48,3 +52,29 @@ async def test_a_stop_signal_drains_readiness_before_the_listeners_stop(
         os.kill(os.getpid(), signal.SIGTERM)
         assert await serving == 0
     assert seen_at_stop == [Phase.DRAINING, Phase.DRAINING]
+
+
+async def test_up_warns_about_an_unused_key_while_it_serves(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def serve(self: up._Listener, **_: Any) -> None:
+        while not self.should_exit:
+            await asyncio.sleep(0.01)
+
+    monkeypatch.setattr(up._Listener, "serve", serve)
+    monkeypatch.setattr(dormant, "DORMANT_INTERVAL_SECONDS", 0.01)
+    target = sqlite_target(tmp_path)
+    with open_store(target.config, migrate_schema=True) as store, socket.socket() as a, socket.socket() as b:
+        create_virtual_key(store.engine, team="default", alias="ci")
+        with store.engine.begin() as connection:
+            connection.execute(update(virtual_key).values(created_at=datetime.now(UTC) - timedelta(days=84)))
+        plane = open_data_plane(target.config, store.engine, RequestDigester((b"test-dormant",)))
+        serving = asyncio.create_task(up._serve(target.config, store, plane, (), (a, b)))
+        async with asyncio.timeout(5):
+            while not await asyncio.to_thread(_warned, store.engine):
+                await asyncio.sleep(0.01)
+        os.kill(os.getpid(), signal.SIGTERM)
+        assert await serving == 0
+
+
+def _warned(engine: Engine) -> bool:
+    with engine.connect() as connection:
+        return connection.execute(select(virtual_key.c.idle_warned_at)).scalar_one() is not None

@@ -38,6 +38,9 @@ virtual_key = Table(
     Column("disabled_at", DateTime(timezone=True), nullable=True),
     Column("deleted_at", DateTime(timezone=True), nullable=True),  # soft delete: the kid stays taken
     Column("allowed_cidrs", Text, nullable=True),  # space-separated ranges; NULL lets any address in
+    # The last accepted call or re-enabling, about a minute late; NULL while the key has had neither.
+    Column("last_active_at", DateTime(timezone=True), nullable=True),
+    Column("idle_warned_at", DateTime(timezone=True), nullable=True),  # cleared as soon as the key is active again
     # A key's name is unique in its team, so the admin can address it by name.
     Index("uq_virtual_key_team_alias", "team", "alias", unique=True),
 )
