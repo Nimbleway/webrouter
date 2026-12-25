@@ -620,7 +620,8 @@ live data run is charged its list price; a cloud browser per minute of its
 lifetime (`timeout`), rounded up to whole minutes, on the dearest backend that
 can serve the options asked for. A browser option that can bill an extra
 charge (a proxy country, stealth, CAPTCHA solving, a profile) makes a paid
-backend's price unknown. Under a cost cap a backend whose price is
+backend's price unknown. `solve_captchas=true` does so on the free `local` too,
+because CapSolver bills each solve. Under a cost cap a backend whose price is
 unknown never runs, and the refusal names the unknown price. So `extract` with
 `vendor="max"`, which races every member at once and has no price before the
 race, is refused under a cost cap; name a backend or use `auto`. The calls the
@@ -752,18 +753,42 @@ most 600 however it is set), `idle_timeout`, `viewport`, `proxy_country`,
 `stealth` (`"off"`, `"low"` or `"high"`) and `solve_captchas` — but only the
 ones a backend configured here maps, as for every other tool, and `stealth`
 only at the levels one of them serves. `auto` is read as the chain it would
-try, since it declares everything and routes each request to a member: with no
-key at all that is `local`, so the schema offers `headless`, `timeout` and
-`viewport` and nothing else. A backend refuses an option it does not map, or a
-value of one it cannot serve, rather than ignoring it — an option sent anyway
+try, since it declares everything and routes each request to a member. With no
+key at all that is `local`, so the schema offers `headless`, `timeout`,
+`viewport` and `solve_captchas` and nothing else. A backend refuses an option it
+does not map, or a value of one it cannot serve, rather than ignoring it. An option sent anyway
 reaches the library and its error, never a silent drop.
 
-With both `vendor` and `profile_alias` unset, `auto` picks a backend, and `stealth` at any level (`"off"`
-included), `proxy_country` or `solve_captchas` pass over `local`, which offers
-none of them. Only a cloud
-vendor can serve them, and every cloud vendor **bills for the session**. The
-`browser_open` description says so to the model; leave those three unset, or
-pass `vendor="local"`, to stay free.
+With both `vendor` and `profile_alias` unset, `auto` picks a backend: the
+first cloud vendor configured here that can serve the options, and `local` after
+them. Kernel is passed over here, because the server always sets a `timeout` and
+Kernel has none: name it to use it. Every cloud vendor **bills for the
+session**, so with one configured a call that sets no options at all can be
+billed. Pass `vendor="local"` for a free browser. `stealth` at any level
+(`"off"` included), `proxy_country` and `solve_captchas=true` pass over `local`.
+With no cloud vendor that serves them, the call fails. The `browser_open`
+description tells the model that a configured cloud vendor may open and bill.
+
+`solve_captchas` needs the user's explicit consent, and the description asks the
+model to get it. Leaving it unset does not turn solving off everywhere:
+Browserbase solves CAPTCHAs by default, and `solve_captchas=false` stops that.
+The price of a Browserbase session with `solve_captchas=false` is unknown, so an
+active cost cap refuses it. An agent should stop there: the same call without the
+option opens a session that solves.
+
+With `vendor="local"`, `solve_captchas=true` runs CapSolver's third-party
+extension on the sites you list in `CAPSOLVER_SITES`, and on no others. Those
+pages [cannot read your CapSolver key](/browser#captcha-solving-on-local),
+but they can cause paid solves. CapSolver bills your account for each
+reCAPTCHA v2 they load, and possibly for other kinds it tries there. It works
+in a temporary session only: with `profile_alias` it is refused, as it is on
+Windows. Its price is unknown on every backend, so an active cost cap refuses
+it before a browser starts. Set `CAPSOLVER_API_KEY` and `CAPSOLVER_SITES` in
+the server's own environment for it: a file the server loads does not carry
+them. A [stateless
+app](#callers-who-must-not-share-a-stateless-app-from-python) does not read
+those variables. There, put both in the caller's own `provider_config`, as
+[`captcha_solver`](/browser#setting-it-up).
 
 The SDK handles raw profile names, the persistence flag, and browser
 command-line switches. MCP offers only the configured aliases below.
@@ -812,6 +837,10 @@ service that hands out the machine's credentials. So the browser tools open
 | `chrome:`, `chrome-extension:`, `devtools:`, `view-source:`, `javascript:`, `data:`, `blob:` and any other scheme | browser internals, or a way to run script the page did not serve |
 | the session's own CDP host and port, under any loopback name | its `/json` endpoint hands out the socket that controls the browser |
 | cloud metadata hosts, and all of `169.254.0.0/16` | they answer anything running on the machine with its credentials |
+
+A page may still load the files of an extension that its session runs, such as
+the scripts of the CAPTCHA solver on `local`. Opening an extension's page is
+refused.
 
 Loopback and private-network (RFC 1918) addresses are refused too, by
 default, a name that resolves to one included: a page can steer the model

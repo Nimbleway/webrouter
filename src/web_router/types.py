@@ -432,7 +432,7 @@ class BrowserRequest(NormalizedRequest):
         description="ISO 3166-1 alpha-2 code of the country the session's traffic exits from, in either case.",
     )
     stealth: StealthLevel | None = Field(default=None, description="How hard the backend hides the automation.")
-    solve_captchas: bool | None = Field(default=None, description="Ask the backend to solve CAPTCHAs it meets.")
+    solve_captchas: bool | None = Field(default=None, description="Solve CAPTCHAs; `local`: named sites only.")
     profile: str | None = Field(default=None, description="The backend's id for a saved profile to start from.")
     persist_profile: bool | None = Field(
         default=None,

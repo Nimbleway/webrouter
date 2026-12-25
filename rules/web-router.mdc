@@ -37,7 +37,13 @@ Work up this list and stop at the first step that serves the task:
 5. `browser_open`, then `browser_goto`, `browser_snapshot`, `browser_click`,
    `browser_type`, `browser_press`, `browser_screenshot`, `browser_read`: you drive a browser session
    step by step. `local` is free; a cloud session bills per minute until
-   `browser_close`, so close it the moment you are done.
+   `browser_close`, so close it the moment you are done. With `vendor` unset a configured cloud
+   backend may open. Turn on CAPTCHA solving only with the user's explicit consent: on `local`
+   a third-party extension reads the pages of the sites the user listed, and those sites can
+   cause paid solves. Each reCAPTCHA v2 they load is billed to the user's CapSolver account,
+   possibly with other kinds it tries. Use a temporary session with no `profile_alias`, and do not sign in
+   there. Browserbase solves unless you pass `solve_captchas=false`. If that is refused, stop
+   and tell the user; do not retry without it.
 
 Rules that save money and mistakes:
 

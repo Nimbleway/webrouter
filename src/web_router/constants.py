@@ -2215,8 +2215,8 @@ AUTO_BROWSER_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = ((PROVIDER_LOCAL,
 
 Last rather than first, for the reason a key comes first everywhere else: a
 credential in the environment says which backend the caller wants. It is
-also the member most often passed over, because it has no stealth, proxy or
-CAPTCHA solving to offer.
+also the member most often passed over, because it has no stealth or proxy to
+offer, and solves CAPTCHAs only when it is named.
 """
 
 AUTO_BROWSER_STEALTH_LEVELS: frozenset[StealthLevel] = frozenset(get_args(StealthLevel))
@@ -2439,8 +2439,8 @@ MSG_LOCAL_UNKNOWN_SESSION = "no session {session_id!r} was opened by this backen
 MSG_LOCAL_CLEANUP_FAILED = "could not fully stop {count} browser(s): {errors}"
 
 MSG_LOCAL_PROFILE_LEFT = (
-    "the browser was stopped, but its temporary profile at {path} could not be removed ({error}); it holds "
-    "that session's cookies and storage. Releasing the session again, or closing the backend, retries it"
+    "the temporary local browser profile at {path} could not be removed ({error}); it holds that session's cookies "
+    "and storage. Delete the folder if it is still there after the backend closes"
 )
 
 MSG_LOCAL_VIEWPORT_FAILED = "the browser at {path!r} would not size its page to {width}x{height}: {detail}"
@@ -3576,11 +3576,11 @@ MCP_DESC_FETCH_RAW = (
 )
 
 MCP_DESC_BROWSER_OPEN = (
-    "Open a browser session you drive with the other browser_* tools. A cloud backend BILLS FOR EVERY MINUTE; "
-    "`local` is free on this machine, and headless=false shows its window. For logins, forms and portals: "
-    "ask the user first, and `browser_close` when done (idle {idle:g}s ends it; at most {max_sessions} "
-    "open). With `vendor` and `profile_alias` unset, `stealth`, `proxy_country` or `solve_captchas` may route to a "
-    "BILLED vendor."
+    "Open a browser for browser_* tools. `local` is free; a cloud one BILLS FOR EVERY MINUTE and may open "
+    "if `vendor` is unset. `solve_captchas` needs the user's explicit consent: on `local` a third-party "
+    "extension reads pages and bills their CapSolver key. With it unset, Browserbase solves. "
+    "Ask first for logins, forms and portals; headless=false shows a window. "
+    "`browser_close` when done (idle {idle:g}s ends it; max {max_sessions})."
 )
 
 MCP_DESC_BROWSER_GOTO = (

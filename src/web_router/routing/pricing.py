@@ -19,7 +19,8 @@ way when offered and another when run.
   per minute of its lifetime (``timeout``), rounded up to whole minutes as
   vendors bill: unknown without one, and unknown with any option that can
   turn on an extra billed apart -- a proxy, stealth, CAPTCHA solving, a
-  profile -- unless the backend is free.
+  profile -- unless the backend is free. CAPTCHA solving is unknown on a free
+  backend too, whose solver bills each solve.
 - **p90** is the price list's measured latency; for research, the effort
   table's measured p90 for the effort first (the backend's default when none
   is set), then the price list's. Unknown otherwise, and with
@@ -174,6 +175,8 @@ def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> flo
         cost = next((costs[key] for each in modes if (key := (attempt.tool, provider, each)) in costs), None)
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)
+    if isinstance(attempt.request, BrowserRequest) and attempt.request.solve_captchas:
+        return None  # each solve is billed, on ``local`` too, where the browser itself is free
     if cost and isinstance(attempt.request, BrowserRequest):
         lifetime = attempt.request.timeout
         if lifetime is None or attempt.request.specified_parameters() - BROWSER_UNBILLED_OPTIONS:

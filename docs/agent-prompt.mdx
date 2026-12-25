@@ -79,8 +79,20 @@ Choosing a tool:
 - browser_open starts a session you drive yourself with browser_goto,
   browser_snapshot, browser_click, browser_type, browser_press,
   browser_screenshot and browser_read. local is free; a cloud session bills
-  per minute until browser_close. Close every session as soon as you are
-  done with it, and before you finish your turn.
+  per minute until browser_close, and with no vendor named a configured
+  cloud backend may open. Name vendor="local" for a free session. Close
+  every session as soon as you are done with it, and before you finish your
+  turn.
+- Set solve_captchas only after the user explicitly agrees. On local it runs
+  CapSolver's third-party extension, which can read the pages of the sites
+  the user listed and cause paid solves there. It solves reCAPTCHA v2 there
+  and nowhere else, and bills the user's CapSolver account for each one a
+  page loads, and possibly for other kinds it tries. Name vendor="local",
+  use a temporary session with no profile_alias, and do not sign in to
+  anything there. A cost cap and Windows refuse it. Left out, it does not
+  turn solving off on Browserbase, which solves by default: pass
+  solve_captchas=false there. If that is refused, stop and tell the user. Do
+  not retry without it.
 
 Checking results:
 - For "latest", "current" or version facts, extract the canonical page (the
