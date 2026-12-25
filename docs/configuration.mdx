@@ -256,8 +256,9 @@ Four things to know about the connection:
   called this way.
 - A call waits up to 600 seconds for the Gateway's answer, or up to `timeout`, which `live_data` does not take. The
   limit is on each wait, so queueing for a free connection adds to it. A wait that runs out raises
-  `DeadlineExceededError`, but the Gateway may still finish the call and bill it. WebRouter never sends a call again
-  by itself.
+  `DeadlineExceededError`, but the Gateway may still finish the call and bill it. Connecting is the exception: it
+  waits up to 10 seconds, or `timeout` if that is shorter, then raises `GatewayError` with the code `unreachable`,
+  and nothing was sent. WebRouter never sends a call again by itself.
 
 ## Which providers can I actually use?
 

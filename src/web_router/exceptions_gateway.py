@@ -14,10 +14,6 @@ from web_router.exceptions import ConfigurationError, ProviderError, WebRouterEr
 from web_router.types_errors import ERROR_KIND_UPSTREAM
 
 
-def _with_id(message: str, request_id: str | None) -> str:
-    return message + MSG_GATEWAY_REQUEST_ID.format(request_id=request_id) if request_id else message
-
-
 class GatewayError(WebRouterError):
     """The Gateway refused the call, could not be reached, or answered with something this library cannot read.
 
@@ -36,7 +32,8 @@ class GatewayError(WebRouterError):
         retry_after: float | None = None,
         details: Mapping[str, Any] | None = None,
     ) -> None:
-        super().__init__(_with_id(f"[{code}] {message}", request_id))
+        suffix = MSG_GATEWAY_REQUEST_ID.format(request_id=request_id) if request_id else ""
+        super().__init__(f"[{code}] {message}{suffix}")
         self.code = code
         self.status_code = status_code
         self.request_id = request_id
@@ -55,7 +52,8 @@ class GatewayProviderError(ProviderError):
     """Every vendor the Gateway tried failed; ``provider`` is the one the call asked for, ``auto`` included."""
 
     def __init__(self, provider: str, message: str, *, status_code: int, request_id: str | None) -> None:
-        super().__init__(provider, _with_id(message, request_id), kind=ERROR_KIND_UPSTREAM)
+        suffix = MSG_GATEWAY_REQUEST_ID.format(request_id=request_id) if request_id else ""
+        super().__init__(provider, message + suffix, kind=ERROR_KIND_UPSTREAM)
         self.status_code = status_code
         self.request_id = request_id
         """The Gateway's ID for the call, to find it in the Gateway's records."""
