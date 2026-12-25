@@ -1,15 +1,16 @@
 """The URLs among a call's free-form inputs, such as a live data run's: one rule for the library and the Gateway.
 
 Every string counts, keys included, at any depth, and each word of it on its own, so a URL in free text is found
-too. A word is a URL when, with what surrounds a URL in prose stripped and the tabs and line breaks a parser drops
-removed, it holds ``://`` with more after it, starts with two slashes or backslashes and goes on, or starts with a
-scheme a fetcher or a browser follows, such as ``ftp:`` or ``javascript:``. An id, a slug, ``isbn:123``, a drive
-path, a bare ``http`` or ``http://`` is not one.
+too, and the text is read again with the tabs and line breaks a parser drops removed. A word is a URL when, with
+what surrounds a URL in prose stripped, it holds ``://`` with more after it, starts with two slashes or backslashes
+and goes on, or starts with a scheme a fetcher or a browser follows, such as ``ftp:`` or ``javascript:``. An id, a
+slug, ``isbn:123``, a drive path, a bare ``http`` or ``http://`` is not one.
 """
 
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections.abc import Mapping
 
 from web_router.constants import MCP_BROWSER_REFUSED_SCHEMES
@@ -22,6 +23,8 @@ from web_router.constants_urls import (
 )
 
 _WORD = re.compile(r"\S+")
+_HOST_ENDS = re.compile(r"[/?#]")
+_AT = re.compile("@")
 _SCHEME = re.compile(r"([a-z][a-z0-9+.-]+):")
 """A URL's scheme, at the start of a word: two characters or more, since one is a drive letter (``C:\\``)."""
 _FOLLOWED = INPUT_URL_SCHEMES | MCP_BROWSER_REFUSED_SCHEMES
@@ -55,34 +58,54 @@ def input_urls(inputs: object, *, max_depth: int | None = None, max_values: int 
 
 
 def _text_urls(text: str) -> list[str]:
-    """Every word of ``text`` that is a URL, stripped of what surrounds it; and, when its host part runs on past the
-    word to an ``@``, the URL a fetcher reads there: ``see http://example.com @10.0.0.1/`` names host 10.0.0.1. A
-    host part ends at the next ``/``, ``?`` or ``#``, and its host follows the last ``@`` in it."""
-    text = text.translate(INPUT_URL_IGNORED)
-    urls: list[str] = []
-    for token in _WORD.finditer(text):
-        word = _bare(token.group())
-        if not _is_url(word):
-            continue
-        urls.append(word)
-        start = token.start() + token.group().find(word)
-        slashes = word.find("//")
-        if slashes < 0:
-            continue
-        run = text[start : _host_end(text, start + slashes + 2)]
-        if "@" in run[len(word) :]:
-            urls.append(_bare(word[: slashes + 2] + run[run.rindex("@") + 1 :]))
+    """Every URL in ``text``, read word by word as written and again with the tabs and line breaks a parser drops
+    removed: in that second reading only a word that starts with a followed scheme or two slashes counts, so the
+    word before a line break is not glued onto the URL after it."""
+    urls = _scan(text, glued=False)
+    joined = text.translate(INPUT_URL_IGNORED)
+    if joined != text:
+        seen = set(urls)
+        urls += [url for url in _scan(joined, glued=True) if url not in seen]
     return urls
 
 
-def _host_end(text: str, start: int) -> int:
-    """Where the host part that starts at ``start`` ends: its first ``/``, ``?`` or ``#``, or the end of ``text``.
+def _scan(text: str, *, glued: bool) -> list[str]:
+    """The URL words of ``text``; and, for each word that starts with a followed scheme or two slashes, even with
+    nothing after them, the URL a fetcher reads when its host part runs on past the word to an ``@``:
+    ``see http://example.com @10.0.0.1/`` names host 10.0.0.1. A host part ends at the next ``/``, ``?`` or ``#``,
+    and its host follows the last ``@`` in it. Positions are looked up, never rescanned, so a text of many words
+    costs about one pass, and each host is read once."""
+    ends = [mark.start() for mark in _HOST_ENDS.finditer(text)]
+    ats = [mark.start() for mark in _AT.finditer(text)]
+    urls: list[str] = []
+    named: set[tuple[int, int]] = set()
+    for token in _WORD.finditer(text):
+        lead = token.group().lstrip(INPUT_URL_TRIMMED)
+        start, word, prefix = token.end() - len(lead), _bare(lead), _prefix(lead)
+        if _is_url(word) and (prefix or not glued):
+            urls.append(word)
+        if prefix is None:
+            continue
+        after = bisect_left(ends, start + prefix[1])
+        end = ends[after] if after < len(ends) else len(text)
+        before = bisect_left(ats, end) - 1
+        at = ats[before] if before >= 0 else -1
+        if at >= start + len(word) and (at, end) not in named:
+            named.add((at, end))
+            urls.append(_bare(prefix[0] + text[at + 1 : end]))
+    return urls
 
-    The next URL in ``text`` holds a slash, so the scans of all its URLs together read it about once.
-    """
-    end = text.find("/", start)
-    end = len(text) if end < 0 else end
-    return min([end, *(mark for mark in (text.find("?", start, end), text.find("#", start, end)) if mark >= 0)])
+
+def _prefix(word: str) -> tuple[str, int] | None:
+    """For a word that starts with a followed scheme or two slashes: how a fetcher writes that start (``http://`` or
+    ``//``), and where the host part after it begins. ``None`` for any other word."""
+    scheme = _SCHEME.match(word.lower())
+    if scheme is not None and scheme.group(1) in _FOLLOWED:
+        rest = word[scheme.end() :]
+        return f"{scheme.group(1)}://", len(word) - len(rest.lstrip(INPUT_URL_SLASHES))
+    if len(word) > 1 and not word[:2].strip(INPUT_URL_SLASHES):
+        return "//", len(word) - len(word.lstrip(INPUT_URL_SLASHES))
+    return None
 
 
 def _bare(word: str) -> str:

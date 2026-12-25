@@ -20,6 +20,23 @@ from web_router.routing.url_inputs import input_urls
         ({"isbn": "isbn:123", "note": "see http"}, []),
         ({"url": "http://example.com @10.0.0.1/"}, ["http://example.com", "http://10.0.0.1"]),
         (
+            {
+                "q": "http:// @10.0.0.1/ or http: @10.0.0.2/ or // @10.0.0.3/",
+                "r": "http:\\\\ @10.0.0.4/ http://' @10.0.0.5/",
+            },
+            ["http://10.0.0.1", "http://10.0.0.2", "//10.0.0.3", "http://10.0.0.4", "http://10.0.0.5"],
+        ),
+        (
+            {"q": "how to type http:// in python, or /a @b", "r": "// http://a.example/x @10.0.0.1/"},
+            ["http://a.example/x"],
+        ),
+        ({"url": "http://user@10.0.0.1/"}, ["http://user@10.0.0.1/"]),
+        ({"q": "https://example.com/ see\nhttps://example.org/"}, ["https://example.com/", "https://example.org/"]),
+        (
+            {"q": "https://example.com/\nhttp://10.0.0.1/"},
+            ["https://example.com/", "http://10.0.0.1/", "https://example.com/http://10.0.0.1/"],
+        ),
+        (
             {"q": "see http://example.com @10.0.0.1/ or https://a.example b?x, http://c.example mail me@d.example/"},
             ["http://example.com", "http://10.0.0.1", "https://a.example", "http://c.example", "http://d.example"],
         ),
@@ -29,7 +46,7 @@ from web_router.routing.url_inputs import input_urls
         ),
         (
             {"u": ["\\/10.0.0.1/a", "/\\10.0.0.1/a", "ht\ttp:\n//10.0.0.1/"]},
-            ["\\/10.0.0.1/a", "/\\10.0.0.1/a", "http://10.0.0.1/"],
+            ["\\/10.0.0.1/a", "/\\10.0.0.1/a", "//10.0.0.1/", "http://10.0.0.1/"],
         ),
         (
             {"q": "read \u201chttps://10.0.0.1/a\u201d, (//10.0.0.2/b)), (http://10.0.0.3/c_(d)) http://10.0.0.4/e)("},
@@ -47,4 +64,5 @@ def test_long_inputs_are_read_in_about_one_pass() -> None:
     started = time.perf_counter()
     assert input_urls({"q": "http://10.0.0.1/" + ")" * 200_000}) == ["http://10.0.0.1/"]
     assert len(input_urls({"q": "http://a " * 30_000 + "?" + "b" * 200_000})) == 30_000
+    assert input_urls({"q": "http: " * 30_000 + "@" + "a" * 200_000}) == ["http://" + "a" * 200_000]
     assert time.perf_counter() - started < 1
