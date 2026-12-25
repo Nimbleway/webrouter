@@ -1,0 +1,1 @@
+`url_policy="public_only"` now reads a non-ASCII host as a browser does (the URL Standard, UTS #46): `faß.example` is checked as `xn--fa-hia.example`, the name actually connected to, not `fass.example`. A host a browser refuses, such as one with a misplaced joiner or a bidi violation, is refused as ambiguous. ASCII and emoji hosts are judged as before.
