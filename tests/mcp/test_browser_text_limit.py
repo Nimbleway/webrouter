@@ -56,6 +56,20 @@ async def test_a_read_keeps_the_limit_and_says_what_it_left_out(limit: int | Non
     assert len(kept) == (LIMIT - len(URL) + len(MCP_MSG_BROWSER_TEXT_CUT) if cut else len(page.content))
 
 
+async def test_a_long_page_is_not_said_to_be_whole_in_fetch_raw() -> None:
+    page = _Page(0)
+    page.title, page.content = "t" * 60_000, "word " * 40_000
+    handlers, store, session_id = await _on(page, 50_000)
+
+    answer = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
+    handlers, _, session_id = await _on(page, None)
+    whole = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
+
+    assert "returns more of it" in answer["note"] and "it all" not in answer["note"]
+    assert "it all" in whole["note"]
+    assert store.get(answer["handle"]).raw["content"] == MCP_MSG_BROWSER_TEXT_CUT  # the title used the limit up
+
+
 async def test_the_limit_holds_for_a_title_and_for_an_errors_text() -> None:
     page = _Page(0)
     page.title = "t" * 1000
@@ -71,20 +85,30 @@ async def test_the_limit_holds_for_a_title_and_for_an_errors_text() -> None:
     assert len(state["title"]) <= longest and len(str(failed.value)) <= longest
 
 
-async def test_no_cut_hides_part_of_a_secret_from_the_redactor() -> None:
-    page, sessions = _Page(0), BrowserSessions(max_text=LIMIT)
+async def test_a_cut_leaves_only_what_the_redactor_leaves_of_the_whole_text() -> None:
+    page, limited, whole = _Page(0), BrowserSessions(max_text=LIMIT), BrowserSessions()
 
     async def opener() -> Any:
         return page
 
-    await sessions.open(opener)
-    for secret in ("https://user:hunter2@host.example/", page.session_id):
-        for before in range(LIMIT - 40, LIMIT):
-            text, _ = sessions.scrub("x" * before + " " + secret + " and more" * 20)
-            assert "user" not in text and "backend" not in text, text
+    await limited.open(opener)
+    await whole.open(opener)
+    nested = "https://host.example/s/abc?u=https://a.example/&token=hunter2"
+    for secret in ("https://user:hunter2@host.example/", nested, "abc.example:9222/devtools/page/A", page.session_id):
+        for before in range(LIMIT - 70, LIMIT):
+            text = "x" * before + " " + secret + " and more" * 20
+            assert whole.scrub(text)[0].startswith(limited.scrub(text)[0].removesuffix(MCP_MSG_BROWSER_TEXT_CUT))
 
 
-def test_the_text_after_a_whole_url_survives_the_cut() -> None:
-    text, _ = BrowserSessions(max_text=LIMIT).scrub(f"see {URL} and " + "x" * LIMIT)
+@pytest.mark.parametrize("quote", [" ", '"', "<"])
+def test_only_the_word_the_cut_falls_in_is_dropped(quote: str) -> None:
+    text, _ = BrowserSessions(max_text=LIMIT).scrub(f"see {URL}{quote}" + "x" * LIMIT)
 
-    assert text.startswith(f"see {URL} and x")
+    assert text == f"see {URL}{quote}{MCP_MSG_BROWSER_TEXT_CUT}"
+
+
+@pytest.mark.parametrize(("start", "kept"), [("", 5000), ("https://a.example/", 0)])
+def test_a_page_without_spaces_is_kept_unless_it_holds_a_url(start: str, kept: int) -> None:
+    text, _ = BrowserSessions(max_text=5000).scrub(start + "\u6587" * 6000)
+
+    assert len(text) == kept + len(MCP_MSG_BROWSER_TEXT_CUT)
