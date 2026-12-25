@@ -14,7 +14,6 @@ cooldowns.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from contextlib import AbstractContextManager, nullcontext
 from typing import Any
 
 import pytest
@@ -23,7 +22,6 @@ from tests.plan_helpers import PROMPT
 from tests.routing_helpers import MEMBERS, Ranker, Tool, member, wr
 from web_router import AsyncWebRouter, WebRouter
 from web_router.exceptions import ProviderError
-from web_router.providers._runtime import Runtime, running
 from web_router.types import ExtractResponse
 from web_router.types_errors import ERROR_KIND_LOCAL, ERROR_KIND_RATE_LIMIT, ExtractFailure
 
@@ -52,14 +50,10 @@ def log(tool: Tool, case: str) -> Iterator[list[str]]:
         tool.unregister(name)
 
 
-def _lent(case: str) -> AbstractContextManager[None]:
-    """For ``cooling``, a runtime lent to the run whose cooldowns hold ``first``, as a 429 it reported would."""
-    if case != "cooling":
-        return nullcontext()
-    runtime = Runtime()
+def _cool_first(router: WebRouter | AsyncWebRouter) -> None:
+    """Hold ``first`` in the router's cooldowns, as a 429 it reported would."""
     throttled = ExtractFailure(url="https://a.test", error="429", status_code=429, kind=ERROR_KIND_RATE_LIMIT)
-    runtime.cooldowns.note_answer("first", ExtractResponse(provider="first", failures=[throttled]))
-    return running(runtime)
+    router._runtime.cooldowns.note_answer("first", ExtractResponse(provider="first", failures=[throttled]))
 
 
 def _recorded(response: Any) -> dict[str, Any]:
@@ -81,9 +75,10 @@ async def _traced(tool: Tool, case: str, asynchronous: bool, log: list[str]) -> 
     router = wr(AsyncWebRouter if asynchronous else WebRouter, router=Ranker("second"))
     plan = (await router.plan(PROMPT, tool=tool.name)) if asynchronous else router.plan(PROMPT, tool=tool.name)
     trace: dict[str, Any] = {"plan": (plan.tool, list(plan.providers[tool.name]), plan.decision.merged)}
+    if case == "cooling":
+        _cool_first(router)
     try:
-        with _lent(case):
-            response = (await router.run(plan)) if asynchronous else router.run(plan)
+        response = (await router.run(plan)) if asynchronous else router.run(plan)
     except ProviderError as exc:
         trace["raised"] = (type(exc).__name__, exc.kind)
     else:

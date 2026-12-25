@@ -12,6 +12,7 @@ from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import current_deadline
+from web_router.providers._runtime import lent
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
 from web_router.routing.budget import budget_scope, recorded
@@ -34,9 +35,13 @@ class PlanRun(RouterSetup):
     """The shared route, budget scope, and decision record for running a plan."""
 
     def _run_scope(self, stack: ExitStack, plan: Plan, budget: Budget | None) -> tuple[Any, NormalizedRequest, Any]:
-        """The ``auto`` the plan runs on, its request, and the budget's scope, entered with the plan's order."""
+        """The ``auto`` the plan runs on, its request, and the budget's scope, entered with the plan's order.
+
+        The router's runtime is lent for as long: a plan is held to the cooldowns and caps any other call is.
+        """
         chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
         request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
+        stack.enter_context(lent(self._runtime))
         scope = stack.enter_context(
             recorded(stack.enter_context(budget_scope(budget, plan.tool, chain, request, self)))
         )
