@@ -131,7 +131,8 @@ With that credential, the member calls three routes on the data listener:
 
 - `POST /v1/me/keys` with `{"name": "laptop"}` makes a virtual key in their team and shows it once.
 - `GET /v1/me/keys` lists the enabled keys they made, and what those keys spent of the budget.
-- `DELETE /v1/me/keys/NAME` disables one of those keys. Only an admin can enable it again.
+- `DELETE /v1/me/keys/NAME` disables one of those keys, and its name stays taken. Only an admin can enable it
+  again, even past `max_keys`.
 
 A member credential opens these three routes and nothing else, and no other key opens them. A virtual key
 can never make another key.
@@ -139,11 +140,14 @@ can never make another key.
 - All the keys a member makes share the credential's budget, which refuses calls once it is spent. A new
   credential, or leaving the team and joining again, does not reset what was spent in the period.
 - Only `GET /v1/me/keys` shows that shared budget. `GET /v1/me` and `keys usage` show a key's own budgets.
-- A new limit applies from the next period. A new period type starts a new budget.
+- Once a call has used the budget in a period, a new limit waits for the next period. A new period type starts
+  a new budget.
 - When a credential expires or is revoked, the keys made with it keep working within the budget.
 - Removing a member revokes their credential and disables the keys they made. Those keys cannot be enabled
   again until the member is back in the team.
 - A key a member makes accepts calls from any address.
+- A Gateway process of an older version does not hold calls to this budget. Stop every one of them before you
+  issue the first credential.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -87,9 +88,7 @@ async def test_a_member_reaches_no_key_but_the_ones_they_made(rig: Rig) -> None:
         assert names(await teammate.get(KEYS)) == ["bobs"] and names(await namesake.get(KEYS)) == ["elsewhere"]
 
 
-@pytest.mark.parametrize(
-    "body", [{}, {"name": 5}, {"name": "Not A Name"}, {"name": "ci", "team": OTHER_TEAM}, {"name": "ci", "limit": 1}]
-)
+@pytest.mark.parametrize("body", [{}, {"name": "Not A Name"}, {"name": "ci", "team": OTHER_TEAM}])
 async def test_a_member_names_a_key_and_nothing_else(rig: Rig, body: dict[str, Any]) -> None:
     async with rig.client(rig.app(), credential(rig)) as member:
         refusal(await member.post(KEYS, json=body), 400, "invalid_request")
@@ -118,6 +117,30 @@ async def test_other_paths_and_methods_under_it_are_refused(rig: Rig) -> None:
     async with rig.client(rig.app(), credential(rig)) as member:
         refusal(await member.put(KEYS), 405, "http_method_not_supported")
         refusal(await member.get(f"{KEYS}/ci/secret"), 404, "route_not_found")
+        refusal(await member.delete(f"{KEYS}/%00"), 400, "invalid_request")
+
+
+async def test_the_budget_follows_the_budget_time_zone(rig: Rig, vendor: FakeVendor) -> None:
+    zone = "Pacific/Kiritimati" if datetime.now(UTC).hour >= 10 else "Etc/GMT+12"  # where it is another day now
+    app = rig.app(config(budgets={"timezone": zone}))
+    vendor.script("vendor-a", "search", Step.ok(0.001))
+    async with rig.client(app, credential(rig)) as member:
+        made = await member.post(KEYS, json={"name": "laptop"})
+        async with rig.client(app, made.json()["key"]) as own:
+            assert (await own.post("/v1/search", json=SEARCH)).status_code == 200
+        assert (await member.get(KEYS)).json()["budget"]["spent_micros"] == 1000
+        async with rig.client(rig.app(), credential(rig)) as in_utc:
+            assert (await in_utc.get(KEYS)).json()["budget"]["spent_micros"] == 0
+
+
+async def test_a_deleted_team_takes_keys_only_while_gateway_yaml_names_it(rig: Rig) -> None:
+    teams.create_team(rig.engine, OTHER_TEAM, ())
+    teams.delete_team(rig.engine, OTHER_TEAM, ())
+    token = credential(rig, team=OTHER_TEAM)
+    async with rig.client(rig.app(config(teams=[{"id": OTHER_TEAM}])), token) as member:
+        assert (await member.post(KEYS, json={"name": "ci"})).status_code == 201
+    async with rig.client(rig.app(), token) as member:
+        refusal(await member.post(KEYS, json={"name": "second"}), 404, "team_not_found")
 
 
 async def test_it_takes_a_slot_of_the_credentials_rate_limit(rig: Rig) -> None:

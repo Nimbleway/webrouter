@@ -52,6 +52,7 @@ class ApiCode(StrEnum):
     KEY_NOT_FOUND = "key_not_found"
     NAME_TAKEN = "name_taken"
     KEY_LIMIT_REACHED = "key_limit_reached"
+    TEAM_NOT_FOUND = "team_not_found"
 
 
 API_STATUS = {
@@ -66,6 +67,7 @@ API_STATUS = {
     ApiCode.KEY_NOT_FOUND: 404,
     ApiCode.NAME_TAKEN: 409,
     ApiCode.KEY_LIMIT_REACHED: 409,
+    ApiCode.TEAM_NOT_FOUND: 404,
 }
 
 

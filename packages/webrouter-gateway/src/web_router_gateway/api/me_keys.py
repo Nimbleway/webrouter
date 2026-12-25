@@ -21,6 +21,7 @@ from starlette.routing import Route
 from web_router_gateway.admin import members
 from web_router_gateway.admin.bodies import as_text, only
 from web_router_gateway.admin.errors import AdminError
+from web_router_gateway.admin.teams import Locked
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.me import ME_PATH
 from web_router_gateway.api.registry import ApiCode, ApiError
@@ -41,11 +42,14 @@ ME_KEY_PATH = ME_KEYS_PATH + "/{name}"
 CREATE_FIELDS = frozenset({"name"})
 
 
-def member_routes(engine: Engine, limiter: Limiter, timezone: str) -> list[Route]:
-    """The routes over ``engine``; each takes the credential's and its team's permits, as a call takes its key's."""
+def member_routes(engine: Engine, limiter: Limiter, timezone: str, locked: Locked) -> list[Route]:
+    """The routes over ``engine``; each takes the credential's and its team's permits, as a call takes its key's.
+
+    ``locked`` are the teams gateway.yaml sets.
+    """
 
     def create(holder: Principal, name: str) -> Response:
-        token, shown = members.create_own(engine, holder, name)
+        token, shown = members.create_own(engine, holder, name, locked)
         return JSONResponse({"key": token, **shown}, status_code=201)  # the only answer that carries the secret
 
     def listed(holder: Principal) -> Response:

@@ -41,9 +41,10 @@ def open_windows(connection: Connection, kid: str, *, timezone: str = "UTC", now
 def open_member_window(connection: Connection, team: str, member: str, *, timezone: str, now: datetime) -> int:
     """The current window of the budget all keys ``member`` made in ``team`` share, opened at its limit if new.
 
-    The budget outlives its credential: a revoked or expired one still limits the keys made with it.
+    The budget outlives its credential: a revoked or expired one still limits the keys made with it. Its row stays
+    locked until the window is open, as in :func:`open_windows`.
     """
-    query = select(member_key.c.period, member_key.c.limit_micros)
+    query = select(member_key.c.period, member_key.c.limit_micros).with_for_update(read=True)
     with connection.begin():
         row = connection.execute(query.where(member_key.c.team == team, member_key.c.member == member)).one()
         start = period_start(row.period, now, timezone)

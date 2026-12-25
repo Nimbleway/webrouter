@@ -47,14 +47,14 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
     runs second sees what the first wrote. A gateway.yaml team gets its row here, on its first write,
     and is live even when the admin API deleted it before the file named it.
     """
-    row = lock_row(connection, team_id)
+    row = _locked_row(connection, team_id)
     if row is None and team_id in locked:
         try:
             with connection.begin_nested():  # a concurrent first write may insert the same row
                 connection.execute(insert(team).values(id=team_id, created_at=datetime.now(UTC)))
         except IntegrityError:
             pass
-        row = lock_row(connection, team_id)
+        row = _locked_row(connection, team_id)
     if row is None or (row.deleted_at is not None and team_id not in locked):
         raise AdminError(AdminCode.TEAM_NOT_FOUND, MSG_NO_TEAM)
     return team_id
@@ -123,22 +123,27 @@ def remove_member(engine: Engine, team_id: str, member: str, locked: Locked) -> 
         if not connection.execute(gone).rowcount:
             raise AdminError(AdminCode.INVALID_REQUEST, MSG_NO_MEMBER)
         revoke_credentials(connection, member_key.c.team == team_id, member_key.c.member == member)
+        # The keys first, then the version: every key change locks in that order, so none can deadlock with this.
         made = (virtual_key.c.team == team_id, virtual_key.c.issued_by == member, virtual_key.c.disabled_at.is_(None))
         connection.execute(update(virtual_key).where(*made).values(disabled_at=datetime.now(UTC)))
+        bump(connection)
         return _view(connection, team_id, locked)
 
 
 def is_member(connection: Connection, team_id: str, member: str) -> bool:
+    if "\0" in member:  # never a name; PostgreSQL would fail on it rather than find nothing
+        return False
     found = select(team_member.c.member).where(team_member.c.team == team_id, team_member.c.member == member)
     return connection.execute(found).first() is not None
 
 
 def revoke_credentials(connection: Connection, *match: ColumnElement[bool]) -> bool:
-    """Revoke the matching member credentials for good; whether any still stood."""
+    """Revoke the matching member credentials for good; whether any still stood.
+
+    The key caches need no word of it: every member route reads the credential's row again.
+    """
     standing = update(member_key).where(*match, member_key.c.revoked_at.is_(None))
-    revoked = connection.execute(standing.values(revoked_at=datetime.now(UTC))).rowcount
-    bump(connection)
-    return bool(revoked)
+    return bool(connection.execute(standing.values(revoked_at=datetime.now(UTC))).rowcount)
 
 
 def _view(connection: Connection, team_id: str, locked: Locked) -> dict[str, Any]:
@@ -147,7 +152,6 @@ def _view(connection: Connection, team_id: str, locked: Locked) -> dict[str, Any
     return {"id": team_id, "locked": team_id in locked, "members": list(connection.execute(members).scalars())}
 
 
-def lock_row(connection: Connection, team_id: str) -> Any:
-    """The team's row, or ``None``, locked until the caller's transaction ends."""
+def _locked_row(connection: Connection, team_id: str) -> Any:
     query = select(team.c.deleted_at).where(team.c.id == team_id).with_for_update()
     return connection.execute(query).one_or_none()

@@ -22,8 +22,8 @@ _READ_CODES = frozenset(
         *("internal_error", "gateway_stopping"),
     }
 )
-_CREATE_CODES = _READ_CODES | {"invalid_request", "name_taken", "key_limit_reached"}
-_DELETE_CODES = _READ_CODES | {"key_not_found"}
+_CREATE_CODES = _READ_CODES | {"invalid_request", "name_taken", "key_limit_reached", "team_not_found"}
+_DELETE_CODES = _READ_CODES | {"invalid_request", "key_not_found"}
 
 MEMBER_SCHEMAS = {
     "NewMemberKey": object_of(

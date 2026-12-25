@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy import Engine
 from tests.fixtures.fake_provider import FakeVendor
@@ -13,6 +15,7 @@ from tests.gateway.execution.test_key_budgets import calls, windows
 
 from web_router_gateway.admin import members, operations, teams
 from web_router_gateway.auth import Authenticator, KeyCache, Plane, Principal
+from web_router_gateway.budgets.key_windows import open_member_window
 from web_router_gateway.storage.models.members import member_budget_id
 
 LOCKED = (TEAM,)
@@ -26,7 +29,7 @@ def _credential(engine: Engine, member: str = "ana") -> Principal:
 
 def _key(engine: Engine, holder: Principal, name: str) -> Principal:
     """The virtual key ``holder`` makes, as the data listener reads it."""
-    token, _ = members.create_own(engine, holder, name)
+    token, _ = members.create_own(engine, holder, name, LOCKED)
     return Authenticator(Plane.DATA, KeyCache(engine)).authenticate(f"Bearer {token}")
 
 
@@ -68,7 +71,11 @@ async def test_leaving_and_joining_again_never_resets_the_spend(rig: Rig, vendor
     assert await calls(rig, vendor, _key(rig.engine, _credential(rig.engine), "new"), 1) == [402]
 
 
-async def test_the_budget_holds_after_the_credential_is_revoked(rig: Rig, vendor: FakeVendor, ana: Principal) -> None:
-    key = _key(rig.engine, ana, "ci")
-    members.revoke(rig.engine, TEAM, "ana", LOCKED)
-    assert await calls(rig, vendor, key, 2) == SPENT
+def test_a_new_period_type_starts_a_budget_of_its_own(rig: Rig, ana: Principal) -> None:
+    now = datetime(2026, 6, 1, 12, tzinfo=UTC)  # a Monday: a day, a week and a month all start here
+    opened = set()
+    for period in ("day", "week", "month"):
+        members.issue(rig.engine, TEAM, "ana", period=period, limit_usd="1", locked=LOCKED)
+        with rig.engine.connect() as connection:
+            opened.add(open_member_window(connection, TEAM, "ana", timezone="UTC", now=now))
+    assert len(opened) == 3

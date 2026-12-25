@@ -1007,6 +1007,7 @@
                   "request_not_found",
                   "route_not_found",
                   "settlement_unavailable",
+                  "team_not_found",
                   "unpriced_denied",
                   "unsupported_parameter",
                   "vendor_not_allowed"
@@ -2767,7 +2768,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -2972,7 +2973,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3177,7 +3178,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3416,7 +3417,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3610,7 +3611,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3925,6 +3926,16 @@
             },
             "description": "Codes: invalid_key, key_disabled, key_expired."
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: team_not_found."
+          },
           "409": {
             "content": {
               "application/json": {
@@ -4006,6 +4017,16 @@
         "responses": {
           "204": {
             "description": "Done."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request."
           },
           "401": {
             "content": {
@@ -4264,7 +4285,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {

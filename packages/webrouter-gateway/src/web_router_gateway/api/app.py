@@ -69,7 +69,9 @@ def build_data_app(
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     data = guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)
-    own_keys = Starlette(routes=member_routes(engine, limiter, config.budgets.timezone), exception_handlers=handlers)
+    in_file = frozenset(team.id for team in config.teams)
+    own_routes = member_routes(engine, limiter, config.budgets.timezone, in_file)
+    own_keys = Starlette(routes=own_routes, exception_handlers=handlers)
     member = guard(own_keys, Authenticator(Plane.MEMBER, cache), config.server.client_ip)
 
     async def listener(scope: Scope, receive: Receive, send: Send) -> None:

@@ -1,8 +1,8 @@
 """Member credentials: an admin issues or revokes one, and its holder manages their own virtual keys with it.
 
 A membership holds one credential; issuing another replaces it at once. The keys a member makes share one hard
-budget and count against ``max_keys`` while enabled. Every write locks the team's row first and then checks what it
-relies on, the membership or the credential, so a concurrent removal, revocation or reissue is never missed.
+budget and count against ``max_keys`` while enabled. Issuing, revoking and making a key lock the team's row first and
+then check what they rely on, so a concurrent removal, revocation or reissue is never missed.
 """
 
 from __future__ import annotations
@@ -59,7 +59,6 @@ def issue(
         held = (member_key.c.team == team, member_key.c.member == member)
         if not connection.execute(update(member_key).where(*held).values(**row)).rowcount:
             connection.execute(insert(member_key).values(team=team, member=member, **row))
-        bump(connection)
     budget = {"period": terms.period, "limit_micros": terms.limit_micros, "limit_usd": views.usd(terms.limit_micros)}
     shown = {"kid": new.kid, "team": team, "member": member, "max_keys": max_keys, "budget": budget}
     return new.token, {**shown, "expires_at": expires.isoformat()}
@@ -69,15 +68,17 @@ def revoke(engine: Engine, team: str, member: str, locked: teams.Locked) -> None
     """Revoke the member's credential for good; the keys they made keep working."""
     with engine.begin() as connection:
         teams.live_team(connection, team, locked)
-        if not teams.revoke_credentials(connection, member_key.c.team == team, member_key.c.member == member):
+        held = (member_key.c.team == team, member_key.c.member == member)
+        if not teams.is_member(connection, team, member) or not teams.revoke_credentials(connection, *held):
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_CREDENTIAL)
 
 
-def create_own(engine: Engine, holder: Principal, name: str) -> tuple[str, dict[str, Any]]:
+def create_own(engine: Engine, holder: Principal, name: str, locked: teams.Locked) -> tuple[str, dict[str, Any]]:
     """Make a virtual key for the credential's holder, in their team: the token, shown once, and the key."""
     with engine.begin() as connection:
-        held = _credential(connection, holder, locked=True)
-        team, member = held["team"], held["member"]
+        team = teams.live_team(connection, str(holder.team), locked)
+        held = _credential(connection, holder)
+        member = held["member"]
         enabled = select(func.count()).select_from(virtual_key).where(*_own(held))
         if connection.execute(enabled).scalar_one() >= held["max_keys"]:
             raise AdminError(AdminCode.KEY_LIMIT_REACHED, MSG_KEY_LIMIT)
@@ -94,27 +95,23 @@ def list_own(engine: Engine, holder: Principal, timezone: str) -> dict[str, Any]
         budget = member_budget_id(held["team"], held["member"], held["period"])
         spent = budgets.budget_usage(connection, budget, {**held, "hard": True}, datetime.now(UTC), timezone)
     expires = utc(held["expires_at"])
-    terms = {"max_keys": held["max_keys"], "expires_at": expires and expires.isoformat()}
+    terms = {"max_keys": held["max_keys"], "expires_at": expires and expires.astimezone(UTC).isoformat()}
     return {"keys": own, **terms, "budget": views.budget_view(spent)}
 
 
 def disable_own(engine: Engine, holder: Principal, name: str) -> None:
     """Disable one of the holder's enabled keys; they cannot switch it back on."""
+    keys.check_name(name)
     with engine.begin() as connection:
-        held = _credential(connection, holder, locked=True)
+        held = _credential(connection, holder)
         found = update(virtual_key).where(*_own(held), virtual_key.c.alias == name)
         if not connection.execute(found.values(disabled_at=datetime.now(UTC))).rowcount:
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_OWN_KEY)
         bump(connection)
 
 
-def _credential(connection: Connection, holder: Principal, *, locked: bool = False) -> RowMapping:
-    """The credential's row as it stands now: the key cache may be a second behind a revocation.
-
-    ``locked`` holds the team's row until the caller's transaction ends, as every change to a credential does.
-    """
-    if locked:
-        teams.lock_row(connection, str(holder.team))
+def _credential(connection: Connection, holder: Principal) -> RowMapping:
+    """The credential's row as it stands now: the key cache may still hold a replaced or revoked one."""
     row = connection.execute(select(member_key).where(member_key.c.kid == holder.kid)).mappings().one_or_none()
     if row is None:  # replaced by a newer one
         raise AuthError(AuthCode.INVALID_KEY)

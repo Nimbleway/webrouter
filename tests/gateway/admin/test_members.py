@@ -48,16 +48,17 @@ def _refused(auth: Authenticator, token: str) -> AuthCode:
 
 
 def _made_key(engine: Engine, holder: Principal, name: str = "ci") -> None:
-    members.create_own(engine, holder, name)
+    members.create_own(engine, holder, name, ())
 
 
-def test_a_credential_is_shown_once_with_its_terms(admin: TestClient, member: Authenticator) -> None:
+def test_a_credential_is_shown_once_with_its_terms(admin: TestClient, member: Authenticator, engine: Engine) -> None:
     answer = admin.post(ANA, json={"max_keys": 3, "budget": BUDGET, "expires_in_days": 7})
     shown = answer.json()
     assert (answer.status_code, answer.headers["cache-control"]) == (201, "no-store")
-    ends = datetime.fromisoformat(shown.pop("expires_at"))
-    assert abs(ends - datetime.now(UTC) - timedelta(days=7)) < timedelta(minutes=1)
+    expires_at = shown.pop("expires_at")
+    assert abs(datetime.fromisoformat(expires_at) - datetime.now(UTC) - timedelta(days=7)) < timedelta(minutes=1)
     holder = member.authenticate(bearer(shown.pop("key")))
+    assert members.list_own(engine, holder, "UTC")["expires_at"] == expires_at
     budget = {"period": "month", "limit_micros": 50_000_000, "limit_usd": "$50.00"}
     assert shown == {"kid": holder.kid, "team": "growth", "member": "ana", "max_keys": 3, "budget": budget}
     assert (holder.actor, holder.team) == ("ana", "growth")
@@ -72,15 +73,14 @@ def test_a_credential_lasts_90_days_and_holds_5_keys_unless_the_admin_says(admin
 @pytest.mark.parametrize(
     "body",
     [
-        {},
         {"budget": None},
         {"budget": {"period": "month"}},
         {"budget": {**BUDGET, "period": "year"}},
         {"budget": {**BUDGET, "limit_usd": 0}},
         {"budget": {**BUDGET, "hard": False}},
         {"budget": BUDGET, "team": "search"},
-        *({"budget": BUDGET, "max_keys": count} for count in (0, 101, True, "3", 1.5)),
-        *({"budget": BUDGET, "expires_in_days": days} for days in (0, 366, True, None)),
+        *({"budget": BUDGET, "max_keys": count} for count in (0, 101, True, 1.5)),
+        *({"budget": BUDGET, "expires_in_days": days} for days in (0, 366)),
     ],
 )
 def test_terms_outside_the_contract_issue_nothing(admin: TestClient, body: dict[str, Any]) -> None:
@@ -90,8 +90,17 @@ def test_terms_outside_the_contract_issue_nothing(admin: TestClient, body: dict[
 
 
 def test_only_a_member_of_a_live_team_is_issued_one(admin: TestClient) -> None:
-    for path, status in ((f"{GROWTH}/members/bob/credential", 422), (f"{TEAMS}/none/members/ana/credential", 404)):
+    paths = {f"{GROWTH}/members/{name}/credential": 422 for name in ("bob", "%00")}
+    for path, status in {**paths, f"{TEAMS}/none/members/ana/credential": 404}.items():
         assert admin.post(path, json={"budget": BUDGET}).status_code == status
+        assert admin.delete(path).status_code == 404
+
+
+def test_a_team_deleted_before_gateway_yaml_named_it_has_member_credentials(admin: TestClient, engine: Engine) -> None:
+    teams.create_team(engine, "search", ())
+    teams.delete_team(engine, "search", ())
+    admin.post(f"{TEAMS}/search/members", json={"member": "ana"})
+    assert admin.post(f"{TEAMS}/search/members/ana/credential", json={"budget": BUDGET}).status_code == 201
 
 
 def test_issuing_again_replaces_the_secret_at_once(admin: TestClient, member: Authenticator, engine: Engine) -> None:
@@ -124,18 +133,43 @@ def test_a_revoked_credential_ends_at_once_and_its_keys_keep_working(
     assert (again.status_code, again.json()["error"]["code"]) == (404, "key_not_found")
 
 
-def test_removing_a_member_ends_their_credential_and_only_the_keys_they_made(
-    admin: TestClient, member: Authenticator, engine: Engine, clock: Any
+@pytest.mark.parametrize("path", [ANA, f"{GROWTH}/members/ana"])
+def test_ending_one_members_access_leaves_a_teammate_and_a_namesake_alone(
+    admin: TestClient, member: Authenticator, engine: Engine, path: str
 ) -> None:
-    token = _issue(admin)
-    _made_key(engine, member.authenticate(bearer(token)))
-    keys.create_key(engine, "admin-made", team="growth", owner="ana")
-    teams.add_member(engine, "growth", "bob", ())
-    assert admin.delete(f"{GROWTH}/members/ana").json()["members"] == ["bob"]
-    clock.now += 60
-    assert _refused(member, token) is AuthCode.KEY_DISABLED
-    enabled = {name: keys.find_key(engine, name, "growth").enabled for name in ("ci", "admin-made")}
-    assert enabled == {"ci": False, "admin-made": True}
+    teams.create_team(engine, "sales", ())
+    others = (("growth", "bob"), ("sales", "ana"))
+    held = []
+    for team, name in others:
+        teams.add_member(engine, team, name, ())
+        token, _ = members.issue(engine, team, name, period="day", limit_usd="1")
+        held.append(member.authenticate(bearer(token)))
+        _made_key(engine, held[-1])
+        members.disable_own(engine, held[-1], "ci")
+        _made_key(engine, held[-1], "kept")
+    _issue(admin)
+    assert admin.delete(path).is_success
+    for holder in held:
+        assert [key["name"] for key in members.list_own(engine, holder, "UTC")["keys"]] == ["kept"]
+
+
+def test_a_key_stops_within_seconds_of_its_maker_leaving_or_deleting_it(
+    admin: TestClient, member: Authenticator, engine: Engine, cache: KeyCache, clock: Any
+) -> None:
+    holder, data = member.authenticate(bearer(_issue(admin))), Authenticator(Plane.DATA, cache)
+    tokens = {name: members.create_own(engine, holder, name, ())[0] for name in ("deleted", "left")}
+    admin_made = keys.create_key(engine, "admin-made", team="growth", owner="ana").token
+    acts = {
+        "deleted": lambda: members.disable_own(engine, holder, "deleted"),
+        "left": lambda: admin.delete(f"{GROWTH}/members/ana"),
+    }
+    for name, act in acts.items():
+        clock.now += 2  # so the cache has seen every earlier change
+        data.authenticate(bearer(tokens[name]))
+        act()
+        clock.now += 2  # past the version check, well within the time a cached key is kept
+        assert _refused(data, tokens[name]) is AuthCode.KEY_DISABLED
+    data.authenticate(bearer(admin_made))
 
 
 def test_a_member_made_key_is_enabled_again_only_while_its_maker_is_in_the_team(

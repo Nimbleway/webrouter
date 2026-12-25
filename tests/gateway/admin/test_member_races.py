@@ -5,14 +5,16 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import Connection, Engine, delete, select
+from sqlalchemy import Connection, Engine, delete, select, update
 from tests.gateway.admin.test_team_races import HELD
 
 from web_router_gateway.admin import keys, members, operations, teams
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import AuthCode, AuthError, Plane, Principal
+from web_router_gateway.auth.records import bump
 from web_router_gateway.storage.models import member_key, team_member, virtual_key
 
 
@@ -30,7 +32,7 @@ def test_two_creates_at_once_never_pass_the_key_limit(engine: Engine, holder: Pr
 
     def create(name: str) -> None:
         try:
-            members.create_own(engine, holder, name)
+            members.create_own(engine, holder, name, ())
         except AdminError as refusal:
             refused.append(refusal.code)
 
@@ -69,14 +71,14 @@ def _meanwhile(engine: Engine, act: Callable[[], object], write: Callable[[Conne
 def test_a_create_waits_for_a_revocation_and_then_refuses(engine: Engine, holder: Principal) -> None:
     refusal = _meanwhile(
         engine,
-        lambda: members.create_own(engine, holder, "ci"),
+        lambda: members.create_own(engine, holder, "ci", ()),
         lambda connection: teams.revoke_credentials(connection, member_key.c.team == "growth"),
     )
     assert isinstance(refusal, AuthError) and refusal.code is AuthCode.KEY_DISABLED
 
 
 def test_an_enable_waits_for_its_makers_removal_and_then_refuses(engine: Engine, holder: Principal) -> None:
-    members.create_own(engine, holder, "ci")
+    members.create_own(engine, holder, "ci", ())
     keys.set_enabled(engine, "ci", False, "growth")
     refusal = _meanwhile(
         engine,
@@ -94,3 +96,17 @@ def test_an_issue_waits_for_the_members_removal_and_then_refuses(engine: Engine,
         lambda connection: connection.execute(delete(team_member)),
     )
     assert isinstance(refusal, AdminError) and refusal.code is AdminCode.INVALID_REQUEST
+
+
+def test_a_removal_waits_for_a_key_being_disabled_and_then_succeeds(engine: Engine, holder: Principal) -> None:
+    """Both write the key and then raise the version; in any other order PostgreSQL finds a deadlock."""
+    members.create_own(engine, holder, "ci", ())
+    left: list[object] = []
+    removing = threading.Thread(target=lambda: left.append(teams.remove_member(engine, "growth", "ana", ())))
+    with engine.begin() as connection:
+        connection.execute(update(virtual_key).values(disabled_at=datetime.now(UTC)))
+        removing.start()
+        time.sleep(HELD)
+        bump(connection)
+    removing.join(10)
+    assert left == [{"id": "growth", "locked": False, "members": []}]
