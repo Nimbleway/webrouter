@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
@@ -14,6 +14,7 @@ from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.keys import MAX_OWNER
 from web_router_gateway.admin.team_routes import TEAMS
 from web_router_gateway.auth import Authenticator, KeyCache, create_admin_key
+from web_router_gateway.storage.models import team as team_table
 
 
 @pytest.fixture
@@ -46,6 +47,13 @@ def test_a_locked_or_default_team_cannot_be_deleted(admin: TestClient, team: str
 def test_a_team_gateway_yaml_sets_cannot_be_created_here(admin: TestClient) -> None:
     refused = admin.post(TEAMS, json={"id": "search"})
     assert refused.status_code == 409 and "gateway.yaml" in refused.json()["error"]["message"]
+
+
+def test_reading_a_gateway_yaml_team_writes_no_row(engine: Engine, admin: TestClient) -> None:
+    assert admin.get(f"{TEAMS}/search").json() == {"id": "search", "locked": True, "members": []}
+    with engine.connect() as connection:
+        assert connection.execute(select(team_table.c.id).where(team_table.c.id == "search")).first() is None
+    assert admin.get(f"{TEAMS}/nobody").status_code == 404
 
 
 def test_a_locked_team_still_takes_members(admin: TestClient) -> None:
