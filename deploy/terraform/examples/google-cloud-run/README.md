@@ -1,0 +1,164 @@
+# WebRouter Gateway on Google Cloud Run, with OpenTofu or Terraform
+
+The self-hosted Gateway as one Cloud Run instance, with PostgreSQL on Cloud SQL. Copy this folder and
+change it. **This example has not been run on Google Cloud.** It was checked offline with OpenTofu 1.13.12
+and a mocked Google provider, not with Terraform.
+
+```
+internet ──443──▶ Cloud Run ──▶ instance :4000 (data)            ──socket──▶ Cloud SQL
+                    (TLS)                127.0.0.1:4001 (admin, unreachable)     ▲
+                                 your machine ──Cloud SQL Auth Proxy, IAM────────┘
+```
+
+| File | What it holds |
+| --- | --- |
+| `gateway.yaml` | The Gateway's configuration. |
+| `variables.tf` | What you bring: a project, a region, an image and secrets. |
+| `database.tf` | The database, and the secret that holds its URL. |
+| `service.tf` | The service, its account and what that account may read. |
+
+## What does not work here
+
+- **Keys limited to client addresses.** Google does not document which address Cloud Run connects from, so
+  this example trusts none. A key made with `--allow-cidr` is refused on every call. Other keys work.
+- **The admin API and `/metrics`.** Both are on the instance's own loopback, which nothing reaches on Cloud
+  Run. You manage keys from your own machine, as shown below.
+- **A clean stop during long calls.** The Gateway wants a little over 20 seconds to stop, and
+  [Cloud Run gives it 10](https://docs.cloud.google.com/run/docs/container-contract). Google may also restart
+  an instance at any time. Calls still open are then lost, and the Gateway charges each at its estimate about
+  12 minutes later.
+
+If you need any of these, use another host.
+
+## Before you start
+
+You need:
+
+- OpenTofu or Terraform 1.11 or later, the gcloud CLI, Docker, [uv](https://docs.astral.sh/uv/), and the
+  [Cloud SQL Auth Proxy](https://docs.cloud.google.com/sql/docs/postgres/connect-auth-proxy).
+- A Google Cloud project with billing on. Sign in with `gcloud auth login` and
+  `gcloud auth application-default login`. `tofu` and the proxy use the second one. Then run
+  `gcloud config set project <project>`, so the commands below work in that project.
+- These APIs, and an Artifact Registry repository for Docker images:
+
+  ```bash
+  gcloud services enable run.googleapis.com sqladmin.googleapis.com secretmanager.googleapis.com \
+    artifactregistry.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com
+  gcloud artifacts repositories create webrouter --repository-format docker --location <region>
+  ```
+
+The instance and the database run all the time, so they cost money with no traffic too.
+
+## Run it
+
+1. Create the two secrets that this example reads but does not make:
+
+   ```bash
+   openssl rand -base64 32 | tr -d '\n' | gcloud secrets create webrouter-gateway-master-key --data-file=-
+   openssl rand -hex 24 | tr -d '\n' | gcloud secrets create webrouter-gateway-database-password --data-file=-
+   ```
+
+   Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
+   other key.
+2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This command waits for you to
+   paste the key and press Enter. It does not show the key, and your shell history does not keep it:
+
+   ```bash
+   read -rs key && printf '%s' "$key" | gcloud secrets create exa-api-key --data-file=-; unset key
+   ```
+
+3. Build the Gateway's image from the root of this repository and push it:
+
+   ```bash
+   gcloud auth configure-docker <region>-docker.pkg.dev
+   docker build --platform linux/amd64 -f packages/webrouter-gateway/Dockerfile \
+     -t <region>-docker.pkg.dev/<project>/webrouter/webrouter-gateway:<tag> .
+   docker push <region>-docker.pkg.dev/<project>/webrouter/webrouter-gateway:<tag>
+   ```
+
+4. Write `terraform.tfvars` in your copy of this folder:
+
+   ```hcl
+   project        = "<project>"
+   region         = "<region>"
+   image          = "<region>-docker.pkg.dev/<project>/webrouter/webrouter-gateway:<tag>"
+   vendor_secrets = { EXA_API_KEY = { secret = "exa-api-key" } }
+   ```
+
+5. Run `tofu init`, then `tofu apply`. With Terraform, type `terraform` in place of `tofu`. Commit the
+   `.terraform.lock.hcl` that `init` writes to your copy. `apply` prints the service's `url` and the
+   `database_connection_name`.
+
+## Make a first call
+
+The admin commands work on the database, so run them on your machine through the Auth Proxy. It needs the
+Cloud SQL Client role. In one terminal:
+
+```bash
+cloud-sql-proxy --port 5433 <database_connection_name>
+```
+
+In another, from the root of this repository. Always pass your `gateway.yaml`: it sets the time zone in which
+budget days start.
+
+```bash
+password=$(gcloud secrets versions access latest --secret webrouter-gateway-database-password)
+WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gateway:$password@127.0.0.1:5433/gateway" \
+  uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml \
+  admin keys create first-key --limit 1 --period day
+```
+
+The second command prints the virtual key once. The next one waits for you to paste it and press Enter, then
+searches, which bills your Exa key:
+
+```bash
+read -rs key && printf 'Authorization: Bearer %s' "$key" | curl <url>/v1/search -H @- \
+  -H 'content-type: application/json' -d '{"query": "hello"}'; unset key
+```
+
+Do not test with `/readyz` from outside: Cloud Run
+[keeps some paths that end in `z`](https://docs.cloud.google.com/run/docs/known-issues) for itself.
+
+Anyone who has the Cloud SQL Client role and can read the password secret can make keys. Give both only to
+the people who manage the Gateway.
+
+## Secrets and the state file
+
+The example passes the database password through write-only arguments, so the password and the database URL
+are in no plan or state file. The example never reads the master key or the vendor keys, only their names.
+`gateway.yaml` is in the state, so name secrets in it and never write one there.
+
+An instance reads its secrets when it starts. To change a vendor key, add a version to its secret, set
+`version` for it in `vendor_secrets` and apply. To change the database password, add a version to its secret,
+raise both `_wo_version` numbers in `database.tf` and apply. New database connections fail in between.
+
+## Run it day to day
+
+- **Background work.** The Gateway settles unfinished calls from a worker inside its own process. One
+  instance always runs with its CPU on, so the worker runs with no traffic too.
+- **Load.** The instance takes up to 80 open requests at once,
+  [Cloud Run's default for one CPU](https://docs.cloud.google.com/run/docs/about-concurrency). More requests
+  wait briefly, then get a 429 from Cloud Run.
+- **More instances.** Rate and concurrency limits, and `fetch_raw` handles, are kept by each process. With
+  more than one instance, a caller gets up to that many times each limit, and a handle works only on the
+  instance that made it. Cloud Run can also briefly run a second one, such as during a deployment.
+- **Long calls.** Cloud Run waits 360 seconds for an answer. If you raise `timeouts.call_seconds`, raise
+  `timeout` in `service.tf` above it. A `live_data` run can last longer: the caller then gets a 504, and the
+  run is still charged.
+- **Configuration.** Edit `gateway.yaml` and apply. That starts a new revision.
+- **Upgrade.** Take a backup with `gcloud sql backups create --instance webrouter-gateway`, push a new tag,
+  set `image` to it and apply. The new instance updates the schema before it starts.
+- **Backup.** Cloud SQL makes a backup every day. Restore it with the same master key.
+- **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`. It
+  leaves a final backup for 30 days, your own secrets and the images, which still cost money.
+
+## Check it
+
+These need no Google Cloud account and create nothing. `init` downloads the Google provider:
+
+```bash
+tofu init -backend=false
+tofu fmt -check -recursive
+tofu validate
+tofu test
+```

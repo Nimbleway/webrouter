@@ -1,0 +1,15 @@
+# The Gateway's configuration on Cloud Run. service.tf mounts it, and sets the database URL and the master key
+# as variables. Add teams and lanes here, then apply.
+server:
+  # The data listener takes plain HTTP from Cloud Run, which ends TLS in front of it.
+  data: { host: 0.0.0.0, port: 4000 }
+  # The admin listener stays on the instance's own loopback. Nothing reaches it on Cloud Run.
+  admin: { host: 127.0.0.1, port: 4001 }
+  # Google does not document the address Cloud Run connects from, so none is trusted: a key with
+  # --allow-cidr ranges is refused here. Other keys work.
+  client_ip: { mode: forwarded, trusted_proxies: [127.0.0.1/32] }
+credentials:
+  # Each variable is a key of vendor_secrets in terraform.tfvars.
+  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
+credential_sets:
+  - { id: default, members: [exa-main] }
