@@ -71,9 +71,11 @@ def canonical_host(entry: str) -> str | None:
     """
     try:
         labels = idna.uts46_remap(entry, std3_rules=False).removesuffix(".").split(".")
-        return ".".join(map(_strict_label, labels))
+        name = ".".join(map(_strict_label, labels))
+        _keep_bidi_rule(labels)
     except UnicodeError:  # idna.IDNAError is one
         return None
+    return name
 
 
 def _strict_label(label: str) -> str:

@@ -91,7 +91,18 @@ def test_a_record_names_the_host_the_policy_judged() -> None:
 
 @pytest.mark.parametrize(
     "entry",
-    [_JOINER, "xn--ab-m1t.com", _BIDI, _SNOWMAN, "xn--n3h.net", "xn--zz.com", "*.example.com", "a..com", "a\x80.com"],
+    [
+        _JOINER,
+        "xn--ab-m1t.com",
+        _BIDI,
+        _SNOWMAN,
+        "xn--n3h.net",
+        "xn--zz.com",
+        "*.example.com",
+        "a..com",
+        "a\x80.com",
+        *_BIDI_NAME,
+    ],
 )
 def test_an_entry_no_request_host_could_equal_or_idna_refuses_is_refused(entry: str) -> None:
     assert canonical_host(entry) is None
