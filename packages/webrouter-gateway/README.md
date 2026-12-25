@@ -159,7 +159,7 @@ team and credential's key id.
   left out.
 - What is refused before the change starts leaves no row: a request body or command line that cannot be read,
   command options that conflict, or a bad budget amount or period for a new key. Nor does a call with an invalid
-  key or member credential, or a failed `set-credential`.
+  key or member credential, a member's call over a rate limit, or a failed `set-credential`.
 - Revoking a service account or removing a member leaves one row, not one more for each key it disables.
 - Issuing a member credential records its budget, `max_keys` and days, never the credential.
 - No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or

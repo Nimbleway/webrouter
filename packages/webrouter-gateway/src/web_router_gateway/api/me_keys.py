@@ -49,17 +49,20 @@ def member_routes(engine: Engine, limiter: Limiter, timezone: str, locked: Locke
     ``locked`` are the teams gateway.yaml sets.
     """
 
+    def change(holder: Principal, action: str, operation: Callable[..., Any], *values: Any) -> Any:
+        """``operation(team, kid, *values)`` for the holder, recorded as theirs."""
+        actor = Actor("member", holder.kid, holder.actor, holder.team)
+        return perform(engine, actor, action, operation, str(holder.team), holder.kid, *values)
+
     def create(holder: Principal, name: str) -> Response:
-        own = (str(holder.team), holder.kid, name)
-        token, shown = perform(engine, _actor(holder), "key.create", members.create_own, *own, locked)
+        token, shown = change(holder, "key.create", members.create_own, name, locked)
         return JSONResponse({"key": token, **shown}, status_code=201)  # the only answer that carries the secret
 
     def listed(holder: Principal) -> Response:
         return JSONResponse(members.list_own(engine, str(holder.team), holder.kid, timezone))
 
     def disable(holder: Principal, name: str) -> Response:
-        own = (str(holder.team), holder.kid, name)
-        perform(engine, _actor(holder), "key.disable", members.disable_own, *own)
+        change(holder, "key.disable", members.disable_own, name)
         return Response(status_code=204)
 
     return [
@@ -67,11 +70,6 @@ def member_routes(engine: Engine, limiter: Limiter, timezone: str, locked: Locke
         Route(ME_KEYS_PATH, _endpoint(limiter, listed), methods=["GET"]),
         Route(ME_KEY_PATH, _endpoint(limiter, disable), methods=["DELETE"]),
     ]
-
-
-def _actor(holder: Principal) -> Actor:
-    """The holder, as the audit log names them."""
-    return Actor("member", holder.kid, holder.actor, holder.team)
 
 
 def is_member_path(path: str) -> bool:
