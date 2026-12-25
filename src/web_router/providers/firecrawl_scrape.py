@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError
 
 from web_router.constants_firecrawl import FIRECRAWL_EXTRACT_FORMATS
 from web_router.types import ExtractedDocument, ExtractFormat
 
 _MAPPED_METADATA_FIELDS = frozenset({"title", "statusCode", "sourceURL"})
-_STATUS_CODE: TypeAdapter[int | None] = TypeAdapter(int | None)
+# HTTP statuses start at 100, which also refuses a boolean: pydantic reads one as 1 or 0.
+_STATUS_CODE: TypeAdapter[int | None] = TypeAdapter(Annotated[int, Field(ge=100)] | None)
 
 
 def scrape_document(

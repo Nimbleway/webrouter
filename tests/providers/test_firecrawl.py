@@ -73,9 +73,7 @@ def test_firecrawl_payload_is_normalized(provider: FirecrawlExtractProvider) -> 
     assert response.raw == [payload]
 
 
-def test_an_unsuccessful_scrape_is_a_failure_not_an_empty_document(
-    provider: FirecrawlExtractProvider,
-) -> None:
+def test_an_unsuccessful_scrape_is_a_failure_not_an_empty_document(provider: FirecrawlExtractProvider) -> None:
     """Firecrawl answers 200 and refuses in `success`, which would look like a blank page."""
     payload = {"success": False, "data": {"metadata": {"error": "blocked by robots.txt"}}}
 
@@ -91,6 +89,7 @@ def test_an_unsuccessful_scrape_is_a_failure_not_an_empty_document(
     [
         ("unknown", "Body heading", None, {}),
         ({"title": ["Article"], "sourceURL": 123, "statusCode": "?"}, "Body heading", None, {"statusCode": "?"}),
+        ({"statusCode": True}, "Body heading", None, {"statusCode": True}),
         ({"title": "Article", "statusCode": "200", "sourceURL": ""}, "Article", 200, {}),
     ],
 )
@@ -120,7 +119,7 @@ def test_optional_metadata_cannot_discard_a_scrape(
     assert response.raw == [payload]
 
 
-@pytest.mark.parametrize(("success", "data"), [("true", {"markdown": "# Error page"}), (True, ["# Error page"])])
+@pytest.mark.parametrize(("success", "data"), [("true", {"markdown": "# Error page"}), (True, []), (True, None)])
 def test_an_unusable_success_or_data_is_a_failure(
     provider: FirecrawlExtractProvider, success: object, data: object
 ) -> None:
@@ -134,7 +133,7 @@ def test_an_unusable_success_or_data_is_a_failure(
 
 
 def test_named_extract_preserves_vendor_error_with_malformed_data() -> None:
-    payload = {"success": "true", "error": "Scrape was refused", "data": ["unexpected"]}
+    payload = {"success": True, "error": "Scrape was refused", "data": ["unexpected"]}
     transport = httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
 
     with (
