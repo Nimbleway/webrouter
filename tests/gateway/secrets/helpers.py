@@ -9,6 +9,7 @@ from typing import Any
 
 from tests.gateway.storage.conftest import Target
 from web_router_gateway.config import GatewayConfig
+from web_router_gateway.secrets.vault import Vault
 from web_router_gateway.storage import open_store
 from web_router_gateway.storage.store import Store
 
@@ -32,3 +33,8 @@ def configured(target: Target, **sections: Any) -> GatewayConfig:
 
 def open_target(target: Target) -> Store:
     return open_store(target.config, migrate_schema=True, environ=target.environ)
+
+
+def store_credential(vault: Vault, credential_id: str, values: dict[str, str]) -> None:
+    with vault.engine.begin() as connection:
+        vault.write(connection, credential_id, values)

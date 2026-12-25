@@ -16,15 +16,16 @@ from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import check_name
 from web_router_gateway.admin.teams import Locked, check_live, live_team, lock_team
 from web_router_gateway.auth.records import bump
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import service_account, virtual_key
 
 MSG_TAKEN = "the team has a service account with that name, or had: a revoked one's name stays taken"
 MSG_NO_ACCOUNT = "the team has no live service account with that name"
 
 
-def create(engine: Engine, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
+def create(engine: Engine | Connection, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
     check_name(name)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         if _row(connection, team_id, name) is not None:
             raise AdminError(AdminCode.NAME_TAKEN, MSG_TAKEN)
@@ -51,10 +52,10 @@ def require_live(connection: Connection, team_id: str, name: str) -> None:
         raise AdminError(AdminCode.SERVICE_ACCOUNT_NOT_FOUND, MSG_NO_ACCOUNT)
 
 
-def revoke(engine: Engine, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
+def revoke(engine: Engine | Connection, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
     """Revoke the account and disable its keys; returns how many keys stopped working."""
     now = datetime.now(UTC)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         # Revoking never waits on the team being live: a team gone from gateway.yaml still holds the keys.
         lock_team(connection, team_id)
         require_live(connection, team_id, name)

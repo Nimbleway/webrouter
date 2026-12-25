@@ -19,7 +19,7 @@ from tests.gateway.api.conftest import Rig, config
 from tests.gateway.execution.conftest import SET
 from tests.gateway.isolation.accounts import CHAIN, auto_tries_chain
 from tests.gateway.mcp.conftest import call
-from tests.gateway.secrets.helpers import KEY_VARIABLE, new_key
+from tests.gateway.secrets.helpers import KEY_VARIABLE, new_key, store_credential
 from web_router.types import ExtractRequest, ExtractResponse, SearchResponse, SearchResult
 from web_router.types_live_data import LiveDataSource
 from web_router_gateway.api.routes import METHODS
@@ -95,7 +95,7 @@ async def test_a_key_the_backend_echoes_reaches_no_caller(
 ) -> None:
     gateway, environ = _sourced(source, tmp_path)
     if source == "stored row":
-        bootstrap(rig.engine, config(**gateway), environ).write("a", {"api_key": KEY})
+        store_credential(bootstrap(rig.engine, config(**gateway), environ), "a", {"api_key": KEY})
     pool = gateway_pool(config(**gateway), environ, engine=rig.engine)
     try:
         seen = await _both(rig, rig.app(config(**gateway), pool=pool))
@@ -110,8 +110,8 @@ async def test_a_key_replaced_mid_call_masks_the_key_that_call_used(
 ) -> None:
     gateway, environ = _sourced("stored row", tmp_path)
     vault = bootstrap(rig.engine, config(**gateway), environ)
-    vault.write("a", {"api_key": KEY})
-    echoed.append(lambda: vault.write("a", {"api_key": NEXT}))
+    store_credential(vault, "a", {"api_key": KEY})
+    echoed.append(lambda: store_credential(vault, "a", {"api_key": NEXT}))
     pool = gateway_pool(config(**gateway), environ, engine=rig.engine)
     try:
         async with rig.client(rig.app(config(**gateway), pool=pool)) as client:

@@ -117,6 +117,22 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   and its name stays taken. A team with a live service account cannot be deleted.
 - Every admin key manages every team.
 
+Every change made with an admin key, the `admin` commands or `set-credential` adds a row to the database's
+`audit_event` table: when, who, the action, the team, the target, the new values and the outcome. A virtual
+key is named by its name and its key id.
+
+- An admin change that is refused, such as deleting a team still in use, gets a row too: about 100 an hour at
+  most for each admin key, and as many for the commands. A name that matches no team or key is left out.
+  A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
+- What is refused before the change starts leaves no row: a request body or command line that cannot be read,
+  command options that conflict, a bad budget amount or period for a new key, and a call with an invalid admin
+  key. Nor does a failed `set-credential`.
+- Revoking a service account leaves one row, not one more for each key it disables.
+- No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
+  member is recorded as typed.
+- A change whose row cannot be written is not made.
+- `up` deletes rows after 365 days.
+
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent

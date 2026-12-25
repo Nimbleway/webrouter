@@ -14,9 +14,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from cryptography.exceptions import InvalidTag
-from sqlalchemy import Engine, insert, select
+from sqlalchemy import Connection, Engine, Table, select
 from sqlalchemy.dialects import postgresql, sqlite
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.errors import GatewayConfigError
@@ -29,6 +29,7 @@ from web_router_gateway.secrets.constants import (
     MSG_NO_CHECK,
     MSG_NOT_STORED,
 )
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import KEY_CHECK_ROW, master_key_check, vendor_credential
 
 
@@ -43,14 +44,12 @@ class Vault:
     engine: Engine
     _master: bytes = field(repr=False)
 
-    def write(self, credential_id: str, values: Mapping[str, str]) -> None:
-        """Replace every value ``credential_id`` holds."""
+    def write(self, connection: Connection, credential_id: str, values: Mapping[str, str]) -> None:
+        """Replace every value ``credential_id`` holds, in the caller's open transaction."""
         wrapped, ciphertext = envelope.encrypt(self._master, credential_id, json.dumps(dict(values)).encode())
         row = {"wrapped_key": wrapped, "ciphertext": ciphertext, "updated_at": datetime.now(UTC)}
-        dialect = postgresql if self.engine.dialect.name == "postgresql" else sqlite
-        upsert = dialect.insert(vendor_credential).values(id=credential_id, **row)
-        with _database_errors(), self.engine.begin() as connection:
-            connection.execute(upsert.on_conflict_do_update(index_elements=["id"], set_=row))
+        upsert = _insert(connection, vendor_credential).values(id=credential_id, **row)
+        connection.execute(upsert.on_conflict_do_update(index_elements=["id"], set_=row))
 
     def read(self, credential_id: str) -> dict[str, str]:
         """The values, read from the database now. Raises :class:`SecretsError` if they are absent or do not open."""
@@ -68,14 +67,14 @@ class Vault:
         return values
 
 
-def unlock(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] | None = None) -> Vault | None:
+def unlock(bind: Engine | Connection, config: GatewayConfig, environ: Mapping[str, str] | None = None) -> Vault | None:
     """The vault, its master key checked, or ``None`` while the database has never held a credential.
 
     Raises:
         SecretsError: the key is absent, malformed or not the one the database was encrypted with.
     """
-    with _database_errors(), engine.connect() as connection:
-        # Credentials first: a first write commits its check before its credential, maybe between these reads.
+    with _database_errors(), transaction(bind) as connection:
+        # Credentials first: a first write may commit its check and its credential between these reads.
         holds_any = connection.execute(select(vendor_credential.c.id).limit(1)).first() is not None
         sealed = connection.execute(select(master_key_check.c.sealed)).scalar_one_or_none()
     if sealed is None:
@@ -88,23 +87,25 @@ def unlock(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] | N
         raise SecretsError(MSG_KEY_LOST.format(reason=exc)) from None
     if not envelope.opens_check(master, sealed):
         raise SecretsError(MSG_KEY_WRONG)
-    return Vault(engine, master)
+    return Vault(bind.engine, master)
 
 
-def bootstrap(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] | None = None) -> Vault:
-    """:func:`unlock`, or on a database that never held a credential, adopt ``secrets.master_key`` first."""
-    if (vault := unlock(engine, config, environ)) is not None:
+def bootstrap(bind: Engine | Connection, config: GatewayConfig, environ: Mapping[str, str] | None = None) -> Vault:
+    """:func:`unlock`, or on a database that never held a credential, adopt ``secrets.master_key`` first.
+
+    Given a connection, it adopts the key in the caller's transaction, so a write that fails leaves no key behind.
+    """
+    if (vault := unlock(bind, config, environ)) is not None:
         return vault
-    master = master_key.read(config, environ)
-    with _database_errors():
-        try:
-            with engine.begin() as connection:
-                connection.execute(
-                    insert(master_key_check).values(id=KEY_CHECK_ROW, sealed=envelope.seal_check(master))
-                )
-        except IntegrityError:  # another process adopted a key first: it must be this one
-            return bootstrap(engine, config, environ)
-    return Vault(engine, master)
+    sealed = envelope.seal_check(master_key.read(config, environ))
+    with _database_errors(), transaction(bind) as connection:
+        adopt = _insert(connection, master_key_check).values(id=KEY_CHECK_ROW, sealed=sealed)
+        connection.execute(adopt.on_conflict_do_nothing())
+    return bootstrap(bind, config, environ)  # another process may have adopted its key first: it must be this one
+
+
+def _insert(connection: Connection, table: Table) -> postgresql.Insert | sqlite.Insert:
+    return postgresql.insert(table) if connection.dialect.name == "postgresql" else sqlite.insert(table)
 
 
 @contextmanager
