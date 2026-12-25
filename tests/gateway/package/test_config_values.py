@@ -42,22 +42,26 @@ def test_forwarded_mode_accepts_named_proxies(write_config: WriteConfig) -> None
             "credentials: [{id: a, vendor: exa, stored: true, values: {api_key: env:A}}]\n",
             "credentials.0: give a credential either values",
         ),
-        ("budgets: {timezone: Europe}\n", "Europe is not a known time zone"),
+        ("budgets: {timezone: Europe}\n", "budgets.timezone: must be a time zone name"),
         ("server: {admin: {port: 0}}\n", "server.admin.port"),
         ("policy: {default: {unpriced: maybe}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: '5'}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: 'flat:-1'}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: 'flat:inf'}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {max_cost_per_call_usd: .inf}}\n", "policy.default.max_cost_per_call_usd"),
-        ("budgets: {timezone: utc}\n", "utc is not a known time zone"),
-        ("budgets: {timezone: Mars/Olympus}\n", "Mars/Olympus is not a known time zone"),
-        ("budgets: {timezone: '/etc/localtime'}\n", "is not a known time zone"),
+        ("budgets: {timezone: utc}\n", "budgets.timezone: must be a time zone name"),
+        ("budgets: {timezone: Mars/Olympus}\n", "budgets.timezone: must be a time zone name"),
+        ("budgets: {timezone: '/etc/localtime'}\n", "budgets.timezone: must be a time zone name"),
         ("teams: [{id: t, budgets: [{limit_usd: 0, period: month}]}]\n", "teams.0.budgets.0.limit_usd"),
         ("teams: [{id: t, budgets: [{limit_usd: .inf, period: month}]}]\n", "teams.0.budgets.0.limit_usd"),
     ],
 )
 def test_values_are_checked(write_config: WriteConfig, text: str, expected: str) -> None:
     assert expected in config_error(write_config, text)
+
+
+def test_a_refused_time_zone_is_not_repeated(write_config: WriteConfig) -> None:
+    assert "wrk_pasted" not in config_error(write_config, "budgets: {timezone: wrk_pasted}\n")
 
 
 def test_ports_operators_write_are_accepted(write_config: WriteConfig) -> None:
