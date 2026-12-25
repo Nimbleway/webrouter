@@ -13,6 +13,7 @@ from inspect import signature
 from typing import Any, TypeVar
 
 from web_router.client import AsyncWebRouter, WebRouter, _BaseRouter
+from web_router.client_gateway_provider import gateway_provider
 from web_router.client_gateway_transport import AsyncGatewayTransport, GatewayTransport
 from web_router.client_live_data import _name_of_source
 from web_router.client_requests import PreparedExtract, build_extract_request, build_search_request
@@ -23,7 +24,6 @@ from web_router.constants_gateway import (
     GATEWAY_MODE_OPTIONS,
     MSG_GATEWAY_BOTH,
     MSG_GATEWAY_LIVE_DATA_PROVIDER,
-    MSG_GATEWAY_LOCAL_BROWSER,
     MSG_GATEWAY_REFUSED,
     MSG_GATEWAY_SUBCLASS,
     PROVIDER_OBJECT,
@@ -101,25 +101,26 @@ class _GatewayMode:
         _refuse(refused)
         return {name: given[name] for name in given if name in accepted}
 
-    def _provider(self, given: dict[str, Any]) -> str:
+    def _provider(self, method: str, given: dict[str, Any]) -> str:
         named = given.pop("provider", None)
-        return self.default_provider if named is None else provider_name(named)
+        return gateway_provider(method, self.default_provider if named is None else named)
 
     def _search_call(self, args: tuple[Any, ...], options: dict[str, Any]) -> _Call[SearchResponse]:
         given = self._given("search", args, options)
-        provider, timeout = self._provider(given), given.pop("timeout", None)
+        provider, timeout = self._provider("search", given), given.pop("timeout", None)
         return "search", build_search_request(provider_options=None, **given), SearchResponse, provider, timeout
 
     def _extract_call(
         self, args: tuple[Any, ...], options: dict[str, Any]
     ) -> tuple[PreparedExtract, _Call[ExtractResponse]]:
         given = self._given("extract", args, options)
+        provider = self._provider("extract", given)
         prepared = build_extract_request(given["urls"], format=given.get("format"), provider_options=None)
-        return prepared, ("extract", prepared.request, ExtractResponse, self._provider(given), given.get("timeout"))
+        return prepared, ("extract", prepared.request, ExtractResponse, provider, given.get("timeout"))
 
     def _answer_call(self, args: tuple[Any, ...], options: dict[str, Any]) -> _Call[AnswerResponse]:
         given = self._given("answer", args, options)
-        provider, timeout = self._provider(given), given.pop("timeout", None)
+        provider, timeout = self._provider("answer", given), given.pop("timeout", None)
         request = WebRouter._answer_request(provider_options=None, **given)
         return "answer", request, AnswerResponse, provider, timeout
 
@@ -134,13 +135,11 @@ class _GatewayMode:
             names = {"source": source.name, "owner": owner, "provider": provider_name(named)}
             raise ConfigurationError(MSG_LIVE_DATA_OTHER_BACKEND.format(**names))
         request = WebRouter._live_data_request(_name_of_source(source), given.get("inputs"), given.get("format"), None)
-        return "live_data", request, LiveDataResponse, provider_name(owner), None
+        return "live_data", request, LiveDataResponse, gateway_provider("live_data", owner), None
 
     def _local_browser(self, args: tuple[Any, ...], options: dict[str, Any]) -> dict[str, Any]:
         given = self._given("open_browser", args, options)
-        provider = self._provider(given)
-        if provider != Provider.LOCAL:
-            raise ConfigurationError(MSG_GATEWAY_LOCAL_BROWSER.format(provider=provider))
+        self._provider("open_browser", given)
         return given
 
 

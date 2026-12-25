@@ -242,7 +242,8 @@ The router in Gateway mode:
   [`GatewayError`](/errors).
 - Sends no vendor key from your environment.
 - Raises `ConfigurationError` for every other method and constructor option, and for an argument the Gateway does not
-  take, such as `provider_options` or `budget`. Nothing is sent. `search` therefore lists no data APIs.
+  take, such as `provider_options`, `budget` or `provider="max"`. Nothing is sent. `search` therefore lists no data
+  APIs.
 - Raises `ConfigurationError` inside a `SharedBudget` or `attempt_hooks` block too, except for a local browser. The
   Gateway holds the limits of its callers.
 - Leaves `raw` unset on an answer.

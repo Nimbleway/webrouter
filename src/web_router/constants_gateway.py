@@ -67,4 +67,10 @@ MSG_GATEWAY_REFUSED: Final = "Gateway mode does not support {names}; use a route
 MSG_GATEWAY_LOCAL_BROWSER: Final = (
     "In Gateway mode open_browser() opens a browser on this machine only: pass provider='local', not {provider!r}."
 )
+MSG_GATEWAY_PROVIDER_NAME: Final = (
+    "A Gateway cannot serve {method}() with provider={provider!r}: name one vendor, alone or as vendor:mode, or 'auto'."
+)
+MSG_GATEWAY_LIVE_DATA_NAME: Final = (
+    "A Gateway cannot serve live_data() with provider={provider!r}: name the source's vendor, without a mode."
+)
 MSG_GATEWAY_LIVE_DATA_PROVIDER: Final = "Name the vendor whose source {source!r} is, with provider=."

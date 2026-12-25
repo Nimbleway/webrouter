@@ -192,6 +192,7 @@ src/web_router/
 │                       async_client check
 ├── client_gateway.py   what a router built with gateway_url= and api_key= becomes: it calls a
 │                       Gateway and no vendor, and refuses all it does not list.
+│                       client_gateway_provider.py checks the provider's name,
 │                       client_gateway_transport.py sends the request, client_gateway_answer.py
 │                       reads the reply, exceptions_gateway.py holds its errors
 ├── evals/              accuracy: a question set, judged — installed by [evals]
