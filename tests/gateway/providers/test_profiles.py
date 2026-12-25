@@ -115,6 +115,17 @@ def test_a_refused_profile_never_echoes_what_its_options_hold(scores: dict[str, 
     assert "cannot be built" in message and PASTED not in message and "123456789" not in message
 
 
+@pytest.mark.parametrize("pasted", ["pasted\\into", "pasted'into", 'pasted"into', "pasted'in\"to"])
+@pytest.mark.parametrize("where", ["prefer", "score"])
+def test_a_refused_profile_hides_a_value_its_reason_quotes_escaped(pasted: str, where: str) -> None:
+    scores = {"search": {"exa": pasted}}  # the reason quotes the value with repr(), which escapes some characters
+    options = {"prefer": pasted} if where == "prefer" else {"prefer": "accurate", "accuracy": scores}
+    with pytest.raises(ValidationError) as refused:
+        _config({"router": "preferred", "options": options})
+
+    assert "pasted" not in refused.value.errors()[0]["msg"]
+
+
 def test_a_team_runs_on_its_granted_profile() -> None:
     grant = grant_for(_config(LOCAL[0]), CALLER)
 

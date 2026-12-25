@@ -76,7 +76,8 @@ def _hidden(reason: str, written: JsonValue) -> str:
         for value in written:
             reason = _hidden(reason, value)
     elif isinstance(written, (str, int, float)) and len(str(written)) >= _HIDDEN_FROM:
-        reason = reason.replace(str(written), HIDDEN)
+        quoted = repr(HIDDEN) if isinstance(written, str) else HIDDEN  # repr() escapes a backslash and some quotes
+        reason = reason.replace(repr(written), quoted).replace(str(written), HIDDEN)
     return reason
 
 
