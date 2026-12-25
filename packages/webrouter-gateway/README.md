@@ -118,7 +118,8 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 - `admin keys move NAME --to TEAM` (or `POST /admin/v1/keys/NAME/team` with `{"to": "TEAM"}`) moves a
   key to another live team where its name is free. From then on its calls count against the new team's
   budgets; what it spent before, and a call already running, stay with the old team. Every process sees
-  the move within a second. A service account's key cannot move: make a new key in the other team.
+  the move within a second. The old team's usage still names the key's owner, and the key still reads its
+  earlier requests at `/v1/requests/ID`. A service account's key cannot move: make a new key in the other team.
 - Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin

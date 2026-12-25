@@ -9,6 +9,7 @@ its cached entry expires, after at most 30 seconds.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from sqlalchemy import Engine
@@ -31,4 +32,4 @@ def move(engine: Engine, name: str, team: str, to: str, locked: teams.Locked) ->
     with engine.begin() as connection:
         teams.live_team(connection, to, locked)  # locked until the move commits: a delete of it waits
         keys.move_key(connection, key, to)
-    return views.key_view(keys.find_key(engine, name, to))
+    return views.key_view(replace(key, team=to))

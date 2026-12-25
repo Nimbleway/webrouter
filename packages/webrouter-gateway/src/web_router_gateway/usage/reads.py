@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import Connection, and_, func, select
+from sqlalchemy import Connection, func, select
 
 from web_router_gateway.storage.models import usage_daily, virtual_key
 
@@ -39,7 +39,7 @@ def usage_of(connection: Connection, team_id: str, first: date, last: date) -> l
     daily = usage_daily.c
     groups = (daily.day, virtual_key.c.owner, daily.provider, daily.method, daily.outcome)
     totals = (daily.charges, daily.spent_micros, daily.assumed_charges, daily.assumed_micros)
-    its_key = and_(virtual_key.c.kid == daily.key_id, virtual_key.c.team == daily.team_id)
+    its_key = virtual_key.c.kid == daily.key_id  # its owner, even after the key moved to another team
     query = (
         select(*groups, *(func.sum(total).label(total.name) for total in totals))
         .select_from(usage_daily.outerjoin(virtual_key, its_key))

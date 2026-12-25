@@ -103,9 +103,10 @@ def test_a_correction_that_names_the_provider_leaves_no_empty_row(store: Store) 
     assert usage_of(store.db.connection, "red", DAY, NEXT_DAY) == [corrected]
 
 
-def test_a_key_of_another_team_does_not_lend_its_owner(store: Store) -> None:
-    _key(store, "key_a", "blue", "bo")
+def test_a_key_moved_to_another_team_keeps_its_owner_on_its_old_spend(store: Store) -> None:
+    _key(store, "key_a", "blue", "bo")  # charged in red, then moved to blue
     charge(store, "a", 100, on(DAY))
     catch_up(store)
-    unnamed = replace(ANSWERED, owner=None, charges=1, spent_micros=100)
-    assert usage_of(store.db.connection, "red", DAY, DAY) == [unnamed]
+    named = replace(ANSWERED, owner="bo", charges=1, spent_micros=100)
+    assert usage_of(store.db.connection, "red", DAY, DAY) == [named]
+    assert usage_of(store.db.connection, "blue", DAY, DAY) == []
