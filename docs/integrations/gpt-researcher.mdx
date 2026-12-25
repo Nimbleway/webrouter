@@ -1,0 +1,162 @@
+---
+title: "GPT Researcher"
+description: "Add WebRouter as a GPT Researcher retriever for keyless search, and optionally read each result page through WebRouter extract."
+---
+
+[`gpt-researcher-webrouter`](https://pypi.org/project/gpt-researcher-webrouter/) is a retriever plugin
+for [GPT Researcher](https://github.com/assafelovic/gpt-researcher), an agent that researches a
+question on the web and writes a report. The plugin replaces the search step and needs no search key.
+GPT Researcher still needs its own model. Its default is OpenAI, which needs a key and bills you.
+
+WebRouter runs in the same process as GPT Researcher. If you give the plugin a provider key, that provider
+may bill you for every call sent to it, even one that returns nothing.
+
+This guide was tested with GPT Researcher 0.17.0, plugin 0.2.0 and WebRouter 0.19.0.
+
+The plugin adds two retrievers:
+
+- `webrouter` searches the web. GPT Researcher then reads the result pages with its own scraper.
+- `webrouter_extract` also reads the result pages through WebRouter. GPT Researcher's scraper reads
+  any page WebRouter cannot.
+
+## Prerequisites
+
+- Python 3.12 or later.
+- GPT Researcher 0.16.1 or later.
+- A model for GPT Researcher. This guide uses its default, OpenAI, which needs a key.
+- No WebRouter account or search key.
+
+## Install
+
+Use the same `python` that runs GPT Researcher, so both packages are in one environment. Then select the
+plugin:
+
+```bash
+python -m pip install "gpt-researcher>=0.16.1" "gpt-researcher-webrouter>=0.2.0"
+export RETRIEVER=webrouter
+```
+
+To combine it with a built-in retriever, separate the names with a comma, such as
+`RETRIEVER=webrouter,arxiv`.
+
+## Check the setup
+
+This shows which retriever GPT Researcher loaded. It needs no model key:
+
+```python
+from gpt_researcher import GPTResearcher
+
+researcher = GPTResearcher(query="What changed in Python 3.13?")
+print([retriever.__name__ for retriever in researcher.retrievers])
+```
+
+It prints `['WebRouterSearch']`, or `['WebRouterExtractSearch']` for `webrouter_extract`. If you see
+`['TavilySearch']`, GPT Researcher did not find the plugin and fell back to its default. Check the
+spelling of `RETRIEVER` and that both packages are in the same environment.
+
+A `Failed to import MCPRetriever` line before the list comes from GPT Researcher and does not affect
+the plugin.
+
+Then run one search, also without a model key:
+
+```python
+from gpt_researcher_webrouter import WebRouterSearch
+
+for result in WebRouterSearch("Python 3.13 release notes").search(max_results=3):
+    print(result["title"], result["href"])
+```
+
+It prints up to three titles with links. If it prints none, see
+[When a search returns nothing](#when-a-search-returns-nothing).
+
+## Write a report
+
+Set your model key, then run the research:
+
+```bash
+export OPENAI_API_KEY="your-openai-key"
+```
+
+```python
+import asyncio
+
+from gpt_researcher import GPTResearcher
+
+
+async def main():
+    researcher = GPTResearcher(query="What changed in Python 3.13?")
+    names = [retriever.__name__ for retriever in researcher.retrievers]
+    if not any(name.startswith("WebRouter") for name in names):
+        raise SystemExit(f"GPT Researcher did not load WebRouter. It loaded {names}.")
+
+    if not await researcher.conduct_research():
+        raise SystemExit("No source material was found, so no report was written.")
+
+    print(await researcher.write_report())
+    sources = [source["url"] for source in researcher.get_research_sources()]
+    print(list(dict.fromkeys(sources)))
+
+
+asyncio.run(main())
+```
+
+If the plugin did not load, the example stops before any model call. If no source material was found, it
+stops before writing the report, but GPT Researcher has already called your model by then.
+
+The last line printed lists the pages GPT Researcher read. `get_source_urls()` also lists pages it could
+not read. In a notebook, replace `asyncio.run(main())` with `await main()`.
+
+## Settings
+
+All settings are optional environment variables:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `WEBROUTER_PROVIDER` | WebRouter picks | Sends every search to the provider you name, with no fallback. `auto` is the same as leaving it unset. |
+| `WEBROUTER_API_KEY` | none | The key for the provider in `WEBROUTER_PROVIDER`. |
+| `WEBROUTER_EXTRACT_PROVIDER` | WebRouter picks | Names the provider that reads pages, with no fallback. `max` instead sends every page to all available providers at once. Applies to `webrouter_extract`. |
+
+The plugin ignores other provider keys in your environment, such as `TAVILY_API_KEY`. To use a
+provider you pay for, set both variables:
+
+```bash
+export WEBROUTER_PROVIDER=tavily
+export WEBROUTER_API_KEY="your-tavily-key"
+```
+
+The key applies to every search in that process, so on a shared server it pays for all users.
+
+Page reading uses that key only when `WEBROUTER_EXTRACT_PROVIDER` names the same provider as
+`WEBROUTER_PROVIDER`.
+[Providers](/providers) lists the names you can use.
+
+## When a search returns nothing
+
+A failed search does not stop the research. The plugin logs a message and returns no results, so check
+the log if a report has few sources, or says that no sources were found:
+
+- `WebRouter is misconfigured` means the provider you named needs a key, or `WEBROUTER_API_KEY` is set
+  without `WEBROUTER_PROVIDER`. If the message asks for a variable such as `TAVILY_API_KEY`, set
+  `WEBROUTER_API_KEY` instead, since the plugin ignores the others.
+- `WebRouter search failed` means the search itself failed. The rest of the line gives the reason, such
+  as a misspelled provider, a rejected key or a timeout. A search waits up to 30 seconds.
+- `WebRouter extract failed` means `webrouter_extract` could not read the pages, for example because
+  `WEBROUTER_EXTRACT_PROVIDER` is misspelled or has no key. Reading can take up to 60 seconds. GPT
+  Researcher's own scraper reads the pages instead.
+- `Error processing sub-query` comes from GPT Researcher, not WebRouter. Its own work on that question
+  failed, for example a call to its embedding model.
+- With none of these messages, the search may have returned no results, or GPT Researcher may not have been
+  able to read or use the pages. An empty search can also hide failed providers, because the plugin does
+  not log them when another one answers with an empty list. Try a broader question, or try again later.
+
+## Credentials and data
+
+- Search queries go to each backend WebRouter tries, until one answers. See
+  [Free web access](/free-web-access) for the keyless ones.
+- With `webrouter_extract`, page URLs go to backends the same way, or to all available ones at
+  once with `max`. The plugin first applies GPT Researcher's own URL safety check.
+- With no `WEBROUTER_API_KEY`, WebRouter calls are not billed.
+
+[Source and issues on GitHub](https://github.com/yogev-nimble/gpt-researcher-webrouter).
+
+[Back to Integrations](/integrations/overview).

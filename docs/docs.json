@@ -144,7 +144,7 @@
               "integrations/hermes-agent",
               "integrations/opencode",
               "integrations/gsd-core",
-              "integrations/links/gpt-researcher",
+              "integrations/gpt-researcher",
               "integrations/links/hob",
               "integrations/links/shibaclaw",
               "integrations/links/goose"
@@ -236,6 +236,10 @@
     }
   },
   "redirects": [
+    {
+      "source": "/integrations/links/gpt-researcher",
+      "destination": "/integrations/gpt-researcher"
+    },
     {
       "source": "/install",
       "destination": "/quickstart"
