@@ -18,7 +18,7 @@ from tests.gateway.execution.test_price_policy import Serve, calls, refusal, ser
 from web_router.registry import get_provider_class
 from web_router.routing import PriceSnapshot
 from web_router.routing.price_snapshot import list_version
-from web_router_gateway.admin.prices import clear_price, in_transaction, set_price
+from web_router_gateway.admin.prices import clear_price, set_price
 from web_router_gateway.execution import ExecutionCode
 from web_router_gateway.execution.prices import stored_prices
 from web_router_gateway.storage.events.clean import identifier
@@ -28,7 +28,7 @@ __all__ = ["calls", "serve"]
 
 
 def charge(engine: Engine, backend: str, usd: str) -> None:
-    in_transaction(engine, set_price, "search", backend, usd)
+    set_price(engine, "search", backend, usd)
 
 
 @pytest.fixture
@@ -69,7 +69,7 @@ async def test_an_override_prices_what_the_list_does_not_until_it_is_cleared(rig
     charge(rig.engine, "parallel", "0.003")
     await priced({}, "parallel")
     assert spent(rig) == (3_000, 0)
-    in_transaction(rig.engine, clear_price, "search", "parallel")
+    clear_price(rig.engine, "search", "parallel")
     assert await refusal(priced, {}, "parallel") is ExecutionCode.UNPRICED_DENIED
 
 

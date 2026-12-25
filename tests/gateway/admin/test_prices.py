@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, select
 from starlette.testclient import TestClient
+from tests.gateway.admin.audit_rows import audit_rows
 from tests.gateway.admin.conftest import Cli
 from tests.gateway.auth.conftest import bearer
 
@@ -51,7 +52,7 @@ def test_prices_are_set_replaced_and_cleared_each_under_a_version_of_its_own(adm
 
 def test_every_price_kept_is_shown_in_full(engine: Engine) -> None:
     for usd, kept in [("1e-10", "0.0000000001"), ("1000", "1000"), ("-0", "0"), ("1.50", "1.5")]:
-        assert prices.in_transaction(engine, prices.set_price, "search", "exa", usd)["items"][0]["price_usd"] == kept
+        assert prices.set_price(engine, "search", "exa", usd)["items"][0]["price_usd"] == kept
 
 
 @pytest.mark.parametrize("usd", ["-0.01", "1000.01", "1e-11", "NaN", "s3cret", "1e999999999", "0_004"])
@@ -93,7 +94,7 @@ def test_every_method_the_gateway_serves_can_be_priced() -> None:
 
 def test_an_edit_waits_for_the_one_before_it_to_commit(engine: Engine) -> None:
     """Otherwise a call could read the later row alone, and its version would come to name other prices."""
-    later = threading.Thread(target=prices.in_transaction, args=(engine, prices.set_price, "search", "exa", "0.02"))
+    later = threading.Thread(target=prices.set_price, args=(engine, "search", "exa", "0.02"))
     with engine.begin() as connection:
         prices.set_price(connection, "search", "linkup", "0.01")
         later.start()
@@ -103,6 +104,35 @@ def test_an_edit_waits_for_the_one_before_it_to_commit(engine: Engine) -> None:
     with engine.connect() as connection:
         rows = connection.execute(select(price_overrides.c.backend).order_by(price_overrides.c.id)).scalars()
         assert list(rows) == ["linkup", "exa"]
+
+
+def recorded(engine: Engine) -> list[tuple[Any, ...]]:
+    fields = ("actor_kind", "actor_name", "action", "target", "delta", "outcome")
+    return [tuple(row[field] for field in fields) for row in audit_rows(engine)]
+
+
+def test_a_price_changed_over_rest_is_recorded_as_it_was_kept(admin: TestClient, engine: Engine) -> None:
+    admin.put(f"{PRICES}/search/exa", json={"price_usd": "0.004" + "0" * 900})
+    admin.delete(f"{PRICES}/search/exa")
+    admin.put(f"{PRICES}/search/s3cret", json={"price_usd": "s3cret"})
+    admin.get(PRICES)
+    who = ("admin", "operator")
+    assert recorded(engine) == [
+        (*who, "price.set", "exa", {"method": "search", "price_usd": "0.004"}, "done"),
+        (*who, "price.clear", "exa", {"method": "search"}, "done"),
+        (*who, "price.set", None, {}, "invalid_request"),
+    ]
+
+
+def test_a_price_changed_from_the_cli_is_recorded(cli: Cli) -> None:
+    cli("admin", "prices", "set", "search", "exa", "0.004")
+    cli("admin", "prices", "clear", "search", "exa")
+    cli("admin", "prices", "list")
+    with cli.store() as store:
+        assert recorded(store.engine) == [
+            ("cli", "operator", "price.set", "exa", {"method": "search", "price_usd": "0.004"}, "done"),
+            ("cli", "operator", "price.clear", "exa", {"method": "search"}, "done"),
+        ]
 
 
 def test_an_operator_prices_a_backend_from_the_cli(cli: Cli) -> None:

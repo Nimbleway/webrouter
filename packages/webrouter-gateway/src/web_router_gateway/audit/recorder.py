@@ -22,6 +22,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from web_router_gateway.admin.budgets import limit_micros
 from web_router_gateway.admin.errors import AdminError
+from web_router_gateway.admin.price_amount import kept_price
 from web_router_gateway.auth.keys import mask
 from web_router_gateway.auth.records import key_ranges
 from web_router_gateway.storage import GatewayStoreError
@@ -79,6 +80,8 @@ RECORDED: Mapping[str, Recorded] = {
     "admin_key.create": Recorded(target="kid", delta=("actor", "recover")),
     "admin_key.revoke": Recorded(target="kid"),
     "credential.write": Recorded(target="credential_id"),
+    "price.set": Recorded(target="backend", delta=("method", "price_usd")),
+    "price.clear": Recorded(target="backend", delta=("method",)),
 }
 """An action missing here is still recorded, with none of its arguments."""
 KEY_SWITCH = {True: "key.enable", False: "key.disable"}
@@ -164,10 +167,11 @@ def _key(
 
 
 def _new_value(name: str, value: Any) -> tuple[str, Any]:
-    """Amounts and address ranges as they were saved, not as typed: the text can be any length."""
+    """Amounts, prices and address ranges as they were saved, not as typed: the text can be any length."""
     if name == "limit_usd":
         return "limit_micros", None if value is None else limit_micros(value)
-    return name, key_ranges(value) if name == "allowed_cidrs" else value
+    saved = {"allowed_cidrs": key_ranges, "price_usd": kept_price}.get(name)
+    return name, saved(value) if saved else value
 
 
 def _write(

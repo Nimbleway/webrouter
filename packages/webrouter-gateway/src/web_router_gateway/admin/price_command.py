@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import prices
+from web_router_gateway.audit.recorder import CLI, perform
 
 HELP = {
     "METHOD": "the method: " + ", ".join(prices.BACKENDS),
@@ -23,9 +24,10 @@ def configure(actions: Any, leaf: Callable[..., argparse.ArgumentParser]) -> Non
     group = actions.add_parser("prices", help="Set your own price for a backend's method.", allow_abbrev=False)
     verbs = group.add_subparsers(dest="prices_command", metavar="ACTION", required=True)
 
-    def command(name: str, help_text: str, work: Callable[..., Any], *values: str) -> None:
+    def command(name: str, help_text: str, work: Callable[..., Any], *values: str, audited: str | None = None) -> None:
         def action(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
-            shown = prices.in_transaction(engine, work, *(getattr(args, value) for value in values))
+            given = [getattr(args, value) for value in values]
+            shown = work(engine, *given) if audited is None else perform(engine, CLI, audited, work, *given)
             print(json.dumps(shown, indent=2))
             return 0
 
@@ -34,5 +36,7 @@ def configure(actions: Any, leaf: Callable[..., argparse.ArgumentParser]) -> Non
             parser.add_argument(value, metavar=value, help=HELP[value])
 
     command("list", "List the overrides in force and their version.", prices.list_prices)
-    command("set", "Charge a price of your own from the next call.", prices.set_price, "METHOD", "BACKEND", "USD")
-    command("clear", "Go back to the list price from the next call.", prices.clear_price, "METHOD", "BACKEND")
+    set_help = "Charge a price of your own from the next call."
+    command("set", set_help, prices.set_price, "METHOD", "BACKEND", "USD", audited="price.set")
+    clear_help = "Go back to the list price from the next call."
+    command("clear", clear_help, prices.clear_price, "METHOD", "BACKEND", audited="price.clear")

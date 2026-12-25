@@ -17,25 +17,31 @@ from starlette.routing import Route
 from web_router_gateway.admin import prices
 from web_router_gateway.admin.bodies import as_amount, only, read_body
 from web_router_gateway.admin.team_routes import ADMIN_V1
+from web_router_gateway.audit.routes import perform_for
 
 PRICES = f"{ADMIN_V1}/prices"
 PUT_FIELDS = frozenset({"price_usd"})
 
 
 def price_routes(engine: Engine) -> list[Route]:
-    def run(work: Callable[..., Any]) -> Callable[[Request], Awaitable[JSONResponse]]:
-        """An endpoint calling ``work(connection, *path values, *the body's price)`` in a thread."""
+    def run(work: Callable[..., Any], action: str | None = None) -> Callable[[Request], Awaitable[JSONResponse]]:
+        """An endpoint calling ``work(engine, *path values, *the body's price)`` in a thread.
+
+        One that changes something names its ``action``, for the audit log.
+        """
 
         async def endpoint(request: Request) -> JSONResponse:
             values = list(request.path_params.values())
             if request.method == "PUT":
                 values.append(as_amount(only(await read_body(request), PUT_FIELDS).get("price_usd")))
-            return JSONResponse(await run_in_threadpool(prices.in_transaction, engine, work, *values))
+            if action is None:
+                return JSONResponse(await run_in_threadpool(work, engine, *values))
+            return JSONResponse(await perform_for(request, engine, action, work, *values))
 
         return endpoint
 
     return [
         Route(PRICES, run(prices.list_prices), methods=["GET"]),
-        Route(PRICES + "/{method}/{backend}", run(prices.set_price), methods=["PUT"]),
-        Route(PRICES + "/{method}/{backend}", run(prices.clear_price), methods=["DELETE"]),
+        Route(PRICES + "/{method}/{backend}", run(prices.set_price, "price.set"), methods=["PUT"]),
+        Route(PRICES + "/{method}/{backend}", run(prices.clear_price, "price.clear"), methods=["DELETE"]),
     ]
