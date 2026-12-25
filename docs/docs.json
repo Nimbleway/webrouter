@@ -163,6 +163,7 @@
               "integrations/ragflow",
               "integrations/links/astrbot",
               "integrations/links/learngraph",
+              "integrations/presenton",
               "integrations/links/orbit"
             ]
           },

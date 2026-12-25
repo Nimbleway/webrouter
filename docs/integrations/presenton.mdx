@@ -1,0 +1,92 @@
+---
+title: "Presenton"
+description: "Give Presenton web search for its presentations through WebRouter, with no API key."
+---
+
+[Presenton](https://presenton.ai) is an open-source AI presentation generator that you can host
+yourself. With WebRouter as its search provider, it looks up current information before it writes
+slides. In Standard mode it also reads the public pages you link in your prompt. Presenton's Docker
+image includes WebRouter, and searching with it needs no key. Your text model may need its own key and
+bill you.
+
+This guide covers the Docker version, tested with 0.9.13-beta. The desktop app was not tested.
+
+## Prerequisites
+
+- Presenton 0.9.13-beta or later, running in Docker.
+- A text model set up in Presenton, other than Presenton Cloud. With Presenton Cloud as the text
+  provider, the search settings are hidden and WebRouter is not used.
+- An admin account, if your Presenton asks people to sign in. Only admins can open **Settings**.
+- No WebRouter account or provider key.
+
+## Turn on search
+
+1. Open **Settings** and choose **Web Search Provider**.
+2. Turn on the switch at the top right of the **Web Search Settings** card.
+3. Under **Provider**, choose **WebRouter**. Until you do, Presenton uses your model's own search if it
+   has one, and otherwise does not search.
+4. Set **Maximum results** if you want more than the default of 5. The limit is 10.
+5. Choose **Save Configuration**.
+
+For a new install on macOS or Linux, you can set the same options as environment variables:
+
+```bash
+docker run -it --name presenton -p 5001:80 \
+  -e WEB_GROUNDING=true \
+  -e WEB_SEARCH_PROVIDER=webrouter \
+  -v "./app_data:/app_data" \
+  ghcr.io/presenton/presenton:v0.9.13-beta
+```
+
+Then open `http://localhost:5001`.
+
+These variables replace the saved options each time the container starts, so a change you make to them in
+**Settings** is lost at the next restart. To manage search in **Settings**, create the container without
+the two variables.
+
+## Check that it works
+
+After you save and reload the page, the line at the top of **Settings** ends with `Web: WebRouter`.
+
+In **Standard** mode, the search runs when Presenton writes the outline, after you pick a template. In
+**Smart** mode, it runs when Presenton starts on the slides. The server's log then contains
+`Web search started: provider=webrouter`. With Docker, run `docker logs presenton`.
+
+If you create presentations through Presenton's API, set `web_search` to `true` in each request. It is
+off by default there.
+
+## Use a page as source material
+
+Choose **Standard** mode and put the page's full URL in your prompt, starting with `https://`.
+**Smart** mode searches the web but does not read linked pages.
+
+When web search is on, Presenton takes the first three links in the prompt, reads them through
+WebRouter and passes the first 6,000 characters of each to the model. It skips addresses that are not
+public, and a skipped link still counts as one of the three. A URL is cut at the first bracket or
+parenthesis, so a link such as `https://example.com/page_(topic)` does not work.
+
+## When something does not work
+
+Presenton does not stop when a search or a page fails. It writes the slides without that material, so a
+presentation can look finished with no web sources behind it. To find out, look in the server's log:
+
+- `Continuing without external web search context` means the search failed.
+- `External web search returned no usable context` means the search returned nothing Presenton could use.
+  Some backends may have failed on the way.
+- `Outline web search requested but unavailable` means no search provider is selected and your model has no
+  search of its own.
+- `Continuing without linked page content` means the linked pages could not be read.
+- `Linked pages read:` shows how many pages were requested and returned. In **Standard** mode with WebRouter
+  search on, if your prompt had a link and neither this line nor the one above appears, Presenton found no
+  public link to read.
+
+## Credentials and data
+
+- Search queries and linked URLs go to the keyless backends that WebRouter tries, in order, until one
+  answers. See [Free web access](/free-web-access) for the list.
+- A query can contain your own words: in **Smart** mode it is the first 500 characters of your prompt and
+  instructions.
+- WebRouter ignores search provider keys in Presenton's environment, so its searches and
+  page reads are not billed to you. Your text model is billed as usual.
+
+[Back to Integrations](/integrations/overview).
