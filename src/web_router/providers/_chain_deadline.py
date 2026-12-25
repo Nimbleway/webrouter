@@ -3,17 +3,19 @@
 Search, extract and answer check before each member whether time is left;
 once it is not, the chain returns the first empty answer it holds, else
 raises the call's :class:`~web_router.exceptions.DeadlineExceededError`
-naming each member's reason.
+naming each member's reason. An async walk also leaves here what the deadline
+needs when it cancels the walk from outside.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.providers._chain import _Answer
 from web_router.providers._deadline import current_deadline
-from web_router.providers._in_flight import members_deadline_error
+from web_router.providers._in_flight import in_flight, members_deadline_error
 from web_router.routing.attempts import noted
 from web_router.routing.contract import ToolName
 
@@ -30,6 +32,20 @@ def _out_of_time() -> bool:
     """
     deadline = current_deadline()
     return deadline is not None and deadline.left() <= 0
+
+
+def _keep(tool: ToolName, held: object) -> None:
+    """Hold the empty answer where the deadline finds it when it cancels the async walk from outside. Not an extract's:
+    its walk may cover only some of the call's URLs."""
+    if tool != "extract" and (flight := in_flight()) is not None:
+        flight.held = held
+
+
+def _cut_off(tool: ToolName, entry: str) -> None:
+    """Leave how to report ``entry`` as cut off at the deadline. Only the deadline's own handler can tell whether it
+    cancelled the attempt or the caller did, so that handler reports it."""
+    if (flight := in_flight()) is not None and (deadline := current_deadline()) is not None:
+        flight.cut_off = partial(noted, tool, entry, DeadlineExceededError(entry, deadline.seconds))
 
 
 def _late_answer(held: _Answer | None, provider: str, failures: dict[str, WebRouterError]) -> _Answer | None:

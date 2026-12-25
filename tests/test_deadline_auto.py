@@ -2,35 +2,32 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 import pytest
 
 from tests.conftest import FakeProvider, FakeResearchProvider
-from tests.deadline_helpers import DEADLINE, TINY, _Clock
+from tests.deadline_helpers import (
+    DEADLINE,
+    TINY,
+    _Calls,
+    _Clock,
+    _empty_member,
+    _never_member,
+    calls_fixture,  # noqa: F401  the ``calls`` fixture
+)
 from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
 from web_router.providers._deadline import call_deadline, job_budget
 from web_router.providers.auto import AutoProvider
-from web_router.registry import register_provider, unregister_provider
-from web_router.types import ResearchProgress, ResearchRequest, SearchRequest, SearchResponse
+from web_router.registry import register_provider
+from web_router.types import (
+    ResearchProgress,
+    ResearchRequest,
+    SearchRequest,
+    SearchResponse,
+)
 
 # -- auto spends what is left ------------------------------------------------------
-
-
-class _Calls:
-    def __init__(self) -> None:
-        self.started: list[tuple[str, float, float]] = []
-        """(member, when it started, the timeout its request was given)."""
-        self.names: list[str] = []
-
-
-@pytest.fixture
-def calls() -> Any:
-    record = _Calls()
-    yield record
-    for name in record.names:
-        unregister_provider(name)
 
 
 def _hanging_member(calls: _Calls, clock: _Clock, name: str, *, own_timeout: float) -> None:
@@ -42,17 +39,6 @@ def _hanging_member(calls: _Calls, clock: _Clock, name: str, *, own_timeout: flo
             calls.started.append((name, clock.now, budget))
             clock.now += budget
             raise TimeoutError("read timed out")
-
-    Member.name = name
-    register_provider(name, Member)
-    calls.names.append(name)
-
-
-def _empty_member(calls: _Calls, name: str) -> None:
-    class Member(FakeProvider):
-        def _search(self, request: SearchRequest) -> SearchResponse:
-            calls.started.append((name, 0.0, 0.0))
-            return SearchResponse(provider=name, query=request.query, results=[])
 
     Member.name = name
     register_provider(name, Member)
@@ -137,16 +123,10 @@ async def test_async_auto_moves_on_and_stops_at_the_deadline(calls: _Calls) -> N
             calls.started.append(("refuses", 0.0, 0.0))
             raise ProviderError("refuses", "rate limited")
 
-    class Never(FakeProvider):
-        async def _asearch(self, request: SearchRequest) -> SearchResponse:
-            calls.started.append(("never", 0.0, 0.0))
-            await asyncio.sleep(30)
-            raise AssertionError  # pragma: no cover
-
-    for name, cls in (("refuses", Refuses), ("never", Never)):
-        cls.name = name
-        register_provider(name, cls)
-        calls.names.append(name)
+    Refuses.name = "refuses"
+    register_provider("refuses", Refuses)
+    calls.names.append("refuses")
+    _never_member(calls, "never")
     provider = AutoProvider(chain=(("refuses", {}), ("never", {})))
 
     with call_deadline(TINY), pytest.raises(DeadlineExceededError, match=r"0\.05s deadline"):

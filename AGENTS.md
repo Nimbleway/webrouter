@@ -485,13 +485,14 @@ src/web_router/
     │                   operators, and the domain lists a backend refuses
     ├── _deadline.py    the per-call deadline, its budgets, and the mixin
     │                   that holds a provider's call to it
+    ├── _within.py      an async call cancelled at its deadline, or the empty answer held
     ├── _job_wait.py    waiting on a vendor's job (Oxylabs' jobs, Bright Data's snapshots); every error names it
     ├── _clamp.py       a transport's own timeout, clamped to the deadline's time left
     ├── _runtime.py     what a router lends its calls: its cooldowns and max_concurrency's slots
     ├── _cooldown.py    a router's cooldowns: the backends a 429 or 402 told auto to leave alone
     ├── _hop.py         one auto hop: skipped while cooling, timed, logged without keys or URLs
     ├── _credential.py  holds_credential: whether a provider's calls carry one, read before auto warns
-    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off
+    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off, and the empty answer it returns
     ├── _page.py        the page actions both browser handles delegate to,
     │                   once over CDP through Playwright; snapshot refs
     ├── _own_page.py    which page a handle drives: the browser's first, or a new one

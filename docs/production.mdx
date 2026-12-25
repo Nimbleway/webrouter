@@ -82,9 +82,11 @@ router.answer("who won the 2022 world cup final", timeout=15)
   measured p90 latency would not fit before calling it.
 - An extract keeps every page that came back in time. A page still loading at
   the deadline lands in `failures` with `kind` `timeout`; see
-  [Extract](/extract#under-a-timeout).
+  [Extract](/extract#under-a-timeout), which also covers the exception: an async
+  `auto` or `max` extract can raise and lose them.
 - Running out with nothing to return raises `DeadlineExceededError`, naming
-  each backend tried and the one in flight when time ran out.
+  each backend tried and the one in flight when time ran out. An empty search
+  or answer that `auto` already holds is returned.
 
 `timeout=5` is the shortcut for `budget=Budget(time_limit_s=5)`. Given both, the
 tighter time cap holds, and the response's `decision` records each attempt.
@@ -121,8 +123,9 @@ router = WebRouter(hop_timeout={"search": 4, "extract": 20})
 A backend cut off this way fails with `kind` `timeout`, as any other timeout,
 and `auto` moves on to the next one. The last backend left is never capped, save
 on a search's `index` while the general web can still be searched, and the
-call's own `timeout=` still bounds the whole call: when it runs out, the
-call raises `DeadlineExceededError`. The cap applies only to the backends
+call's own `timeout=` still bounds the whole call: when it runs out with
+nothing to return, the call raises `DeadlineExceededError`
+([Timeouts](#timeouts)). The cap applies only to the backends
 `auto` tries for `search`, `extract` and `answer`, not to a call with
 `provider=`, and not to `research` or `browse`, whose runs are billed once
 started.
@@ -150,7 +153,7 @@ takes one URL per request, twenty URLs take about twenty times as long as one.
 Prefer `timeout=` to wrapping a call in `asyncio.wait_for`. Cancelling from
 outside can leave the socket it was using open, and it discards the pages an
 extract had already read; `timeout=` stops each vendor call cleanly
-and keeps them.
+and keeps them, except as [Extract](/extract#under-a-timeout) says.
 
 ## One router per process
 
@@ -224,8 +227,8 @@ For a check that is slow, async or must not change the request, pass `isolated(c
 - Each question to an async check runs on a new event loop, closed afterwards. An async client kept
   from an earlier question can fail there. Create it inside the check, or share a synchronous client.
 - It has two seconds for each answer. Later than that, the call stops with `GovernanceUnavailable`.
-- If the call's own deadline comes first, the call raises `DeadlineExceededError` instead. An
-  extract that has already read some pages returns them.
+- If the call's own deadline comes first, the call raises `DeadlineExceededError` instead, even when
+  `auto` holds an empty search or answer. An extract that has already read some pages returns them.
 - An async call's event loop waits for each answer too. A router's candidates are asked about one
   after another, so other tasks on that loop can stand still for longer than two seconds. The call's
   `timeout` limits the total.

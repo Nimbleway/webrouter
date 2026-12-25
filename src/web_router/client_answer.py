@@ -95,8 +95,8 @@ class SyncAnswer(_AnswerLookup, SyncRouted, SyncCaching):
         with nothing is passed over for the next, and each one tried bills.
 
         ``timeout`` caps the seconds the call waits, as ``Budget(time_limit_s=...)``
-        does (the tighter cap holds beside a ``budget``); running out raises
-        :class:`~web_router.DeadlineExceededError`.
+        does (the tighter cap holds beside a ``budget``); running out with no
+        answer, not even an empty one, raises :class:`~web_router.DeadlineExceededError`.
         """
         request = self._answer_request(
             query,

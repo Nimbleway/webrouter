@@ -1,0 +1,1 @@
+An async `auto` search or answer that already holds an empty answer now returns it when the call's deadline cuts the next backend off, as the sync call does. Before, it raised `DeadlineExceededError`. An `on_result` hook now hears an async `auto` attempt cut off at the deadline as `DeadlineExceededError`; before, it heard it as answered.
