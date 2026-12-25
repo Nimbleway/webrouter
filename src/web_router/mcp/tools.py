@@ -32,38 +32,22 @@ from web_router.client import AsyncWebRouter
 from web_router.constants import (
     ENV_MCP_ENV_FILE,
     MCP_ARG_HANDLE,
-    MCP_ARG_MAX_CHARS,
     MCP_ARG_PROVIDER,
-    MCP_ARG_REF,
-    MCP_ARG_SELECTOR,
-    MCP_ARG_SESSION_ID,
     MCP_BROWSE_WAIT,
-    MCP_BROWSER_ACTION_TIMEOUT_LIMIT,
-    MCP_BROWSER_END_CLOSED,
     MCP_BROWSER_SNAPSHOT_MAX_CHARS,
-    MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT,
     MCP_MSG_BROWSE_PENDING,
-    MCP_MSG_BROWSER_ALREADY_ENDED,
     MCP_MSG_MISSING_ARGUMENT,
     MCP_MSG_NO_BACKEND,
     MCP_MSG_NOT_A_JOB,
     MCP_MSG_RESEARCH_PENDING,
-    MCP_MSG_SNAPSHOT_TRUNCATED,
     MCP_MSG_UNKNOWN_HANDLE,
     MCP_MSG_UNKNOWN_TOOL,
     MCP_RESEARCH_WAIT,
     MCP_TOOL_ANSWER,
     MCP_TOOL_BROWSE,
     MCP_TOOL_BROWSE_STATUS,
-    MCP_TOOL_BROWSER_CLICK,
-    MCP_TOOL_BROWSER_CLOSE,
-    MCP_TOOL_BROWSER_GOTO,
     MCP_TOOL_BROWSER_OPEN,
-    MCP_TOOL_BROWSER_PRESS,
-    MCP_TOOL_BROWSER_READ,
-    MCP_TOOL_BROWSER_SCREENSHOT,
     MCP_TOOL_BROWSER_SNAPSHOT,
-    MCP_TOOL_BROWSER_TYPE,
     MCP_TOOL_EXTRACT,
     MCP_TOOL_FETCH_RAW,
     MCP_TOOL_REQUIRED,
@@ -82,8 +66,9 @@ from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PRO
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.mcp import allowlist, key_maps, methods, profile_report, schema, web_run_text
 from web_router.mcp.answer_tool import answer_tool
-from web_router.mcp.browser_open import lower, noted, open_browser_tool
-from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed
+from web_router.mcp.browser_actions import BrowserActions
+from web_router.mcp.browser_open import noted, open_browser_tool
+from web_router.mcp.browsers import BrowserSessions, playwright_installed
 from web_router.mcp.budget import ConnectionBudget, wait_left
 from web_router.mcp.env import EnvSources, user_config_dir
 from web_router.mcp.env_tool import load_env_entry
@@ -108,10 +93,6 @@ from web_router.mcp.shaping import (
 )
 from web_router.mcp.urls import ascreen
 from web_router.providers.base import BrowseJob, ResearchJob
-from web_router.types import (
-    ExtractResponse,
-)
-from web_router.types_page import PageState
 
 _Handler = Callable[[Mapping[str, Any]], Awaitable["dict[str, Any] | ToolOutput"]]
 
@@ -180,14 +161,7 @@ class WebRouterTools:
             **load_env_entry(self),  # none when the operator turned load_env off
             **{name: functools.partial(handler, self) for name, handler in SESSION_TOOLS.items()},
             MCP_TOOL_BROWSER_OPEN: partial(open_browser_tool, self),
-            MCP_TOOL_BROWSER_GOTO: self._browser_goto,
-            MCP_TOOL_BROWSER_SNAPSHOT: self._browser_snapshot,
-            MCP_TOOL_BROWSER_CLICK: self._browser_click,
-            MCP_TOOL_BROWSER_TYPE: self._browser_type,
-            MCP_TOOL_BROWSER_PRESS: self._browser_press,
-            MCP_TOOL_BROWSER_SCREENSHOT: self._browser_screenshot,
-            MCP_TOOL_BROWSER_READ: self._browser_read,
-            MCP_TOOL_BROWSER_CLOSE: self._browser_close,
+            **BrowserActions(self.browsers, self.store.add, self.arguments).handlers(),
         }
         self._handlers = allowlist.allowed(every)
         self.served = frozenset(self._handlers)  # the tools listed and callable here: the allowlist's or profile's
@@ -357,102 +331,6 @@ class WebRouterTools:
         replaced, self.router = self.router, self._router_factory().keeping_vendor_credentials_of(self.router)
         self._retired.append(replaced)  # after the build, so one that fails leaves the session as it was
         self._tools_changed = True
-
-    async def _browser_goto(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_GOTO, arguments)
-        self.browsers.check_url(session_id, MCP_TOOL_BROWSER_GOTO, str(kwargs["url"]))
-        state = await self.browsers.run(session_id, MCP_TOOL_BROWSER_GOTO, lambda handle: handle.goto(**kwargs))
-        return self._page_state(session_id, state, lowered)
-
-    async def _browser_snapshot(self, arguments: Mapping[str, Any]) -> ToolOutput:
-        session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_SNAPSHOT, arguments)
-        kwargs.setdefault(MCP_ARG_MAX_CHARS, MCP_BROWSER_SNAPSHOT_MAX_CHARS)
-        lower(kwargs, MCP_ARG_MAX_CHARS, MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT, lowered)
-        snapshot = await self.browsers.run(
-            session_id, MCP_TOOL_BROWSER_SNAPSHOT, lambda handle: handle.snapshot(**kwargs)
-        )
-        tree, tree_count = self.browsers.scrub(snapshot.tree)
-        payload: dict[str, Any] = {
-            MCP_ARG_SESSION_ID: session_id,
-            "url": snapshot.url,
-            "title": snapshot.title,
-            "truncated": snapshot.truncated,
-        }
-        if snapshot.truncated:
-            payload["note"] = MCP_MSG_SNAPSHOT_TRUNCATED.format(max_chars=kwargs[MCP_ARG_MAX_CHARS])
-        return ToolOutput(payload=self._scrubbed(payload, tree_count, lowered), text=tree)
-
-    async def _browser_click(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_CLICK, arguments)
-        check_target(MCP_TOOL_BROWSER_CLICK, kwargs.get(MCP_ARG_REF), kwargs.get(MCP_ARG_SELECTOR))
-        state = await self.browsers.run(session_id, MCP_TOOL_BROWSER_CLICK, lambda handle: handle.click(**kwargs))
-        return self._page_state(session_id, state, lowered)
-
-    async def _browser_type(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_TYPE, arguments)
-        check_target(MCP_TOOL_BROWSER_TYPE, kwargs.get(MCP_ARG_REF), kwargs.get(MCP_ARG_SELECTOR))
-        text = kwargs.pop("text")
-        state = await self.browsers.run(session_id, MCP_TOOL_BROWSER_TYPE, lambda handle: handle.type(text, **kwargs))
-        return self._page_state(session_id, state, lowered)
-
-    async def _browser_press(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_PRESS, arguments)
-        state = await self.browsers.run(session_id, MCP_TOOL_BROWSER_PRESS, lambda handle: handle.press(**kwargs))
-        return self._page_state(session_id, state, lowered)
-
-    async def _browser_screenshot(self, arguments: Mapping[str, Any]) -> ToolOutput:
-        session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_SCREENSHOT, arguments)
-        shot = await self.browsers.run(
-            session_id, MCP_TOOL_BROWSER_SCREENSHOT, lambda handle: handle.screenshot(**kwargs)
-        )
-        payload = {MCP_ARG_SESSION_ID: session_id, "url": shot.url, "width": shot.width, "height": shot.height}
-        return ToolOutput(payload=self._scrubbed(payload, lowered=lowered), png=shot.png)
-
-    async def _browser_read(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_READ, arguments)
-        document = await self.browsers.run(session_id, MCP_TOOL_BROWSER_READ, lambda handle: handle.read(**kwargs))
-        # Scrubbed before it is stored, so `fetch_raw` on this handle can only hand back what is safe.
-        raw, count = self.browsers.scrub(document.model_dump(mode="json"))
-        response = ExtractResponse(
-            provider=self.browsers.provider_of(session_id), documents=[type(document).model_validate(raw)], raw=[raw]
-        )
-        record = self.store.add(MCP_TOOL_BROWSER_READ, raw=raw)
-        shaped = shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
-        return {MCP_ARG_SESSION_ID: session_id, **self._scrubbed(shaped, count, lowered)}
-
-    async def _browser_close(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        session_id = str(self.arguments(MCP_TOOL_BROWSER_CLOSE, arguments)[MCP_ARG_SESSION_ID])
-        ended = await self.browsers.close(session_id, MCP_BROWSER_END_CLOSED)
-        payload: dict[str, Any] = {MCP_ARG_SESSION_ID: session_id, "state": "released"}
-        if ended is not None:
-            payload["note"] = MCP_MSG_BROWSER_ALREADY_ENDED.format(reason=ended)
-        return payload
-
-    def _session_kwargs(self, tool: str, arguments: Mapping[str, Any]) -> tuple[str, dict[str, Any], list[str]]:
-        """The session id, the action's keyword arguments, and a note for each one lowered to its limit."""
-        kwargs = self.arguments(tool, arguments)
-        lowered: list[str] = []
-        # An action holds its session's lock, and a held session is never reaped.
-        lower(kwargs, "timeout", MCP_BROWSER_ACTION_TIMEOUT_LIMIT, lowered)
-        return str(kwargs.pop(MCP_ARG_SESSION_ID)), kwargs, lowered
-
-    def _page_state(self, session_id: str, state: PageState, lowered: list[str]) -> dict[str, Any]:
-        return self._scrubbed({MCP_ARG_SESSION_ID: session_id, **state.model_dump()}, lowered=lowered)
-
-    def _scrubbed(self, payload: dict[str, Any], already: int = 0, lowered: list[str] | None = None) -> dict[str, Any]:
-        """``payload`` with every session value redacted, and a note saying how many were and what was lowered.
-
-        The server's own ``session_id`` is left out of the scrub: it is the
-        handle the model needs for its next call, and the redactor would take
-        it for a backend's session id by its name.
-        """
-        own = {name: value for name, value in payload.items() if name == MCP_ARG_SESSION_ID}
-        scrubbed, count = self.browsers.scrub({name: value for name, value in payload.items() if name not in own})
-        cleaned = {**own, **scrubbed}
-        note = noted(redaction_note(count + already).strip(), lowered or [])
-        if note:
-            cleaned["note"] = f"{cleaned['note']} {note}" if cleaned.get("note") else note
-        return dict(cleaned)
 
     @staticmethod
     def _not_a_job(record: Record, poller: str, job_tool: str) -> ValueError:

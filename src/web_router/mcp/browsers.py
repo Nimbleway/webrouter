@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import contextlib
 import importlib.util
-import re
 import secrets
 import time
 from collections import OrderedDict
@@ -43,17 +42,13 @@ from web_router.constants import (
     MCP_BROWSER_MAX_SESSIONS,
     MCP_BROWSER_OPEN_TIMEOUT,
     MCP_BROWSER_REAP_INTERVAL,
-    MCP_BROWSER_REF_PATTERN,
     MCP_BROWSER_SECRET_MIN_CHARS,
     MCP_BROWSER_SESSION_ID_BYTES,
     MCP_BROWSER_SESSION_ID_TEMPLATE,
-    MCP_MSG_BROWSER_BAD_REF,
-    MCP_MSG_BROWSER_EMPTY_SELECTOR,
     MCP_MSG_BROWSER_ENDED,
     MCP_MSG_BROWSER_ERRORS,
     MCP_MSG_BROWSER_NO_PLAYWRIGHT,
     MCP_MSG_BROWSER_NO_SESSIONS,
-    MCP_MSG_BROWSER_ONE_TARGET,
     MCP_MSG_BROWSER_OPEN_TIMED_OUT,
     MCP_MSG_BROWSER_TOO_MANY,
     MCP_MSG_BROWSER_UNKNOWN_SESSION,
@@ -67,8 +62,6 @@ from web_router.mcp.shaping import redact, redaction_note
 from web_router.providers.base import AsyncBrowserHandle
 
 _T = TypeVar("_T")
-
-_REF = re.compile(MCP_BROWSER_REF_PATTERN)
 
 
 class BrowserToolError(WebRouterError):
@@ -88,21 +81,6 @@ def require_playwright() -> None:
     """
     if not playwright_installed():
         raise ConfigurationError(MCP_MSG_BROWSER_NO_PLAYWRIGHT.format(extra=EXTRA_BROWSER))
-
-
-def check_target(tool: str, ref: Any, selector: Any) -> None:
-    """Raise ``ValueError`` unless exactly one of ``ref`` / ``selector`` is given, and it is well formed.
-
-    Checked here rather than left to the handle so a model's malformed ref is
-    named as one, rather than surfacing as a stale element it never had.
-    """
-    given = [name for name, value in (("ref", ref), ("selector", selector)) if value is not None]
-    if len(given) != 1:
-        raise ValueError(MCP_MSG_BROWSER_ONE_TARGET.format(tool=tool, given=" and ".join(given) or "neither"))
-    if ref is not None and not (isinstance(ref, str) and _REF.fullmatch(ref)):
-        raise ValueError(MCP_MSG_BROWSER_BAD_REF.format(ref=ref))
-    if selector is not None and not (isinstance(selector, str) and selector.strip()):
-        raise ValueError(MCP_MSG_BROWSER_EMPTY_SELECTOR)
 
 
 @dataclass
@@ -125,6 +103,7 @@ class BrowserSessions:
         max_sessions: int = MCP_BROWSER_MAX_SESSIONS,
         reap_interval: float = MCP_BROWSER_REAP_INTERVAL,
         clock: Callable[[], float] = time.monotonic,
+        policy: Callable[[str], NavigationPolicy] | None = None,
     ) -> None:
         """
         Args:
@@ -132,11 +111,14 @@ class BrowserSessions:
             max_sessions: How many sessions may be open, or opening, at once.
             reap_interval: Seconds between sweeps of :meth:`run_reaper`.
             clock: Where "now" comes from, so a test can move it.
+            policy: Makes the rules a session is held to, given its CDP URL. When omitted,
+                :meth:`NavigationPolicy.for_session`, which reads the process environment.
         """
         self.idle_timeout = idle_timeout
         self.max_sessions = max_sessions
         self.reap_interval = reap_interval
         self._clock = clock
+        self._policy = policy
         self._sessions: dict[str, _Session] = {}
         self._ended: OrderedDict[str, str] = OrderedDict()
         self._opening = 0
@@ -183,7 +165,7 @@ class BrowserSessions:
             raise BrowserToolError(MCP_MSG_BROWSER_OPEN_TIMED_OUT.format(timeout=timeout))
         session_id = MCP_BROWSER_SESSION_ID_TEMPLATE.format(token=secrets.token_urlsafe(MCP_BROWSER_SESSION_ID_BYTES))
         try:
-            guard = NavigationGuard(NavigationPolicy.for_session(handle.cdp_url))
+            guard = NavigationGuard((self._policy or NavigationPolicy.for_session)(handle.cdp_url))
             self._sessions[session_id] = _Session(session_id, handle, guard, self._clock())
             handle.on_connect(guard.install)
             await anyio.lowlevel.checkpoint()
