@@ -19,6 +19,7 @@ from web_router_gateway.storage.engine import transaction
 
 MSG_SAME_TEAM = "the key is already in that team"
 MSG_ACCOUNT_KEY = "a service account's key stays in its account's team: make a new key in the other team"
+MSG_MEMBER_KEY = "a key a team member made stays in its team: make a new key in the other team"
 
 
 def move(engine: Engine | Connection, name: str, team: str, to: str, locked: teams.Locked) -> dict[str, Any]:
@@ -30,6 +31,8 @@ def move(engine: Engine | Connection, name: str, team: str, to: str, locked: tea
     key = keys.find_key(engine, name, team)
     if key.service_account is not None:
         raise AdminError(AdminCode.KEY_HELD_BY_ACCOUNT, MSG_ACCOUNT_KEY)
+    if key.issued_by is not None:  # the member's credential manages keys in their own team only
+        raise AdminError(AdminCode.KEY_MADE_BY_MEMBER, MSG_MEMBER_KEY)
     if to == team:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_SAME_TEAM)
     with transaction(engine) as connection:

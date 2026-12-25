@@ -73,6 +73,13 @@ def test_a_service_accounts_key_stays_in_its_team(admin: TestClient) -> None:
     assert held.status_code == 409 and held.json()["error"]["code"] == "key_held_by_account"
 
 
+def test_a_key_a_member_made_stays_in_its_team(engine: Engine, admin: TestClient) -> None:
+    keys.create_key(engine, "deploy", team="growth", owner="ana", issued_by="ana")
+    held = admin.post(MOVE, params={"team": "growth"}, json={"to": "default"})
+    assert held.status_code == 409 and held.json()["error"]["code"] == "key_made_by_member"
+    assert keys.find_key(engine, "deploy", "growth").team == "growth"
+
+
 def test_a_move_from_a_team_the_key_has_left_is_refused(engine: Engine, admin: TestClient) -> None:
     _key(admin)
     stale = keys.find_key(engine, "deploy", "default")
