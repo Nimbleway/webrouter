@@ -34,11 +34,12 @@ def test_a_host_is_read_as_a_browser_maps_it(host: str, mapped: str) -> None:
 
 _JOINER = "a\u200db.com"  # a zero-width joiner between Latin letters, which the URL Standard refuses
 _BIDI = "\u05d0a.com"  # a Hebrew letter then a Latin one in one label, which the bidi rule refuses
+_MAPS_TO_PERCENT = ["a\uff05b.example", "\u00e9\uff05b.example"]  # full-width % maps to %, plain or encoded
+_MAPS_TO_REFUSED = [f"a{chr(0xFF00 + ord(char) - 0x20)}b.example" for char in "\\^|<>["]  # full-width forms
+_REFUSED = ["a\x80b.com", "\u3002", "\u00ad", "\u00e9..com", "xn--\u00e9.com", "\u00e9.xn--", _JOINER, _BIDI]
 
 
-@pytest.mark.parametrize(
-    "host", ["a\x80b.com", "\u3002", "\u00ad", "\u00e9..com", "xn--\u00e9.com", "\u00e9.xn--", _JOINER, _BIDI]
-)
+@pytest.mark.parametrize("host", [*_REFUSED, *_MAPS_TO_PERCENT, *_MAPS_TO_REFUSED])
 def test_a_host_a_browser_refuses_reads_as_none(host: str) -> None:
     assert browser_host(host) is None
     assert public_as_written(f"http://{host}/") == MSG_URL_AMBIGUOUS

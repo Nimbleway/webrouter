@@ -12,6 +12,8 @@ from __future__ import annotations
 import idna
 
 _ACE_PREFIX = "xn--"
+# The URL Standard's forbidden domain code points: a mapped host that holds one is refused.
+_FORBIDDEN = frozenset(map(chr, range(0x21))) | frozenset("#/:<>?@[\\]^|%\x7f")
 
 
 def browser_host(host: str) -> str | None:
@@ -24,9 +26,10 @@ def browser_name(host: str) -> str | None:
     """``host`` as a browser sends it, root dot kept; ``None`` where the URL Standard refuses it.
 
     An ASCII host is only lower-cased. A non-ASCII one is mapped, then refused, as a browser refuses it,
-    where it maps to nothing, a label is empty, an ``xn--`` label does not decode, or a mapped label
-    starts with ``xn--``, holds a joiner out of context or breaks the bidi rule. An emoji, which IDNA 2008
-    itself refuses, passes: browsers open it.
+    where it maps to nothing, a label is empty, an ``xn--`` label does not decode, a mapped label starts
+    with ``xn--``, holds a joiner out of context or breaks the bidi rule, or the mapped name holds a
+    character no host may (full-width ``U+FF05`` maps to ``%``). An emoji, which IDNA 2008 itself refuses,
+    passes: browsers open it.
     """
     if host.isascii():
         return host.lower()
@@ -34,9 +37,10 @@ def browser_name(host: str) -> str | None:
         labels = idna.uts46_remap(host, std3_rules=False).split(".")
         if "" in labels[:-1] or labels == [""]:  # an empty label or name; a root dot is kept
             return None
-        return ".".join(map(_browser_label, labels))
+        name = ".".join(map(_browser_label, labels))
     except UnicodeError:  # idna.IDNAError is one
         return None
+    return None if _FORBIDDEN.intersection(name) else name
 
 
 def _browser_label(label: str) -> str:
