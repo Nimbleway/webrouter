@@ -29,7 +29,7 @@ MSG_TEAM_TAKEN = "a team with that id exists, or did: a deleted team's id stays 
 MSG_LOCKED = "gateway.yaml defines that team, so create or delete it there"
 MSG_DEFAULT = f"team {DEFAULT_TEAM!r} holds the keys made without a team and cannot be deleted"
 MSG_IN_USE = "disable the team's keys and revoke its service accounts before deleting it"
-MSG_BAD_MEMBER = f"a member is 1 to {MAX_OWNER} characters"
+MSG_BAD_MEMBER = f"a member is 1 to {MAX_OWNER} printable characters"
 MSG_NO_MEMBER = "the team has no such member"
 
 Locked = Collection[str]
@@ -116,7 +116,7 @@ def delete_team(engine: Engine | Connection, team_id: str, locked: Locked) -> No
 
 def add_member(engine: Engine | Connection, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
     """Add ``member`` to the team; adding one already there changes nothing."""
-    if not 0 < len(member) <= MAX_OWNER:
+    if not 0 < len(member) <= MAX_OWNER or not member.isprintable():
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_MEMBER)
     with transaction(engine) as connection:
         live_team(connection, team_id, locked)
@@ -130,9 +130,9 @@ def remove_member(engine: Engine | Connection, team_id: str, member: str, locked
     """Remove ``member``; in the same transaction their credential is revoked and the keys they made are disabled."""
     with transaction(engine) as connection:
         live_team(connection, team_id, locked)
-        gone = delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member)
-        if not connection.execute(gone).rowcount:
+        if not is_member(connection, team_id, member):
             raise AdminError(AdminCode.INVALID_REQUEST, MSG_NO_MEMBER)
+        connection.execute(delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member))
         revoke_credentials(connection, member_key.c.team == team_id, member_key.c.member == member)
         # The keys first, then the version: every key change locks in that order, so none can deadlock with this.
         made = (virtual_key.c.team == team_id, virtual_key.c.issued_by == member, virtual_key.c.disabled_at.is_(None))

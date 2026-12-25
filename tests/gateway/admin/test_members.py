@@ -76,7 +76,7 @@ def test_a_credential_lasts_90_days_and_holds_5_keys_unless_the_admin_says(admin
         {"budget": None},
         {"budget": {"period": "month"}},
         {"budget": {**BUDGET, "period": "year"}},
-        {"budget": {**BUDGET, "limit_usd": 0}},
+        *({"budget": {**BUDGET, "limit_usd": usd}} for usd in (0, "nan", "inf")),
         {"budget": {**BUDGET, "hard": False}},
         {"budget": BUDGET, "team": "search"},
         *({"budget": BUDGET, "max_keys": count} for count in (0, 101, True, 1.5)),

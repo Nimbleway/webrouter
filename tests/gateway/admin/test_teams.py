@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 import pytest
@@ -66,9 +67,11 @@ def test_members_are_added_once_and_removed(admin: TestClient) -> None:
     for _ in range(2):
         assert admin.post(f"{TEAMS}/growth/members", json={"member": "ana"}).json()["members"] == ["ana"]
     assert admin.delete(f"{TEAMS}/growth/members/ana").json()["members"] == []
-    assert admin.delete(f"{TEAMS}/growth/members/ana").status_code == 422
-    for member in ("", "x" * (MAX_OWNER + 1)):  # an empty name, and one longer than the column holds
-        assert admin.post(f"{TEAMS}/growth/members", json={"member": member}).status_code == 422
+    for absent in ("ana", "%00"):
+        assert admin.delete(f"{TEAMS}/growth/members/{absent}").status_code == 422
+    for member in ("", "x" * (MAX_OWNER + 1), "a\0", "\ud800"):  # empty, longer than the column holds, and not storable
+        body = json.dumps({"member": member})  # escaped, as the client cannot encode a lone surrogate itself
+        assert admin.post(f"{TEAMS}/growth/members", content=body).status_code == 422
 
 
 def test_a_team_with_an_enabled_key_cannot_be_deleted(admin: TestClient) -> None:

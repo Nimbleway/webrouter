@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from web_router_gateway.admin.keys import NAME_PATTERN
 from web_router_gateway.api.me_keys import ME_KEY_PATH, ME_KEYS_PATH
 from web_router_gateway.api.openapi_me import BUDGET_FIELDS, object_of
 
@@ -12,7 +13,7 @@ MEMBER_SCHEME = "memberCredential"
 _STRING = {"type": "string"}
 _NAME = {
     **_STRING,
-    "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+    "pattern": f"^{NAME_PATTERN.pattern}$",
     "description": "Unique in the team, deleted keys included.",
 }
 _KEY_FIELDS = {"kid": _STRING, "name": _STRING}
