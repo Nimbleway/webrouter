@@ -26,7 +26,7 @@ from web_router.constants import (
 from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import ENV_MCP_ROUTER
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
-from web_router.constants_mcp_env import MCP_ENV_SWITCHES
+from web_router.constants_mcp_env import ENV_MCP_DECISION, MCP_DECISION_FULL, MCP_ENV_SWITCHES
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.http_transport import HTTP_OFF_SWITCHES, http_env_defaults
 from web_router.mcp.routing_config import McpRouting
@@ -163,6 +163,12 @@ def priced(monkeypatch: pytest.MonkeyPatch) -> Table:
     return table
 
 
+@pytest.fixture
+def full_decision(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``web_run`` results carry the whole routing decision, as ``WEB_ROUTER_MCP_DECISION=full`` sets."""
+    monkeypatch.setenv(ENV_MCP_DECISION, MCP_DECISION_FULL)
+
+
 def routed(ceiling: Budget | None = None, **environ: str) -> WebRouterTools:
     """A session over the fake members, its router and ceiling as ``environ`` and ``ceiling`` set them."""
     routing = McpRouting.from_environ(environ)
@@ -202,15 +208,6 @@ def http_switches(stdio_switches: None) -> None:
 
 
 # -- the tool list's size, measured --------
-
-
-def size_of(value: Any) -> int:
-    return len(json.dumps(value, separators=(",", ":")))
-
-
-def listed_by(tools: WebRouterTools) -> list[dict[str, Any]]:
-    """The tool list as a client is sent it."""
-    return [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools.list_tools()]
 
 
 @pytest.fixture

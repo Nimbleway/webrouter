@@ -13,6 +13,8 @@ set or change them, since :mod:`web_router.mcp.env` loads credentials only:
   ``off`` for none, as when unset: ``web_run`` then searches.
 - ``WEB_ROUTER_MCP_MAX_COST_USD`` and ``WEB_ROUTER_MCP_TIME_LIMIT_S``: the
   ceiling on one connection, held by :mod:`web_router.mcp.budget`.
+- ``WEB_ROUTER_MCP_DECISION``: how much of its routing decision a ``web_run``
+  result carries, ``brief`` (the default) or ``full``.
 
 The router is attached for ``plan`` and ``run`` only (``route_tools=()``), so
 ``search``, ``extract`` and the other tools run exactly as they would with no
@@ -22,8 +24,6 @@ leaving a connection without the ceiling the operator meant to set.
 
 from __future__ import annotations
 
-import functools
-import importlib
 import math
 import os
 from collections.abc import Mapping
@@ -39,8 +39,6 @@ from web_router.constants_mcp import (
     ENV_MCP_TIME_LIMIT_S,
     MCP_MSG_CEILING_VALUE,
     MCP_MSG_REMOTE_URL,
-    MCP_MSG_ROUTER_IMPORT,
-    MCP_MSG_ROUTER_SPEC,
     MCP_PROMPT_NOTE,
     MCP_REMOTE_PROMPT_NOTE,
     MCP_ROUTER_IN_PROCESS,
@@ -52,6 +50,7 @@ from web_router.constants_mcp import (
     MCP_URL_POLICY,
     MCP_URL_POLICY_NOTE,
 )
+from web_router.constants_mcp_env import ENV_MCP_DECISION, MCP_DECISION_FULL
 from web_router.constants_mcp_router import (
     ENV_MCP_ROUTER_CONFIG,
     MCP_MSG_CONFIG_UNNAMED,
@@ -67,7 +66,8 @@ from web_router.constants_remote import (
 )
 from web_router.constants_routing import RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
-from web_router.mcp.routing_named import display_name, hosts_in, read_config
+from web_router.mcp.env_policy import switch
+from web_router.mcp.routing_named import display_name, hosts_in, imported, read_config
 from web_router.routing.contract import Budget
 from web_router.routing.invoke import RouterLike
 from web_router.routing.registry import available_routers, is_plugin
@@ -87,6 +87,9 @@ class McpRouting:
     ceiling: Budget = field(default_factory=Budget)
     router_config: Mapping[str, Any] | None = field(default=None, repr=False)
     """A built-in router's config, keys captured at startup; left out of the ``repr``, so no key is printed."""
+    full_decision: bool = field(default_factory=lambda: switch(ENV_MCP_DECISION) == MCP_DECISION_FULL)
+    """Whether a ``web_run`` result carries the whole decision record (``WEB_ROUTER_MCP_DECISION``), read at
+    startup so a value the switch does not take stops the server."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:
@@ -113,7 +116,7 @@ class McpRouting:
             return cls._remote(env, ceiling)
         if spec in available_routers():
             return cls(router=spec, router_name=display_name(spec, config), ceiling=ceiling, router_config=config)
-        return cls(router=_imported(spec), router_name=MCP_ROUTER_OPERATOR, ceiling=ceiling)
+        return cls(router=imported(spec), router_name=MCP_ROUTER_OPERATOR, ceiling=ceiling)
 
     @classmethod
     def _remote(cls, env: Mapping[str, str], ceiling: Budget) -> McpRouting:
@@ -182,17 +185,3 @@ def _positive(env: Mapping[str, str], name: str) -> float | None:
     if not (math.isfinite(value) and value > 0):
         raise ConfigurationError(MCP_MSG_CEILING_VALUE.format(env_var=name, value=raw))
     return value
-
-
-def _imported(spec: str) -> RouterLike:
-    """The object ``<module>:<attribute>`` names; the attribute may be dotted."""
-    module_name, _, attribute = spec.partition(":")
-    if not module_name or not attribute:
-        known = ", ".join(available_routers())
-        raise ConfigurationError(MCP_MSG_ROUTER_SPEC.format(env_var=ENV_MCP_ROUTER, value=spec, known=known))
-    try:
-        module = importlib.import_module(module_name)
-        found: RouterLike = functools.reduce(getattr, attribute.split("."), module)
-    except (ImportError, AttributeError) as exc:
-        raise ConfigurationError(MCP_MSG_ROUTER_IMPORT.format(env_var=ENV_MCP_ROUTER, value=spec, error=exc)) from exc
-    return found
