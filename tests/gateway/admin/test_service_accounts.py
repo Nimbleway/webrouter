@@ -9,6 +9,7 @@ from sqlalchemy import Engine, select
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import Clock, bearer
 
+from web_router_gateway.admin import keys, service_accounts, teams
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.team_routes import TEAMS
 from web_router_gateway.auth import Authenticator, AuthError, KeyCache, Plane, create_admin_key
@@ -105,3 +106,14 @@ def test_listing_a_gateway_yaml_teams_accounts_writes_no_row(engine: Engine, cac
         assert client.get(f"{TEAMS}/nobody/service-accounts").status_code == 404
     with engine.connect() as connection:
         assert connection.execute(select(team_table.c.id).where(team_table.c.id == "search")).first() is None
+
+
+def test_an_account_of_a_team_no_longer_live_can_still_be_revoked(engine: Engine, cache: KeyCache) -> None:
+    teams.create_team(engine, "old", set())
+    teams.delete_team(engine, "old", set())
+    service_accounts.create(engine, "old", "bot", {"old"})  # gateway.yaml named the deleted team for a while
+    bot = keys.create_key(engine, "deploy", team="old", service_account="bot").token
+    revoked = service_accounts.revoke(engine, "old", "bot", set())  # and no longer does
+    assert revoked["keys_disabled"] == 1
+    with pytest.raises(AuthError):
+        Authenticator(Plane.DATA, KeyCache(engine)).authenticate(bearer(bot))
