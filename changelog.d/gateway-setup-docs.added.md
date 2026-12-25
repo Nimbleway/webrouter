@@ -1,0 +1,1 @@
+Docs: new Gateway pages: an overview of when to run the self-hosted WebRouter Gateway, a quickstart that runs it with `uv` and SQLite to a first charged search over REST and MCP, and a Docker Compose guide with HTTPS, encrypted vendor keys, backup and restore.
