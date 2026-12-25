@@ -69,12 +69,14 @@ def test_a_key_of_a_deleted_team_cannot_move_to_be_switched_on(admin: TestClient
     assert admin.post(f"{KEYS}/deploy/enable", params={"team": "growth"}).status_code == 404
 
 
-def test_a_key_moves_out_of_a_gateway_yaml_team_the_admin_api_deleted(engine: Engine, admin: TestClient) -> None:
+@pytest.mark.parametrize("deleted", [True, False], ids=["named-after-an-admin-delete", "since-dropped-from-the-file"])
+def test_a_key_moves_out_of_a_gateway_yaml_team(engine: Engine, admin: TestClient, deleted: bool) -> None:
     now = datetime.now(UTC)
-    with engine.begin() as connection:  # deleted through the admin API before gateway.yaml named it
-        connection.execute(team.insert().values(id="search", created_at=now, deleted_at=now))
+    with engine.begin() as connection:  # the row a gateway.yaml team gets on its first write
+        connection.execute(team.insert().values(id="search", created_at=now, deleted_at=now if deleted else None))
     keys.create_key(engine, "deploy", team="search")
-    assert moves.move(engine, "deploy", "search", "growth", {"search"})["team"] == "growth"
+    named = {"search"} if deleted else set()  # a team the file dropped is live, as the admin API never deleted it
+    assert moves.move(engine, "deploy", "search", "growth", named)["team"] == "growth"
 
 
 def test_a_move_is_refused_where_the_name_is_taken(admin: TestClient) -> None:
