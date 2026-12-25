@@ -25,8 +25,8 @@ BROWSER_DESCRIPTIONS = {
     MCP_TOOL_BROWSER_OPEN: (
         "Open a cloud browser and return its session_id, for a page that needs clicks, typing or JavaScript. For a "
         "page that only has to be read, use a cheaper tool. Billed to your key by the minute, rounded up, until it is "
-        f"closed; it closes itself after {IDLE_SECONDS / 60:g} minutes without a call, or {SESSION_MINUTES} minutes "
-        "after it opened. A key holds one at a time unless the operator allows more."
+        f"closed; it closes itself after {IDLE_SECONDS / 60:g} minutes without an action, or {SESSION_MINUTES} "
+        "minutes after it opened. A key holds one at a time unless the operator allows more."
     ),
     MCP_TOOL_BROWSER_SNAPSHOT: MCP_TOOL_DESCRIPTIONS[MCP_TOOL_BROWSER_SNAPSHOT].format(
         max_chars=MCP_BROWSER_SNAPSHOT_MAX_CHARS
@@ -49,8 +49,8 @@ CONTROL_AGENT = "agent"
 """Who drives an open session: always the caller's agent, since nobody else can take it over."""
 
 MSG_OPENED = (
-    f"Billed by the minute until browser_close ends it. It closes itself after {IDLE_SECONDS / 60:g} minutes without a "
-    f"call, or {SESSION_MINUTES} minutes after it opened."
+    f"Billed by the minute until browser_close ends it. It closes itself after {IDLE_SECONDS / 60:g} minutes without "
+    f"an action, or {SESSION_MINUTES} minutes after it opened."
 )
 MSG_UNCONFIRMED = "The vendor did not confirm the end of the session, so its full price is charged."
 MAX_SCREENSHOT_BYTES = 8 << 20
