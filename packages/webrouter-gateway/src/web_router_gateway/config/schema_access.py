@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
 
-from web_router_gateway.config.base import Id, ReadOnlyDict, Section, Usd
+from web_router_gateway.config.base import Id, NotBool, ReadOnlyDict, Section, Usd
 from web_router_gateway.config.refs import SecretRef
 from web_router_gateway.config.schema_limits import Limit
 from web_router_gateway.constants import MSG_VALUES_OR_STORED
@@ -47,7 +47,10 @@ class CredentialSet(Section):
 
 
 class LaneSet(Section):
+    """One of a lane's credential sets; its share of the lane's calls is its ``weight`` over the sum of them all."""
+
     set: Id
+    weight: Annotated[int, NotBool, Field(ge=1, le=1000)] = 1
 
 
 class Lane(Section):

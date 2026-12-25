@@ -6,6 +6,7 @@ pooled router with a wider key never reaches a backend it was not granted.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -94,11 +95,14 @@ def grant_for(config: GatewayConfig, principal: Principal) -> Grant:
 
 
 def _credential_set(config: GatewayConfig, team_id: str | None) -> str:
-    """The first set of the team's lane, else the first set gateway.yaml defines; with none, nothing can run."""
+    """One set of the team's lane, drawn by weight, else the first set gateway.yaml defines; with none, nothing can run.
+
+    Drawn, not taken in turn: a call asks for its grant more than once, which would skew a turn.
+    """
     team = next((one for one in config.teams if one.id == team_id), None)
     lane = None if team is None else next((one for one in config.lanes if one.id == team.lane), None)
     if lane is not None:
-        return lane.sets[0].set
+        return random.choices(lane.sets, [entry.weight for entry in lane.sets])[0].set
     if not config.credential_sets:
         raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE)
     return config.credential_sets[0].id

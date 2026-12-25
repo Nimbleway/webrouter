@@ -1,4 +1,4 @@
-"""A lane's limits: one cap for every team on it, whatever its credential set's secrets, and none for other lanes."""
+"""A lane's limits: one cap for every team on it, whatever its credential sets and secrets, and none for other lanes."""
 
 from __future__ import annotations
 
@@ -64,8 +64,16 @@ async def test_a_call_waits_for_a_lane_slot_as_long_as_the_config_says() -> None
     await asyncio.wait_for(waiting, 1)
 
 
-async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
-    gateway, environ = _config({"max_concurrency": 4}), {"VENDOR_A_KEY": "test-old-key"}
+async def test_more_sets_and_new_secrets_add_no_room_to_a_lane(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    accounts = [{"id": one, "vendor": "vendor-a", "values": {"api_key": f"env:{one.upper()}"}} for one in ("a", "b")]
+    gateway = config(
+        credentials=accounts,
+        credential_sets=[{"id": one["id"], "members": [one["id"]]} for one in accounts],
+        lanes=[{"id": "bulk", "sets": [{"set": "a"}, {"set": "b"}], "limits": {"max_concurrency": 4}}],
+        teams=[{"id": "research", "lane": "bulk"}],
+    )
+    old, new = {"A": "test-old-a", "B": "test-old-b"}, {"A": "test-new-a", "B": "test-new-b"}
+    environ = dict(old)
     sent: list[str | None] = []
     answer = asyncio.Event()
 
@@ -85,9 +93,9 @@ async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypa
     monkeypatch.setattr(FakeSearch, "_asearch", held)
     pool = gateway_pool(gateway, environ)
     try:
-        async with rig.client(rig.app(gateway, pool=pool)) as client:
+        async with rig.client(rig.app(gateway, pool=pool, grants=None)) as client:
             running = await send_two(client)
-            environ["VENDOR_A_KEY"] = "test-new-key"
+            environ.update(new)
             running += await send_two(client)
             body = refusal(await client.post("/v1/search", json=SEARCH), 429, "lane_saturated")
             assert body["details"]["scope"] == "lane"
@@ -95,7 +103,7 @@ async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypa
             assert [response.status_code for response in await asyncio.gather(*running)] == [200] * 4
     finally:
         pool.close()
-    assert sent == ["test-old-key"] * 2 + ["test-new-key"] * 2
+    assert set(sent[:2]) <= set(old.values()) and set(sent[2:]) <= set(new.values())
 
 
 async def test_reads_no_vendor_serves_run_on_a_full_lane(rig: Rig, vendor: FakeVendor) -> None:

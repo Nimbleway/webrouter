@@ -234,8 +234,8 @@ teams:
   has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
 - **Only a team's `lane` puts its keys on a lane.** A team that names no lane, or that `gateway.yaml` does
   not list, has no lane limit. Its calls can use the same vendor accounts outside every lane's limits.
-- **A full lane leaves the others alone.** With `bulk` at its limit, `live` still has all its slots. New
-  secrets in a lane's credential set add none.
+- **A full lane leaves the others alone.** With `bulk` at its limit, `live` still has all its slots. More
+  credential sets in a lane, or new secrets in one, add none.
 - **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
   live data catalogue count toward the lane too.
 - **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
@@ -244,6 +244,33 @@ teams:
 - **A refusal is a 429.** It carries the code `concurrency_limited`, `lane_saturated` (a lane at its
   `max_concurrency`) or `rate_limited`. It also carries the scope (`key`, `team` or `lane`) and
   `retry_after` in whole seconds, which the `Retry-After` header repeats.
+
+### Several accounts on one lane
+
+A lane can split its teams' calls across several credential sets, such as two accounts with the same vendor:
+
+```yaml
+credentials:
+  - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
+  - { id: tavily-spare, vendor: tavily, values: { api_key: env:TAVILY_SPARE_API_KEY } }
+credential_sets:
+  - { id: main, members: [tavily-main] }
+  - { id: spare, members: [tavily-spare] }
+lanes:
+  - { id: bulk, sets: [{ set: main, weight: 3 }, { set: spare }] }
+teams:
+  - { id: crawler, lane: bulk }
+```
+
+- **`weight` sets each set's share**, a whole number from 1 to 1000, by default 1. Here `main` gets about three
+  calls in four. Each call draws its set at random, so a few calls can split unevenly.
+- **A call stays on the set it drew.** A failing or used-up account keeps its share of the calls. A call that
+  names no `provider` can fall back to another vendor in the same set, never to another set.
+- **Give each account its own set.** A set can hold only one credential per vendor: a call to a set with two
+  is refused.
+- **Every set of a lane must hold the same vendors.** The Gateway refuses to start otherwise, since a call
+  that names a vendor would fail on the sets without it. It also refuses a set listed twice.
+- **The lane's `limits` count all its sets together.**
 
 ### Timeouts
 
