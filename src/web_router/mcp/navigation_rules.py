@@ -1,18 +1,34 @@
-"""What the operator lets a model's browser open beyond the fixed rules: ``file:`` URLs, and private addresses.
+"""What the operator lets a model's browser open: ``file:`` URLs, private addresses, and which sites.
 
-Apart from :mod:`web_router.mcp.navigation`, which enforces them, so that file stops growing. Both are read
-from the real environment when a session opens.
+Apart from :mod:`web_router.mcp.navigation`, which enforces them, so that file stops growing. The first two
+are read from the real environment when a session opens.
 """
 
 from __future__ import annotations
 
+import contextlib
 import os
+from typing import TYPE_CHECKING
 
-from web_router._hosts import is_loopback, is_private
-from web_router.constants import ENV_MCP_BROWSER_ALLOW_FILE_URLS, MCP_TRUE_VALUES
-from web_router.constants_mcp_env import ENV_MCP_PRIVATE_URLS, MCP_MSG_BROWSER_REFUSED_PRIVATE, MCP_PRIVATE_URLS_OFF
+from web_router._hosts import host_address, is_loopback, is_private
+from web_router.constants import (
+    BROWSER_ACTION_TIMEOUT,
+    ENV_MCP_BROWSER_ALLOW_FILE_URLS,
+    MCP_BROWSER_BLANK_URL,
+    MCP_TRUE_VALUES,
+    MS_PER_SECOND,
+)
+from web_router.constants_mcp_env import (
+    ENV_MCP_PRIVATE_URLS,
+    MCP_MSG_BROWSER_REFUSED_PRIVATE,
+    MCP_MSG_BROWSER_REFUSED_SITE,
+    MCP_PRIVATE_URLS_OFF,
+)
 from web_router.constants_urls import LOCALHOST_SUFFIX
 from web_router.mcp.env_policy import switch
+
+if TYPE_CHECKING:
+    from playwright.async_api import Page, Request
 
 
 def files_allowed() -> bool:
@@ -38,3 +54,38 @@ def private_refusal(host: str) -> str | None:
     if is_loopback(name) or name.endswith(LOCALHOST_SUFFIX) or is_private(host):
         return MCP_MSG_BROWSER_REFUSED_PRIVATE.format(env_var=ENV_MCP_PRIVATE_URLS)
     return None
+
+
+def site_refusal(host: str, sites: tuple[str, ...]) -> str | None:
+    """Why a page on ``host`` is refused when only ``sites`` and their subdomains may be opened, or ``None``."""
+    if any(host == site or host.endswith(f".{site}") for site in sites):
+        return None
+    return MCP_MSG_BROWSER_REFUSED_SITE.format(sites=", ".join(sites))
+
+
+def same_host(host: str, cdp_host: str | None) -> bool:
+    """Whether ``host`` reaches the machine ``cdp_host`` names."""
+    if cdp_host is None:
+        return False
+    # 127.0.0.1, localhost and [::1] all reach a debugger listening on loopback.
+    address = host_address(host)
+    same = host == cdp_host or (address is not None and address == host_address(cdp_host))
+    return same or (is_loopback(host) and is_loopback(cdp_host))
+
+
+def is_subframe(request: Request) -> bool:
+    try:
+        return request.frame.parent_frame is not None
+    except Exception:
+        # A service worker's request has no frame; it navigates nothing.
+        return False
+
+
+async def leave(page: Page, *, close_others: bool) -> None:
+    """Send ``page`` to ``about:blank``. ``close_others`` closes the session's other tabs too: no tool reaches them."""
+    with contextlib.suppress(Exception):
+        await page.goto(MCP_BROWSER_BLANK_URL, timeout=BROWSER_ACTION_TIMEOUT * MS_PER_SECOND)
+    for tab in page.context.pages if close_others else ():
+        if tab is not page:
+            with contextlib.suppress(Exception):
+                await tab.close()

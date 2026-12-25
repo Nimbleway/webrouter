@@ -120,8 +120,9 @@ browser:
   the first one in `vendors` that the key's credential set holds, and tries no other when that open fails.
   With none of them, the tools are still listed and `browser_open` is refused.
 - **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
-  `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. `browser_open` takes no arguments:
-  profiles, proxies, stealth and vendor options are not offered. CAPTCHA solving is turned off.
+  `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. Profiles, proxies, stealth and vendor
+  options are not offered. `browser_open` takes no arguments, and CAPTCHA solving is turned off at the vendor,
+  unless you [offer it](#captcha-solving).
 - **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
   is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost.
 - **A session is billed by the minute**, rounded up, at the vendor's list price. `browser_open` holds the price of
@@ -147,6 +148,33 @@ browser:
 
 The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
 [Outbound proxy and CA](#outbound-proxy-and-ca)).
+
+### CAPTCHA solving
+
+An agent can ask for a session in which the vendor solves the CAPTCHAs it meets. Offer it by naming the sites
+and a price:
+
+```yaml
+browser:
+  enabled: true
+  captcha:
+    sites: [example.com]
+    session_usd: 0.05
+```
+
+- **The agent asks per session**, with `browser_open`'s `solve_captchas: true`. Without a `captcha` section the
+  argument is not listed, and is refused. No other permission is needed: every key that may open a session may ask.
+- **The fee is flat, and charged even when no CAPTCHA appears** or one is not solved. `session_usd` is added to
+  the minutes of each such session: to the hold when it opens and to the charge when it ends. An open that the
+  vendor clearly refuses still costs nothing. The Gateway does not read what a vendor solved, so it cannot
+  charge by the CAPTCHA.
+- **Only Browserbase and Hyperbrowser solve**, on their paid plans; their price pages list no charge per solve.
+  Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is refused when the key can use neither of the others.
+- **Such a session opens pages only on `sites`** and their subdomains; write an international name in its `xn--`
+  form. A page elsewhere is refused, also when a click or a redirect leads there. Frames, scripts and images may
+  come from any site, since CAPTCHAs do.
+- **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page,
+  and the tab leaves it or is closed, but the vendor may have begun to solve a CAPTCHA on it.
 
 ## Keys
 

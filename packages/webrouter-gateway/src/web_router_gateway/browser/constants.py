@@ -14,6 +14,13 @@ STOP_SECONDS = 10.0
 PRICED_METHOD = "open_browser"
 """What the price list calls one minute of a session."""
 
+CAPTCHA_VENDORS = ("browserbase", "hyperbrowser")
+"""The vendors a session that solves CAPTCHAs may open on. Steel bills each solve, so no hold could cover them all."""
+
+MSG_NO_SOLVER = (
+    "no browser vendor that solves CAPTCHAs here (Browserbase, Hyperbrowser) is one this key can use; "
+    "open the session without solve_captchas"
+)
 MSG_NO_VENDOR = "no browser vendor in gateway.yaml's browser.vendors is one this key can use"
 MSG_ONE_SESSION = "this key already has a browser session; close it, or wait for it to end"
 MSG_NOT_OPEN = "no open browser session of this key has that id; open one with browser_open"
