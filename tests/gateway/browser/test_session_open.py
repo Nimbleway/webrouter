@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
+import time
+from typing import Any
+
 import pytest
 from tests.gateway.browser.conftest import MAY_BROWSE, SECRET, Stand
 from tests.gateway.execution.conftest import NARROW, SET, TEAM, WIDE
@@ -64,6 +69,27 @@ async def test_a_vendor_the_key_cannot_use_is_not_opened(
         await open_session()
     assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED
     assert not stand.steel.opens and stand.holds() == []
+
+
+async def test_a_session_ended_while_its_hold_was_taken_opens_nothing(
+    stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    table, open_session = stand.browsers()
+    reserving, reserve = threading.Event(), meter.Meter.reserve
+
+    def slow(*args: Any) -> None:
+        reserving.set()
+        time.sleep(0.2)
+        reserve(*args)
+
+    monkeypatch.setattr(meter.Meter, "reserve", slow)
+    opening = asyncio.create_task(open_session())
+    await asyncio.to_thread(reserving.wait, 5)
+    await table.aclose()
+    with pytest.raises(ExecutionError) as caught:
+        await opening
+    assert caught.value.code is ExecutionCode.GATEWAY_BUSY
+    assert not stand.steel.opens and stand.holds() == [("settled", 0)]
 
 
 async def test_a_vendor_without_credentials_is_passed_over_for_the_next(stand: Stand) -> None:

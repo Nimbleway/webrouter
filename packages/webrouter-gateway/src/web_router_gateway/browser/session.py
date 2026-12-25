@@ -121,6 +121,10 @@ class Session:
         self.end()
 
     async def _open(self, router: AsyncWebRouter, vendor: str) -> None:
+        if self._ending.is_set():  # the caller left or the Gateway is stopping, and the vendor was asked for nothing
+            self._refused = True
+            raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
+
         async def opener() -> AsyncBrowserHandle:
             self._handle = await router.open_browser(vendor, timeout=SESSION_SECONDS, solve_captchas=False)
             return self._handle
