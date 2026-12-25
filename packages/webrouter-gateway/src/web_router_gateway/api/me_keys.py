@@ -26,7 +26,6 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.me import ME_PATH
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import (
-    NO_STORE_HEADERS,
     REQUEST_ID,
     Handler,
     _body,
@@ -36,6 +35,7 @@ from web_router_gateway.api.routes import (
 )
 from web_router_gateway.audit.recorder import Actor, perform
 from web_router_gateway.auth import Principal
+from web_router_gateway.errors import NO_STORE_HEADERS
 from web_router_gateway.limits import Limiter
 
 ME_KEYS_PATH = ME_PATH + "/keys"

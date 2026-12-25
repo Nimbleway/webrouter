@@ -17,7 +17,7 @@ from starlette.routing import Route
 from web_router_gateway.admin import members, service_accounts, teams
 from web_router_gateway.admin.bodies import as_amount, as_text, as_whole, invalid, only, read_body
 from web_router_gateway.audit.routes import perform_for
-from web_router_gateway.errors import NO_STORE
+from web_router_gateway.errors import NO_STORE_HEADERS
 
 ADMIN_V1 = "/admin/v1"
 TEAMS = f"{ADMIN_V1}/teams"
@@ -69,8 +69,8 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
             days=as_whole(body.get("expires_in_days", members.DEFAULT_DAYS)),
             locked=locked,
         )
-        headers = {NO_STORE[0].decode(): NO_STORE[1].decode()}  # the only answer that ever carries the secret
-        return JSONResponse({"key": token, **view}, status_code=201, headers=headers)
+        # The only answer that ever carries the secret.
+        return JSONResponse({"key": token, **view}, status_code=201, headers=NO_STORE_HEADERS)
 
     return [
         Route(TEAMS, run(teams.create_team, "id", status=201, action="team.create"), methods=["POST"]),
