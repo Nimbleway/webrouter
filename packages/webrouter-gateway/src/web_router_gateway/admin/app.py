@@ -97,18 +97,8 @@ def build_admin_app(
             body = only(await read_body(request), PUT_FIELDS)
             limit = _amount(body.get("limit_usd"))
             hard = None if body.get("hard") is None else as_flag(body.get("hard"))
-        view = await perform_for(
-            request,
-            engine,
-            "key.budget",
-            operations.set_budget,
-            name,
-            period,
-            limit,
-            hard=hard,
-            timezone=timezone,
-            team=_team(request),
-        )
+        settings = {"hard": hard, "timezone": timezone, "team": _team(request)}
+        view = await perform_for(request, engine, "key.budget", operations.set_budget, name, period, limit, **settings)
         return JSONResponse(view)
 
     routes = [

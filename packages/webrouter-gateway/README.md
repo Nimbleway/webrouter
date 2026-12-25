@@ -122,9 +122,10 @@ Every change made with an admin key, the `admin` commands or `set-credential` ad
 key is named by its name and its key id.
 
 - An admin change that is refused, such as deleting a team still in use, gets a row too: about 100 an hour at
-  most for each admin key, and as many for the commands. It names a team or key only if it exists.
-- What is refused before the change starts leaves no row: a request body or command line that cannot be read, a bad
-  budget amount or period for a new key, and a call with an invalid admin key. Nor does a failed `set-credential`.
+  most for each admin key, and as many for the commands. A name that matches no team or key is left out.
+- What is refused before the change starts leaves no row: a request body or command line that cannot be read,
+  command options that conflict, a bad budget amount or period for a new key, and a call with an invalid admin
+  key. Nor does a failed `set-credential`.
 - Revoking a service account leaves one row, not one more for each key it disables.
 - No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
   member is recorded as typed.
