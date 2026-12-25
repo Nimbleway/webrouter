@@ -37,7 +37,8 @@ You need:
 - OpenTofu or Terraform 1.11 or later, the gcloud CLI, Docker, [uv](https://docs.astral.sh/uv/), and the
   [Cloud SQL Auth Proxy](https://docs.cloud.google.com/sql/docs/postgres/connect-auth-proxy).
 - A Google Cloud project with billing on. Sign in with `gcloud auth login` and
-  `gcloud auth application-default login`. `tofu` and the proxy use the second one.
+  `gcloud auth application-default login`. `tofu` and the proxy use the second one. Then run
+  `gcloud config set project <project>`, so the commands below work in that project.
 - These APIs, and an Artifact Registry repository for Docker images:
 
   ```bash
@@ -59,7 +60,13 @@ The instance and the database run all the time, so they cost money with no traff
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
    other key.
-2. Create a secret for each vendor key the same way. `gateway.yaml` starts with one, for Exa.
+2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This command waits for you to
+   paste the key and press Enter. It does not show the key, and your shell history does not keep it:
+
+   ```bash
+   read -rs key && printf '%s' "$key" | gcloud secrets create exa-api-key --data-file=-; unset key
+   ```
+
 3. Build the Gateway's image from the root of this repository and push it:
 
    ```bash
@@ -75,7 +82,7 @@ The instance and the database run all the time, so they cost money with no traff
    project        = "<project>"
    region         = "<region>"
    image          = "<region>-docker.pkg.dev/<project>/webrouter/webrouter-gateway:<tag>"
-   vendor_secrets = { EXA_API_KEY = { secret = "<the Exa key's secret>" } }
+   vendor_secrets = { EXA_API_KEY = { secret = "exa-api-key" } }
    ```
 
 5. Run `tofu init`, then `tofu apply`. With Terraform, type `terraform` in place of `tofu`. Commit the
@@ -91,12 +98,14 @@ Cloud SQL Client role. In one terminal:
 cloud-sql-proxy --port 5433 <database_connection_name>
 ```
 
-In another, from the root of this repository:
+In another, from the root of this repository. Always pass your `gateway.yaml`: it sets the time zone in which
+budget days start.
 
 ```bash
 password=$(gcloud secrets versions access latest --secret webrouter-gateway-database-password)
 WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gateway:$password@127.0.0.1:5433/gateway" \
-  uv run --package webrouter-gateway webrouter-gateway admin keys create first-key --limit 1 --period day
+  uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml \
+  admin keys create first-key --limit 1 --period day
 curl <url>/v1/search -H "Authorization: Bearer <the virtual key>" \
   -H 'content-type: application/json' -d '{"query": "hello"}'
 ```
@@ -122,6 +131,9 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
 
 - **Background work.** The Gateway settles unfinished calls from a worker inside its own process. One
   instance always runs with its CPU on, so the worker runs with no traffic too.
+- **Load.** The instance takes up to 80 open requests at once,
+  [Cloud Run's default for one CPU](https://docs.cloud.google.com/run/docs/about-concurrency). More requests
+  wait briefly, then get a 429 from Cloud Run.
 - **More instances.** Rate and concurrency limits, and `fetch_raw` handles, are kept by each process. With
   more than one instance, a caller gets up to that many times each limit, and a handle works only on the
   instance that made it. Cloud Run can also briefly run a second one, such as during a deployment.
