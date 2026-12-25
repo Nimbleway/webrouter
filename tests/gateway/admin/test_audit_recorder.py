@@ -51,7 +51,10 @@ def test_an_action_nobody_listed_is_recorded_with_none_of_its_arguments(engine: 
 def test_a_default_the_caller_left_out_is_recorded(engine: Engine) -> None:
     perform(engine, ADMIN, "key.create", operations.create, "ci")
     (row,) = audit_rows(engine)
-    assert (row["team"], row["delta"]) == ("default", {"owner": None, "allowed_cidrs": [], "limits": []})
+    assert (row["team"], row["delta"]) == (
+        "default",
+        {"owner": None, "service_account": None, "allowed_cidrs": [], "limits": []},
+    )
 
 
 def test_a_name_that_passed_to_another_key_still_tells_the_two_apart(engine: Engine) -> None:
@@ -90,7 +93,7 @@ def test_a_refused_name_no_database_can_hold_is_still_a_refusal(engine: Engine, 
 
 def test_a_change_whose_row_cannot_be_written_is_rolled_back(engine: Engine) -> None:
     _drop_table(engine)
-    with pytest.raises(GatewayStoreError, match="the change was not made") as failed:
+    with pytest.raises(GatewayStoreError, match="saving the change and its audit row") as failed:
         perform(engine, ADMIN, "team.create", teams.create_team, "growth", ())
     assert failed.value.__cause__ is None and failed.value.__suppress_context__
     assert "growth" not in str(failed.value)

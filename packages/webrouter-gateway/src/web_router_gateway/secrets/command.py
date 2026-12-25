@@ -27,7 +27,7 @@ from web_router_gateway.secrets.constants import (
     MSG_STORED,
     SET_DESCRIPTION,
 )
-from web_router_gateway.secrets.vault import SecretsError, Vault, bootstrap, database_errors, unlock
+from web_router_gateway.secrets.vault import SecretsError, Vault, bootstrap, unlock
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
 
@@ -53,9 +53,7 @@ def run_set(args: argparse.Namespace) -> int:
             raise SecretsError(MSG_EMPTY_VALUE.format(name=name))
         exact(value, f"the value of {name}")
     with _opened(config) as store:
-        vault = bootstrap(store.engine, config)
-        with database_errors():  # around the whole transaction: its commit can fail too
-            perform(store.engine, CLI, "credential.write", vault.write, args.id, values)
+        perform(store.engine, CLI, "credential.write", bootstrap(store.engine, config).write, args.id, values)
     print(f"{PROG}: {MSG_STORED.format(id=args.id)}")
     return 0
 

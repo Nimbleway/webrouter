@@ -31,6 +31,7 @@ from web_router_gateway.admin.bodies import (
 from web_router_gateway.admin.errors import AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.team_routes import ADMIN_V1, team_routes
+from web_router_gateway.audit.recorder import KEY_SWITCH
 from web_router_gateway.audit.routes import perform_for
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
@@ -82,7 +83,7 @@ def build_admin_app(
     def switch(enabled: bool) -> Handler:
         async def endpoint(request: Request) -> JSONResponse:
             name, team = request.path_params["name"], _team(request)
-            action = "key.enable" if enabled else "key.disable"
+            action = KEY_SWITCH[enabled]
             view = await perform_for(request, engine, action, operations.set_enabled, name, enabled, team, locked_teams)
             return JSONResponse(view)
 

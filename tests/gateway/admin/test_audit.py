@@ -68,7 +68,7 @@ def test_each_rest_change_is_recorded_under_the_calling_key(admin: TestClient, e
     ]
     assert {_actor(row) for row in rows} == {("admin", key.kid, "dana")}
     limits = [{"period": "day", "limit_micros": 5_000_000, "hard": True}]
-    assert rows[3]["delta"] == {"owner": "ana", "allowed_cidrs": [], "limits": limits}
+    assert rows[3]["delta"] == {"owner": "ana", "service_account": None, "allowed_cidrs": [], "limits": limits}
     assert rows[4]["delta"] == {"period": "day", "limit_usd": "50", "hard": None}
     assert rows[5]["delta"] == {"period": "day", "limit_usd": None, "hard": None}
     assert [row["target_key_id"] for row in rows] == [None] * 3 + [made["key"].split("_")[1]] * 6 + [None]
@@ -85,6 +85,31 @@ def test_a_refused_attempt_is_recorded_with_the_code_the_caller_got(admin: TestC
     expected = [(*attempt, answer.json()["error"]["code"]) for answer, attempt in refused]
     assert [_short(row) for row in audit_rows(engine)[1:]] == expected
     assert [code for *_, code in expected] == ["team_locked", "name_taken", "invalid_request"]
+
+
+def test_a_refused_change_names_a_team_only_the_file_defines(admin: TestClient, engine: Engine) -> None:
+    admin.post(TEAMS, json={"id": "search"})
+    admin.delete(f"{TEAMS}/search")
+    assert [_short(row) for row in audit_rows(engine)] == [
+        ("team.create", "search", None, "team_locked"),
+        ("team.delete", "search", None, "team_locked"),
+    ]
+
+
+def test_service_account_changes_are_recorded(admin: TestClient, engine: Engine) -> None:
+    accounts = f"{TEAMS}/default/service-accounts"
+    admin.post(accounts, json={"name": "ci-bot"})
+    admin.post(KEYS, json={"name": "deploy", "service_account": "ci-bot"})
+    admin.post(f"{accounts}/ci-bot/revoke")
+    admin.post(f"{accounts}/ci-bot/revoke")
+    rows = audit_rows(engine)
+    assert [_short(row) for row in rows] == [
+        ("service_account.create", "default", "ci-bot", "done"),
+        ("key.create", "default", "deploy", "done"),
+        ("service_account.revoke", "default", "ci-bot", "done"),
+        ("service_account.revoke", "default", None, "service_account_not_found"),
+    ]
+    assert rows[1]["delta"]["service_account"] == "ci-bot"
 
 
 def test_a_refused_attempt_keeps_nothing_the_database_does_not_hold(admin: TestClient, engine: Engine) -> None:
@@ -113,6 +138,8 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
     cli("admin", "teams", "create", "growth")
     cli("admin", "teams", "add-member", "growth", "ana")
     cli("admin", "teams", "remove-member", "growth", "ana")
+    cli("admin", "service-accounts", "create", "growth", "ci-bot")
+    cli("admin", "service-accounts", "revoke", "growth", "ci-bot")
     cli("admin", "keys", "create", "ci", "--team", "growth")
     cli("admin", "keys", "budget", "ci", "--team", "growth", "--period", "day", "--limit", "5")
     cli("admin", "keys", "disable", "ci", "--team", "growth")
@@ -126,6 +153,8 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
         ("team.create", "growth", None, "done"),
         ("member.add", "growth", "ana", "done"),
         ("member.remove", "growth", "ana", "done"),
+        ("service_account.create", "growth", "ci-bot", "done"),
+        ("service_account.revoke", "growth", "ci-bot", "done"),
         *((f"key.{verb}", "growth", "ci", "done") for verb in ("create", "budget", "disable", "enable")),
         ("team.delete", "growth", None, "team_in_use"),
     ]

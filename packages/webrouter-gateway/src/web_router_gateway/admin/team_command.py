@@ -38,11 +38,11 @@ def configure(actions: Any, leaf: Adder) -> None:
 
     group = actions.add_parser("service-accounts", help="Manage teams' service accounts.", allow_abbrev=False)
     verbs = group.add_subparsers(dest="accounts_command", metavar="ACTION", required=True)
-    create = leaf(verbs, "create", "Create a service account in a team.", _run(service_accounts.create))
-    _args(create, "team", "name")
+    create = _run(service_accounts.create, "service_account.create")
+    _args(leaf(verbs, "create", "Create a service account in a team.", create), "team", "name")
     _args(leaf(verbs, "list", "List a team's service accounts.", _run(service_accounts.list_in)), "team")
-    revoke = leaf(verbs, "revoke", "Revoke a service account and disable its keys.", _run(service_accounts.revoke))
-    _args(revoke, "team", "name")
+    revoke = _run(service_accounts.revoke, "service_account.revoke")
+    _args(leaf(verbs, "revoke", "Revoke a service account and disable its keys.", revoke), "team", "name")
 
 
 def _args(parser: argparse.ArgumentParser, *names: str) -> None:

@@ -20,7 +20,7 @@ from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke,
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.views import usage_text
-from web_router_gateway.audit.recorder import CLI, perform
+from web_router_gateway.audit.recorder import CLI, KEY_SWITCH, perform
 from web_router_gateway.budgets.periods import PERIODS
 from web_router_gateway.config import load_config
 from web_router_gateway.constants import PROG
@@ -151,7 +151,7 @@ def _create(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
 
 def _switch(*, enabled: bool) -> Action:
     def action(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
-        name = "key.enable" if enabled else "key.disable"
+        name = KEY_SWITCH[enabled]
         view = perform(engine, CLI, name, operations.set_enabled, args.name, enabled, args.team, args.locked_teams)
         state = "enabled" if view["enabled"] else "disabled"
         print(json.dumps(view, indent=2) if args.json else f"key {view['name']!r} (key id {view['kid']}) is {state}")

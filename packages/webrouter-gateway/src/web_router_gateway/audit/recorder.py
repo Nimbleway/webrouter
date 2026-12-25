@@ -29,7 +29,7 @@ DONE = "done"
 REFUSALS_PER_HOUR = 100
 """About how many refused attempts one admin key, or the CLI, leaves in the log per hour: ones that run at the same
 time can pass it by a few. Changes are never capped."""
-MSG_NOT_RECORDED = "the change was not made: its audit row could not be written ({kind})"
+MSG_NOT_SAVED = "the database failed while saving the change and its audit row ({kind})"
 
 log = logging.getLogger(__name__)
 P = ParamSpec("P")
@@ -65,7 +65,9 @@ RECORDED: Mapping[str, Recorded] = {
     "team.delete": Recorded("team_id"),
     "member.add": Recorded("team_id", "member"),
     "member.remove": Recorded("team_id", "member"),
-    "key.create": Recorded("team", key="name", delta=("owner", "allowed_cidrs", "limits")),
+    "service_account.create": Recorded("team_id", "name"),
+    "service_account.revoke": Recorded("team_id", "name"),
+    "key.create": Recorded("team", key="name", delta=("owner", "service_account", "allowed_cidrs", "limits")),
     "key.enable": Recorded("team", key="name"),
     "key.disable": Recorded("team", key="name"),
     "key.budget": Recorded("team", key="name", delta=("period", "limit_usd", "hard")),
@@ -74,6 +76,7 @@ RECORDED: Mapping[str, Recorded] = {
     "credential.write": Recorded(target="credential_id"),
 }
 """An action missing here is still recorded, with none of its arguments."""
+KEY_SWITCH = {True: "key.enable", False: "key.disable"}
 
 
 def perform(
@@ -89,7 +92,7 @@ def perform(
 
     Raises:
         AdminError: the operation refused; nothing changed, and the refusal is recorded.
-        GatewayStoreError: the row could not be written, so the change was rolled back.
+        GatewayStoreError: the database failed, at the change, its row or their commit.
     """
     spec = RECORDED.get(action, Recorded())
     arguments: Mapping[str, Any] = {}
@@ -103,14 +106,13 @@ def perform(
             name, kid = _key(connection, spec, team_id, arguments)
             target = name or arguments.get(spec.target or "", getattr(result, spec.target or "", None))
             delta = {name: arguments[name] for name in spec.delta}
-            try:
-                _write(connection, actor, action, team_id, target, kid, DONE, delta)
-            except SQLAlchemyError as exc:  # by kind alone: the driver's text quotes the row
-                raise GatewayStoreError(MSG_NOT_RECORDED.format(kind=type(exc).__name__)) from None
+            _write(connection, actor, action, team_id, target, kid, DONE, delta)
         return result
     except AdminError as refusal:
         _record_refusal(engine, actor, action, spec, arguments, refusal.code.value)
         raise
+    except SQLAlchemyError as exc:  # by kind alone: the driver's text quotes the row
+        raise GatewayStoreError(MSG_NOT_SAVED.format(kind=type(exc).__name__)) from None
 
 
 def _record_refusal(
@@ -124,8 +126,9 @@ def _record_refusal(
                 return
             # No name holds an unprintable character, and binding one can break the pooled connection.
             arguments = {name: value for name, value in arguments.items() if str(value).isprintable()}
-            named = select(team.c.id).where(team.c.id == arguments.get(spec.team or ""))
-            team_id = connection.execute(named).scalar()
+            team_id = arguments.get(spec.team or "")
+            if team_id not in arguments.get("locked", ()):  # gateway.yaml's teams exist without a row
+                team_id = connection.execute(select(team.c.id).where(team.c.id == team_id)).scalar()
             name, kid = _key(connection, spec, team_id, arguments)
             _write(connection, actor, action, team_id, name, kid, code)
     except SQLAlchemyError as exc:

@@ -20,6 +20,7 @@ from web_router_gateway.audit.routes import perform_for
 
 ADMIN_V1 = "/admin/v1"
 TEAMS = f"{ADMIN_V1}/teams"
+ACCOUNTS = TEAMS + "/{team}/service-accounts"
 Endpoint = Callable[[Request], Awaitable[Response]]
 
 
@@ -52,7 +53,13 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         Route(TEAMS + "/{team}", run(teams.delete_team, action="team.delete"), methods=["DELETE"]),
         Route(TEAMS + "/{team}/members", run(teams.add_member, "member", action="member.add"), methods=["POST"]),
         Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member, action="member.remove"), methods=["DELETE"]),
-        Route(TEAMS + "/{team}/service-accounts", run(service_accounts.create, "name", status=201), methods=["POST"]),
-        Route(TEAMS + "/{team}/service-accounts", run(service_accounts.list_in), methods=["GET"]),
-        Route(TEAMS + "/{team}/service-accounts/{name}/revoke", run(service_accounts.revoke), methods=["POST"]),
+        Route(
+            ACCOUNTS,
+            run(service_accounts.create, "name", status=201, action="service_account.create"),
+            methods=["POST"],
+        ),
+        Route(ACCOUNTS, run(service_accounts.list_in), methods=["GET"]),
+        Route(
+            ACCOUNTS + "/{name}/revoke", run(service_accounts.revoke, action="service_account.revoke"), methods=["POST"]
+        ),
     ]

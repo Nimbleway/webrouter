@@ -34,20 +34,21 @@ def test_a_credential_whose_row_cannot_be_written_is_not_stored(stored: Cli) -> 
     with stored.store() as store, store.engine.begin() as connection:
         connection.execute(text("DROP TABLE audit_event"))
     code, out, err = stored("set-credential", "exa-main", "api_key")
-    assert code != 0 and "the change was not made" in err
+    assert code != 0 and "saving the change and its audit row" in err
     assert SECRET not in out + err
     with stored.store() as store, store.engine.connect() as connection:
         assert connection.execute(select(vendor_credential.c.id)).first() is None
 
 
-def test_a_commit_that_fails_is_reported_by_kind_alone(stored: Cli) -> None:
+@pytest.mark.parametrize("command", [("set-credential", "exa-main", "api_key"), ("admin", "teams", "create", "growth")])
+def test_a_commit_that_fails_is_reported_by_kind_alone(stored: Cli, command: tuple[str, ...]) -> None:
     def fail(connection: Connection) -> None:
         if connection.execute(select(audit_event.c.id)).first():
             raise OperationalError("COMMIT", {}, Exception("the driver's own text"))
 
     event.listen(Engine, "commit", fail)
     try:
-        code, _, err = stored("set-credential", "exa-main", "api_key")
+        code, _, err = stored(*command)
     finally:
         event.remove(Engine, "commit", fail)
     assert code != 0 and "(OperationalError)" in err and "driver" not in err
