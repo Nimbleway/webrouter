@@ -12,14 +12,11 @@ the process; they skip when no browser is found. Run them with
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import json
 import re
-import socket
 import subprocess
 import sys
 import textwrap
-import threading
 from pathlib import Path
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
@@ -29,6 +26,7 @@ import pytest
 
 from tests.providers import local_browser_helpers
 from tests.providers._local_cdp import evaluate, http_base
+from tests.providers.fake_devtools import FakeDevTools
 from tests.providers.local_browser_helpers import BROWSER_GUID, PORT, FakeProcess, eventually, gone, needs_browser
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import (
@@ -38,7 +36,7 @@ from web_router.constants import (
     LOCAL_BROWSER_RESERVED_SWITCHES,
 )
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
-from web_router.providers import local
+from web_router.providers import _local_find, _local_temp_profile, local
 from web_router.providers.local import LocalBrowserProvider, find_browser
 from web_router.types import BrowserRequest, Viewport
 
@@ -136,56 +134,6 @@ def test_options_a_local_browser_cannot_honour_are_rejected(launch: Any, option:
     assert FakeProcess.instances == []
 
 
-class _FakeDevTools:
-    """A browser's DevTools websocket, answering each CDP call from ``answers`` and recording it.
-
-    Sends an event before every answer, as a real browser may, so a client that
-    takes the first frame for its reply fails here.
-    """
-
-    def __init__(self, answers: dict[str, Any]) -> None:
-        self.answers = answers
-        self.calls: list[tuple[str, dict[str, Any]]] = []
-        self.paths: list[str] = []
-        self._server = socket.create_server(("127.0.0.1", 0))
-        self.port = self._server.getsockname()[1]
-        threading.Thread(target=self._serve, daemon=True).start()
-
-    def _serve(self) -> None:
-        with self._server, contextlib.suppress(OSError):
-            connection, _ = self._server.accept()
-            with connection:
-                buffer = b""
-                while b"\r\n\r\n" not in buffer:
-                    buffer += connection.recv(4096)
-                self.paths.append(buffer.split(b" ", 2)[1].decode())
-                connection.sendall(
-                    b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
-                )
-                while True:
-                    header = connection.recv(2)
-                    if len(header) < 2:
-                        return
-                    size = header[1] & 0x7F
-                    if size == 126:
-                        size = int.from_bytes(connection.recv(2), "big")
-                    mask = connection.recv(4)
-                    body = b""
-                    while len(body) < size:
-                        body += connection.recv(size - len(body))
-                    message = json.loads(bytes(byte ^ mask[i % 4] for i, byte in enumerate(body)))
-                    self.calls.append((message["method"], message["params"]))
-                    answer = self.answers[message["method"]]
-                    self._frame(connection, {"method": "Target.targetCreated", "params": {}})
-                    self._frame(connection, {"id": message["id"], **answer})
-
-    @staticmethod
-    def _frame(connection: socket.socket, message: dict[str, Any]) -> None:
-        payload = json.dumps(message).encode()
-        length = bytes([len(payload)]) if len(payload) < 126 else bytes([126]) + len(payload).to_bytes(2, "big")
-        connection.sendall(bytes([0x81]) + length + payload)
-
-
 _PAGE_ANSWERS: dict[str, Any] = {
     "Target.getTargets": {
         "result": {"targetInfos": [{"targetId": "SW", "type": "service_worker"}, {"targetId": "P1", "type": "page"}]}
@@ -196,7 +144,7 @@ _PAGE_ANSWERS: dict[str, Any] = {
 
 
 def test_viewport_sizes_the_page_of_the_first_page_target(launch: Any) -> None:
-    devtools = _FakeDevTools(_PAGE_ANSWERS)
+    devtools = FakeDevTools(_PAGE_ANSWERS)
     launch["port"] = devtools.port
     with LocalBrowserProvider().open(BrowserRequest(viewport=Viewport(width=1440, height=900))):
         pass
@@ -214,7 +162,7 @@ def test_a_browser_that_cannot_size_its_page_is_stopped_and_the_open_fails(launc
         **_PAGE_ANSWERS,
         "Browser.setContentsSize": {"error": {"code": -32601, "message": "'Browser.setContentsSize' wasn't found"}},
     }
-    devtools = _FakeDevTools(answers)
+    devtools = FakeDevTools(answers)
     launch["port"] = devtools.port
     with pytest.raises(ProviderError, match=r"would not size its page to 800x600: .*wasn.t found"):
         LocalBrowserProvider().open(BrowserRequest(viewport=Viewport(width=800, height=600)))
@@ -223,7 +171,7 @@ def test_a_browser_that_cannot_size_its_page_is_stopped_and_the_open_fails(launc
 
 
 def test_without_a_viewport_nothing_talks_to_devtools(launch: Any) -> None:
-    devtools = _FakeDevTools(_PAGE_ANSWERS)
+    devtools = FakeDevTools(_PAGE_ANSWERS)
     launch["port"] = devtools.port
     with LocalBrowserProvider().open(BrowserRequest()):
         pass
@@ -241,7 +189,7 @@ def test_a_switch_that_sizes_the_window_is_refused_beside_viewport(launch: Any, 
 
 @pytest.mark.parametrize("value", [False, None])
 def test_a_sizing_switch_turned_off_does_not_conflict_with_viewport(launch: Any, value: Any) -> None:
-    devtools = _FakeDevTools(_PAGE_ANSWERS)
+    devtools = FakeDevTools(_PAGE_ANSWERS)
     launch["port"] = devtools.port
     request = BrowserRequest(viewport=Viewport(width=800, height=600), provider_options={"window-size": value})
     with LocalBrowserProvider().open(request):
@@ -412,7 +360,7 @@ def test_the_profile_is_removed_even_when_the_browser_survives_kill(launch: Any)
 def _rmtree_failing(monkeypatch: pytest.MonkeyPatch, times: int) -> list[Path]:
     """Make removing a profile fail ``times`` times, as a file held open on Windows would, then work."""
     attempts: list[Path] = []
-    real = local.shutil.rmtree
+    real = _local_temp_profile.shutil.rmtree
 
     def rmtree(path: Any, *args: Any, **kwargs: Any) -> None:
         attempts.append(Path(path))
@@ -420,7 +368,7 @@ def _rmtree_failing(monkeypatch: pytest.MonkeyPatch, times: int) -> list[Path]:
             raise PermissionError(13, "Permission denied", str(path))
         real(path, *args, **kwargs)
 
-    monkeypatch.setattr(local.shutil, "rmtree", rmtree)
+    monkeypatch.setattr(_local_temp_profile.shutil, "rmtree", rmtree)
     return attempts
 
 
@@ -551,7 +499,7 @@ def nowhere(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """A machine with no browser installed and an empty Playwright cache."""
     monkeypatch.delenv(ENV_LOCAL_BROWSER_PATH, raising=False)
     monkeypatch.setenv(ENV_PLAYWRIGHT_BROWSERS_PATH, str(tmp_path / "ms-playwright"))
-    monkeypatch.setattr(local, "_INSTALLED", {})
+    monkeypatch.setattr(_local_find, "_INSTALLED", {})
     return tmp_path
 
 
@@ -607,7 +555,7 @@ def test_the_newest_playwright_chromium_is_found(nowhere: Path) -> None:
 def test_an_installed_browser_is_preferred_to_playwrights(nowhere: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     installed = _executable(nowhere / "Google Chrome")
     _executable(nowhere / "ms-playwright" / "chromium-1200" / "chrome-linux64" / "chrome")
-    monkeypatch.setattr(local, "_INSTALLED", {sys.platform: lambda: iter([str(installed)])})
+    monkeypatch.setattr(_local_find, "_INSTALLED", {sys.platform: lambda: iter([str(installed)])})
     assert find_browser() == str(installed)
 
 
@@ -616,7 +564,10 @@ def test_windows_looks_under_each_install_root(nowhere: Path, monkeypatch: pytes
     monkeypatch.delenv("PROGRAMFILES", raising=False)
     monkeypatch.delenv("PROGRAMFILES(X86)", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(nowhere / "Local"))
-    assert list(local._windows()) == [str(chrome), str(nowhere / "Local" / "Chromium" / "Application" / "chrome.exe")]
+    assert list(_local_find._windows()) == [
+        str(chrome),
+        str(nowhere / "Local" / "Chromium" / "Application" / "chrome.exe"),
+    ]
 
 
 # -- Against the real browser ----------------------------------------------------
