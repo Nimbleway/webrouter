@@ -13,9 +13,9 @@ took and, for an extract, the hosts it was asked for: never a key, a path or a
 query string. A success is DEBUG; a failure, a skip and a cooldown are INFO.
 
 Each hop but the last one left is capped: at the router's ``hop_timeout``
-seconds, or, with none set, at :data:`~web_router.constants_production.HOP_SHARE`
-of the call's time left when it has a deadline (``hop_timeout=False`` caps
-nothing). A hop still in flight at its cap fails as a ``timeout``
+seconds, one for every method or one per method, or, with none set, at
+:data:`~web_router.constants_production.HOP_SHARE` of the call's time left when it has a
+deadline (``hop_timeout=False`` caps nothing). A hop still in flight at its cap fails as a ``timeout``
 :class:`~web_router.exceptions.ProviderError`, which the chain moves past like
 any other failure, so one backend that hangs no longer takes the whole
 deadline. The last hop gets all the time left; past the call's own deadline,
@@ -29,7 +29,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
-from typing import Any, Literal, TypeVar
+from typing import Any, TypeVar
 
 from web_router._urls import host_of
 from web_router.constants import DEADLINE_TOLERANCE
@@ -48,7 +48,7 @@ from web_router.exceptions import DeadlineExceededError
 from web_router.providers._cooldown_timeouts import HopTimeoutError
 from web_router.providers._deadline import Deadline, call_deadline, current_deadline
 from web_router.providers._in_flight import in_flight
-from web_router.providers._runtime import current_runtime
+from web_router.providers._runtime import HopCap, current_runtime
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ def hop(
     _refuse_cooling(tool, provider, last)
     started = time.monotonic()
     try:
-        with _capped(provider, last):
+        with _capped(tool, provider, last):
             response = call(request)
     except Exception as exc:
         _failed(tool, provider, exc, started, request)
@@ -90,7 +90,7 @@ async def ahop(
         flight.member = provider
     started = time.monotonic()
     try:
-        with _capped(provider, last):
+        with _capped(tool, provider, last):
             response = await call(request)
     except Exception as exc:
         _failed(tool, provider, exc, started, request)
@@ -108,11 +108,11 @@ async def ahop(
 
 
 @contextmanager
-def _capped(provider: str, last: bool) -> Iterator[None]:
+def _capped(tool: str, provider: str, last: bool) -> Iterator[None]:
     """Hold the block to its hop's cap; a hop it cut off, with call time left, fails as ``timeout``."""
     outer = current_deadline()
     runtime = current_runtime()
-    hop_timeout = False if runtime is None else runtime.hop_timeout
+    hop_timeout = False if runtime is None else runtime.hop_cap(tool)
     seconds = None if last else _cap(hop_timeout, outer)
     if seconds is None:
         yield
@@ -127,7 +127,7 @@ def _capped(provider: str, last: bool) -> Iterator[None]:
         raise HopTimeoutError(provider, message, original=exc, fixed=hop_timeout is not None) from exc
 
 
-def _cap(hop_timeout: float | Literal[False] | None, outer: Deadline | None) -> float | None:
+def _cap(hop_timeout: HopCap, outer: Deadline | None) -> float | None:
     """The router's ``hop_timeout``, else its share of the time ``outer`` leaves; ``None`` for no cap."""
     if hop_timeout is False:
         return None
