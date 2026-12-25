@@ -116,7 +116,7 @@ def test_only_the_gateway_can_command_a_worker(tmp_path: Path) -> None:
     with pytest.raises(ssl.SSLError, match="Hostname mismatch"):
         _handshake(gateway, second, host=first.name)
     with pytest.raises(ssl.SSLError, match="unsuitable certificate purpose"):
-        _handshake(first, gateway, host=gateway.name)
+        _handshake(gateway, gateway, host=gateway.name)
 
     before = (first / "tls.crt").read_text()
     subprocess.run(["bash", script, "browser-worker-3"], check=True, capture_output=True)
