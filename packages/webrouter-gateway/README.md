@@ -104,8 +104,9 @@ check accepts counts as a use, including one that costs nothing or is refused la
 instance. To keep a key that is rarely called, or to bring a disabled one back, run `webrouter-gateway admin
 keys enable NAME` or `POST /admin/v1/keys/NAME/enable`: it gives the key 90 more days. A key always gets a
 week between its warning and being disabled, even if the Gateway was down on day 83. Uses are written down
-once a minute: stopping the Gateway can lose the last minute of them, and a first call in the last minute of
-day 90 can come too late. During a rolling upgrade, enable keys with the new version: the old one leaves the
+once a minute, and at most once an hour for each key, so the 90 days can start up to an hour before the last
+call. Stopping the Gateway can lose the last minute of uses, and a first call in the last minute of day 90 can
+come too late. During a rolling upgrade, enable keys with the new version: the old one leaves the
 warning in place, and the key is disabled again. Admin keys are never disabled this way: retire one you no
 longer need with `admin revoke`.
 

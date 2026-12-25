@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, event, update
+from sqlalchemy import Engine, event, select, update
 
 from tests.gateway.auth.test_dormant import START, _days, _enabled, said, token
 from web_router_gateway.admin import keys
@@ -82,7 +82,25 @@ def test_a_use_written_while_another_gateway_is_disabling_the_key_keeps_it(
 
     event.listen(postgres, "after_cursor_execute", after_read)
     dormant.check_keys(postgres, cache, now)
-    assert len(reads) == 2 and _enabled(postgres)
+    assert len(reads) == 3 and _enabled(postgres)  # the third read is the other Gateway's own
+
+
+def test_enabling_a_key_while_its_use_is_written_still_gives_it_90_days(
+    postgres: Engine, cache: KeyCache, token: str
+) -> None:
+    kid = keys.find_key(postgres, "ci").kid
+    enabling = threading.Thread(target=keys.set_enabled, args=(postgres, "ci", True))
+
+    def start() -> None:
+        enabling.start()
+        enabling.join(0.3)  # it now waits for the pass, which has read the key and is about to write it
+
+    ran = _after_first(postgres, "SELECT virtual_key.kid", start)
+    dormant._write_uses(postgres, _used(kid, engine=postgres), START)
+    enabling.join(10)
+    with postgres.connect() as connection:
+        last_use = connection.execute(select(virtual_key.c.last_active_at)).scalar_one()
+    assert ran and last_use != START
 
 
 @pytest.mark.parametrize("first_is_warned", [False, True], ids=["warn-both", "warn-last-disable-first"])
