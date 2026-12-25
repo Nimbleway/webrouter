@@ -16,8 +16,8 @@ from sqlalchemy import Connection
 
 from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import Outcome, ensure_window, estimate_micros
-from web_router_gateway.budgets.key_windows import open_member_window, open_windows
-from web_router_gateway.budgets.windows import classify, read_window
+from web_router_gateway.budgets.key_windows import open_member_window, open_windows, read_member_window
+from web_router_gateway.budgets.windows import Window, classify, read_window
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.constants import KEY_LEDGER, LEDGER_LIMIT_MICROS, MIN_HOLD_MICROS, TEAM_BUDGET
 
@@ -74,4 +74,18 @@ def team_budget_used_up(
     if not budgets:
         return None
     found = [read_window(connection, budget, start) for budget, start, _ in budgets]
+    return _used_up(found)
+
+
+def member_budget_used_up(
+    connection: Connection, config: GatewayConfig, team: str, member: str | None, now: datetime
+) -> bool | None:
+    """:func:`team_budget_used_up` for the budget shared by the keys ``member`` made; ``None`` for a key no member
+    made."""
+    if member is None:
+        return None
+    return _used_up([read_member_window(connection, team, member, timezone=config.budgets.timezone, now=now)])
+
+
+def _used_up(found: list[Window | None]) -> bool:
     return classify([one for one in found if one is not None], MIN_HOLD_MICROS) is Outcome.BUDGET_EXCEEDED

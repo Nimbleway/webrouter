@@ -11,7 +11,7 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import TEAM, Rig
-from tests.gateway.api.test_me import ME, SEARCH
+from tests.gateway.api.test_me import ME, SEARCH, _me
 from tests.gateway.api.test_refusals import refusal
 from tests.gateway.execution.conftest import config
 from web_router_gateway.admin import members, teams
@@ -25,11 +25,9 @@ OTHER_TEAM = "sales"
 LOCKED = (TEAM, OTHER_TEAM)
 
 
-def credential(rig: Rig, member: str = "ana", team: str = TEAM, max_keys: int = 2) -> str:
+def credential(rig: Rig, member: str = "ana", team: str = TEAM, max_keys: int = 2, usd: str = "0.0015") -> str:
     teams.add_member(rig.engine, team, member, LOCKED)
-    token, _ = members.issue(
-        rig.engine, team, member, period="day", limit_usd="0.0015", max_keys=max_keys, locked=LOCKED
-    )
+    token, _ = members.issue(rig.engine, team, member, period="day", limit_usd=usd, max_keys=max_keys, locked=LOCKED)
     return token
 
 
@@ -120,9 +118,28 @@ async def test_other_paths_and_methods_under_it_are_refused(rig: Rig) -> None:
         refusal(await member.delete(f"{KEYS}/%00"), 400, "invalid_request")
 
 
+def _another_day(rig: Rig) -> Any:
+    """A Gateway whose budget time zone is on another day than UTC now."""
+    zone = "Pacific/Kiritimati" if datetime.now(UTC).hour >= 10 else "Etc/GMT+12"
+    return rig.app(config(budgets={"timezone": zone}))
+
+
+async def test_a_key_reads_when_its_members_budget_refuses_every_call(rig: Rig, vendor: FakeVendor) -> None:
+    app = _another_day(rig)
+    vendor.script("vendor-a", "search", Step.ok(0.001))
+    async with rig.client(app, credential(rig, usd="0.001")) as member:
+        spender, idle = [(await member.post(KEYS, json={"name": name})).json()["key"] for name in ("one", "two")]
+    assert (await _me(rig, idle, app))["member_budget_used_up"] is False
+    async with rig.client(app, spender) as client:
+        assert (await client.post("/v1/search", json=SEARCH)).status_code == 200
+    assert (await _me(rig, idle, app))["member_budget_used_up"] is True
+    assert (await _me(rig, idle))["member_budget_used_up"] is False  # in UTC it is another day
+    admin_made = create_key(rig.engine, "admin-made", team=TEAM, owner="ana").token
+    assert (await _me(rig, admin_made, app))["member_budget_used_up"] is None
+
+
 async def test_the_budget_follows_the_budget_time_zone(rig: Rig, vendor: FakeVendor) -> None:
-    zone = "Pacific/Kiritimati" if datetime.now(UTC).hour >= 10 else "Etc/GMT+12"  # where it is another day now
-    app = rig.app(config(budgets={"timezone": zone}))
+    app = _another_day(rig)
     vendor.script("vendor-a", "search", Step.ok(0.001))
     async with rig.client(app, credential(rig)) as member:
         made = await member.post(KEYS, json={"name": "laptop"})

@@ -60,14 +60,19 @@ ME_SCHEMA = object_of(
         "budgets": {
             "type": "array",
             "items": object_of(BUDGET_FIELDS),
-            "description": "The key's own budgets. A call is also held against its team's budgets, so it can be"
-            " refused while these show room, when its estimate is more than the team has left.",
+            "description": "The key's own budgets. A call is also held against its team's budgets, and against its"
+            " member's when a member made the key, so it can be refused while these show room.",
         },
         "team_budget_used_up": {
             "type": ["boolean", "null"],
             "description": "Whether a budget of the key's team refuses every call this period; null when the team"
             " has none. False does not mean the next call fits: one estimated above what the team has left is"
             " refused too.",
+        },
+        "member_budget_used_up": {
+            "type": ["boolean", "null"],
+            "description": "Whether the budget shared by the keys of the member who made this one refuses every call"
+            " this period; null when no member made it. False does not mean the next call fits, as for the team.",
         },
     }
 )

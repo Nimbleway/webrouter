@@ -1,0 +1,1 @@
+WebRouter Gateway: `webrouter-gateway admin teams issue-credential` and `revoke-credential` manage a team member's credential from the host. `GET /v1/me` says in `member_budget_used_up` when the budget shared by a member's keys refuses every call this period.

@@ -1,19 +1,23 @@
 """``webrouter-gateway admin teams`` and ``admin service-accounts``: the team routes' operations, from the host.
 
-Each prints what it changed as JSON on stdout, the same team objects the admin REST API returns. Teams set in
-gateway.yaml are locked: they are created and deleted there, not here.
+Each prints what it changed as JSON on stdout, the same team objects the admin REST API returns; only a new member
+credential goes there alone, its terms on stderr. Teams set in gateway.yaml are locked: they are created and deleted
+there, not here.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import Engine
 
-from web_router_gateway.admin import service_accounts, teams
+from web_router_gateway.admin import members, service_accounts, teams
+from web_router_gateway.admin.views import SHOWN_ONCE
+from web_router_gateway.budgets.periods import PERIODS
 
 Work = Callable[..., Any]
 Adder = Callable[..., argparse.ArgumentParser]
@@ -32,6 +36,7 @@ def configure(actions: Any, leaf: Adder) -> None:
     _args(delete, "team")
     _args(leaf(verbs, "add-member", "Add a member to a team.", _run(teams.add_member)), "team", "member")
     _args(leaf(verbs, "remove-member", "Remove a member from a team.", _run(teams.remove_member)), "team", "member")
+    _credential_verbs(verbs, leaf)
 
     group = actions.add_parser("service-accounts", help="Manage teams' service accounts.", allow_abbrev=False)
     verbs = group.add_subparsers(dest="accounts_command", metavar="ACTION", required=True)
@@ -40,6 +45,36 @@ def configure(actions: Any, leaf: Adder) -> None:
     _args(leaf(verbs, "list", "List a team's service accounts.", _run(service_accounts.list_in)), "team")
     revoke = leaf(verbs, "revoke", "Revoke a service account and disable its keys.", _run(service_accounts.revoke))
     _args(revoke, "team", "name")
+
+
+def _credential_verbs(verbs: Any, leaf: Adder) -> None:
+    issue = leaf(verbs, "issue-credential", "Give a member a new credential and print it once.", _issue)
+    _args(issue, "team", "member")
+    issue.add_argument("--period", choices=PERIODS, required=True, help="the period of the budget their keys share")
+    issue.add_argument("--limit", metavar="USD", required=True, help="the most those keys may spend in a period")
+    issue.add_argument("--max-keys", type=int, default=members.DEFAULT_KEYS, help="enabled keys (default: %(default)s)")
+    issue.add_argument(
+        "--expires-in-days", type=int, default=members.DEFAULT_DAYS, help="days it works (default: %(default)s)"
+    )
+    revoke = leaf(verbs, "revoke-credential", "Revoke a member's credential; their keys stay.", _run(members.revoke))
+    _args(revoke, "team", "member")
+
+
+def _issue(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
+    token, terms = members.issue(
+        engine,
+        args.team,
+        args.member,
+        period=args.period,
+        limit_usd=args.limit,
+        max_keys=args.max_keys,
+        days=args.expires_in_days,
+        locked=args.locked_teams,
+    )
+    print(json.dumps(terms, indent=2), file=sys.stderr)
+    print(token)
+    print(SHOWN_ONCE, file=sys.stderr)
+    return 0
 
 
 def _args(parser: argparse.ArgumentParser, *names: str) -> None:

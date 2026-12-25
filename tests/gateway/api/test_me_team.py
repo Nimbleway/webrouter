@@ -38,7 +38,7 @@ async def test_a_spent_team_budget_reads_as_used_up_for_every_key_of_the_team(ri
     mine, theirs = await _me(rig, budgeted, app), await _me(rig, plain, app)
     assert mine["team_budget_used_up"] is True and mine["budgets"][0]["remaining_micros"] == 999_000
     assert theirs["team_budget_used_up"] is True and theirs["budgets"] == []
-    assert set(theirs) == {"key", "capabilities", "budgets", "team_budget_used_up"}
+    assert set(theirs) == {"key", "capabilities", "budgets", "team_budget_used_up", "member_budget_used_up"}
     async with rig.client(app, plain) as client:
         refusal(await client.post("/v1/search", json=SEARCH), 402, "budget_exceeded")
 
