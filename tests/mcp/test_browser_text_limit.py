@@ -100,7 +100,7 @@ async def test_a_cut_leaves_only_what_the_redactor_leaves_of_the_whole_text() ->
             assert whole.scrub(text)[0].startswith(limited.scrub(text)[0].removesuffix(MCP_MSG_BROWSER_TEXT_CUT))
 
 
-@pytest.mark.parametrize("quote", [" ", '"', "<"])
+@pytest.mark.parametrize("quote", [" ", "\n", '"', "<"])
 def test_only_the_word_the_cut_falls_in_is_dropped(quote: str) -> None:
     text, _ = BrowserSessions(max_text=LIMIT).scrub(f"see {URL}{quote}" + "x" * LIMIT)
 

@@ -9,11 +9,9 @@ connection per action would end the session after the first.
 
 Playwright is imported on the first action, so a caller who only wants the CDP URL never needs it.
 
-Refs come from ``aria_snapshot(mode="ai")`` and resolve through the
-``aria-ref=`` selector engine, which knows only the most recent snapshot of
-each frame. That is why the handle is the only thing here that takes one:
-``read`` and the rest must never call ``aria_snapshot``, or every ref an agent
-holds stops resolving.
+Refs come from ``aria_snapshot(mode="ai")`` and resolve through the ``aria-ref=`` selector engine, which knows only
+the most recent snapshot of each frame. That is why the handle is the only thing here that takes one: ``read`` and
+the rest must never call ``aria_snapshot``, or every ref an agent holds stops resolving.
 """
 
 from __future__ import annotations
@@ -232,12 +230,14 @@ class _PageCore:
         self._session_id = session_id
         self._cdp_url = cdp_url
         self._refs: frozenset[str] = frozenset()
+        self._navigations = 0
         self._closed = closed
 
     def _on_navigated(self, frame: Frame | AsyncFrame) -> None:
         # A child frame leaves the main frame's refs alone; the engine itself stops resolving that frame's refs.
         if frame.parent_frame is None:
             self._refs = frozenset()
+            self._navigations += 1
 
     def _error(self, kind: type[BrowserActionError], action: str, detail: str) -> BrowserActionError:
         return kind(self._provider, self._session_id, action, detail)
@@ -575,10 +575,10 @@ class AsyncPage(_PageCore):
 
         async def take() -> PageSnapshot:
             taken = await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
-            url, self._refs = page.url, (pending := frozenset({"pending"}))  # replaced if the page navigates meanwhile
+            navigations, url, title = self._navigations, page.url, await page.title()
             tree, truncated = truncate_tree(await asyncio.to_thread(compact_snapshot, taken), max_chars)
-            self._refs = refs_in(tree) if self._refs is pending else frozenset()
-            return PageSnapshot(url=url, title=await page.title(), tree=tree, truncated=truncated)
+            self._refs = refs_in(tree) if self._navigations == navigations else frozenset()
+            return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return await self._run("snapshot", seconds, take)
 
