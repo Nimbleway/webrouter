@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import Engine
@@ -15,7 +15,7 @@ from tests.gateway.execution.test_key_budgets import calls, windows
 
 from web_router_gateway.admin import members, operations, teams
 from web_router_gateway.auth import Authenticator, KeyCache, Plane, Principal
-from web_router_gateway.budgets.key_windows import open_member_window
+from web_router_gateway.budgets.key_windows import open_member_window, read_member_window
 from web_router_gateway.storage.models.members import member_budget_id
 
 LOCKED = (TEAM,)
@@ -77,5 +77,8 @@ def test_a_new_period_type_starts_a_budget_of_its_own(rig: Rig, ana: Principal) 
     for period in ("day", "week", "month"):
         members.issue(rig.engine, TEAM, "ana", period=period, limit_usd="1", locked=LOCKED)
         with rig.engine.connect() as connection:
-            opened.add(open_member_window(connection, TEAM, "ana", timezone="UTC", now=now))
+            window = open_member_window(connection, TEAM, "ana", timezone="UTC", now=now)
+            opened.add(window)
+            tomorrow = read_member_window(connection, TEAM, "ana", timezone="UTC", now=now + timedelta(days=1))
+        assert (tomorrow is not None and tomorrow.id == window) == (period != "day")
     assert len(opened) == 3

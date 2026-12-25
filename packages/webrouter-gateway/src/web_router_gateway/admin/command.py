@@ -19,7 +19,7 @@ from web_router_gateway.admin import operations, team_command
 from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke, usable_admin_kids
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
-from web_router_gateway.admin.views import usage_text
+from web_router_gateway.admin.views import SHOWN_ONCE, usage_text
 from web_router_gateway.audit.recorder import CLI, KEY_SWITCH, perform
 from web_router_gateway.budgets.periods import PERIODS
 from web_router_gateway.config import load_config
@@ -31,7 +31,6 @@ HELP = "Create the first admin key, manage virtual keys, and manage teams, membe
 MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
 MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
-SHOWN_ONCE = "This is the only time the key is shown: store it now. Only its hash is kept."
 STILL_USABLE = f"these admin keys still work: {{kids}}; revoke a lost one with `{PROG} admin revoke KEY_ID`"
 Action = Callable[[Engine, argparse.Namespace, str], int]
 

@@ -1,8 +1,8 @@
 """``GET /v1/me``: the calling key's own identity, what it may call, and its budgets this period.
 
 The route reads only the key the caller authenticated with, found by its key id, so no request can name another key
-or team. It shows no credential set and no vendor credential, and no team's spend. Budgets are the admin's own
-usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in ``budgets.timezone``.
+or team. It shows no credential set and no vendor credential, and no team's or member's spend. Budgets are the
+admin's own usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in ``budgets.timezone``.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from web_router_gateway.api.routes import METHODS, REQUEST_ID, Handler, _body, _
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.errors import NO_STORE_HEADERS
-from web_router_gateway.execution.windows import team_budget_used_up
+from web_router_gateway.execution.windows import member_budget_used_up, team_budget_used_up
 from web_router_gateway.limits import Limiter
 
 ME_PATH = "/v1/me"
@@ -98,7 +98,10 @@ def _own(engine: Engine, config: GatewayConfig, principal: Principal) -> dict[st
         raise AuthError(AuthCode.INVALID_KEY)
     zone, now = config.budgets.timezone, datetime.now(UTC)
     with engine.connect() as connection:
-        team_used_up = team_budget_used_up(connection, config, principal.team, now)
+        used_up = {
+            "team_budget_used_up": team_budget_used_up(connection, config, principal.team, now),
+            "member_budget_used_up": member_budget_used_up(connection, config, key.team, key.issued_by, now),
+        }
     shown = {"kid": key.kid, "name": key.name, "team": key.team, "owner": key.owner}
     budgets = [budget_view(one) for one in read_usage(engine, principal.kid, timezone=zone, now=now)]
-    return {"key": shown, "budgets": budgets, "team_budget_used_up": team_used_up}
+    return {"key": shown, "budgets": budgets, **used_up}

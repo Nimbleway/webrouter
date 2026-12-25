@@ -117,15 +117,17 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   and its name stays taken. A team with a live service account cannot be deleted.
 - Every admin key manages every team.
 
-A member credential lets one team member manage their own keys without an admin key. Issue it on the admin
+A member credential lets one team member manage their own keys without an admin key. Issue it from the host
+with `webrouter-gateway admin teams issue-credential TEAM MEMBER --period month --limit 50`, or on the admin
 listener with `POST /admin/v1/teams/TEAM/members/MEMBER/credential`:
 
 ```json
 {"max_keys": 3, "budget": {"period": "month", "limit_usd": 50}, "expires_in_days": 90}
 ```
 
-`budget` is required; `max_keys` defaults to 5 and `expires_in_days` to 90. The answer holds the `wrm_`
-credential, shown once. Issuing again replaces it at once, and `DELETE` on the same path revokes it.
+The budget is required; `max_keys` defaults to 5 and `expires_in_days` to 90 (`--max-keys` and
+`--expires-in-days` on the host). The answer holds the `wrm_` credential, shown once. Issuing again replaces it
+at once. `admin teams revoke-credential TEAM MEMBER`, or `DELETE` on the same path, revokes it.
 
 With that credential, the member calls three routes on the data listener:
 
@@ -139,7 +141,9 @@ can never make another key.
 
 - All the keys a member makes share the credential's budget, which refuses calls once it is spent. A new
   credential, or leaving the team and joining again, does not reset what was spent in the period.
-- Only `GET /v1/me/keys` shows that shared budget. `GET /v1/me` and `keys usage` show a key's own budgets.
+- Only `GET /v1/me/keys` shows that shared budget. `keys usage` shows a key's own budgets, and so does
+  `GET /v1/me`, where `member_budget_used_up` is `true` once the shared budget refuses every call this period.
+  It is `null` for a key no member made.
 - Once a call has used the budget in a period, a new limit waits for the next period. A new period type starts
   a new budget.
 - When a credential expires or is revoked, the keys made with it keep working within the budget.
@@ -178,7 +182,9 @@ view. `backends` is `null` when the key is not limited to some; it does not mean
 call to one with no credential still answers 422 `no_backend_configured`. Its `budgets` are the key's own; a call
 is also held against its team's budgets, so `team_budget_used_up` is `true` once one of them refuses every call
 this period, and `null` when the team has none. A call can still be refused while these show room, when its
-estimate is more than the team has left. It shows no other key, no team's spend and no credential.
+estimate is more than the team has left. A key a member made is held against their shared budget too, and
+`member_budget_used_up` says when that one refuses every call. It shows no other key, no team's or member's spend
+and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
 `policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
 Parallel's default search, or any search with `provider_options`:
