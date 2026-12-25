@@ -35,6 +35,7 @@ from web_router.types_options import SafeSearch
 
 _NUMERIC_LABEL = re.compile(r"0x[0-9a-f]*|[0-9]+")
 """A last label a browser reads as a number, so the whole name as an IPv4 address (``127.1``, ``0x7f.1``)."""
+_UNKNOWN_FIELD = "<unknown field>"
 
 
 def _entry(value: str) -> str:
@@ -74,9 +75,15 @@ def _allow(values: tuple[str, ...] | None) -> tuple[str, ...] | None:
     return _unique(values)
 
 
+def _loc(error: Any) -> tuple[int | str, ...]:
+    """Where ``error`` sits, with an unknown field's name, which the caller wrote and may hold a credential, hidden."""
+    loc: tuple[int | str, ...] = error["loc"]
+    return (*loc[:-1], _UNKNOWN_FIELD) if error["type"] == "extra_forbidden" else loc
+
+
 def _redacted(error: ValidationError) -> ValidationError:
     """``error`` with each rejected input dropped, which may be a URL with a credential: only paths and reasons."""
-    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": e["loc"], "input": None} for e in error.errors()]
+    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": _loc(e), "input": None} for e in error.errors()]
     return ValidationError.from_exception_data(error.title, lines, hide_input=True)  # type: ignore[arg-type]
 
 
