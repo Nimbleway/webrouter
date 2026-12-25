@@ -1,8 +1,8 @@
 """``webrouter-gateway admin teams`` and ``admin service-accounts``: the team routes' operations, from the host.
 
-Each prints what it changed as JSON on stdout, the same team objects the admin REST API returns; only a new member
-credential goes there alone, its terms on stderr. Teams set in gateway.yaml are locked: they are created and deleted
-there, not here.
+Each prints what it changed as JSON on stdout, the same team objects the admin REST API returns, or nothing when
+there is nothing to show. A new member credential goes there alone, its terms on stderr. Teams set in gateway.yaml
+are locked: they are created and deleted there, not here.
 """
 
 from __future__ import annotations

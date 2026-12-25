@@ -55,5 +55,6 @@ def test_an_operator_issues_and_revokes_a_member_credential_from_the_cli(cli: Cl
     assert _authenticate(cli, Plane.MEMBER, out.strip()) is None
     assert cli("admin", "teams", "revoke-credential", "growth", "ana")[0] == 0
     assert _authenticate(cli, Plane.MEMBER, out.strip()) is AuthCode.KEY_DISABLED
+    assert '"ana"' in cli("admin", "teams", "show", "growth")[1]  # still a member
     code, out, err = cli("admin", "teams", "issue-credential", "growth", "bob", *terms)
     assert code == EXIT_REFUSED and not out and "wrm_" not in err

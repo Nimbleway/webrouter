@@ -13,7 +13,7 @@ from web_router_gateway.admin.keys import KeyInfo
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 
 MSG_NO_BUDGET = "no budget set: spend is counted against a key's budgets, so set one to track it"
-SHOWN_ONCE = "This is the only time the key is shown: store it now. Only its hash is kept."
+SHOWN_ONCE = "This is the only time the secret is shown: store it now. Only its hash is kept."
 
 
 def usd(micros: int) -> str:

@@ -127,6 +127,7 @@ def _another_day(rig: Rig) -> Any:
 async def test_a_key_reads_when_its_members_budget_refuses_every_call(rig: Rig, vendor: FakeVendor) -> None:
     app = _another_day(rig)
     vendor.script("vendor-a", "search", Step.ok(0.001))
+    credential(rig, team=OTHER_TEAM)  # the same name in another team has a budget of its own
     async with rig.client(app, credential(rig, usd="0.001")) as member:
         spender, idle = [(await member.post(KEYS, json={"name": name})).json()["key"] for name in ("one", "two")]
     assert (await _me(rig, idle, app))["member_budget_used_up"] is False
