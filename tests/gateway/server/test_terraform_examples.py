@@ -46,3 +46,10 @@ def test_the_task_sets_only_variables_the_gateway_reads() -> None:
 
 def test_ecs_waits_for_the_gateway_to_stop() -> None:
     assert _seconds(r"stopTimeout\s+= (\d+)", SERVICE) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
+
+
+def test_the_image_build_gets_only_what_the_dockerfile_copies() -> None:
+    copied = re.findall(r"^COPY (?:--\S+ )*(\S+) \S+$", (AWS_DIR / "Dockerfile").read_text(), re.MULTILINE)
+    lines = (AWS_DIR / ".dockerignore").read_text().splitlines()
+    assert copied
+    assert [line for line in lines if not line.startswith("#")] == ["*", *(f"!{name}" for name in copied)]
