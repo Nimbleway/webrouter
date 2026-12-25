@@ -50,7 +50,7 @@ def test_no_decision_refuses_the_call(monkeypatch: pytest.MonkeyPatch, handler: 
     assert "organization's policy" not in str(caught.value) and URL not in str(caught.value)
 
 
-@pytest.mark.parametrize("handler", NO_DECISION)
+@pytest.mark.parametrize("handler", [case for case in NO_DECISION if case.id != "fail-open-with-results"])
 def test_fail_open_lets_the_call_through_with_a_warning(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, handler: Handler
 ) -> None:
@@ -83,3 +83,8 @@ def test_items_bay_leaves_undecided_warn_once(
     with caplog.at_level(logging.WARNING, logger="web_router"):
         assert len(search(fail_open=True).results) == 2
     assert caplog.text.count("did not answer, so the call goes through") == 1
+
+
+def test_failing_open_still_drops_the_items_bay_denied(monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, NO_DECISION[-1].values[0])  # type: ignore[arg-type]
+    assert len(search(fail_open=True).results) == 1

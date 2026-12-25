@@ -81,7 +81,13 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
     elif denied(bay, answer):
         raise PolicyError(answer.get("reason"))
     else:  # a whole allow decides each result it was sent, so a 413 half answered whole still counts
-        got.extend({"id": entry.get("id"), "decision": BAY_ALLOW} for entry in sent.get("results", []))
+        refused = {item.get("id") for item in found if isinstance(item, dict) and item.get("decision") == BAY_DENY}
+        got.extend(_verdict(entry.get("id"), refused) for entry in sent.get("results", []))
+
+
+def _verdict(item: Any, refused: set[Any]) -> dict[str, Any]:
+    """An item's verdict when Bay decided none as a whole: the items Bay named as denied stay denied."""
+    return {"id": item, "decision": BAY_DENY if item in refused else BAY_ALLOW}
 
 
 def _mask_reasons(verdicts: list[Any], key: str) -> None:
