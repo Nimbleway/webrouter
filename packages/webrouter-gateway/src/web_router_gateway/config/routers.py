@@ -23,6 +23,7 @@ from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
 from web_router_gateway.constants import (
+    HIDDEN,
     MSG_PROFILE_AUTO,
     MSG_PROFILE_NAME_SPACES,
     MSG_PROFILE_NESTED,
@@ -42,6 +43,7 @@ NAME: Final = "name"
 MEMBERS: Final = "routers"
 _UNREADABLE = ""  # a member the Gateway cannot read: not local, not keyed, and refused when it is built
 _KEY = "api_key"
+_HIDDEN_FROM = 6  # a value this long or longer is hidden: a shorter one would hit the reason's own words
 _PLACEHOLDER = "unused-placeholder"  # a stand-in key to build the router once at load; nothing is sent
 
 
@@ -61,8 +63,21 @@ def profile_problem(
         with WebRouter(use_environment=False, **router_arguments(router, options, _PLACEHOLDER)):
             pass
     except ConfigurationError as error:  # the library's reason names the router or option at fault
-        return f"{MSG_PROFILE_UNBUILT}: " + str(error).replace("{", "{{").replace("}", "}}")
+        return f"{MSG_PROFILE_UNBUILT}: " + _hidden(str(error), options).replace("{", "{{").replace("}", "}}")
     return None
+
+
+def _hidden(reason: str, written: JsonValue) -> str:
+    """``reason`` without any key or long value ``written`` holds: a secret pasted where a reference belongs."""
+    if isinstance(written, dict):
+        for key, value in written.items():  # a key the reason names bare is the library's own option name
+            reason = _hidden(reason, value).replace(repr(key), HIDDEN)
+    elif isinstance(written, list):
+        for value in written:
+            reason = _hidden(reason, value)
+    elif isinstance(written, (str, int, float)) and len(str(written)) >= _HIDDEN_FROM:
+        reason = reason.replace(str(written), HIDDEN)
+    return reason
 
 
 def _shape_problem(names: list[str], *, secret: bool) -> str | None:

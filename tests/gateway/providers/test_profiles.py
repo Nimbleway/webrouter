@@ -34,6 +34,9 @@ def plugin() -> Iterator[None]:
     unregister_router("acme-plugin")
 
 
+PASTED = "sk-live-pasted-into-an-option"
+
+
 def _config(profile: dict[str, Any], *, external: bool = False) -> GatewayConfig:
     routing = {"profiles": [{"id": "p", **profile}], "external_deciders": external}
     sets = {"credential_sets": [{"id": "s", "members": ["c"]}]}
@@ -93,12 +96,23 @@ def test_only_a_call_that_names_its_backend_skips_a_refused_profile(provider: st
         ({"router": "preferred"}, "cannot be built"),
         ({"router": "preferred", "options": {"prefer": "chep"}}, "cannot be built"),
         (_fallback("preferred", {"router": "rules"}), "cannot be built"),
-        ({"router": "fallback", "options": {"routers": ["cheapest_first"], "route_tools": ["serch"]}}, "serch"),
+        ({"router": "fallback", "options": {"routers": ["cheapest_first"], "route_tools": [PASTED]}}, r"\[.\(hidden"),
+        ({"router": "preferred", "options": {"prefer": "accurate", "accuracy": {"search": {"exa": 2}}}}, "at 2: a"),
     ],
 )
 def test_a_profile_that_cannot_run_stops_gateway_yaml_loading(profile: dict[str, Any], problem: str) -> None:
     with pytest.raises(ValidationError, match=problem):
         _config(profile)
+
+
+@pytest.mark.parametrize("scores", [{"exa": PASTED}, {PASTED: 0.5}, {"exa": 123456789}, None])
+def test_a_refused_profile_never_echoes_what_its_options_hold(scores: dict[str, Any] | None) -> None:
+    options = {"prefer": PASTED} if scores is None else {"prefer": "accurate", "accuracy": {"search": scores}}
+    with pytest.raises(ValidationError) as refused:  # the library's reason quotes the value: it may be a pasted key
+        _config({"router": "preferred", "options": options})
+
+    message = refused.value.errors()[0]["msg"]
+    assert "cannot be built" in message and PASTED not in message and "123456789" not in message
 
 
 def test_a_team_runs_on_its_granted_profile() -> None:
