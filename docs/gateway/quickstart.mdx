@@ -51,8 +51,10 @@ Run every remaining step in one terminal, so the variables carry over.
 mkdir gateway-quickstart && cd gateway-quickstart
 export WEB_ROUTER_GATEWAY_MASTER_KEY="$(openssl rand -base64 32)"
 export WEB_ROUTER_GATEWAY_DATA_DIR="$PWD/data"
-export EXA_API_KEY=your-exa-key
+printf 'Exa key: '; read -rs EXA_API_KEY; echo; export EXA_API_KEY
 ```
+
+The last line asks for your Exa key at a hidden prompt, so it stays out of your shell history.
 
 The master key encrypts credentials stored in the database and signs request records. Keep a copy of
 it if you keep this database: the Gateway never makes one for you.
@@ -87,7 +89,8 @@ webrouter-gateway admin keys create first-key --limit 1 --period day
 - `migrate` creates `data/gateway.sqlite3` and prints its schema version. `admin` commands need it
   first.
 - `admin bootstrap` prints the admin key, which opens the admin listener only.
-- `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day.
+- `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day. Without
+  `--limit`, a key has no budget and can spend without a cap.
 
 Each key is printed once and only its hash is kept, so copy both now. Set the virtual key for the next
 step:
@@ -179,8 +182,8 @@ as a REST call. Over MCP the Gateway picks the vendor itself.
 kill %1
 ```
 
-The Gateway waits up to 10 seconds for open calls, then exits. To start over, delete `data/`: it holds every key,
-budget and charge.
+The Gateway waits up to 10 seconds for open calls, takes up to 10 more to settle any it cut off,
+then exits. To start over, delete `data/`: it holds every key, budget and charge.
 
 ## Run it with Docker
 

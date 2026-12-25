@@ -116,20 +116,24 @@ credentials:
   - { id: exa-main, vendor: exa, stored: true }
 ```
 
-The running Gateway keeps the old setting until it restarts. Type the key at a hidden prompt and
-store it, check the credential, then restart the Gateway and wait for it:
+Type the key at a hidden prompt and store it, then check the credential:
 
 ```bash
 printf 'Exa key: '; read -rs K; echo
 printf '%s\n' "$K" | docker compose run --rm -T gateway set-credential exa-main api_key; unset K
 docker compose run --rm -T gateway check-credentials
-docker compose restart gateway
-docker compose up -d --wait
 ```
 
-`restart` returns before the Gateway is ready, and Caddy answers 502 until it is. `up -d --wait`
-recreates nothing here: it returns once every service is healthy. Then delete the `EXA_API_KEY` line
-from `gateway.env`, so the key is kept only encrypted.
+The running containers still hold the key from `gateway.env` in their environment. Delete its line
+from the file, then recreate the containers and wait until they are healthy:
+
+```bash
+(umask 077 && grep -v '^EXA_API_KEY=' gateway.env > gateway.env.new; mv gateway.env.new gateway.env)
+docker compose up -d --wait --force-recreate gateway
+```
+
+The Gateway and its migration step start again without the variable, and the key is kept only
+encrypted in the database.
 
 Three things to know:
 
@@ -138,9 +142,9 @@ Three things to know:
 - **`check-credentials` proves the master key opens each stored credential, nothing more.** It
   passes when a value is missing, such as `api_key` left out of `set-credential`. Calls then fail
   with a 422 `no_backend_configured`, so make one call after you store a key.
-- **Store the value before the restart.** While the database holds no stored credential at all, a
-  `stored: true` credential without a value stops the Gateway from starting, and Docker restarts it
-  again and again.
+- **Store the value before the containers are recreated.** While the database holds no stored
+  credential at all, a `stored: true` credential without a value stops the Gateway from starting,
+  and Docker restarts it again and again.
 
 ## Back up and restore
 
