@@ -9,7 +9,6 @@ answer carries the backend's own words. A read a stop cuts off answers 503 ``gat
 from __future__ import annotations
 
 import asyncio
-import functools
 import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -62,15 +61,14 @@ class SourcesQuery(SourceQuery):
     offset: int | None = Field(default=None, ge=0, description="Sources to skip.")
 
 
-Read = Callable[..., Awaitable[BaseModel]]
-"""A read of ``router`` for ``query`` and ``request``, each passed by name but ``router``."""
+Read = Callable[[AsyncWebRouter, Any, Request], Awaitable[BaseModel]]
 Lookup = Callable[[AsyncWebRouter], Awaitable[BaseModel]]
 
 
 def discovery_routes(executor: Executor, grants: Grants, limiter: Limiter) -> list[Route]:
     """The two catalogue routes, on routers leased from ``executor`` under ``grants`` and admitted by ``limiter``."""
 
-    async def page(router: AsyncWebRouter, query: Any, request: Request) -> BaseModel:
+    async def page(router: AsyncWebRouter, query: Any, _: Request) -> BaseModel:
         options = query.model_dump(include={"query", "limit", "offset"})
         listed: BaseModel = await router.live_data_sources(provider=query.provider, **options)
         return listed
@@ -95,8 +93,10 @@ def _handler(
         request_id = uuid.uuid4().hex
         try:
             query = _query(model, request)
-            lookup = functools.partial(read, query=query, request=request)
-            found = await read_catalogue(executor, grants, limiter, _principal(request), query.provider, lookup)
+            principal, provider = _principal(request), query.provider
+            found = await read_catalogue(
+                executor, grants, limiter, principal, provider, lambda router: read(router, query, request)
+            )
             return JSONResponse(
                 shown(found, include_raw=query.include_raw), headers={**NO_STORE_HEADERS, REQUEST_ID: request_id}
             )
@@ -134,8 +134,7 @@ async def read_catalogue(
 
 
 def shown(found: BaseModel, *, include_raw: bool) -> dict[str, Any]:
-    """``found`` as a read answers it: ``raw`` only when asked for and nothing failed, and no backend's own words
-    on a part that did not answer."""
+    """``found`` as a read answers it: ``raw`` only when asked for and nothing failed."""
     failed = getattr(found, c.FAILURES_FIELD, None)
     body: dict[str, Any] = found.model_dump(mode="json", exclude=None if include_raw and not failed else RAW)
     return body

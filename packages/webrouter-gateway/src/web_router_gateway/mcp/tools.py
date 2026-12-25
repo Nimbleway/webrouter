@@ -3,8 +3,8 @@ and, beside ``live_data``, its catalogue.
 
 A call is checked against its method's REST body model and runs through :func:`~web_router_gateway.api.calls.run_call`,
 REST's own path: the same grant, limits, URL policy, holds, settlement and events, so MCP is never a second way to
-bill or reach a vendor. Its result is the library's shaped MCP result; a refusal is a tool error whose text is the
-REST error body.
+bill or reach a vendor. A catalogue read runs through REST's own catalogue read in the same way, and is free. Its
+result is the library's shaped MCP result; a refusal is a tool error whose text is the REST error body.
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ class GatewayTools:
                 async with self.limiter.admit(principal):  # free, but read no faster than the key's limits allow
                     raw = await read_raw(self.handles, principal, arguments)
                     return await asyncio.to_thread(_result, name, raw, request_id)
-            if name in ARGS:  # free, and checked and admitted as REST's catalogue reads are
+            if name in ARGS and LIVE_DATA in self.methods(principal):  # free, checked and admitted as on REST
                 found = await read(self.executor, self.grants, self.limiter, self.handles, principal, name, arguments)
                 return await asyncio.to_thread(_result, name, found, request_id)
             if name not in self.methods(principal):  # a tool this key is not shown is refused the same way
