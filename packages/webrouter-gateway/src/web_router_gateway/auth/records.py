@@ -21,6 +21,7 @@ TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key, P
 # The column that switches a key off: a virtual key is disabled (and may come back), the others revoked for good.
 OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at", Plane.MEMBER: "revoked_at"}
 MSG_REVOKE_IS_FINAL = "a revoked key cannot be switched back on; mint a new one instead"
+MSG_NO_ROTATION = "a member credential is not rotated; issue a new one instead"
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 MAX_KEY_RANGES = 100  # every call re-reads a key's ranges, so a key holds only this many
 MSG_TOO_MANY_RANGES = f"a key holds at most {MAX_KEY_RANGES} address ranges"
@@ -121,6 +122,8 @@ def create_admin_key(
 
 def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey | None:
     """Give a key a new secret; the old one keeps working for ``grace``. ``None`` if no such key."""
+    if plane is Plane.MEMBER:
+        raise ValueError(MSG_NO_ROTATION)
     new = generate(plane, kid)
     table = TABLES[plane]
     # One statement, so two rotations at once cannot both start from the same old secret.
