@@ -55,7 +55,9 @@ class Session:
         self.id: str | None = None
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
-        self.pages = BrowserSessions(idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy)
+        self.pages = BrowserSessions(
+            idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy, max_text=c.MAX_PAGE_CHARS
+        )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
         self._clock = clock

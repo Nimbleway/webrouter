@@ -130,9 +130,13 @@ browser:
 - **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
   lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
   vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
+  If the store fails while a session is being settled, the whole hold is charged later.
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
   its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
   `full_page`.
+- **A page's text is cut at 160,000 characters**, so one large page cannot hold up other callers. The answer then
+  says so, and `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
+  while it is read.
 - **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
   carries the vendor's session id or its connection and live-view URLs.
 - **Private addresses are refused** unless `policy.default.allow_private_networks` is `true`. `file:` URLs
@@ -144,6 +148,8 @@ browser:
   used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
 - **The session limits are per process too.** A key has one session at a time, and `max_sessions` caps all keys
   together, in each process. A key whose calls reach several replicas can have one session on each.
+- **A client that hangs up during `browser_open`** does not stop it: the session opens and is billed. The key's next
+  `browser_open` is refused with that session's id, so the client can use it or close it.
 
 The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
 [Outbound proxy and CA](#outbound-proxy-and-ca)).
