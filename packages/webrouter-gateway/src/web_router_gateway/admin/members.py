@@ -60,6 +60,7 @@ def issue(
         held = (member_key.c.team == team, member_key.c.member == member)
         if not connection.execute(update(member_key).where(*held).values(**row)).rowcount:
             connection.execute(insert(member_key).values(team=team, member=member, **row))
+        bump(connection)  # the replaced credential leaves the key caches
     budget = {"period": terms.period, "limit_micros": terms.limit_micros, "limit_usd": views.usd(terms.limit_micros)}
     shown = {"kid": new.kid, "team": team, "member": member, "max_keys": max_keys, "budget": budget}
     return new.token, {**shown, "expires_at": expires.isoformat()}
@@ -72,6 +73,7 @@ def revoke(engine: Engine | Connection, team: str, member: str, locked: teams.Lo
         held = (member_key.c.team == team, member_key.c.member == member)
         if not teams.is_member(connection, team, member) or not teams.revoke_credentials(connection, *held):
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_CREDENTIAL)
+        bump(connection)
 
 
 def create_own(

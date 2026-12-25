@@ -111,6 +111,7 @@ def delete_team(engine: Engine | Connection, team_id: str, locked: Locked) -> No
         revoke_credentials(connection, member_key.c.team == team_id)
         connection.execute(delete(team_member).where(team_member.c.team == team_id))
         connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=datetime.now(UTC)))
+        bump(connection)
 
 
 def add_member(engine: Engine | Connection, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
@@ -150,7 +151,7 @@ def is_member(connection: Connection, team_id: str, member: str) -> bool:
 def revoke_credentials(connection: Connection, *match: ColumnElement[bool]) -> bool:
     """Revoke the matching member credentials for good; whether any still stood.
 
-    The key caches need no word of it: every member route reads the credential's row again.
+    The caller raises the key-cache version, as the last write of its transaction.
     """
     standing = update(member_key).where(*match, member_key.c.revoked_at.is_(None))
     return bool(connection.execute(standing.values(revoked_at=datetime.now(UTC))).rowcount)
