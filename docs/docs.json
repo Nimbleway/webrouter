@@ -154,6 +154,7 @@
             "group": "Apps and no-code",
             "pages": [
               "integrations/links/dify",
+              "integrations/raycast",
               "integrations/links/open-webui",
               "integrations/links/sam",
               "integrations/librechat",
