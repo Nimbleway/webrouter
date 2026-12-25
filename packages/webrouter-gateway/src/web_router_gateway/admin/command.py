@@ -26,7 +26,7 @@ from web_router_gateway.constants import PROG
 from web_router_gateway.storage import GatewayStoreError, open_store
 
 EXIT_REFUSED = 1
-HELP = "Create the first admin key, manage virtual keys, and manage teams and their members."
+HELP = "Create the first admin key, manage virtual keys, and manage teams, members and service accounts."
 MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
 MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
@@ -60,6 +60,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     verbs = keys.add_subparsers(dest="keys_command", metavar="ACTION", required=True)
     create = _named(verbs, "create", "Create a key and print its secret once.", _create)
     create.add_argument("--owner", help="who the key belongs to, for your records")
+    create.add_argument("--service-account", help="the team's service account that holds the key, not a person")
     create.add_argument(
         "--allow-cidr", action="append", default=[], metavar="RANGE", help="only accept calls from this range (repeat)"
     )
@@ -133,6 +134,7 @@ def _create(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
         team=args.team,
         locked=args.locked_teams,
         owner=args.owner,
+        service_account=args.service_account,
     )
     if args.json:
         print(json.dumps({"key": token, **view}, indent=2))

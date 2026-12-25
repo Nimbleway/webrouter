@@ -19,7 +19,7 @@ from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import check, read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
-from web_router_gateway.storage.models import metadata, team
+from web_router_gateway.storage.models import metadata, team, virtual_key
 from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 
@@ -39,7 +39,7 @@ def _migrate_to(engine: Engine, revision: str) -> None:
         command.upgrade(migrate.alembic_config(connection), revision)
 
 
-@pytest.mark.parametrize("revision", ["0006", "0007", "0008"])
+@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0010"])
 def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -> None:
     _migrate_to(bare, revision)
     data = records.create_virtual_key(bare, team="default", alias="ci")
@@ -104,4 +104,5 @@ def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None
     with bare.connect() as connection:
         state = read_state(connection)
         assert state is not None and state.schema_version == 6
-        assert all(records.load(connection, Plane.DATA, kid) is not None for kid in kids)
+        # The kid alone: the full row would name columns later revisions add.
+        assert sorted(connection.execute(select(virtual_key.c.kid)).scalars()) == sorted(kids)

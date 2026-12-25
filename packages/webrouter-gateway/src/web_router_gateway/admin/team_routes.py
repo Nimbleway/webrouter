@@ -1,4 +1,4 @@
-"""The admin REST routes for teams and their members, under ``/admin/v1/teams``.
+"""The admin REST routes for teams, their members and their service accounts, under ``/admin/v1/teams``.
 
 Each route calls the same operation the CLI runs, so both refuse and answer alike.
 """
@@ -14,7 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from web_router_gateway.admin import teams
+from web_router_gateway.admin import service_accounts, teams
 from web_router_gateway.admin.bodies import as_text, only, read_body
 
 ADMIN_V1 = "/admin/v1"
@@ -45,4 +45,7 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         Route(TEAMS + "/{team}", run(teams.delete_team), methods=["DELETE"]),
         Route(TEAMS + "/{team}/members", run(teams.add_member, "member"), methods=["POST"]),
         Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member), methods=["DELETE"]),
+        Route(TEAMS + "/{team}/service-accounts", run(service_accounts.create, "name", status=201), methods=["POST"]),
+        Route(TEAMS + "/{team}/service-accounts", run(service_accounts.list_in), methods=["GET"]),
+        Route(TEAMS + "/{team}/service-accounts/{name}/revoke", run(service_accounts.revoke), methods=["POST"]),
     ]
