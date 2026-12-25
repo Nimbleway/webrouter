@@ -135,8 +135,8 @@ key is named by its name and its key id.
   take the same filters: `team`, `actor`, `action`, `since`, `until` and `limit` (at most 1000), as in
   `admin audit --team growth --since 2026-01-31` or `?team=growth&since=2026-01-31`. `since` includes its moment
   and `until` does not; a time without a zone is UTC. For older rows, ask again with `until` set to the last
-  row's `at`. Any admin key can read every team's rows; a virtual key can read none. On SQLite, use the API while
-  `up` runs, because it holds the database.
+  row's `at`; a row written in that same microsecond is skipped. Any admin key can read every team's rows; a
+  virtual key can read none. On SQLite, use the API while `up` runs, because it holds the database.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data

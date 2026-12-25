@@ -88,6 +88,8 @@ def test_the_admin_api_reads_a_change_back(engine: Engine, cache: KeyCache) -> N
             "delta": {"owner": "ana", "service_account": None, "allowed_cidrs": [], "limits": []},
             "outcome": "done",
         }
+        client.delete(f"{TEAMS}/growth")
+        assert client.get(AUDIT).json()["items"][0]["outcome"] == "team_in_use"
         assert client.get(f"{AUDIT}?teem=growth").status_code == 422
         assert client.get(f"{AUDIT}?team=growth&team=search").status_code == 422
         assert client.get(AUDIT, headers={"Authorization": bearer(made["key"])}).status_code == 401
@@ -98,4 +100,6 @@ def test_the_command_takes_the_same_filters(cli: Cli) -> None:
     cli("admin", "teams", "create", "search")
     code, out, _ = cli("admin", "audit", "--team", "growth", "--actor", "operator", "--since", "2026-01-01")
     assert (code, [row["team"] for row in json.loads(out)]) == (0, ["growth"])
+    assert json.loads(cli("admin", "audit", "--actor", "dana")[1]) == []
+    assert json.loads(cli("admin", "audit", "--since", "2999-01-01")[1]) == []
     assert cli("admin", "audit", "--limit", "0")[0] == 1

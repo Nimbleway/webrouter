@@ -17,7 +17,7 @@ DEFAULT_LIMIT = 100
 MAX_LIMIT = 1000
 FILTERS = {
     "team": "changes to this team",
-    "actor": "changes by this actor: the name its admin key was made for, or operator for the commands",
+    "actor": "changes by this name; operator is the commands, or an admin key made without --actor",
     "action": "one action, such as key.create",
     "since": "from this ISO 8601 time on (UTC unless it names a zone)",
     "until": "before this ISO 8601 time",
