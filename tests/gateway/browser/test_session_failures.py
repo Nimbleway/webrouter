@@ -10,6 +10,7 @@ from sqlalchemy.exc import OperationalError
 from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Stand, ended
 
 from web_router.mcp.browsers import BrowserSessions
+from web_router_gateway.api import ApiError
 from web_router_gateway.browser import meter as meter_module
 from web_router_gateway.browser import table as table_module
 from web_router_gateway.execution import ExecutionCode, ExecutionError
@@ -81,7 +82,7 @@ async def test_a_failed_open_is_charged_unless_no_session_can_have_started(
     with pytest.raises(ExecutionError) as caught:
         await open_session()
     assert caught.value.code is ExecutionCode.PROVIDER_ERROR
-    assert ("nothing is charged" in caught.value.message) is (charged == 0)
+    assert ("the full price of one is charged" in caught.value.message) is (charged == FULL_MICROS)
     assert SECRET not in str(caught.value) + caught.value.message + caplog.text
     assert "did not confirm" not in caplog.text  # there is no session whose end it could confirm
     assert caught.value.__suppress_context__  # the vendor's error, whose text a logged traceback would show
@@ -91,7 +92,7 @@ async def test_a_failed_open_is_charged_unless_no_session_can_have_started(
     await (await open_session()).close()  # the key's place is free again
 
 
-async def test_a_caller_that_gives_up_on_the_open_leaves_no_session(stand: Stand) -> None:
+async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:
     table, open_session = stand.browsers()
     stand.steel.gate = asyncio.Event()
     opening = asyncio.create_task(open_session())
@@ -101,6 +102,8 @@ async def test_a_caller_that_gives_up_on_the_open_leaves_no_session(stand: Stand
     with pytest.raises(asyncio.CancelledError):
         await opening
     (session,) = table._sessions.values()
+    with pytest.raises(ApiError, match="still opening or ending"):
+        await open_session()
     stand.steel.gate.set()
     await ended(session)
     assert not stand.steel.running
@@ -134,4 +137,5 @@ async def test_a_store_that_cannot_settle_leaves_the_hold_and_the_vendors_refusa
     with pytest.raises(ExecutionError) as caught:
         await open_session()
     assert caught.value.code is ExecutionCode.PROVIDER_ERROR
+    assert "charged" not in caught.value.message  # the full hold is, once orphan recovery runs
     assert stand.holds() == [("held", None)]

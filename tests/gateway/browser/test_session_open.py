@@ -111,13 +111,13 @@ async def test_a_vendor_without_credentials_is_passed_over_for_the_next(stand: S
 
 async def test_one_session_per_key_and_a_cap_over_all_keys(stand: Stand) -> None:
     table, open_session = stand.browsers(browser={"enabled": True, "max_sessions": 1})
-    await open_session(WIDE)
+    session = await open_session(WIDE)
     with pytest.raises(ApiError) as mine:
         await open_session(WIDE)
     with pytest.raises(ExecutionError) as other:
         await open_session(NARROW)
-    assert "already has a browser session" in mine.value.message
-    assert other.value.code is ExecutionCode.GATEWAY_BUSY
+    assert str(session.id) in mine.value.message
+    assert other.value.code is ExecutionCode.GATEWAY_BUSY and str(session.id) not in other.value.message
     assert len(stand.steel.opens) == 1
     await table.aclose()
 
