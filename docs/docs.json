@@ -161,7 +161,7 @@
               "integrations/deeptutor",
               "integrations/links/the-ai-counsel",
               "integrations/ragflow",
-              "integrations/links/astrbot",
+              "integrations/astrbot",
               "integrations/links/learngraph",
               "integrations/links/orbit"
             ]
@@ -236,6 +236,10 @@
     }
   },
   "redirects": [
+    {
+      "source": "/integrations/links/astrbot",
+      "destination": "/integrations/astrbot"
+    },
     {
       "source": "/install",
       "destination": "/quickstart"
