@@ -6,6 +6,7 @@ import threading
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 
 import pytest
 from sqlalchemy import Connection, Engine, delete, select, update
@@ -59,7 +60,14 @@ def _meanwhile(engine: Engine, act: Callable[[], object], write: Callable[[Conne
         except (AdminError, AuthError) as refusal:
             raised.append(refusal)
 
-    waiting = threading.Thread(target=run)
+    _waits(engine, run, write)
+    assert len(raised) == 1, "it was not refused"
+    return raised[0]
+
+
+def _waits(engine: Engine, act: Callable[[], object], write: Callable[[Connection], object]) -> None:
+    """Start ``act`` while a transaction holds the team's row, do ``write`` in it, then let ``act`` finish."""
+    waiting = threading.Thread(target=act)
     with engine.begin() as connection:
         teams.live_team(connection, "growth", ())
         waiting.start()
@@ -67,8 +75,18 @@ def _meanwhile(engine: Engine, act: Callable[[], object], write: Callable[[Conne
         assert waiting.is_alive(), "it did not wait for the team's row"
         write(connection)
     waiting.join(10)
-    assert len(raised) == 1, "it was not refused"
-    return raised[0]
+
+
+@pytest.mark.parametrize(("end", "stays_on"), [(teams.remove_member, False), (members.revoke, True)])
+def test_a_removal_or_revocation_waits_for_a_key_being_made(
+    engine: Engine, kid: str, end: Callable[..., object], stays_on: bool
+) -> None:
+    """On SQLite both already wait at BEGIN, so only PostgreSQL proves they take the team's row."""
+    make = partial(members.create_own, team="growth", kid=kid, name="ci", locked=())
+    _waits(engine, lambda: end(engine, "growth", "ana", ()), make)
+    assert keys.find_key(engine, "ci", "growth").enabled is stays_on
+    with pytest.raises(AuthError):
+        members.disable_own(engine, "growth", kid, "ci")
 
 
 def test_a_create_waits_for_a_revocation_and_then_refuses(engine: Engine, kid: str) -> None:

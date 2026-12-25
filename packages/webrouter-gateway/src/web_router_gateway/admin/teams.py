@@ -137,8 +137,9 @@ def add_member(engine: Engine | Connection, team_id: str, member: str, locked: L
 def remove_member(engine: Engine | Connection, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
     """Remove ``member``; in the same transaction their credential is revoked and the keys they made are disabled."""
     with transaction(engine) as connection:
-        live_team(connection, team_id, locked)
+        lock_team(connection, team_id)  # live or not: a team gone from gateway.yaml still holds the keys
         if not is_member(connection, team_id, member):
+            check_live(connection, team_id, locked)
             raise AdminError(AdminCode.INVALID_REQUEST, MSG_NO_MEMBER)
         connection.execute(delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member))
         revoke_credentials(connection, member_key.c.team == team_id, member_key.c.member == member)

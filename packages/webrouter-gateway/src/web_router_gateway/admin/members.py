@@ -67,11 +67,12 @@ def issue(
 
 
 def revoke(engine: Engine | Connection, team: str, member: str, locked: teams.Locked) -> None:
-    """Revoke the member's credential for good; the keys they made keep working."""
+    """Revoke the member's credential for good, in a live team or not; the keys they made keep working."""
     with transaction(engine) as connection:
-        teams.live_team(connection, team, locked)
+        teams.lock_team(connection, team)
         held = (member_key.c.team == team, member_key.c.member == member)
         if not teams.is_member(connection, team, member) or not teams.revoke_credentials(connection, *held):
+            teams.check_live(connection, team, locked)
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_CREDENTIAL)
         bump(connection)
 
