@@ -126,13 +126,13 @@ source. Only `nimble` and `merchant` have one; under the default `unpriced: deny
 or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
 cost, so a vendor that bills a source above that price costs the operator more than the key is charged. Listing and
 describing sources (`GET /v1/live_data/sources`) is not billed, but the key's grant and rate limits apply.
-Every URL in a run's `inputs` is checked as an `extract` URL is: in keys and values at any depth, and each word of
-a longer string (tabs and line breaks are ignored). A word counts as a URL when it holds `://`, starts with two
-slashes or backslashes, or starts with a scheme a fetcher follows or a browser refuses, such as `http:`, `file:`,
-`data:` or `javascript:`. When a URL's host part runs on past a space to an `@`, the host after it is checked
-too. Only a well-formed http(s) URL the key's URL policy allows passes, at most 50 per call; a
-bare host such as `intranet.example/x` is passed to the backend as given. `inputs` may nest 8 deep
-and hold 1000 values, keys included.
+Every URL in a run's `inputs` is checked as an `extract` URL is: in keys and values at any depth, and each word of a
+longer string, read as written and again with its tabs and line breaks removed, as a URL parser reads it. A word
+counts as a URL when it holds `://`, starts with two slashes or backslashes, or starts with a scheme a fetcher
+follows or a browser refuses, such as `http:`, `file:`, `data:` or `javascript:`. When the host part after such a
+start runs on past a space to an `@`, the host after it is checked too. Only a well-formed http(s) URL the key's URL
+policy allows passes, at most 50 per call; a bare host such as `intranet.example/x` is passed to the backend as
+given. `inputs` may nest 8 deep and hold 1000 values, keys included.
 A source the library refuses without sending any request is a 400, neither sent nor charged. One found missing
 by a request (the backend's 404 on the run, or `merchant`'s registry lookup) is settled as any failed attempt is,
 at its estimate.
