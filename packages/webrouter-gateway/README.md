@@ -131,7 +131,8 @@ browser:
   lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
   vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
-  its limit can still end its session.
+  its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
+  `full_page`.
 - **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
   carries the vendor's session id or its connection and live-view URLs.
 - **Private addresses are refused** unless `policy.default.allow_private_networks` is `true`. `file:` URLs

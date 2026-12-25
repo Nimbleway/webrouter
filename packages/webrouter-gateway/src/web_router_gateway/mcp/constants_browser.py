@@ -36,6 +36,12 @@ MSG_OPENED = (
     f"call, or {SESSION_MINUTES} minutes after it opened."
 )
 MSG_UNCONFIRMED = "The vendor did not confirm the end of the session, so its full price is charged."
+MAX_SCREENSHOT_BYTES = 8 << 20
+"""The largest image an answer carries: a page made for it can draw one of 60 MB, copied several times on its way."""
+MSG_LARGE_SCREENSHOT = (
+    f"The screenshot is over {MAX_SCREENSHOT_BYTES >> 20} MB, the most this Gateway returns. Take it without "
+    "full_page, or use browser_read for the page's text."
+)
 MSG_BAD_TYPE = "Tool {tool!r} needs {name!r} to be of type {kind}."
 
 REWORDED = {

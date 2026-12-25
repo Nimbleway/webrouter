@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import select
 from tests.gateway.execution.conftest import SET, TEAM, WIDE, Rig, config, new_id
 from tests.gateway.isolation.gateway_adapter import GatewayPool
+from tests.gateway.mcp.conftest import call
 from tests.gateway.storage.conftest import Target, postgres_database, target
 
 from web_router import AsyncWebRouter
@@ -160,3 +161,9 @@ async def ended(session: Session) -> None:
     while not session.task.done() and time.monotonic() < limit:
         await asyncio.sleep(0.01)
     assert session.task.done()
+
+
+async def opened(client: httpx.AsyncClient) -> str:
+    result = await call(client, "browser_open", {})
+    assert result["isError"] is False, result
+    return str(result["structuredContent"]["session_id"])

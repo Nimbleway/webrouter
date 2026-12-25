@@ -25,6 +25,7 @@ from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.browsers import BrowserToolError
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import mask_configured, mask_configured_text
+from web_router.mcp.shaping import ToolOutput
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers
@@ -86,6 +87,8 @@ async def run_browser_tool(
         actions = BrowserActions(session.pages, keep_masked, lambda _, checked: dict(checked)).handlers()
         try:
             output = await actions[name](given)
+            if isinstance(output, ToolOutput) and len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
+                raise ValueError(b.MSG_LARGE_SCREENSHOT)
             if kept and kept[0].raw is None and isinstance(output, dict):  # a page too large to keep
                 repoint(output, MSG_UNKEPT["size"])
             return await asyncio.to_thread(result, name, output, request_id)
