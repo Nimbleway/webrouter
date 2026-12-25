@@ -917,7 +917,9 @@ opens `file:` alone.
 characters** (about 10,000 tokens) unless the call passes `max_chars`. That is
 far more than the 8,000 a search result gets, because a ref past the cut cannot
 be clicked; it holds the whole tree of a typical article, results page or form.
-A cut tree says so in `truncated` and `note`.
+A cut tree says so in `truncated` and `note`. Password fields are masked: what
+one holds reads `(hidden)`. Some ordinary fields may read `(hidden)` too, such as
+one that changed while the snapshot was taken, and so may a name that repeats one.
 
 A ref is good until the next snapshot or navigation. `browser_click` and
 `browser_type` check before touching the page that exactly one of `ref` and
