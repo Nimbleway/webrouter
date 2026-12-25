@@ -1,0 +1,112 @@
+"""The browser overlay keeps workers apart without Docker: deploy/compose/browser-check.sh tries every way out live."""
+
+from __future__ import annotations
+
+import re
+import shutil
+import ssl
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from web_router_gateway.constants import ENV_PREFIX
+
+COMPOSE_DIR = Path(__file__).resolve().parents[3] / "deploy" / "compose"
+WORKERS = ("browser-worker-1", "browser-worker-2")
+
+
+@pytest.fixture(scope="module")
+def overlay() -> dict[str, Any]:
+    document: dict[str, Any] = yaml.safe_load((COMPOSE_DIR / "compose.browser.yaml").read_text())
+    return document
+
+
+def test_each_worker_is_alone_on_an_isolated_network(overlay: dict[str, Any]) -> None:
+    services = overlay["services"]
+    own = [services[name]["networks"] for name in WORKERS]
+    assert own == [["browser-1"], ["browser-2"]]
+    for (network,) in own:
+        members = {name for name, service in services.items() if network in service.get("networks", ())}
+        assert members & set(WORKERS) == {WORKERS[own.index([network])]}
+        assert members - set(WORKERS) == {"browser-egress", "gateway"}
+        assert overlay["networks"][network] == {
+            "internal": True,
+            "enable_ipv6": False,
+            "driver_opts": {"com.docker.network.bridge.gateway_mode_ipv4": "isolated"},
+        }
+
+
+def test_the_proxy_joins_no_network_of_the_base_stack(overlay: dict[str, Any]) -> None:
+    proxy = overlay["services"]["browser-egress"]
+    assert proxy["networks"] == ["browser-1", "browser-2", "browser-out"]
+    assert re.search(r"@sha256:[0-9a-f]{64}$", proxy["image"])
+    assert not any("allow" in flag for flag in proxy["command"])
+
+
+def test_a_worker_gets_its_certificates_and_no_other_secret(overlay: dict[str, Any]) -> None:
+    for name in WORKERS:
+        worker = overlay["services"][name]
+        assert worker["volumes"] == [f"./secrets/{name}:/run/webrouter-tls:ro"]
+        assert worker["environment"] == {"WEB_ROUTER_BROWSER_PROXY": "http://browser-egress:4750"}
+        assert not {"env_file", "secrets", "ports"} & worker.keys()
+        assert worker["read_only"] is True
+        assert worker["cap_drop"] == ["ALL"]
+        assert "no-new-privileges:true" in worker["security_opt"]
+
+
+def test_the_gateway_stops_when_its_file_would_let_workers_in(overlay: dict[str, Any]) -> None:
+    # The Gateway refuses to start when this variable and gateway.yaml disagree.
+    host = yaml.safe_load((COMPOSE_DIR / "gateway.yaml").read_text())["server"]["data"]["host"]
+    assert overlay["services"]["gateway"]["environment"] == {f"{ENV_PREFIX}HOST": host}
+
+
+def test_the_check_never_takes_its_project_or_images_from_the_caller() -> None:
+    script = (COMPOSE_DIR / "browser-check.sh").read_text()
+    files = [COMPOSE_DIR / name for name in ("compose.yaml", "compose.browser.yaml", "compose.browser-check.yaml")]
+    variables = {name for file in files for name in re.findall(r"\$\{(\w+)", file.read_text())}
+    for name in {"COMPOSE_PROJECT_NAME", "COMPOSE_FILE"} | variables - {f"{ENV_PREFIX}MASTER_KEY"}:
+        assert re.search(rf"^export {name}=[^$\s]+$", script, re.MULTILINE), f"browser-check.sh must pin {name}"
+
+
+def _context(folder: Path, purpose: ssl.Purpose) -> ssl.SSLContext:
+    context = ssl.create_default_context(purpose, cafile=str(folder / "ca.crt"))
+    context.verify_flags |= ssl.VERIFY_X509_STRICT
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.load_cert_chain(folder / "tls.crt", folder / "tls.key")
+    return context
+
+
+def _handshake(client: Path, server: Path, host: str) -> None:
+    to_client, to_server = ssl.MemoryBIO(), ssl.MemoryBIO()
+    ends = (
+        _context(client, ssl.Purpose.SERVER_AUTH).wrap_bio(to_client, to_server, server_hostname=host),
+        _context(server, ssl.Purpose.CLIENT_AUTH).wrap_bio(to_server, to_client, server_side=True),
+    )
+    for end in ends * 2:
+        try:
+            end.do_handshake()
+        except ssl.SSLWantReadError:
+            continue
+
+
+@pytest.mark.skipif(shutil.which("openssl") is None, reason="init-browser-certs.sh needs openssl")
+def test_only_the_gateway_can_command_a_worker(tmp_path: Path) -> None:
+    script = shutil.copy(COMPOSE_DIR / "init-browser-certs.sh", tmp_path)
+    subprocess.run(["bash", script], check=True, capture_output=True)
+    secrets = tmp_path / "secrets"
+    gateway, first, second = (secrets / name for name in ("gateway", *WORKERS))
+    _handshake(gateway, first, host=first.name)
+    with pytest.raises(ssl.SSLError, match="unsuitable certificate purpose"):
+        _handshake(second, first, host=first.name)
+    with pytest.raises(ssl.SSLError, match="Hostname mismatch"):
+        _handshake(gateway, second, host=first.name)
+
+    before = (first / "tls.crt").read_text()
+    subprocess.run(["bash", script, "browser-worker-3"], check=True, capture_output=True)
+    assert (first / "tls.crt").read_text() == before
+    _handshake(gateway, secrets / "browser-worker-3", host="browser-worker-3")
+    assert secrets.stat().st_mode & 0o777 == 0o700
+    assert not any((folder / "browser-ca.key").exists() for folder in (gateway, first, second))

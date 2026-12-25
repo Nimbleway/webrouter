@@ -1,0 +1,62 @@
+# Local browsers for the Gateway. Off unless you add this file to compose.yaml; see README.md, "Local browsers".
+# A browser runs pages nobody vouches for, so each worker sits alone on a network whose only way out is
+# browser-egress, which refuses private addresses. Needs Docker Engine 28.0 or later.
+x-browser-worker: &browser-worker
+  image: ${WEB_ROUTER_BROWSER_WORKER_IMAGE:-webrouter-browser-worker:local}
+  environment: { WEB_ROUTER_BROWSER_PROXY: "http://browser-egress:4750" }
+  read_only: true
+  tmpfs: [/tmp]
+  shm_size: 1gb
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: always  # a worker exits after each session, so the next one starts empty
+
+# `internal` removes the way out. `isolated` also removes the host's own address on the network, where a
+# worker could otherwise reach whatever the host listens on.
+x-worker-network: &worker-network
+  internal: true
+  enable_ipv6: false
+  driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+
+services:
+  # Resolves each name itself, checks the address, and connects to the address it checked.
+  browser-egress:
+    image: ghcr.io/stripe/smokescreen:v1.0.1@sha256:e62052a184ce5ef97c32b00a32583fc5376d4ca5d9ec941cf9a4566eef0556e8
+    # It refuses private, loopback, link-local and shared ranges by itself. These are the ones it leaves open.
+    # Add a --deny-range for every public address your own network uses internally.
+    command:
+      - --listen-ip=0.0.0.0
+      - --listen-port=4750
+      - --deny-range=0.0.0.0/8
+      - --deny-range=192.0.0.0/24  # holds Oracle Cloud's metadata address
+      - --deny-range=198.18.0.0/15
+      - --deny-range=240.0.0.0/4
+      - --deny-range=168.63.129.16/32  # Azure's host agent
+      - --deny-range=::/96
+      - --deny-range=fec0::/10
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [browser-1, browser-2, browser-out]
+    restart: unless-stopped
+
+  # One session at a time each. For more, copy a worker, its network, and its two mentions below and above.
+  browser-worker-1:
+    <<: *browser-worker
+    volumes: [./secrets/browser-worker-1:/run/webrouter-tls:ro]
+    networks: [browser-1]
+  browser-worker-2:
+    <<: *browser-worker
+    volumes: [./secrets/browser-worker-2:/run/webrouter-tls:ro]
+    networks: [browser-2]
+
+  gateway:
+    environment:
+      # Repeats gateway.yaml: a file that listens anywhere else would let workers in, and stops the Gateway here.
+      WEB_ROUTER_GATEWAY_HOST: gateway-edge
+    networks: { browser-1: {}, browser-2: {} }
+
+networks:
+  browser-1: *worker-network
+  browser-2: *worker-network
+  browser-out: {}
