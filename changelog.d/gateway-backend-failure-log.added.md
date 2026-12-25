@@ -1,0 +1,1 @@
+Gateway: when no backend answers a call, a warning names each backend that failed and its HTTP status, error class or code, and any budget hold that stopped the call, so a refused key reads apart from an outage. Failures a fallback covered are logged at info. `up` prints the Gateway's log lines at `logging.level`. No key, URL or backend text is logged.
