@@ -1,0 +1,175 @@
+# WebRouter Gateway on AWS ECS Fargate, with OpenTofu or Terraform
+
+The self-hosted Gateway as one Fargate task behind an HTTPS load balancer, with PostgreSQL on RDS.
+Copy this folder and change it. **This example has not been run on AWS.** It was checked offline
+with OpenTofu 1.13.12 and a mocked AWS provider, not with Terraform.
+
+```
+internet ──443──▶ load balancer ──▶ task :4000 (data)                              ──▶ RDS PostgreSQL
+                      (TLS)              127.0.0.1:4001 (admin, inside the task only)
+```
+
+| File | What it holds |
+| --- | --- |
+| `gateway.yaml`, `Dockerfile` | The Gateway's configuration, and the image that carries it. |
+| `variables.tf` | What you bring: an image, subnets, a certificate and secrets. |
+| `network.tf` | The load balancer and the security groups. |
+| `database.tf` | The database, and the secret that holds its URL. |
+| `service.tf` | The roles, the task and the service. |
+
+## Before you start
+
+You need:
+
+- OpenTofu or Terraform 1.11 or later, the AWS CLI with the
+  [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html),
+  and Docker. Sign the AWS CLI in and set `AWS_REGION`: `tofu` uses the same login and region.
+- A VPC with two public and two private subnets, each pair in different zones. The private ones need a
+  NAT route out, for the image, the logs and vendor calls.
+- A domain name, and an issued ACM certificate for it in the same region.
+- An ECR repository.
+
+The load balancer, the task, the database and the secrets all cost money while they exist.
+
+## Run it
+
+1. Create the two secrets that this example reads but does not make. A file that only you can read passes each
+   value, so none is in a command's arguments. The file goes away at the end, also when you press Ctrl-C.
+   Each `aws` command prints an ARN:
+
+   ```bash
+   (
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM
+     openssl rand -base64 32 | tr -d '\n' > "$file"
+     aws secretsmanager create-secret --name webrouter-gateway-master-key \
+       --secret-string "file://$file" --query ARN --output text
+     openssl rand -hex 24 | tr -d '\n' > "$file"
+     aws secretsmanager create-secret --name webrouter-gateway-database-password \
+       --secret-string "file://$file" --query ARN --output text
+   )
+   ```
+
+   Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
+   other key.
+2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This waits for you to paste
+   the key and press Enter. It does not show the key, and your shell history does not keep it:
+
+   ```bash
+   (
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM
+     read -rs key && printf '%s' "$key" > "$file"
+     aws secretsmanager create-secret --name exa-api-key --secret-string "file://$file" --query ARN --output text
+   )
+   ```
+
+3. Build the Gateway's image from the root of this repository:
+
+   ```bash
+   docker build --platform linux/amd64 -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local .
+   ```
+
+   Then, from your copy of this folder, add its `gateway.yaml` and push the result to ECR:
+
+   ```bash
+   aws ecr get-login-password | docker login --username AWS --password-stdin <account>.dkr.ecr.<region>.amazonaws.com
+   docker build --platform linux/amd64 -t <ECR repository>:<tag> .
+   docker push <ECR repository>:<tag>
+   ```
+
+4. Write `terraform.tfvars` in the same folder:
+
+   ```hcl
+   image                        = "<ECR repository>:<tag>"
+   public_subnet_ids            = ["subnet-…", "subnet-…"]
+   private_subnet_ids           = ["subnet-…", "subnet-…"]
+   certificate_arn              = "arn:aws:acm:…"
+   master_key_secret_arn        = "arn:aws:secretsmanager:…"
+   database_password_secret_arn = "arn:aws:secretsmanager:…"
+   vendor_secret_arns           = { EXA_API_KEY = "arn:aws:secretsmanager:…" }
+   ```
+
+5. Run `tofu init`, then `tofu apply`. It returns once the Gateway is healthy. With Terraform, type
+   `terraform` in place of `tofu`. Commit the `.terraform.lock.hcl` that `init` writes to your copy.
+6. Point your domain at the `load_balancer_dns_name` it prints. Then
+   `curl https://<your domain>/readyz` answers `{"status": "ready"}`.
+
+## Make a first call
+
+The admin listener is on the task's own loopback, so no network reaches it. ECS Exec runs the admin
+commands inside the container:
+
+```bash
+task=$(aws ecs list-tasks --cluster webrouter-gateway --service-name gateway --query 'taskArns[0]' --output text)
+aws ecs execute-command --cluster webrouter-gateway --task "$task" --container gateway --interactive \
+  --command "/app/.venv/bin/webrouter-gateway admin keys create first-key --limit 1 --period day"
+```
+
+The second command prints the virtual key once. The next one waits for you to paste it and press Enter, then
+searches, which bills your Exa key:
+
+```bash
+read -rs key && printf 'Authorization: Bearer %s' "$key" | curl https://<your domain>/v1/search -H @- \
+  -H 'content-type: application/json' -d '{"query": "hello"}'; unset key
+```
+
+## Who may open the admin shell
+
+ECS Exec gives a root shell in the container that holds the master key, the database URL and the vendor
+keys. Give the IAM permission `ecs:ExecuteCommand` on this cluster and its tasks only to people who may
+read those secrets. Deny everyone `ssm:StartSession` on ECS tasks, because it opens the same shell
+([AWS's policy examples](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-exec.html)).
+
+After setup, set `admin_shell = false` and apply. That starts a new task without the shell and takes the
+permission away from the task's role. To manage keys again, set it back to `true` and apply.
+
+The cluster does not record what a session prints, because the admin commands print keys.
+
+## Secrets and the state file
+
+The example passes the database password through write-only arguments, so the password and the database URL
+are in no plan or state file. The example never reads the master key or the vendor keys, only
+their ARNs. The state still describes your network and names every secret, so keep it private.
+
+A secret encrypted with your own KMS key also needs `kms:Decrypt` in the `secrets` policy in `service.tf`.
+
+A task reads its secrets only when it starts. After you change a vendor key, start a new task:
+
+```bash
+aws ecs update-service --cluster webrouter-gateway --service gateway --force-new-deployment
+```
+
+To change the database password, put the new one in its secret. Then raise both `_wo_version` numbers in
+`database.tf`, apply, and start a new task. New database connections fail in between.
+
+## Run it day to day
+
+- **Background work.** The Gateway settles unfinished calls from a worker inside its own process. This
+  service keeps one task running with no traffic, so the worker keeps running too.
+- **More tasks.** Rate and concurrency limits, and `fetch_raw` handles, are kept by each process. With
+  `desired_count = 2`, a caller gets up to twice each limit, and a handle works only on the task that made
+  it. `migrate` is safe to run in several tasks at once.
+- **Long calls.** The load balancer waits 360 seconds for an answer. If you raise `timeouts.call_seconds`,
+  raise `longest_call_seconds` in `network.tf` above it, but keep it below 620. A `live_data` run can last
+  longer than that: the caller then gets a 504, and the run is still charged.
+  [Proxies in front](../../../../packages/webrouter-gateway/README.md#proxies-in-front) says why.
+- **Configuration.** `gateway.yaml` is in the image. After an edit, build and push a new tag, set `image`
+  to it and apply.
+- **Upgrade.** Take a snapshot with `aws rds create-db-snapshot`, then build and apply a new tag in the
+  same way. `migrate` updates the schema before the new Gateway starts, and the old task serves until then.
+  If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
+- **Backup.** RDS keeps seven days of backups. Restore them with the same master key.
+- **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
+  It leaves a final snapshot, your own secrets and the ECR images, which still cost money. A
+  second teardown fails while that snapshot has the same name: first delete the snapshot, or change
+  `final_snapshot_identifier` in `database.tf` and apply.
+
+## Check it
+
+These need no AWS account and create nothing. `init` downloads the AWS provider:
+
+```bash
+tofu init -backend=false
+tofu fmt -check -recursive
+tofu validate
+tofu test
+```
