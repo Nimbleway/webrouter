@@ -52,6 +52,10 @@ MSG_ENV_CONFLICT = "{name} disagrees with {field} in gateway.yaml; remove one of
 MSG_DUPLICATE_ID = "duplicate id {id!r}"
 MSG_DUPLICATE_PERIOD = "two budgets for one period {id!r}; give each period one limit"
 MSG_UNKNOWN_ID = "{field} names {id!r}, which {section} does not define"
+MSG_BROWSER_DOMAINS = (
+    "browser.enabled is true but the Gateway does not enforce policy.default.domains; remove its rules, "
+    "or set browser.enabled to false"
+)
 MSG_TRUST_ALL = "{entry} trusts every address; list the proxies themselves"
 MSG_FORWARDED_NEEDS_PROXIES = "forwarded mode needs at least one trusted proxy"
 MSG_NOT_A_NUMBER = "must be a number, not true or false"

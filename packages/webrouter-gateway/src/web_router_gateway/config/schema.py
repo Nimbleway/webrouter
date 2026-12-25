@@ -8,11 +8,12 @@ from pydantic import model_validator
 
 from web_router_gateway.config.base import Section
 from web_router_gateway.config.schema_access import Credential, CredentialSet, Lane, Team
+from web_router_gateway.config.schema_browser import Browser
 from web_router_gateway.config.schema_limits import Limits
 from web_router_gateway.config.schema_policy import BudgetSettings, Policy, Routing, Telemetry
 from web_router_gateway.config.schema_server import Database, Logging, Secrets, Server
 from web_router_gateway.config.schema_timeouts import Timeouts
-from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_DUPLICATE_PERIOD, MSG_UNKNOWN_ID
+from web_router_gateway.constants import MSG_BROWSER_DOMAINS, MSG_DUPLICATE_ID, MSG_DUPLICATE_PERIOD, MSG_UNKNOWN_ID
 
 
 class GatewayConfig(Section):
@@ -35,6 +36,7 @@ class GatewayConfig(Section):
     limits: Limits = Limits()
     timeouts: Timeouts = Timeouts()
     telemetry: Telemetry = Telemetry()
+    browser: Browser = Browser()
 
     @model_validator(mode="after")
     def _ids_resolve(self) -> GatewayConfig:
@@ -50,6 +52,13 @@ class GatewayConfig(Section):
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
             _unique(f"teams.{team.id}.budgets", (budget.period for budget in team.budgets), MSG_DUPLICATE_PERIOD)
+        return self
+
+    @model_validator(mode="after")
+    def _no_domain_rule_goes_unenforced(self) -> GatewayConfig:
+        domains = self.policy.default.domains
+        if self.browser.enabled and (domains.deny or domains.allow):
+            raise ValueError(MSG_BROWSER_DOMAINS)
         return self
 
 

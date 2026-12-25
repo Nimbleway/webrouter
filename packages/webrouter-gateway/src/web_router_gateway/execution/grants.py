@@ -17,14 +17,15 @@ from web_router.types import provider_name
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import estimate_micros
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.constants_providers import PROFILE_AUTO
+from web_router_gateway.constants_providers import BROWSER_METHOD, PROFILE_AUTO
 from web_router_gateway.execution.constants import OPERATIONS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 
 
 @dataclass(frozen=True)
 class Grant:
-    """One key's permissions. ``None`` for ``methods`` or ``providers`` means every one."""
+    """One key's permissions. ``None`` for ``methods`` or ``providers`` means every one, except browser sessions,
+    which ``methods`` has to name."""
 
     credential_set: str
     methods: frozenset[str] | None = None
@@ -36,7 +37,7 @@ class Grant:
         return self.allows_method(method) and self.reaches(backend(provider))
 
     def allows_method(self, method: str) -> bool:
-        return self.methods is None or method in self.methods
+        return method != BROWSER_METHOD if self.methods is None else method in self.methods
 
     def reaches(self, name: str) -> bool:
         """Whether a call may reach the backend registered as ``name``."""

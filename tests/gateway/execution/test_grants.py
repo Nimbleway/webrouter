@@ -51,6 +51,11 @@ def test_admit_follows_the_grant() -> None:
     assert Grant("first").admit(attempt(tool="answer", provider="any"))  # type: ignore[arg-type]
 
 
+def test_a_grant_without_a_method_list_allows_every_method_but_browser_sessions() -> None:
+    assert Grant("first").allows_method("search") and not Grant("first").allows_method("browser")
+    assert Grant("first", methods=frozenset({"browser"})).allows_method("browser")
+
+
 @pytest.mark.parametrize(
     ("period", "expected"),
     [("day", "2026-03-05"), ("week", "2026-03-02"), ("month", "2026-03-01")],
