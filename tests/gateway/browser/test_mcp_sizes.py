@@ -12,7 +12,7 @@ from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
 from web_router.types_page import Screenshot
-from web_router_gateway.browser.constants import MAX_PAGE_CHARS
+from web_router_gateway.browser.constants import MAX_PAGE_TEXT
 from web_router_gateway.mcp.constants_browser import MAX_SCREENSHOT_BYTES, MSG_LARGE_SCREENSHOT
 
 URL = "https://example.com/"
@@ -22,7 +22,7 @@ URL = "https://example.com/"
 async def test_a_page_over_the_text_limit_is_cut_and_the_answer_says_so(
     gateway: Client, monkeypatch: pytest.MonkeyPatch, over: int
 ) -> None:
-    content = "\U0001f600" * (MAX_PAGE_CHARS - len(URL) + over)  # the text that takes the most bytes to keep
+    content = "\U0001f600" * (MAX_PAGE_TEXT - len(URL) + over)  # the text that takes the most bytes to keep
 
     async def read(self: AsyncBrowserHandle, **_: Any) -> ExtractedDocument:
         return ExtractedDocument(url=URL, content=content, format="text")

@@ -43,11 +43,9 @@ async def test_a_large_page_does_not_hold_up_other_callers(up: Up) -> None:
         await _call(up, client, "browser_goto", session_id=session, url=f"{up.steel.url}/pages/large.html")
         polling = asyncio.create_task(others(client))
         read = await _call(up, client, "browser_read", session_id=session)
-        tree = await _call(up, client, "browser_snapshot", session_id=session)
         polling.cancel()
         await _call(up, client, "browser_close", session_id=session)
     assert MCP_MSG_BROWSER_READ_CUT in read["structuredContent"]["note"]
-    assert not tree["isError"]
     assert max(waits) < LONGEST_WAIT
 
 

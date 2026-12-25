@@ -12,10 +12,11 @@ CHECK_SECONDS = 1.0
 """How often an open session's age, idle time and page are checked."""
 STOP_SECONDS = 10.0
 """How long a stop waits for every session to be released and settled."""
-MAX_PAGE_CHARS = MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT
+MAX_PAGE_TEXT = MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT
 """The most text of a page one answer is made from, so the longest snapshot still fits.
 
-Searching it for secrets holds up every other caller, for about 50 ms when the text is the slowest to search.
+Searching it for secrets holds up every other caller, for about 50 ms when the text is the slowest to search and the
+Gateway has a few keys.
 """
 
 PRICED_METHOD = "open_browser"
