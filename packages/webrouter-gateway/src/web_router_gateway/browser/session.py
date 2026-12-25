@@ -13,6 +13,7 @@ import contextlib
 import dataclasses
 import logging
 from collections.abc import Callable, Iterator
+from decimal import Decimal
 
 from sqlalchemy import Engine
 
@@ -28,6 +29,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
 from web_router_gateway.browser.meter import SECONDS_PER_MINUTE, Meter, minute_price
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant
@@ -51,6 +53,7 @@ class Session:
         grant: Grant,
         request_id: str,
         clock: Callable[[], float],
+        captcha: Captcha | None,
     ) -> None:
         self.id: str | None = None
         self.released = False
@@ -60,7 +63,7 @@ class Session:
         )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
-        self._clock = clock
+        self._clock, self._captcha = clock, captcha
         self._router: AsyncWebRouter | None = None
         self._handle: AsyncBrowserHandle | None = None
         self._refused = False
@@ -100,8 +103,9 @@ class Session:
         try:
             async with self._executor.lease(self._grant) as router:
                 self._router, vendor = router, self._vendor(router)
+                fee = Decimal(str(self._captcha.session_usd)) if self._captcha else Decimal(0)
                 meter = Meter(
-                    self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor)
+                    self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor), fee
                 )
                 # Counted from before the hold is taken, so the session ends before a hold no renewal reached expires.
                 deadline = self._clock() + SESSION_SECONDS
@@ -141,7 +145,8 @@ class Session:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
 
         async def opener() -> AsyncBrowserHandle:
-            self._handle = await router.open_browser(vendor, timeout=SESSION_SECONDS, solve_captchas=False)
+            solve = self._captcha is not None
+            self._handle = await router.open_browser(vendor, timeout=SESSION_SECONDS, solve_captchas=solve)
             return self._handle
 
         try:
@@ -172,15 +177,16 @@ class Session:
         return bool(self._handle.released)
 
     def _vendor(self, router: AsyncWebRouter) -> str:
-        """The first configured vendor the grant reaches and the credential set holds."""
+        """The first configured vendor the grant reaches, the credential set holds and the session may solve on."""
         for vendor in self._config.browser.vendors:
-            if self._grant.reaches(vendor):
+            if self._grant.reaches(vendor) and (self._captcha is None or vendor in c.CAPTCHA_VENDORS):
                 with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
                     router.get_browser_provider(vendor)
                     return vendor
-        raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)
+        raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_SOLVER if self._captcha else c.MSG_NO_VENDOR)
 
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""
+        rules = NavigationPolicy.for_session(cdp_url, allow_files=False)
         allowed = self._config.policy.default.allow_private_networks
-        return dataclasses.replace(NavigationPolicy.for_session(cdp_url, allow_files=False), allow_private=allowed)
+        return dataclasses.replace(rules, allow_private=allowed, sites=self._captcha.sites if self._captcha else ())

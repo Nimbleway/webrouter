@@ -116,16 +116,26 @@ class Stand:
 
 
 @pytest.fixture
-def stand(target: Target, monkeypatch: pytest.MonkeyPatch) -> Iterator[Stand]:
+def steel() -> FakeSteel:
+    return FakeSteel()
+
+
+@pytest.fixture
+def keys() -> dict[str, str]:
+    """The vendors the credential set holds, each with its key."""
+    return {"steel": SECRET}
+
+
+@pytest.fixture
+def stand(target: Target, monkeypatch: pytest.MonkeyPatch, steel: FakeSteel, keys: dict[str, str]) -> Iterator[Stand]:
     monkeypatch.setattr(constants, "CHECK_SECONDS", 0.01)
-    steel = FakeSteel()
 
     def router(keys: Any) -> AsyncWebRouter:
         backends = {name: {"api_key": key, "transport": httpx.MockTransport(steel)} for name, key in keys.items()}
         return AsyncWebRouter(provider_config=backends, use_environment=False)
 
     store = open_store(target.config, migrate_schema=True, environ=target.environ)
-    pool = GatewayPool({SET: {"steel": SECRET}}, router).pool
+    pool = GatewayPool({SET: keys}, router).pool
     try:
         yield Stand(Rig(target, store, pool), steel, Clock())
     finally:

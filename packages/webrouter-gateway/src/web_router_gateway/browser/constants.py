@@ -22,6 +22,13 @@ Gateway has a few keys.
 PRICED_METHOD = "open_browser"
 """What the price list calls one minute of a session."""
 
+CAPTCHA_VENDORS = ("browserbase", "hyperbrowser")
+"""The vendors a session that solves CAPTCHAs may open on. Steel bills each solve, so no hold could cover them all."""
+
+MSG_NO_SOLVER = (
+    "no browser vendor that solves CAPTCHAs here (Browserbase, Hyperbrowser) is one this key can use; "
+    "open the session without solve_captchas"
+)
 MSG_NO_VENDOR = "no browser vendor in gateway.yaml's browser.vendors is one this key can use"
 MSG_ONE_SESSION = "this key already has the browser session {id}; use it, or close it to open another"
 MSG_BETWEEN = "this key's browser session is still opening or ending; try again in a few seconds"

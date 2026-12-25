@@ -17,6 +17,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.browser.constants import MSG_BETWEEN, MSG_NOT_OPEN, MSG_ONE_SESSION, STOP_SECONDS
 from web_router_gateway.browser.session import Session
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant
@@ -35,8 +36,18 @@ class Browsers:
         self._sessions: dict[str, Session] = {}
         self._stopping = False
 
-    async def open(self, principal: Principal, grant: Grant, request_id: str) -> Session:
-        """A new session for ``principal``, once its vendor has opened it; ``request_id`` names its hold and its row."""
+    @property
+    def captcha(self) -> Captcha | None:
+        """What a session that solves CAPTCHAs is held to; ``None`` when this Gateway opens none."""
+        return self._config.browser.captcha
+
+    async def open(
+        self, principal: Principal, grant: Grant, request_id: str, *, solve_captchas: bool = False
+    ) -> Session:
+        """A new session for ``principal``, once its vendor has opened it; ``request_id`` names its hold and its row.
+
+        With ``solve_captchas``, it is held to the sites of :attr:`captcha` and charged its fee.
+        """
         if not grant.allows_method(BROWSER_METHOD):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
         if (mine := self._sessions.get(principal.kid)) is not None:
@@ -44,7 +55,10 @@ class Browsers:
             raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id) if mine.id else MSG_BETWEEN)
         if self._stopping or len(self._sessions) >= self._config.browser.max_sessions:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
-        session = Session(self._config, self._executor, self._engine, principal, grant, request_id, self._clock)
+        captcha = self.captcha if solve_captchas else None
+        session = Session(
+            self._config, self._executor, self._engine, principal, grant, request_id, self._clock, captcha
+        )
         self._sessions[principal.kid] = session
         session.task.add_done_callback(lambda _: self._sessions.pop(principal.kid))
         await session.opened()

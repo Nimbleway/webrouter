@@ -94,6 +94,7 @@ MCP_MSG_BROWSER_REFUSED_PRIVATE = (
     "it by setting {env_var}=on"
 )
 
+MCP_MSG_BROWSER_REFUSED_SITE = "this session opens pages only on {sites}, and on their subdomains"
 MCP_MSG_BROWSER_TEXT_CUT = " [cut here: over the text limit of this server]"
 """Ends a page's text, title or address that passed the limit a server set on its browser sessions."""
 MCP_MSG_BROWSER_READ_CUT = (
