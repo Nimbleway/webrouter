@@ -12,13 +12,14 @@ import asyncio
 import contextlib
 import dataclasses
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from sqlalchemy import Engine
 
 from web_router import AsyncWebRouter
 from web_router.exceptions import ConfigurationError, WebRouterError
 from web_router.mcp.browsers import BrowserSessions
+from web_router.mcp.masking import masking_too
 from web_router.mcp.navigation import NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.routing.settlement import never_started
@@ -54,10 +55,13 @@ class Session:
         self.id: str | None = None
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
-        self.pages = BrowserSessions(idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy)
+        self.pages = BrowserSessions(
+            idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy, max_text=c.MAX_PAGE_TEXT
+        )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
         self._clock = clock
+        self._router: AsyncWebRouter | None = None
         self._handle: AsyncBrowserHandle | None = None
         self._refused = False
         self._ending = asyncio.Event()
@@ -85,10 +89,17 @@ class Session:
         self.end()
         await asyncio.shield(self.task)
 
+    @contextlib.contextmanager
+    def masking(self) -> Iterator[None]:
+        """Within it, the keys of the router that serves the session are masked, as in any other call's answer."""
+        assert self._router is not None  # the task leases it before it opens the session a caller can find
+        with masking_too(self._router._config, self._router._vendor_credentials):
+            yield
+
     async def _run(self) -> None:
         try:
             async with self._executor.lease(self._grant) as router:
-                vendor = self._vendor(router)
+                self._router, vendor = router, self._vendor(router)
                 meter = Meter(
                     self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor)
                 )

@@ -7,7 +7,7 @@ from the Gateway's own host) and returns the app a server runs.
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Engine
 from starlette.applications import Starlette
@@ -33,6 +33,9 @@ from web_router_gateway.middleware.asgi import guard
 from web_router_gateway.providers import RouterPool
 from web_router_gateway.requests import ClaimStore, RequestStatusApp
 
+if TYPE_CHECKING:  # the browser package needs this one's error registry
+    from web_router_gateway.browser import Browsers
+
 HTTP_NOT_FOUND, HTTP_METHOD_NOT_ALLOWED = 404, 405
 
 
@@ -45,6 +48,7 @@ def build_data_app(
     *,
     prices: Prices = PriceSnapshot,
     grants: Grants | None = None,
+    browsers: Browsers | None = None,
 ) -> App:
     """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
     from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
@@ -60,7 +64,8 @@ def build_data_app(
     limiter = Limiter.from_config(config)
     routes = [*operation_routes(executor, served, config.policy.default, limiter), Route(c.OPENAPI_PATH, openapi)]
     routes += discovery_routes(executor, served, limiter)
-    routes.append(Route(MCP_PATH, McpApp(GatewayTools(executor, served, config.policy.default, limiter))))
+    tools = GatewayTools(executor, served, config.policy.default, limiter, browsers)
+    routes.append(Route(MCP_PATH, McpApp(tools)))
     routes.append(me_route(engine, served, limiter, config))
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)

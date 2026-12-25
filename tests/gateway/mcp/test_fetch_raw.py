@@ -15,7 +15,7 @@ from tests.gateway.api.conftest import Rig, config
 from tests.gateway.mcp.conftest import call, refused
 from web_router import ExtractResponse
 from web_router.types import ExtractedDocument, ExtractRequest
-from web_router_gateway.mcp import tools
+from web_router_gateway.mcp import results, tools
 
 RAW = [{"line": f"row {n}: " + "text " * 20} for n in range(100)]
 """A payload many pages long at 100 characters a page."""
@@ -105,6 +105,7 @@ async def test_a_page_is_cut_and_rendered_off_the_event_loop(
     async with rig.client(rig.app()) as client:
         handle = await _handle(client)
         monkeypatch.setattr(tools, "_page", seen(cut))
-        monkeypatch.setattr(tools, "render_masked", seen(render))
+        for module in (tools, results):
+            monkeypatch.setattr(module, "render_masked", seen(render))
         await call(client, "fetch_raw", {"handle": handle})
     assert len(threads) == 3 and threading.main_thread() not in threads  # the page, its render, the result

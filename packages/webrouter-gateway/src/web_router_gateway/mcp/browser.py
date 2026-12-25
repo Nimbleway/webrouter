@@ -1,0 +1,115 @@
+"""The ``browser_*`` tools: a key opens one cloud browser session, acts on it and closes it.
+
+The actions are the library's own, run on the one session the key holds. Each is free; the session is what is billed.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from mcp.types import CallToolResult, Tool
+
+from web_router.constants import (
+    MCP_ARG_SESSION_ID,
+    MCP_BROWSER_TOOLS,
+    MCP_MSG_MISSING_ARGUMENT,
+    MCP_TOOL_BROWSER_CLOSE,
+    MCP_TOOL_BROWSER_OPEN,
+    MCP_TOOL_PROPERTIES,
+    MCP_TOOL_REQUIRED,
+)
+from web_router.constants_mcp import MCP_MSG_UNKNOWN_ARGUMENTS, MCP_NO_ARGUMENTS
+from web_router.mcp.browser_actions import BrowserActions
+from web_router.mcp.browsers import BrowserToolError
+from web_router.mcp.handles import Record
+from web_router.mcp.masking import mask_configured, mask_configured_text
+from web_router.mcp.shaping import ToolOutput
+from web_router_gateway.api.registry import ApiCode, ApiError
+from web_router_gateway.auth import Principal
+from web_router_gateway.browser import Browsers
+from web_router_gateway.execution import Grant
+from web_router_gateway.mcp import constants_browser as b
+from web_router_gateway.mcp.results import result
+
+PROPERTIES: dict[str, dict[str, Any]] = {
+    name: {} if name == MCP_TOOL_BROWSER_OPEN else MCP_TOOL_PROPERTIES[name] for name in MCP_BROWSER_TOOLS
+}
+"""Each tool's arguments. ``browser_open`` takes none: the operator chooses the vendor and the limits."""
+_TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
+
+
+def browser_tools() -> list[Tool]:
+    return [
+        Tool(
+            name=name,
+            description=b.BROWSER_DESCRIPTIONS[name],
+            input_schema={
+                "type": "object",
+                "properties": PROPERTIES[name],
+                "required": list(MCP_TOOL_REQUIRED[name]),
+                "additionalProperties": False,
+            },
+        )
+        for name in MCP_BROWSER_TOOLS
+    ]
+
+
+async def run_browser_tool(
+    browsers: Browsers,
+    principal: Principal,
+    grant: Grant,
+    name: str,
+    arguments: Mapping[str, Any],
+    request_id: str,
+    keep: Callable[..., Record],
+) -> CallToolResult:
+    """Run one of the tools for ``principal``; ``keep`` stores the page ``browser_read`` read for ``fetch_raw``."""
+    given = _checked(name, arguments)
+    if name == MCP_TOOL_BROWSER_OPEN:
+        opened = await browsers.open(principal, grant, request_id)
+        return result(name, {MCP_ARG_SESSION_ID: opened.id, "state": "open", "note": b.MSG_OPENED}, request_id)
+    session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
+    if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
+        await session.close()
+        note = {} if session.released else {"note": b.MSG_UNCONFIRMED}
+        return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **note}, request_id)
+
+    def keep_masked(tool: str, raw: Any) -> Record:
+        return keep(tool, mask_configured(raw))
+
+    with session.masking():
+        actions = BrowserActions(session.pages, keep_masked, lambda _, checked: dict(checked)).handlers()
+        try:
+            output = await actions[name](given)
+            if isinstance(output, ToolOutput) and len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
+                raise ValueError(b.MSG_LARGE_SCREENSHOT)
+            return await asyncio.to_thread(result, name, output, request_id)
+        except (BrowserToolError, ValueError) as error:  # the library's words for the agent, already scrubbed
+            raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None
+
+
+def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    """``arguments`` that were set, once each is one ``tool`` takes, of its type, and none it needs is missing."""
+    takes = PROPERTIES[tool]
+    given = {name: value for name, value in arguments.items() if value is not None}
+    if unknown := sorted(set(given) - set(takes)):
+        text = MCP_MSG_UNKNOWN_ARGUMENTS.format(
+            tool=tool, names=", ".join(unknown), allowed=", ".join(takes) or MCP_NO_ARGUMENTS
+        )
+        raise ApiError(ApiCode.INVALID_REQUEST, text)
+    for name in MCP_TOOL_REQUIRED[tool]:
+        if name not in given:
+            raise ApiError(ApiCode.INVALID_REQUEST, MCP_MSG_MISSING_ARGUMENT.format(tool=tool, name=name))
+    for name, value in given.items():
+        kind = takes[name]["type"]
+        if not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean"):
+            raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_TYPE.format(tool=tool, name=name, kind=kind))
+    return given
+
+
+def _reworded(text: str) -> str:
+    for library, ours in b.REWORDED.items():
+        text = text.replace(library, ours)
+    return text

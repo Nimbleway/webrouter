@@ -58,8 +58,9 @@ services:
       timeout: 3s
       retries: 30
     # Longer than the Gateway takes to stop: open requests get up to 10 s, then calls cut off get up to
-    # 10 s more to settle or give back their budget hold. Docker's default 10 s would kill it before that.
-    stop_grace_period: 30s
+    # 10 s more to settle or give back their budget hold, then browser sessions up to 10 s to close. Docker's
+    # default 10 s would kill it before that.
+    stop_grace_period: 40s
     restart: unless-stopped
 
   # The only service with published ports.

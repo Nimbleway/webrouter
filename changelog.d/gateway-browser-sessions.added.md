@@ -1,0 +1,1 @@
+The self-hosted Gateway can open cloud browser sessions over MCP with Steel, Browserbase or Hyperbrowser. They are off by default and need `browser.enabled` and the `browser` method in the policy. Each session is held against the key's budget at open, billed by the minute, limited to 10 minutes and closed after 5 idle ones.
