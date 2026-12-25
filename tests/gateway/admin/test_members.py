@@ -182,7 +182,7 @@ def test_a_member_made_key_is_enabled_again_only_while_its_maker_is_in_the_team(
     assert (refused.status_code, refused.json()["error"]["code"]) == (422, "invalid_request")
     assert not keys.find_key(engine, "ci", "growth").enabled
     admin.post(f"{GROWTH}/members", json={"member": "ana"})
-    assert admin.post(enable).status_code == 200
+    assert admin.post(enable).json()["issued_by"] == "ana"
 
 
 def test_deleting_a_team_waits_for_member_made_keys_and_ends_its_credentials(

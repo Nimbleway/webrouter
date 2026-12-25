@@ -144,7 +144,7 @@ can never make another key.
   a new budget.
 - When a credential expires or is revoked, the keys made with it keep working within the budget.
 - Removing a member revokes their credential and disables the keys they made. Those keys cannot be enabled
-  again until the member is back in the team.
+  again until the member is back in the team. The admin view of a key names that member in `issued_by`.
 - A key a member makes accepts calls from any address.
 - A Gateway process of an older version does not hold calls to this budget. Stop every one of them before you
   issue the first credential.
