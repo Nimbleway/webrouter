@@ -106,3 +106,20 @@ def test_a_key_enabled_while_its_account_is_revoked_stays_off(engine: Engine) ->
     enable = partial(operations.set_enabled, engine, "deploy", True, "growth")
     assert _refused_while_revoked(engine, enable) == [AdminCode.SERVICE_ACCOUNT_NOT_FOUND]
     assert keys.find_key(engine, "deploy", "growth").enabled is False
+
+
+def test_a_revoke_waits_for_a_key_being_made_for_its_account_and_then_disables_it(engine: Engine) -> None:
+    """On SQLite the revoke already waits at BEGIN, so only PostgreSQL proves it takes the team's row."""
+    teams.create_team(engine, "growth", ())
+    service_accounts.create(engine, "growth", "ci-bot", ())
+    revoked: list[dict[str, object]] = []
+    revoker = threading.Thread(target=lambda: revoked.append(service_accounts.revoke(engine, "growth", "ci-bot", ())))
+    with engine.begin() as connection:
+        teams.live_team(connection, "growth", ())  # as a key create does, before it writes the key
+        revoker.start()
+        time.sleep(HELD)
+        assert revoker.is_alive(), "the revoke did not wait for the team's row"
+        keys.create_key(connection, "deploy", team="growth", service_account="ci-bot")
+    revoker.join(5)
+    assert [result["keys_disabled"] for result in revoked] == [1]
+    assert keys.find_key(engine, "deploy", "growth").enabled is False

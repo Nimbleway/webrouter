@@ -61,6 +61,14 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
     return team_id
 
 
+def lock_team(connection: Connection, team_id: str) -> None:
+    """Lock ``team_id``'s row, live or not, until the caller's transaction ends; a key made there waits.
+
+    A team with no row locks nothing: the caller's next check is what refuses.
+    """
+    _locked_row(connection, team_id)
+
+
 def create_team(engine: Engine | Connection, team_id: str, locked: Locked) -> dict[str, Any]:
     check_team(team_id)
     if team_id in locked:
@@ -129,16 +137,22 @@ def add_member(engine: Engine | Connection, team_id: str, member: str, locked: L
 def remove_member(engine: Engine | Connection, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
     """Remove ``member``; in the same transaction their credential is revoked and the keys they made are disabled."""
     with transaction(engine) as connection:
-        live_team(connection, team_id, locked)
+        lock_team(connection, team_id)  # live or not: a team gone from gateway.yaml still holds the keys
         if not is_member(connection, team_id, member):
+            check_live(connection, team_id, locked)
             raise AdminError(AdminCode.INVALID_REQUEST, MSG_NO_MEMBER)
         connection.execute(delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member))
         revoke_credentials(connection, member_key.c.team == team_id, member_key.c.member == member)
         # The keys first, then the version: every key change locks in that order, so none can deadlock with this.
-        made = (virtual_key.c.team == team_id, virtual_key.c.issued_by == member, virtual_key.c.disabled_at.is_(None))
-        connection.execute(update(virtual_key).where(*made).values(disabled_at=datetime.now(UTC)))
+        made = update(virtual_key).where(*member_keys(team_id, member))
+        connection.execute(made.values(disabled_at=datetime.now(UTC)))
         bump(connection)
         return _view(connection, team_id, locked)
+
+
+def member_keys(team_id: str, member: str) -> tuple[ColumnElement[bool], ...]:
+    """Matches the enabled keys ``member`` made in the team."""
+    return virtual_key.c.team == team_id, virtual_key.c.issued_by == member, virtual_key.c.disabled_at.is_(None)
 
 
 def is_member(connection: Connection, team_id: str, member: str) -> bool:

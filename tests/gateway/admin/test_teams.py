@@ -10,11 +10,11 @@ from sqlalchemy import Engine, select
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
-from web_router_gateway.admin import keys, operations, teams
+from web_router_gateway.admin import keys, members, operations, teams
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.keys import MAX_OWNER
 from web_router_gateway.admin.team_routes import TEAMS
-from web_router_gateway.auth import Authenticator, KeyCache, create_admin_key
+from web_router_gateway.auth import Authenticator, AuthError, KeyCache, create_admin_key
 from web_router_gateway.storage.models import team as team_table
 
 
@@ -126,3 +126,23 @@ def test_a_deleted_team_that_gateway_yaml_names_later_is_live(engine: Engine, ca
     teams.delete_team(engine, "growth", ())
     assert operations.set_enabled(engine, "ci", True, "growth", {"growth"})["enabled"] is True
     assert teams.read_team(engine, "growth", {"growth"})["locked"] is True
+
+
+def test_a_member_of_a_team_no_longer_live_can_still_be_revoked_and_removed(engine: Engine) -> None:
+    teams.create_team(engine, "old", ())
+    teams.delete_team(engine, "old", ())
+    named = {"old"}  # gateway.yaml named the deleted team for a while
+    teams.add_member(engine, "old", "ana", named)
+    _, terms = members.issue(engine, "old", "ana", period="day", limit_usd=1, locked=named)
+    members.create_own(engine, "old", terms["kid"], "laptop", named)
+    members.revoke(engine, "old", "ana", ())  # and no longer does
+    with pytest.raises(AuthError):
+        members.disable_own(engine, "old", terms["kid"], "laptop")
+    assert teams.remove_member(engine, "old", "ana", ())["members"] == []
+    assert keys.find_key(engine, "laptop", "old").enabled is False
+
+
+@pytest.mark.parametrize("path", ["ana", "ana/credential"])
+def test_removing_or_revoking_a_member_of_an_unknown_team_names_the_team(admin: TestClient, path: str) -> None:
+    refused = admin.delete(f"{TEAMS}/nobody/members/{path}")
+    assert refused.status_code == 404 and refused.json()["error"]["code"] == "team_not_found"
