@@ -41,8 +41,9 @@ def test_each_rest_change_is_recorded_under_the_calling_key(admin: TestClient, e
     admin.post(f"{TEAMS}/growth/members", json={"member": "ana"})
     admin.delete(f"{TEAMS}/growth/members/ana")
     budget = {"period": "day", "limit_usd": "5"}
-    made = admin.post(KEYS, json={"name": "ci", "team": "growth", "owner": "ana", "budgets": [budget]}).json()
-    admin.put(f"{KEYS}/ci/budgets/day?team=growth", json={"limit_usd": "50"})
+    asked = {"name": "ci", "team": "growth", "owner": "ana", "budgets": [budget]}
+    made = admin.post(KEYS, json={**asked, "allowed_cidrs": ["10.0.0.5/8", "10.0.0.0/0008"]}).json()
+    admin.put(f"{KEYS}/ci/budgets/day?team=growth", json={"limit_usd": "50." + "0" * 9000})
     admin.delete(f"{KEYS}/ci/budgets/day?team=growth")
     admin.post(f"{KEYS}/ci/disable?team=growth")
     admin.post(f"{KEYS}/ci/enable?team=growth")
@@ -64,9 +65,10 @@ def test_each_rest_change_is_recorded_under_the_calling_key(admin: TestClient, e
     ]
     assert {(row["actor_kind"], row["actor_key_id"], row["actor_name"]) for row in rows} == {("admin", key.kid, "dana")}
     limits = [{"period": "day", "limit_micros": 5_000_000, "hard": True}]
-    assert rows[3]["delta"] == {"owner": "ana", "service_account": None, "allowed_cidrs": [], "limits": limits}
-    assert rows[4]["delta"] == {"period": "day", "limit_usd": "50", "hard": None}
-    assert rows[5]["delta"] == {"period": "day", "limit_usd": None, "hard": None}
+    ranges = ["10.0.0.0/8"]
+    assert rows[3]["delta"] == {"owner": "ana", "service_account": None, "allowed_cidrs": ranges, "limits": limits}
+    assert rows[4]["delta"] == {"period": "day", "limit_micros": 50_000_000, "hard": None}
+    assert rows[5]["delta"] == {"period": "day", "limit_micros": None, "hard": None}
     assert [row["target_key_id"] for row in rows] == [None] * 3 + [made["key"].split("_")[1]] * 6 + [None]
     assert made["key"] not in str(rows)
 
@@ -125,7 +127,7 @@ def test_issuing_and_revoking_a_member_credential_records_its_terms_and_never_it
         ("member_credential.revoke", "default", "ana", "done"),
         ("member_credential.revoke", "default", None, "key_not_found"),
     ]
-    assert rows[0]["delta"] == {"period": "month", "limit_usd": "50", "max_keys": 3, "days": 7}
+    assert rows[0]["delta"] == {"period": "month", "limit_micros": 50_000_000, "max_keys": 3, "days": 7}
     assert issued["key"].split("_")[2] not in str(rows)
 
 

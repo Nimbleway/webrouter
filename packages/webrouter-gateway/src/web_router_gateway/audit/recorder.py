@@ -20,8 +20,10 @@ from typing import Any, Concatenate, ParamSpec, TypeVar
 from sqlalchemy import Connection, Engine, func, insert, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from web_router_gateway.admin.budgets import limit_micros
 from web_router_gateway.admin.errors import AdminError
 from web_router_gateway.auth.keys import mask
+from web_router_gateway.auth.records import key_ranges
 from web_router_gateway.storage import GatewayStoreError
 from web_router_gateway.storage.models import audit_event, team, virtual_key
 
@@ -108,7 +110,7 @@ def perform(
             team_id = arguments.get(spec.team or "")
             name, kid = _key(connection, spec, team_id, arguments)
             target = name or arguments.get(spec.target or "", getattr(result, spec.target or "", None))
-            delta = {name: arguments[name] for name in spec.delta if name in arguments}
+            delta = dict(_new_value(name, arguments[name]) for name in spec.delta if name in arguments)
             _write(connection, actor, action, team_id, target, kid, DONE, delta)
         return result
     except AdminError as refusal:
@@ -159,6 +161,13 @@ def _key(
     named = select(key.alias, key.kid).where(key.team == team_id, key.alias == arguments.get(spec.key))
     found = connection.execute(named).one_or_none()
     return (found.alias, found.kid) if found else (None, None)
+
+
+def _new_value(name: str, value: Any) -> tuple[str, Any]:
+    """Amounts and address ranges as they were saved, not as typed: the text can be any length."""
+    if name == "limit_usd":
+        return "limit_micros", None if value is None else limit_micros(value)
+    return name, key_ranges(value) if name == "allowed_cidrs" else value
 
 
 def _write(

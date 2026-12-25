@@ -4018,6 +4018,8 @@
             "name": "name",
             "required": true,
             "schema": {
+              "description": "Unique in the team, deleted keys included.",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
               "type": "string"
             }
           }

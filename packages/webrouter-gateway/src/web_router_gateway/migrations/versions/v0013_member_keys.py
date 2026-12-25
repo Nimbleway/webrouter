@@ -37,16 +37,14 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("kid", name=op.f("pk_member_key")),
         sa.UniqueConstraint("team", "member", name=op.f("uq_member_key_team")),
     )
-    with op.batch_alter_table("virtual_key") as table:
-        table.add_column(sa.Column("issued_by", sa.String(length=128), nullable=True))
+    op.add_column("virtual_key", sa.Column("issued_by", sa.String(length=128), nullable=True))
     op.add_column("audit_event", sa.Column("actor_team", sa.String(length=128), nullable=True))
     stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("audit_event") as table:
-        table.drop_column("actor_team")
-    with op.batch_alter_table("virtual_key") as table:
-        table.drop_column("issued_by")
+    # Plain drops, not batch rebuilds: rebuilding virtual_key on SQLite breaks its key_budgets references.
+    op.drop_column("audit_event", "actor_team")
+    op.drop_column("virtual_key", "issued_by")
     op.drop_table("member_key")
     stamp(op.get_bind(), SCHEMA_VERSION - 1, MIN_APP_VERSION)
