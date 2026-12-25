@@ -126,7 +126,7 @@
               "integrations/haystack",
               "integrations/opik",
               "integrations/graphgen",
-              "integrations/links/llamaindex",
+              "integrations/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
             ]
@@ -239,6 +239,10 @@
     {
       "source": "/install",
       "destination": "/quickstart"
+    },
+    {
+      "source": "/integrations/links/llamaindex",
+      "destination": "/integrations/llamaindex"
     }
   ]
 }

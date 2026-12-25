@@ -1,0 +1,148 @@
+---
+title: "LlamaIndex"
+description: "Give LlamaIndex agents keyless WebRouter search and extraction with a maintained tool spec, and load pages as documents with its reader."
+---
+
+Two packages connect WebRouter to [LlamaIndex](https://developers.llamaindex.ai/python/framework/). Search
+and page reading work with no API key. An agent also needs a model, which may need its own key. The
+WebRouter maintainers support both packages.
+
+- [`llama-index-tools-webrouter`](https://pypi.org/project/llama-index-tools-webrouter/) gives an
+  agent a `search` tool and an `extract` tool.
+- [`llama-index-readers-webrouter`](https://pypi.org/project/llama-index-readers-webrouter/) loads web
+  pages as LlamaIndex documents, for example to build an index.
+
+WebRouter runs in your process. It sends each call to one backend and tries the next if that one fails.
+If you pass a provider key, that provider may bill you for every call sent to it, even one that returns
+nothing.
+
+This guide was tested with tools 0.1.1, reader 0.1.0 and WebRouter 0.19.0.
+
+## Install
+
+Both packages need Python 3.11 or later. Install them with the same `python` that you use to run the
+examples:
+
+```bash
+python -m pip install "llama-index-tools-webrouter>=0.1.1" "llama-index-readers-webrouter>=0.1.0"
+```
+
+## Search and read pages
+
+Call the tools directly first. This needs no key and no model:
+
+```python
+from llama_index.tools.webrouter import WebRouterToolSpec
+
+webrouter = WebRouterToolSpec()
+
+for result in webrouter.search("LlamaIndex agents", max_results=3):
+    print(result.metadata["provider"], result.metadata["title"], result.metadata["url"])
+
+pages = webrouter.extract(["https://docs.python.org/3/whatsnew/3.13.html"])
+for page in pages:
+    print(page.metadata["provider"], page.text[:300])
+```
+
+The setup works when you see three results and the start of the Python page. `provider` names the
+backend that served each call.
+
+If no results print, no backend returned any, and some may have failed. Try a broader query, or try again
+later. When every backend fails, `search` and `extract` raise a `ProviderError` that gives the reason.
+
+## Give the tools to an agent
+
+An agent also needs a model that can call tools. This example uses OpenAI, which bills you for the
+model:
+
+```bash
+python -m pip install llama-index-llms-openai
+export OPENAI_API_KEY="your-openai-key"
+```
+
+```python
+import asyncio
+
+from llama_index.core.agent.workflow import FunctionAgent
+from llama_index.llms.openai import OpenAI
+from llama_index.tools.webrouter import WebRouterToolSpec
+
+
+async def main():
+    agent = FunctionAgent(
+        tools=WebRouterToolSpec().to_tool_list(),
+        llm=OpenAI(model="gpt-5.4-mini"),
+    )
+    print(await agent.run("What changed in the latest Python release? Read the release notes."))
+
+
+asyncio.run(main())
+```
+
+In a notebook, replace the last line with `await main()`.
+
+The agent can set `max_results` (5 by default) and `include_domains` on each search.
+
+## Load pages as documents
+
+```python
+from llama_index.readers.webrouter import WebRouterWebReader
+
+reader = WebRouterWebReader()
+documents = reader.load_data(["https://docs.python.org/3/whatsnew/3.13.html"])
+
+for document in documents:
+    print(document.metadata["title"], document.metadata["provider"])
+    print(document.text[:300])
+```
+
+Each document uses its URL as the document ID. The text is Markdown by default. Pass
+`format="text"` or `format="html"` for another format.
+
+When only some pages can be read, the reader and the `extract` tool return those and log a warning for
+each of the others. If you need every page, check the log for `WebRouter could not read`, which names
+each URL that failed. Do not compare the returned URLs with your list, because a page that was read can
+come back with a slightly different URL. For example, `https://example.org` can return as
+`https://example.org/`. When no page can be read, both raise a `ProviderError`.
+
+## Use a provider key
+
+Both packages ignore provider keys in your environment. To use one, pass it in `provider_config`.
+This example reads a Tavily key that you set first:
+
+```bash
+export TAVILY_API_KEY="your-tavily-key"
+```
+
+```python
+import os
+
+from llama_index.tools.webrouter import WebRouterToolSpec
+
+webrouter = WebRouterToolSpec(
+    search_provider="tavily",
+    provider_config={"tavily": {"api_key": os.environ["TAVILY_API_KEY"]}},
+)
+```
+
+- This example names a provider for searches only. Page reads still try several providers in order, and
+  Tavily is one of the first when you pass its key, so it bills you for the pages it reads too.
+- `search_provider` and `extract_provider` send every call to the provider you name, with no fallback.
+  The reader has one `provider` option instead. Two names differ: `auto` picks for you and falls back, and
+  `max` sends each page to every available provider at once. You pay for every read it starts on a paid
+  provider.
+- Not every provider can read pages as Markdown, which the `extract` tool asks for. Exa cannot, for example.
+
+[Providers](/providers) lists the names you can use.
+
+## Credentials and data
+
+- Search queries and page URLs go to each backend WebRouter tries, until one answers. See
+  [Free web access](/free-web-access) for the keyless ones.
+- A key you pass goes only to its own provider.
+
+The [example notebook](https://github.com/yogev-nimble/llama-index-tools-webrouter/blob/v0.1.1/examples/webrouter.ipynb)
+runs the same tools. [Source and issues](https://github.com/yogev-nimble/llama-index-tools-webrouter)
+are on GitHub.
+
+[Back to Integrations](/integrations/overview).
