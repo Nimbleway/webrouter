@@ -24,7 +24,8 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import LIVE_DATA_PROVIDER_DESCRIPTION, check_live_data_backend, errors_of
 from web_router_gateway.api.refusals import unserved
 from web_router_gateway.api.registry import UNSERVED, ApiCode, ApiError
-from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
+from web_router_gateway.api.routes import REQUEST_ID, _principal, error_response, stopped
+from web_router_gateway.errors import NO_STORE_HEADERS
 from web_router_gateway.execution import Call, Executor, Grants
 from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError

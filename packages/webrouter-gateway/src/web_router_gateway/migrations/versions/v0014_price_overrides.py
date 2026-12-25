@@ -2,8 +2,8 @@
 
 Holds and events recorded before this revision keep no version.
 
-Revision ID: 0011
-Revises: 0010
+Revision ID: 0014
+Revises: 0013
 """
 
 from __future__ import annotations
@@ -13,12 +13,12 @@ from alembic import op
 
 from web_router_gateway.storage.compat import stamp
 
-revision = "0011"
-down_revision: str | None = "0010"
+revision = "0014"
+down_revision: str | None = "0013"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 14
 MIN_APP_VERSION = "0.1.0.dev0"
 PRICED = ("budget_reservations", "spend_events")
 

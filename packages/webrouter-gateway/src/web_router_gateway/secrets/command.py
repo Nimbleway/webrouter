@@ -9,6 +9,9 @@ import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from sqlalchemy import Connection
+
+from web_router_gateway.audit.recorder import CLI, perform
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.config.refs import exact
 from web_router_gateway.constants import PROG
@@ -52,7 +55,11 @@ def run_set(args: argparse.Namespace) -> int:
             raise SecretsError(MSG_EMPTY_VALUE.format(name=name))
         exact(value, f"the value of {name}")
     with _opened(config) as store:
-        bootstrap(store.engine, config).write(args.id, values)
+
+        def write(connection: Connection, credential_id: str) -> None:
+            bootstrap(connection, config).write(connection, credential_id, values)
+
+        perform(store.engine, CLI, "credential.write", write, args.id)
     print(f"{PROG}: {MSG_STORED.format(id=args.id)}")
     return 0
 
@@ -91,11 +98,10 @@ def _stored_ids(config: GatewayConfig) -> list[str]:
 @contextmanager
 def _opened(config: GatewayConfig) -> Iterator[Store]:
     try:
-        store = open_store(config)
+        with open_store(config) as store:
+            yield store
     except GatewayStoreError as exc:
         raise SecretsError(str(exc)) from None
-    with store:
-        yield store
 
 
 def _typed(names: list[str]) -> list[str]:

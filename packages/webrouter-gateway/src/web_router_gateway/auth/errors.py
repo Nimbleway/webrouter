@@ -24,7 +24,7 @@ STATUS = {
 MESSAGES = {
     AuthCode.INVALID_KEY: "send a valid key for this listener as Authorization: Bearer <key>",
     AuthCode.KEY_EXPIRED: "this key has expired; ask an administrator for a new one",
-    AuthCode.KEY_DISABLED: "this key is disabled; ask an administrator to re-enable it",
+    AuthCode.KEY_DISABLED: "this key is disabled; ask an administrator to re-enable it or for a new one",
     AuthCode.NOT_READY: "the key store cannot be read right now; retry shortly",
     AuthCode.IP_NOT_ALLOWED: (
         "this key accepts calls only from its allowed address ranges, "

@@ -10,7 +10,7 @@ from sqlalchemy import Engine
 
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.providers.conftest import gateway_config
-from tests.gateway.secrets.helpers import KEY_VARIABLE, new_key
+from tests.gateway.secrets.helpers import KEY_VARIABLE, new_key, store_credential
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import CredentialError, LoopCloser, Route, gateway_pool
 from web_router_gateway.secrets import SecretsError, bootstrap
@@ -45,7 +45,7 @@ async def test_a_replaced_key_reaches_the_next_lease(config: GatewayConfig, engi
     vendor = FakeVendor({"test-tavily-1": "tavily@1", "test-tavily-2": "tavily@2"})
     with vendor.installed("tavily", methods=["search"]):
         for key in ("test-tavily-1", "test-tavily-2"):
-            vault.write("tavily-db", {"api_key": key})
+            store_credential(vault, "tavily-db", {"api_key": key})
             with pool.lease(Route("main")) as router:
                 await router.search("q", provider="tavily")
     pool.close()

@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from sqlalchemy import Connection, Engine, RowMapping, delete, select, update
 from sqlalchemy.dialects import postgresql, sqlite
@@ -18,7 +19,8 @@ from sqlalchemy.dialects import postgresql, sqlite
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.money import settled_micros
 from web_router_gateway.budgets.periods import PERIODS, Period, period_start
-from web_router_gateway.budgets.windows import Window, read_window
+from web_router_gateway.budgets.windows import read_window
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
 
@@ -66,7 +68,7 @@ def check_period(period: str) -> Period:
 
 
 def set_budget(
-    engine: Engine,
+    engine: Engine | Connection,
     kid: str,
     period: Period,
     micros: int | None,
@@ -80,7 +82,7 @@ def set_budget(
     ``hard=None`` keeps the budget's setting (hard for a new one). A stated setting reaches the current
     window, if open, in the same transaction.
     """
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         write_budget(connection, kid, period, micros, hard=hard, timezone=timezone, now=now)
 
 
@@ -112,9 +114,11 @@ def write_budget(
     connection.execute(update(budget_windows).where(*current).values(hard=hard))
 
 
-def read_usage(engine: Engine, kid: str, *, timezone: str = "UTC", now: datetime | None = None) -> list[BudgetUsage]:
+def read_usage(
+    engine: Engine | Connection, kid: str, *, timezone: str = "UTC", now: datetime | None = None
+) -> list[BudgetUsage]:
     """Every budget on the key, in period order, with what its current window holds."""
-    with engine.connect() as connection:
+    with transaction(engine) as connection:
         return usage_in(connection, kid, timezone=timezone, now=now)
 
 
@@ -126,12 +130,16 @@ def usage_in(
     rows = connection.execute(select(key_budgets).where(key_budgets.c.kid == kid)).mappings().all()
     found = []
     for row in sorted(rows, key=lambda r: PERIODS.index(r["period"])):
-        start = period_start(row["period"], moment, timezone)
-        found.append(_usage(row, start, read_window(connection, budget_id(kid, row["period"]), start)))
+        found.append(budget_usage(connection, budget_id(kid, row["period"]), row, moment, timezone))
     return found
 
 
-def _usage(row: RowMapping, start: str, window: Window | None) -> BudgetUsage:
+def budget_usage(
+    connection: Connection, budget: str, row: RowMapping | dict[str, Any], now: datetime, timezone: str
+) -> BudgetUsage:
+    """What ``budget``, set as ``row`` says, holds in the window of the period ``now`` is in."""
+    start = period_start(row["period"], now, timezone)
+    window = read_window(connection, budget, start)
     configured = (row["period"], int(row["limit_micros"]), bool(row["hard"]), start)
     if window is None:
         return BudgetUsage(*configured, None, None, 0, 0, 0)

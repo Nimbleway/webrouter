@@ -9,6 +9,7 @@ from starlette.routing import Mount
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
+from web_router_gateway.admin import members, teams
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.auth import KeyCache, create_admin_key, create_virtual_key
 
@@ -17,10 +18,14 @@ USAGE = f"{KEYS}/ci-bot/usage"
 
 # Revoked, expired, malformed, non-Bearer and doubled headers are the shared key check's own tests; these
 # two show the admin app runs that check for the admin plane.
-@pytest.mark.parametrize("who", ["missing", "data key"])
+@pytest.mark.parametrize("who", ["missing", "data key", "member credential"])
 def test_the_admin_app_refuses_every_identity_but_a_usable_admin_key(engine: Engine, cache: KeyCache, who: str) -> None:
-    data = [("authorization", bearer(create_virtual_key(engine, team="default").token))]
-    headers = data if who == "data key" else []
+    teams.add_member(engine, "default", "ana", ())
+    tokens = {
+        "data key": create_virtual_key(engine, team="default").token,
+        "member credential": members.issue(engine, "default", "ana", period="day", limit_usd="1")[0],
+    }
+    headers = [("authorization", bearer(tokens[who]))] if who in tokens else []
     client = TestClient(build_admin_app(engine, cache))
     for method, path in (("POST", KEYS), ("GET", USAGE), ("POST", f"{KEYS}/ci-bot/disable")):
         refused = client.request(method, path, headers=headers, json={"name": "ci-bot"})

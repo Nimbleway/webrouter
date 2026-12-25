@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
-from web_router_gateway.admin import keys, operations, teams
+from web_router_gateway.admin import keys, members, operations, teams
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.keys import MAX_OWNER
 from web_router_gateway.admin.team_routes import TEAMS
-from web_router_gateway.auth import Authenticator, KeyCache, create_admin_key
+from web_router_gateway.auth import Authenticator, AuthError, KeyCache, create_admin_key
+from web_router_gateway.storage.models import team as team_table
 
 
 @pytest.fixture
@@ -48,6 +50,13 @@ def test_a_team_gateway_yaml_sets_cannot_be_created_here(admin: TestClient) -> N
     assert refused.status_code == 409 and "gateway.yaml" in refused.json()["error"]["message"]
 
 
+def test_reading_a_gateway_yaml_team_writes_no_row(engine: Engine, admin: TestClient) -> None:
+    assert admin.get(f"{TEAMS}/search").json() == {"id": "search", "locked": True, "members": []}
+    with engine.connect() as connection:
+        assert connection.execute(select(team_table.c.id).where(team_table.c.id == "search")).first() is None
+    assert admin.get(f"{TEAMS}/nobody").status_code == 404
+
+
 def test_a_locked_team_still_takes_members(admin: TestClient) -> None:
     assert admin.post(f"{TEAMS}/search/members", json={"member": "ana"}).status_code == 200
     assert admin.get(f"{TEAMS}/search").json()["members"] == ["ana"]
@@ -58,9 +67,11 @@ def test_members_are_added_once_and_removed(admin: TestClient) -> None:
     for _ in range(2):
         assert admin.post(f"{TEAMS}/growth/members", json={"member": "ana"}).json()["members"] == ["ana"]
     assert admin.delete(f"{TEAMS}/growth/members/ana").json()["members"] == []
-    assert admin.delete(f"{TEAMS}/growth/members/ana").status_code == 422
-    for member in ("", "x" * (MAX_OWNER + 1)):  # an empty name, and one longer than the column holds
-        assert admin.post(f"{TEAMS}/growth/members", json={"member": member}).status_code == 422
+    for absent in ("ana", "%00"):
+        assert admin.delete(f"{TEAMS}/growth/members/{absent}").status_code == 422
+    for member in ("", "x" * (MAX_OWNER + 1), "a\0", "\ud800"):  # empty, longer than the column holds, and not storable
+        body = json.dumps({"member": member})  # escaped, as the client cannot encode a lone surrogate itself
+        assert admin.post(f"{TEAMS}/growth/members", content=body).status_code == 422
 
 
 def test_a_team_with_an_enabled_key_cannot_be_deleted(admin: TestClient) -> None:
@@ -115,3 +126,23 @@ def test_a_deleted_team_that_gateway_yaml_names_later_is_live(engine: Engine, ca
     teams.delete_team(engine, "growth", ())
     assert operations.set_enabled(engine, "ci", True, "growth", {"growth"})["enabled"] is True
     assert teams.read_team(engine, "growth", {"growth"})["locked"] is True
+
+
+def test_a_member_of_a_team_no_longer_live_can_still_be_revoked_and_removed(engine: Engine) -> None:
+    teams.create_team(engine, "old", ())
+    teams.delete_team(engine, "old", ())
+    named = {"old"}  # gateway.yaml named the deleted team for a while
+    teams.add_member(engine, "old", "ana", named)
+    _, terms = members.issue(engine, "old", "ana", period="day", limit_usd=1, locked=named)
+    members.create_own(engine, "old", terms["kid"], "laptop", named)
+    members.revoke(engine, "old", "ana", ())  # and no longer does
+    with pytest.raises(AuthError):
+        members.disable_own(engine, "old", terms["kid"], "laptop")
+    assert teams.remove_member(engine, "old", "ana", ())["members"] == []
+    assert keys.find_key(engine, "laptop", "old").enabled is False
+
+
+@pytest.mark.parametrize("path", ["ana", "ana/credential"])
+def test_removing_or_revoking_a_member_of_an_unknown_team_names_the_team(admin: TestClient, path: str) -> None:
+    refused = admin.delete(f"{TEAMS}/nobody/members/{path}")
+    assert refused.status_code == 404 and refused.json()["error"]["code"] == "team_not_found"

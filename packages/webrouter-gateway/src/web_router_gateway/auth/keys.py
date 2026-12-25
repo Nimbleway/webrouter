@@ -1,6 +1,7 @@
 """The key format: ``<plane>_<kid>_<secret>_<crc>``, checked without touching the database.
 
-``plane`` is ``wrk`` for a virtual key (data listener) or ``wra`` for an admin key (admin listener).
+``plane`` is ``wrk`` for a virtual key (data listener), ``wra`` for an admin key (admin listener) or ``wrm``
+for a member credential (the data listener's ``/v1/me/keys`` only).
 ``kid`` is 12 base32 characters, public and indexed; ``secret`` is 32 random bytes in base32; ``crc``
 is 6 base32 characters of a CRC-32 over everything before it, so a typo is refused locally and secret
 scanners can match the pattern. Only ``sha256(secret)`` is stored: the secret already carries 256
@@ -20,10 +21,11 @@ from enum import StrEnum
 
 
 class Plane(StrEnum):
-    """Which listener a key opens: each plane's keys live in their own table."""
+    """Which routes a key opens: each plane's keys live in their own table."""
 
     DATA = "wrk"
     ADMIN = "wra"
+    MEMBER = "wrm"
 
 
 KID_CHARS = 12
@@ -32,8 +34,9 @@ SECRET_CHARS = 52  # 32 bytes in unpadded base32
 CRC_CHARS = 6
 _CRC_MASK = (1 << (5 * CRC_CHARS)) - 1
 _B32 = "abcdefghijklmnopqrstuvwxyz234567"
+_PLANES = "|".join(Plane)
 _SHAPE = re.compile(
-    rf"(?P<plane>wrk|wra)_(?P<kid>[a-z2-7]{{{KID_CHARS}}})_"
+    rf"(?P<plane>{_PLANES})_(?P<kid>[a-z2-7]{{{KID_CHARS}}})_"
     rf"(?P<secret>[a-z2-7]{{{SECRET_CHARS}}})_(?P<crc>[a-z2-7]{{{CRC_CHARS}}})"
 )
 
@@ -93,6 +96,11 @@ def parse(token: str) -> ParsedKey | None:
     if not hmac.compare_digest(checksum(body), crc):
         return None
     return ParsedKey(plane=Plane(match["plane"]), kid=match["kid"], secret=match["secret"])
+
+
+def mask(text: str) -> str:
+    """``text`` with every key in it cut down to its public part."""
+    return _SHAPE.sub(r"\g<plane>_\g<kid>_***", text)
 
 
 def _b32(raw: bytes) -> str:

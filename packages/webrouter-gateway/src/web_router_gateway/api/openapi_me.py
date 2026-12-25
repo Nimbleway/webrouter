@@ -18,7 +18,7 @@ that cut the read off."""
 
 NULLABLE_STRING = {"type": ["string", "null"]}
 _STRING, _MAYBE_STRING, _MAYBE_INTEGER = {"type": "string"}, NULLABLE_STRING, {"type": ["integer", "null"]}
-_BUDGET_FIELDS = {
+BUDGET_FIELDS = {
     "period": _STRING,
     "hard": {"type": "boolean", "description": "Whether the budget refuses a call that would pass it."},
     "limit_micros": {"type": "integer"},
@@ -49,17 +49,17 @@ _CAPABILITY_FIELDS = {
 }
 
 
-def _object(properties: dict[str, Any]) -> dict[str, Any]:
+def object_of(properties: dict[str, Any]) -> dict[str, Any]:
     return {"type": "object", "required": sorted(properties), "properties": properties}
 
 
-ME_SCHEMA = _object(
+ME_SCHEMA = object_of(
     {
-        "key": _object(_KEY_FIELDS),
-        "capabilities": _object(_CAPABILITY_FIELDS),
+        "key": object_of(_KEY_FIELDS),
+        "capabilities": object_of(_CAPABILITY_FIELDS),
         "budgets": {
             "type": "array",
-            "items": _object(_BUDGET_FIELDS),
+            "items": object_of(BUDGET_FIELDS),
             "description": "The key's own budgets. A call is also held against its team's budgets, so it can be"
             " refused while these show room, when its estimate is more than the team has left.",
         },

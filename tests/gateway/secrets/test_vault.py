@@ -11,7 +11,15 @@ from typing import Any
 import pytest
 from sqlalchemy import Table, delete, event, insert, select, text, update
 
-from tests.gateway.secrets.helpers import KEY_VARIABLE, SECRET, configured, new_key, open_target, with_key
+from tests.gateway.secrets.helpers import (
+    KEY_VARIABLE,
+    SECRET,
+    configured,
+    new_key,
+    open_target,
+    store_credential,
+    with_key,
+)
 from tests.gateway.storage.conftest import Target
 from web_router_gateway.secrets import SecretsError, bootstrap, unlock, vault
 from web_router_gateway.secrets.envelope import seal_check
@@ -20,7 +28,7 @@ from web_router_gateway.storage.models import master_key_check, vendor_credentia
 
 def _seed(target: Target) -> None:
     with open_target(target) as store:
-        bootstrap(store.engine, target.config, target.environ).write("exa-main", {"api_key": SECRET})
+        store_credential(bootstrap(store.engine, target.config, target.environ), "exa-main", {"api_key": SECRET})
 
 
 def _restored(target: Target, host: Path) -> Target:
@@ -91,13 +99,13 @@ def test_a_first_write_between_the_two_reads_is_not_a_missing_key_check(target: 
         if args[2].startswith("SELECT"):
             selects.append(args[2])
             if len(selects) == 1:
-                bootstrap(store.engine, keyed.config, keyed.environ).write("exa-main", {"api_key": SECRET})
+                store_credential(bootstrap(store.engine, keyed.config, keyed.environ), "exa-main", {"api_key": SECRET})
 
     with open_target(keyed) as store:
         event.listen(store.engine, "after_cursor_execute", write_after_the_first_read)
         unlock(store.engine, keyed.config, keyed.environ)
 
-    assert len(selects) == 4, "the write ran inside the read"
+    assert len(selects) == 6, "the write ran inside the read"
 
 
 def test_a_process_that_loses_the_first_use_race_must_hold_the_same_key(
@@ -125,7 +133,7 @@ def test_a_write_replaces_every_value_and_the_database_holds_only_ciphertext(tar
 
     with open_target(keyed) as store:
         opened = bootstrap(store.engine, keyed.config, keyed.environ)
-        opened.write("exa-main", {"token": f"{SECRET}-2"})
+        store_credential(opened, "exa-main", {"token": f"{SECRET}-2"})
         assert opened.read("exa-main") == {"token": f"{SECRET}-2"}
         with store.engine.connect() as connection:
             rows = [*connection.execute(select(vendor_credential)), *connection.execute(select(master_key_check))]
