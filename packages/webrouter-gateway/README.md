@@ -296,9 +296,15 @@ routing:
       options: { url: https://router.example.com/route, decision_cost_usd: 0.002 }
       secret: env:ROUTER_SERVICE_KEY
 teams:
-  - { id: research, profile: cheap }
+  - { id: research, profile: cheap, allowed_profiles: [ranked] }
 ```
 
+- **A call may name another profile its team allows.** A REST body's or MCP tool's `routing_profile` runs
+  a call on the team's own profile or on one in its `allowed_profiles`, all defined under `routing`. Any
+  other name, an undefined one included, is refused with `profile_not_allowed` (403) before anything is
+  held or sent. `routing_profile` needs `provider: auto`: with a named vendor it is a 400. MCP tools offer
+  it only to a key whose team lists `allowed_profiles`, with the profiles that can run now. `auto` is not a
+  profile, so a team on a profile cannot name it.
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
   A call that names its `provider` is never routed, except `provider: auto`, which runs on the team's profile.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each

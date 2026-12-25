@@ -75,7 +75,7 @@ class GatewayTools:
                     tools.append(await in_thread(offered, router, grant, self.rule.unpriced, method))
         except ExecutionError as error:
             log.warning("no router to ask what the MCP tools can run (%s): every option is listed", error.code)
-            tools = [tool_of(method) for method in methods]
+            tools = [tool_of(method, grant) for method in methods]
         if methods:
             tools.append(
                 Tool(name=m.TOOL_FETCH_RAW, description=m.FETCH_RAW_DESCRIPTION, input_schema=m.FETCH_RAW_SCHEMA)

@@ -15,14 +15,14 @@ from web_router import AsyncWebRouter
 from web_router.exceptions import ConfigurationError
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
-from web_router_gateway.api.constants import INCLUDE_RAW_FIELD, PROVIDER_FIELD, UNSUPPORTED_FIELDS
+from web_router_gateway.api.constants import INCLUDE_RAW_FIELD, PROFILE_FIELD, PROVIDER_FIELD, UNSUPPORTED_FIELDS
 from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Call, Grant
 from web_router_gateway.execution.fit import Fit, Refusal
 from web_router_gateway.execution.hold import Hold
 from web_router_gateway.mcp import constants as m
 
-NEVER_OFFERED = UNSUPPORTED_FIELDS | {PROVIDER_FIELD, INCLUDE_RAW_FIELD}
+NEVER_OFFERED = UNSUPPORTED_FIELDS | {PROVIDER_FIELD, INCLUDE_RAW_FIELD, PROFILE_FIELD}
 SAMPLES: dict[str, Any] = {
     "query": "web",
     "urls": ["https://example.com/"],
@@ -35,7 +35,7 @@ SAMPLES: dict[str, Any] = {
 """An ordinary value of each field that lists none of its own, to ask whether a vendor takes the field."""
 
 
-def tool_of(method: str) -> Tool:
+def tool_of(method: str, grant: Grant | None = None) -> Tool:
     """``method``'s tool with every option an agent may ever set: what a key is shown when no router can be asked."""
     schema = body_model(method).model_json_schema()
     properties: dict[str, dict[str, Any]] = schema["properties"]
@@ -44,6 +44,8 @@ def tool_of(method: str) -> Tool:
     for name, description in m.OPTION_DESCRIPTIONS.items():
         if name in properties:
             properties[name]["description"] = description
+    if grant is not None:
+        _add_profiles(properties, grant)
     return Tool(name=method, description=m.DESCRIPTIONS[method], input_schema=schema)
 
 
@@ -63,11 +65,19 @@ def offered(router: AsyncWebRouter, grant: Grant, unpriced: str, method: str) ->
             choices[:] = [value for value in choices if isinstance(priced(**{name: value}), Hold)]
         if not (choices if choices is not None else isinstance(priced(**{name: SAMPLES[name]}), Hold)):
             del schema["properties"][name]
+    _add_profiles(schema["properties"], grant)
     bare = priced()
     if not isinstance(bare, Hold) and set(schema["properties"]) == set(needed):  # an option left can still run
         why = c.MSG_NO_VENDOR.format(method=method) if isinstance(bare, ConfigurationError) else bare.message
         tool.description = f"{tool.description} Not available now: {why}."
     return tool
+
+
+def _add_profiles(properties: dict[str, dict[str, Any]], grant: Grant) -> None:
+    """Offer ``routing_profile`` to a key that may name more than one profile, with those that can run now."""
+    runnable = sorted({grant.profile, *grant.allowed} - grant.unrunnable)
+    if grant.allowed - {grant.profile} and runnable:
+        properties[PROFILE_FIELD] = {"type": "string", "enum": runnable, "description": m.PROFILE_DESCRIPTION}
 
 
 def _choices(field: dict[str, Any]) -> list[Any] | None:

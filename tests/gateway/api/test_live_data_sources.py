@@ -131,5 +131,7 @@ async def test_a_backend_not_configured_is_a_422(client: httpx.AsyncClient) -> N
 
 
 async def test_a_catalogue_read_names_its_backend_so_a_refused_profile_does_not_stop_it(rig: Rig) -> None:
-    async with rig.client(rig.app(grants=lambda _: Grant(SET, profile="ranked", routing_refused=True))) as client:
+    async with rig.client(
+        rig.app(grants=lambda _: Grant(SET, profile="ranked", unrunnable=frozenset({"ranked"})))
+    ) as client:
         assert (await client.get(ONE, params={"provider": "vendor-b"})).status_code == 200

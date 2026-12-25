@@ -100,6 +100,20 @@
             "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
             "title": "Recency"
           },
+          "routing_profile": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The routing profile that orders the backends of a call on provider 'auto': the key's own, or another its team may name; left out, the key's own.",
+            "title": "Routing Profile"
+          },
           "safe_search": {
             "anyOf": [
               {
@@ -998,6 +1012,7 @@
                   "not_ready",
                   "outcome_uncertain",
                   "private_address_denied",
+                  "profile_not_allowed",
                   "provider_error",
                   "rate_limited",
                   "request_in_progress",
@@ -1069,6 +1084,20 @@
             "minLength": 1,
             "title": "Provider",
             "type": "string"
+          },
+          "routing_profile": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The routing profile that orders the backends of a call on provider 'auto': the key's own, or another its team may name; left out, the key's own.",
+            "title": "Routing Profile"
           },
           "urls": {
             "description": "The URLs to fetch, in the order the documents come back.",
@@ -2230,6 +2259,20 @@
             "description": "Only sources the backend dates within the last day, week, month or year, by publication date where it has one.",
             "title": "Recency"
           },
+          "routing_profile": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The routing profile that orders the backends of a call on provider 'auto': the key's own, or another its team may name; left out, the key's own.",
+            "title": "Routing Profile"
+          },
           "safe_search": {
             "anyOf": [
               {
@@ -2624,7 +2667,7 @@
                 }
               }
             },
-            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, profile_not_allowed, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -2829,7 +2872,7 @@
                 }
               }
             },
-            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, profile_not_allowed, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -3034,7 +3077,7 @@
                 }
               }
             },
-            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, profile_not_allowed, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -3273,7 +3316,7 @@
                 }
               }
             },
-            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, profile_not_allowed, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -3467,7 +3510,7 @@
                 }
               }
             },
-            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, profile_not_allowed, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -3833,7 +3876,7 @@
                 }
               }
             },
-            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed, private_address_denied, profile_not_allowed, vendor_not_allowed."
           },
           "404": {
             "content": {
