@@ -9,10 +9,12 @@ ledger needs, and DDL runs inside the transaction, so a failed migration leaves 
 from __future__ import annotations
 
 import inspect
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import pg8000
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Connection, Engine, create_engine, event
 from sqlalchemy.engine import URL
 from sqlalchemy.pool import NullPool
 
@@ -38,6 +40,16 @@ def create_store_engine(url: URL) -> Engine:
     event.listen(engine, "connect", sqlite_connect)
     event.listen(engine, "begin", _sqlite_begin)
     return engine
+
+
+@contextmanager
+def transaction(bind: Engine | Connection) -> Iterator[Connection]:
+    """A new transaction on an engine, or the caller's own, which the caller then commits."""
+    if isinstance(bind, Connection):
+        yield bind
+    else:
+        with bind.begin() as connection:
+            yield connection
 
 
 def create_check_engine(url: URL, timeout: float) -> Engine:

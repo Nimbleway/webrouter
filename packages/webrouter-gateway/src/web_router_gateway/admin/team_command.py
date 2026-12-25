@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import service_accounts, teams
+from web_router_gateway.audit.recorder import CLI, perform
 
 Work = Callable[..., Any]
 Adder = Callable[..., argparse.ArgumentParser]
@@ -23,23 +24,25 @@ def configure(actions: Any, leaf: Adder) -> None:
     """Add the two command groups under ``admin``; ``leaf(verbs, name, help, action)`` adds one command."""
     group = actions.add_parser("teams", help="Manage teams and their members.", allow_abbrev=False)
     verbs = group.add_subparsers(dest="teams_command", metavar="ACTION", required=True)
-    _args(leaf(verbs, "create", "Create a team.", _run(teams.create_team)), "team")
+    _args(leaf(verbs, "create", "Create a team.", _run(teams.create_team, "team.create")), "team")
     leaf(verbs, "list", "List the teams, gateway.yaml's included.", _run(teams.list_teams))
     _args(leaf(verbs, "show", "Show a team and its members.", _run(teams.read_team)), "team")
-    delete = leaf(
-        verbs, "delete", "Delete a team with no enabled key or live service account.", _run(teams.delete_team)
+    delete = _run(teams.delete_team, "team.delete")
+    _args(leaf(verbs, "delete", "Delete a team with no enabled key or live service account.", delete), "team")
+    _args(leaf(verbs, "add-member", "Add a member to a team.", _run(teams.add_member, "member.add")), "team", "member")
+    _args(
+        leaf(verbs, "remove-member", "Remove a member from a team.", _run(teams.remove_member, "member.remove")),
+        "team",
+        "member",
     )
-    _args(delete, "team")
-    _args(leaf(verbs, "add-member", "Add a member to a team.", _run(teams.add_member)), "team", "member")
-    _args(leaf(verbs, "remove-member", "Remove a member from a team.", _run(teams.remove_member)), "team", "member")
 
     group = actions.add_parser("service-accounts", help="Manage teams' service accounts.", allow_abbrev=False)
     verbs = group.add_subparsers(dest="accounts_command", metavar="ACTION", required=True)
-    create = leaf(verbs, "create", "Create a service account in a team.", _run(service_accounts.create))
-    _args(create, "team", "name")
+    create = _run(service_accounts.create, "service_account.create")
+    _args(leaf(verbs, "create", "Create a service account in a team.", create), "team", "name")
     _args(leaf(verbs, "list", "List a team's service accounts.", _run(service_accounts.list_in)), "team")
-    revoke = leaf(verbs, "revoke", "Revoke a service account and disable its keys.", _run(service_accounts.revoke))
-    _args(revoke, "team", "name")
+    revoke = _run(service_accounts.revoke, "service_account.revoke")
+    _args(leaf(verbs, "revoke", "Revoke a service account and disable its keys.", revoke), "team", "name")
 
 
 def _args(parser: argparse.ArgumentParser, *names: str) -> None:
@@ -48,10 +51,13 @@ def _args(parser: argparse.ArgumentParser, *names: str) -> None:
         parser.add_argument(name, help=f"the {name}")
 
 
-def _run(work: Work) -> Callable[[Engine, argparse.Namespace, str], int]:
+def _run(work: Work, action_name: str | None = None) -> Callable[[Engine, argparse.Namespace, str], int]:
     def action(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
         values = [getattr(args, name) for name in getattr(args, "positionals", ())]
-        shown = work(engine, *values, args.locked_teams)
+        if action_name is None:  # a read
+            shown = work(engine, *values, args.locked_teams)
+        else:
+            shown = perform(engine, CLI, action_name, work, *values, args.locked_teams)
         if shown is not None:
             print(json.dumps(shown, indent=2, default=str))
         return 0
