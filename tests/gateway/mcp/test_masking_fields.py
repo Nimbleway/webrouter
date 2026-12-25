@@ -18,7 +18,8 @@ from tests.gateway.execution.conftest import SET
 from tests.gateway.isolation.accounts import CHAIN, auto_tries_chain
 from tests.gateway.mcp.conftest import call
 from tests.gateway.mcp.test_calls import spends
-from web_router.types import SearchResponse
+from web_router.mcp import masking
+from web_router.types import SearchResponse, SearchResult
 from web_router.types_live_data import LiveDataResponse, LiveDataSource
 from web_router.types_options import SafeSearchRecord
 from web_router_gateway.api.routes import METHODS
@@ -79,6 +80,30 @@ def _masking(**settings: str) -> Any:
     return SimpleNamespace(_config={CHAIN[0]: {"api_key": "k7", **settings}}, _vendor_credentials=None)
 
 
+def _titled(*titles: str) -> SearchResponse:
+    results = [SearchResult(url="https://x.example/", title=title) for title in titles]
+    return SearchResponse(provider=CHAIN[0], query="q", results=results)
+
+
+def test_a_key_set_or_changed_after_an_answer_is_masked_in_the_next(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    router: Any = SimpleNamespace(_config={}, _vendor_credentials=None)
+    assert masked(_titled("news"), router) == _titled("news")
+    for key in ("fake-key-set-0001", "fake-key-changed-0002"):
+        monkeypatch.setenv("TAVILY_API_KEY", key)
+        assert masked(_titled(f"invalid {key}"), router).results[0].title == "invalid ***"
+
+
+def test_the_credentials_are_listed_once_for_a_whole_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Listing them reads every credential variable the catalog names, too slow to repeat for each field."""
+    listed, real = [], masking.configured_secrets
+    monkeypatch.setattr(masking, "configured_secrets", lambda: listed.append(1) or real())
+    record = SafeSearchRecord(requested="strict", vendor_level="high", sent="x", confirmed=None)
+    answer = _titled("a fake-key-0001", "b fake-key-0001").model_copy(update={"safe_search": record})
+    out = masked(answer, _masking(api_key="fake-key-0001"))
+    assert [result.title for result in out.results] == ["a ***", "b ***"] and len(listed) == 1
+
+
 def test_a_secret_used_as_a_key_inside_a_payload_is_still_masked() -> None:
     response = SearchResponse(provider=CHAIN[0], query="q", raw={"k7": {"nested": {"k7": "k7"}}})
     assert json.loads(masked(response, _masking()).model_dump_json())["raw"] == {"***": {"nested": {"***": "***"}}}
@@ -94,10 +119,10 @@ def test_only_a_published_choice_is_kept_and_any_other_value_that_no_longer_fits
     assert masked(dated, _masking(zone="2024")).created_at is None
 
 
-def test_a_nested_record_keeps_its_own_field_names() -> None:
-    record = SafeSearchRecord(requested="strict", vendor_level="high", sent="x", confirmed=None)
+def test_a_nested_record_keeps_its_own_field_names_and_masks_its_values() -> None:
+    record = SafeSearchRecord(requested="strict", vendor_level="k7", sent="x", confirmed=None)
     response = SearchResponse(provider=CHAIN[0], query="q", safe_search=record)
-    assert masked(response, _masking(zone="sent")).safe_search == record
+    assert masked(response, _masking(zone="sent")).safe_search == record.model_copy(update={"vendor_level": "***"})
 
 
 class _Sdk(BaseModel):

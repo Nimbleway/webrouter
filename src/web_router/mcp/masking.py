@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
@@ -108,16 +108,25 @@ def mask_configured(value: Any) -> Any:
     As written and URL-encoded, a short value only as a whole word, as a vendor's answer is masked, so data is
     not mangled; base64-encoded or ``\\u``-escaped only a value long enough not to match ordinary text.
     """
+    return configured_masker()(value)
+
+
+def configured_masker() -> Callable[[Any], Any]:
+    """:func:`mask_configured` over the credentials set now, for one answer masked in many parts.
+
+    Listing the credentials reads several hundred variables, so an answer lists them once and not for each part.
+    Never keep it for the next answer: a key set, changed or given by another caller since would show.
+    """
     secrets = configured_secrets()
     if not secrets:
-        return value
+        return lambda value: value
     plain = answer_masker(secrets)
     encoded = encoded_pattern([secret for secret in secrets if len(secret) >= VENDOR_MASK_INSIDE_MIN])
 
     def text(item: str) -> str:
         return mask_encoded(plain(item), encoded, VENDOR_MASK)
 
-    return map_strings(value, text, keys=True)
+    return lambda value: map_strings(value, text, keys=True)
 
 
 def render_masked(payload: Any) -> str:
