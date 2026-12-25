@@ -8,6 +8,7 @@ the sweep must not run without the marker, and must still run with it.
 from __future__ import annotations
 
 import re
+import time
 import types
 
 import pytest
@@ -48,3 +49,16 @@ def test_an_overlong_field_name_is_classified_but_not_kept() -> None:
     assert redaction._classify(long_key) == "session"
     after = redaction._classify_cached.cache_info()
     assert (after.currsize, after.misses) == (before.currsize, before.misses), "an overlong key entered the memo"
+
+
+@pytest.mark.parametrize("text", ["x" * 400_000, "a." * 200_000, "x" * 400_000 + " /devtools/"])
+def test_a_long_unbroken_run_is_read_once(text: str) -> None:
+    started = time.perf_counter()
+    redaction.redact(text)
+    assert time.perf_counter() - started < 5  # milliseconds; over a minute when each character starts a new try
+
+
+@pytest.mark.parametrize("before", ["", "1", "-+.9", "é", "_", "("])
+def test_a_url_is_found_whatever_it_is_stuck_to(before: str) -> None:
+    assert redaction.redact(f"{before}https://user:pw@host/ after") == (f"{before}{redaction.MCP_REDACTED} after", 1)
+    assert redaction.redact(f"{before}https://host/ after") == (f"{before}https://host/ after", 0)
