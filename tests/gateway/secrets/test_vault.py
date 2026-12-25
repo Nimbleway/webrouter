@@ -68,7 +68,7 @@ def test_a_fresh_host_without_that_key_is_refused(target: Target, tmp_path: Path
 
 @pytest.mark.parametrize(
     ("emptied", "expected"),
-    [(vendor_credential, "never replaces that key"), (master_key_check, "no master key check")],
+    [(vendor_credential, "a master key setting cannot be used"), (master_key_check, "no master key check")],
     ids=["only the check left", "only a credential left"],
 )
 def test_a_database_in_use_is_refused_without_its_key_or_check(target: Target, emptied: Table, expected: str) -> None:
@@ -97,7 +97,7 @@ def test_a_first_write_between_the_two_reads_is_not_a_missing_key_check(target: 
         event.listen(store.engine, "after_cursor_execute", write_after_the_first_read)
         unlock(store.engine, keyed.config, keyed.environ)
 
-    assert len(selects) == 4, "the write ran inside the read"
+    assert len(selects) == 5, "the write ran inside the read"
 
 
 def test_a_process_that_loses_the_first_use_race_must_hold_the_same_key(

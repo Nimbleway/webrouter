@@ -114,6 +114,19 @@ returns page text, not markdown, and without either the call gets a 422 `no_back
   on the host can read a new file, unlike `secrets/`. Compose still reads them as you.
 - After a change to `gateway.env`, run `docker compose up -d --wait`. It recreates the Gateway, which
   reads both files again. `restart` keeps the old container, so it never sees the new key.
+- To [rotate the master key](../../packages/webrouter-gateway/README.md#rotate-the-master-key), use variables,
+  not the `file:` references shown there: no master key is mounted under `/run/secrets`. Add the old key to
+  `gateway.env` as `OLD_MASTER_KEY=<your old master key>`, and this to `gateway.yaml`:
+
+  ```yaml
+  secrets:
+    previous_master_key: env:OLD_MASTER_KEY
+  ```
+
+  Set `WEB_ROUTER_GATEWAY_MASTER_KEY` to the new key wherever you set it now, and run
+  `docker compose up -d --wait`. Then run `docker compose exec -T gateway webrouter-gateway rotate-master-key`.
+  After the wait described there, remove both additions, run
+  `docker compose run --rm -T gateway check-credentials`, then `docker compose up -d --wait` again.
 - Durable state lives in named volumes: `postgres-data` and `caddy-data` (certificates and Caddy's
   CA). `docker compose down` keeps them. `down -v` deletes them.
 - The Gateway trusts forwarded client addresses from Caddy's fixed address (`172.31.240.2` on the `edge`
