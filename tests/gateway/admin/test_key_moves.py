@@ -59,6 +59,24 @@ def test_a_move_is_refused_without_a_live_team_to_go_to(admin: TestClient) -> No
     assert admin.post(MOVE, json={}).status_code == 422
 
 
+def test_a_key_of_a_deleted_team_cannot_move_to_be_switched_on(admin: TestClient) -> None:
+    admin.post(TEAMS, json={"id": "old"})
+    _key(admin, team="old")
+    admin.post(f"{KEYS}/deploy/disable", params={"team": "old"})
+    assert admin.delete(f"{TEAMS}/old").status_code == 204
+    gone = admin.post(MOVE, params={"team": "old"}, json={"to": "growth"})
+    assert gone.status_code == 404 and gone.json()["error"]["code"] == "team_not_found"
+    assert admin.post(f"{KEYS}/deploy/enable", params={"team": "growth"}).status_code == 404
+
+
+def test_a_key_moves_out_of_a_gateway_yaml_team_the_admin_api_deleted(engine: Engine, admin: TestClient) -> None:
+    now = datetime.now(UTC)
+    with engine.begin() as connection:  # deleted through the admin API before gateway.yaml named it
+        connection.execute(team.insert().values(id="search", created_at=now, deleted_at=now))
+    keys.create_key(engine, "deploy", team="search")
+    assert moves.move(engine, "deploy", "search", "growth", {"search"})["team"] == "growth"
+
+
 def test_a_move_is_refused_where_the_name_is_taken(admin: TestClient) -> None:
     _key(admin)
     _key(admin, team="growth")

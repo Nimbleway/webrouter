@@ -120,7 +120,7 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   budgets; what it spent before, and a call already running, stay with the old team. Every process sees
   the move within a second. The old team's usage still names the key's owner, and the key still reads its
   earlier requests at `/v1/requests/ID`. A service account's key, or one a team member made with their member
-  credential, cannot move: make a new key in the other team.
+  credential, cannot move: make a new key in the other team. Nor can a key of a deleted team.
 - Every admin key manages every team.
 
 A member credential lets one team member manage their own keys without an admin key. Issue it on the admin

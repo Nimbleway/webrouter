@@ -36,5 +36,7 @@ def move(engine: Engine | Connection, name: str, team: str, to: str, locked: tea
     if to == team:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_SAME_TEAM)
     with transaction(engine) as connection:
+        # A deleted team's keys stay off. A plain read: locking this team too could deadlock opposite moves.
+        teams.check_live(connection, team, locked)
         teams.live_team(connection, to, locked)  # locked until the move commits: a delete of it waits
         return views.key_view(keys.move_key(connection, key, to))
