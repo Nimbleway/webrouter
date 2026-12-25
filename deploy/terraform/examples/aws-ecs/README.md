@@ -34,29 +34,32 @@ The load balancer, the task, the database and the secrets all cost money while t
 ## Run it
 
 1. Create the two secrets that this example reads but does not make. A file that only you can read passes each
-   value, so none is in a command's arguments. Each `aws` command prints an ARN:
+   value, so none is in a command's arguments. The file goes away at the end, also when you press Ctrl-C.
+   Each `aws` command prints an ARN:
 
    ```bash
-   file=$(mktemp)
-   openssl rand -base64 32 | tr -d '\n' > "$file"
-   aws secretsmanager create-secret --name webrouter-gateway-master-key \
-     --secret-string "file://$file" --query ARN --output text
-   openssl rand -hex 24 | tr -d '\n' > "$file"
-   aws secretsmanager create-secret --name webrouter-gateway-database-password \
-     --secret-string "file://$file" --query ARN --output text
-   rm "$file"
+   (
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM
+     openssl rand -base64 32 | tr -d '\n' > "$file"
+     aws secretsmanager create-secret --name webrouter-gateway-master-key \
+       --secret-string "file://$file" --query ARN --output text
+     openssl rand -hex 24 | tr -d '\n' > "$file"
+     aws secretsmanager create-secret --name webrouter-gateway-database-password \
+       --secret-string "file://$file" --query ARN --output text
+   )
    ```
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
    other key.
-2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. The second command waits for you
-   to paste the key and press Enter. It does not show the key, and your shell history does not keep it:
+2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This waits for you to paste
+   the key and press Enter. It does not show the key, and your shell history does not keep it:
 
    ```bash
-   file=$(mktemp)
-   read -rs key && printf '%s' "$key" > "$file"; unset key
-   aws secretsmanager create-secret --name exa-api-key --secret-string "file://$file" --query ARN --output text
-   rm "$file"
+   (
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM
+     read -rs key && printf '%s' "$key" > "$file"
+     aws secretsmanager create-secret --name exa-api-key --secret-string "file://$file" --query ARN --output text
+   )
    ```
 
 3. Build the Gateway's image from the root of this repository:
@@ -99,11 +102,15 @@ commands inside the container:
 task=$(aws ecs list-tasks --cluster webrouter-gateway --service-name gateway --query 'taskArns[0]' --output text)
 aws ecs execute-command --cluster webrouter-gateway --task "$task" --container gateway --interactive \
   --command "/app/.venv/bin/webrouter-gateway admin keys create first-key --limit 1 --period day"
-curl https://<your domain>/v1/search -H "Authorization: Bearer <the virtual key>" \
-  -H 'content-type: application/json' -d '{"query": "hello"}'
 ```
 
-The second command prints the virtual key once. The search bills your Exa key.
+The second command prints the virtual key once. The next one waits for you to paste it and press Enter, then
+searches, which bills your Exa key:
+
+```bash
+read -rs key && printf 'Authorization: Bearer %s' "$key" | curl https://<your domain>/v1/search -H @- \
+  -H 'content-type: application/json' -d '{"query": "hello"}'; unset key
+```
 
 ## Who may open the admin shell
 
@@ -152,8 +159,9 @@ To change the database password, put the new one in its secret. Then raise both 
   If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
 - **Backup.** RDS keeps seven days of backups. Restore them with the same master key.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
-  It leaves a final snapshot, your own secrets and the ECR images, which still cost money. Delete that
-  snapshot before a second teardown, which needs its name.
+  It leaves a final snapshot, your own secrets and the ECR images, which still cost money. A
+  second teardown fails while that snapshot has the same name: first delete the snapshot, or change
+  `final_snapshot_identifier` in `database.tf` and apply.
 
 ## Check it
 

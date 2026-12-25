@@ -53,3 +53,12 @@ def test_the_image_build_gets_only_what_the_dockerfile_copies() -> None:
     lines = (AWS_DIR / ".dockerignore").read_text().splitlines()
     assert copied
     assert [line for line in lines if not line.startswith("#")] == ["*", *(f"!{name}" for name in copied)]
+
+
+def test_the_image_leaves_the_configuration_open_to_the_gateway() -> None:
+    dockerfile = (AWS_DIR / "Dockerfile").read_text()
+    (path,) = re.findall(rf"{ENV_CONFIG}=(\S+)", dockerfile)
+    # COPY gives a folder it makes the file's mode, which would shut the Gateway's user out: make the folder first.
+    before, _, _ = dockerfile.partition(f"\nCOPY --chmod=0644 gateway.yaml {path}\n")
+    assert before != dockerfile
+    assert f"&& mkdir {Path(path).parent}\n" in before
