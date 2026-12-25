@@ -1,7 +1,7 @@
 """Local provider: a Chromium-family browser launched on this machine.
 
-A keyless subprocess with a loopback DevTools endpoint. Opening and closing
-use the standard library. Viewport sizing uses CDP.
+A keyless subprocess with a loopback DevTools endpoint. CAPTCHA solving uses
+httpx, viewport sizing uses CDP, and the rest the standard library.
 """
 
 from __future__ import annotations
@@ -9,18 +9,15 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import os
 import re
-import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 import time
 import uuid
 import weakref
 from collections import OrderedDict
-from collections.abc import Callable, Iterator
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
@@ -28,65 +25,53 @@ from urllib.parse import urlsplit
 
 from pydantic import SecretStr
 
-from web_router._environment import env_value
 from web_router.constants import (
-    ENV_LOCAL_BROWSER_PATH,
-    ENV_PLAYWRIGHT_BROWSERS_PATH,
-    LOCAL_BROWSER_ARGS,
     LOCAL_BROWSER_ENDED_MEMORY,
-    LOCAL_BROWSER_HEADLESS_ARG,
-    LOCAL_BROWSER_KILL_TIMEOUT,
-    LOCAL_BROWSER_LINUX_COMMANDS,
     LOCAL_BROWSER_LOG_FILE,
     LOCAL_BROWSER_LOG_TAIL,
-    LOCAL_BROWSER_MAC_PATHS,
-    LOCAL_BROWSER_PATH_OPTION,
     LOCAL_BROWSER_PROFILE_DIR,
-    LOCAL_BROWSER_RESERVED_SWITCHES,
-    LOCAL_BROWSER_START_URL,
     LOCAL_BROWSER_STARTUP_POLL,
     LOCAL_BROWSER_STARTUP_TIMEOUT,
-    LOCAL_BROWSER_SWITCH_ARG,
-    LOCAL_BROWSER_SWITCH_VALUE_ARG,
     LOCAL_BROWSER_TEMP_PREFIX,
-    LOCAL_BROWSER_TERMINATE_TIMEOUT,
     LOCAL_BROWSER_USER_DATA_ARG,
-    LOCAL_BROWSER_VIEWPORT_SWITCHES,
-    LOCAL_BROWSER_WINDOWS_PATHS,
-    LOCAL_BROWSER_WINDOWS_ROOTS,
     LOCAL_CDP_URL,
     LOCAL_DEVTOOLS_LISTENING_PATTERN,
-    LOCAL_DEVTOOLS_PORT_FILE,
-    MSG_LOCAL_BAD_PATH,
     MSG_LOCAL_CLEANUP_FAILED,
     MSG_LOCAL_DID_NOT_START,
     MSG_LOCAL_EXITED,
     MSG_LOCAL_LOG_TAIL,
-    MSG_LOCAL_NO_BROWSER,
-    MSG_LOCAL_RESERVED_SWITCH,
     MSG_LOCAL_STARTUP_TIMEOUT,
     MSG_LOCAL_UNKNOWN_SESSION,
     MSG_LOCAL_VIEWPORT_FAILED,
-    MSG_LOCAL_VIEWPORT_SWITCH,
-    PLAYWRIGHT_CACHE_BY_PLATFORM,
-    PLAYWRIGHT_CHROMIUM_DIR_GLOB,
-    PLAYWRIGHT_CHROMIUM_EXECUTABLES,
     PROVIDER_LOCAL,
 )
 from web_router.constants_local import (
-    LOCAL_PROFILE_DIRECTORY_SWITCH,
     MSG_LOCAL_PROFILE_STOP_FAILED,
     MSG_LOCAL_PROFILE_UNLOCK_FAILED,
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
-from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.providers._executable import executable_for, named_executable
-from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
-from web_router.providers._local_lifeline import launch
-from web_router.providers._local_profile import SavedProfile, saved_profile_name
+from web_router.exceptions import ProviderError
+from web_router.providers._executable import executable_for
+from web_router.providers._local_captcha import (
+    confirm_loaded,
+    ready_solver,
+    record_browser,
+    refuse_unsupported,
+    solver_setting,
+    stage_owned,
+    with_extension,
+)
+from web_router.providers._local_captcha_key import KeySwap
+from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser, read_port_file
+from web_router.providers._local_find import find_browser as find_browser
+from web_router.providers._local_find import find_chromium
+from web_router.providers._local_lifeline import launch, stop
+from web_router.providers._local_profile import SavedProfile, discard, saved_profile_name
+from web_router.providers._local_switches import browser_arguments
 from web_router.providers._local_temp_profile import remove_profile, warn_if_left
 from web_router.providers.base import BrowserProvider
 from web_router.types import BrowserRequest, BrowserSession, BrowserState, Viewport
+from web_router.types_captcha import CaptchaSolver
 
 _LISTENING = re.compile(LOCAL_DEVTOOLS_LISTENING_PATTERN)
 _LOG = logging.getLogger(__name__)
@@ -100,6 +85,7 @@ class Launched:
     saved: SavedProfile | None = None
     endpoint: tuple[int, str] | None = field(default=None, repr=False)
     cleanup_failed: bool = False
+    key_swap: KeySwap | None = field(default=None, repr=False)
 
 
 class LocalBrowserProvider(BrowserProvider):
@@ -110,8 +96,8 @@ class LocalBrowserProvider(BrowserProvider):
     uses a WebRouter-managed directory exclusively until Chromium stops.
     The DevTools endpoint listens on ``127.0.0.1`` only.
 
-    Discovery checks ``executable_path``, ``CHROME_PATH``, standard OS install
-    locations, then Playwright's Chromium. An invalid explicit path raises.
+    Discovery checks ``executable_path``, ``CHROME_PATH``, OS install locations, then Playwright's Chromium, which
+    CAPTCHA solving tries first, passing over an installed Google Chrome. An invalid explicit path raises.
 
     Maps ``headless`` -- on unless it is ``False`` -- ``timeout`` and
     ``viewport``, and pairs ``profile`` with ``persist_profile=True``.
@@ -124,7 +110,12 @@ class LocalBrowserProvider(BrowserProvider):
     outer window and even headless Chrome draws its page inside a frame --
     800x600 renders an 800x513 page. A browser too old to have that command
     fails the open rather than handing back a page of another size. A stock
-    local browser has no stealth, proxy or CAPTCHA solving.
+    local browser has no stealth or proxy.
+
+    ``solve_captchas=True`` loads CapSolver's extension on the sites of the caller's
+    :class:`~web_router.types_captcha.CaptchaSolver`. Discovery takes Chromium only, because Google Chrome ignores the
+    extension, and the key is checked next. The extension holds a placeholder, and no page can read the key. Windows
+    and a saved profile are refused.
 
     ``provider_options`` become Chrome switches. True emits a bare switch;
     False or None emits nothing. Endpoint, profile and normalized-option
@@ -136,12 +127,19 @@ class LocalBrowserProvider(BrowserProvider):
 
     name: ClassVar[str] = PROVIDER_LOCAL
     supported_parameters: ClassVar[frozenset[str]] = frozenset(
-        {"headless", "timeout", "viewport", "profile", "persist_profile"}
+        {"headless", "timeout", "viewport", "profile", "persist_profile", "solve_captchas"}
     )
 
-    def __init__(self, *, executable_path: str | None = None, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        *,
+        executable_path: str | None = None,
+        captcha_solver: CaptchaSolver | Mapping[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self.executable_path = executable_path
+        self.captcha_solver = solver_setting(captcha_solver)
         self._sessions: dict[str, Launched] = {}
         self._ended: OrderedDict[str, BrowserState] = OrderedDict()
         self._lock = threading.Lock()
@@ -151,31 +149,37 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _open(self, request: BrowserRequest) -> BrowserSession:
         name = saved_profile_name(request.profile, request.persist_profile)
-        executable = executable_for(find_browser, self.executable_path, self.reads_environment)
-        arguments = _arguments(request)
+        if request.solve_captchas:
+            refuse_unsupported(name)
+        find = find_chromium if request.solve_captchas else find_browser
+        executable = executable_for(find, self.executable_path, self.reads_environment)
+        arguments = browser_arguments(request)
+        solver = ready_solver(self.captcha_solver, self.reads_environment) if request.solve_captchas else None
         saved = SavedProfile(name) if name is not None else None
         root = saved.path.parent if saved else Path(tempfile.mkdtemp(prefix=LOCAL_BROWSER_TEMP_PREFIX))
         profile = saved.path if saved else root / LOCAL_BROWSER_PROFILE_DIR
-        command = [executable, LOCAL_BROWSER_USER_DATA_ARG.format(path=profile), *arguments]
         try:
+            extension = stage_owned(*solver, root) if solver else None
+            if extension:
+                arguments = with_extension(arguments, extension)
+            command = [executable, LOCAL_BROWSER_USER_DATA_ARG.format(path=profile), *arguments]
             if saved is not None:
                 saved.track_browser(-1)
             process = launch(command, root, private=saved is not None)
         except BaseException:
-            if saved:
-                try:
-                    saved.release()
-                except OSError:
-                    _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
-            else:
-                shutil.rmtree(root, ignore_errors=True)
+            discard(saved, root)
             raise
         launched = Launched(process, root, saved=saved)
+        raw: dict[str, Any] = {}
         try:
             if saved is not None:
                 saved.track_browser(process.pid)
+            else:
+                record_browser(solver[0] if solver else None, root, process.pid)
             port, path = self._wait_for_devtools(launched, executable)
             launched.endpoint = (port, path) if saved else None
+            if solver and extension:
+                launched.key_swap, raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0])
             if request.viewport is not None:
                 _size_page(port, path, request.viewport, executable, private=saved is not None)
         except BaseException:
@@ -190,7 +194,7 @@ class LocalBrowserProvider(BrowserProvider):
             cdp_url=SecretStr(LOCAL_CDP_URL.format(port=port, path=path)),
             raw=None
             if saved
-            else {"pid": process.pid, "executable": executable, "port": port, "user_data_dir": str(profile)},
+            else {"pid": process.pid, "executable": executable, "port": port, "user_data_dir": str(profile)} | raw,
         )
 
     def _track(self, launched: Launched, session_id: str, timeout: float | None) -> None:
@@ -203,11 +207,12 @@ class LocalBrowserProvider(BrowserProvider):
             launched.timer.start()
 
     def _failed_start(self, launched: Launched) -> None:
+        # Tracked first, so close() retries a browser that will not stop or a folder that will not go.
+        session_id = uuid.uuid4().hex
+        self._track(launched, session_id, None)
         try:
-            _warn_cleanup(launched, _end(launched))
+            self._end_session(session_id, "failed")
         except Exception:
-            with self._lock:
-                self._sessions[uuid.uuid4().hex] = launched
             _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
     async def _aopen(self, request: BrowserRequest) -> BrowserSession:
@@ -310,7 +315,7 @@ class LocalBrowserProvider(BrowserProvider):
 
     def _endpoint(self, launched: Launched) -> tuple[int, str] | None:
         """The DevTools port and path the browser reports once it listens, or ``None`` until it does."""
-        found = _read_port_file(launched.root / LOCAL_BROWSER_PROFILE_DIR)
+        found = read_port_file(launched.root / LOCAL_BROWSER_PROFILE_DIR)
         if found is not None or launched.saved is not None:
             return found
         match = _LISTENING.search(log_text(launched.root))
@@ -322,104 +327,6 @@ class LocalBrowserProvider(BrowserProvider):
         if tail:
             detail = MSG_LOCAL_LOG_TAIL.format(detail=detail, tail=tail)
         return ProviderError(self.name, MSG_LOCAL_DID_NOT_START.format(path=executable, detail=detail))
-
-
-def find_browser(explicit: str | None = None) -> str:
-    """The Chromium-family executable the ``local`` provider would launch.
-
-    Raises:
-        ConfigurationError: if ``explicit`` or ``CHROME_PATH`` names no executable, or none is where one is looked for.
-    """
-    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (env_value(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
-    found = named_executable(named, lambda path, source: MSG_LOCAL_BAD_PATH.format(path=path, source=source))
-    if found is not None:
-        return found
-    for candidate in _candidates():
-        found = shutil.which(candidate)
-        if found is not None:
-            return found
-    raise ConfigurationError(
-        MSG_LOCAL_NO_BROWSER.format(env_var=ENV_LOCAL_BROWSER_PATH, option=LOCAL_BROWSER_PATH_OPTION)
-    )
-
-
-def _candidates() -> Iterator[str]:
-    yield from _INSTALLED.get(sys.platform, lambda: iter(()))()
-    yield from _playwright_chromium()
-
-
-def _mac() -> Iterator[str]:
-    return (os.path.expanduser(path) for path in LOCAL_BROWSER_MAC_PATHS)
-
-
-def _linux() -> Iterator[str]:
-    return iter(LOCAL_BROWSER_LINUX_COMMANDS)
-
-
-def _windows() -> Iterator[str]:
-    for root in LOCAL_BROWSER_WINDOWS_ROOTS:
-        base = os.environ.get(root)
-        if base:
-            yield from (str(Path(base, relative)) for relative in LOCAL_BROWSER_WINDOWS_PATHS)
-
-
-_INSTALLED: dict[str, Callable[[], Iterator[str]]] = {"darwin": _mac, "linux": _linux, "win32": _windows}
-
-
-def _playwright_chromium() -> Iterator[str]:
-    cache = os.environ.get(ENV_PLAYWRIGHT_BROWSERS_PATH) or PLAYWRIGHT_CACHE_BY_PLATFORM.get(sys.platform)
-    if not cache:
-        return
-    root = Path(os.path.expanduser(cache))
-    if not root.is_dir():
-        return
-    # Newest revision first: an older one left behind by a previous install may no longer start.
-    for revision in sorted(root.glob(PLAYWRIGHT_CHROMIUM_DIR_GLOB), key=_revision, reverse=True):
-        yield from (str(revision / relative) for relative in PLAYWRIGHT_CHROMIUM_EXECUTABLES)
-
-
-def _revision(directory: Path) -> int:
-    number = directory.name.rpartition("-")[2]
-    return int(number) if number.isdigit() else -1
-
-
-def _arguments(request: BrowserRequest) -> list[str]:
-    arguments = list(LOCAL_BROWSER_ARGS)
-    if request.headless is not False:
-        arguments.append(LOCAL_BROWSER_HEADLESS_ARG)
-    if request.profile is not None and LOCAL_PROFILE_DIRECTORY_SWITCH in map(_switch_name, request.provider_options):
-        raise ConfigurationError(MSG_LOCAL_RESERVED_SWITCH.format(names=LOCAL_PROFILE_DIRECTORY_SWITCH))
-    if request.viewport is not None:
-        emitted = {_switch_name(key) for key, value in request.provider_options.items() if _emits(value)}
-        sizing = sorted(emitted & LOCAL_BROWSER_VIEWPORT_SWITCHES)
-        if sizing:
-            raise ConfigurationError(MSG_LOCAL_VIEWPORT_SWITCH.format(names=", ".join(sizing)))
-    arguments.extend(_switches(request.provider_options))
-    arguments.append(LOCAL_BROWSER_START_URL)
-    return arguments
-
-
-def _switch_name(key: str) -> str:
-    # Chrome reads `-x`, `--x` and `--x=1` alike, and matches case-insensitively on Windows.
-    return key.lstrip("-").split("=", 1)[0].lower()
-
-
-def _emits(value: Any) -> bool:
-    # `False` and `None` switch an option off by leaving it out of the command.
-    return value is not None and value is not False
-
-
-def _switches(options: dict[str, Any]) -> list[str]:
-    reserved = sorted({_switch_name(key) for key in options} & LOCAL_BROWSER_RESERVED_SWITCHES)
-    if reserved:
-        raise ConfigurationError(MSG_LOCAL_RESERVED_SWITCH.format(names=", ".join(reserved)))
-    switches = []
-    for key, value in options.items():
-        if not _emits(value):
-            continue
-        template = LOCAL_BROWSER_SWITCH_ARG if value is True else LOCAL_BROWSER_SWITCH_VALUE_ARG
-        switches.append(template.format(name=key.lstrip("-"), value=value))
-    return switches
 
 
 def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, private: bool) -> None:
@@ -440,17 +347,6 @@ def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, pri
         raise ProviderError(PROVIDER_LOCAL, detail, original=exc) from exc
 
 
-def _read_port_file(profile: Path) -> tuple[int, str] | None:
-    try:
-        lines = (profile / LOCAL_DEVTOOLS_PORT_FILE).read_text().splitlines()
-    except OSError:
-        return None
-    # The browser may be caught halfway through writing it; a later poll sees the whole file.
-    if len(lines) < 2 or not lines[0].isdigit() or not lines[1].startswith("/"):
-        return None
-    return int(lines[0]), lines[1]
-
-
 def log_text(root: Path) -> str:
     """The browser's own output so far, or nothing when there is none to read."""
     try:
@@ -463,6 +359,8 @@ def _end(launched: Launched) -> OSError | None:
     """Stop Chromium, then release saved storage or remove the temporary profile."""
     if launched.timer is not None:
         launched.timer.cancel()
+    if launched.key_swap is not None:
+        launched.key_swap.close()
     if launched.saved:
         try:
             _stop_saved(launched)
@@ -478,11 +376,14 @@ def _end(launched: Launched) -> OSError | None:
         launched.cleanup_failed = False
         return None
     try:
-        _stop(launched.process)
+        stop(launched.process)
     finally:
         if launched.process.stdin is not None:
             launched.process.stdin.close()
         leftover = remove_profile(launched.root)
+        if launched.process.poll() is None:
+            # The error on its way out says the browser would not stop, not that its folder is still there.
+            _warn_cleanup(launched, leftover)
     return leftover
 
 
@@ -499,20 +400,9 @@ def _stop_saved(launched: Launched) -> None:
     process = launched.process
     close_browser(process, launched.endpoint)
     try:
-        _stop(process)
+        stop(process)
     except (OSError, subprocess.TimeoutExpired):
         raise ProviderError(PROVIDER_LOCAL, MSG_LOCAL_PROFILE_STOP_FAILED) from None
-
-
-def _stop(process: subprocess.Popen[bytes]) -> None:
-    if process.poll() is not None:
-        return
-    process.terminate()
-    try:
-        process.wait(timeout=LOCAL_BROWSER_TERMINATE_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait(timeout=LOCAL_BROWSER_KILL_TIMEOUT)
 
 
 def _stop_all(sessions: dict[str, Launched], lock: threading.Lock) -> None:
@@ -523,4 +413,4 @@ def _stop_all(sessions: dict[str, Launched], lock: threading.Lock) -> None:
         # Runs at interpreter exit, where there is nobody to raise to: one
         # browser that will not stop must not leave the others running.
         with contextlib.suppress(Exception):
-            _end(launched)
+            _warn_cleanup(launched, _end(launched))
