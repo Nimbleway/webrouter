@@ -13,7 +13,7 @@ import functools
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -28,7 +28,7 @@ from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch, outliving_cancels
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.fit import Fit
-from web_router_gateway.execution.grants import Grant, grant_for
+from web_router_gateway.execution.grants import Grant, as_sent, grant_for
 from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, decided, give_back_crashed, release_quietly
@@ -72,7 +72,7 @@ class Executor:
 
     async def run(self, principal: Principal, call: Call, *, request_id: str, retry_key: str | None = None) -> Executed:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
-        grant = self._grants(principal)
+        grant, call = self._grants(principal), replace(call, provider=as_sent(call.provider))
         grant.check(call.method, call.provider)
         async with self.lease(grant, call.provider) as router:
             fit = Fit(router, call, grant, self._config.policy.default.unpriced)
