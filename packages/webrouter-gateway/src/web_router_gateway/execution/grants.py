@@ -89,6 +89,14 @@ class Grant:
             raise ExecutionError(ExecutionCode.VENDOR_NOT_ALLOWED)
 
 
+def as_sent(provider: str) -> str:
+    """``provider`` as the library is given it: ``auto`` in any spelling, ``search:auto`` included, as bare ``auto``.
+
+    The library routes ``search:auto`` but estimates it as one unpriced backend, so it would be held wrongly.
+    """
+    return PROFILE_AUTO if backend(provider) == PROFILE_AUTO else provider
+
+
 def backend(provider: str) -> str:
     """The backend a provider argument names, read as the library reads a pinned id (any case, ``[tool:]name[:mode]``).
 
