@@ -18,7 +18,8 @@ Call = Callable[[int], Awaitable[str]]
 """Sends call number ``n`` and says how it ended: ``"200"``, another status, or an error's name."""
 OK = "200"
 GROWTH_SHARE = 0.01
-"""How many more calls may be open at the end of a held run than halfway: this share of its calls, or one if more."""
+"""How many more calls may be open at the end of a held run than halfway: this share of its calls, at least one and at
+most a tenth of the calls that may be open."""
 
 
 LATE_MS, LATE_FOR = 100, 5
@@ -31,23 +32,49 @@ class Load(NamedTuple):
     in_flight: int
 
 
+class _Punctuality:
+    """How late calls go out; ends the run when the sender cannot keep its schedule."""
+
+    def __init__(self, load: Load) -> None:
+        self.load, self.late, self.late_calls, self.on_time = load, Histogram(), 0, time.perf_counter()
+
+    def due(self, due: float) -> None:
+        now = time.perf_counter()
+        if (now - due) * 1000 < LATE_MS:
+            self.on_time = now
+        elif now - self.on_time > LATE_FOR:
+            raise self._sender_limited()
+
+    def sent(self, due: float) -> None:
+        behind = (time.perf_counter() - due) * 1000
+        self.late.add(behind)
+        self.late_calls += behind > LATE_MS
+
+    def summary(self) -> dict[str, float | None]:
+        if self.late_calls > self.load.rate * max(1, self.load.seconds / 100):
+            raise self._sender_limited()
+        return self.late.summary()
+
+    def _sender_limited(self) -> SystemExit:
+        late = f"calls went out over {LATE_MS} ms late at {self.load.rate:g}/s"
+        return SystemExit(f"sender-limited: {late}; this says nothing about the Gateway")
+
+
 async def drive(call: Call, load: Load) -> dict[str, Any]:
     """Send ``load`` through ``call`` and wait for every answer; returns the row of what came back.
 
     An error ``call`` does not turn into an outcome ends the run, so no call goes missing from the row. So does a
     sender that cannot keep its schedule: the row would show its limit as the server's.
     """
-    latency, late, outcomes = Histogram(), Histogram(), Counter[str]()
+    latency, outcomes, sender = Histogram(), Counter[str](), _Punctuality(load)
     due_calls = round(load.rate * load.seconds)
-    waiting = unsent = in_time = halfway = late_calls = 0
-    start = on_time = time.perf_counter()
+    waiting = unsent = in_time = halfway = 0
+    start = time.perf_counter()
     end = start + load.seconds
 
     async def one(n: int, due: float) -> None:
-        nonlocal in_time, waiting, late_calls
-        behind = (time.perf_counter() - due) * 1000
-        late.add(behind)
-        late_calls += behind > LATE_MS
+        nonlocal in_time, waiting
+        sender.sent(due)
         outcome = await call(n)
         done = time.perf_counter()
         waiting -= 1
@@ -60,11 +87,7 @@ async def drive(call: Call, load: Load) -> dict[str, Any]:
         for n in range(due_calls):
             due = start + n / load.rate
             await asyncio.sleep(max(0.0, due - time.perf_counter()))
-            now = time.perf_counter()
-            if (now - due) * 1000 < LATE_MS:
-                on_time = now
-            elif now - on_time > LATE_FOR:
-                raise _sender_limited(load)
+            sender.due(due)
             if n == due_calls // 2:
                 halfway = waiting
             if waiting >= load.in_flight:
@@ -74,8 +97,6 @@ async def drive(call: Call, load: Load) -> dict[str, Any]:
             calls.create_task(one(n, due))
         await asyncio.sleep(max(0.0, end - time.perf_counter()))
         open_at_end = waiting
-    if late_calls > max(load.rate, due_calls / 100):
-        raise _sender_limited(load)
     row = {
         **load._asdict(),
         "due": due_calls,
@@ -85,21 +106,15 @@ async def drive(call: Call, load: Load) -> dict[str, Any]:
         "outcomes": dict(outcomes),
         "answered_per_s": round(in_time / load.seconds, 1),
         "latency_ms": latency.summary(),
-        "sent_late_ms": late.summary(),
+        "sent_late_ms": sender.summary(),
     }
     return {**row, "held": held(row)}
-
-
-def _sender_limited(load: Load) -> SystemExit:
-    return SystemExit(
-        f"sender-limited: calls went out over {LATE_MS} ms late at {load.rate:g}/s; this says nothing about the Gateway"
-    )
 
 
 def held(row: dict[str, Any]) -> bool:
     """Whether the server kept up: nothing unsent, only answers, and no queue that grew."""
     return bool(
-        row["open_at_end"] - row["open_halfway"] <= max(1, GROWTH_SHARE * row["due"])
+        row["open_at_end"] - row["open_halfway"] <= max(1, min(GROWTH_SHARE * row["due"], row["in_flight"] / 10))
         and not row["unsent"]
         and set(row["outcomes"]) == {OK}
     )

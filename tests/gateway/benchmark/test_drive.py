@@ -108,12 +108,20 @@ async def test_a_run_with_too_many_late_calls_gives_no_row_but_one_slow_call_doe
         ({}, True),
         ({"open_halfway": 100, "open_at_end": 110}, True),  # slow answers, but no more of them open than before
         ({"open_at_end": 111}, False),
+        ({"due": 1_000_000, "open_at_end": 121}, False),  # a long run may not fill up slowly either
         ({"unsent": 1}, False),
         ({"outcomes": {"200": 999, "503": 1}}, False),
     ],
 )
 def test_a_rate_is_held_when_every_call_is_answered_and_no_queue_grows(change: dict[str, Any], kept: bool) -> None:
-    row = {"due": 1000, "unsent": 0, "open_halfway": 100, "open_at_end": 100, "outcomes": {"200": 1000}}
+    row = {
+        "due": 1000,
+        "in_flight": 200,
+        "unsent": 0,
+        "open_halfway": 100,
+        "open_at_end": 100,
+        "outcomes": {"200": 1000},
+    }
 
     assert held({**row, **change}) is kept
 

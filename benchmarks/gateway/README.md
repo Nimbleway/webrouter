@@ -176,7 +176,8 @@ for the drive to store the data, so it costs far less than a durable one. Start 
 
 ### Runs
 
-Each run but `direct` has a database of its own, dropped afterwards, also after a failure. The file gets one row per run:
+Each run but `direct` has a database of its own, dropped afterwards, also after a failure. The file gets one row per
+run:
 
 | Row | What runs |
 |---|---|
@@ -188,7 +189,8 @@ Each run but `direct` has a database of its own, dropped afterwards, also after 
 | `long` | The long run, an hour by default. |
 
 A rate is held when no call is unsent, every answer is a 200, and the queue does not grow. The queue grows when the
-calls open at the end outnumber those open halfway by more than 1% of the run's calls, or by more than one call.
+calls open at the end outnumber those open halfway by more than 1% of the run's calls. That allowance is at least one
+call, and at most a tenth of `--in-flight`.
 The later runs use the target rate if the ramp held it, and otherwise 90% of the highest rate it held. An hour above
 that rate would only measure a growing queue.
 
@@ -197,17 +199,19 @@ that rate would only measure a growing queue.
 of processes.
 
 With one process, one shared budget is the worst case: every call of `long` updates the same two rows, the team's
-budget and the key's daily ledger. `many-teams` removes that contention. The difference between it and `timed` is the
-cost of sharing a budget. Both still take the one lock that orders the event outbox.
+budget and the key's daily ledger. `many-teams` removes that contention, so with one process its difference from
+`timed` is the cost of sharing a budget. Both still take the one lock that orders the event outbox.
 
 ### Fields
 
-- `held`: whether the run kept its rate. Read no other number of a run that did not.
+- `held`: whether the run kept its rate. The percentiles of a run that did not are too low, because unsent calls have
+  none.
 - `latency_ms`: from the moment a call was due to its answer, for calls answered with a 200. Unsent calls have none.
   Its p50 minus the p50 of `direct` is roughly what the Gateway and the HTTP request to it add. The other percentiles
   do not subtract.
 - `sent_late_ms`: how late the sender was. The run stops with `sender-limited`, and writes no row, when calls go out
-  over 100 ms late for 5 seconds on end, or when over 1% of its calls do. A sender's limit is then never read as the
+  over 100 ms late for 5 seconds on end, or when over 1% of its calls do and they
+  add up to more than a second's worth. A sender's limit is then never read as the
   Gateway's.
 - `unsent`: calls that came due with `--in-flight` calls already open. They are counted and never sent.
 - `sql_ms`: time one call's reserve and settle spend in the database driver, lock waits and commits included.
@@ -226,10 +230,10 @@ timing is within 1%.
 
 ### Results
 
-**The 500 pairs per second were not reached in any setup, and the SQL p99 was below 10 ms only at 45 calls per
-second.** Measured on 25 December 2026 on one 12-core Mac with PostgreSQL 16, which the sender, the Gateway and
-PostgreSQL shared. Run it on separate machines before you size a deployment from it. The code included the change that
-lists the credentials to mask once per answer; without it, one process holds 30 to 50 calls per second.
+**The 500 pairs per second were not reached in any setup. Of the rates below, the SQL p99 was under 10 ms only at 45
+calls per second.** Measured on 25 December 2026 on one 12-core Mac with PostgreSQL 16, which the sender, the Gateway
+and PostgreSQL shared. Run it on separate machines before you size a deployment from it. The code included the change
+that lists the credentials to mask once per answer; without it, one process holds 30 to 50 calls per second.
 
 The highest rate each setup held, in steps of 6 seconds, with commits not flushed to the disk (the macOS default):
 
@@ -239,24 +243,26 @@ The highest rate each setup held, in steps of 6 seconds, with commits not flushe
 | 4 | 4 | 400/s | 450/s |
 | 6 | 6 | 400/s | 450/s |
 
-With one and four processes, each Gateway process filled its core at the top of the ramp.
+With one and four processes, each Gateway process used 97% of a core or more in the step that was not held.
 
-The hour ran at 300 calls per second with four processes, one team each, and commits not flushed to the disk. The short
-runs took 60 seconds:
+The rates below are chosen ones, under what each setup held. The hour's run took 3,600 seconds, the run at 126 calls
+per second 30, and the others 60:
 
 | Run | Rate | Commits | Latency p50 / p99 | SQL p50 / p99 |
 |---|---|---|---|---|
 | 1 process, 1 team | 45/s | not flushed | 14.1 / 17.6 ms | 7.7 / 9.0 ms |
 | 1 process, 1 team | 27/s | flushed | 24.1 / 30.7 ms | 16.9 / 22.1 ms |
+| 4 processes, 4 teams | 126/s | flushed | 23.7 / 36.3 ms | 17.0 / 28.6 ms |
 | 4 processes, 4 teams | 300/s | not flushed | 8.9 / 47.5 ms | 3.5 / 29.8 ms |
 | 4 processes, 50 teams | 300/s | not flushed | 9.6 / 83.8 ms | 3.8 / 49.4 ms |
-| **The hour**, 4 processes, 4 teams | 300/s | not flushed | 9.5 / 240 ms | 3.8 / 140 ms |
+| 4 processes, 4 teams, the hour: **not held** | 300/s | not flushed | 9.5 / 240 ms | 3.8 / 140 ms |
 
-**The hour was not held, by a small margin.** 1,079,621 of 1,080,000 calls were answered, all with a 200. The other
-379 came due while 200 calls were already open. 96% of the pairs took less than 10 ms of SQL. The rest came in short
-stalls: the latency p99 was above 40 ms in 56 of the 60 minutes, and the slowest call took 1.5 seconds. What causes the
-stalls is not known. Another program used half a core or more in 5 of the minutes, and without those the SQL p99 is
-still 127 ms.
+**The hour was not held, by a small margin.** 1,079,621 of 1,080,000 calls were answered, all with a 200. The other 379
+came due while 200 calls were already open. Timings kept for each minute of this run show more: 96% of the pairs took
+less than 10 ms of SQL. The rest came in short stalls: the latency p99 was above 40 ms in 56 of the 60 minutes, and the
+slowest call took 1.5 seconds. All four processes slowed down in the same minutes, though they share no team, so the
+cause is something they share. What it is is not known. Another program used half a core or more in 5 of the minutes,
+and without those the SQL p99 is still 127 ms.
 
 What the hour left in PostgreSQL:
 
@@ -266,6 +272,6 @@ What the hour left in PostgreSQL:
 - **The database grew by about 1.4 KB per call**, to 1.5 GB.
 - **No hold was left behind.**
 
-A separate check compared `sql_ms` with PostgreSQL's own log at 300 calls per second, over 60 seconds. PostgreSQL's
-p99 was 0.6 ms for a reserve statement and 1.1 ms for a settle statement, while `sql_ms` had a p99 of 12.2 ms. Most of
-`sql_ms` in that run was therefore time outside PostgreSQL, in the busy Gateway process.
+A separate 60-second run at 300 calls per second also logged the time PostgreSQL itself spent on each statement. The
+median was 0.3 ms for all of a reserve and 0.4 ms for all of a settle, commits included, while `sql_ms` had a median of
+4.5 ms. Most of `sql_ms` is therefore time outside PostgreSQL, in the busy Gateway process.

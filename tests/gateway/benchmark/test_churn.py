@@ -6,7 +6,7 @@ import os
 import threading
 import time
 
-from benchmarks.gateway.churn import tables, watched
+from benchmarks.gateway.churn import tables, wait_alone, watched
 from sqlalchemy import text
 
 from tests.gateway.postgres import engine, scratch_database
@@ -22,7 +22,8 @@ def test_the_hot_ratio_counts_updates_that_touched_no_index(postgres_url: str) -
     with scratch_database(postgres_url, "churn") as database:
         _run(database, "CREATE TABLE t (id int PRIMARY KEY, n int)", "INSERT INTO t VALUES (1, 0)")
         _run(database, "UPDATE t SET n = 1", "UPDATE t SET n = 2", "UPDATE t SET n = 3", "UPDATE t SET id = 2")
-        with engine(database).connect() as connection:
+        with engine(database).execution_options(isolation_level="AUTOCOMMIT").connect() as connection:
+            wait_alone(connection)
             found = tables(connection)["t"]
 
     assert (found["inserted"], found["updated"], found["hot_ratio"]) == (1, 4, 0.75)

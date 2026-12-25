@@ -26,6 +26,9 @@ _WAITS = text("""
     SELECT wait_event, count(*) FROM pg_stat_activity
     WHERE datname = current_database() AND wait_event_type = 'Lock' GROUP BY wait_event""")
 _SIZE = text("SELECT pg_database_size(current_database())")
+_OTHERS = text("""
+    SELECT count(*) FROM pg_stat_activity
+    WHERE datname = current_database() AND backend_type = 'client backend' AND pid <> pg_backend_pid()""")
 _HOLDS = text("SELECT state, count(*) FROM budget_reservations GROUP BY state")
 
 
@@ -36,9 +39,17 @@ def tables(connection: Connection) -> dict[str, dict[str, Any]]:
 
 def left_behind(database: str) -> dict[str, Any]:
     """The database once the Gateway has stopped: each table, the holds by state, and the size."""
-    with engine(database).connect() as connection:
+    with engine(database).execution_options(isolation_level="AUTOCOMMIT").connect() as connection:
+        wait_alone(connection)
         holds = {str(state): int(n) for state, n in connection.execute(_HOLDS)}
         return {"tables": tables(connection), "holds": holds, "database_bytes": size(connection)}
+
+
+def wait_alone(connection: Connection) -> None:
+    """Wait for closed connections to be gone, since each adds its last counts to the statistics as it leaves."""
+    deadline = time.monotonic() + 10
+    while connection.execute(_OTHERS).scalar_one() and time.monotonic() < deadline:
+        time.sleep(0.05)
 
 
 def size(connection: Connection) -> int:
