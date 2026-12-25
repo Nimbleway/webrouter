@@ -19,12 +19,15 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from web_router_gateway.admin.bodies import as_text, only
 from web_router_gateway.admin.budgets import read_usage
+from web_router_gateway.admin.errors import AdminError
 from web_router_gateway.admin.keys import key_by_kid
 from web_router_gateway.admin.views import budget_view, usd
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import ServedGrant
-from web_router_gateway.api.routes import METHODS, REQUEST_ID, _principal, error_response, stopped
+from web_router_gateway.api.registry import ApiCode, ApiError
+from web_router_gateway.api.routes import METHODS, REQUEST_ID, Handler, _body, _principal, error_response, stopped
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.errors import NO_STORE_HEADERS
@@ -40,21 +43,39 @@ def me_route(
     """The ``GET`` route; ``grants`` must be the executor's own, so it shows what a call would be allowed, and a
     grant a call would fail to read (a team without credentials) fails this read the same way."""
 
-    async def me(request: Request) -> Response:
+    def me(principal: Principal) -> Response:
+        grant = grants(principal)
+        own = _own(engine, config, principal)
+        return JSONResponse({**own, "capabilities": capabilities(grant, config.policy.default.unpriced)})
+
+    return Route(ME_PATH, endpoint(limiter, me, c.MSG_STOPPING_READ), methods=["GET"])
+
+
+def endpoint(limiter: Limiter, work: Callable[..., Response], stopping: str, field: str | None = None) -> Handler:
+    """An endpoint running ``work(holder, *path values, body field)`` in a thread, on one of the holder's permits.
+
+    ``field`` is the one text field a body holds, and ``stopping`` is what a call cut off by a stop is told.
+    """
+
+    async def handle(request: Request) -> Response:
         request_id = uuid.uuid4().hex
         try:
-            principal = _principal(request)
-            grant = grants(principal)
-            async with limiter.admit(principal):
-                own = await run_in_threadpool(_own, engine, config, principal)
-            body = {**own, "capabilities": capabilities(grant, config.policy.default.unpriced)}
-            return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
+            values: list[Any] = list(request.path_params.values())
+            if field is not None:
+                values.append(as_text(only(await _body(request), frozenset({field})).get(field)))
+            holder = _principal(request)
+            async with limiter.admit(holder):
+                answer = await run_in_threadpool(work, holder, *values)
+            answer.headers.update({**NO_STORE_HEADERS, REQUEST_ID: request_id})
+            return answer
+        except AdminError as refused:  # the same refusal, under this listener's code and status
+            return error_response(ApiError(ApiCode(refused.code.value), refused.message), request_id)
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
         except asyncio.CancelledError as cancel:  # as on a call: only a stop past its grace is answered
-            return stopped(cancel, request_id, c.MSG_STOPPING_READ)
+            return stopped(cancel, request_id, stopping)
 
-    return Route(ME_PATH, me, methods=["GET"])
+    return handle
 
 
 def capabilities(grant: ServedGrant, unpriced: str) -> dict[str, Any]:
