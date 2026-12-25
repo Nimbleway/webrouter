@@ -29,7 +29,7 @@ from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispat
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.fit import Fit
 from web_router_gateway.execution.grants import Grant, as_sent, grant_for
-from web_router_gateway.execution.hold import reserve_hold
+from web_router_gateway.execution.hold import grow_hold, reserve_hold
 from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, decided, give_back_crashed, release_quietly
 from web_router_gateway.periodic import every
@@ -79,9 +79,8 @@ class Executor:
             hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
             await self._reserve(principal, request_id, hold.micros)
             reserve = functools.partial(reserve_hold, self._engine, self._config, principal)
-            holds = AttemptHolds(
-                hold, request_id, reserve, grant.admit, functools.partial(release_quietly, self._engine)
-            )
+            release, grow = (functools.partial(one, self._engine) for one in (release_quietly, grow_hold))
+            holds = AttemptHolds(hold, request_id, reserve, grant.admit, release, grow)
             renewing = asyncio.create_task(
                 every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
             )

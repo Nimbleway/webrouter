@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
+
 import pytest
 from sqlalchemy import select
-from tests.fixtures.fake_provider import FakeVendor
-from tests.gateway.execution.conftest import SET, WIDE, Rig, new_id, search
+from tests.fixtures.fake_provider import FakeVendor, Step
+from tests.gateway.execution.conftest import KEYS, SET, WIDE, Rig, new_id, search
+from tests.gateway.execution.test_key_budgets import keyed, windows
+from tests.gateway.isolation.accounts import config as backend_config
+from tests.gateway.isolation.gateway_adapter import GatewayPool
 
+from web_router import AsyncWebRouter
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 from web_router_gateway.storage.models import budget_reservations
 
@@ -35,6 +41,38 @@ async def test_auto_in_any_spelling_is_held_and_routed_as_auto(rig: Rig, vendor:
 
     held = _held(rig)
     assert spelled.response.provider == routed.response.provider and held[second] == held[first] > 0
+
+
+@pytest.fixture
+def b_first(rig: Rig) -> Iterator[Rig]:
+    """The rig on a router that sends ``vendor-b``, the dearer, before the ``vendor-a`` the estimate lists first."""
+    accurate = {"prefer": "accurate", "accuracy": {"search": {"vendor-b": 1.0}}}
+
+    def build(keys: Mapping[str, str]) -> AsyncWebRouter:
+        config = backend_config(keys)
+        return AsyncWebRouter(provider_config=config, use_environment=False, router="preferred", router_config=accurate)
+
+    default, rig.pool = rig.pool, GatewayPool({SET: KEYS}, build).pool
+    yield rig
+    rig.pool.close()
+    rig.pool = default
+
+
+@pytest.mark.parametrize(("limit", "served"), [(2500, True), (1500, False)])
+async def test_a_dearer_vendor_sent_first_holds_its_own_price_alone(
+    b_first: Rig, vendor: FakeVendor, limit: int, served: bool
+) -> None:
+    key = keyed(b_first, limit, hard=True)  # vendor-b costs 2000, vendor-a 1000
+    vendor.script("vendor-b", "search", Step.ok(0.002))
+    run = b_first.executor(grants=lambda _: Grant(SET)).run(key, search("call"), request_id=new_id())
+    if served:
+        await run
+    else:
+        with pytest.raises(ExecutionError) as refused:
+            await run
+        assert refused.value.code is ExecutionCode.BUDGET_EXCEEDED
+    assert [call.provider for call in vendor.ledger.calls] == (["vendor-b"] if served else [])
+    assert windows(b_first)[f"key:{key.kid}:day"] == ((2000 if served else 0), 0)
 
 
 def _held(rig: Rig) -> dict[str, int]:

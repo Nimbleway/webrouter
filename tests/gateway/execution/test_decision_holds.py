@@ -27,7 +27,11 @@ def _attempt_holds(reserved: list[str], refuse: bool = False, cap: int | None = 
         reserved.append(f"{reservation_id}={micros}")
 
     hold = Hold(1000, None, {"search:a": 1000}, cap_micros=cap)
-    return AttemptHolds(hold, "rid", reserve, Grant("shared").admit, lambda one: reserved.append(f"{one} given back"))
+
+    def give_back(reservation_id: str) -> None:
+        reserved.append(f"{reservation_id} given back")
+
+    return AttemptHolds(hold, "rid", reserve, Grant("shared").admit, give_back, reserve)
 
 
 def test_each_decision_takes_its_own_hold_and_is_renewed_with_the_call(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -41,24 +41,26 @@ def holds(reserved: list[tuple[str, int]], refuse: ExecutionError | None = None)
         if refuse is not None:
             raise refuse
 
-    return AttemptHolds(Hold(1000, None, PRICES), "rid", reserve, GRANTED, lambda _: None)
+    return AttemptHolds(Hold(1000, None, PRICES), "rid", reserve, GRANTED, lambda _: None, reserve)
 
 
 def test_fallbacks_together_stay_within_the_per_call_cap() -> None:
     reserved: list[tuple[str, int]] = []
-    capped = AttemptHolds(
-        Hold(1000, None, PRICES, cap_micros=3500), "rid", lambda *one: reserved.append(one[:2]), GRANTED, lambda _: None
-    )
+
+    def record(*one: object) -> None:
+        reserved.append(one[:2])  # type: ignore[arg-type]
+
+    capped = AttemptHolds(Hold(1000, None, PRICES, cap_micros=3500), "rid", record, GRANTED, lambda _: None, record)
     assert capped.before(attempt("a")) and not capped.before(attempt("b"))
     assert reserved == []
 
 
-def test_a_dearer_attempt_takes_its_own_hold_and_leaves_the_first_unused() -> None:
+def test_a_dearer_first_attempt_grows_the_first_hold_instead_of_taking_a_second() -> None:
     reserved: list[tuple[str, int]] = []
     taken = holds(reserved)
     assert taken.before(attempt("b"))
-    assert reserved == [("rid:1", 3000)]
-    assert [(one.id, len(results)) for one, results in taken.split((result("b"),))] == [("rid", 0), ("rid:1", 1)]
+    assert reserved == [("rid", 3000)]
+    assert [(one.id, one.micros, len(results)) for one, results in taken.split((result("b"),))] == [("rid", 3000, 1)]
 
 
 def test_once_a_hold_is_refused_every_later_attempt_is_passed_over_unheld() -> None:

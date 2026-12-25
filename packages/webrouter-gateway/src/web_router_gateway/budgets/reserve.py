@@ -14,13 +14,15 @@ from sqlalchemy import Connection, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.budgets.outcomes import Admission, Checkpoint, Outcome, checkpoint, retry_after
-from web_router_gateway.budgets.windows import blocking_ids, classify, earliest_expiry, lock_windows
+from web_router_gateway.budgets.settle import claimed, hold_of
+from web_router_gateway.budgets.windows import Window, blocking_ids, classify, earliest_expiry, lock_windows
 from web_router_gateway.storage.models import budget_reservation_windows as links
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import budget_windows as windows
 from web_router_gateway.storage.models.budgets import HELD
 
 MSG_BAD_AMOUNT = "a hold must be a positive number of micro-dollars, not {amount}"
+MSG_NOT_GROWN = "hold {id} is no longer held below {amount} micro-dollars, so it cannot grow to it"
 
 
 def reserve(
@@ -65,20 +67,55 @@ def _admit(
         checkpoint(hook, "after_lock")
         if _exists(connection, reservation_id):
             return Admission(Outcome.REPLAYED)
-        outcome = classify(found, amount)
-        if outcome is Outcome.TEMPORARILY_RESERVED:
-            expiry = earliest_expiry(connection, blocking_ids(found, amount))
-            clock = int(time.time()) if now is None else now  # read after the lock wait
-            return Admission(outcome, retry_after(expiry, clock))
-        if outcome is not Outcome.ADMITTED:
-            return Admission(outcome)
+        refused = _refused(connection, found, amount, now)
+        if refused is not None:
+            return refused
         _hold(connection, reservation_id, [w.id for w in found], amount, expires_at)
         checkpoint(hook, "after_hold_row")
-        for window in found:
-            raise_reserved = windows.c.reserved_micros + amount
-            connection.execute(update(windows).where(windows.c.id == window.id).values(reserved_micros=raise_reserved))
+        _raise_reserved(connection, found, amount)
         checkpoint(hook, "after_window_update")
     return Admission(Outcome.ADMITTED)
+
+
+def grow(connection: Connection, reservation_id: str, amount: int, *, expires_at: int) -> Admission:
+    """Raise a hold still held to ``amount``, room checked for the difference only, or refuse and change nothing.
+
+    The hold keeps its id, so a retry of a crashed call still finds it. ``connection`` must have no transaction open.
+
+    Raises:
+        LookupError: the hold is no longer held, or already holds ``amount`` or more.
+    """
+    with connection.begin():
+        found = lock_windows(connection, hold_of(connection, reservation_id)[1])
+        still = (holds.c.id == reservation_id) & (holds.c.state == HELD) & (holds.c.amount_micros < amount)
+        held = connection.execute(select(holds.c.amount_micros).where(still)).scalar_one_or_none()
+        if held is None:
+            raise LookupError(MSG_NOT_GROWN.format(id=reservation_id, amount=amount))
+        if classify(found, amount) is Outcome.BUDGET_EXCEEDED:  # its own hold is not spent: the whole amount counts
+            return Admission(Outcome.BUDGET_EXCEEDED)
+        refused = _refused(connection, found, amount - held, None)
+        if refused is not None:
+            return refused
+        if not claimed(connection, update(holds).where(still).values(amount_micros=amount, expires_at=expires_at)):
+            raise LookupError(MSG_NOT_GROWN.format(id=reservation_id, amount=amount))  # rolls the windows back too
+        _raise_reserved(connection, found, amount - held)
+    return Admission(Outcome.ADMITTED)
+
+
+def _refused(connection: Connection, found: Sequence[Window], amount: int, now: int | None) -> Admission | None:
+    """Why the locked windows cannot take ``amount`` more, or ``None`` when they can."""
+    outcome = classify(found, amount)
+    if outcome is Outcome.TEMPORARILY_RESERVED:
+        expiry = earliest_expiry(connection, blocking_ids(found, amount))
+        clock = int(time.time()) if now is None else now  # read after the lock wait
+        return Admission(outcome, retry_after(expiry, clock))
+    return None if outcome is Outcome.ADMITTED else Admission(outcome)
+
+
+def _raise_reserved(connection: Connection, found: Sequence[Window], amount: int) -> None:
+    for window in found:
+        raise_reserved = windows.c.reserved_micros + amount
+        connection.execute(update(windows).where(windows.c.id == window.id).values(reserved_micros=raise_reserved))
 
 
 def _exists(connection: Connection, reservation_id: str) -> bool:
