@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from benchmarks.gateway.churn import MB, left_behind, watched
+from benchmarks.gateway.churn import MB, left_behind, size, watched
 from benchmarks.gateway.drive import OK, Load, drive
 from benchmarks.gateway.gateway_child import BACKEND, instant_vendor
 from benchmarks.gateway.gateway_process import Gateway, Setup, clients, gateway
@@ -61,15 +61,29 @@ def _positive(value: str) -> float:
     return float(value)
 
 
+def _count(value: str) -> int:
+    if int(value) < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return int(value)
+
+
+def _new_file(value: str) -> Path:
+    if Path(value).exists():
+        raise argparse.ArgumentTypeError("already exists: each invocation needs a file of its own")
+    return Path(value)
+
+
 def _args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--postgres-url", type=local_url, required=True, help="a superuser on a local server")
-    parser.add_argument("--out", type=Path, required=True, help="file for the rows, one JSON object per line")
+    parser.add_argument("--out", type=_new_file, required=True, help="file for the rows, one JSON object per line")
     parser.add_argument("--rate", type=_positive, default=500, help="target calls per second")
     parser.add_argument("--seconds", type=_positive, default=3600, help="length of the long run")
     parser.add_argument("--short-seconds", type=_positive, default=60, help="length of each short run")
-    parser.add_argument("--processes", type=int, default=1, help="Gateway processes, each with a team of its own")
-    parser.add_argument("--in-flight", type=int, default=200, help="most calls open at once; more are counted unsent")
+    parser.add_argument("--processes", type=_count, default=1, help="Gateway processes, each with a team of its own")
+    parser.add_argument(
+        "--in-flight", type=_count, default=200, help="most calls open at once; more are counted unsent"
+    )
     return parser.parse_args(argv)
 
 
@@ -82,13 +96,18 @@ async def _warm_up(up: Gateway, free: list[httpx.AsyncClient]) -> None:
     up.forget_warm_up()
 
 
+def _size(database: str) -> int:
+    with engine(database).connect() as connection:
+        return size(connection)
+
+
 async def ramp(server: str, load: Load, setup: Setup) -> tuple[float, float]:
     """The highest rate held on the way up to ``load``'s (0 when none is), and the database bytes a call adds."""
     highest, answered = 0.0, 0
     with scratch_database(server, "load") as database, gateway(database, setup) as up:
         async with _clients(load) as free:
             await _warm_up(up, free)
-            before = left_behind(database)["database_bytes"]
+            before = _size(database)
             for step in range(1, RAMP_STEPS + 1):
                 row = await drive(up.caller(free), load._replace(rate=load.rate * step / RAMP_STEPS))
                 answered += row["outcomes"].get(OK, 0)
@@ -96,7 +115,7 @@ async def ramp(server: str, load: Load, setup: Setup) -> tuple[float, float]:
                 if not row["held"]:
                     break
                 highest = row["rate"]
-        return highest, (left_behind(database)["database_bytes"] - before) / max(1, answered)
+        return highest, (_size(database) - before) / max(1, answered)
 
 
 async def measure(server: str, load: Load, setup: Setup) -> dict[str, Any]:

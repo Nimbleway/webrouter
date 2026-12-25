@@ -24,12 +24,7 @@ from web_router import AsyncWebRouter
 
 @pytest.mark.parametrize(
     "url",
-    [
-        "postgresql://u@db.example.com/x",
-        "postgresql:///x",
-        "postgresql://u@127.0.0.1/x?host=db.example.com",
-        "sqlite:///x",
-    ],
+    ["postgresql://db.example.com/x", "postgresql:///x", "postgresql://127.0.0.1/x?host=db.example.com", "sqlite:///x"],
 )
 def test_only_a_local_postgres_is_accepted(url: str) -> None:
     with pytest.raises(argparse.ArgumentTypeError):
@@ -43,12 +38,19 @@ def test_a_bad_url_is_refused_without_printing_its_password(capsys: pytest.Captu
     assert "hunter2" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("rate", ["0", "nan", "inf"])
-def test_a_rate_that_cannot_be_sent_is_refused(rate: str, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize(
+    ("option", "value", "why"),
+    [
+        *(("--rate", value, "must be a number above 0") for value in ("0", "nan", "inf")),
+        *((option, "0", "must be 1 or more") for option in ("--processes", "--in-flight")),
+        ("--out", __file__, "already exists"),
+    ],
+)
+def test_an_unusable_option_is_refused(option: str, value: str, why: str, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
-        load._args(["--postgres-url", "postgresql://u@127.0.0.1/x", "--out", "x", "--rate", rate])
+        load._args(["--postgres-url", "postgresql://u@127.0.0.1/x", "--out", "x", option, value])
 
-    assert "must be a number above 0" in capsys.readouterr().err
+    assert why in capsys.readouterr().err
 
 
 @pytest.fixture

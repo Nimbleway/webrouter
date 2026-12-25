@@ -176,8 +176,8 @@ for the drive to store the data, so it costs far less than a durable one. Start 
 
 ### Runs
 
-Each run but `direct` has a database of its own, dropped afterwards, also after a failure. The file gets one row per
-run:
+Each run but `direct` has a database of its own, dropped afterwards, also after a failure. The file must be new.
+It gets one row per run:
 
 | Row | What runs |
 |---|---|
@@ -210,9 +210,8 @@ budget and the key's daily ledger. `many-teams` removes that contention, so with
   Its p50 minus the p50 of `direct` is roughly what the Gateway and the HTTP request to it add. The other percentiles
   do not subtract.
 - `sent_late_ms`: how late the sender was. The run stops with `sender-limited`, and writes no row, when calls go out
-  over 100 ms late for 5 seconds on end, or when over 1% of its calls do and they
-  add up to more than a second's worth. A sender's limit is then never read as the
-  Gateway's.
+  over 100 ms late for 5 seconds on end, or when over 1% of its calls do and they add up to more than a second's
+  worth. A sender's limit is then never read as the Gateway's.
 - `unsent`: calls that came due with `--in-flight` calls already open. They are counted and never sent.
 - `sql_ms`: time one call's reserve and settle spend in the database driver, lock waits and commits included.
 - `ledger_ms`: the same two steps start to end. It adds the wait for a pooled connection and the Python between.
@@ -261,7 +260,7 @@ per second 30, and the others 60:
 came due while 200 calls were already open. Timings kept for each minute of this run show more: 96% of the pairs took
 less than 10 ms of SQL. The rest came in short stalls: the latency p99 was above 40 ms in 56 of the 60 minutes, and the
 slowest call took 1.5 seconds. All four processes slowed down in the same minutes, though they share no team, so the
-cause is something they share. What it is is not known. Another program used half a core or more in 5 of the minutes,
+cause is something they share, not yet found. Another program used half a core or more in 5 of the minutes,
 and without those the SQL p99 is still 127 ms.
 
 What the hour left in PostgreSQL:
