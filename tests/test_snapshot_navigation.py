@@ -13,16 +13,30 @@ from web_router.providers import _page
 from web_router.providers._page import AsyncPage
 
 
-async def test_a_snapshot_keeps_its_own_address_and_loses_its_refs(monkeypatch: pytest.MonkeyPatch) -> None:
+def _open() -> tuple[AsyncPage, SimpleNamespace]:
     async def aria_snapshot(**_: Any) -> str:
         return '- button "Pay" [ref=e5]'
 
     async def title() -> str:
-        return ""
+        return str(browser.url)
 
     browser = SimpleNamespace(url="https://old.example/", aria_snapshot=aria_snapshot, title=title)
-    page, loop, compact = AsyncPage("steel", "s", "ws://x"), asyncio.get_running_loop(), _page.compact_snapshot
+    page = AsyncPage("steel", "s", "ws://x")
     page._page = browser  # type: ignore[assignment]
+    return page, browser
+
+
+async def test_two_snapshots_at_once_keep_their_refs() -> None:
+    page, _ = _open()
+
+    await asyncio.gather(*(page.snapshot(max_chars=None, timeout=5) for _ in range(2)))
+
+    page._in_snapshot("click", "e5")
+
+
+async def test_a_snapshot_keeps_its_own_address_and_title_and_loses_its_refs(monkeypatch: pytest.MonkeyPatch) -> None:
+    page, browser = _open()
+    loop, compact = asyncio.get_running_loop(), _page.compact_snapshot
 
     async def navigate() -> None:
         browser.url = "https://new.example/"
@@ -35,6 +49,6 @@ async def test_a_snapshot_keeps_its_own_address_and_loses_its_refs(monkeypatch: 
     monkeypatch.setattr(_page, "compact_snapshot", while_navigating)
     taken = await page.snapshot(max_chars=None, timeout=5)
 
-    assert taken.url == "https://old.example/" and "e5" in taken.tree
+    assert taken.url == taken.title == "https://old.example/" and "e5" in taken.tree
     with pytest.raises(StaleElementError):
         await page.click(ref="e5", selector=None, timeout=5)
