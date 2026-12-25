@@ -71,6 +71,7 @@ RECORDED: Mapping[str, Recorded] = {
     "key.enable": Recorded("team", key="name"),
     "key.disable": Recorded("team", key="name"),
     "key.budget": Recorded("team", key="name", delta=("period", "limit_usd", "hard")),
+    "key.move": Recorded("to", key="name", delta=("team",)),  # the team it left
     "admin_key.create": Recorded(target="kid", delta=("actor", "recover")),
     "admin_key.revoke": Recorded(target="kid"),
     "credential.write": Recorded(target="credential_id"),
@@ -129,7 +130,8 @@ def _record_refusal(
             team_id = arguments.get(spec.team or "")
             if team_id not in arguments.get("locked", ()):  # gateway.yaml's teams exist without a row
                 team_id = connection.execute(select(team.c.id).where(team.c.id == team_id)).scalar()
-            name, kid = _key(connection, spec, team_id, arguments)
+            # A refused move names no key: the name may be another key's on the destination team.
+            name, kid = (None, None) if action == "key.move" else _key(connection, spec, team_id, arguments)
             _write(connection, actor, action, team_id, name, kid, code)
     except SQLAlchemyError as exc:
         log.warning("a refused %s (%s) is missing from the audit log: %s", action, code, type(exc).__name__)

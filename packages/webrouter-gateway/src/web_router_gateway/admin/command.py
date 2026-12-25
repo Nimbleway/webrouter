@@ -163,7 +163,7 @@ def _switch(*, enabled: bool) -> Action:
 
 
 def _move(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
-    view = moves.move(engine, args.name, args.team, args.to, args.locked_teams)
+    view = perform(engine, CLI, "key.move", moves.move, args.name, args.team, args.to, args.locked_teams)
     print(json.dumps(view, indent=2) if args.json else f"key {view['name']!r} is now in team {view['team']!r}")
     return 0
 

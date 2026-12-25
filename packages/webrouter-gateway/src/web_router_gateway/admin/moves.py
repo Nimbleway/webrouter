@@ -11,23 +11,27 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from web_router_gateway.admin import keys, teams, views
 from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.storage.engine import transaction
 
 MSG_SAME_TEAM = "the key is already in that team"
 MSG_ACCOUNT_KEY = "a service account's key stays in its account's team: make a new key in the other team"
 
 
-def move(engine: Engine, name: str, team: str, to: str, locked: teams.Locked) -> dict[str, Any]:
-    """Move the key ``name`` from ``team`` to ``to``, which must be live; returns its view there."""
+def move(engine: Engine | Connection, name: str, team: str, to: str, locked: teams.Locked) -> dict[str, Any]:
+    """Move the key ``name`` from ``team`` to ``to``, which must be live; returns its view there.
+
+    Given a connection, the move runs in its transaction, which the caller commits.
+    """
     teams.check_team(to)
     key = keys.find_key(engine, name, team)
     if key.service_account is not None:
         raise AdminError(AdminCode.KEY_HELD_BY_ACCOUNT, MSG_ACCOUNT_KEY)
     if to == team:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_SAME_TEAM)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         teams.live_team(connection, to, locked)  # locked until the move commits: a delete of it waits
         return views.key_view(keys.move_key(connection, key, to))

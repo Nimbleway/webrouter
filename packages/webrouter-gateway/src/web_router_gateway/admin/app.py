@@ -119,7 +119,7 @@ def _move_route(engine: Engine, locked_teams: Collection[str]) -> Route:
     async def move(request: Request) -> JSONResponse:
         name, team = request.path_params["name"], _team(request)
         to = as_text(only(await read_body(request), MOVE_FIELDS).get("to"))
-        return JSONResponse(await run_in_threadpool(moves.move, engine, name, team, to, locked_teams))
+        return JSONResponse(await perform_for(request, engine, "key.move", moves.move, name, team, to, locked_teams))
 
     return Route(KEYS + "/{name}/team", move, methods=["POST"])
 
