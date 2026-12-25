@@ -230,14 +230,13 @@ class _PageCore:
         self._session_id = session_id
         self._cdp_url = cdp_url
         self._refs: frozenset[str] = frozenset()
-        self._navigations = 0
+        self._refs_turn = 0  # moves on with each navigation and each tree read, so a late snapshot can tell
         self._closed = closed
 
     def _on_navigated(self, frame: Frame | AsyncFrame) -> None:
         # A child frame leaves the main frame's refs alone; the engine itself stops resolving that frame's refs.
         if frame.parent_frame is None:
-            self._refs = frozenset()
-            self._navigations += 1
+            self._refs, self._refs_turn = frozenset(), self._refs_turn + 1
 
     def _error(self, kind: type[BrowserActionError], action: str, detail: str) -> BrowserActionError:
         return kind(self._provider, self._session_id, action, detail)
@@ -575,9 +574,10 @@ class AsyncPage(_PageCore):
 
         async def take() -> PageSnapshot:
             taken = await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
-            navigations, url, title = self._navigations, page.url, await page.title()
+            self._refs_turn = turn = self._refs_turn + 1
+            url, title = page.url, await page.title()
             tree, truncated = truncate_tree(await asyncio.to_thread(compact_snapshot, taken), max_chars)
-            self._refs = refs_in(tree) if self._navigations == navigations else self._refs
+            self._refs = refs_in(tree) if self._refs_turn == turn else self._refs
             return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return await self._run("snapshot", seconds, take)
