@@ -11,11 +11,12 @@ import pytest
 from sqlalchemy import Connection, Engine, delete, select, update
 from tests.gateway.admin.audit_rows import audit_rows
 from tests.gateway.admin.test_team_races import HELD
+from tests.gateway.auth.conftest import Clock, bearer
 
 from web_router_gateway.admin import keys, members, operations, teams
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.audit.recorder import Actor, perform
-from web_router_gateway.auth import AuthCode, AuthError
+from web_router_gateway.auth import AuthCode, Authenticator, AuthError, KeyCache, Plane
 from web_router_gateway.auth.records import bump
 from web_router_gateway.storage.models import member_key, team_member, virtual_key
 
@@ -84,6 +85,29 @@ def test_a_create_whose_credential_was_just_revoked_leaves_no_audit_row(engine: 
     with pytest.raises(AuthError):
         perform(engine, Actor("member", kid), "key.create", members.create_own, "growth", kid, "ci", ())
     assert audit_rows(engine) == []
+
+
+@pytest.mark.parametrize(
+    ("end", "code"),
+    [
+        (lambda db: members.issue(db, "growth", "ana", period="day", limit_usd="1"), AuthCode.INVALID_KEY),
+        (lambda db: members.revoke(db, "growth", "ana", ()), AuthCode.KEY_DISABLED),
+        (lambda db: teams.delete_team(db, "growth", ()), AuthCode.KEY_DISABLED),
+    ],
+    ids=["replaced", "revoked", "team deleted"],
+)
+@pytest.mark.usefixtures("kid")
+def test_the_key_cache_drops_an_ended_credential_within_seconds(
+    engine: Engine, cache: KeyCache, clock: Clock, end: Callable[[Engine], object], code: AuthCode
+) -> None:
+    token, _ = members.issue(engine, "growth", "ana", period="day", limit_usd="1")
+    auth = Authenticator(Plane.MEMBER, cache)
+    auth.authenticate(bearer(token))
+    end(engine)
+    clock.now += 2  # past the version check, well within the time a cached key is kept
+    with pytest.raises(AuthError) as refusal:
+        auth.authenticate(bearer(token))
+    assert refusal.value.code is code
 
 
 def test_an_enable_waits_for_its_makers_removal_and_then_refuses(engine: Engine, kid: str) -> None:

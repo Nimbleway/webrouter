@@ -24,9 +24,10 @@ from web_router_gateway.admin.keys import key_by_kid
 from web_router_gateway.admin.views import budget_view, usd
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.backends import ServedGrant
-from web_router_gateway.api.routes import METHODS, NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
+from web_router_gateway.api.routes import METHODS, REQUEST_ID, _principal, error_response, stopped
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.errors import NO_STORE_HEADERS
 from web_router_gateway.execution.windows import team_budget_used_up
 from web_router_gateway.limits import Limiter
 
