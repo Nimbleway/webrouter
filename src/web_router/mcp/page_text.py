@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from web_router.constants import MCP_REDACTED
 from web_router.constants_mcp_env import MCP_MSG_BROWSER_TEXT_CUT
 
-_URL_END = re.compile(r"[\s\"'<>]")
+_WORD_ENDS = " \t\r\n\"'<>"
+_LONGEST_WORD = 4096
+"""An unfinished word past this is a page without spaces, and stays, unless it holds a URL."""
 
 
 def replace_literals(value: Any, needles: list[str]) -> tuple[Any, int]:
@@ -42,7 +43,7 @@ def cut_text(value: str | dict[str, Any], limit: int) -> str | dict[str, Any]:
 
     A string no longer than that notice stays whole, since cutting it would save nothing.
 
-    A URL the cut falls in is dropped whole: half of one can hide from the redactor what makes it a secret.
+    The word the cut falls in is dropped whole: half of a URL or a key can hide from the redactor what makes it one.
     """
     if isinstance(value, dict):
         kept: dict[str, Any] = {}
@@ -53,7 +54,7 @@ def cut_text(value: str | dict[str, Any], limit: int) -> str | dict[str, Any]:
     if len(value) <= max(limit, len(MCP_MSG_BROWSER_TEXT_CUT)):
         return value
     text = value[:limit]
-    before, scheme, url = text.rpartition("://")
-    if scheme and not _URL_END.search(url):
-        text = before
+    start = max(text.rfind(end) for end in _WORD_ENDS) + 1
+    if len(text) - start < _LONGEST_WORD or text.find("://", start) >= 0:
+        text = text[:start]
     return text + MCP_MSG_BROWSER_TEXT_CUT

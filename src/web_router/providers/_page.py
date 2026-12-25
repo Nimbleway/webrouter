@@ -235,8 +235,7 @@ class _PageCore:
         self._closed = closed
 
     def _on_navigated(self, frame: Frame | AsyncFrame) -> None:
-        # A child frame navigating leaves the main frame's refs alone; the
-        # engine itself stops resolving that frame's refs.
+        # A child frame leaves the main frame's refs alone; the engine itself stops resolving that frame's refs.
         if frame.parent_frame is None:
             self._refs = frozenset()
 
@@ -576,9 +575,10 @@ class AsyncPage(_PageCore):
 
         async def take() -> PageSnapshot:
             taken = await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
+            url, self._refs = page.url, (pending := frozenset({"pending"}))  # replaced if the page navigates meanwhile
             tree, truncated = truncate_tree(await asyncio.to_thread(compact_snapshot, taken), max_chars)
-            self._refs = refs_in(tree)
-            return PageSnapshot(url=page.url, title=await page.title(), tree=tree, truncated=truncated)
+            self._refs = refs_in(tree) if self._refs is pending else frozenset()
+            return PageSnapshot(url=url, title=await page.title(), tree=tree, truncated=truncated)
 
         return await self._run("snapshot", seconds, take)
 
