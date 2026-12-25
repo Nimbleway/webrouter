@@ -301,6 +301,9 @@ teams:
 
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
   A call that names its `provider` is never routed, except `provider: auto`, which runs on the team's profile.
+- **A call holds the price of the vendor its profile sends first.** When that vendor costs more than the one the
+  call first held for, the call's one hold grows to its price before it is sent, so a budget with room for that
+  vendor alone serves the call, and one without room refuses it with nothing sent.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
   profile's router once, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
