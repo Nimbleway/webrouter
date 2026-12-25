@@ -226,18 +226,16 @@ class _PageCore:
     """What both halves share: whose session it is, the live refs, and turning a Playwright error into ours."""
 
     def __init__(self, provider: str, session_id: str, cdp_url: str, *, closed: bool = False) -> None:
-        self._provider = provider
-        self._session_id = session_id
+        self._provider, self._session_id = provider, session_id
         self._cdp_url = cdp_url
         self._refs: frozenset[str] = frozenset()
-        self._navigations = 0
+        self._refs_turn = self._refs_from = 0  # the async half's trees read, and the last that set or dropped the refs
         self._closed = closed
 
     def _on_navigated(self, frame: Frame | AsyncFrame) -> None:
         # A child frame leaves the main frame's refs alone; the engine itself stops resolving that frame's refs.
         if frame.parent_frame is None:
-            self._refs = frozenset()
-            self._navigations += 1
+            self._refs, self._refs_from = frozenset(), self._refs_turn
 
     def _error(self, kind: type[BrowserActionError], action: str, detail: str) -> BrowserActionError:
         return kind(self._provider, self._session_id, action, detail)
@@ -575,9 +573,11 @@ class AsyncPage(_PageCore):
 
         async def take() -> PageSnapshot:
             taken = await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
-            navigations, url, title = self._navigations, page.url, await page.title()
+            self._refs_turn = turn = self._refs_turn + 1
+            url, title = page.url, await page.title()
             tree, truncated = truncate_tree(await asyncio.to_thread(compact_snapshot, taken), max_chars)
-            self._refs = refs_in(tree) if self._navigations == navigations else self._refs
+            if turn > self._refs_from:
+                self._refs, self._refs_from = refs_in(tree), turn
             return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return await self._run("snapshot", seconds, take)
