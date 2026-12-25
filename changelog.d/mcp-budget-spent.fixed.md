@@ -1,0 +1,1 @@
+MCP `web_run` no longer runs a search when it is asked to read a page and the budget left fits no page reader: it says the page was not read and to answer with what the agent has. When no backend fits, or no time is left, it says that in one sentence instead of listing every backend's price.

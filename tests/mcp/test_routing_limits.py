@@ -15,12 +15,15 @@ from typing import Any
 import pytest
 
 from tests.conftest import FakeBrowserProvider
-from tests.mcp.conftest import Table, ok_on, outcome, routed
+from tests.mcp.conftest import URL, Table, data_driven, ok_on, outcome, routed
 from web_router import RouteDecision, RouteRequest, prices
 from web_router.constants_budget import SKIP_PRICE_UNKNOWN
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS, MCP_TOOL_WEB_RUN
+from web_router.constants_mcp_context import MCP_MSG_NOTHING_FITS, MCP_MSG_READ_OVER_BUDGET
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.mcp.budget import ConnectionBudget, browser_charged, charged, wait_left
+from web_router.mcp.tools import WebRouterTools
 from web_router.providers._deadline import current_deadline
 from web_router.providers.auto_browser import AutoBrowserProvider
 from web_router.registry import register_browser_provider, unregister_browser_provider
@@ -46,6 +49,66 @@ async def test_budget_start_takes_only_finite_positive_numbers(bad: object) -> N
 async def test_web_run_refuses_a_cap_that_is_not_finite(members: list[str]) -> None:
     failed, message = await outcome(routed(), MCP_TOOL_WEB_RUN, prompt="q", max_cost_usd=math.inf)
     assert failed and "max_cost_usd" in message and members == []
+
+
+# -- a budget that fits no page reader, or nothing at all --------------------------------
+
+
+@pytest.fixture
+def free_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``first`` searches for free; every other method, and every other member, costs a cent."""
+
+    def price(provider: str, method: str, mode: str | None = None) -> SimpleNamespace:
+        cost = 0.0 if (provider, method) == ("first", "search") else 0.01
+        return SimpleNamespace(unit="per_1k", default=False, estimate_usd=cost, estimate_is_floor=False, mode=mode)
+
+    monkeypatch.setattr(prices, "price", price)
+    monkeypatch.setattr(prices, "estimate_latency", lambda *args, **kwargs: None)
+
+
+def _spending(max_cost_usd: float) -> WebRouterTools:
+    return routed(Budget(max_cost_usd=max_cost_usd), **{ENV_MCP_ROUTER: DATA_DRIVEN_ROUTER_NAME})
+
+
+@pytest.mark.usefixtures("free_search")
+async def test_a_page_read_no_reader_fits_is_refused_and_never_searched(members: list[str]) -> None:
+    failed, message = await outcome(_spending(0.001), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    assert (failed, message, members) == (True, MCP_MSG_READ_OVER_BUDGET, [])
+
+
+@pytest.mark.usefixtures("free_search")
+async def test_a_dry_run_says_why_an_unaffordable_page_read_would_not_run(members: list[str]) -> None:
+    plan = await ok_on(_spending(0.001), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", dry_run=True)
+    assert plan["not_served"] == MCP_MSG_READ_OVER_BUDGET and members == []
+
+
+@pytest.mark.usefixtures("free_search")
+async def test_a_search_that_is_still_free_runs_once_the_money_is_spent(members: list[str]) -> None:
+    tools = _spending(0.015)
+    read = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    searched = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="latest on solar")
+    assert (read["tool"], searched["tool"], members) == ("extract", "search", ["first", "first"])
+
+
+async def test_web_run_reads_the_page_with_a_reader_that_still_fits(members: list[str], priced: Table) -> None:
+    priced.update(first=0.04, second=0.01, third=0.04)
+    shaped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", max_cost_usd=0.02)
+    assert shaped["tool"] == "extract" and members == ["second"]
+
+
+@pytest.mark.parametrize("prompt", [f"read {URL}", "latest on solar"])
+async def test_a_budget_nothing_fits_says_to_answer_now(members: list[str], priced: Table, prompt: str) -> None:
+    priced.update(first=0.04, second=0.01, third=0.01)
+    failed, message = await outcome(_spending(0.001), MCP_TOOL_WEB_RUN, prompt=prompt)
+    assert (failed, message, members) == (True, MCP_MSG_NOTHING_FITS, [])
+
+
+async def test_a_budget_with_no_time_left_says_to_answer_now(members: list[str], priced: Table) -> None:
+    priced.update(first=0.0)
+    tools = routed(Budget(time_limit_s=0.001), **{ENV_MCP_ROUTER: DATA_DRIVEN_ROUTER_NAME})
+    await asyncio.sleep(0.01)
+    failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt="latest on solar")
+    assert (failed, message, members) == (True, MCP_MSG_NOTHING_FITS, [])
 
 
 # -- what a browser costs ------------------------------------------------------------

@@ -19,13 +19,20 @@ from web_router.constants import (
     MCP_TOOL_RESEARCH,
     MCP_TOOL_SEARCH,
 )
+from web_router.constants_budget import SKIP_NO_TIME
 from web_router.constants_mcp import (
     MCP_ROUTER_OPERATOR,
     MCP_TOOL_BUDGET_START,
     MCP_TOOL_BUDGET_STATUS,
     MCP_TOOL_WEB_RUN,
 )
-from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
+from web_router.constants_mcp_context import (
+    ENV_MCP_TOOLS,
+    MCP_MSG_NOTHING_FITS,
+    MCP_MSG_PLAN_NOT_SERVED,
+    MCP_MSG_READ_OVER_BUDGET,
+)
+from web_router.exceptions_budget import BudgetExceededError
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
 from web_router.mcp.shaping import (
@@ -40,6 +47,7 @@ from web_router.mcp.shaping import (
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget
+from web_router.routing.eligible import budget_dropped
 from web_router.routing.plan_type import Plan
 from web_router.types import (
     BrowseResponse,
@@ -90,8 +98,23 @@ def _plan_payload(tools: WebRouterTools, plan: Plan) -> dict[str, Any]:
     }
 
 
+def _read_over_budget(plan: Plan) -> bool:
+    """Whether ``plan`` searches only because the budget fits no backend to read the page the router chose to read."""
+    set_aside = MCP_TOOL_EXTRACT in (plan.decision.ignored or {})
+    return plan.tool == MCP_TOOL_SEARCH and set_aside and bool(budget_dropped(plan, MCP_TOOL_EXTRACT))
+
+
 async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[str, Any]:
     """Plan ``prompt`` with the attached router and run it, or with ``dry_run`` only plan it."""
+    try:
+        return await _planned(tools, arguments)
+    except BudgetExceededError as exc:
+        if SKIP_NO_TIME not in exc.skipped.values():
+            raise
+        raise ValueError(MCP_MSG_NOTHING_FITS) from exc
+
+
+async def _planned(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[str, Any]:
     kwargs = tools.arguments(MCP_TOOL_WEB_RUN, arguments)
     caps = {name: positive_limit(kwargs, name, MCP_TOOL_WEB_RUN) for name in _CAPS if name in kwargs}
     budget = Budget(max_cost_usd=caps.get("max_cost_usd"), time_limit_s=caps.get("time_limit_s")) if caps else None
@@ -104,6 +127,10 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
         blocked = None
         if plan.tool not in served:
             blocked = MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS)
+        elif not plan.decision.offered and budget_dropped(plan):
+            blocked = MCP_MSG_NOTHING_FITS
+        elif _read_over_budget(plan):
+            blocked = MCP_MSG_READ_OVER_BUDGET
         if kwargs.get("dry_run"):
             return {"dry_run": True, **_plan_payload(tools, plan), **({"not_served": blocked} if blocked else {})}
         if blocked:
