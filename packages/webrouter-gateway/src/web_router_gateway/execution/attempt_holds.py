@@ -21,7 +21,7 @@ from sqlalchemy import Engine
 
 from web_router.routing import Attempt, AttemptResult
 from web_router_gateway.budgets import estimate_micros, renew
-from web_router_gateway.execution.constants import DECIDED, HOLD_SECONDS
+from web_router_gateway.execution.constants import DECIDED, DECISION_HOLD, FALLBACK_HOLD, HOLD_SECONDS
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.hold import Hold
 
@@ -67,7 +67,7 @@ class AttemptHolds:
         cheapest = min(self.hold.prices.values(), default=0)
         if self.hold.cap_micros is not None and self.spent() + micros + cheapest > self.hold.cap_micros:
             return None
-        taken = Taken(f"{self.taken[0].id}:decision:{next(self._numbers)}", micros)
+        taken = Taken(DECISION_HOLD.format(request_id=self.taken[0].id, n=next(self._numbers)), micros)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError:
@@ -104,7 +104,7 @@ class AttemptHolds:
         micros = self.hold.attempt_micros(attempt.id)
         if self.taken[0].attempt is None:
             return self._first(attempt.id, micros)
-        taken = Taken(f"{self.taken[0].id}:{len(self.taken)}", micros, attempt.id)
+        taken = Taken(FALLBACK_HOLD.format(request_id=self.taken[0].id, n=len(self.taken)), micros, attempt.id)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError as error:
