@@ -24,6 +24,10 @@ COPY src ./src
 COPY packages/webrouter-gateway/src ./packages/webrouter-gateway/src
 # --no-editable builds both workspace packages as wheels and installs them, as pip would from PyPI.
 RUN uv sync --frozen --no-dev --package webrouter-gateway --no-editable
+# A release image names a library version on PyPI and holds that wheel, not this checkout's library.
+ARG LIBRARY_VERSION=""
+RUN [ -z "$LIBRARY_VERSION" ] || { \
+      uv pip install --no-deps --reinstall-package webrouter "webrouter==$LIBRARY_VERSION" && uv pip check; }
 
 FROM ${PYTHON_IMAGE} AS runtime
 LABEL org.opencontainers.image.source="https://github.com/Nimbleway/webrouter" \
