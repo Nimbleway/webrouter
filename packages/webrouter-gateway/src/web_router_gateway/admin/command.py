@@ -15,7 +15,7 @@ from typing import Any
 
 from sqlalchemy import Engine
 
-from web_router_gateway.admin import operations, team_command
+from web_router_gateway.admin import moves, operations, team_command
 from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke, usable_admin_kids
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
@@ -68,6 +68,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
     _budget_options(create, required=False)
     _named(verbs, "disable", "Stop a key working, within about a second.", _switch(enabled=False))
     _named(verbs, "enable", "Let a disabled key work again.", _switch(enabled=True))
+    move = _named(verbs, "move", "Move a key to another team; its new calls count against that team.", _move)
+    move.add_argument("--to", required=True, metavar="TEAM", help="the team to move the key to")
     budget = _named(verbs, "budget", "Set or clear a key's budget for one period.", _budget)
     _budget_options(budget, required=True)
     budget.add_argument("--clear", action="store_true", help="remove the budget for --period")
@@ -158,6 +160,12 @@ def _switch(*, enabled: bool) -> Action:
         return 0
 
     return action
+
+
+def _move(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
+    view = perform(engine, CLI, "key.move", moves.move, args.name, args.team, args.to, args.locked_teams)
+    print(json.dumps(view, indent=2) if args.json else f"key {view['name']!r} is now in team {view['team']!r}")
+    return 0
 
 
 def _budget(engine: Engine, args: argparse.Namespace, timezone: str) -> int:

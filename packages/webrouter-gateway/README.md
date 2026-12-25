@@ -115,6 +115,13 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   service account, not both. `admin service-accounts revoke TEAM NAME` disables every key it
   holds in the same write, effective within a second without a restart; its keys cannot be enabled again,
   and its name stays taken. A team with a live service account cannot be deleted.
+- `admin keys move NAME --to TEAM` (or `POST /admin/v1/keys/NAME/team` with `{"to": "TEAM"}`) moves a key to
+  another live team where its name is free. From then on its calls count against the new team's budgets; what
+  it spent before, and a call already running, stay with the old team. Every process sees the move within a
+  second, or within 30 seconds if it cannot read the configuration version. The old team's usage still names
+  the key's owner, and the key still reads its earlier requests at `/v1/requests/ID`. A service account's key,
+  or one a team member made with their member credential, cannot move: make a new key in the other team. Nor
+  can a key of a deleted team.
 - Every admin key manages every team.
 
 A member credential lets one team member manage their own keys without an admin key. Issue it on the admin
@@ -162,6 +169,8 @@ team and credential's key id.
   command options that conflict, or a bad budget amount or period for a new key. Nor does a call with an invalid
   key or member credential, a member's call over a rate limit, or a failed `set-credential`.
 - Revoking a service account or removing a member leaves one row, not one more for each key it disables.
+- A key move's row has the team the key went to, and the team it left in the new values. A refused move names
+  only the team it was to go to, never a key.
 - Issuing a member credential records its budget, `max_keys` and days, never the credential.
 - No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
   member is recorded as typed.

@@ -1,4 +1,4 @@
-"""Named virtual keys, each bound to one team: create one, find it by name, switch it off and on.
+"""Named virtual keys, each bound to one team: create one, find it by name, switch it off and on, move it.
 
 A key made without a team belongs to :data:`DEFAULT_TEAM`. A name is unique in its team; the
 database enforces it as well. A key belongs to a person (its owner) or to one of its team's
@@ -11,12 +11,12 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Connection, Engine, RowMapping, select
+from sqlalchemy import ColumnElement, Connection, Engine, RowMapping, select, update
 from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
-from web_router_gateway.auth.records import MSG_ALL_ADDRESSES, MSG_TOO_MANY_RANGES, key_ranges
+from web_router_gateway.auth.records import MSG_ALL_ADDRESSES, MSG_TOO_MANY_RANGES, bump, key_ranges
 from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import virtual_key
 
@@ -127,9 +127,26 @@ def set_enabled(
     ``check`` runs in the same transaction as the change, before it, and may refuse it.
     """
     key = find_key(engine, name, team)
-    if not set_off(engine, Plane.DATA, key.kid, off=not enabled, check=check):
+    if not set_off(engine, Plane.DATA, key.kid, off=not enabled, check=check, team=team):  # not if it moved
         raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND)
     return find_key(engine, name, team)
+
+
+def move_key(connection: Connection, key: KeyInfo, to: str) -> KeyInfo:
+    """Put ``key`` in team ``to`` in the caller's open transaction and return it as it now stands there.
+
+    The caller checks that ``to`` is live.
+    """
+    mine = (virtual_key.c.kid == key.kid, virtual_key.c.team == key.team)
+    try:
+        moved = connection.execute(update(virtual_key).where(*mine).values(team=to)).rowcount
+    except IntegrityError:  # the unique (team, alias) index: the name is taken there
+        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=key.name, team=to)) from None
+    found = _info(connection.execute(select(virtual_key).where(virtual_key.c.kid == key.kid)).mappings().one())
+    if not moved or found is None:  # another move took it first
+        raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND)
+    bump(connection)
+    return found
 
 
 def _info(row: RowMapping | None) -> KeyInfo | None:

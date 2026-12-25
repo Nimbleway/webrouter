@@ -1,4 +1,4 @@
-"""``admin teams`` and ``admin service-accounts`` on the host: the same answers as the REST routes."""
+"""``admin teams``, ``admin service-accounts`` and ``admin keys move`` on the host: the same answers as REST."""
 
 from __future__ import annotations
 
@@ -33,3 +33,13 @@ def test_a_team_set_in_gateway_yaml_is_locked_on_the_cli(cli: Cli) -> None:
     code, _, err = cli("admin", "teams", "delete", "search")
     assert code == EXIT_REFUSED and "gateway.yaml" in err
     assert '"locked": true' in cli("admin", "teams", "list")[1]
+
+
+def test_an_operator_moves_a_key_to_another_team(cli: Cli) -> None:
+    cli("admin", "teams", "create", "growth")
+    cli("admin", "keys", "create", "deploy")
+    code, out, _ = cli("admin", "keys", "move", "deploy", "--to", "growth")
+    assert code == 0 and "now in team 'growth'" in out
+    assert json.loads(cli("admin", "keys", "usage", "deploy", "--team", "growth", "--json")[1])["team"] == "growth"
+    code, _, err = cli("admin", "keys", "move", "deploy", "--team", "growth", "--to", "nobody")
+    assert code == EXIT_REFUSED and "nobody" not in err

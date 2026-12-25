@@ -49,10 +49,10 @@ class RequestStatus:
 
 
 def read_status(store: ClaimStore, principal: Principal, request_id: str) -> RequestStatus | None:
-    """The request's status if ``principal``'s key made it; ``None`` otherwise."""
+    """The request's status if ``principal``'s key made it, in whichever team it was then; ``None`` otherwise."""
     if principal.plane is not Plane.DATA:
         return None
-    owner = (rc.c.request_id == request_id, rc.c.kid == principal.kid, rc.c.team == principal.team)
+    owner = (rc.c.request_id == request_id, rc.c.kid == principal.kid)
     with store.engine.connect() as connection:
         row = connection.execute(select(rc).where(*owner)).mappings().one_or_none()
     if row is None:

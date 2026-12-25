@@ -83,7 +83,8 @@ def test_status_is_shown_only_to_the_key_that_made_the_request(store: ClaimStore
     request_id = provider.calls[0]
     assert read_status(store, principal(), request_id) is not None
     assert read_status(store, principal(kid="kidbbbbbbbbb"), request_id) is None
-    assert read_status(store, principal(team="other"), request_id) is None
+    assert read_status(store, principal(team="other"), request_id) is not None  # the same key, since moved
+    assert refused(store, principal(team="other")).code is ClaimCode.ALREADY_COMPLETED  # its retry gets its answer
     admin = Principal(Plane.ADMIN, principal().kid, "research", None, "ops", frozenset())
     assert read_status(store, admin, request_id) is None
 

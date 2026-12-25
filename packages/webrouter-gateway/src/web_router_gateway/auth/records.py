@@ -137,11 +137,17 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
 
 
 def set_off(
-    engine: Engine | Connection, plane: Plane, kid: str, off: bool, check: Callable[[Connection], object] | None = None
+    engine: Engine | Connection,
+    plane: Plane,
+    kid: str,
+    off: bool,
+    check: Callable[[Connection], object] | None = None,
+    team: str | None = None,
 ) -> bool:
     """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key.
 
-    ``check`` runs first in the same transaction, so a refusal it raises leaves the key as it was.
+    ``check`` runs first in the same transaction, so a refusal it raises leaves the key as it was. With
+    ``team``, a virtual key changes only while it is still in that team, the one ``check`` checked.
     """
     if plane is not Plane.DATA and not off:
         raise ValueError(MSG_REVOKE_IS_FINAL)
@@ -150,7 +156,8 @@ def set_off(
         if check is not None:
             check(connection)
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
-        changed = connection.execute(update(table).where(table.c.kid == kid).values(**values)).rowcount
+        match = [table.c.kid == kid] if team is None else [table.c.kid == kid, table.c.team == team]
+        changed = connection.execute(update(table).where(*match).values(**values)).rowcount
         if changed:
             bump(connection)
     return bool(changed)
