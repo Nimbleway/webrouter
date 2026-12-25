@@ -24,9 +24,11 @@ resource "google_sql_database_instance" "this" {
   }
 }
 
+# Teardown deletes the instance with everything in it. PostgreSQL would refuse to drop these two one by one.
 resource "google_sql_database" "this" {
-  name     = "gateway"
-  instance = google_sql_database_instance.this.name
+  name            = "gateway"
+  instance        = google_sql_database_instance.this.name
+  deletion_policy = "ABANDON"
 }
 
 resource "google_sql_user" "this" {
@@ -34,6 +36,7 @@ resource "google_sql_user" "this" {
   instance            = google_sql_database_instance.this.name
   password_wo         = ephemeral.google_secret_manager_secret_version.database_password.secret_data
   password_wo_version = 1
+  deletion_policy     = "ABANDON"
 }
 
 resource "google_secret_manager_secret" "database_url" {

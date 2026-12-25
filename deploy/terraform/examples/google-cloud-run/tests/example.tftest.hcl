@@ -34,6 +34,13 @@ run "keeps_the_database_closed" {
   }
 }
 
+run "tears_down_with_the_instance" {
+  assert {
+    condition     = google_sql_user.this.deletion_policy == "ABANDON" && google_sql_database.this.deletion_policy == "ABANDON"
+    error_message = "teardown drops a user that still owns tables, which PostgreSQL refuses"
+  }
+}
+
 run "keeps_one_instance_working_with_no_traffic" {
   assert {
     condition = (google_cloud_run_v2_service.this.scaling[0].min_instance_count == 1
