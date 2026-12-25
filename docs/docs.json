@@ -153,6 +153,7 @@
           {
             "group": "Apps and no-code",
             "pages": [
+              "integrations/deepchat",
               "integrations/links/dify",
               "integrations/links/open-webui",
               "integrations/links/sam",

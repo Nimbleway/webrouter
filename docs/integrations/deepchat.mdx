@@ -1,0 +1,89 @@
+---
+title: "DeepChat"
+description: "Turn on WebRouter's built-in MCP entry in DeepChat to give its agents web search and page reading, with no search key."
+---
+
+[DeepChat](https://github.com/ThinkInAIXYZ/deepchat) is an open-source desktop client for AI
+models and agents. It ships with an entry for the [WebRouter MCP server](/mcp-server), which gives
+your chats a `search` tool and an `extract` tool, plus a few for raw pages, routing and budgets. The
+entry is off until you turn it on, and it needs no search key. Your model may need its own key and bill you.
+
+These steps are for DeepChat's own agents. Other agents that DeepChat runs choose their MCP servers
+separately. The steps were tested on macOS with DeepChat 1.2.0 and WebRouter 0.19.0.
+
+## Prerequisites
+
+- DeepChat 1.2.0 or later.
+- A model that can call tools.
+- No WebRouter account or provider key.
+
+DeepChat includes uv, the tool that runs the server on your computer, so there is nothing else to install.
+
+## Turn on WebRouter
+
+1. In the main window's sidebar, choose **Plugins**, then the **MCP Settings** tab. When the sidebar is
+   collapsed, **Plugins** is an icon near the bottom.
+2. Choose **Open MCP settings**. The **MCP Center** page opens.
+3. If the switch at the top of the page is off, turn it on.
+4. Search for `webrouter`, then turn on the switch on the card named
+   `WebRouter — web search without an API key`.
+
+The card shows **Running** when the server is ready. The first start also downloads WebRouter, which can
+take longer than DeepChat waits. If the card goes back to **Stopped**, turn the switch on again.
+
+If you chose which servers an agent may use, turn WebRouter on for that agent too. Select the agent, go
+back to **Plugins** and the **MCP Settings** tab, and turn on the WebRouter card there.
+
+## Try it
+
+Ask a question that needs current information:
+
+```text
+Search the web for the latest Python release, then read the release page and list what changed.
+```
+
+DeepChat shows each tool call in the chat. When there are several, open the line that counts them. Each
+WebRouter call shows a generated name that starts with `mcp_`, with the query or page URL next to it. Open
+a search or page read to see its result: the `provider` field names the backend that WebRouter used.
+
+## Add your own keys
+
+With no key, calls go to the free backends. To add a backend you have a key for, open the menu on the
+WebRouter card, choose **Edit Server**, set the key under **Environment Variables** and choose **Submit**:
+
+```json
+{
+  "TAVILY_API_KEY": "your-key",
+  "WEB_ROUTER_MCP_MAX_COST_USD": "1"
+}
+```
+
+WebRouter then uses that backend too. The provider may bill you for every call sent to it, even one that
+returns nothing. WebRouter tries some keyed providers before the free backends and others after them. See
+[the auto order](/providers#the-auto-order). Some keys also add tools for answers and research. Each of
+those calls is billed too, and research costs far more than a search. The
+[configuration guide](/configuration) lists the variable for each provider.
+
+`WEB_ROUTER_MCP_MAX_COST_USD` makes the server refuse a call that would take its spending past that many
+US dollars. It works from estimated prices, so your bill can end higher. The count restarts with the
+server, and there is no limit unless you set one.
+
+## When something does not work
+
+- If the card shows **Error**, point at its warning icon to read the reason.
+- If DeepChat says `A required runtime is missing`, choose **Open Toolchains** and check that uv is ready.
+  The same message covers Node, which WebRouter does not need.
+- If a `web_search` call fails with `No usable search service is configured`, the model picked DeepChat's own
+  search tool. Ask it to use WebRouter's `search` tool, whose name starts with `mcp_`.
+- If the model answers without searching, check that the card shows **Running** and that your model can
+  call tools.
+
+## Credentials and data
+
+- The server runs on your computer. Queries and page URLs go to each backend that WebRouter
+  tries, in order, until one answers.
+- DeepChat gives the server the keys you set on its entry, and none from your shell. The server can
+  also read keys from a `.env` file you set up for WebRouter. See
+  [MCP server](/mcp-server#then-add-whichever-keys-you-have).
+
+[Back to Integrations](/integrations/overview).
