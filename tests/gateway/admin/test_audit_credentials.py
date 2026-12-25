@@ -11,7 +11,7 @@ from tests.gateway.admin.audit_rows import audit_rows
 from tests.gateway.admin.conftest import Cli
 from tests.gateway.secrets.helpers import SECRET, new_key
 
-from web_router_gateway.storage.models import audit_event, vendor_credential
+from web_router_gateway.storage.models import audit_event, master_key_check, vendor_credential
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def test_a_stored_credential_leaves_a_row_without_its_value(stored: Cli) -> None
     assert SECRET not in str(row) and "api_key" not in str(row)
 
 
-def test_a_credential_whose_row_cannot_be_written_is_not_stored(stored: Cli) -> None:
+def test_a_credential_whose_row_cannot_be_written_leaves_neither_it_nor_its_master_key(stored: Cli) -> None:
     with stored.store() as store, store.engine.begin() as connection:
         connection.execute(text("DROP TABLE audit_event"))
     code, out, err = stored("set-credential", "exa-main", "api_key")
@@ -38,6 +38,7 @@ def test_a_credential_whose_row_cannot_be_written_is_not_stored(stored: Cli) -> 
     assert SECRET not in out + err
     with stored.store() as store, store.engine.connect() as connection:
         assert connection.execute(select(vendor_credential.c.id)).first() is None
+        assert connection.execute(select(master_key_check.c.id)).first() is None
 
 
 @pytest.mark.parametrize("command", [("set-credential", "exa-main", "api_key"), ("admin", "teams", "create", "growth")])

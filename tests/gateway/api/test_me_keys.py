@@ -18,7 +18,7 @@ from tests.gateway.execution.conftest import config
 from web_router_gateway.admin import members, teams
 from web_router_gateway.admin.keys import create_key
 from web_router_gateway.api import constants as c
-from web_router_gateway.api import me_keys, openapi_document
+from web_router_gateway.api import me, openapi_document
 from web_router_gateway.api.me_keys import ME_KEYS_PATH as KEYS
 from web_router_gateway.auth import create_admin_key, create_virtual_key
 
@@ -192,7 +192,7 @@ async def test_a_stop_says_a_change_may_have_been_made(rig: Rig, monkeypatch: py
     async def cut_off(*_: object) -> None:
         raise asyncio.CancelledError(c.CUT_OFF_AT_STOP)
 
-    monkeypatch.setattr(me_keys, "run_in_threadpool", cut_off)
+    monkeypatch.setattr(me, "run_in_threadpool", cut_off)
     async with rig.client(rig.app(), credential(rig)) as member:
         stopped = refusal(await member.post(KEYS, json={"name": "ci"}), 503, "gateway_stopping")
     assert stopped["message"] == c.MSG_STOPPING_KEYS
