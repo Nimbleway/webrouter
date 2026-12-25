@@ -11,6 +11,9 @@ class AdminCode(StrEnum):
     INVALID_REQUEST = "invalid_request"
     ADMIN_KEY_EXISTS = "admin_key_exists"
     BODY_TOO_LARGE = "body_too_large"
+    TEAM_NOT_FOUND = "team_not_found"
+    TEAM_LOCKED = "team_locked"
+    TEAM_IN_USE = "team_in_use"
 
 
 STATUS = {
@@ -19,6 +22,9 @@ STATUS = {
     AdminCode.INVALID_REQUEST: 422,
     AdminCode.ADMIN_KEY_EXISTS: 409,
     AdminCode.BODY_TOO_LARGE: 413,
+    AdminCode.TEAM_NOT_FOUND: 404,
+    AdminCode.TEAM_LOCKED: 409,
+    AdminCode.TEAM_IN_USE: 409,
 }
 
 

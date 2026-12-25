@@ -1,0 +1,1 @@
+The Gateway admin API and CLI now manage teams and their members, and each key belongs to one team (`default` unless `--team` names another). Teams set in gateway.yaml cannot be created or deleted from the admin API. The database schema changes: run `webrouter-gateway migrate` before starting this version.

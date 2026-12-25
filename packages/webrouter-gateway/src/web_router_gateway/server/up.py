@@ -107,7 +107,8 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
 async def _serve(config: GatewayConfig, store: Store, plane: DataPlane, sockets: tuple[socket.socket, ...]) -> int:
     obs = observability(config, store.engine, store.url)
     cache = KeyCache(store.engine)
-    admin_api = build_admin_app(store.engine, cache, timezone=config.budgets.timezone)
+    locked = frozenset(team.id for team in config.teams)
+    admin_api = build_admin_app(store.engine, cache, timezone=config.budgets.timezone, locked_teams=locked)
     admin_app = with_metrics(with_probes(admin_api, obs.readiness), obs.endpoint)
     listeners = (_listener(with_probes(plane.app(cache), obs.readiness), config), _listener(admin_app, config))
 

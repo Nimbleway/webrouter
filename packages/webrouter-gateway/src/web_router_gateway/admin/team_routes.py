@@ -1,0 +1,48 @@
+"""The admin REST routes for teams and their members, under ``/admin/v1/teams``.
+
+Each route calls the same operation the CLI runs, so both refuse and answer alike.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from sqlalchemy import Engine
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+from web_router_gateway.admin import teams
+from web_router_gateway.admin.bodies import as_text, only, read_body
+
+ADMIN_V1 = "/admin/v1"
+TEAMS = f"{ADMIN_V1}/teams"
+Endpoint = Callable[[Request], Awaitable[Response]]
+
+
+def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
+    """The routes over ``engine``; ``locked`` are the teams gateway.yaml sets."""
+
+    def run(work: Callable[..., Any], *fields: str, status: int = 200) -> Endpoint:
+        """An endpoint calling ``work(engine, *path values, *body fields, locked)`` in a thread."""
+
+        async def endpoint(request: Request) -> Response:
+            body = only(await read_body(request), frozenset(fields)) if fields else {}
+            values = [*request.path_params.values(), *(as_text(body.get(name)) for name in fields)]
+            shown = await run_in_threadpool(work, engine, *values, locked)
+            if shown is None:
+                return Response(status_code=204)
+            return JSONResponse({"items": shown} if isinstance(shown, list) else shown, status_code=status)
+
+        return endpoint
+
+    return [
+        Route(TEAMS, run(teams.create_team, "id", status=201), methods=["POST"]),
+        Route(TEAMS, run(teams.list_teams), methods=["GET"]),
+        Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
+        Route(TEAMS + "/{team}", run(teams.delete_team), methods=["DELETE"]),
+        Route(TEAMS + "/{team}/members", run(teams.add_member, "member"), methods=["POST"]),
+        Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member), methods=["DELETE"]),
+    ]
