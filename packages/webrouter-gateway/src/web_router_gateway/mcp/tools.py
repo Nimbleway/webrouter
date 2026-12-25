@@ -61,6 +61,7 @@ class GatewayTools:
     rule: PolicyRule
     limiter: Limiter
     handles: KeyHandles = field(default_factory=KeyHandles)
+    catalogue: KeyHandles = field(default_factory=lambda: KeyHandles(m.CATALOGUE_RECORDS, m.CATALOGUE_RAW_BYTES))
 
     async def listed(self, principal: Principal) -> list[Tool]:
         """The tools ``principal`` may call: each method its grant allows, and ``fetch_raw`` when it allows any.
@@ -96,10 +97,10 @@ class GatewayTools:
         try:
             if name == m.TOOL_FETCH_RAW and self.methods(principal):
                 async with self.limiter.admit(principal):  # free, but read no faster than the key's limits allow
-                    raw = await read_raw(self.handles, principal, arguments)
+                    raw = await read_raw((self.handles, self.catalogue), principal, arguments)
                     return await asyncio.to_thread(_result, name, raw, request_id)
             if name in ARGS and LIVE_DATA in self.methods(principal):  # free, checked and admitted as on REST
-                found = await read(self.executor, self.grants, self.limiter, self.handles, principal, name, arguments)
+                found = await read(self.executor, self.grants, self.limiter, self.catalogue, principal, name, arguments)
                 return await asyncio.to_thread(_result, name, found, request_id)
             if name not in self.methods(principal):  # a tool this key is not shown is refused the same way
                 raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)

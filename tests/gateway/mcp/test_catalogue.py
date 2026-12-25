@@ -10,16 +10,19 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.live_data import PARTIAL_OFFSET, SOURCE, VENDOR_WORDS, FakeLiveData
-from tests.gateway.api.conftest import SET, Rig, config
+from tests.gateway.api.conftest import SET, TEAM, Rig, config
 from tests.gateway.api.test_live_data import recorded
 from tests.gateway.mcp.conftest import call, listed, refused
 from web_router.constants import MCP_MSG_SAMPLES_OMITTED
 from web_router.mcp.shaping import result_budget
 from web_router.types_live_data_source import LiveDataSample, LiveDataSource
+from web_router_gateway import mcp
 from web_router_gateway.api.constants import MSG_PART_UNANSWERED
+from web_router_gateway.auth import create_virtual_key
 from web_router_gateway.execution import Grant
-from web_router_gateway.mcp import catalogue
+from web_router_gateway.mcp import GatewayTools, catalogue
 from web_router_gateway.mcp.constants import MSG_UNKEPT
+from web_router_gateway.mcp.handles import KeyHandles
 from web_router_gateway.mcp.raw import FETCH_RAW_TAIL
 
 PAGE = ("live_data_sources", {"provider": "vendor-a", "limit": 5, "offset": 2})
@@ -115,3 +118,19 @@ async def test_a_listing_is_shaped_off_the_event_loop(rig: Rig, monkeypatch: pyt
     async with rig.client(rig.app()) as client:
         assert not (await call(client, *PAGE))["isError"]
     assert len(threads) == 1 and threading.main_thread() not in threads  # a full catalogue can be large
+
+
+async def test_a_key_flooding_catalogue_reads_leaves_another_keys_paid_result_readable(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def small(executor: Any, grants: Any, rule: Any, limiter: Any) -> GatewayTools:  # one flood would empty one store
+        return GatewayTools(executor, grants, rule, limiter, KeyHandles(records=3), KeyHandles(records=2))
+
+    monkeypatch.setattr(mcp, "GatewayTools", small)  # as the data app imports it
+    app = rig.app()
+    async with rig.client(app) as payer, rig.client(app, create_virtual_key(rig.engine, team=TEAM).token) as flooder:
+        paid = (await call(payer, "extract", {"urls": ["https://docs.example/a"]}))["structuredContent"]["handle"]
+        for _ in range(5):
+            assert not (await call(flooder, *PAGE))["isError"]
+        assert not (await call(payer, "fetch_raw", {"handle": paid}))["isError"]
+        refused(await call(flooder, "fetch_raw", {"handle": paid}), "invalid_request")  # never another key's

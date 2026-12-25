@@ -38,8 +38,11 @@ def repoint(payload: dict[str, Any], record: Record, ending: str) -> None:
             payload["note"] = payload["note"].replace(_SAMPLES_TAIL.format(handle=record.handle), "." + ending)
 
 
-async def read_raw(handles: KeyHandles, principal: Principal, arguments: Mapping[str, Any]) -> dict[str, Any]:
-    """One page of the payload under the call's handle, cut and masked off the event loop."""
+async def read_raw(
+    stores: tuple[KeyHandles, ...], principal: Principal, arguments: Mapping[str, Any]
+) -> dict[str, Any]:
+    """One page of the payload under the call's handle, in whichever of ``stores`` holds it, cut and masked off the
+    event loop."""
     if unknown := sorted(set(arguments) - m.FETCH_RAW_ARGS):
         raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_RAW_ARGS.format(names=", ".join(unknown)))
     offset = _page_argument(arguments, m.ARG_OFFSET, 0, sys.maxsize) or 0
@@ -47,7 +50,7 @@ async def read_raw(handles: KeyHandles, principal: Principal, arguments: Mapping
     handle = arguments.get(m.ARG_HANDLE)
     if not isinstance(handle, str):
         raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_NO_HANDLE)
-    record = handles.get(principal.kid, handle)
+    record = next(filter(None, (store.get(principal.kid, handle) for store in stores)), None)
     if record is None:
         raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_UNKNOWN_HANDLE.format(handle=handle))
     if record.raw is None:

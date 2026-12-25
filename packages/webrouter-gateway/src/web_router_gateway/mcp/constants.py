@@ -84,6 +84,8 @@ MAX_RAW_BYTES = 4 << 20
 """The largest raw payload kept for ``fetch_raw``, as JSON bytes; a larger one is not kept."""
 MAX_STORED_RAW_BYTES = 64 << 20
 """How many bytes of raw payload the handle store keeps in all, the oldest dropped first."""
+CATALOGUE_RECORDS, CATALOGUE_RAW_BYTES = 512, 16 << 20
+"""The live data catalogue's own handle store: free reads never push out a result a key paid for."""
 
 MSG_UNKNOWN_HANDLE = (
     "Unknown handle {handle!r}. Handles come from this key's own recent results on this server, and older ones are "
