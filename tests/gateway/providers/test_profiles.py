@@ -34,7 +34,7 @@ def plugin() -> Iterator[None]:
     unregister_router("acme-plugin")
 
 
-PASTED = "sk-live-pasted-into-an-option"
+PASTED = "pasted-into-an-option"
 
 
 def _config(profile: dict[str, Any], *, external: bool = False) -> GatewayConfig:
