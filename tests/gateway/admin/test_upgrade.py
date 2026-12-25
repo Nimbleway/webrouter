@@ -9,7 +9,7 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, select, text, update
 from sqlalchemy.exc import DBAPIError
 from tests.gateway.accounting.db import Store
 from tests.gateway.storage.conftest import Target
@@ -17,13 +17,14 @@ from tests.gateway.usage.helpers import DAY, catch_up, on, totals
 
 from web_router_gateway.admin import budgets, operations
 from web_router_gateway.admin.keys import find_key
-from web_router_gateway.auth import Plane, records
+from web_router_gateway.auth import KeyCache, Plane, records
 from web_router_gateway.budgets import key_windows, recover_orphans, reserve, settle
+from web_router_gateway.server import dormant
 from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import check, read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
-from web_router_gateway.storage.models import budget_windows, key_budgets, metadata
+from web_router_gateway.storage.models import budget_windows, key_budgets, metadata, virtual_key
 from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 
@@ -56,6 +57,19 @@ def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -
         assert records.load(connection, Plane.DATA, data.kid) is not None
         assert records.load(connection, Plane.ADMIN, admin.kid) is not None
     assert find_key(bare, "ci").kid == data.kid
+
+
+def test_a_key_older_than_the_unused_days_starts_them_at_the_upgrade(bare: Engine) -> None:
+    _migrate_to(bare, "0011")
+    kid = records.create_virtual_key(bare, team="default", alias="ci").kid
+    upgraded = datetime.now(UTC)
+    with bare.begin() as connection:
+        connection.execute(update(virtual_key).values(created_at=upgraded - timedelta(days=400)))
+    migrate.upgrade(bare)
+    dormant.check_keys(bare, KeyCache(bare), upgraded + timedelta(days=83) - timedelta(seconds=1))
+    with bare.connect() as connection:
+        assert connection.execute(select(virtual_key.c.idle_warned_at)).all() == [(None,)]
+    assert find_key(bare, "ci").kid == kid
 
 
 def test_the_previous_schema_is_refused(bare: Engine) -> None:
@@ -110,7 +124,7 @@ def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None
     with bare.connect() as connection:
         state = read_state(connection)
         assert state is not None and state.schema_version == 6
-        assert all(records.load(connection, Plane.DATA, kid) is not None for kid in kids)
+        assert set(connection.execute(select(virtual_key.c.kid)).scalars()) == set(kids)
 
 
 def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine) -> None:

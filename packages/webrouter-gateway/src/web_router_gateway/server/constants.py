@@ -10,6 +10,8 @@ CUT_OFF_SETTLE_SECONDS = 10
 """How long ``up`` waits, once its listeners stop, for each cut-off call to settle or give back its hold."""
 RECOVERY_INTERVAL_SECONDS = 60
 """How often ``up`` charges the budget holds a crashed call left behind, after its first pass at startup."""
+DORMANT_INTERVAL_SECONDS = 60
+"""How often ``up`` writes down which keys were used, and warns about or disables the unused ones."""
 
 UP_HELP = (
     "Serve the data and admin listeners. SQLite is migrated under its process lock first; "

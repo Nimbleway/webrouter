@@ -66,6 +66,7 @@ class KeyAuthMiddleware:
         except AuthError as refusal:
             await _refuse(scope, send, refusal)
             return
+        self.authenticator.note_use(principal)
         state["principal"] = principal
         await self.app({**scope, "state": state}, receive, send)
 

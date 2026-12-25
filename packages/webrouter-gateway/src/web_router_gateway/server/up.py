@@ -39,6 +39,7 @@ from web_router_gateway.server.constants import (
     MSG_SERVING,
 )
 from web_router_gateway.server.data import DataPlane, open_data_plane, request_digester
+from web_router_gateway.server.dormant import disable_dormant_keys
 from web_router_gateway.server.recovery import recover_every_interval
 from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.storage.errors import GatewayStoreError
@@ -132,7 +133,8 @@ async def _serve(
         data=f"{data.host}:{data.port}", admin=f"{admin.host}:{admin.port}", version=store.state.schema_version
     )
     alerts = send_alerts(store.engine, config.notifications.percents, destinations)
-    background = [asyncio.create_task(task) for task in (recover_every_interval(store.engine), alerts)]
+    workers = (recover_every_interval(store.engine), alerts, disable_dormant_keys(store.engine, cache))
+    background = [asyncio.create_task(task) for task in workers]
     print(f"{PROG}: {serving}", flush=True)
     obs.readiness.mark_ready()
     try:

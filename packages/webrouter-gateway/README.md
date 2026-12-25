@@ -98,6 +98,15 @@ NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--all
 to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
 the key and create a new key under a new name.
 
+`up` disables a virtual key that nobody has used for 90 days, a service's key like a person's. At 83 days it
+logs a warning with the key's name, id and team; at 90 it disables the key and logs that too. Any call the key
+check accepts counts as a use, including one that costs nothing or is refused later, for a budget for instance. To
+keep a key that is rarely called, or to bring a disabled one back, run `webrouter-gateway admin keys enable NAME`
+or `POST /admin/v1/keys/NAME/enable`: it gives the key 90 more days. A key always gets a week between its warning
+and being disabled, even if the Gateway was down on day 83. Uses are written down once a minute: stopping the
+Gateway can lose the last minute of them, and a first call in the last minute of day 90 can come too late. Admin keys are never disabled this way: retire one you no longer need
+with `admin revoke`.
+
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent
