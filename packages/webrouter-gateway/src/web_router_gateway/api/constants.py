@@ -28,16 +28,6 @@ RAW_FIELD = "raw"
 URLS_FIELD = "urls"
 FORMAT_FIELD = "format"
 INPUTS_FIELD = "inputs"
-FETCHABLE_SCHEMES = ("http:", "https:", "ftp:", "file:", "ws:", "wss:", "gopher:")
-"""A live data input that starts with one of these is a URL the call names, and is checked as one: the check
-refuses all but a well-formed http(s) URL."""
-URL_SLASHES = "/\\"
-"""A live data input that starts with two of these, in any mix, is a scheme-relative URL: parsers read either as
-the slash before a host. It is checked, and so refused, too."""
-URL_TRIMMED = "".join(map(chr, range(0x21)))
-"""What a URL parser trims from a URL's ends: control characters and space."""
-URL_IGNORED = dict.fromkeys(map(ord, "\t\n\r"))
-"""What a URL parser drops anywhere in a URL."""
 FAILURES_FIELD = "failures"
 ERROR_FIELD = "error"
 KIND_FIELD = "kind"

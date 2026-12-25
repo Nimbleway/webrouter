@@ -80,3 +80,22 @@ NAT64_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
 
 IPV4_COMPATIBLE_PREFIX = ipaddress.IPv6Network("::/96")
 """The deprecated IPv4-compatible form (RFC 4291): ``::a.b.c.d`` is read as the IPv4 address it carries."""
+
+INPUT_URL_SCHEMES: frozenset[str] = frozenset({"http", "https", "ftp", "file", "ws", "wss", "gopher"})
+"""Schemes a fetcher can follow: a word that starts with one of them and goes on is a URL, wherever it is."""
+
+INPUT_URL_TRIMMED = "".join(map(chr, range(0x21))) + "\"'<>([{" + URL_TRAILING_PUNCTUATION + URL_PROSE_STOPS
+"""What is stripped from a word's ends before it is read: what a URL parser trims (control characters and space),
+and the quotes (typographic ones too), openers and punctuation around a URL in prose. A closing bracket goes only
+when the word holds more of it than of its opener (``URL_BRACKETS``), so ``javascript:alert(1)`` keeps its last one."""
+
+INPUT_URL_IGNORED = dict.fromkeys(map(ord, "\t\n\r"))
+"""What a URL parser drops anywhere in a URL, and so is dropped first."""
+
+INPUT_URL_SLASHES = "/\\"
+"""A word that starts with two of these, in any mix, is a scheme-relative URL: parsers read either as a slash."""
+
+
+MCP_MSG_URL_VALUES_MOVED = (
+    "web_router.mcp.urls.url_values is deprecated and will be removed: use web_router.routing.url_inputs.input_urls."
+)
