@@ -71,6 +71,7 @@ class Session:
         try:
             await asyncio.shield(self._opened)
         except asyncio.CancelledError:
+            self._opened.add_done_callback(lambda opened: opened.exception())  # nobody is left to hear a refusal
             self.end()
             raise
 
