@@ -16,6 +16,10 @@ async def test_a_named_backend_runs_while_the_teams_profile_is_refused(rig: Rig,
     with pytest.raises(ExecutionError) as refused:
         await executor.run(WIDE, search("call"), request_id=new_id())
 
+    with pytest.raises(ExecutionError) as racing:  # max is refused for every key, before any routing
+        await executor.run(WIDE, search("call", provider="max"), request_id=new_id())
+
     assert served.response.provider == "vendor-b"
     assert refused.value.code is ExecutionCode.ROUTING_UNAVAILABLE
+    assert racing.value.code is ExecutionCode.VENDOR_NOT_ALLOWED
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-b"]

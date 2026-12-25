@@ -69,7 +69,7 @@ def test_a_network_decider_is_refused_while_the_switch_is_off(profile: dict[str,
     assert refused.value.code is ExecutionCode.ROUTING_UNAVAILABLE
 
 
-@pytest.mark.parametrize("provider", [None, "auto", "max", "AUTO", "search:max"])
+@pytest.mark.parametrize("provider", [None, "auto", "AUTO", "search:auto"])
 def test_only_a_call_that_names_its_backend_skips_a_refused_profile(provider: str | None) -> None:
     grant = grant_for(_config(REMOTE), CALLER)
 
