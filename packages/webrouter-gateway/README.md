@@ -175,6 +175,7 @@ browser:
   vendor clearly refuses still costs nothing. The Gateway does not read what a vendor solved, so it cannot
   charge by the CAPTCHA.
 - **Only Browserbase and Hyperbrowser solve**, on their paid plans; their price pages list no charge per solve.
+  Your plan must include solving: on a free plan, Hyperbrowser refuses the open, which costs nothing.
   Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is
   refused when the key can use neither of the others.
 - **Such a session opens pages only on `sites`** and their subdomains; write an international name in its `xn--`
