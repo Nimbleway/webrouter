@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from typing import Any
 
 import pytest
@@ -17,6 +18,7 @@ from web_router.mcp.shaping import result_budget
 from web_router.types_live_data_source import LiveDataSample, LiveDataSource
 from web_router_gateway.api.constants import MSG_PART_UNANSWERED
 from web_router_gateway.execution import Grant
+from web_router_gateway.mcp import catalogue
 from web_router_gateway.mcp.constants import MSG_UNKEPT
 from web_router_gateway.mcp.raw import FETCH_RAW_TAIL
 
@@ -99,3 +101,17 @@ async def test_a_read_counts_against_the_keys_rate_limit(rig: Rig, vendor: FakeV
         assert not (await call(client, *ONE))["isError"]
         refused(await call(client, *ONE), "rate_limited")
     assert len(vendor.ledger.calls) == 1
+
+
+async def test_a_listing_is_shaped_off_the_event_loop(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    threads: list[threading.Thread] = []
+    shape = catalogue.shape_live_data_sources
+
+    def seen(*args: Any, **kwargs: Any) -> Any:
+        threads.append(threading.current_thread())
+        return shape(*args, **kwargs)
+
+    monkeypatch.setattr(catalogue, "shape_live_data_sources", seen)
+    async with rig.client(rig.app()) as client:
+        assert not (await call(client, *PAGE))["isError"]
+    assert len(threads) == 1 and threading.main_thread() not in threads  # a full catalogue can be large

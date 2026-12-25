@@ -8,6 +8,7 @@ library's shaped one, its payload kept for ``fetch_raw`` under a handle.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from typing import Annotated, Any
 
@@ -93,8 +94,7 @@ async def read(
     record = handles.add(principal.kid, name, None if failed else found.raw)
     ending = tail(record, "withheld" if failed else None, found.raw)
     shape = shape_live_data_source if isinstance(args, SourceArgs) else shape_live_data_sources
-    payload: dict[str, Any] = shape(
-        found, record.handle, budget=max(result_budget(name) - len(ending) + len(FETCH_RAW_TAIL), 1)
-    )
+    budget = max(result_budget(name) - len(ending) + len(FETCH_RAW_TAIL), 1)
+    payload: dict[str, Any] = await asyncio.to_thread(shape, found, record.handle, budget=budget)  # off the loop
     repoint(payload, record, ending)
     return payload
