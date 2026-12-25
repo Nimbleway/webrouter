@@ -7,8 +7,8 @@ import signal
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -78,19 +78,34 @@ class Gateway:
         for each in self.processes:
             each.process.send_signal(signal.SIGUSR1)
 
-    def caller(self, client: httpx.AsyncClient) -> Call:
+    def caller(self, free: list[httpx.AsyncClient]) -> Call:
+        """Each open call takes a client of its own from ``free``, the one used last first."""
         urls = [f"{each.url}/v1/search" for each in self.processes]
         headers = [{"Authorization": f"Bearer {token}"} for token in self.tokens]
 
         async def call(n: int) -> str:
             body = {"query": f"q{n}", "provider": BACKEND}
+            client = free.pop()
             try:
                 sent = await client.post(urls[n % len(urls)], json=body, headers=headers[n % len(headers)])
             except httpx.TransportError as error:
                 return type(error).__name__
+            finally:
+                free.append(client)
             return str(sent.status_code)
 
         return call
+
+
+@asynccontextmanager
+async def clients(count: int) -> AsyncIterator[list[httpx.AsyncClient]]:
+    """A client for each open call. One client for all looks through its every connection twice per call, so a sender
+    with 200 open calls, as after a short stall, sends about 110 a second and never catches up."""
+    limits = httpx.Limits(keepalive_expiry=2)  # below the server's 5 s, so it never closes one a call is about to use
+    context = httpx.create_ssl_context()  # shared, since making one is slow
+    async with AsyncExitStack() as opened:
+        made = [httpx.AsyncClient(limits=limits, timeout=60, trust_env=False, verify=context) for _ in range(count)]
+        yield [await opened.enter_async_context(client) for client in made]
 
 
 @contextmanager

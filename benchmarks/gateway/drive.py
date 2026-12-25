@@ -21,6 +21,10 @@ GROWTH_SHARE = 0.01
 """How many more calls may be open at the end of a held run than halfway: this share of its calls, or one if more."""
 
 
+LATE_MS, LATE_FOR = 100, 5
+"""A sender this late for this many seconds on end, or for 1% of a run's calls and a second's worth, is the limit."""
+
+
 class Load(NamedTuple):
     rate: float
     seconds: float
@@ -30,16 +34,20 @@ class Load(NamedTuple):
 async def drive(call: Call, load: Load) -> dict[str, Any]:
     """Send ``load`` through ``call`` and wait for every answer; returns the row of what came back.
 
-    An error ``call`` does not turn into an outcome ends the run, so no call goes missing from the row.
+    An error ``call`` does not turn into an outcome ends the run, so no call goes missing from the row. So does a
+    sender that cannot keep its schedule: the row would show its limit as the server's.
     """
     latency, late, outcomes = Histogram(), Histogram(), Counter[str]()
-    due_calls, waiting, unsent, in_time, halfway = round(load.rate * load.seconds), 0, 0, 0, 0
-    start = time.perf_counter()
+    due_calls = round(load.rate * load.seconds)
+    waiting = unsent = in_time = halfway = late_calls = 0
+    start = on_time = time.perf_counter()
     end = start + load.seconds
 
     async def one(n: int, due: float) -> None:
-        nonlocal in_time, waiting
-        late.add((time.perf_counter() - due) * 1000)
+        nonlocal in_time, waiting, late_calls
+        behind = (time.perf_counter() - due) * 1000
+        late.add(behind)
+        late_calls += behind > LATE_MS
         outcome = await call(n)
         done = time.perf_counter()
         waiting -= 1
@@ -52,6 +60,11 @@ async def drive(call: Call, load: Load) -> dict[str, Any]:
         for n in range(due_calls):
             due = start + n / load.rate
             await asyncio.sleep(max(0.0, due - time.perf_counter()))
+            now = time.perf_counter()
+            if (now - due) * 1000 < LATE_MS:
+                on_time = now
+            elif now - on_time > LATE_FOR:
+                raise _sender_limited(load)
             if n == due_calls // 2:
                 halfway = waiting
             if waiting >= load.in_flight:
@@ -61,6 +74,8 @@ async def drive(call: Call, load: Load) -> dict[str, Any]:
             calls.create_task(one(n, due))
         await asyncio.sleep(max(0.0, end - time.perf_counter()))
         open_at_end = waiting
+    if late_calls > max(load.rate, due_calls / 100):
+        raise _sender_limited(load)
     row = {
         **load._asdict(),
         "due": due_calls,
@@ -73,6 +88,12 @@ async def drive(call: Call, load: Load) -> dict[str, Any]:
         "sent_late_ms": late.summary(),
     }
     return {**row, "held": held(row)}
+
+
+def _sender_limited(load: Load) -> SystemExit:
+    return SystemExit(
+        f"sender-limited: calls went out over {LATE_MS} ms late at {load.rate:g}/s; this says nothing about the Gateway"
+    )
 
 
 def held(row: dict[str, Any]) -> bool:

@@ -17,6 +17,7 @@ import os
 import shutil
 import signal
 import sys
+from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,7 @@ import httpx
 from benchmarks.gateway.churn import MB, left_behind, watched
 from benchmarks.gateway.drive import OK, Load, drive
 from benchmarks.gateway.gateway_child import BACKEND, instant_vendor
-from benchmarks.gateway.gateway_process import Gateway, Setup, gateway
+from benchmarks.gateway.gateway_process import Gateway, Setup, clients, gateway
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError, ProgrammingError
@@ -72,13 +73,12 @@ def _args(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _client(load: Load) -> httpx.AsyncClient:
-    limits = httpx.Limits(max_connections=load.in_flight, max_keepalive_connections=load.in_flight)
-    return httpx.AsyncClient(limits=limits, timeout=60, trust_env=False)
+def _clients(load: Load) -> AbstractAsyncContextManager[list[httpx.AsyncClient]]:
+    return clients(max(load.in_flight, WARM_UP.in_flight))
 
 
-async def _warm_up(up: Gateway, client: httpx.AsyncClient) -> None:
-    await drive(up.caller(client), WARM_UP)
+async def _warm_up(up: Gateway, free: list[httpx.AsyncClient]) -> None:
+    await drive(up.caller(free), WARM_UP)
     up.forget_warm_up()
 
 
@@ -86,11 +86,11 @@ async def ramp(server: str, load: Load, setup: Setup) -> tuple[float, float]:
     """The highest rate held on the way up to ``load``'s (0 when none is), and the database bytes a call adds."""
     highest, answered = 0.0, 0
     with scratch_database(server, "load") as database, gateway(database, setup) as up:
-        async with _client(load) as client:
-            await _warm_up(up, client)
+        async with _clients(load) as free:
+            await _warm_up(up, free)
             before = left_behind(database)["database_bytes"]
             for step in range(1, RAMP_STEPS + 1):
-                row = await drive(up.caller(client), load._replace(rate=load.rate * step / RAMP_STEPS))
+                row = await drive(up.caller(free), load._replace(rate=load.rate * step / RAMP_STEPS))
                 answered += row["outcomes"].get(OK, 0)
                 print(f"ramp: {row['rate']:g}/s due, {row['answered_per_s']}/s answered", flush=True)
                 if not row["held"]:
@@ -102,10 +102,10 @@ async def ramp(server: str, load: Load, setup: Setup) -> tuple[float, float]:
 async def measure(server: str, load: Load, setup: Setup) -> dict[str, Any]:
     """One run on an empty database: what the caller saw, what the ledger took, and what PostgreSQL was left with."""
     with scratch_database(server, "load") as database, gateway(database, setup) as up:
-        async with _client(load) as client:
-            await _warm_up(up, client)
+        async with _clients(load) as free:
+            await _warm_up(up, free)
             with watched(database, [each.process.pid for each in up.processes], load.seconds) as churn:
-                row = await drive(up.caller(client), load)
+                row = await drive(up.caller(free), load)
         return {**setup._asdict(), **row, **up.stop(), **churn, **left_behind(database)}
 
 

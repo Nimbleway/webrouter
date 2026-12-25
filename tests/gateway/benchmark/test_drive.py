@@ -73,6 +73,35 @@ async def test_latency_counts_the_wait_for_a_busy_sender_and_leaves_out_refusals
     assert row["sent_late_ms"]["max"] > 300
 
 
+async def test_a_sender_that_falls_behind_stops_the_run_early(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("benchmarks.gateway.drive.LATE_FOR", 0.3)
+    sent: list[int] = []
+
+    async def blocking(n: int) -> str:
+        sent.append(n)
+        time.sleep(0.01)
+        return "200"
+
+    with pytest.raises(SystemExit, match="sender-limited"):
+        await drive(blocking, Load(rate=200, seconds=2, in_flight=400))
+
+    assert len(sent) < 200  # of 400: it did not wait for the end
+
+
+async def test_a_run_with_too_many_late_calls_gives_no_row_but_one_slow_call_does() -> None:
+    async def run(pauses: set[int]) -> dict[str, Any]:
+        async def call(n: int) -> str:
+            if n in pauses:
+                time.sleep(0.3)
+            return "200"
+
+        return await drive(call, Load(rate=100, seconds=2, in_flight=200))
+
+    assert (await run({0}))["held"]
+    with pytest.raises(SystemExit, match="sender-limited"):
+        await run(set(range(0, 200, 30)))
+
+
 @pytest.mark.parametrize(
     ("change", "kept"),
     [
