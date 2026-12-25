@@ -1,0 +1,155 @@
+"""The one session a worker serves, from its open to its end."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel
+
+from web_router import AsyncWebRouter
+from web_router.exceptions import BrowserActionError, PageClosedError
+from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
+from web_router.providers.base import AsyncBrowserHandle
+from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession
+from web_router_gateway.browser_worker.constants import (
+    END_CLOSED,
+    END_EXPIRED,
+    END_LOST,
+    END_NOT_OPENED,
+    FIXED_SWITCHES,
+    LOG_ENDED,
+    LOG_NOT_RELEASED,
+    LOG_OPENED,
+    PROVIDER_LOCAL,
+    RELEASE_SECONDS,
+    SWITCH_PROXY,
+    WORKER_PROG,
+)
+
+OpenBrowser = Callable[[OpenSession], Awaitable[AsyncBrowserHandle]]
+_LOG = logging.getLogger(WORKER_PROG)
+
+
+class WorkerBusy(Exception):
+    """The worker already has a session, or had one."""
+
+
+class NoSuchSession(Exception):
+    """The id is not the one of the session this worker has."""
+
+
+class AddressRefused(Exception):
+    """The page may not go there, or went there and was sent back."""
+
+
+def browser_opener(proxy: str) -> OpenBrowser:
+    """Starts this machine's Chromium, with every connection of its pages sent through ``proxy``."""
+    router = AsyncWebRouter()
+    switches = {SWITCH_PROXY: proxy, **FIXED_SWITCHES}
+
+    async def open_browser(request: OpenSession) -> AsyncBrowserHandle:
+        return await router.open_browser(
+            PROVIDER_LOCAL, timeout=request.timeout, viewport=request.viewport, provider_options=switches
+        )
+
+    return open_browser
+
+
+class OnlySession:
+    """A place for one session. The caller picks its id, so it can close a session whose open it gave up on.
+
+    A place is used once. A call that names another id, such as one meant for the session a worker had before it
+    restarted, reaches nothing.
+    """
+
+    def __init__(self, open_browser: OpenBrowser, finished: Callable[[], None]) -> None:
+        """
+        Args:
+            open_browser: Starts the browser.
+            finished: Called once, when the session is over and the worker should exit.
+        """
+        self._open_browser = open_browser
+        self._finished = finished
+        self._id: str | None = None
+        self._opening: asyncio.Task[tuple[AsyncBrowserHandle, NavigationGuard]] | None = None
+        self._ending: asyncio.Task[None] | None = None
+        self._acting = asyncio.Lock()
+
+    @property
+    def free(self) -> bool:
+        return self._id is None
+
+    async def open(self, session_id: str, request: OpenSession) -> None:
+        """Start the browser. A worker whose browser does not start is finished too."""
+        if not self.free:
+            raise WorkerBusy
+        self._id = session_id
+        self._opening = asyncio.create_task(self._start(request))
+        asyncio.get_running_loop().call_later(request.timeout, self._end, END_EXPIRED)
+        try:
+            await asyncio.shield(self._opening)
+        except Exception:
+            await self._end(END_NOT_OPENED)
+            raise
+        _LOG.info(LOG_OPENED, request.timeout)
+
+    async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
+        """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
+        opening = self._current(session_id)
+        handle, guard = await asyncio.shield(opening)
+        async with self._acting:
+            if isinstance(action, Goto):
+                _raise_refusal(guard.policy.refusal(action.url))
+            try:
+                result: BaseModel = await getattr(handle, name)(**dict(action))
+            except PageClosedError:
+                await self._end(END_LOST)
+                raise
+            except BrowserActionError:
+                _raise_refusal(await guard.settle())  # a navigation the guard stopped fails as one
+                raise
+            _raise_refusal(await guard.settle())
+            return result
+
+    async def close(self, session_id: str) -> None:
+        """End the session at once, whatever it is doing."""
+        self._current(session_id)
+        await self._end(END_CLOSED)
+
+    async def _start(self, request: OpenSession) -> tuple[AsyncBrowserHandle, NavigationGuard]:
+        handle = await self._open_browser(request)
+        endpoint = urlsplit(handle.cdp_url)
+        guard = NavigationGuard(NavigationPolicy(endpoint.hostname, endpoint.port, allow_private=False))
+        handle.on_connect(guard.install)
+        return handle, guard
+
+    def _current(self, session_id: str) -> asyncio.Task[tuple[AsyncBrowserHandle, NavigationGuard]]:
+        if self._opening is None or session_id != self._id:
+            raise NoSuchSession
+        return self._opening
+
+    def _end(self, reason: str) -> asyncio.Task[None]:
+        if self._ending is None:
+            self._ending = asyncio.create_task(self._release(reason))
+        return self._ending
+
+    async def _release(self, reason: str) -> None:
+        assert self._opening is not None  # only a session that began ends
+        try:
+            async with asyncio.timeout(RELEASE_SECONDS):
+                handle, _ = await self._opening
+                await handle.release()
+        except Exception as exc:
+            if reason != END_NOT_OPENED:
+                _LOG.warning(LOG_NOT_RELEASED, type(exc).__name__)
+        finally:
+            _LOG.info(LOG_ENDED, reason)
+            self._finished()
+
+
+def _raise_refusal(reason: str | None) -> None:
+    if reason is not None:
+        raise AddressRefused(reason)

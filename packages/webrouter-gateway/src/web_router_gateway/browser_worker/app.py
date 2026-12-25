@@ -1,0 +1,98 @@
+"""The worker's HTTP API, which only a Gateway holding a client certificate reaches.
+
+A failed call answers ``{"error": {"type": ..., "detail": ...}}``. For a page action that failed, ``type`` is the name
+of the library's exception, so the Gateway can raise the same one.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import TypeVar
+
+from pydantic import BaseModel, ValidationError
+from starlette.applications import Starlette
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+from web_router.exceptions import BrowserActionError, WebRouterError
+from web_router_gateway.browser_worker.actions import ACTIONS, OpenSession
+from web_router_gateway.browser_worker.constants import (
+    ERROR_BAD_REQUEST,
+    ERROR_BUSY,
+    ERROR_NO_SESSION,
+    ERROR_NOT_OPENED,
+    ERROR_REFUSED,
+    MSG_BUSY,
+    MSG_NO_SESSION,
+    SESSION_ID_PATTERN,
+)
+from web_router_gateway.browser_worker.session import AddressRefused, NoSuchSession, OnlySession, WorkerBusy
+
+_Body = TypeVar("_Body", bound=BaseModel)
+
+
+def build_app(session: OnlySession) -> Starlette:
+    """The routes over ``session``."""
+
+    async def health(_request: Request) -> Response:
+        return JSONResponse({"free": session.free}, status_code=200 if session.free else 503)
+
+    async def open_session(request: Request) -> Response:
+        session_id = request.path_params["session_id"]
+        if not re.fullmatch(SESSION_ID_PATTERN, session_id):
+            return _error(404, ERROR_NO_SESSION, MSG_NO_SESSION)
+        await session.open(session_id, await _body(request, OpenSession))
+        return Response(status_code=201)
+
+    async def act(request: Request) -> Response:
+        name = request.path_params["action"]
+        kind = ACTIONS.get(name)
+        if kind is None:
+            raise HTTPException(404)
+        result = await session.act(request.path_params["session_id"], name, await _body(request, kind))
+        return Response(result.model_dump_json(), media_type="application/json")
+
+    async def close_session(request: Request) -> Response:
+        await session.close(request.path_params["session_id"])
+        return Response(status_code=204)
+
+    return Starlette(
+        routes=[
+            Route("/healthz", health, methods=["GET"]),
+            Route("/session/{session_id}", open_session, methods=["POST"]),
+            Route("/session/{session_id}", close_session, methods=["DELETE"]),
+            Route("/session/{session_id}/{action}", act, methods=["POST"]),
+        ],
+        exception_handlers={
+            ValidationError: _malformed,
+            ValueError: lambda _request, exc: _error(400, ERROR_BAD_REQUEST, str(exc)),
+            WorkerBusy: lambda _request, _exc: _error(409, ERROR_BUSY, MSG_BUSY),
+            NoSuchSession: lambda _request, _exc: _error(404, ERROR_NO_SESSION, MSG_NO_SESSION),
+            AddressRefused: lambda _request, exc: _error(403, ERROR_REFUSED, str(exc)),
+            BrowserActionError: _action_failed,
+            WebRouterError: lambda _request, exc: _error(503, ERROR_NOT_OPENED, str(exc)),
+        },
+    )
+
+
+async def _body(request: Request, kind: type[_Body]) -> _Body:
+    return kind.model_validate_json(await request.body())
+
+
+def _malformed(_request: Request, exc: Exception) -> Response:
+    # Not str(exc), which quotes what was sent: text to type can be a password.
+    assert isinstance(exc, ValidationError)
+    wrong = "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in exc.errors())
+    return _error(400, ERROR_BAD_REQUEST, wrong)
+
+
+def _action_failed(_request: Request, exc: Exception) -> Response:
+    # The detail alone: the message names this container's own browser session, which means nothing outside it.
+    assert isinstance(exc, BrowserActionError)
+    return _error(422, type(exc).__name__, exc.detail)
+
+
+def _error(status: int, kind: str, detail: str) -> Response:
+    return JSONResponse({"error": {"type": kind, "detail": detail}}, status_code=status)
