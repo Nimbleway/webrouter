@@ -48,7 +48,7 @@ class FakeProcess:
         self.undying = undying
         # Each real browser mints its own id; the first launch keeps the recorded one.
         guid = BROWSER_GUID if not FakeProcess.instances else f"{BROWSER_GUID[:-1]}{len(FakeProcess.instances)}"
-        profile = Path(next(arg for arg in command if arg.startswith("--user-data-dir=")).split("=", 1)[1])
+        profile = profile_dir(self)
         port_file = f"{port}\n/devtools/browser/{guid}\n"
         if announce == "port-file":
             profile.mkdir(parents=True, exist_ok=True)
@@ -80,6 +80,11 @@ class FakeProcess:
         if self.returncode is None:
             raise subprocess.TimeoutExpired("browser", timeout or 0)
         return self.returncode
+
+
+def profile_dir(process: FakeProcess) -> Path:
+    """The profile folder the browser was started with."""
+    return Path(next(arg for arg in process.command if arg.startswith("--user-data-dir=")).split("=", 1)[1])
 
 
 @pytest.fixture

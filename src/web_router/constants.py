@@ -1794,6 +1794,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLES: tuple[str, ...] = (
     "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
     "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
     "chrome-linux64/chrome",
+    "chrome-linux-arm64/chrome",
     "chrome-linux/chrome",
     "chrome-win64/chrome.exe",
     "chrome-win/chrome.exe",
@@ -1813,9 +1814,8 @@ LOCAL_BROWSER_ARGS: tuple[str, ...] = (
 
 Port 0 lets the browser pick a free port and write it to
 :data:`LOCAL_DEVTOOLS_PORT_FILE`, so two sessions never race for one. The
-address is pinned rather than left to the browser's default, because anyone who
-can reach the port drives the browser with no credential at all. The first-run
-flags keep a fresh profile from opening dialogs over the page.
+address is pinned rather than left to the browser's default, because anyone who can reach the port drives the browser
+with no credential at all. The first-run flags keep a fresh profile from opening dialogs over the page.
 """
 
 LOCAL_BROWSER_USER_DATA_ARG = "--user-data-dir={path}"
@@ -3216,7 +3216,9 @@ the vendor's API. The id the MCP server mints for its own table is not one of
 these, and is never passed through the redactor.
 """
 
-MCP_REDACT_DEVTOOLS_PATTERN = r"(?:(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d+)?)?/devtools/[^\s\"'<>]*"
+MCP_REDACT_DEVTOOLS_PATTERN = (
+    r"(?:(?:(?<![A-Za-z0-9.-])[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d+)?)?/devtools/[^\s\"'<>]*"
+)
 """A DevTools endpoint written without a scheme -- ``ws=127.0.0.1:9222/devtools/page/<id>``, or a bare
 ``/devtools/browser/<id>`` path -- which the URL rules cannot see, since they only read what has a scheme."""
 
@@ -3226,9 +3228,7 @@ MCP_REDACT_URL_SCHEMES: frozenset[str] = frozenset({"ws", "wss"})
 MCP_REDACT_URL_SESSION_WORDS: frozenset[str] = frozenset({"devtools", "cdp", "live", "liveview", "debug", "debugger"})
 """Words in a URL's host or path that mark it as a way into a browser, wherever the URL appears.
 
-What catches ``http://127.0.0.1:9222/devtools/browser/...`` quoted in an
-agent's note, where there is no key to go by.
-"""
+What catches ``http://127.0.0.1:9222/devtools/browser/...`` quoted in an agent's note, with no key to go by."""
 
 MCP_REDACT_SECRET_KEY_SUFFIXES: tuple[str, ...] = (
     "token",

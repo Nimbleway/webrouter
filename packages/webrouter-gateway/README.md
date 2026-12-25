@@ -398,6 +398,30 @@ traffic. It fails unless the key opens every `stored: true` credential.
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
 
+## The browser worker
+
+A second image runs Chromium for browser sessions on your own hosts. It is in development: the Gateway does
+not send sessions to it yet. Build it from the repository root:
+
+```bash
+docker build -f packages/webrouter-gateway/browser-worker/Dockerfile -t webrouter-browser-worker:local .
+```
+
+A container serves one session over HTTPS on port 9443, then exits with code 0. Run it with
+`--restart always` and each session starts with a new process. It needs:
+
+| Setting | Value |
+| --- | --- |
+| `WEB_ROUTER_BROWSER_PROXY` | `http://host:port` of the proxy every page goes through. No user or password. |
+| `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`. Only a client certificate signed by that CA is served. |
+| Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. |
+| Network | One that leads out only through the proxy. |
+| Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |
+
+The worker exits with code 2, and says why, when the proxy address or a certificate is missing, when it can
+reach the internet without the proxy, or when Chromium does not start with its sandbox on. It never turns
+the sandbox off. Do not publish its port: only the Gateway should call it.
+
 ## Reuse boundary
 
 The Gateway is a consumer of WebRouter, never a part of it:

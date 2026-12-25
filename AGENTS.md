@@ -451,6 +451,7 @@ src/web_router/
 │   ├── session_tools.py the routing and vendor tools, registered after the methods' own
 │   ├── budget.py       one connection's budget: the ceiling, budget_start's task, and
 │   │                   the charge for live_data and browser_open
+│   ├── browser_actions.py the browser_* tools on an open session, over any session table
 │   ├── handles.py      what each call left behind, under the handle fetch_raw and a job's poll take
 │   ├── shaping_cache.py  a result's `cache` block, and fetch_raw's payload for a hit
 │   ├── live_data_tools.py  the three live data tools; shaping_live_data.py shapes them
@@ -1226,7 +1227,8 @@ releases its session if the call was cancelled — never leave a billed session
 nobody holds. Where a session may go is `mcp/navigation.py`'s `NavigationPolicy`:
 only http(s) and `about:blank`, `file:` only under
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, never metadata hosts or the session's own CDP
-host:port, with IPv4 read in every spelling a browser accepts. It is enforced
+host:port, with IPv4 read in every spelling a browser accepts. A server with its
+own rules passes `BrowserSessions` a `policy`. It is enforced
 before `browser_goto`; in a context `route()` installed through
 `AsyncBrowserHandle.on_connect`, which sees only a chain's first request; by
 recording every navigation request (redirect hops included) and every

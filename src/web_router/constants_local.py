@@ -41,6 +41,7 @@ MSG_LOCAL_PROFILE_RECOVERY = (
 )
 LOCAL_PROFILE_DIRECTORY_SWITCH = "profile-directory"
 MSG_LOCAL_PROFILE_VIEWPORT = "Could not set the local browser viewport."
+MSG_LOCAL_CLOSED_WHILE_OPENING = "the provider was closed while its browser was starting, so the browser was stopped"
 
 LOCAL_BROWSER_PIPE_ARG = "--remote-debugging-pipe"
 """Makes Chromium read DevTools commands from fd 3 and answer on fd 4, and exit when fd 3 reaches end of file.
