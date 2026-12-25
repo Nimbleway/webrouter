@@ -1,0 +1,1 @@
+The Gateway's MCP endpoint now serves `live_data_sources` and `live_data_source`, so an agent can find a live data source and its inputs before a run. Both are free, take the vendor in `provider`, and follow the key's `live_data` grant and rate limits, as the REST catalogue does.

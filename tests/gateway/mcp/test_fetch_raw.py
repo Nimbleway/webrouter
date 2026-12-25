@@ -15,7 +15,7 @@ from tests.gateway.api.conftest import Rig, config
 from tests.gateway.mcp.conftest import call, refused
 from web_router import ExtractResponse
 from web_router.types import ExtractedDocument, ExtractRequest
-from web_router_gateway.mcp import tools
+from web_router_gateway.mcp import raw, tools
 
 RAW = [{"line": f"row {n}: " + "text " * 20} for n in range(100)]
 """A payload many pages long at 100 characters a page."""
@@ -58,7 +58,7 @@ async def test_pages_of_a_size_asked_add_up_to_the_whole_payload(rig: Rig, vendo
 async def test_an_unpaged_read_is_one_page_of_the_default_size(rig: Rig, vendor: FakeVendor) -> None:
     async with rig.client(rig.app()) as client:
         page = (await call(client, "fetch_raw", {"handle": await _handle(client)}))["structuredContent"]
-    assert page["offset"] == 0 and page["next_offset"] <= tools.max_response_chars() < page["total_chars"]
+    assert page["offset"] == 0 and page["next_offset"] <= raw.max_response_chars() < page["total_chars"]
 
 
 async def test_a_default_page_stays_within_the_cap(
@@ -93,7 +93,7 @@ async def test_a_page_is_cut_and_rendered_off_the_event_loop(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     threads: list[threading.Thread] = []
-    cut, render = tools._page, tools.render_masked
+    cut, render, shown = raw._page, raw.render_masked, tools.render_masked
 
     def seen(work: Any) -> Any:
         def run(*args: Any) -> Any:
@@ -104,7 +104,8 @@ async def test_a_page_is_cut_and_rendered_off_the_event_loop(
 
     async with rig.client(rig.app()) as client:
         handle = await _handle(client)
-        monkeypatch.setattr(tools, "_page", seen(cut))
-        monkeypatch.setattr(tools, "render_masked", seen(render))
+        monkeypatch.setattr(raw, "_page", seen(cut))
+        monkeypatch.setattr(raw, "render_masked", seen(render))
+        monkeypatch.setattr(tools, "render_masked", seen(shown))
         await call(client, "fetch_raw", {"handle": handle})
     assert len(threads) == 3 and threading.main_thread() not in threads  # the page, its render, the result

@@ -31,6 +31,11 @@ DESCRIPTIONS = {
     "answer": "A short written answer to one question, with the sources it cites. Billed to your key.",
     "live_data": "Run a vendor's ready-made scraper for one site: name its source and inputs, and get its records. "
     "Billed to your key.",
+    "live_data_sources": "List one vendor's live data sources, ready-made scrapers that each turn one site's pages "
+    "into records with fixed fields: pass query with the site or kind of page, and page with limit and offset. Each "
+    "row lists the inputs a run needs; live_data_source has the full schemas. Free.",
+    "live_data_source": "Describe one live data source: the inputs live_data passes, the records it returns, as JSON "
+    "Schema, and recorded sample runs. Free; read it before a source's first run.",
 }
 OPTION_DESCRIPTIONS = {
     "search_depth": (
