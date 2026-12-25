@@ -16,7 +16,6 @@ from contextvars import ContextVar
 from typing import Any, Final
 
 from web_router.constants_invoke import (
-    ROUTER_COST_ATTR,
     ROUTER_EXTRA_MODES_ATTR,
     ROUTER_MEASURED_COSTS_ATTR,
     ROUTER_NAME_ATTR,
@@ -62,7 +61,6 @@ class Priced:
         for name in _SHOWN:
             if (value := getattr(inner, name, None)) is not None:
                 setattr(self, name, value)
-        setattr(self, ROUTER_COST_ATTR, decision_cost_usd)  # the library adds it to the call's estimate
 
     async def aroute(self, req: RouteRequest) -> Any:
         """``inner``'s decision, its price held first.

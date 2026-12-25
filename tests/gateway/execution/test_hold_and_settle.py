@@ -98,7 +98,7 @@ def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
         WIDE,
         "sent-nothing",
         Settled("search", None, (), 1000, 0),
-        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None, lambda _: True),
+        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None, lambda _: True, lambda _: None),
     )
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
@@ -114,7 +114,7 @@ def test_a_broken_store_at_settlement_is_a_503() -> None:
             WIDE,
             "any-id",
             Settled("search", None, (), 1000, 0),
-            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None, lambda _: True),
+            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None, lambda _: True, lambda _: None),
         )
     assert (caught.value.status, caught.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
 

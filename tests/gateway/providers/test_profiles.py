@@ -121,6 +121,7 @@ def test_a_key_in_options_is_refused_when_gateway_yaml_loads(options: dict[str, 
     [
         REMOTE,
         {"router": "acme-plugin", "options": {"decision_cost_usd": -0.001}},
+        {"router": "acme-plugin", "options": {"decision_cost_usd": 10**400}},  # too large for a float
         {"router": "acme-plugin", "options": {"decision_cost_usd": "0"}},
         {"router": "acme-plugin", "options": {"decision_cost_usd": False}},
         {"router": "acme-plugin", "options": {"decision_cost_usd": float("nan")}},

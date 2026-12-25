@@ -9,7 +9,7 @@ call's budget before its decider is asked (:mod:`web_router_gateway.routing`).
 from __future__ import annotations
 
 import copy
-import math
+import sys
 from typing import Any, Final, cast
 
 from pydantic import JsonValue
@@ -113,12 +113,7 @@ def members(router: str, options: dict[str, JsonValue]) -> list[tuple[str, JsonV
 
 def priced(price: JsonValue) -> bool:
     """Whether ``price`` declares what a decision costs: a finite number, 0 or more, not a flag or a string."""
-    return (
-        isinstance(price, int | float)
-        and not isinstance(price, bool)
-        and (isinstance(price, int) or math.isfinite(price))
-        and price >= 0
-    )
+    return isinstance(price, int | float) and not isinstance(price, bool) and 0 <= price <= sys.float_info.max
 
 
 def _held(router: JsonValue, price: JsonValue) -> bool:

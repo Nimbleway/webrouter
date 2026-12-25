@@ -319,12 +319,12 @@ teams:
   nothing, such as a self-hosted model.
 - **A priced decision is held before the decider is asked.** For a price above 0, the Gateway holds that
   price on the call's budgets each time before it asks the decider. That hold is apart from the vendor
-  holds. If the budget or the per-call cap cannot hold it, the decider is not asked, nothing is sent to it,
-  and the call runs on the library's own `auto` order. Once asked, the decision is charged its price, even
-  when the call then sends nothing or every vendor fails. A decision held but never asked is given back.
-  An asked decision counts toward the key's per-call cap and toward the cost the call reports, in
-  `X-WebRouter-Cost-Usd` and the MCP `cost`. `webrouter-gateway team-usage` lists it under the outcome
-  `decided`.
+  holds. The decider is not asked when the budget cannot hold the price, or when the per-call cap cannot
+  hold it and the cheapest backend after it. Nothing is then sent to it, and the call runs on the
+  library's own `auto` order. Once asked, the decision is charged its price, even when the call then sends
+  nothing or every vendor fails. A decision held but never asked is given back. An asked decision counts
+  toward the key's per-call cap and toward the cost the call reports, in `X-WebRouter-Cost-Usd` and the
+  MCP `cost`. `webrouter-gateway team-usage` lists it under the outcome `decided`.
 - **A built-in network decider's key is the profile's `secret`**, an `env:` or `file:` reference like a
   credential's. Gateway routers never read keys from the Gateway's environment, and `options` cannot hold
   `api_key` or `api_key_env`. A profile with `remote`, `llm`, `gemini` or `systemone` needs a `secret`; it

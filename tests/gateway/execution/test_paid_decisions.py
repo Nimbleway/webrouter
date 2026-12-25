@@ -6,14 +6,12 @@ call's first hold (``vendor-a``'s) leaves ``vendor-b`` to hold its own.
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Iterator, Mapping
-from datetime import datetime
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
-from sqlalchemy import Engine, select
+from sqlalchemy import select
 from tests.candidates_helpers import Shown
 from tests.fixtures.fake_provider import FakeVendor
 from tests.fixtures.fake_provider.providers import FakeSearch
@@ -24,12 +22,10 @@ from tests.gateway.isolation.gateway_adapter import GatewayPool
 
 from web_router import AsyncWebRouter, RouteDecision
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.routing import Attempt
 from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.config.routers import router_arguments
-from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, attempt_holds
+from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.execution.hold import Hold
 from web_router_gateway.routing.priced import DecisionNotHeldError, Priced
 from web_router_gateway.storage.models import budget_reservations, spend_events
 
@@ -42,14 +38,17 @@ class AsyncShown(Shown):
         return self.route(req)
 
 
-FORMS = {"route": lambda shown: shown, "function": lambda shown: shown.route, "coroutine": lambda shown: shown.aroute}
-"""Each form a router takes: an object, a plain function and a coroutine function."""
+FORMS = {
+    "route": lambda shown: shown,
+    "aroute": lambda shown: SimpleNamespace(aroute=shown.aroute),
+    "function": lambda shown: shown.route,
+    "coroutine": lambda shown: shown.aroute,
+}
+"""Each form a router takes: an object with ``route`` or only ``aroute``, a plain function, a coroutine function."""
 
 
-@pytest.fixture(params=[(Shown, "route"), (AsyncShown, "route"), (Shown, "function"), (AsyncShown, "coroutine")])
-def decider(request: pytest.FixtureRequest, rig: Rig) -> Iterator[Shown]:
-    kind, form = request.param
-    shown = kind(RouteDecision(attempts=["search:vendor-b"]))
+def _install(rig: Rig, form: str) -> AsyncShown:
+    shown = AsyncShown(RouteDecision(attempts=["search:vendor-b"]))
     register_router(DECIDER, lambda: FORMS[form](shown))
 
     def routed(backend_keys: Mapping[str, str]) -> AsyncWebRouter:
@@ -58,8 +57,23 @@ def decider(request: pytest.FixtureRequest, rig: Rig) -> Iterator[Shown]:
 
     rig.pool.close()
     rig.pool = GatewayPool({SET: KEYS}, routed).pool
-    yield shown
+    return shown
+
+
+@pytest.fixture
+def decider(rig: Rig) -> Iterator[Shown]:
+    yield _install(rig, "route")
     unregister_router(DECIDER)
+
+
+@pytest.mark.parametrize("form", ["aroute", "function", "coroutine"])
+async def test_each_form_of_router_is_asked_once_its_decision_is_held(rig: Rig, form: str) -> None:
+    shown = _install(rig, form)
+    try:
+        done = await rig.executor().run(WIDE, search("call"), request_id=new_id())
+    finally:
+        unregister_router(DECIDER)
+    assert done.response.provider == "vendor-b" and len(shown.reqs) == 1 and done.charged_micros == 500
 
 
 def _budget(limit_usd: float) -> Any:
@@ -144,40 +158,3 @@ async def test_a_priced_router_with_no_call_in_force_is_never_asked() -> None:
     with pytest.raises(DecisionNotHeldError):
         await Priced(shown, PRICE).aroute(None)  # type: ignore[arg-type]
     assert not shown.reqs
-
-
-def _attempt_holds(reserved: list[str], refuse: bool = False) -> AttemptHolds:
-    def reserve(reservation_id: str, micros: int, _now: datetime) -> None:
-        if refuse:
-            raise ExecutionError(ExecutionCode.BUDGET_EXCEEDED)
-        reserved.append(f"{reservation_id}={micros}")
-
-    capped = Hold(1000, None, {"search:a": 1000}, cap_micros=1200)
-    return AttemptHolds(capped, "rid", reserve, Grant("shared").admit)
-
-
-def test_each_decision_takes_its_own_hold_and_is_renewed_with_the_call(monkeypatch: pytest.MonkeyPatch) -> None:
-    reserved: list[str] = []
-    holds = _attempt_holds(reserved)
-    assert holds.decide(PRICE) and holds.decide(PRICE)  # held, not asked: neither counts toward the cap
-    renewed: list[str] = []
-    monkeypatch.setattr(attempt_holds, "renew", lambda _connection, one, _expires: renewed.append(one))
-
-    attempt_holds.renew_holds(cast(Engine, SimpleNamespace(connect=contextlib.nullcontext)), holds)
-
-    assert reserved == ["rid:decision:0=500", "rid:decision:1=500"]
-    assert renewed == ["rid", "rid:decision:0", "rid:decision:1"]
-
-
-def test_a_decision_the_ledger_refuses_is_not_kept() -> None:
-    holds = _attempt_holds([], refuse=True)
-    assert not holds.decide(PRICE) and holds.decisions == []
-
-
-def test_an_asked_decision_counts_toward_the_per_call_cap() -> None:
-    holds = _attempt_holds([])
-    vendor_a = Attempt(tool="search", provider="a", request=None)  # type: ignore[arg-type]
-    asked = holds.decide(PRICE)
-    assert asked is not None and holds.could_run(vendor_a), "held but not asked yet: the vendor still fits"
-    asked()
-    assert not holds.could_run(vendor_a) and holds.decide(0.001) is None  # 500 asked + 1000 is past 1200

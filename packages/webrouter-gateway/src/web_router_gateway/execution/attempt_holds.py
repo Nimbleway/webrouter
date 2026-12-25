@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import partial
+from threading import Lock
 
 from sqlalchemy import Engine
 
@@ -38,28 +39,48 @@ class Taken:
 class AttemptHolds:
     """The holds of one call: the first, taken before the claim, and one per fallback taken as it starts."""
 
-    def __init__(self, hold: Hold, request_id: str, reserve: Reserve, granted: Callable[[Attempt], bool]) -> None:
+    def __init__(
+        self,
+        hold: Hold,
+        request_id: str,
+        reserve: Reserve,
+        granted: Callable[[Attempt], bool],
+        release: Callable[[str], None],
+    ) -> None:
         self.hold = hold
         self.taken = [Taken(request_id, hold.micros)]
         self.decisions: list[Taken] = []
         self.refused: ExecutionError | None = None
-        self._reserve, self._granted = reserve, granted
+        self._reserve, self._granted, self._release = reserve, granted, release
+        self._lock, self._closed = Lock(), False
 
     def decide(self, price_usd: float) -> Callable[[], None] | None:
-        """Hold one decision of a priced router before it is asked, within the per-call cap.
+        """Hold one decision of a priced router before it is asked, leaving the cheapest backend room under the cap.
 
-        Returns what marks it asked, so it is charged; ``None`` when the cap or the ledger refuses it.
+        Returns what marks it asked, so it is charged; ``None`` when the cap or the ledger refuses it, or the call
+        settled while the hold was being taken, which then gives it back.
         """
         micros = estimate_micros(Decimal(str(price_usd)))
-        if self.hold.cap_micros is not None and self.spent() + micros > self.hold.cap_micros:
+        cheapest = min(self.hold.prices.values(), default=0)
+        if self.hold.cap_micros is not None and self.spent() + micros + cheapest > self.hold.cap_micros:
             return None
         taken = Taken(f"{self.taken[0].id}:decision:{len(self.decisions)}", micros)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError:
             return None
-        self.decisions.append(taken)
-        return partial(setattr, taken, "attempt", DECIDED)
+        with self._lock:
+            if not self._closed:
+                self.decisions.append(taken)
+                return partial(setattr, taken, "attempt", DECIDED)
+        self._release(taken.id)
+        return None
+
+    def close(self) -> list[Taken]:
+        """Take no more decisions: the call is settling them. Returns those held."""
+        with self._lock:
+            self._closed = True
+            return list(self.decisions)
 
     def spent(self) -> int:
         """What the call's sent attempts and asked decisions hold, counted against the per-call cap."""

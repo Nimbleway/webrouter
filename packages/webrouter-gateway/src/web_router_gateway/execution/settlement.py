@@ -131,7 +131,7 @@ def _settle_decisions(
     connection: Connection, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds
 ) -> None:
     """Charge each decision asked its price, under its own spend event, and give back one never asked."""
-    for taken in holds.decisions:
+    for taken in holds.close():
         sink = sink_for(replace(call_record(principal, request_id, _part(settled, taken, ())), outcome=DECIDED))
         if taken.attempt is None:
             release(connection, taken.id, sink=sink)

@@ -78,8 +78,9 @@ class Executor:
             fit = Fit(router, call, grant, self._config.policy.default.unpriced)
             hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
             await self._reserve(principal, request_id, hold.micros)
+            reserve = functools.partial(reserve_hold, self._engine, self._config, principal)
             holds = AttemptHolds(
-                hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal), grant.admit
+                hold, request_id, reserve, grant.admit, functools.partial(release_quietly, self._engine)
             )
             renewing = asyncio.create_task(
                 every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
