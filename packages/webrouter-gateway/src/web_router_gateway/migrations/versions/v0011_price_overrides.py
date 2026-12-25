@@ -30,7 +30,6 @@ def upgrade() -> None:
         sa.Column("method", sa.String(length=64), nullable=False),
         sa.Column("backend", sa.String(length=64), nullable=False),
         sa.Column("price_usd", sa.String(length=32), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_price_overrides")),
     )
     op.create_index("ix_price_overrides_method_backend_id", "price_overrides", ["method", "backend", "id"])

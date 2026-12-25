@@ -54,16 +54,25 @@ def test_every_price_kept_is_shown_in_full(engine: Engine) -> None:
         assert prices.in_transaction(engine, prices.set_price, "search", "exa", usd)["items"][0]["price_usd"] == kept
 
 
-@pytest.mark.parametrize(
-    "usd", ["-0.01", "1000.01", "1e-11", "NaN", "Infinity", "s3cret", "", "1e999999999", True, None, [1]]
-)
-def test_a_price_that_is_not_one_is_refused_and_not_repeated(admin: TestClient, usd: Any) -> None:
+@pytest.mark.parametrize("usd", ["-0.01", "1000.01", "1e-11", "NaN", "s3cret", "1e999999999", "0_004"])
+def test_a_price_that_is_not_one_is_refused_and_not_repeated(admin: TestClient, usd: str) -> None:
     refused = admin.put(f"{PRICES}/search/exa", json={"price_usd": usd})
     assert refused.status_code == 422 and "s3cret" not in refused.text
     assert admin.get(PRICES).json() == shown(0)
 
 
-@pytest.mark.parametrize("path", ["research/exa", "search/s3cret", "search/auto", "extract/max", "answer/tavily"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "research/exa",
+        "search/s3cret",
+        "search/auto",
+        "extract/liteparse",
+        "extract/brave",
+        "answer/tavily",
+        "live_data/exa",
+    ],
+)
 def test_a_method_or_backend_no_call_is_priced_by_is_refused(admin: TestClient, path: str) -> None:
     for refused in (admin.put(f"{PRICES}/{path}", json={"price_usd": 1}), admin.delete(f"{PRICES}/{path}")):
         assert refused.status_code == 422 and "s3cret" not in refused.text

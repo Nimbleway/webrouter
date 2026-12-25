@@ -7,7 +7,6 @@ prices it started with (:mod:`web_router_gateway.execution.prices`), so a change
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -17,6 +16,7 @@ from web_router import registry
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.registry_answer import available_answer_providers
 from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.api.constants import LOCAL_FETCH_BACKENDS
 from web_router_gateway.execution.prices import newest_rows, version_of
 from web_router_gateway.storage.models import META_ROW, meta, price_overrides
 
@@ -28,6 +28,8 @@ BACKENDS: Mapping[str, Callable[[], list[str]]] = {
 }
 """The backends of each method the Gateway serves."""
 MAX_PRICE_USD = 1000
+NEVER_PRICED = DELEGATING_PROVIDERS | LOCAL_FETCH_BACKENDS
+"""``auto`` and ``max``, whose backends are each priced on their own, and those the Gateway never runs."""
 STEP = Decimal("1e-10")
 """The finest price kept; one this size survives the library's floats exactly."""
 
@@ -55,7 +57,7 @@ def list_prices(connection: Connection) -> dict[str, Any]:
 
 
 def set_price(connection: Connection, method: str, backend: str, usd: str) -> dict[str, Any]:
-    """Charge ``usd`` for each unit of ``method`` on ``backend``, whether or not the list has a price for it."""
+    """Charge ``usd`` for each unit of ``method`` on ``backend`` at its default mode, listed or not."""
     return _add(connection, method, backend, _price(usd))
 
 
@@ -67,20 +69,20 @@ def clear_price(connection: Connection, method: str, backend: str) -> dict[str, 
 def _add(connection: Connection, method: str, backend: str, price: str | None) -> dict[str, Any]:
     if method not in BACKENDS:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_METHOD)
-    known = [name for name in BACKENDS[method]() if name not in DELEGATING_PROVIDERS]
+    known = [name for name in BACKENDS[method]() if name not in NEVER_PRICED]
     if backend not in known:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_BACKEND.format(known=", ".join(known)))
     # One writer at a time: PostgreSQL gives a row its id before the commit, and a call that read a later edit
     # without an earlier one would record a version whose prices then change.
     connection.execute(select(meta.c.id).where(meta.c.id == META_ROW).with_for_update())
-    row = {"method": method, "backend": backend, "price_usd": price, "created_at": datetime.now(UTC)}
+    row = {"method": method, "backend": backend, "price_usd": price}
     connection.execute(insert(price_overrides).values(**row))
     return list_prices(connection)
 
 
 def _price(usd: str) -> str:
     try:
-        amount = Decimal(usd)
+        amount = Decimal(usd.replace("_", "?"))  # Decimal skips underscores: 0_004 would be 4
         if 0 <= amount <= MAX_PRICE_USD and amount == (kept := amount.quantize(STEP)):
             return f"{abs(kept).normalize():f}"  # abs: minus zero is zero
     except InvalidOperation:  # not a number, or NaN, which has no order

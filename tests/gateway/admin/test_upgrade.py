@@ -66,9 +66,9 @@ def test_an_earlier_schema_gives_each_team_its_keys_name_a_row(bare: Engine, rev
     assert [find_key(bare, alias, name).kid for name, alias in named] == kids
 
 
-def test_a_schema_without_the_usage_tables_is_refused(bare: Engine) -> None:
-    _migrate_to(bare, "0008")
-    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 8"):
+def test_the_schema_before_this_release_is_refused(bare: Engine) -> None:
+    _migrate_to(bare, "0010")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 10"):
         check(read_state(connection))
 
 

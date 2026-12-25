@@ -8,7 +8,6 @@ from __future__ import annotations
 import functools
 import threading
 from collections.abc import Callable
-from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -138,11 +137,7 @@ async def test_a_call_reads_the_prices_once_and_off_the_event_loop(rig: Rig) -> 
 
 
 def test_the_newest_of_thousands_of_edits_is_in_force(rig: Rig) -> None:
-    now = datetime.now(UTC)
-    rows = [
-        {"method": "search", "backend": f"b{n % 7}", "price_usd": f"0.{n:04}", "created_at": now}
-        for n in range(1, 5_000)
-    ]
+    rows = [{"method": "search", "backend": f"b{n % 7}", "price_usd": f"0.{n:04}"} for n in range(1, 5_000)]
     rows[-1] |= {"price_usd": None}  # n = 4999, so b1 ends cleared
     with rig.engine.begin() as connection:
         connection.execute(insert(price_overrides), rows)
