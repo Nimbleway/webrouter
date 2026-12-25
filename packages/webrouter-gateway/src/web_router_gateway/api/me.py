@@ -40,8 +40,8 @@ ME_PATH = "/v1/me"
 def me_route(
     engine: Engine, grants: Callable[[Principal], ServedGrant], limiter: Limiter, config: GatewayConfig
 ) -> Route:
-    """The ``GET`` route; ``grants`` must be the executor's own, so it shows what a call would be allowed, and a
-    grant a call would fail to read (a team without credentials) fails this read the same way."""
+    """The ``GET`` route; ``grants`` must be the executor's own, so it shows what a call would be allowed. Once
+    admitted, a read fails on a grant a call would fail to read (a team without credentials)."""
 
     def me(principal: Principal) -> Response:
         grant = grants(principal)
