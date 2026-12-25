@@ -14,6 +14,7 @@ from web_router_gateway.storage.models.credentials import KEY_CHECK_ROW, master_
 from web_router_gateway.storage.models.events import access_events, attempt_events, event_outbox, spend_events
 from web_router_gateway.storage.models.key_budgets import key_budgets
 from web_router_gateway.storage.models.keys import admin_key, virtual_key
+from web_router_gateway.storage.models.members import member_key
 from web_router_gateway.storage.models.meta import META_ROW, meta
 from web_router_gateway.storage.models.teams import service_account, team, team_member
 from web_router_gateway.storage.models.usage import usage_cursor, usage_daily
@@ -31,6 +32,7 @@ __all__ = [
     "event_outbox",
     "key_budgets",
     "master_key_check",
+    "member_key",
     "meta",
     "metadata",
     "request_claim",

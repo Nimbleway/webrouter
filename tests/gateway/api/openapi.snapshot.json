@@ -992,8 +992,11 @@
                   "ip_not_allowed",
                   "key_disabled",
                   "key_expired",
+                  "key_limit_reached",
                   "key_not_allowed",
+                  "key_not_found",
                   "method_not_allowed",
+                  "name_taken",
                   "no_backend_configured",
                   "not_ready",
                   "outcome_uncertain",
@@ -1004,6 +1007,7 @@
                   "request_not_found",
                   "route_not_found",
                   "settlement_unavailable",
+                  "team_not_found",
                   "unpriced_denied",
                   "unsupported_parameter",
                   "vendor_not_allowed"
@@ -1976,6 +1980,133 @@
         ],
         "type": "object"
       },
+      "MemberKeys": {
+        "properties": {
+          "budget": {
+            "description": "The hard budget every key you made shares.",
+            "properties": {
+              "hard": {
+                "description": "Whether the budget refuses a call that would pass it.",
+                "type": "boolean"
+              },
+              "limit_micros": {
+                "type": "integer"
+              },
+              "limit_usd": {
+                "type": "string"
+              },
+              "overage_micros": {
+                "type": "integer"
+              },
+              "period": {
+                "type": "string"
+              },
+              "period_start": {
+                "type": "string"
+              },
+              "remaining_micros": {
+                "type": "integer"
+              },
+              "remaining_usd": {
+                "type": "string"
+              },
+              "reserved_micros": {
+                "description": "Held for calls still running.",
+                "type": "integer"
+              },
+              "spent_micros": {
+                "type": "integer"
+              },
+              "spent_usd": {
+                "type": "string"
+              },
+              "window_hard": {
+                "type": "boolean"
+              },
+              "window_limit_micros": {
+                "description": "The limit this period runs under.",
+                "type": "integer"
+              },
+              "window_open": {
+                "description": "Whether a call has opened this period's window yet.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "hard",
+              "limit_micros",
+              "limit_usd",
+              "overage_micros",
+              "period",
+              "period_start",
+              "remaining_micros",
+              "remaining_usd",
+              "reserved_micros",
+              "spent_micros",
+              "spent_usd",
+              "window_hard",
+              "window_limit_micros",
+              "window_open"
+            ],
+            "type": "object"
+          },
+          "expires_at": {
+            "description": "When the member credential expires.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "keys": {
+            "description": "The enabled keys you made.",
+            "items": {
+              "properties": {
+                "kid": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kid",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "max_keys": {
+            "description": "How many enabled keys you may hold.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "budget",
+          "expires_at",
+          "keys",
+          "max_keys"
+        ],
+        "type": "object"
+      },
+      "NewMemberKey": {
+        "properties": {
+          "key": {
+            "description": "The virtual key itself: shown here once and never again.",
+            "type": "string"
+          },
+          "kid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kid",
+          "name"
+        ],
+        "type": "object"
+      },
       "RequestStatus": {
         "properties": {
           "completed_at": {
@@ -2516,6 +2647,10 @@
       }
     },
     "securitySchemes": {
+      "memberCredential": {
+        "scheme": "bearer",
+        "type": "http"
+      },
       "virtualKey": {
         "scheme": "bearer",
         "type": "http"
@@ -2633,7 +2768,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -2653,7 +2788,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2838,7 +2973,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -2858,7 +2993,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3043,7 +3178,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3063,7 +3198,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3282,7 +3417,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3302,7 +3437,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3476,7 +3611,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3496,7 +3631,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3658,6 +3793,316 @@
           }
         },
         "summary": "The calling key, its permissions and its budgets"
+      }
+    },
+    "/v1/me/keys": {
+      "get": {
+        "operationId": "my_keys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberKeys"
+                }
+              }
+            },
+            "description": "The holder's own keys alone."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "memberCredential": []
+          }
+        ],
+        "summary": "The keys you made"
+      },
+      "post": {
+        "operationId": "make_my_key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "Unique in the team, deleted keys included.",
+                    "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewMemberKey"
+                }
+              }
+            },
+            "description": "The holder's own keys alone."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: team_not_found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: key_limit_reached, name_taken."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "memberCredential": []
+          }
+        ],
+        "summary": "Make a key"
+      }
+    },
+    "/v1/me/keys/{name}": {
+      "delete": {
+        "operationId": "delete_my_key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Unique in the team, deleted keys included.",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: key_not_found."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "memberCredential": []
+          }
+        ],
+        "summary": "Disable a key you made"
       }
     },
     "/v1/requests/{request_id}": {
@@ -3842,7 +4287,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found, route_not_found."
+            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
           },
           "405": {
             "content": {
@@ -3862,7 +4307,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",

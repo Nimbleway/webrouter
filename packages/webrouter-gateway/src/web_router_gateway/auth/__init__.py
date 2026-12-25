@@ -1,5 +1,7 @@
 """Gateway keys: ``wrk_`` virtual keys on the data listener, ``wra_`` admin keys on the admin listener.
 
+A ``wrm_`` member credential opens only ``/v1/me/keys``, on the data listener.
+
 :func:`parse` checks a key's shape and checksum locally; :class:`KeyCache` keeps key rows for 30
 seconds and drops them within a second of any key change; :class:`Authenticator` turns a header into
 a :class:`Principal`; :class:`KeyAuthMiddleware` refuses a request before the application sees it.

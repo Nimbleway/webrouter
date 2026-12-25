@@ -110,6 +110,27 @@ def test_service_account_changes_are_recorded(admin: TestClient, engine: Engine)
     assert rows[1]["delta"]["service_account"] == "ci-bot"
 
 
+def test_issuing_and_revoking_a_member_credential_records_its_terms_and_never_its_secret(
+    admin: TestClient, engine: Engine
+) -> None:
+    credential = f"{TEAMS}/default/members/ana/credential"
+    terms = {"budget": {"period": "month", "limit_usd": "50"}, "max_keys": 3, "expires_in_days": 7}
+    admin.post(credential, json=terms)
+    admin.post(f"{TEAMS}/default/members", json={"member": "ana"})
+    issued = admin.post(credential, json=terms).json()
+    admin.delete(credential)
+    admin.delete(credential)
+    refused, _, *rows = audit_rows(engine)
+    assert [_short(row) for row in (refused, *rows)] == [
+        ("member_credential.issue", "default", None, "invalid_request"),
+        ("member_credential.issue", "default", "ana", "done"),
+        ("member_credential.revoke", "default", "ana", "done"),
+        ("member_credential.revoke", "default", None, "key_not_found"),
+    ]
+    assert rows[0]["delta"] == {"period": "month", "limit_micros": 50_000_000, "max_keys": 3, "days": 7}
+    assert issued["key"].split("_")[2] not in str(rows)
+
+
 def test_a_refused_attempt_keeps_nothing_the_database_does_not_hold(admin: TestClient, engine: Engine) -> None:
     admin.post(TEAMS, json={"id": PASTED})
     admin.post(f"{TEAMS}/{PASTED}/members", json={"member": PASTED})

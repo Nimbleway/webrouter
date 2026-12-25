@@ -1,0 +1,1 @@
+WebRouter Gateway: an admin can issue a team member a credential (`wrm_`) with which they make, list and disable their own virtual keys at `/v1/me/keys`, up to a key limit and one shared budget. It opens no other route, and a virtual key can never make another key. The database schema changes: run `webrouter-gateway migrate` before starting this version.

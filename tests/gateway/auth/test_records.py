@@ -40,6 +40,11 @@ def test_a_second_rotation_keeps_the_first_rotations_secret_as_previous(engine: 
     assert record.secret_hash == parse(second.token).secret_hash  # type: ignore[union-attr]
 
 
+def test_a_member_credential_is_not_rotated(engine: Engine) -> None:
+    with pytest.raises(ValueError, match="issue a new one"):
+        rotate(engine, Plane.MEMBER, "a" * 12, timedelta(minutes=5))
+
+
 def test_hashes_stay_out_of_a_records_repr(engine: Engine) -> None:
     new = create_virtual_key(engine, team="t")
     with engine.connect() as connection:

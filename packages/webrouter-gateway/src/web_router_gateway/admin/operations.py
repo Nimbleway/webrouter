@@ -17,6 +17,7 @@ from web_router_gateway.budgets.periods import Period
 from web_router_gateway.storage.engine import transaction
 
 MSG_REPEATED_PERIOD = "a key holds one budget per period: list each period once"
+MSG_MAKER_LEFT = "the member who made that key is no longer in the team; add them back to re-enable it"
 
 
 @dataclass(frozen=True)
@@ -66,16 +67,18 @@ def create(
 def set_enabled(
     engine: Engine | Connection, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
 ) -> dict[str, Any]:
-    """A key whose team was deleted, or whose service account was revoked, cannot be switched back on.
+    """A key cannot be switched back on once its team is deleted, its service account revoked or its maker removed.
 
-    The team's row stays locked until the key is, so a concurrent team delete or account revoke waits.
+    The team's row stays locked until the key is, so a concurrent change to any of the three waits.
     """
-    account = keys.find_key(engine, name, team).service_account
+    key = keys.find_key(engine, name, team)
 
     def can_enable(connection: Connection) -> None:
         teams.live_team(connection, team, locked)
-        if account is not None:
-            service_accounts.require_live(connection, team, account)
+        if key.service_account is not None:
+            service_accounts.require_live(connection, team, key.service_account)
+        if key.issued_by is not None and not teams.is_member(connection, team, key.issued_by):
+            raise AdminError(AdminCode.INVALID_REQUEST, MSG_MAKER_LEFT)
 
     return views.key_view(keys.set_enabled(engine, name, enabled, team, can_enable if enabled else None))
 

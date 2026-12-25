@@ -29,7 +29,7 @@ from web_router_gateway.storage.models import audit_event, team, virtual_key
 
 DONE = "done"
 REFUSALS_PER_HOUR = 100
-"""About how many refused attempts one admin key, or the CLI, leaves in the log per hour: ones that run at the same
+"""About how many refused attempts one key, or the CLI, leaves in the log per hour: ones that run at the same
 time can pass it by a few. Changes are never capped."""
 MSG_NOT_SAVED = "the database failed while saving the change and its audit row ({kind})"
 
@@ -43,6 +43,7 @@ class Actor:
     kind: str
     key_id: str | None = None
     name: str | None = None
+    team: str | None = None
 
 
 CLI = Actor("cli", name="operator")
@@ -67,6 +68,8 @@ RECORDED: Mapping[str, Recorded] = {
     "team.delete": Recorded("team_id"),
     "member.add": Recorded("team_id", "member"),
     "member.remove": Recorded("team_id", "member"),
+    "member_credential.issue": Recorded("team", "member", delta=("period", "limit_usd", "max_keys", "days")),
+    "member_credential.revoke": Recorded("team", "member"),
     "service_account.create": Recorded("team_id", "name"),
     "service_account.revoke": Recorded("team_id", "name"),
     "key.create": Recorded("team", key="name", delta=("owner", "service_account", "allowed_cidrs", "limits")),
@@ -107,7 +110,7 @@ def perform(
             team_id = arguments.get(spec.team or "")
             name, kid = _key(connection, spec, team_id, arguments)
             target = name or arguments.get(spec.target or "", getattr(result, spec.target or "", None))
-            delta = dict(_new_value(name, arguments[name]) for name in spec.delta)
+            delta = dict(_new_value(name, arguments[name]) for name in spec.delta if name in arguments)
             _write(connection, actor, action, team_id, target, kid, DONE, delta)
         return result
     except AdminError as refusal:
@@ -182,6 +185,7 @@ def _write(
         "actor_kind": actor.kind,
         "actor_key_id": actor.key_id,
         "actor_name": actor.name and mask(actor.name),
+        "actor_team": actor.team,
         "action": action,
         "team": team_id,
         "target": target and mask(target),
