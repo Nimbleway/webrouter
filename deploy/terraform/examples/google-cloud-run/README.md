@@ -106,13 +106,18 @@ password=$(gcloud secrets versions access latest --secret webrouter-gateway-data
 WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gateway:$password@127.0.0.1:5433/gateway" \
   uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml \
   admin keys create first-key --limit 1 --period day
-curl <url>/v1/search -H "Authorization: Bearer <the virtual key>" \
-  -H 'content-type: application/json' -d '{"query": "hello"}'
 ```
 
-The second command prints the virtual key once. The search bills your Exa key. Do not test with `/readyz`
-from outside: Cloud Run [keeps some paths that end in `z`](https://docs.cloud.google.com/run/docs/known-issues)
-for itself.
+The second command prints the virtual key once. The next one waits for you to paste it and press Enter, then
+searches, which bills your Exa key:
+
+```bash
+read -rs key && printf 'Authorization: Bearer %s' "$key" | curl <url>/v1/search -H @- \
+  -H 'content-type: application/json' -d '{"query": "hello"}'; unset key
+```
+
+Do not test with `/readyz` from outside: Cloud Run
+[keeps some paths that end in `z`](https://docs.cloud.google.com/run/docs/known-issues) for itself.
 
 Anyone who has the Cloud SQL Client role and can read the password secret can make keys. Give both only to
 the people who manage the Gateway.
