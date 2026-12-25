@@ -34,6 +34,7 @@ from web_router_gateway.api.routes import (
     error_response,
     stopped,
 )
+from web_router_gateway.audit.recorder import Actor, perform
 from web_router_gateway.auth import Principal
 from web_router_gateway.limits import Limiter
 
@@ -48,15 +49,20 @@ def member_routes(engine: Engine, limiter: Limiter, timezone: str, locked: Locke
     ``locked`` are the teams gateway.yaml sets.
     """
 
+    def change(holder: Principal, action: str, operation: Callable[..., Any], *values: Any) -> Any:
+        """``operation(team, kid, *values)`` for the holder, recorded as theirs."""
+        actor = Actor("member", holder.kid, holder.actor, holder.team)
+        return perform(engine, actor, action, operation, str(holder.team), holder.kid, *values)
+
     def create(holder: Principal, name: str) -> Response:
-        token, shown = members.create_own(engine, holder, name, locked)
+        token, shown = change(holder, "key.create", members.create_own, name, locked)
         return JSONResponse({"key": token, **shown}, status_code=201)  # the only answer that carries the secret
 
     def listed(holder: Principal) -> Response:
-        return JSONResponse(members.list_own(engine, holder, timezone))
+        return JSONResponse(members.list_own(engine, str(holder.team), holder.kid, timezone))
 
     def disable(holder: Principal, name: str) -> Response:
-        members.disable_own(engine, holder, name)
+        change(holder, "key.disable", members.disable_own, name)
         return Response(status_code=204)
 
     return [

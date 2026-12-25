@@ -153,6 +153,24 @@ can never make another key.
 - A Gateway process of an older version does not hold calls to this budget. Stop every one of them before you
   issue the first credential.
 
+Every change made with an admin key, a member credential, the `admin` commands or `set-credential` adds a row
+to the database's `audit_event` table. It holds when, who, the action, the team, the target, the new values
+and the outcome. A virtual key is named by its name and its key id. A member who acts is named by their name,
+team and credential's key id.
+
+- A change that is refused, such as deleting a team still in use, gets a row too. Each admin key, each member
+  credential and the commands leave about 100 of these an hour at most. A name that matches no team or key is
+  left out.
+- What is refused before the change starts leaves no row: a request body or command line that cannot be read,
+  command options that conflict, or a bad budget amount or period for a new key. Nor does a call with an invalid
+  key or member credential, a member's call over a rate limit, or a failed `set-credential`.
+- Revoking a service account or removing a member leaves one row, not one more for each key it disables.
+- Issuing a member credential records its budget, `max_keys` and days, never the credential.
+- No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
+  member is recorded as typed.
+- A change whose row cannot be written is not made.
+- `up` deletes rows after 365 days.
+
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
 call is held and charged against its key's own budgets, so `keys usage` shows what the key spent

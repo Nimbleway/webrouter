@@ -29,7 +29,7 @@ def _credential(engine: Engine, member: str = "ana") -> Principal:
 
 def _key(engine: Engine, holder: Principal, name: str) -> Principal:
     """The virtual key ``holder`` makes, as the data listener reads it."""
-    token, _ = members.create_own(engine, holder, name, LOCKED)
+    token, _ = members.create_own(engine, TEAM, holder.kid, name, LOCKED)
     return Authenticator(Plane.DATA, KeyCache(engine)).authenticate(f"Bearer {token}")
 
 
@@ -44,7 +44,7 @@ async def test_every_key_a_member_made_spends_the_same_budget(rig: Rig, vendor: 
     assert await calls(rig, vendor, first, 1) == [200]
     assert await calls(rig, vendor, second, 1) == [402]
     assert windows(rig)[member_budget_id(TEAM, "ana", "day")] == (1000, 0)
-    shown = members.list_own(rig.engine, ana, "UTC")["budget"]
+    shown = members.list_own(rig.engine, TEAM, ana.kid, "UTC")["budget"]
     assert (shown["spent_micros"], shown["remaining_micros"], shown["hard"]) == (1000, 500, True)
 
 

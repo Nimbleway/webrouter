@@ -14,8 +14,9 @@ from sqlalchemy import ColumnElement, Connection, Engine, RowMapping, func, inse
 
 from web_router_gateway.admin import budgets, keys, operations, teams, views
 from web_router_gateway.admin.errors import AdminCode, AdminError
-from web_router_gateway.auth import AuthCode, AuthError, Plane, Principal, generate
+from web_router_gateway.auth import AuthCode, AuthError, Plane, generate
 from web_router_gateway.auth.records import bump, utc
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import member_key, virtual_key
 from web_router_gateway.storage.models.members import member_budget_id
 
@@ -29,7 +30,7 @@ MSG_NO_OWN_KEY = "you hold no enabled key with that name"
 
 
 def issue(
-    engine: Engine,
+    engine: Engine | Connection,
     team: str,
     member: str,
     *,
@@ -52,7 +53,7 @@ def issue(
     expires = now + timedelta(days=days)
     row = {"kid": new.kid, "secret_hash": new.secret_hash, "max_keys": max_keys, "period": terms.period}
     row |= {"limit_micros": terms.limit_micros, "expires_at": expires, "created_at": now, "revoked_at": None}
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         teams.live_team(connection, team, locked)
         if not teams.is_member(connection, team, member):
             raise AdminError(AdminCode.INVALID_REQUEST, teams.MSG_NO_MEMBER)
@@ -64,20 +65,22 @@ def issue(
     return new.token, {**shown, "expires_at": expires.isoformat()}
 
 
-def revoke(engine: Engine, team: str, member: str, locked: teams.Locked) -> None:
+def revoke(engine: Engine | Connection, team: str, member: str, locked: teams.Locked) -> None:
     """Revoke the member's credential for good; the keys they made keep working."""
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         teams.live_team(connection, team, locked)
         held = (member_key.c.team == team, member_key.c.member == member)
         if not teams.is_member(connection, team, member) or not teams.revoke_credentials(connection, *held):
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_CREDENTIAL)
 
 
-def create_own(engine: Engine, holder: Principal, name: str, locked: teams.Locked) -> tuple[str, dict[str, Any]]:
-    """Make a virtual key for the credential's holder, in their team: the token, shown once, and the key."""
-    with engine.begin() as connection:
-        team = teams.live_team(connection, str(holder.team), locked)
-        held = _credential(connection, holder)
+def create_own(
+    engine: Engine | Connection, team: str, kid: str, name: str, locked: teams.Locked
+) -> tuple[str, dict[str, Any]]:
+    """Make a virtual key for the holder of the team's credential ``kid``: the token, shown once, and the key."""
+    with transaction(engine) as connection:
+        teams.live_team(connection, team, locked)
+        held = _credential(connection, team, kid)
         member = held["member"]
         enabled = select(func.count()).select_from(virtual_key).where(*_own(held))
         if connection.execute(enabled).scalar_one() >= held["max_keys"]:
@@ -86,10 +89,10 @@ def create_own(engine: Engine, holder: Principal, name: str, locked: teams.Locke
     return new.token, {"kid": new.kid, "name": name}
 
 
-def list_own(engine: Engine, holder: Principal, timezone: str) -> dict[str, Any]:
+def list_own(engine: Engine, team: str, kid: str, timezone: str) -> dict[str, Any]:
     """The holder's enabled keys, the credential's terms and what their keys spent of the shared budget."""
     with engine.connect() as connection:
-        held = _credential(connection, holder)
+        held = _credential(connection, team, kid)
         found = select(virtual_key.c.kid, virtual_key.c.alias).where(*_own(held)).order_by(virtual_key.c.alias)
         own = [{"kid": row.kid, "name": row.alias} for row in connection.execute(found)]
         budget = member_budget_id(held["team"], held["member"], held["period"])
@@ -99,20 +102,21 @@ def list_own(engine: Engine, holder: Principal, timezone: str) -> dict[str, Any]
     return {"keys": own, **terms, "budget": views.budget_view(spent)}
 
 
-def disable_own(engine: Engine, holder: Principal, name: str) -> None:
+def disable_own(engine: Engine | Connection, team: str, kid: str, name: str) -> None:
     """Disable one of the holder's enabled keys; they cannot switch it back on."""
     keys.check_name(name)
-    with engine.begin() as connection:
-        held = _credential(connection, holder)
+    with transaction(engine) as connection:
+        held = _credential(connection, team, kid)
         found = update(virtual_key).where(*_own(held), virtual_key.c.alias == name)
         if not connection.execute(found.values(disabled_at=datetime.now(UTC))).rowcount:
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_OWN_KEY)
         bump(connection)
 
 
-def _credential(connection: Connection, holder: Principal) -> RowMapping:
+def _credential(connection: Connection, team: str, kid: str) -> RowMapping:
     """The credential's row as it stands now: the key cache may still hold a replaced or revoked one."""
-    row = connection.execute(select(member_key).where(member_key.c.kid == holder.kid)).mappings().one_or_none()
+    found = select(member_key).where(member_key.c.kid == kid, member_key.c.team == team)
+    row = connection.execute(found).mappings().one_or_none()
     if row is None:  # replaced by a newer one
         raise AuthError(AuthCode.INVALID_KEY)
     if row["revoked_at"] is not None:

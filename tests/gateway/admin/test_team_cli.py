@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 
+from tests.gateway.admin.audit_rows import audit_rows
 from tests.gateway.admin.conftest import Cli
 from tests.gateway.admin.test_cli import _authenticate
 
@@ -58,3 +59,10 @@ def test_an_operator_issues_and_revokes_a_member_credential_from_the_cli(cli: Cl
     assert '"ana"' in cli("admin", "teams", "show", "growth")[1]  # still a member
     code, out, err = cli("admin", "teams", "issue-credential", "growth", "bob", *terms)
     assert code == EXIT_REFUSED and not out and "wrm_" not in err
+    with cli.store() as store:
+        changes = [
+            (row["actor_kind"], row["action"], row["target"], row["outcome"]) for row in audit_rows(store.engine)
+        ]
+    issue, revoke = "member_credential.issue", "member_credential.revoke"
+    assert changes[-3:-1] == [("cli", issue, "ana", "done"), ("cli", revoke, "ana", "done")]
+    assert changes[-1][:2] == ("cli", issue) and changes[-1][3] == "invalid_request"

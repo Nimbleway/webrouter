@@ -1,7 +1,7 @@
-"""Member credentials, and the member who made a virtual key.
+"""Member credentials, the member who made a virtual key, and the team of an audited change's actor.
 
-Revision ID: 0012
-Revises: 0011
+Revision ID: 0013
+Revises: 0012
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from alembic import op
 
 from web_router_gateway.storage.compat import stamp
 
-revision = "0012"
-down_revision: str | None = "0011"
+revision = "0013"
+down_revision: str | None = "0012"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 MIN_APP_VERSION = "0.1.0.dev0"
 
 
@@ -39,10 +39,13 @@ def upgrade() -> None:
     )
     with op.batch_alter_table("virtual_key") as table:
         table.add_column(sa.Column("issued_by", sa.String(length=128), nullable=True))
+    op.add_column("audit_event", sa.Column("actor_team", sa.String(length=128), nullable=True))
     stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)
 
 
 def downgrade() -> None:
+    with op.batch_alter_table("audit_event") as table:
+        table.drop_column("actor_team")
     with op.batch_alter_table("virtual_key") as table:
         table.drop_column("issued_by")
     op.drop_table("member_key")
