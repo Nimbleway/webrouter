@@ -20,6 +20,7 @@ from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke,
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.views import usage_text
+from web_router_gateway.audit import command as audit_command
 from web_router_gateway.audit.recorder import CLI, KEY_SWITCH, perform
 from web_router_gateway.budgets.periods import PERIODS
 from web_router_gateway.config import load_config
@@ -27,7 +28,7 @@ from web_router_gateway.constants import PROG
 from web_router_gateway.storage import GatewayStoreError, open_store
 
 EXIT_REFUSED = 1
-HELP = "Create the first admin key, manage virtual keys, and manage teams, members and service accounts."
+HELP = "Create the first admin key, manage keys, teams, members and service accounts, and read the audit log."
 MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
 MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
@@ -73,6 +74,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     budget.add_argument("--clear", action="store_true", help="remove the budget for --period")
     _named(verbs, "usage", "Show a key's state and what it has spent against each budget.", _usage)
     team_command.configure(actions, _leaf)
+    audit_command.configure(actions, _leaf)
 
 
 def _leaf(actions: Any, name: str, help_text: str, action: Action) -> argparse.ArgumentParser:
