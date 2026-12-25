@@ -33,18 +33,32 @@ The load balancer, the task, the database and the secrets all cost money while t
 
 ## Run it
 
-1. Create the two secrets that this example reads but does not make. Each command prints an ARN:
+1. Create the two secrets that this example reads but does not make. A file that only you can read passes each
+   value, so none is in a command's arguments. Each `aws` command prints an ARN:
 
    ```bash
+   file=$(mktemp)
+   openssl rand -base64 32 | tr -d '\n' > "$file"
    aws secretsmanager create-secret --name webrouter-gateway-master-key \
-     --secret-string "$(openssl rand -base64 32)" --query ARN --output text
+     --secret-string "file://$file" --query ARN --output text
+   openssl rand -hex 24 | tr -d '\n' > "$file"
    aws secretsmanager create-secret --name webrouter-gateway-database-password \
-     --secret-string "$(openssl rand -hex 24)" --query ARN --output text
+     --secret-string "file://$file" --query ARN --output text
+   rm "$file"
    ```
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
    other key.
-2. Create a secret for each vendor key the same way. `gateway.yaml` starts with one, for Exa.
+2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. The second command waits for you
+   to paste the key and press Enter. It does not show the key, and your shell history does not keep it:
+
+   ```bash
+   file=$(mktemp)
+   read -rs key && printf '%s' "$key" > "$file"; unset key
+   aws secretsmanager create-secret --name exa-api-key --secret-string "file://$file" --query ARN --output text
+   rm "$file"
+   ```
+
 3. Build the Gateway's image from the root of this repository:
 
    ```bash
