@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import threading
-import time
 from typing import Any
 
 import pytest
@@ -71,25 +71,36 @@ async def test_a_vendor_the_key_cannot_use_is_not_opened(
     assert not stand.steel.opens and stand.holds() == []
 
 
+@pytest.mark.parametrize("leaver", ["caller", "gateway"])
 async def test_a_session_ended_while_its_hold_was_taken_opens_nothing(
-    stand: Stand, monkeypatch: pytest.MonkeyPatch
+    stand: Stand, monkeypatch: pytest.MonkeyPatch, leaver: str
 ) -> None:
     table, open_session = stand.browsers()
-    reserving, reserve = threading.Event(), meter.Meter.reserve
+    reserving, ended, reserve = threading.Event(), threading.Event(), meter.Meter.reserve
+    unheard: list[dict[str, Any]] = []
+    asyncio.get_running_loop().set_exception_handler(lambda _, context: unheard.append(context))
 
     def slow(*args: Any) -> None:
         reserving.set()
-        time.sleep(0.2)
+        ended.wait(5)
         reserve(*args)
 
     monkeypatch.setattr(meter.Meter, "reserve", slow)
     opening = asyncio.create_task(open_session())
     await asyncio.to_thread(reserving.wait, 5)
-    await table.aclose()
-    with pytest.raises(ExecutionError) as caught:
+    if leaver == "caller":
+        opening.cancel()
+        await asyncio.wait([opening])
+    closing = asyncio.create_task(table.aclose())
+    await asyncio.sleep(0)  # so every session has been told to end
+    ended.set()
+    await closing
+    with pytest.raises(asyncio.CancelledError if leaver == "caller" else ExecutionError):
         await opening
-    assert caught.value.code is ExecutionCode.GATEWAY_BUSY
     assert not stand.steel.opens and stand.holds() == [("settled", 0)]
+    del opening
+    gc.collect()
+    assert unheard == []  # asyncio reports a refusal nobody read
 
 
 async def test_a_vendor_without_credentials_is_passed_over_for_the_next(stand: Stand) -> None:

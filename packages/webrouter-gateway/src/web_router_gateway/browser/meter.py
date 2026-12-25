@@ -58,7 +58,7 @@ class Meter:
     def settle(self, seconds: float, *, opened: bool, refused: bool, released: bool) -> None:
         """Charge the minutes begun in ``seconds``; all of the hold unless the vendor confirmed the release.
 
-        An open the vendor ``refused`` costs nothing, as a refused paid call does.
+        An open that was ``refused``, by the vendor or before it was asked, costs nothing, as a refused paid call does.
 
         A store that fails here leaves the hold to orphan recovery, which charges all of it.
         """
