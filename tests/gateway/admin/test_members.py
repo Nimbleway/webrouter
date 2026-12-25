@@ -147,21 +147,19 @@ def test_ending_one_members_access_leaves_a_teammate_and_a_namesake_alone(
         _made_key(engine, held[-1])
         members.disable_own(engine, str(held[-1].team), held[-1].kid, "ci")
         _made_key(engine, held[-1], "kept")
+    with pytest.raises(AuthError):  # a credential named with a team it is not of
+        members.disable_own(engine, "growth", held[1].kid, "kept")
     _issue(admin)
     assert admin.delete(path).is_success
-    for holder in held:
-        assert [key["name"] for key in members.list_own(engine, str(holder.team), holder.kid, "UTC")["keys"]] == [
-            "kept"
-        ]
+    for own in held:
+        assert [key["name"] for key in members.list_own(engine, str(own.team), own.kid, "UTC")["keys"]] == ["kept"]
 
 
 def test_a_key_stops_within_seconds_of_its_maker_leaving_or_deleting_it(
     admin: TestClient, member: Authenticator, engine: Engine, cache: KeyCache, clock: Any
 ) -> None:
     holder, data = member.authenticate(bearer(_issue(admin))), Authenticator(Plane.DATA, cache)
-    tokens = {
-        name: members.create_own(engine, str(holder.team), holder.kid, name, ())[0] for name in ("deleted", "left")
-    }
+    tokens = {name: members.create_own(engine, "growth", holder.kid, name, ())[0] for name in ("deleted", "left")}
     admin_made = keys.create_key(engine, "admin-made", team="growth", owner="ana").token
     acts = {
         "deleted": lambda: members.disable_own(engine, "growth", holder.kid, "deleted"),
