@@ -410,9 +410,10 @@ other key.
 
 2. Run `webrouter-gateway rotate-master-key`. It moves every stored credential to the new key in one
    transaction: if it is interrupted, nothing has changed, so run it again. On SQLite, stop the Gateway first.
-3. Wait until the requests signed with the old key are gone: 24 hours after the last replica restarted in
-   step 1, or longer for a call whose outcome is uncertain. Then remove `previous_master_key`, run
-   `check-credentials` to confirm that the new key alone opens every credential, and restart every replica.
+3. Wait until the records signed with the old key are gone: 24 hours after the last replica that had only
+   the old key stopped. A call that was interrupted, or whose outcome is uncertain, can keep its record
+   longer. Then remove `previous_master_key`, run `check-credentials` to confirm that the new key alone
+   opens every credential, and restart every replica.
 
 To go back, swap the two references, restart every replica and run the command again. Keep the old key as
 long as you keep a database backup from before the rotation: to restore one, set both keys as in step 1,
