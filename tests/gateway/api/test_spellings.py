@@ -54,7 +54,7 @@ async def test_a_held_backend_answers_in_any_spelling_and_its_vendor_gets_the_mo
     assert modes == [mode]
 
 
-@pytest.mark.parametrize("provider", ["vendor-a:turbo", f"answer:vendor-a:{TURBO}"])
+@pytest.mark.parametrize("provider", ["vendor-a:turbo", f"answer:vendor-a:{TURBO}", "auto:fast", "answer:auto"])
 async def test_a_mode_or_method_the_backend_lacks_is_a_400(
     priced: httpx.AsyncClient, modes: list[str | None], vendor: FakeVendor, provider: str
 ) -> None:

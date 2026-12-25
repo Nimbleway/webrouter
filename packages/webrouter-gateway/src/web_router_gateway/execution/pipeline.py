@@ -72,8 +72,9 @@ class Executor:
 
     async def run(self, principal: Principal, call: Call, *, request_id: str, retry_key: str | None = None) -> Executed:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
-        grant, call = self._grants(principal), replace(call, provider=as_sent(call.provider))
-        grant.check(call.method, call.provider)
+        grant = self._grants(principal)
+        grant.check(call.method, call.provider)  # first: a key refused a method hears so, whatever it spelled
+        call = replace(call, provider=as_sent(call.method, call.provider))
         async with self.lease(grant, call.provider, call.profile) as router:
             fit = Fit(router, call, grant, self._config.policy.default.unpriced)
             hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
