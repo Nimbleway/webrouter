@@ -157,6 +157,7 @@ team and credential's key id.
 - A change that is refused, such as deleting a team still in use, gets a row too. Each admin key, each member
   credential and the commands leave about 100 of these an hour at most. A name that matches no team or key is
   left out, and a refused price change does not name its method or backend.
+  A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
 - What is refused before the change starts leaves no row: a request body or command line that cannot be read,
   command options that conflict, or a bad budget amount or period for a new key. Nor does a call with an invalid
   key or member credential, a member's call over a rate limit, or a failed `set-credential`.
