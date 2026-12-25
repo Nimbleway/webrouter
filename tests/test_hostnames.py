@@ -6,7 +6,7 @@ import socket
 
 import pytest
 
-from web_router._hostnames import browser_host, in_subtree
+from web_router._hostnames import browser_host, canonical_host, in_subtree
 from web_router._urls import host_of
 from web_router.constants_urls import MSG_URL_AMBIGUOUS, MSG_URL_LOOPBACK
 from web_router.providers._url_match import bare_url
@@ -79,3 +79,16 @@ def test_public_only_looks_up_the_name_a_browser_connects_to(monkeypatch: pytest
 
 def test_a_record_names_the_host_the_policy_judged() -> None:
     assert host_of("http://fa\u00df.localhost/x") == "http://xn--fa-hia.localhost"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [_JOINER, "xn--ab-m1t.com", _BIDI, _SNOWMAN, "xn--n3h.net", "xn--zz.com", "*.example.com", "a..com", "a\x80.com"],
+)
+def test_an_entry_no_request_host_could_equal_or_idna_refuses_is_refused(entry: str) -> None:
+    assert canonical_host(entry) is None
+
+
+def test_an_entry_takes_the_mapped_form() -> None:
+    assert canonical_host("Fa\u00df.DE.") == canonical_host("xn--fa-hia.de") == "xn--fa-hia.de"
+    assert canonical_host("a_b.Example.com") == "a_b.example.com"  # an underscore is in names browsers open

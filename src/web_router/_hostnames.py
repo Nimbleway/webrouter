@@ -9,9 +9,13 @@ as a hostname like any other.
 
 from __future__ import annotations
 
+import re
+
 import idna
 
 _ACE_PREFIX = "xn--"
+_LABEL = re.compile(r"[a-z0-9_-]+")
+"""Letters, digits, ``-`` and ``_``: the only ASCII a label of a mapped hostname may hold."""
 
 
 def browser_host(host: str) -> str | None:
@@ -52,6 +56,28 @@ def _browser_label(label: str) -> str:
         raise idna.IDNAError(label)
     idna.check_bidi(label)
     return _ACE_PREFIX + label.encode("punycode").decode("ascii")
+
+
+def canonical_host(entry: str) -> str | None:
+    """``entry`` as a hostname a rule can name, in ``xn--`` form; ``None`` where it is none.
+
+    Mapped as :func:`browser_host` maps it, but each label is then held to IDNA 2008: a non-ASCII or
+    ``xn--`` label must pass ``idna``'s own checks (joiners, bidi, emoji are refused), and any other label
+    holds only letters, digits, ``-`` and ``_``. So an entry no request host could equal is refused, not stored.
+    """
+    try:
+        labels = idna.uts46_remap(entry, std3_rules=False).removesuffix(".").split(".")
+        return ".".join(map(_strict_label, labels))
+    except UnicodeError:  # idna.IDNAError is one
+        return None
+
+
+def _strict_label(label: str) -> str:
+    if label.isascii() and not label.startswith(_ACE_PREFIX):
+        if not _LABEL.fullmatch(label):
+            raise UnicodeError(label)
+        return label
+    return idna.alabel(label).decode("ascii")
 
 
 def in_subtree(host: str, domain: str) -> bool:
