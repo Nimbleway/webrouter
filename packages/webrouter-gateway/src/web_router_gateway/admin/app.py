@@ -32,10 +32,11 @@ from web_router_gateway.admin.errors import AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.team_routes import ADMIN_V1, team_routes
 from web_router_gateway.audit.recorder import KEY_SWITCH
-from web_router_gateway.audit.routes import perform_for
+from web_router_gateway.audit.routes import audit_route, perform_for
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
 KEYS = f"{ADMIN_V1}/keys"
+AUDIT = f"{ADMIN_V1}/audit"
 CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team", "service_account"})
 BUDGET_FIELDS = frozenset({"period", "limit_usd", "hard"})
 PUT_FIELDS = frozenset({"limit_usd", "hard"})
@@ -108,6 +109,7 @@ def build_admin_app(
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
         Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
         *team_routes(engine, locked_teams),
+        audit_route(AUDIT, engine),
     ]
     app = Starlette(routes=routes, exception_handlers={AdminError: refusal})
     return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
