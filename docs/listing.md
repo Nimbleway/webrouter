@@ -34,12 +34,15 @@ serves it, and `auto` falls back to the next backend when one fails; a research 
 browse job, once a backend accepts it, stays with that backend until it ends.
 
 It runs on your machine, as a subprocess of your client or as one HTTP server
-for your team, and reads your own provider keys from your environment. There
-is no hosted service in between: each call goes straight to the backend that
-serves it. With no key at all, search and extract still work on free tiers;
+for your team, and reads your own provider keys from your environment. Each
+call goes straight from there to the backend that serves it. With no key at
+all, search and extract still work on free tiers;
 every key you add unlocks more backends and fallbacks. Spend caps
 (`WEB_ROUTER_MCP_MAX_COST_USD`) and a tool allow-list
 (`WEB_ROUTER_MCP_TOOLS`) keep an agent within bounds.
+
+If you would rather not run it yourself, Nimble hosts Managed WebRouter, a
+separate product: https://docs.nimbleway.com/nimble-sdk/web-router/overview
 
 ### Tools
 
