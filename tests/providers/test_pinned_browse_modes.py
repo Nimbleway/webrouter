@@ -46,8 +46,8 @@ async def test_pinning_a_part_sends_exactly_its_wire_beside_the_task_and_the_cal
 @pytest.mark.parametrize(
     ("pin", "options", "named"),
     [
-        ("browser-use:browser-use-o3", {"provider_options": {"llm": "browser-use-2.0"}}, "provider_options"),
-        ("skyvern:skyvern-2.0", {"provider_options": {"engine": "skyvern-1.0"}}, "provider_options"),
+        ("browser-use:browser-use-o3", {"provider_options": {"llm": "browser-use-2.0"}}, "vendor_options"),
+        ("skyvern:skyvern-2.0", {"provider_options": {"engine": "skyvern-1.0"}}, "vendor_options"),
         ("skyvern:skyvern-2.0+lite", {}, "no option for"),
     ],
 )

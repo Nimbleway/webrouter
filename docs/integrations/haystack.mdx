@@ -1,6 +1,6 @@
 ---
 title: "Haystack"
-description: "Search and fetch pages without a key, or use a provider key to get a cited answer in Haystack."
+description: "Search and fetch pages without a key, or use a vendor key to get a cited answer in Haystack."
 ---
 
 [`webrouter-haystack`](https://pypi.org/project/webrouter-haystack/) adds three
@@ -13,9 +13,9 @@ maintains the package.
   documents.
 - `WebRouterAnswer` returns a generated answer and the sources it cites.
 
-Search and Fetch work without an API key. Answer requires a provider key
+Search and Fetch work without an API key. Answer requires a vendor key
 and has no keyless fallback. WebRouter runs in your process. Each answer
-provider you call bills you directly.
+vendor you call bills you directly.
 
 ## Install
 
@@ -114,7 +114,7 @@ result = asyncio.run(pipeline.run_async({"search": {"query": "What is new in Pyt
 ## Get a cited answer
 
 `WebRouterAnswer` requires `webrouter-haystack` 1.1.0 or later. The answer
-provider searches the web and writes the answer in one call. You can skip
+vendor searches the web and writes the answer in one call. You can skip
 the search and fetch pipeline.
 
 Set `PERPLEXITY_API_KEY` in your shell before running this example.
@@ -136,10 +136,10 @@ for source in answer.documents:
 
 The `answers` list contains one Haystack `GeneratedAnswer`. Its `data` holds
 the answer text. Its `documents` contains one Haystack document per cited
-source, in citation order. If the provider returns no citations, the list
+source, in citation order. If the vendor returns no citations, the list
 of documents is empty.
 
-## Use a provider key
+## Use a vendor key
 
 The components only resolve keys you pass in `provider_keys` as Haystack
 `Secret` values. For example, you can give Search a Tavily key.

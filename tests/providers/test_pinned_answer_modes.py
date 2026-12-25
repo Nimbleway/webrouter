@@ -47,9 +47,9 @@ async def test_pinning_a_part_sends_exactly_its_wire_beside_the_question_and_the
 @pytest.mark.parametrize(
     ("pin", "options", "named"),
     [
-        ("exa:exa-pro", {"provider_options": {"model": "exa"}}, "provider_options"),
-        ("linkup:linkup-deep", {"provider_options": {"depth": "fast"}}, "provider_options"),
-        ("perplexity:perplexity-high", {"provider_options": {"effort": "fast"}}, "provider_options"),
+        ("exa:exa-pro", {"provider_options": {"model": "exa"}}, "vendor_options"),
+        ("linkup:linkup-deep", {"provider_options": {"depth": "fast"}}, "vendor_options"),
+        ("perplexity:perplexity-high", {"provider_options": {"effort": "fast"}}, "vendor_options"),
         ("linkup:linkup-deep+lite", {}, "no option for"),
     ],
 )

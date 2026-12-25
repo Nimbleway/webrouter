@@ -33,7 +33,7 @@ async def test_an_unknown_argument_is_refused_with_the_valid_names(tools: WebRou
 
     assert result.is_error
     text = result.content[0].text
-    assert "freshness" in text and "max_results" in text and "provider" in text
+    assert "freshness" in text and "max_results" in text and "vendor" in text
     assert tools.router.get_provider(FAKE).requests == []  # type: ignore[attr-defined]
 
 
@@ -97,9 +97,9 @@ def test_the_no_browser_error_names_no_provider_config_over_mcp() -> None:
 async def test_a_live_data_tool_with_nothing_configured_says_what_would_add_one(
     no_keys: None, tool: str, arguments: dict[str, Any]
 ) -> None:
-    """Keyless, the schema has no ``provider`` to offer, so the error must not ask for one."""
+    """Keyless, the schema has no ``vendor`` to offer, so the error must not ask for one."""
     result = await call_tool(WebRouterTools(), tool, arguments)
 
     text = result.content[0].text
     assert result.is_error and ENV_NIMBLE_API_KEY in text and MCP_TOOL_LOAD_ENV in text
-    assert "needs a 'provider'" not in text
+    assert "needs a 'vendor'" not in text

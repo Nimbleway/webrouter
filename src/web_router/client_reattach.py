@@ -13,9 +13,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from typing_extensions import Unpack
+
 from web_router.client_requests import JsonSchema, build_browse_request, build_research_request
 from web_router.providers.base import BrowseJob, BrowseProvider, ResearchJob, ResearchProvider
 from web_router.types import Provider, ResearchEffort
+from web_router.types_vendor import VendorNames, started_on
 
 
 class _ReattachLookup:
@@ -34,13 +37,14 @@ class SyncReattach(_ReattachLookup):
         job_id: str,
         query: str,
         *,
-        provider: str | Provider | ResearchProvider,
+        provider: str | Provider | ResearchProvider | None = None,
         output_schema: JsonSchema | None = None,
         records: list[dict[str, Any]] | None = None,
         effort: ResearchEffort | None = None,
         include_domains: list[str] | None = None,
         exclude_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchJob:
         """The research run ``job_id`` names, started earlier on ``provider``, as a job: asked where it is now.
 
@@ -48,8 +52,10 @@ class SyncReattach(_ReattachLookup):
         that accepted it (the job's ``provider``), reached with this router's credentials for it.
 
         Raises:
+            TypeError: for no ``provider`` or ``vendor``, or both.
             ReattachUnsupportedError: before any request, if ``provider`` cannot look a run up by id.
         """
+        provider, provider_options = started_on(provider, provider_options, names)
         request = build_research_request(
             query,
             output_schema=output_schema,
@@ -66,14 +72,16 @@ class SyncReattach(_ReattachLookup):
         job_id: str,
         task: str,
         *,
-        provider: str | Provider | BrowseProvider,
+        provider: str | Provider | BrowseProvider | None = None,
         start_url: str | None = None,
         output_schema: JsonSchema | None = None,
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """The browse task ``job_id`` names, started earlier on ``provider``, as a job; as :meth:`reattach_research`."""
+        provider, provider_options = started_on(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -91,15 +99,17 @@ class AsyncReattach(_ReattachLookup):
         job_id: str,
         query: str,
         *,
-        provider: str | Provider | ResearchProvider,
+        provider: str | Provider | ResearchProvider | None = None,
         output_schema: JsonSchema | None = None,
         records: list[dict[str, Any]] | None = None,
         effort: ResearchEffort | None = None,
         include_domains: list[str] | None = None,
         exclude_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[ResearchProvider]],
     ) -> ResearchJob:
         """Async counterpart of :meth:`SyncReattach.reattach_research`."""
+        provider, provider_options = started_on(provider, provider_options, names)
         request = build_research_request(
             query,
             output_schema=output_schema,
@@ -116,14 +126,16 @@ class AsyncReattach(_ReattachLookup):
         job_id: str,
         task: str,
         *,
-        provider: str | Provider | BrowseProvider,
+        provider: str | Provider | BrowseProvider | None = None,
         start_url: str | None = None,
         output_schema: JsonSchema | None = None,
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Async counterpart of :meth:`SyncReattach.reattach_browse`."""
+        provider, provider_options = started_on(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,

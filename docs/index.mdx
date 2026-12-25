@@ -1,30 +1,30 @@
 ---
 title: "Introduction"
-description: "Search, read and browse the web from your agent through one interface, across 35+ providers, plus a catalog of 3,500+ API endpoints from 475+ vendors. Free to start, no key."
+description: "Search, read and browse the web from your agent through one interface, across 35+ vendors, plus a catalog of 3,500+ API endpoints from 475+ data APIs. Free to start, no key."
 icon: "house"
 ---
 
 <p align="center"><img src="/assets/webrouter-mascot.png" alt="The WebRouter router mascot, an orange cable plugged into its search port" width="240" /></p>
 
-WebRouter is one open source interface for the web tools agents use: search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.19.0, counted in [Providers](/providers)). Every web API has its own SDK, parameters and response shape; your agent makes one call instead, whichever provider answers. `auto` picks among the providers you can use and falls back when one fails. Every response says who answered. Search, extract, answer, research and browse responses also report how long it took and, where the price is known, what it cost. Search and page reading work free, with no key.
+WebRouter is one open source interface for the web tools agents use: search, extract, answer, research, live data and browsers, across 35+ vendors (WebRouter 0.19.0, counted in [Vendors](/providers)). Every web API has its own SDK, parameters and response shape; your agent makes one call instead, whichever vendor answers. `auto` picks among the vendors you can use and falls back when one fails. Every response says who answered. Search, extract, answer, research and browse responses also report how long it took and, where the price is known, what it cost. Search and page reading work free, with no key.
 
-- **One interface, 35+ providers.** Tavily, Exa, Brave, Perplexity, Firecrawl, Nimble and more. The same call and the same typed result from every provider that serves a method; switching is one argument. See [Providers](/providers).
-- **A catalog of vendor APIs.** [`call_data_api`](/vendors) reaches 3,500+ endpoints from 475+ vendors as of December 2026 (Google Ads, Datadog, SEC filings and more), called with your own keys where needed. Each answers in its own shape. Browse them in the [Data Catalog](/data-apis).
-- **Automatic fallback.** `auto` tries its preferred providers you hold keys for, best-benchmarked first, then the free tiers, then any other provider you hold a key for. It passes the call on when one fails or returns nothing. An experimental [router](/smart-routing) can also pick the tool and provider for each task.
-- **Cost and time you can see and cap.** Search, extract, answer, research and browse responses name the provider, the time taken and, where the price is known, the cost; [budgets](/budgets) cap a call or a whole session in dollars and seconds.
-- **Free to start.** Search and extract work with no key; each key you add unlocks more providers. A local browser needs no key either. See [Free web access](/free-web-access).
+- **One interface, 35+ vendors.** Tavily, Exa, Brave, Perplexity, Firecrawl, Nimble and more. The same call and the same typed result from every vendor that serves a method; switching is one argument. See [Vendors](/providers).
+- **A catalog of vendor APIs.** [`call_data_api`](/vendors) reaches 3,500+ endpoints from 475+ data APIs as of December 2026 (Google Ads, Datadog, SEC filings and more), called with your own keys where needed. Each answers in its own shape. Browse them in the [Data Catalog](/data-apis).
+- **Automatic fallback.** `auto` tries its preferred vendors you hold keys for, best-benchmarked first, then the free tiers, then any other vendor you hold a key for. It passes the call on when one fails or returns nothing. An experimental [router](/smart-routing) can also pick the tool and vendor for each task.
+- **Cost and time you can see and cap.** Search, extract, answer, research and browse responses name the vendor, the time taken and, where the price is known, the cost; [budgets](/budgets) cap a call or a whole session in dollars and seconds.
+- **Free to start.** Search and extract work with no key; each key you add unlocks more vendors. A local browser needs no key either. See [Free web access](/free-web-access).
 - **No vendor lock-in.** Apache 2.0, and you hold your own keys.
-- **Security by default.** WebRouter never logs or stores your keys, and sends each key only to its own provider. An option a provider cannot honour raises instead of being dropped.
+- **Security by default.** WebRouter never logs or stores your keys, and sends each key only to its own vendor. An option a vendor cannot honour raises instead of being dropped.
 
 ```bash
 pip install webrouter
 ```
 
 ```python quickstart.py
-from web_router import Provider, WebRouter
+from web_router import VendorName, WebRouter
 
 WebRouter().search("what is retrieval augmented generation")  # no key needed
-WebRouter(Provider.TAVILY).search("...")  # same call, same result shape
+WebRouter(VendorName.TAVILY).search("...")  # same call, same result shape
 WebRouter().extract("https://example.com")  # page contents, also keyless
 ```
 
@@ -33,9 +33,9 @@ WebRouter().extract("https://example.com")  # page contents, also keyless
 | | What happens | What you do |
 | --- | --- | --- |
 | **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account. Some Merchant stores ask for an agent profile URL |
-| **With your keys** | `auto` adds every provider you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each provider's variable ([Configuration](/configuration)) |
-| **Opt-in, experimental** | A router picks the method, provider and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](/smart-routing)) |
-| **Managed** | [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
+| **With your keys** | `auto` adds every vendor you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each vendor's variable ([Configuration](/configuration)) |
+| **Opt-in, experimental** | A router picks the method, vendor and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](/smart-routing)) |
+| **Managed** | [Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
 ## Get started
 
@@ -46,8 +46,8 @@ WebRouter().extract("https://example.com")  # page contents, also keyless
   <Card title="How it works" icon="diagram-project" href="/how-it-works">
     One call shape, normalized results, nothing dropped.
   </Card>
-  <Card title="Providers" icon="plug" href="/providers">
-    Which provider serves which method, and its key.
+  <Card title="Vendors" icon="plug" href="/providers">
+    Which vendor serves which method, and its key.
   </Card>
 </Columns>
 
@@ -55,7 +55,7 @@ WebRouter().extract("https://example.com")  # page contents, also keyless
 
 <Columns cols={3}>
   <Card title="Search" icon="magnifying-glass" href="/search">
-    Web results from any search provider.
+    Web results from any search vendor.
   </Card>
   <Card title="Extract" icon="file-lines" href="/extract">
     Page contents for URLs you already have.
@@ -94,12 +94,12 @@ request in words. With no router attached it searches; attach a
 ## Elsewhere
 
 - [webrouter.net](https://webrouter.net): the project site.
-- [WeBench](https://webench.net): how the providers compare on accuracy, speed and cost.
+- [WeBench](https://webench.net): how the vendors compare on accuracy, speed and cost.
 - [PyPI](https://pypi.org/project/webrouter/): the `webrouter` package and its release history.
 
 ## Get help
 
 - [Discord](https://discord.gg/MGztFWSjZh): questions in #help, chatting with other builders and the maintainers, and showing what you built in #showcase.
-- [GitHub Issues](https://github.com/Nimbleway/webrouter/issues): bugs and gaps in a provider's support.
+- [GitHub Issues](https://github.com/Nimbleway/webrouter/issues): bugs and gaps in a vendor's support.
 - [GitHub Discussions](https://github.com/Nimbleway/webrouter/discussions): proposals and design ideas.
 - [SECURITY.md](https://github.com/Nimbleway/webrouter/blob/main/SECURITY.md): vulnerabilities. Never in a public channel.

@@ -12,13 +12,13 @@ from web_router.constants_decider import (
     DECIDER_ACCURACY_UNKNOWN,
     DECIDER_COST,
     DECIDER_COST_UNKNOWN,
+    DECIDER_GOAL,
     DECIDER_INSTRUCTIONS,
     DECIDER_LATENCY,
     DECIDER_LATENCY_UNKNOWN,
     DECIDER_MODE_OPTION,
     DECIDER_OPTION,
     DECIDER_PINNED,
-    DECIDER_PREFER,
     DECIDER_REASON,
     DECIDER_REASON_SCORE,
 )
@@ -26,6 +26,8 @@ from web_router.routing.accuracy import AccuracyScores, score_of
 from web_router.routing.contract import Candidate, RouteDecision, RouteRequest, ToolName
 from web_router.routing.decider import DeciderQuestion
 from web_router.routing.decider_modes import by_score, mode_does
+from web_router.routing.goal_names import goal_of
+from web_router.types_decision import prefer_for_goal
 
 
 def describe(candidate: Candidate, scores: AccuracyScores | None = None) -> str:
@@ -52,19 +54,20 @@ def _option(candidate: Candidate) -> str:
 
 def question_for(req: RouteRequest, scores: AccuracyScores | None = None) -> DeciderQuestion:
     """The question for ``req``: every candidate but extract when the prompt names no URL, since a decider
-    sets no URL for it to read, each with its score in ``scores`` when given; ``req``'s ``prefer`` is in the
+    sets no URL for it to read, each with its score in ``scores`` when given; ``req``'s goal is in the
     instructions, which every decider reads."""
     options = {c.id: describe(c, scores) for c in req.candidates if c.tool != "extract" or req.urls}
     pinned = DECIDER_PINNED.format(tool=req.pinned_tool) if req.pinned_tool else ""
-    prefer = DECIDER_PREFER[req.prefer] if req.prefer else ""
+    goal = goal_of(req)
     return DeciderQuestion(
         prompt=req.prompt,
-        instructions=DECIDER_INSTRUCTIONS + pinned + prefer,
+        instructions=DECIDER_INSTRUCTIONS + pinned + DECIDER_GOAL.get(goal or "", ""),
         options=options,
         budget=req.budget,
         pinned_tool=req.pinned_tool,
         deadline_s=req.deadline_s,
-        prefer=req.prefer,
+        prefer=prefer_for_goal(goal),
+        optimize_for=goal,
     )
 
 
@@ -83,17 +86,17 @@ def decision_for(
     """
     if not ranked:
         return RouteDecision(confidence=confidence)
-    by_id, prefer = {c.id: c for c in req.candidates}, req.prefer
+    by_id, goal = {c.id: c for c in req.candidates}, goal_of(req)
     if not all(by_id[cid].is_backend for cid in ranked):
         attempts, ranked_on = by_score(by_id, ranked, scores)
         reason = _reason(name, attempts[0], ranked_on)
-        return RouteDecision(attempts=attempts, confidence=confidence, reason=reason, prefer=prefer)
+        return RouteDecision(attempts=attempts, confidence=confidence, reason=reason, optimize_for=goal)
     providers: dict[ToolName, list[str]] = {}
     for cid in ranked:
         providers.setdefault(by_id[cid].tool, []).append(by_id[cid].provider)
     reason = _reason(name, ranked[0], scores)
     tools: list[ToolName] = list(providers)
-    return RouteDecision(tools=tools, providers=providers, confidence=confidence, reason=reason, prefer=prefer)
+    return RouteDecision(tools=tools, providers=providers, confidence=confidence, reason=reason, optimize_for=goal)
 
 
 def _reason(name: str, top: str, scores: Mapping[str, float] | None) -> str:

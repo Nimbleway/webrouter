@@ -100,7 +100,7 @@ def _spellings(name: str) -> list[str]:
 
 @pytest.mark.parametrize("key", [key for name in sorted(LOCAL_BROWSER_RESERVED_SWITCHES) for key in _spellings(name)])
 def test_a_reserved_switch_is_refused_however_it_is_spelled(launch: Any, key: str) -> None:
-    with pytest.raises(ConfigurationError, match="provider_options may not set"):
+    with pytest.raises(ConfigurationError, match="vendor_options may not set"):
         LocalBrowserProvider().open(BrowserRequest(provider_options={key: "1"}))
     assert FakeProcess.instances == []
 

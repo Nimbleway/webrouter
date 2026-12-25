@@ -96,8 +96,8 @@ MCP_LIVE_DATA_PROPERTIES: dict[str, dict[str, Any]] = {
 MCP_DESC_LIVE_DATA_SOURCES = (
     "List live data sources: ready-made scrapers that turn one site's pages (a product, a job "
     "listing) into records with fixed fields. About a second. Pass `query` with the site or page kind; "
-    "page with `limit` and `offset`. Leave `provider` out to search every configured vendor: each row "
-    "names its `provider`, and `failures` names a vendor that could not answer. Each lists its "
+    "page with `limit` and `offset`. Leave `vendor` out to search every configured vendor: each row "
+    "names its `vendor`, and `failures` names a vendor that could not answer. Each lists its "
     "`required_inputs` and `sample_inputs`; `live_data_source` has the full schemas."
 )
 
@@ -108,7 +108,7 @@ MCP_DESC_LIVE_DATA_SOURCE = (
 
 MCP_DESC_LIVE_DATA = (
     "Run a live data source and get structured records, scraped for this call. Seconds, up to minutes; "
-    "bills one run at the vendor's rate. Pass the `provider` `live_data_sources` named (optional with one "
+    "bills one run at the vendor's rate. Pass the `vendor` `live_data_sources` named (optional with one "
     "vendor configured); `inputs` come from `live_data_source`. For a page no source covers use "
     "`extract`. A failed run is an error, never an empty answer."
 )

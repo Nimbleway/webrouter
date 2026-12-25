@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from web_router.constants_reattach import MSG_REATTACH_UNSUPPORTED
 from web_router.exceptions import WebRouterError
+from web_router.types_vendor import NamesVendor
 
 
-class ReattachUnsupportedError(WebRouterError):
+class ReattachUnsupportedError(NamesVendor, WebRouterError):
     """A backend cannot pick up a run started earlier from its job id alone.
 
     Raised before any request is sent, so nothing is started or billed. Not a

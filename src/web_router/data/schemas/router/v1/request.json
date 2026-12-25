@@ -181,7 +181,7 @@
       "type": "array"
     },
     "deadline_s": {
-      "description": "Seconds the router has to answer before the static order is used instead.",
+      "description": "Seconds the router has to answer before the call runs on the static order instead, or by its own goal.",
       "title": "Deadline S",
       "type": "number"
     },
@@ -243,6 +243,25 @@
       "default": null,
       "description": "What the router is asked to prefer among the candidates: ``cheap``, ``fast`` or ``accurate``; ``None`` for no\npreference. A router built with one sets it on the request it asks or sends; it orders, and ``budget`` caps.",
       "title": "Prefer"
+    },
+    "optimize_for": {
+      "anyOf": [
+        {
+          "enum": [
+            "balanced",
+            "cost",
+            "speed",
+            "quality"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The goal the caller set on this call, which wins over the router's own; ``None`` when the call sets none.\nSet, it decides ``prefer``: the same goal by its older value, and ``None`` for ``balanced``.",
+      "title": "Optimize For"
     }
   },
   "required": [

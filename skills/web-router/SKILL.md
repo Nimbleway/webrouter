@@ -14,7 +14,7 @@ description: >
 
 One typed interface over many web backends. This skill is written for the
 **MCP server**: every name below is an MCP tool. The tools describe *your*
-install: their `provider` enums list only backends this machine holds keys
+install: their `vendor` enums list only backends this machine holds keys
 for, and `search`/`extract` work with no key at all. Read the
 `web-router://capabilities` resource once to learn what is configured before
 planning around a paid method.
@@ -57,14 +57,14 @@ Work up this ladder and stop at the first rung that serves the task:
    compose beat one expensive call you wait on.
    **`answer`** sits beside them: a backend's own short written answer to
    one closed question, with its sources, in a few seconds. It bills; with
-   `provider` unset, `auto` tries the answer backends you hold keys for in
+   `vendor` unset, `auto` tries the answer backends you hold keys for in
    ranked order, and **each one it tries bills**. Check the answer against
    its sources when it matters.
    **`live_data`** too: when `live_data_sources` lists a vendor's ready-made
    scraper for the site and item at hand (pass `query` to search the
    catalogue), one run fetches the site now and returns its fields as
-   records, one billed run. Leave `provider` out of `live_data_sources` to
-   search every vendor configured here; each row names its `provider`, which
+   records, one billed run. Leave `vendor` out of `live_data_sources` to
+   search every vendor configured here; each row names its `vendor`, which
    `live_data_source` and `live_data` take back (optional with one vendor).
    Read `live_data_source` first — its `input_schema` says exactly what
    `inputs` to pass, a URL for some sources and an id or a search term for
@@ -114,7 +114,7 @@ Beside the ladder:
   and `status_code` say why; `target` (a 404 or 410) means the page is gone.
 - An `extract` that read no URL raises. When its kind is `target` (a
   404 or 410 page), that is the site's own answer: do not retry it on another
-  provider. Other statuses may read on another backend.
+  vendor. Other statuses may read on another backend.
 - When a result does not answer the question, rephrase the query or read
   another source rather than guess.
 
@@ -134,8 +134,8 @@ Beside the ladder:
   re-calling a tool for more detail. If your client cuts long tool results,
   read it in pages: `max_chars`, then `offset` from each page's `next_offset`.
 - Close every browser session with `browser_close` the moment you are done.
-  Prefer `provider="local"` unless the task needs stealth or a proxy country,
-  which only billed cloud vendors serve. With `provider` unset, a configured
+  Prefer `vendor="local"` unless the task needs stealth or a proxy country,
+  which only billed cloud vendors serve. With `vendor` unset, a configured
   cloud vendor may open and bill, even when you set no options.
 - Set `solve_captchas` only after the user explicitly agrees to it. On `local`
   it runs CapSolver's third-party extension on the sites the user listed in
@@ -149,10 +149,10 @@ Beside the ladder:
   solves by default. Pass `solve_captchas=false` there if the user has not agreed.
   If that is refused, as it is under a cost cap, stop and tell the user. Do not
   retry with the setting left out.
-- Leave `provider` unset (`auto`) unless you have a reason: it prefers the
+- Leave `vendor` unset (`auto`) unless you have a reason: it prefers the
   backends configured here and, for `search` and `extract`, falls back to the
   keyless tier.
-- `extract` with `provider="max"` reads the page through every configured
+- `extract` with `vendor="max"` reads the page through every configured
   backend at once and returns the first answer -- the fastest read possible,
   at one fetch per backend. Use it only when the user has asked for speed
   over cost, never by default.
@@ -167,7 +167,7 @@ Beside the ladder:
 ## What the tools will and will not do
 
 - A parameter a backend cannot serve is refused by name, never silently
-  dropped — on a refusal, drop the option or pick another provider; do not
+  dropped — on a refusal, drop the option or pick another vendor; do not
   retry the same call unchanged.
 - Results are shaped to fit a context window and say when they were cut; the
   handle gets you the rest. Do not treat a truncation note as missing data.

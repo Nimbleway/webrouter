@@ -57,6 +57,6 @@ MSG_OBSCURA_TIMED_OUT = "did not finish within {seconds:g}s"
 MSG_OBSCURA_EMPTY = "returned no content"
 MSG_OBSCURA_NOT_TEXT = "returned a file that is not a web page (a PDF, an image), not text"
 MSG_OBSCURA_NO_PROVIDER_OPTIONS = (
-    "obscura passes no provider_options on: its own fetch flags are not mapped, and some of them "
+    "obscura passes no vendor_options on: its own fetch flags are not mapped, and some of them "
     "(--allow-private-network, --eval) widen what a fetch may reach or run."
 )

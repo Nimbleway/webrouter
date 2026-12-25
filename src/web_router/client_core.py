@@ -19,7 +19,10 @@ import asyncio
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from typing_extensions import Unpack
+
 from web_router.client_caching import AsyncCaching, SyncCaching
+from web_router.client_names import CallNames, call_names
 from web_router.client_requests import build_extract_request, with_timeout
 from web_router.data_api_discovery import load_catalog, warm_catalog, with_site_matches
 from web_router.providers.base import ExtractProvider
@@ -59,6 +62,7 @@ class SyncCore(_CoreLookup, SyncRouted, SyncCaching):
         data_apis: bool = True,
         configured_only: bool = False,
         max_age: float | None = None,
+        **names: Unpack[CallNames[ExtractProvider]],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -84,12 +88,13 @@ class SyncCore(_CoreLookup, SyncRouted, SyncCaching):
         ``max_age`` is the oldest cached page this call accepts, in seconds, on a router built with ``cache=``.
         Each page the cache holds is served from it; only the rest are fetched, and each page's ``cache`` says which.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         prepared = build_extract_request(urls, format=format, profile=profile, provider_options=provider_options)
         chain = self.get_extract_provider(provider)
         catalog = load_catalog(data_apis)
         limits = with_timeout(budget, timeout)
-        cached = partial(self._cached_pages, max_age)
-        response = self._routed(chain, prepared.request, limits, chain.extract, cached)
+        cached = partial(self._cached_pages, max_age, goal)
+        response = self._routed(chain, prepared.request, limits, chain.extract, goal, cached)
         source = self.vendor_credential_source()
         return with_site_matches(
             prepared.with_failures(response), source, catalog=catalog, configured_only=configured_only
@@ -110,6 +115,7 @@ class AsyncCore(_CoreLookup, AsyncRouted, AsyncCaching):
         data_apis: bool = True,
         configured_only: bool = False,
         max_age: float | None = None,
+        **names: Unpack[CallNames[ExtractProvider]],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -119,13 +125,14 @@ class AsyncCore(_CoreLookup, AsyncRouted, AsyncCaching):
         whose cookies each fetch carries, ``timeout`` keeps the pages that
         came back in time, and ``data_apis`` lists the data APIs that serve each page's site.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         budget = with_timeout(budget, timeout)
         await asyncio.to_thread(warm_catalog, data_apis)  # the first read is file IO
         prepared = build_extract_request(urls, format=format, profile=profile, provider_options=provider_options)
         chain = self.get_extract_provider(provider)
         catalog = load_catalog(data_apis)
-        cached = partial(self._acached_pages, max_age)
-        response = await self._arouted(chain, prepared.request, budget, chain.aextract, cached)
+        cached = partial(self._acached_pages, max_age, goal)
+        response = await self._arouted(chain, prepared.request, budget, chain.aextract, goal, cached)
         source = self.vendor_credential_source()
         return with_site_matches(
             prepared.with_failures(response), source, catalog=catalog, configured_only=configured_only

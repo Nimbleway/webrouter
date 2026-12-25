@@ -177,7 +177,7 @@ async def test_with_no_file_anywhere_the_model_is_told_and_can_load_one(setup: S
     assert before[MCP_TOOL_SEARCH] == [PROVIDER_AUTO, PROVIDER_EXA_MCP, PROVIDER_PARALLEL_MCP, PROVIDER_YOU_MCP]
     assert before["env"]["loaded"] == {}
     assert MCP_TOOL_LOAD_ENV in before["env"]["hint"]
-    assert PROVIDER_BRAVE not in listed[MCP_TOOL_SEARCH].input_schema["properties"]["provider"]["enum"]
+    assert PROVIDER_BRAVE not in listed[MCP_TOOL_SEARCH].input_schema["properties"]["vendor"]["enum"]
 
     assert not loaded.is_error, loaded.content[0].text
     result_text: str = loaded.content[0].text
@@ -191,7 +191,7 @@ async def test_with_no_file_anywhere_the_model_is_told_and_can_load_one(setup: S
     assert "hint" not in after["env"]
     assert after["env"]["loaded_at_runtime"] == [{"file": str(keys), "loaded": [ENV_BRAVE_API_KEY]}]
     assert FAKE_KEY not in after_text
-    assert PROVIDER_BRAVE in relisted[MCP_TOOL_SEARCH].input_schema["properties"]["provider"]["enum"]
+    assert PROVIDER_BRAVE in relisted[MCP_TOOL_SEARCH].input_schema["properties"]["vendor"]["enum"]
 
 
 async def test_a_remembered_file_is_read_on_the_next_start(setup: Setup) -> None:

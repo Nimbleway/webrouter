@@ -67,7 +67,7 @@ the package:
 A backend with fewer tiers maps more than one level onto the same setting rather
 than inventing a distinction it does not have. Nimble's own `max` is not open yet, so `max` sends its deepest tier,
 `x-high`. Parallel's `base` has no normalized level of its own and is reachable through
-`provider_options`, as is You.com's `frontier`.
+`vendor_options`, as is You.com's `frontier`.
 
 Parallel and Perplexity both *require* an effort (Perplexity calls it a preset),
 so leaving it unset sends `medium` rather than omitting the field, the same deliberate exception to
@@ -105,7 +105,7 @@ credentials for the backend that accepted it. Pass the arguments the run was
 submitted with, since reading its answer may need them.
 
 ```python
-job = router.reattach_research(job_id, "...", provider="parallel", effort="high")
+job = router.reattach_research(job_id, "...", vendor="parallel", effort="high")
 
 job.status()  # asked once already: reattaching polls where the run is
 job.result(timeout=30)  # or job.cancel()
@@ -131,7 +131,7 @@ response.answer  # prose, when the run produced prose
 response.structured  # the object, when a schema was asked for
 response.citations  # what the answer rests on
 response.outcome  # 'complete', or 'partial' when the backend said it stopped early
-response.provider  # who actually answered -- never 'auto'
+response.vendor  # who actually answered -- never 'auto'
 response.raw  # every untouched payload the run took
 ```
 
@@ -153,7 +153,7 @@ marker in `field`, and the paragraphs or list items that cite it in
 Every response says how long the call took and what it cost, with no budget set:
 
 ```python
-response.provider  # who answered
+response.vendor  # who answered
 response.elapsed_s  # wall-clock seconds, the whole wait and every backend tried included
 response.cost_usd  # what that backend charged for the run, in US dollars, or None
 response.cost_source  # 'reported' or 'estimated'

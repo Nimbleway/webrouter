@@ -14,8 +14,8 @@ from web_router import AsyncWebRouter, Budget, WebRouter, available_routers, reg
 from web_router.constants_mcp import ENV_MCP_ROUTER
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.routing_config import McpRouting
+from web_router.routing.optimize_for import OptimizeForRouter
 from web_router.routing.plugin_router import PluginRouter
-from web_router.routing.preferred import PreferredRouter
 
 TINY = "tests.routing_plugin_helpers:Tiny"
 
@@ -45,17 +45,17 @@ def test_the_plugin_is_shown_the_wire_request_the_remote_router_sends(installed:
 
 
 def test_a_built_in_name_is_never_shadowed_by_an_entry_point(installed: list[metadata.EntryPoint]) -> None:
-    installed.append(entry("preferred", TINY))
-    with WebRouter(router="preferred", router_config={"prefer": "cheap"}) as wr:
-        assert isinstance(wr._owned_router, PreferredRouter)
+    installed.append(entry("optimize_for", TINY))
+    with WebRouter(router="optimize_for", router_config={"optimize_for": "cost"}) as wr:
+        assert isinstance(wr._owned_router, OptimizeForRouter)
 
 
 def test_a_registered_name_wins_over_an_entry_point(installed: list[metadata.EntryPoint]) -> None:
     installed.append(entry(NAME, "no_such_module:Nothing"))
-    register_router(NAME, lambda **config: PreferredRouter("cheap"))
+    register_router(NAME, lambda **config: OptimizeForRouter("cost"))
     try:
         with WebRouter(router=NAME) as wr:
-            assert isinstance(wr._owned_router, PreferredRouter)
+            assert isinstance(wr._owned_router, OptimizeForRouter)
     finally:
         unregister_router(NAME)
 

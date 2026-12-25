@@ -64,7 +64,7 @@ top of the search ($0.50 per 1,000 results).
 MSG_OCTEN_LOCALE = (
     "Octen filters by the languages it lists: "
     + ", ".join(sorted(OCTEN_LANGUAGES))
-    + ". Ask for one of those, leave locale unset, or name another provider."
+    + ". Ask for one of those, leave locale unset, or name another vendor."
 )
 
 MSG_OCTEN_UNSUCCESSFUL = "Octen answered with code {code}: {msg}"

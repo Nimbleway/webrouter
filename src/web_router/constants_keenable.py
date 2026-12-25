@@ -47,5 +47,5 @@ KEENABLE_SEARCH_PARAMETERS: frozenset[str] = frozenset(KEENABLE_PARAM_NAMES) | {
 
 MSG_KEENABLE_ONE_SITE = (
     "Keenable filters to one site per search (its `site` field, which takes a domain or a domain/path); "
-    "list one, or name a provider that takes several."
+    "list one, or name a vendor that takes several."
 )

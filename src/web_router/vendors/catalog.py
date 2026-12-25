@@ -30,7 +30,7 @@ from web_router.constants_vendors import (
     VENDOR_FIND_STOP_WORDS,
 )
 from web_router.exceptions import ConfigurationError
-from web_router.exceptions_vendors import VendorNotFoundError
+from web_router.exceptions_vendors import DataApiNotFoundError
 from web_router.vendors.limit import check_find_limit
 from web_router.vendors.schema import Vendor, VendorEndpoint
 from web_router.vendors.text import words
@@ -70,7 +70,7 @@ class VendorCatalog:
         try:
             return self._vendors[name]
         except KeyError:
-            raise VendorNotFoundError(
+            raise DataApiNotFoundError(
                 name, MSG_VENDOR_UNKNOWN.format(vendor=name, known=", ".join(self.names()))
             ) from None
 
@@ -86,7 +86,7 @@ class VendorCatalog:
             hint = MSG_VENDOR_ENDPOINT_HINT.format(
                 vendor=vendor_name, known=", ".join(endpoint.id for endpoint in vendor.endpoints)
             )
-        raise VendorNotFoundError(endpoint_id, MSG_VENDOR_ENDPOINT_UNKNOWN.format(endpoint=endpoint_id, hint=hint))
+        raise DataApiNotFoundError(endpoint_id, MSG_VENDOR_ENDPOINT_UNKNOWN.format(endpoint=endpoint_id, hint=hint))
 
     def find(
         self,

@@ -10,9 +10,12 @@ import threading
 from functools import partial
 from typing import Any
 
+from typing_extensions import Unpack
+
 from web_router._environment import environment
 from web_router._validation import refused_as_parameter
 from web_router.client_caching import AsyncCaching, SyncCaching
+from web_router.client_names import CallNames, call_names
 from web_router.client_requests import with_timeout
 from web_router.providers.answer import AnswerProvider
 from web_router.registry_answer import create_answer_provider, default_answer_provider
@@ -79,6 +82,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted, SyncCaching):
         timeout: float | None = None,
         budget: Budget | None = None,
         max_age: float | None = None,
+        **names: Unpack[CallNames[AnswerProvider]],
     ) -> AnswerResponse:
         """Ask ``provider`` one question and return its written answer with the sources it rests on.
 
@@ -98,6 +102,7 @@ class SyncAnswer(_AnswerLookup, SyncRouted, SyncCaching):
         does (the tighter cap holds beside a ``budget``); running out raises
         :class:`~web_router.DeadlineExceededError`.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = self._answer_request(
             query,
             provider_options,
@@ -110,8 +115,8 @@ class SyncAnswer(_AnswerLookup, SyncRouted, SyncCaching):
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)
-        cached = partial(self._cached, "answer", max_age)
-        return self._routed(chain, request, budget, chain.answer, cached)  # type: ignore[no-any-return]
+        cached = partial(self._cached, "answer", max_age, goal)
+        return self._routed(chain, request, budget, chain.answer, goal, cached)  # type: ignore[no-any-return]
 
 
 class AsyncAnswer(_AnswerLookup, AsyncRouted, AsyncCaching):
@@ -130,8 +135,10 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted, AsyncCaching):
         timeout: float | None = None,
         budget: Budget | None = None,
         max_age: float | None = None,
+        **names: Unpack[CallNames[AnswerProvider]],
     ) -> AnswerResponse:
         """Ask ``provider`` one question and await its written answer, as on the sync router, ``timeout`` included."""
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = self._answer_request(
             query,
             provider_options,
@@ -144,4 +151,5 @@ class AsyncAnswer(_AnswerLookup, AsyncRouted, AsyncCaching):
         )
         budget = with_timeout(budget, timeout)  # an invalid timeout is named before any backend lookup
         chain = self.get_answer_provider(provider)
-        return await self._arouted(chain, request, budget, chain.aanswer, partial(self._acached, "answer", max_age))
+        cached = partial(self._acached, "answer", max_age, goal)
+        return await self._arouted(chain, request, budget, chain.aanswer, goal, cached)

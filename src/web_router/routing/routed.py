@@ -7,7 +7,8 @@ asked only when one is attached, the method is in ``route_tools`` (the
 caller's; else the router's own ``route_tools`` attribute; else all five), and the
 call goes to ``auto``: a provider the caller names, or a default that is not
 ``auto``, is a pinned provider and leaves nothing to order. With no router
-attached a call runs exactly as it did before routers existed.
+attached a call runs exactly as it did before routers existed, unless it sets
+``optimize_for``: the built-in ``optimize_for`` router then orders that call.
 
 The router orders the backends of the method the caller called; it never
 changes the method. It is shown the candidates
@@ -28,7 +29,7 @@ from pydantic import BaseModel
 from web_router.providers._cooldown import noting
 from web_router.providers._runtime import lent
 from web_router.routing.budget import budget_scope
-from web_router.routing.contract import Budget
+from web_router.routing.contract import Budget, OptimizeFor
 from web_router.routing.effort_call import named, with_record
 from web_router.routing.in_loop import warn_if_in_loop
 from web_router.routing.metered import metered
@@ -49,6 +50,7 @@ class SyncRouted(RouterSetup):
         request: _RequestT,
         budget: Budget | None,
         call: Callable[[_RequestT], _ResponseT],
+        goal: OptimizeFor | None = None,
         cached: Callable[[Any, _RequestT, Callable[[_RequestT], _ResponseT]], _ResponseT] | None = None,
     ) -> _ResponseT:
         """Run ``call``, which calls ``chain``: the one method every routed call goes through, a cache hit included.
@@ -60,7 +62,7 @@ class SyncRouted(RouterSetup):
         warn_if_in_loop(TOOL_OF[type(request)])
 
         def live(sent: _RequestT) -> _ResponseT:
-            return self._run_live(chain, sent, budget, call)
+            return self._run_live(chain, sent, budget, call, goal)
 
         return live(request) if cached is None else cached(chain, request, live)
 
@@ -70,6 +72,7 @@ class SyncRouted(RouterSetup):
         request: _RequestT,
         budget: Budget | None,
         call: Callable[[_RequestT], _ResponseT],
+        goal: OptimizeFor | None,
     ) -> _ResponseT:
         """Run ``call`` in ``budget``'s scope, past any cache.
 
@@ -80,9 +83,9 @@ class SyncRouted(RouterSetup):
         with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
-                routed = self._route_request(chain, request, scope.budget)
-                outcome = None if routed is None else self._attached().call(routed[0])
-                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                routed = self._route_request(chain, request, scope.budget, goal)
+                outcome = None if routed is None else routed.router.call(routed.req)
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome, goal)
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(call(request)), record or chosen))
             return self._spent(metered(answered, tool, request, started), tool)
@@ -95,12 +98,13 @@ class AsyncRouted(RouterSetup):
         request: _RequestT,
         budget: Budget | None,
         call: Callable[[_RequestT], Awaitable[_ResponseT]],
+        goal: OptimizeFor | None = None,
         cached: Callable[[Any, _RequestT, _Awaited[_RequestT, _ResponseT]], Awaitable[_ResponseT]] | None = None,
     ) -> _ResponseT:
         """Await ``call``, which calls ``chain``, as :meth:`SyncRouted._routed` runs it."""
 
         async def live(sent: _RequestT) -> _ResponseT:
-            return await self._arun_live(chain, sent, budget, call)
+            return await self._arun_live(chain, sent, budget, call, goal)
 
         return await (live(request) if cached is None else cached(chain, request, live))
 
@@ -110,15 +114,16 @@ class AsyncRouted(RouterSetup):
         request: _RequestT,
         budget: Budget | None,
         call: Callable[[_RequestT], Awaitable[_ResponseT]],
+        goal: OptimizeFor | None,
     ) -> _ResponseT:
         """Await ``call`` past any cache, as :meth:`SyncRouted._run_live` runs it."""
         started, tool = monotonic(), TOOL_OF[type(request)]
         with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
-                routed = self._route_request(chain, request, scope.budget)
-                outcome = None if routed is None else await self._attached().acall(routed[0])
-                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                routed = self._route_request(chain, request, scope.budget, goal)
+                outcome = None if routed is None else await routed.router.acall(routed.req)
+                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome, goal)
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(await call(request)), record or chosen))
             return self._spent(metered(answered, tool, request, started), tool)

@@ -30,7 +30,7 @@ MCP_ARG_MAX_AGE = "max_age"
 MCP_MAX_AGE_PROPERTY: dict[str, Any] = {
     "type": "number",
     "minimum": 0,
-    "description": "Oldest cached response to accept, in seconds; 0 fetches fresh.",
+    "description": "Max cache age in seconds; 0 fetches fresh.",
 }
 """``max_age`` on the search, extract and answer tools: listed only when the server's router has a cache."""
 
@@ -98,7 +98,7 @@ MCP_DESC_SEARCH = (
 
 MSG_UNSUPPORTED_DEPTH = (
     "It serves search_depth at {levels}. Ask for one of those, leave it unset for the backend's own default, or "
-    "name a provider that serves the level -- see the search table at https://docs.webrouter.net/providers#search."
+    "name a vendor that serves the level -- see the search table at https://docs.webrouter.net/providers#search."
 )
 """Follows :data:`~web_router.constants.MSG_UNSUPPORTED_VALUES`: a shorter body is never served in a level's place."""
 

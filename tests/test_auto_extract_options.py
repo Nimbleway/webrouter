@@ -60,7 +60,7 @@ def test_a_profile_no_member_maps_is_rejected_before_any_member_is_tried(extract
     assert caught.value.parameters == ["profile"]
     assert "first (does not map 'profile')" in message
     assert "second (returns only 'text'; does not map 'profile')" in message, "every reason a member was passed over"
-    assert "provider_options" not in message, "auto has no provider_options to point at"
+    assert "vendor_options" not in message, "auto has no vendor_options to point at"
     assert extract_chain_members.called == []
     assert provider._members == {}
 

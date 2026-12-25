@@ -1,0 +1,85 @@
+---
+title: "Names and options"
+description: "The words WebRouter uses for products, vendors, tools and goals, the older names that still work, and the options only the open-source library takes."
+icon: "tags"
+---
+
+## Products
+
+- **WebRouter OSS** is the open-source library, CLI and MCP server these pages describe. You run it, with your own keys.
+- **[Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview)** is the hosted service. Nimble runs
+  it, and you call it with one Nimble key.
+
+## Vendors
+
+A vendor is any outside company WebRouter sends a call to: a search provider, a browser service, or a
+[data API](/vendors). The library first called most of them providers. Both names work and mean the same:
+
+| Name | Older name | Where |
+|---|---|---|
+| `vendor=` | `provider=` | every method that sends a call to a vendor you can pick |
+| `vendor_options=` | `provider_options=` | the methods that take vendor-specific options |
+| `response.vendor`, `error.vendor` | `.provider` | responses, jobs, browser handles, live data sources, benchmark and evaluation rows, spend log entries (`SpendEntry`), and errors that name one |
+| `--vendor` | `--provider` | the CLI |
+| `VendorName` | `Provider` | the enum of names |
+| `VendorError`, `AllVendorsFailedError`, `VendorNotInstalledError`, `NoAnswerVendorError` | the same with `Provider` | exceptions: the same classes, so either name catches both |
+
+Passing both names of one option to a method raises `TypeError`; for `estimate()`, `provider="auto"` counts as
+unset. The MCP tools list `vendor` and still take
+`provider`, but not both in one call. A client that checks arguments against the listed schema before sending
+them refuses `provider` itself. The tools' results carry both names.
+
+`VendorNotFoundError` catches every unknown vendor. It has two kinds. `ProviderNotFoundError` is a
+name the method you called does not serve. `DataApiNotFoundError` is a vendor or endpoint the
+[data API catalog](/vendors) does not hold.
+`Vendor` is that catalog's own class: the enum of backends is `VendorName`.
+
+These keep the older word and have no `vendor` form:
+
+- Settings: `provider_config`, `WebRouter(provider=...)`.
+- Comparisons: `benchmark(providers=...)`, `benchmark_extract(providers=...)` and `evaluate(providers=...)`.
+- The `*_providers()` and `register_*provider()` functions.
+- The spend report: `report(by=["provider"])`, and that key in each `SpendRow.key`.
+- The `provider` argument of the Claude and OpenAI tools, and the framework tools' `extract_provider` and
+  `answer_provider`. The LangChain tools also take `vendor` and `vendor_options`, but a subclass default and a
+  configurable field use `provider`.
+- The `provider` field of `Candidate`, `Attempt`, `AttemptResult` and `Price`, and of JSON the CLI prints.
+
+```python
+from web_router import WebRouter
+
+response = WebRouter().search("latest Python release", vendor="exa", vendor_options={"category": "news"})
+response.vendor  # "exa"
+```
+
+## Tools
+
+| Tool | Method |
+|---|---|
+| Search | [`search()`](/search) |
+| Extract | [`extract()`](/extract) |
+| Answer | [`answer()`](/answer) |
+| Research | [`research()`](/research) |
+| Browse: hand a task to a browser agent | [`browse()`](/browser) |
+| Browser: a session you drive | [`open_browser()`](/browser) |
+
+Two more methods return data rather than pages: [`live_data()`](/live-data) and [`call_data_api()`](/vendors).
+
+## Goals
+
+A call's or a router's goal is `optimize_for`: `balanced`, `cost`, `speed` or `quality`. A router's older `prefer`
+still works, with a `DeprecationWarning`, and so does the older name of the `optimize_for` router, `preferred`: see
+[Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality).
+
+## Options only the library takes
+
+Managed WebRouter names an option it shares with the library the same way, such as `max_results`, `search_depth`,
+`output_schema` or `allowed_domains`. These are the library's own:
+
+| Tool | Options |
+|---|---|
+| Search | `recency`, `effort`, `safe_search`, `timeout`, `budget`, `data_apis`, `data_apis_only`, `configured_only`, `max_age` |
+| Extract | `profile`, `timeout`, `budget`, `data_apis`, `configured_only`, `max_age` |
+| Answer | `safe_search`, `timeout`, `budget`, `max_age`, `optimize_for` |
+| Research | `timeout`, `budget`, and the `max` value of `effort` |
+| Browse | `timeout`, `budget`, `optimize_for` |

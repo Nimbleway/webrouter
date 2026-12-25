@@ -16,61 +16,21 @@ Both routers take these mixins beside ``search`` and ``extract``.
 
 from __future__ import annotations
 
-import threading
 from collections.abc import Mapping
 from typing import Any
 
-from web_router._environment import environment
-from web_router._validation import refused_as_parameter
+from typing_extensions import Unpack
+
 from web_router.live_data_any import asearch_every_backend, search_every_backend
 from web_router.live_data_backends import backend_for
 from web_router.live_data_compat_router import AsyncTemplateMethods, SyncTemplateMethods
 from web_router.live_data_hooked import arun, run
+from web_router.live_data_lookup import _LiveDataLookup
 from web_router.live_data_search import asearch_live_data_sources, search_live_data_sources
 from web_router.providers.base import LiveDataProvider
-from web_router.registry import create_live_data_provider
-from web_router.types import ExtractFormat, Provider, provider_name
-from web_router.types_live_data import LiveDataRequest, LiveDataResponse, LiveDataSource, LiveDataSourcePage
-
-
-class _LiveDataLookup:
-    """What both routers share for live data: which backend serves it, and the request it is sent."""
-
-    use_environment: bool
-    _providers_lock: threading.Lock
-    _live_data_instances: dict[str, LiveDataProvider]
-
-    def _config_for(self, key: str) -> dict[str, Any]:
-        raise NotImplementedError
-
-    def get_live_data_provider(self, name: str | Provider | LiveDataProvider) -> LiveDataProvider:
-        """Return the named live data provider, constructing and caching it on first use.
-
-        The live data counterpart of :meth:`~web_router.WebRouter.get_provider`,
-        with the same ownership rule -- but no default: a source's name belongs
-        to one vendor, so the backend is named here, by the caller or by the
-        :class:`~web_router.LiveDataSource` it passed.
-        """
-        if isinstance(name, LiveDataProvider):
-            return name
-
-        key = provider_name(name)
-        with self._providers_lock, environment(self.use_environment):
-            if key not in self._live_data_instances:
-                self._live_data_instances[key] = create_live_data_provider(key, **self._config_for(key))
-            return self._live_data_instances[key]
-
-    @staticmethod
-    @refused_as_parameter(LiveDataRequest)
-    def _live_data_request(
-        source: str,
-        inputs: Mapping[str, Any] | None,
-        format: ExtractFormat | None,
-        provider_options: dict[str, Any] | None,
-    ) -> LiveDataRequest:
-        return LiveDataRequest(
-            source=source, inputs=dict(inputs or {}), format=format, provider_options=provider_options or {}
-        )
+from web_router.types import ExtractFormat, Provider
+from web_router.types_live_data import LiveDataResponse, LiveDataSource, LiveDataSourcePage
+from web_router.types_vendor import VendorNames, one_vendor, vendor_names
 
 
 def _keywords(query: str | None) -> str | None:
@@ -86,6 +46,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         query: str | None = None,
         limit: int | None = None,
         offset: int | None = None,
+        vendor: str | Provider | LiveDataProvider | None = None,
     ) -> LiveDataSourcePage:
         """List one page of live data sources, or of those that match ``query``.
 
@@ -107,6 +68,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         page and description, name and site matches first (Nimble, Bright
         Data, Oxylabs). The page's ``search`` says which happened.
         """
+        provider = one_vendor(provider, vendor)
         keywords = _keywords(query)
         if provider is None:
             return search_every_backend(self, keywords, limit=limit, offset=offset)
@@ -116,7 +78,11 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         return backend.live_data_sources(limit=limit, offset=offset)
 
     def live_data_source(
-        self, name: str | LiveDataSource, *, provider: str | Provider | LiveDataProvider | None = None
+        self,
+        name: str | LiveDataSource,
+        *,
+        provider: str | Provider | LiveDataProvider | None = None,
+        vendor: str | Provider | LiveDataProvider | None = None,
     ) -> LiveDataSource:
         """Describe one source: the inputs a run takes and the records it returns, as JSON Schema.
 
@@ -124,7 +90,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         :meth:`live_data_sources`, which names its own backend, or a bare name
         with ``provider`` -- optional when this router has one live data backend.
         """
-        backend, source_name = backend_for(self, name, provider)
+        backend, source_name = backend_for(self, name, one_vendor(provider, vendor))
         return backend.live_data_source(source_name)
 
     def live_data(
@@ -135,6 +101,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[LiveDataProvider]],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted, fetched for this call.
 
@@ -153,6 +120,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         which names its own backend, or a bare name with ``provider`` --
         optional when this router has one live data backend.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
         return run(self, backend_for(self, source, provider)[0], request)  # checked before a backend is looked up
 
@@ -165,8 +133,10 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
         query: str | None = None,
         limit: int | None = None,
         offset: int | None = None,
+        vendor: str | Provider | LiveDataProvider | None = None,
     ) -> LiveDataSourcePage:
         """List one page of live data sources, or of those matching ``query``. As on the sync router."""
+        provider = one_vendor(provider, vendor)
         keywords = _keywords(query)
         if provider is None:
             return await asearch_every_backend(self, keywords, limit=limit, offset=offset)
@@ -176,10 +146,14 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
         return await backend.alive_data_sources(limit=limit, offset=offset)
 
     async def live_data_source(
-        self, name: str | LiveDataSource, *, provider: str | Provider | LiveDataProvider | None = None
+        self,
+        name: str | LiveDataSource,
+        *,
+        provider: str | Provider | LiveDataProvider | None = None,
+        vendor: str | Provider | LiveDataProvider | None = None,
     ) -> LiveDataSource:
         """Describe one source: the inputs a run takes and the records it returns. As on the sync router."""
-        backend, source_name = backend_for(self, name, provider)
+        backend, source_name = backend_for(self, name, one_vendor(provider, vendor))
         return await backend.alive_data_source(source_name)
 
     async def live_data(
@@ -190,8 +164,10 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[LiveDataProvider]],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted. As on the sync router."""
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
         return await arun(self, backend_for(self, source, provider)[0], request)
 

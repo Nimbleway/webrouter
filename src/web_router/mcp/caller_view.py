@@ -4,7 +4,7 @@ A router built with ``use_environment=False`` never uses the server's keys, so i
 report and instructions are built with the environment unread: a backend only the server has a key for is not
 offered, the report leaves out the sections that describe the server's variables, and the instructions name none
 of them. Every tool is listed whatever keys the server holds, with every option it declares and every choice of each,
-and every ``provider`` is a plain string: any backend that needs no key, or that the caller holds a key for
+and every ``vendor`` is a plain string: any backend that needs no key, or that the caller holds a key for
 in ``provider_config``, can be named, and what it cannot serve is refused when called. The report does not name the
 caller's own backends yet. A router that reads the environment -- the stdio server's -- is shown as before.
 """
@@ -17,8 +17,10 @@ from typing import Any
 from mcp_types import Tool
 
 from web_router._environment import environment
-from web_router.constants import MCP_ARG_PROVIDER, MCP_MSG_NO_BACKEND
+from web_router.constants import MCP_MSG_NO_BACKEND
+from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_identity import MCP_MSG_CALLER_BACKENDS
+from web_router.mcp.methods import METHODS
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.web_run_text import declared
 
@@ -41,22 +43,19 @@ def listed_tools(tools: WebRouterTools) -> list[Tool]:
 
 
 def _for_caller(tool: Tool, cached: bool) -> Tool:
-    """A tool that takes a backend, with every option it declares and ``provider`` a plain string: the server cannot
+    """A tool that takes a backend, with every option it declares and ``vendor`` a plain string: the server cannot
     list the caller's keys, nor what their backends serve. ``max_age`` is there only where their router has a cache."""
     description = tool.description or ""
     properties = tool.input_schema["properties"]
-    if MCP_ARG_PROVIDER not in properties and MCP_MSG_NO_BACKEND not in description:
+    # The data API tools have a ``vendor`` of their own, a catalog's slug: only a method's tool takes a backend.
+    if tool.name not in METHODS:
         return tool
     return tool.model_copy(
         update={
             "description": description.split(MCP_MSG_NO_BACKEND)[0] + MCP_MSG_CALLER_BACKENDS,
             "input_schema": {
                 **tool.input_schema,
-                "properties": {
-                    **properties,
-                    **declared(tool.name, cached=cached),
-                    MCP_ARG_PROVIDER: {"type": "string"},
-                },
+                "properties": {**properties, **declared(tool.name, cached=cached), MCP_ARG_VENDOR: {"type": "string"}},
             },
         }
     )

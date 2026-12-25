@@ -6,11 +6,11 @@ input models; importing either needs langchain-core.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from functools import partial
-from typing import Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Final, Literal, Self, TypeVar, cast
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from web_router.client import AsyncWebRouter, WebRouter
 from web_router.constants import (
@@ -26,6 +26,7 @@ from web_router.integrations._messages import INTEGRATION_TIMEOUT, MSG_DID_NOT_R
 from web_router.integrations._plan import Planned, failed, failed_text, planned_extract
 from web_router.integrations.errors import TOOL_FAILURES
 from web_router.routing.url_policy import UrlPolicy, url_check
+from web_router.types_vendor import VendorNames, vendor_names
 
 try:
     from langchain_core.tools import BaseTool, ToolException
@@ -33,6 +34,11 @@ except ImportError as exc:  # pragma: no cover - exercised by the import-without
     raise ImportError(MSG_LANGCHAIN_NOT_INSTALLED.format(extra=EXTRA_LANGCHAIN)) from exc
 
 T = TypeVar("T")
+
+_PROVIDER_NAMES: Final = {"vendor": "provider", "vendor_options": "provider_options"}
+"""Each vendor name's provider field, which alone holds the value."""
+
+MSG_VENDOR_DEFAULT: Final = "{tool} declares {name!r}: set provider or provider_options there instead."
 
 
 class SearchInput(BaseModel):
@@ -61,6 +67,17 @@ class AnswerInput(BaseModel):
     query: str = Field(min_length=1, description=INTEGRATION_ANSWER_QUERY_DESCRIPTION)
 
 
+def _as_provider_names(data: dict[str, Any]) -> dict[str, Any]:
+    """``data`` with each vendor name's value moved to its provider name; both names of one raise ``TypeError``."""
+    names = cast("VendorNames[str]", {key: data[key] for key in VendorNames.__annotations__ if key in data})
+    vendor_names(data.get("provider"), data.get("provider_options"), names)
+    kept = {key: value for key, value in data.items() if key not in names}
+    for new, old in _PROVIDER_NAMES.items():
+        if new in data and kept.get(old) is None:
+            kept[old] = data[new]
+    return kept
+
+
 class _WebRouterTool(BaseTool):
     """The router, the provider and the error handling every tool shares."""
 
@@ -82,6 +99,46 @@ class _WebRouterTool(BaseTool):
 
     handle_validation_error: bool | str | Callable[..., str] | None = True
     """Input that breaks the schema -- a missing field, an extra one -- reaches the model as what was wrong."""
+
+    if TYPE_CHECKING:  # no fields: annotated so that a constructor call naming them type-checks
+        vendor: str | None = None
+        vendor_options: dict[str, Any] | None = None
+    else:
+
+        @property
+        def vendor(self):
+            """The other name for ``provider``."""
+            return self.provider
+
+        @vendor.setter
+        def vendor(self, value):
+            self.provider = value
+
+        @property
+        def vendor_options(self):
+            """The other name for ``provider_options``."""
+            return self.provider_options
+
+        @vendor_options.setter
+        def vendor_options(self, value):
+            self.provider_options = value
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        for name in _PROVIDER_NAMES:
+            if name in cls.__dict__:  # a default here would hide the property and reach no call
+                raise TypeError(MSG_VENDOR_DEFAULT.format(tool=cls.__name__, name=name))
+
+    @model_validator(mode="before")
+    @classmethod
+    def _by_vendor_name(cls, data: Any) -> Any:
+        """A vendor name's argument moved to the provider field."""
+        return _as_provider_names(data) if isinstance(data, dict) else data
+
+    def model_copy(self, *, update: Mapping[str, Any] | None = None, deep: bool = False) -> Self:
+        """pydantic's copy, with ``update`` taking the vendor names too."""
+        named = None if update is None else _as_provider_names(dict(update))
+        return super().model_copy(update=named, deep=deep)
 
     def model_post_init(self, context: Any, /) -> None:
         super().model_post_init(context)

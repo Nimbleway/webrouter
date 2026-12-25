@@ -85,7 +85,7 @@ def test_an_id_of_the_wrong_shape_is_refused(text: str) -> None:
 
 
 def test_a_vendor_part_without_its_provider_prefix_is_refused_at_declaration() -> None:
-    with pytest.raises(ValueError, match="starts with its provider's name"):
+    with pytest.raises(ValueError, match="starts with its vendor's name"):
 
         class Bare(ModeDeclarations):
             name = "acme"
@@ -108,7 +108,7 @@ def test_a_part_in_two_slots_or_a_content_off_the_depth_levels_is_refused(
 
 
 def test_declaring_parts_needs_a_provider_name() -> None:
-    with pytest.raises(ValueError, match="no provider name"):
+    with pytest.raises(ValueError, match="no vendor name"):
         type("Nameless", (ModeDeclarations,), {"flags": {"acme-x": Flag()}})
 
 

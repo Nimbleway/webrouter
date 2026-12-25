@@ -9,8 +9,9 @@ from jsonschema import validate
 
 from web_router.cache import AsyncMemoryCacheStore
 from web_router.client import AsyncWebRouter
-from web_router.constants import MCP_ARG_FORMAT, MCP_ARG_PROVIDER, MCP_TOOL_PROPERTIES
+from web_router.constants import MCP_ARG_FORMAT, MCP_TOOL_PROPERTIES
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
+from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.identity import Principal
@@ -45,7 +46,7 @@ def test_a_callers_tools_list_every_option_they_declare_with_every_choice() -> N
 async def test_a_callers_live_data_format_reaches_their_own_backend(fake_live_data_provider: Any) -> None:
     tools = WebRouterTools(AsyncWebRouter(use_environment=False))
     arguments = {"source": "books_pdp", "inputs": {"url": "https://example.com/p/1"}, MCP_ARG_FORMAT: "html"}
-    arguments[MCP_ARG_PROVIDER] = "fake"
+    arguments[MCP_ARG_VENDOR] = "fake"
     validate(arguments, _schemas(tools)[MCP_TOOL_LIVE_DATA])
     result = await call_tool(tools, MCP_TOOL_LIVE_DATA, arguments, CALLER)
 

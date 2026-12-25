@@ -71,7 +71,7 @@ MSG_AGENTCORE_TOO_MANY_RESULTS = (
     "AgentCore Web Search returns at most {limit} results; max_results={value} was asked for."
 )
 MSG_AGENTCORE_FILTER_CLASH = (
-    "provider_options['filters'] sets {keys}, which include_domains, exclude_domains or recency already set. "
+    "vendor_options['filters'] sets {keys}, which include_domains, exclude_domains or recency already set. "
     "Set each once."
 )
 

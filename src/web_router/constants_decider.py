@@ -24,14 +24,20 @@ DECIDER_INSTRUCTIONS = (
 DECIDER_PINNED = " The method is fixed to {tool}: rank its backends only."
 """Added to the instructions when the caller pinned the method."""
 
-DECIDER_PREFER = {
-    "cheap": " The caller prefers cheap: among options that serve the request alike, rank lower cost first.",
-    "fast": " The caller prefers fast: among options that serve the request alike, rank lower p90 latency first.",
-    "accurate": (
-        " The caller prefers accurate: rank higher measured accuracy first; a score compares only within one method."
+DECIDER_GOAL = {
+    "cost": " The caller optimizes for cost: among options that serve the request alike, rank lower cost first.",
+    # Worded unlike the other two on purpose: with "optimizes for speed" the model repeated options far more often
+    # and its replies were refused.
+    "speed": " The caller prefers fast: among options that serve the request alike, rank lower p90 latency first.",
+    "quality": (
+        " The caller optimizes for quality: rank higher measured accuracy first; "
+        "a score compares only within one method."
     ),
 }
-"""Added to the instructions when the router has a ``prefer``, by its value."""
+"""Added to the instructions by the call's goal; ``balanced`` states no preference, so it adds nothing."""
+
+DECIDER_PREFER = {"cheap": DECIDER_GOAL["cost"], "fast": DECIDER_GOAL["speed"], "accurate": DECIDER_GOAL["quality"]}
+""":data:`DECIDER_GOAL` by the older values."""
 
 DECIDER_OPTION = "{tool} on {provider}, {cost}, {latency}"
 DECIDER_MODE_OPTION = "{tool} on {provider} in mode {mode} ({does}), {cost}, {latency}"

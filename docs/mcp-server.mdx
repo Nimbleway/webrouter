@@ -13,7 +13,7 @@ request in words.
 
 It runs as a subprocess of your own client, on your own machine, and reads your
 own credentials out of your own environment. There is no hosted service in the
-middle and nothing to sign up for: each key is sent only to its own provider,
+middle and nothing to sign up for: each key is sent only to its own vendor,
 and to nothing else.
 
 For a team, the same server also runs as one shared HTTP service, alone or in
@@ -116,7 +116,7 @@ That is a working `search` and a working `extract` with no account, no key and
 no signup — the keyless backends listed in
 [Working with no credentials](https://docs.webrouter.net/providers#working-with-no-credentials).
 To check it, ask your agent to search the web for something recent and say
-which provider answered.
+which vendor answered.
 
 To see what the server found, ask the model to read the
 `web-router://capabilities` resource: the backends configured per method, where
@@ -124,7 +124,7 @@ the keys came from, `keyless`, the backends `auto` runs with no key (the same
 map `webrouter providers` prints), `unlock`, the keys that would add more, and
 `raise_limits`, the keys of backends that already run keyless: one lifts that
 backend's keyless limits and, if only `auto` reaches it keyless, lets you name
-it as `provider`.
+it as `vendor`.
 
 `webrouter[mcp]` brings every tool, the `browser_*` ones included; the `local`
 browser drives the Chrome or Chromium on your machine.
@@ -180,7 +180,7 @@ On Linux the directory is `~/.config/web-router` (or
 keys you hold, then restart the client: a server keeps the environment it
 started with, unless the model loads the file with [`load_env`](#loading-keys-mid-conversation-load_env).
 Each person brings their own keys: there is no shared key store, and a key
-goes from the machine it was set on only to its own provider.
+goes from the machine it was set on only to its own vendor.
 
 Credentials come from the environment of the process your client launches, and
 then from `.env` files. At startup the server reads every one of four places,
@@ -214,12 +214,12 @@ For a client configured by file, the variable goes in the block's `env`:
 carry the keys themselves too — `"TAVILY_API_KEY": "tvly-..."` — and a variable
 the client exports always keeps its value over any file's.
 
-Whichever file it is, only the provider credentials listed in
+Whichever file it is, only the vendor credentials listed in
 [`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example) are taken from it. A switch such as
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, `CHROME_PATH`, `OBSCURA_PATH` or `LIGHTPANDA_PATH` in a file is ignored, because
 a server registered at user scope starts in any workspace and that workspace's
 file is not whoever runs the server; `${...}` is not expanded, so a file cannot
-copy another secret into a provider's key. The server never writes a
+copy another secret into a vendor's key. The server never writes a
 credential anywhere, never sends one to anything but the backend it belongs to,
 and never reports one back to the model.
 
@@ -229,7 +229,7 @@ and never reports one back to the model.
 `=remember` where the server starts, and a model can load a file itself.
 `load_env` takes the file's **path** — the
 model asks you where your `.env` is, and never asks you to paste a key — and
-loads its provider credentials under the same rules, without a restart:
+loads its vendor credentials under the same rules, without a restart:
 
 ```
 load_env(path="~/work/.env")                 -> {"file": "/Users/you/work/.env",
@@ -240,12 +240,12 @@ load_env(path="~/work/.env", remember=true)  # ...and read it on every start
 
 It returns the variables it loaded by name and the backends now configured per
 method — never a value. A path with no file, one that is not a small text file,
-or one that sets no provider credential comes back as a tool error saying so,
+or one that sets no vendor credential comes back as a tool error saying so,
 and loads nothing; pointed at any other file, it takes nothing from it and
 quotes none of it. The router is rebuilt for every later call, so a newly
 configured backend joins `auto` at once, and the server sends
 `notifications/tools/list_changed` so the client lists the tools again with the
-new `provider` enums. Browser sessions already open, and research or browse
+new `vendor` enums. Browser sessions already open, and research or browse
 jobs still being polled, carry on where they started.
 
 `remember: true` records the path — the path, not a copy of the keys — in
@@ -353,7 +353,7 @@ backend lists:
 place had set everything it holds); each variable loaded at startup and the
 file it came from; whether `WEB_ROUTER_ENV_FILE` named a file that is not
 there; the variables the client already exported, by name; and each `load_env`
-since. With no provider key at
+since. With no vendor key at
 all it also carries a `hint` saying how to add one, the server's instructions
 say no keys were found and that the model can ask for a `.env` path and call
 `load_env` — or carry on keyless — and every other
@@ -381,7 +381,7 @@ in every profile; name them in `WEB_ROUTER_MCP_TOOLS` to list them anyway. See
 [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools).
 </Warning>
 
-If code registers a live data provider under a built-in name without that
+If code registers a live data vendor under a built-in name without that
 backend's environment key, automatic availability detection still treats it as
 unconfigured. Explicitly list `live_data_sources,live_data_source,live_data`
 in `WEB_ROUTER_MCP_TOOLS` to keep those tools visible in that setup.
@@ -389,17 +389,17 @@ in `WEB_ROUTER_MCP_TOOLS` to keep those tools visible in that setup.
 | Tool | What it is for | Latency |
 | --- | --- | --- |
 | `search` | Find pages: ranked links with their titles and page text. | a few seconds |
-| `extract` | Read pages you already have URLs for, as markdown, HTML or text. `provider="max"` reads through every configured backend at once and returns the first answer, at one fetch per backend per URL. | a few seconds |
-| `live_data_sources` | List a vendor's live data sources: ready-made scrapers for one site each -- Nimble's templates, Apify's Actors, Bright Data's scrapers, Oxylabs' dedicated scrapers -- each turning one kind of page into records, fetched on every run. Each row names the inputs a run must pass (`required_inputs`) and one input the vendor recorded a run with (`sample_inputs`). Leave `provider` out to search every vendor configured here at once: each row then names its `provider`, which the two tools below take back, and `failures` names any vendor that could not answer. Paged with `limit` and `offset`; `query` finds sources by keyword, searched by the vendor where it has a search (Apify) and matched here otherwise, and the answer's `search` says which (`native` or `local`). | about a second, and free |
+| `extract` | Read pages you already have URLs for, as markdown, HTML or text. `vendor="max"` reads through every configured backend at once and returns the first answer, at one fetch per backend per URL. | a few seconds |
+| `live_data_sources` | List a vendor's live data sources: ready-made scrapers for one site each -- Nimble's templates, Apify's Actors, Bright Data's scrapers, Oxylabs' dedicated scrapers -- each turning one kind of page into records, fetched on every run. Each row names the inputs a run must pass (`required_inputs`) and one input the vendor recorded a run with (`sample_inputs`). Leave `vendor` out to search every vendor configured here at once: each row then names its `vendor`, which the two tools below take back, and `failures` names any vendor that could not answer. Paged with `limit` and `offset`; `query` finds sources by keyword, searched by the vendor where it has a search (Apify) and matched here otherwise, and the answer's `search` says which (`native` or `local`). | about a second, and free |
 | `live_data_source` | Describe one source: the `input_schema` a run must pass as `inputs`, the `output_schema` of each record, and `samples`, recorded runs to copy a first call from. A schema the vendor does not publish is `null`. | about a second, and free |
-| `live_data` | Run a source and get its `records` back, fetched for this call, with `fetched_at` when the vendor states it. Pass the `provider` the listing named for the source; it may be left out only when one vendor is configured. | seconds to a few minutes (Apify waits up to 300 s), and it bills one run at the vendor's own rate -- see `benchmarks/providers/PRICING.md` |
+| `live_data` | Run a source and get its `records` back, fetched for this call, with `fetched_at` when the vendor states it. Pass the `vendor` the listing named for the source; it may be left out only when one vendor is configured. | seconds to a few minutes (Apify waits up to 300 s), and it bills one run at the vendor's own rate -- see `benchmarks/providers/PRICING.md` |
 | `answer` | One question, answered by the backend in a few sentences, with the sources it rests on. A source the answer cites inline carries its marker in `marker`. Only cited sources are listed by default; the rest are counted in `uncited_sources`, and `all_sources` lists them all. Unnamed, the configured answer backends are tried in ranked order, and one that fails is passed over. | a few seconds; each backend tried bills one call |
 | `research` | Start an agentic run that searches, reads and cross-checks over many turns. Waits 25 seconds, then hands back a job handle. | **minutes, and it bills for the run** |
 | `research_status` | Poll a handle from `research` (or a routed `web_run` that started research): waits up to 25 seconds for the run to finish, then its state, or the answer once it has one. | up to 25 seconds, and free |
 | `browse` | Hand a task to a hosted browser agent that clicks, types and reads through pages. Waits 25 seconds, then hands back a job handle. | **minutes, and it bills for the task** |
 | `browse_status` | Poll a handle from `browse` (or a routed `web_run` that started browse): waits up to 25 seconds for the task to finish, then its state, or the answer and the agent's steps once it has one. | up to 25 seconds, and free |
 | `fetch_raw` | The backend's full, unshaped payload for a handle from any of the above. | instant — nothing is called again |
-| `load_env` | Load provider keys from a `.env` file the user names, by path; see [above](#loading-keys-mid-conversation-load_env). | instant |
+| `load_env` | Load vendor keys from a `.env` file the user names, by path; see [above](#loading-keys-mid-conversation-load_env). | instant |
 | `web_run` | Hand a request in words to web-router, which plans and runs it. With no router it plans a search. With a router it lists eligible methods and asks for one fact, page or compiled list per call. `dry_run` returns the plan only. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). | as the method it picks |
 | `budget_start` | Open a task budget in dollars and seconds. `call_data_api` charges go directly to the vendor account and are outside this budget. | instant |
 | `budget_status` | What the budget has spent, reserved and left. | instant, and free |
@@ -464,20 +464,20 @@ handle from the other.
 
 Experimental, as routing is in the library.
 
-**`web_run(prompt, max_cost_usd?, time_limit_s?, dry_run=false)`** is
+**`web_run(prompt, max_cost_usd?, time_limit_s?, optimize_for?, dry_run=false)`** is
 `AsyncWebRouter.run` over MCP: the router plans the prompt -- the method, its
 options and the backend order -- and the server runs it. Its description, its
 `prompt` argument and the server instructions depend on what the router can do.
 With no router, `web_run` plans a search. With a router, ask for one fact,
 page or compiled list per call. Its description lists eligible methods: those
 the server serves, with a backend, that the router can pick. A router that
-only orders search backends (`cheapest_first`, `preferred`) is described as a
+only orders search backends (`optimize_for` and its deprecated names, `preferred` and `cheapest_first`) is described as a
 search, and the server instructions do not send every lookup through it. A
 router registered over a built-in name, or one loaded from a module, may pick
 any method. The planner offers the router only methods the server serves. Browse can run
 without a research backend when enabled and configured on a profile that serves it.
 Research and browse bill and take minutes. `max_cost_usd` admits a call by its
-estimated cost; a provider's final bill can exceed it.
+estimated cost; a vendor's final bill can exceed it.
 Browse is admitted at its measured cost and billed per step, so a long run can
 bill more than that cap; the budget counts the reported bill.
 Check a draft report's entity and key facts by reading the cited URLs with
@@ -491,7 +491,8 @@ method that ran, a `handle` for `fetch_raw`, and the `decision` record.
 the server does not serve, which a router can fall back to, is still shown with
 `not_served` saying why it would not run; without `dry_run` it is refused. `max_cost_usd` and
 `time_limit_s` cap that one call, planning included, within the budget
-below; each must be a positive, finite number. When the router picks
+below; each must be a positive, finite number. `optimize_for` (`balanced`, `cost`, `speed` or `quality`)
+orders that call's backends, over the router's own goal. When the router picks
 `research` or `browse`, `web_run` waits as those tools do, 25 seconds or less
 if its own `time_limit_s` or the budget has less left, and then hands back a
 handle for `research_status` or `browse_status`. The other tools are
@@ -502,13 +503,13 @@ environment -- once, when the server starts:
 
 - `WEB_ROUTER_MCP_ROUTER=data-driven`, the
   [data-driven router](https://docs.webrouter.net/smart-routing#the-data-driven-router), which web-router installs
-  as the `webrouter-data-driven` package: it ranks web methods and search providers from measured
+  as the `webrouter-data-driven` package: it ranks web methods and search vendors from measured
   data without a routing model call, picking `search`, `extract` or `research`
   from the prompt's wording. `research` is billed per run and is picked for many how, why,
   compare, list and summarize requests. With no research backend configured,
   the router can still choose among other served methods. It
   needs no key and sends the prompt nowhere. Search backend ordering follows its measured provider table;
-  `WEB_ROUTER_MCP_ROUTER_CONFIG='{"prefer": "cheap"}'` selects its cost line, cheapest by the benchmark's prices.
+  `WEB_ROUTER_MCP_ROUTER_CONFIG='{"optimize_for": "cost"}'` selects its cost line, cheapest by the benchmark's prices.
   To let it pick `browse` too, set that together with
   `WEB_ROUTER_MCP_ROUTER_CONFIG='{"browse": true}'`: a config with no router
   named stops the server;
@@ -534,7 +535,7 @@ environment -- once, when the server starts:
   (`OPENAI_API_KEY`, `TYPESAFE_API_KEY`, ...) is read from the server's
   environment when it starts. Each `web_run` then sends that vendor the
   prompt, its URLs whole, the budget and the candidate ids with their
-  estimated cost and p90 latency, never a provider key;
+  estimated cost and p90 latency, never a vendor key;
 - `WEB_ROUTER_MCP_ROUTER=remote` asks your router service over HTTP, the
   library's built-in [`remote` router](https://docs.webrouter.net/smart-routing#a-router-service):
   `WEB_ROUTER_REMOTE_ROUTER_URL` is its URL (`https`, or `http` to
@@ -570,7 +571,7 @@ environment -- once, when the server starts:
   **A router's key comes from the server's own process environment only.**
   An `llm`, `systemone` or `gemini` preset given no key reads its vendor's variable
   (`OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `TYPESAFE_API_KEY` ...), which is
-  often a provider credential too. The server captures it, and every
+  often a vendor credential too. The server captures it, and every
   `api_key_env`, as `api_key` at startup, before it reads any `.env` file, so
   neither a project's `.env` nor `load_env` can supply or replace a router's
   key: export it where the server starts. A preset's variable that is unset
@@ -605,7 +606,7 @@ would through `search`. The built-in router runs in the server's process and
 sends nothing out; an operator's router runs there too, but it is your code,
 and may send the prompt on, to a model's server for instance. The `remote`
 router sends each `web_run` prompt, the URLs in it whole, the budget and the
-candidate ids (`tool:provider`, which name the backends configured here) to
+candidate ids (`tool:vendor`, which name the backends configured here) to
 your service, and never a key value; a service that fails or runs past its
 time leaves `web_run` on the static order. A `fallback` router sends the
 same to every service it asks, in order, one that times out included.
@@ -622,7 +623,7 @@ charge (a proxy country, stealth, CAPTCHA solving, a profile) makes a paid
 backend's price unknown. `solve_captchas=true` does so on the free `local` too,
 because CapSolver bills each solve. Under a cost cap a backend whose price is
 unknown never runs, and the refusal names the unknown price. So `extract` with
-`provider="max"`, which races every member at once and has no price before the
+`vendor="max"`, which races every member at once and has no price before the
 race, is refused under a cost cap; name a backend or use `auto`. The calls the
 server charges itself run on the budget's clock, and `research` and `browse`
 wait no longer than it has left.
@@ -718,7 +719,7 @@ for when the model is the agent: it opens a session, looks at the page, and
 decides every click itself.
 
 ```
-browser_open(provider="local")              -> {"session_id": "browser-Xq3…", "state": "open", …}
+browser_open(vendor="local")                -> {"session_id": "browser-Xq3…", "state": "open", …}
 browser_goto(session_id, url="https://news.ycombinator.com")
 browser_snapshot(session_id)                -> the tree, each element tagged [ref=e14]
 browser_click(session_id, ref="e14")        # or selector="a.morelink"
@@ -746,7 +747,7 @@ action at a time.
 
 ### What `browser_open` takes, and what it does not
 
-`provider` (the browser backends configured here, `local` always among them),
+`vendor` (the browser backends configured here, `local` always among them),
 `headless`, `timeout` (the session's lifetime: 600 seconds when unset, and at
 most 600 however it is set), `idle_timeout`, `viewport`, `proxy_country`,
 `stealth` (`"off"`, `"low"` or `"high"`) and `solve_captchas` — but only the
@@ -758,12 +759,12 @@ key at all that is `local`, so the schema offers `headless`, `timeout`,
 does not map, or a value of one it cannot serve, rather than ignoring it. An option sent anyway
 reaches the library and its error, never a silent drop.
 
-With both `provider` and `profile_alias` unset, `auto` picks a backend: the
+With both `vendor` and `profile_alias` unset, `auto` picks a backend: the
 first cloud vendor configured here that can serve the options, and `local` after
 them. Kernel is passed over here, because the server always sets a `timeout` and
 Kernel has none: name it to use it. Every cloud vendor **bills for the
 session**, so with one configured a call that sets no options at all can be
-billed. Pass `provider="local"` for a free browser. `stealth` at any level
+billed. Pass `vendor="local"` for a free browser. `stealth` at any level
 (`"off"` included), `proxy_country` and `solve_captchas=true` pass over `local`.
 With no cloud vendor that serves them, the call fails. The `browser_open`
 description tells the model that a configured cloud vendor may open and bill.
@@ -775,7 +776,7 @@ The price of a Browserbase session with `solve_captchas=false` is unknown, so an
 active cost cap refuses it. An agent should stop there: the same call without the
 option opens a session that solves.
 
-With `provider="local"`, `solve_captchas=true` runs CapSolver's third-party
+With `vendor="local"`, `solve_captchas=true` runs CapSolver's third-party
 extension on the sites you list in `CAPSOLVER_SITES`, and on no others. Those
 pages [cannot read your CapSolver key](/browser#captcha-solving-on-local),
 but they can cause paid solves. CapSolver bills your account for each
@@ -812,7 +813,7 @@ web-router-mcp
 
 The client can call `browser_open(profile_alias="pilot")`, then use the
 returned session ID with the other browser tools. An alias selects `local`
-and saves changes back to its configured profile. An explicit `provider`
+and saves changes back to its configured profile. An explicit `vendor`
 must be `local`. Opens without an alias retain their usual behavior. A given
 local profile allows one open session at a time.
 
@@ -955,7 +956,7 @@ Windows it is orphaned and keeps running until you quit it.
 
 ## The tools describe *your* install, not the package
 
-Every install holds a different set of keys, so the `provider` argument's enum
+Every install holds a different set of keys, so the `vendor` argument's enum
 is generated when the client lists the tools, from the backends this machine
 holds keys for. Hold only a Tavily key and that is what the enum says; the
 model is never shown thirteen backends it cannot reach, and cannot pick one
@@ -964,7 +965,7 @@ and the keyless backends listed in
 [Working with no credentials](https://docs.webrouter.net/providers#working-with-no-credentials) (and
 extract also `max`, which races them); research and browse offer only `auto`,
 which has nothing to run on; and the live data tools and `answer` offer nothing,
-since every backend bills. Once a key is set, `answer` with no `provider` tries
+since every backend bills. Once a key is set, `answer` with no `vendor` tries
 the configured answer backends in ranked order. A tool with nothing to run on
 is not listed at all -- research, browse, `answer` and the live data tools
 until a key for one of their backends is set -- and a call to one names the
@@ -987,6 +988,7 @@ actively harmful: one deep search can be larger than the window it is read in.
 
 So a shaped result:
 
+- names the backend that answered in `vendor`, and in `provider`, the older name;
 - keeps the fields a reader acts on, and drops `description` where `content`
   already holds the same text;
 - caps the whole response at **8000 characters** (`WEB_ROUTER_MCP_MAX_CHARS`
@@ -1028,14 +1030,14 @@ result size when only `offset` is set), so such a client reads the whole
 payload a page per call. `max_chars` counts the page as it is sent, its JSON
 escapes included, so a page of quotes or line breaks stays under the cut too.
 
-Everything else — parameter names, provider selection, error messages — is a
+Everything else — parameter names, vendor selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
 the library's own message, which names the environment variable to set; where
 the library would also offer `provider_config`, which is code, the server says
 how to add the key through MCP instead:
 
 ```
-No API key for provider 'tavily'. Set the TAVILY_API_KEY environment variable.
+No API key for vendor 'tavily'. Set the TAVILY_API_KEY environment variable.
 Through this server: the user puts the key in their .env, and you call
 `load_env` with the path they give; or it is set where the server starts, and
 the server is restarted.
@@ -1049,7 +1051,7 @@ are about 27 KB (some 6.6k tokens with a router that can pick research). So the 
 
 | Profile | Serves | With every key |
 | --- | --- | --- |
-| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.1 KB without a router, 11.5 KB with the data-driven router |
+| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.3 KB without a router, 11.6 KB with the data-driven router |
 | `full` | every tool: also the `browser_*` tools, `browse`, the live data tools and the data API tools, `call_data_api` among them | about 27 KB |
 
 With no key at all, the slim profile lists six tools: the ones that need a key
@@ -1202,18 +1204,18 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   capabilities resource are built with the environment unread, cut to the
   tools that caller may use. A backend only the server holds a key for is not
   offered, and the resource has no `env`, `unlock` or `raise_limits`. Every
-  tool is listed whatever keys the server holds. Every `provider` is a plain
+  tool is listed whatever keys the server holds. Every `vendor` is a plain
   string: a caller can name a backend that needs no key, or one they hold a key
   for in `provider_config`. An unknown name is refused when called. Every option
   a tool declares is listed with every choice, such as `live_data`'s `format`,
-  whatever the server's backends serve. Omit `provider` and automatic routing uses the caller's
+  whatever the server's backends serve. Omit `vendor` and automatic routing uses the caller's
   backends too. The resource does not name the caller's own backends yet.
 
 ### In Docker
 
 The repository's `Dockerfile` builds the HTTP server from the lockfile and runs
 it as a non-root user on `0.0.0.0:8000` inside the container, so it needs the
-token. Provider keys come only from the environment you pass; the image holds
+token. Vendor keys come only from the environment you pass; the image holds
 none and reads no `.env`.
 
 ```bash
@@ -1235,14 +1237,14 @@ The default build still serves HTTP. The stdio target needs no HTTP token.
 `-e NAME` with no value passes the variable from your shell without writing it
 on the command line; `--env-file .env` passes a whole file the same way. Drop
 `127.0.0.1:` from `-p` to publish the port beyond this machine. The image has
-no Chromium, so `browser_open` with `provider='local'` is not available in it;
+no Chromium, so `browser_open` with `vendor='local'` is not available in it;
 the cloud browsers are.
 
 ## Environment variables the server itself reads
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `WEB_ROUTER_ENV_FILE` | unset | The `.env` file to load provider keys from, looked at before any other; see [Then add whichever keys you have](#then-add-whichever-keys-you-have). Read from the real environment only — no file can set it. |
+| `WEB_ROUTER_ENV_FILE` | unset | The `.env` file to load vendor keys from, looked at before any other; see [Then add whichever keys you have](#then-add-whichever-keys-you-have). Read from the real environment only — no file can set it. |
 | `WEB_ROUTER_MCP_PROFILE` | `slim` | Which tools are served when `WEB_ROUTER_MCP_TOOLS` is unset: `slim` or `full`. See [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools). A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOOLS` | unset | The tools to serve, comma-separated, a trailing `*` matching a prefix; wins over the profile. |
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
@@ -1261,7 +1263,7 @@ the cloud browsers are.
 | `WEB_ROUTER_CACHE` | unset | A [response cache](/cache) for `search`, `extract` and `answer`: a SQLite file path, `memory`, or a Redis URL. With it set, those tools take `max_age` and each result carries its `cache` status. It keeps the text of every query and page it stores. Read from the real environment only. |
 | `WEB_ROUTER_VENDOR_CATALOG` | unset | A directory of extra vendor files, read after the shipped ones; one named for a shipped vendor replaces it. |
 
-Everything else it reads is a provider or vendor credential, and belongs to the provider or vendor. `load_env` takes every variable a vendor's catalog file lists, settings such as `DD_SITE` included.
+Everything else it reads is a vendor's credential, for a web tool or a data API, and belongs to that vendor. `load_env` takes every variable a vendor's catalog file lists, settings such as `DD_SITE` included.
 
 ## Remove it
 

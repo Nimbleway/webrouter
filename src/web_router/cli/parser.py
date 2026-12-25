@@ -21,6 +21,7 @@ from web_router.constants_cli import (
     HELP_COMMAND,
 )
 from web_router.types import ExtractFormat
+from web_router.types_decision import OptimizeFor
 from web_router.types_options import Recency, ResearchEffort, SearchDepth, SearchIndex
 
 _Commands = argparse._SubParsersAction  # argparse exports no public name for what add_subparsers returns
@@ -91,10 +92,11 @@ def _subcommand(commands: _Commands[_Parser], name: str, *, help_key: str | None
 def _command(commands: _Commands[_Parser], name: str) -> _Parser:
     """A routed call: the backend, its own options, a timeout and a cost cap."""
     sub = _subcommand(commands, name)
-    sub.add_argument("-p", "--provider", help=HELP["provider"])
+    sub.add_argument("-p", "--provider", "--vendor", help=HELP["provider"])
     sub.add_argument("--option", action="append", metavar="KEY=VALUE", help=HELP["option"])
     sub.add_argument("--timeout", type=wait_s, metavar="SECONDS", help=HELP["timeout"])
     sub.add_argument("--max-cost", type=float, metavar="USD", help=HELP["max_cost"])
+    sub.add_argument("--optimize-for", choices=get_args(OptimizeFor), help=HELP["optimize_for"])
     _output_flags(sub, default=argparse.SUPPRESS)
     return sub
 
@@ -176,5 +178,5 @@ def _live_data(commands: _Commands[_Parser]) -> None:
     run.add_argument("--format", choices=get_args(ExtractFormat), help=HELP["live_format"])
     run.add_argument("--option", action="append", metavar="KEY=VALUE", help=HELP["option"])
     for action in (sources, source, run):
-        action.add_argument("-p", "--provider", help=HELP["provider"])
+        action.add_argument("-p", "--provider", "--vendor", help=HELP["provider"])
         _output_flags(action, default=argparse.SUPPRESS)

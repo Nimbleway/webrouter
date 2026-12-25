@@ -1,7 +1,7 @@
 ---
 title: "What 10,000 searches a month cost"
 sidebarTitle: "Monthly cost example"
-description: "A worked example for 10,000 searches a month: keyless limits, provider charges with your own keys, and the managed service, kept apart, with every price sourced."
+description: "A worked example for 10,000 searches a month: keyless limits, vendor charges with your own keys, and the managed service, kept apart, with every price sourced."
 icon: "calculator"
 ---
 
@@ -41,18 +41,18 @@ monthly allowance. These are the limits the free search backends publish:
 that, but nothing guarantees it. Limits change, and machines behind one IP
 address (an office, a CI runner) share them. When one backend is throttled,
 `auto` passes the call to the next. When every backend was throttled, the call
-raises [`AllProvidersFailedError`](/errors) with `kind` `rate_limit`. For a steady
+raises [`AllVendorsFailedError`](/errors) with `kind` `rate_limit`. For a steady
 10,000 a month, plan on a key.
 
-## With your own keys: the provider's price
+## With your own keys: the vendor's price
 
-With a key, the provider bills your account at its own rate, and WebRouter adds
-nothing. Multiply the per-search price by 10,000. These are some providers with
+With a key, the vendor bills your account at its own rate, and WebRouter adds
+nothing. Multiply the per-search price by 10,000. These are some vendors with
 a fixed search price; [`PRICING.md`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/PRICING.md)
 lists the rest. `nimble:lite` is Nimble at
 its lite depth, and `nimble` is its default depth:
 
-| `provider=` | Per search | 10,000 searches | Free plan |
+| `vendor=` | Per search | 10,000 searches | Free plan |
 | --- | --- | --- | --- |
 | `deepseek` | $0.00075 | $7.50 | None |
 | `nimble:lite` | $0.0011 | $11 | 5,000 calls |
@@ -69,19 +69,19 @@ as of November 2026 ([Free web access](/free-web-access#when-you-want-more-free-
 lists them all). A free plan lowers the bill: Keenable's 100,000 requests a
 month would cover all 10,000.
 
-With keys for several providers, `auto` tries the ones you hold keys for first,
+With keys for several vendors, `auto` tries the ones you hold keys for first,
 so the month's bill is split across whichever backends answered. Each
 response's `cost_usd` says what that call cost, and a
 [spend log](/budgets#a-spend-log) adds them up. A
 [budget](/budgets#budgets) caps what paid calls may spend.
 
-The cheapest provider is not always the best one for your queries. Accuracy and
-speed differ by provider: see how they rank on [WeBench](https://webench.net),
+The cheapest vendor is not always the best one for your queries. Accuracy and
+speed differ by vendor: see how they rank on [WeBench](https://webench.net),
 or compare them on your own queries with [`benchmark()`](/benchmarks).
 
 ## On the managed service
 
-The [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview)
+[Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview)
 runs WebRouter for you, with one Nimble key in place of a key per vendor. As of
 December 2026 it publishes no price, so this example gives none for it. Its
 overview says that each job is billed. Ask Nimble for a quote before you plan a monthly budget

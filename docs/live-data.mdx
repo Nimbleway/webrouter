@@ -11,7 +11,7 @@ product page, a maps search, a job board's listing. It turns the site into
 read through.
 
 Three calls cover the catalogue: find a source, describe it, run it. With no
-`provider`, the search asks every vendor you have a key for at once.
+vendor named, the search asks every vendor you have a key for at once.
 
 ```python
 from web_router import WebRouter
@@ -21,7 +21,7 @@ router = WebRouter()
 # 1. Find a source, on every vendor with a key
 page = router.live_data_sources(query="google maps")
 for source in page.sources:
-    print(source.provider, source.name, source.domain, source.description)
+    print(source.vendor, source.name, source.domain, source.description)
 page.failures  # each vendor that could not answer, and why; its sources are missing
 
 # 2. Read what it takes, from its own vendor
@@ -36,29 +36,29 @@ result.data        # the first record, for sources that answer with one
 result.fetched_at  # when the vendor says it fetched the page; None when it does not say
 ```
 
-`provider` is optional on all three calls. A search with no `provider` merges
-the vendors' sources, taking each in turn so no one catalogue crowds out the
+Naming the vendor, with `vendor=`, is optional on all three calls. A search with
+none named merges the vendors' sources, taking each in turn so no one catalogue crowds out the
 others; `limit` and `offset` page the merged list. The page's `provider` is
-`"auto"`, and each source names the vendor that holds it in `source.provider`.
+`"auto"`, and each source names the vendor that holds it in `source.vendor`.
 The call raises only when every vendor failed, or with a `ConfigurationError`
 when no live data vendor has a key. The vendor scrapers have no keyless tier;
 [Merchant](#a-stores-own-agent-interface-merchant) needs no key.
 
 `live_data_source` and `live_data` take the `LiveDataSource` itself and run on
-its vendor. A bare name needs `provider`, unless you have one live data vendor,
+its vendor. A bare name needs its vendor named, unless you have one live data vendor,
 because a source's name, inputs and fields are the vendor's own: the same site
-has a different name on each. A `provider` that contradicts the source's own
+has a different name on each. Naming another vendor than the source's own
 raises.
 
 To work in one vendor's catalogue, name it:
 
 ```python
-page = router.live_data_sources(provider="apify", query="google maps")
-source = router.live_data_source("compass~crawler-google-places", provider="apify")
+page = router.live_data_sources(vendor="apify", query="google maps")
+source = router.live_data_source("compass~crawler-google-places", vendor="apify")
 result = router.live_data(
     "compass~crawler-google-places",
     {"searchStringsArray": ["coffee in Tel Aviv"], "maxCrawledPlacesPerSearch": 10},
-    provider="apify",
+    vendor="apify",
 )
 ```
 
@@ -75,10 +75,10 @@ result = router.live_data(
 Switching vendor changes only the source's name and its inputs:
 
 ```python
-router.live_data("amazon_products", {"url": "https://www.amazon.com/dp/B07FZ8S74R"}, provider="brightdata")
-router.live_data("amazon_products_by_keyword", {"keyword": "earbuds"}, provider="brightdata")
-router.live_data("amazon_product", {"query": "B07FZ8S74R", "geo_location": "90210"}, provider="oxylabs")
-router.live_data("amazon/product", {"query": "B07FZ8S74R", "domain": "com"}, provider="oxylabs")
+router.live_data("amazon_products", {"url": "https://www.amazon.com/dp/B07FZ8S74R"}, vendor="brightdata")
+router.live_data("amazon_products_by_keyword", {"keyword": "earbuds"}, vendor="brightdata")
+router.live_data("amazon_product", {"query": "B07FZ8S74R", "geo_location": "90210"}, vendor="oxylabs")
+router.live_data("amazon/product", {"query": "B07FZ8S74R", "domain": "com"}, vendor="oxylabs")
 ```
 
 <AccordionGroup>
@@ -89,7 +89,7 @@ router.live_data("amazon/product", {"query": "B07FZ8S74R", "domain": "com"}, pro
   </Accordion>
   <Accordion title="Apify">
     Every dataset item is a record. A run waits up to 300 seconds.
-    `provider_options` go to the run's query string, for example `memory`,
+    `vendor_options` go to the run's query string, for example `memory`,
     `maxItems` or `maxTotalChargeUsd` to cap what the run may spend.
   </Accordion>
   <Accordion title="Bright Data">
@@ -143,7 +143,7 @@ vendor is searched the way it allows:
 | `nimble`, `brightdata`, `oxylabs` | Locally: these catalogues take no keywords, so WebRouter reads the catalogue, matches here and ranks by site, kind of page, country and quality |
 
 ```python
-page = router.live_data_sources(provider="nimble", query="walmart product")
+page = router.live_data_sources(vendor="nimble", query="walmart product")
 page.search  # "native" or "local": how the query was searched
 page.total   # matches found; None if the catalogue was read only in part
 ```
@@ -162,7 +162,7 @@ filler words only (`"page data"`) matches none.
 Matches are ranked by how the site matches (its own domain first), the
 kind, the main site before other countries unless the query names one, and
 then quality, read only from what any vendor's source can carry: a schema,
-a sample, and no `test` or `copy` in the name. With no `provider`, every
+a sample, and no `test` or `copy` in the name. With no vendor named, every
 vendor's matches are merged on that one scale, Apify's included: each
 vendor's own order is kept and the best-scored next match of any vendor
 comes next, so pages line up with no repeat or gap.
@@ -201,14 +201,14 @@ answer arrived.
 ## Errors and cost
 
 A run the backend could not complete (a page it could not fetch, a site that
-answered with an error page, a parse that failed) raises `ProviderError` with
+answered with an error page, a parse that failed) raises `VendorError` with
 the backend's reason. See [Errors](/errors).
 
 Listing and describing sources bill nothing on any backend. A run bills at the
 vendor's own rate; the dated, sourced rates are in
 [`PRICING.md`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/PRICING.md).
 
-Every response names its `provider` and keeps the vendor's untouched payload in
+Every response names its `vendor` and keeps the vendor's untouched payload in
 `raw`.
 
 ## A store's own agent interface (`merchant`)
@@ -231,13 +231,13 @@ from web_router import WebRouter
 
 config = {"merchant": {"agent_profile_url": "https://agent.example.com/agent-profile.json"}}
 with WebRouter(provider_config=config) as router:
-    reply = router.live_data("shop.example.com", {"query": "trail shoe", "limit": 5}, provider="merchant")
+    reply = router.live_data("shop.example.com", {"query": "trail shoe", "limit": 5}, vendor="merchant")
 for product in reply.records:  # the store's own records, untouched
     print(product["title"])
 ```
 
-- `live_data_sources(provider="merchant")` lists the stores the registry has profile-backed tests for;
-  `live_data_source("shop.example.com", provider="merchant")` shows the options that store takes. `min_price` and
+- `live_data_sources(vendor="merchant")` lists the stores the registry has profile-backed tests for;
+  `live_data_source("shop.example.com", vendor="merchant")` shows the options that store takes. `min_price` and
   `max_price` appear only where the store's price filter passed, `country` and `currency` only where its market test
   passed. Prices are whole numbers in minor units: `min_price=1000, max_price=50000` is 10.00 to 500.00, sent as given.
 - An option the registry has no passing test for is refused, never dropped. An unlisted domain is a
@@ -245,7 +245,7 @@ for product in reply.records:  # the store's own records, untouched
   whose host is not the store's own domain, a subdomain of it or a platform host (`myshopify.com`, `wixapis.com`) raises
   `MerchantRouteError`; a store that needs your profile and has none raises `ConfigurationError`.
 - A call is one handshake and one `search_catalog` on the store, through the router's HTTP clients and their timeout.
-  `provider_options` are extra tool arguments; they cannot set `catalog` or `meta`. `records` are the store's products;
+  `vendor_options` are extra tool arguments; they cannot set `catalog` or `meta`. `records` are the store's products;
   `extra` carries the registry's evidence for the store, the snapshot and the negotiated protocol version, and
   `registry_search_term`, a query the registry recorded as returning products there. `fetched_at` stays `None`.
 - There is no cost: no vendor bills the call. A passing record means the store returned the expected shape on a date;

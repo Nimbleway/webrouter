@@ -126,6 +126,7 @@ class GatewayTools:
         if notes:
             payload["note"] = " ".join([*notes, *filter(None, [payload.get("note")])])
         vendor = payload.pop(c.PROVIDER_FIELD)
+        payload.pop(m.PAYLOAD_VENDOR, None)  # the same name under the library's newer key
         result = _result(method, payload, request_id)
         cost = usd(executed.charged_micros)
         result.meta = {**(result.meta or {}), m.META_COST_USD: cost, m.META_PROVIDER: vendor}

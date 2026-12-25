@@ -25,6 +25,7 @@ from web_router.types import ExtractedDocument, ExtractFormat, NormalizedRequest
 from web_router.types_live_data_source import LiveDataSample as LiveDataSample
 from web_router.types_live_data_source import LiveDataSource as LiveDataSource
 from web_router.types_live_data_source import LiveDataSourcePage as LiveDataSourcePage
+from web_router.types_vendor import NamesVendor
 
 
 class LiveDataRequest(NormalizedRequest):
@@ -76,7 +77,7 @@ LIVE_DATA_PARAMETERS: frozenset[str] = LiveDataRequest.normalized_parameters()
 """Every optional parameter a live data provider may declare support for."""
 
 
-class LiveDataResponse(BaseModel):
+class LiveDataResponse(NamesVendor, BaseModel):
     """The result of one live data run, tagged with the provider that served it.
 
     :attr:`records` are what the source extracted, each shaped by its

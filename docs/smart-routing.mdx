@@ -1,6 +1,6 @@
 ---
 title: "Smart routing"
-description: "Experimental: attach a router that picks the method and orders the providers for each prompt, within a cost and time budget."
+description: "Experimental: attach a router that picks the method and orders the vendors for each prompt, within a cost and time budget."
 icon: "route"
 ---
 
@@ -39,12 +39,12 @@ method, `functools.partial` or coroutine function, or an object with
 A string names a registered router, such as the built-in `remote`: see
 [A router service](/smart-routing#a-router-service).
 A router is shown a `RouteRequest` and nothing else: the `prompt`, the `urls`
-found in it, the `budget`, the method you pinned (`pinned_tool`), a
-preference a router service was sent (`prefer`), its own time to answer
-(`deadline_s`) and the `candidates`, each a `Candidate` named `tool:provider`
+found in it, the `budget`, the method you pinned (`pinned_tool`), the call's
+goal (`optimize_for`) and its older value (`prefer`), its own time to answer
+(`deadline_s`) and the `candidates`, each a `Candidate` named `tool:vendor`
 (`search:exa`) with `est_cost_usd` and `est_latency_s` (p90), `None` when
 unknown, and `measured`, `False` for a keyless tier or a call with
-`provider_options`, which a backend's benchmark score does not describe. It
+`vendor_options`, which a backend's benchmark score does not describe. It
 holds no key values. The router runs in your process;
 what it sends elsewhere is up to your code. With no router attached, nothing
 extra leaves the process. Every
@@ -53,13 +53,15 @@ extra leaves the process. Every
 [vendor mode](/vendor-modes#a-router-picks-modes) included), `exclude`, `params`, `confidence` and `reason`. A router gets 50 ms unless it
 sets a `timeout_s` attribute. One that raises, runs out of time or answers
 something else leaves the static order -- `auto`'s, as in
-[Working with no credentials](/providers#working-with-no-credentials) --
+[Working with no credentials](/providers#working-with-no-credentials) -- or the order of the call's own
+[`optimize_for`](#optimizing-for-cost-speed-or-quality),
 and `fail_on_router_error=True` raises `RouterError` instead.
 
 Its answer is merged. The method is the first in `tools` that has a backend
 left, else search: without a research key, the snippet's "compare" rule plans
 a search. The backends are its ranking first, then the static order; a router
-that ranks none of them leaves `auto`'s order, cheapest first under a cost cap
+that ranks none of them leaves the order of the call's own [`optimize_for`](#optimizing-for-cost-speed-or-quality),
+else `auto`'s, cheapest first under a cost cap
 ([Cost and budgets](/budgets#cheapest-first-under-a-cost-cap)). Only
 `exclude` removes a backend, never the last one, and a router may set only
 search's `max_results` and `search_depth`, research's `effort`, and the URLs
@@ -148,41 +150,71 @@ A URL with no host is refused even with no policy.
 It is off by default, and leaves the URLs you pass to `extract` yourself
 alone; on the MCP server it holds for `web_run`'s plans only.
 
-## Preferring cheap, fast or accurate
+## Optimizing for cost, speed or quality
 
-A preference belongs to the router: you build the router with it. `prefer` is
-the goal; `accuracy=` (below) is the data for one goal. `cheap` and `fast` rank
-by the prices and p90 latencies web-router ships, and `accurate` by the
-accuracy scores it ships for search and answer, or by scores you bring. `cheap` puts
-the lowest estimated cost first ($0 first), `fast` the lowest p90 latency, and
-`accurate` the highest accuracy score the router holds. A backend with no
+`optimize_for` says what a call puts first. Set it on one call, with no router needed:
+
+```python
+from web_router import WebRouter
+
+response = WebRouter().search("latest Python release", optimize_for="cost")
+response.decision.optimize_for  # "cost"
+```
+
+`search`, `extract`, `answer`, `research`, `browse`, `plan` and `run` take it, and so do the CLI
+(`--optimize-for`) and MCP `web_run`. Or build a router with it, for every call that router orders. The call's own
+goal wins over the router's, and `"balanced"` on a call turns the router's goal off for that call.
+
+| `optimize_for` | Runs first | Older name |
+|---|---|---|
+| `"balanced"` | no preference: the router's own default order | no `prefer` |
+| `"cost"` | the lowest estimated cost, $0 first | `prefer="cheap"` |
+| `"speed"` | the lowest p90 latency | `prefer="fast"` |
+| `"quality"` | the highest accuracy score the router holds | `prefer="accurate"` |
+
+`prefer` still works, with a `DeprecationWarning`, and `optimize_for` wins when both are given. The
+`preferred` router, `PreferredRouter` in Python, is likewise the deprecated name of `optimize_for`, `OptimizeForRouter`:
+both old names work for one more release. A decision record, a router service's request and its answer carry the goal
+by both names; `balanced` has no older value, so there `prefer` is left out.
+
+`cost` and `speed` rank by the prices and p90 latencies web-router ships, and
+`quality` by the accuracy scores it ships for search and answer, or by scores you bring. A backend with no
 estimate or score goes last, and ties keep the default order. It orders and
 never caps: a `Budget` still caps, and a backend with no known price never runs
-under a cost cap. The `data-driven` router takes no preference unless you give it one.
+under a cost cap. A goal changes nothing on a backend you name (`vendor="exa"`), which leaves
+nothing to order, or on `max`, which asks every backend. A plan already made keeps its order: `run(plan)` ignores the goal. An unknown
+goal on a call raises `InvalidParameterError` before anything is sent. When no backend has the `index` a search
+names, the general web is searched in the default order.
 
-The built-in `preferred` router sorts each method's backends by its
-preference, with no model and no key. It orders backends without choosing a
+With no router asked about the call, the built-in `optimize_for` router (below) orders it. A router that is asked
+gets the goal as `RouteRequest.optimize_for`, and its older value as `prefer`. The built-in `optimize_for`,
+`remote`, `data-driven` and model routers follow it; a router of your own has to read one of the two. A method the
+router ranks no backend of, or a router that fails, leaves the call in its goal's order, which for `quality`
+uses the accuracy scores web-router ships, not ones given to your router.
+
+The built-in `optimize_for` router sorts each method's backends by its
+goal, with no model and no key. It orders backends without choosing a
 method: `plan()` and `run()` default to search even when the prompt contains a
 URL. Set `tool="extract"` to read that URL, or call `extract()` directly; a
 method you name is kept. The `data-driven` router chooses the method instead.
 
 ```python
-from web_router import PreferredRouter, WebRouter
+from web_router import OptimizeForRouter, WebRouter
 
-wr = WebRouter(router=PreferredRouter("fast"))
-wr = WebRouter(router="preferred", router_config={"prefer": "cheap"})  # the same, by name
+wr = WebRouter(router=OptimizeForRouter("speed"))
+wr = WebRouter(router="optimize_for", router_config={"optimize_for": "cost"})  # the same, by name
 ```
 
 The model routers take one too --
-`llm_router(..., prefer="cheap")`, or `prefer` in their `router_config` -- and
-so does `remote`, which sends it as `RouteRequest.prefer`. Each member of a
-`fallback` keeps its own. The `data-driven` router takes
-`prefer` too, and ranks search by its own provider table: see
-[Which search backend](/smart-routing#which-search-backend). The record names the preference of the router whose
-ranking the call used: `None` when that router has none, failed or decided
-nothing.
+`llm_router(..., optimize_for="cost")`, or `optimize_for` in their `router_config` -- and
+so does `remote`, which sends it as `RouteRequest.optimize_for`. Each member of a
+`fallback` keeps its own, unless the call sets one. The `data-driven` router takes
+`optimize_for` too, and ranks search by its own provider table: see
+[Which search backend](/smart-routing#which-search-backend). The record names the goal of the router whose
+ranking the call used, and `None` when that router names none. When the router ranks no backend of the method,
+or fails, it names the call's own goal, if any.
 
-**Accuracy scores (experimental).** With no `accuracy=`, `accurate` ranks by
+**Accuracy scores (experimental).** With no `accuracy=`, `quality` ranks by
 the scores web-router ships: each search and answer backend's share of correct
 answers in the benchmark behind `auto`'s order (`data/chains.json`), at its
 default mode. Extract, research and browse have none, so their backends keep
@@ -204,25 +236,28 @@ compares only within its method. `exa` scores the backend as the request
 sends it, `exa:exa-deep` that vendor mode; anything not listed, and a candidate
 whose `measured` is `False`, is unknown. A method, backend or mode that is not
 real, a mode not spelled the way the backend spells it, or a score outside 0
-to 1 raises `ConfigurationError`, and so does `accurate` with `accuracy={}`, or a
-`preferred` router given scores at `cheap` or `fast`, which never reads them.
-A model router at `accurate` shows the shipped scores, or yours, beside each
-option; given scores with no `prefer`, it shows them to the model as one
-more fact about each option, without asking it to favour them. A
-`preferred` router with mode scores is shown vendor modes by default. For a
-model router, set `WebRouter(..., route_modes=True)` to offer those modes;
+to 1 raises `ConfigurationError`, and so does `accuracy={}` at any goal. An
+`optimize_for` router takes scores at any goal, and ranks by them when the goal
+is `quality`, its own or a call's.
+A model router at `quality` shows the shipped scores, or yours, beside each
+option; given scores with no goal, it shows them to the model as one
+more fact about each option, without asking it to favour them. An
+`optimize_for` router at `quality` with mode scores is shown vendor modes by
+default, and ranks them only for `quality`: a call's `cost` or `speed` ranks
+backends. Pass the router `route_modes=True` to rank modes at any goal, and,
+at another goal of its own, for a call's `quality`. For a model router, set `WebRouter(..., route_modes=True)` to offer those modes;
 without it, `llm` and `systemone` see only backends, so mode-specific scores
 are unused. An explicit `route_modes=False` keeps every router on backends
 only.
 
 ```python
-wr = WebRouter(router=PreferredRouter("accurate"))  # the shipped scores
-wr = WebRouter(router=PreferredRouter("accurate", accuracy="scores.json"))  # yours
+wr = WebRouter(router=OptimizeForRouter("quality"))  # the shipped scores
+wr = WebRouter(router=OptimizeForRouter("quality", accuracy="scores.json"))  # yours
 ```
 
 With no preference, `auto`'s order is already accuracy-first: the backends the
 shipped benchmark cannot tell apart form one tier, cheapest first under a cost
-cap. `accurate` sorts by raw scores instead, so of two backends 0.003
+cap. `quality` sorts by raw scores instead, so of two backends 0.003
 apart it runs the higher one first even when the gap is within a rerun's
 noise and the other is cheaper. Most callers want the default.
 
@@ -232,7 +267,7 @@ noise and the other is cheaper. Most callers want the default.
 web_router import DecisionRecord`) on every routed or budgeted call, and
 `None` on any other. Every field may be `None`:
 
-- `decision_id`, `router`, `prefer` (the preference its ranking used), `router_ms`,
+- `decision_id`, `router`, `optimize_for` (the goal the call was ordered by) and `prefer` (its older value), `router_ms`,
   `router_timeout`, `reason`;
 - `offered`, the candidates the router saw; `dropped`, those left out before
   it, with why; `ranked`, its picks that survived the budget; `excluded` and
@@ -266,7 +301,7 @@ from it; research, extract and browse are hand-ordered and unmeasured. See
 
 No router is attached unless you pass `router=`: `router="data-driven"` attaches the
 keyless data-driven router, and `router=None`, the default, attaches none. It ranks
-web methods and search providers from measured data without a routing model call: see
+web methods and search vendors from measured data without a routing model call: see
 [The data-driven router](/smart-routing#the-data-driven-router). It orders measured search
 candidates by its provider table. Other methods keep `auto`'s order; a cost cap
 orders answer backends by cost within their accuracy tiers. The library also ships
@@ -287,7 +322,7 @@ sets: see [the MCP guide](/mcp-server#routing-and-budgets-web_run-budget_start-b
 
 ## The data-driven router
 
-Attached with `router="data-driven"`, the `data-driven` router ranks web methods and providers from measured data
+Attached with `router="data-driven"`, the `data-driven` router ranks web methods and vendors from measured data
 without a routing model call. It ships as its own package,
 [`webrouter-data-driven`](https://pypi.org/project/webrouter-data-driven/), which every web-router install
 pulls in: see [The release](/smart-routing#the-release). The method data is a table built from 1,600
@@ -387,19 +422,19 @@ request it was measured with, so the router names each as a candidate, such as
 
 From the rows the call can run -- the backends you hold keys for, within the
 budget -- it keeps a *line*: the points no other point beats on both quality
-and price (the cost line) or quality and latency (the speed line). What you
-prefer picks the line and the direction. The cost line uses the benchmark's
+and price (the cost line) or quality and latency (the speed line). The
+goal picks the line and the direction. The cost line uses the benchmark's
 prices, not the price list a budget charges:
 
-| `prefer` | Order |
+| `optimize_for` | Order |
 |---|---|
-| `"cheap"` | the cost line, cheapest first by the benchmark's prices |
-| `"fast"` | the speed line, fastest first |
-| `"accurate"` or unset | the cost line, best quality first; when cheaper points overlap the best one within their confidence intervals, the cheapest of them by the benchmark's prices goes first |
-| unset, under a cost budget | the cost line, from the best quality that fits the budget left down, with no knee: the call spends what it was given on quality |
+| `"cost"` | the cost line, cheapest first by the benchmark's prices |
+| `"speed"` | the speed line, fastest first |
+| `"quality"`, `"balanced"` or unset, with no cost budget | the cost line, best quality first; when cheaper points overlap the best one within their confidence intervals, the cheapest of them by the benchmark's prices goes first |
+| the same, under a cost budget | the cost line, from the best quality that fits the budget left down, with no knee: the call spends what it was given on quality |
 
 ```python
-router = WebRouter(router="data-driven", router_config={"prefer": "cheap"})
+router = WebRouter(router="data-driven", router_config={"optimize_for": "cost"})
 ```
 
 A failed attempt moves to the next point of the same line. After the line,
@@ -410,10 +445,12 @@ tried in a measured mode is not tried again at its default. To order plain
 Most rows were measured at the `fast` depth and name a vendor mode. So the
 router has fewer of them to order when the call cannot be shown those modes,
 and with fewer than two left it orders none: one measured candidate alone is no
-ranking, so search keeps `auto`'s order.
+ranking, so search keeps `auto`'s order, or the call's own
+`optimize_for` order.
 
 - your own `route_modes=False` leaves only the rows at a backend's default.
-  The shipped table has one, so search keeps `auto`'s order;
+  The shipped table has one, so search keeps `auto`'s order, or the call's own
+  `optimize_for` order;
 - a `search_depth` or `effort` you set leaves the rows that agree with it,
   and at `search_depth="fast"` the single-tier backends are shown at their
   default, which the table does not name;
@@ -433,10 +470,10 @@ Read the numbers for what they are:
 - **The lines use the table's own prices and latencies**, measured with the
   quality. A budget still filters on the library's
   [price list](/smart-routing#estimated-prices), whose estimates run higher
-  for backends that bill for page text. For example, `cheap` can try Exa lite
+  for backends that bill for page text. For example, `cost` can try Exa lite
   (benchmark $4 per 1,000; budget estimate $14 with page text) before Parallel
   advanced ($5 in both). Use a cost cap to filter what fits the budget's prices;
-  `cheap` itself does not promise the lowest estimated bill.
+  `cost` itself does not promise the lowest estimated bill.
 - **A dated snapshot, not the live leaderboard.** The table is dated
   2026-11-25 and covers that 150-question subset. No public page yet lists those
   questions, the judge's grades and these scores, so they cannot be checked against
@@ -459,7 +496,7 @@ backends have one tier each. The rows are ranked by measured quality and cost:
   cost per run, not its mean: Browser Use's tiers fit at $0.095, $0.12 and $0.33 (means $0.049, $0.068, $0.19).
   That is checked before the run, not a ceiling: a run past its 90th percentile is billed what it took, and the
   budget counts the reported bill when the run ends.
-- **`prefer`:** `cheap` and `fast` walk the cost and speed lines as for search. The rows carry no confidence
+- **`optimize_for`:** `cost` and `speed` walk the cost and speed lines as for search. The rows carry no confidence
   interval, so each is given the 3.3 points the provider table's search rows measured.
 
 Only rows whose backend the call was shown count: the keys you hold, at the row's mode. Research and extract
@@ -479,7 +516,7 @@ The package's version is the release's: its `data/manifest.json` names it, and e
 with it. The version changes only when newly trained or newly measured tables ship. Each new version reaches
 web-router as a pull request that a scheduled workflow opens: it moves the pin, `uv.lock` and the requirements
 files together, and CI checks the router against the plugin contract before it is merged. Release `0.2.0` holds tool
-table `0.1.1`, whose own version the manifest keeps beside it, the provider
+table `0.1.1`, whose own version the manifest keeps beside it, the vendor
 table measured on 2026-11-25, and two new files: the method table and the search-or-research model. Each
 file is named in the manifest by its checksum. Against release `0.1.3` it adds the two rules, and backends and
 tiers for research, extract and browse. A golden file of about two thousand requests, with
@@ -556,7 +593,8 @@ Each routed call posts its `RouteRequest` as JSON and reads a `RouteDecision`
 back, both carrying `"schema": 1`, the wire format's major version, with the
 contract types' own field names. The JSON Schema files ship in the package,
 generated from those types: `web_router/data/schemas/router/v1/request.json`
-and `response.json`; `web_router.routing.wire` reads and writes both sides. A
+and `response.json`, with `conformance.json` beside them: requests and answers, and the goal each one carries, to test
+your service with. `web_router.routing.wire` reads and writes both sides. A
 service ignores request fields it does not know, and the router ignores
 decision fields it does not know. A request, and a decision (every decision
 field may be left out or `null`):
@@ -646,10 +684,10 @@ field may be left out or `null`):
   most 64 KiB, with at most 64 entries in any one list or mapping of the
   decision or of a method's `params` (one level down) -- a missing `schema`
   included -- is `router_invalid`. Either
-  way the static order runs, the record's `reason` says which, and
+  way the static order runs, or the call's `optimize_for` order, the record's `reason` says which, and
   `fail_on_router_error=True` raises `RouterError` instead. The service's
   `reason` and `exclude` reasons are cut to 300 characters, a name it sets
-  (candidate id, provider, option) longer than 128 characters is dropped, and
+  (candidate id, vendor, option) longer than 128 characters is dropped, and
   an echo of its own bearer key is redacted.
 - **The URLs it may set.** The URLs a service sets for extract or browse are
   held to `url_policy="public_only"` even when you set no `url_policy`: a
@@ -658,7 +696,7 @@ field may be left out or `null`):
   applies when you set one. `public_only` resolves the hostname and refuses a
   name that points at a private, loopback or metadata address, so a service
   cannot name a host whose DNS points at a private address; that matters only
-  for a backend that fetches from your machine, such as a provider you register
+  for a backend that fetches from your machine, such as a vendor you register
   or host yourself. Every built-in backend hands the URL to its vendor, which
   fetches it from its own network.
 - **What is shown.** The decision record names it `remote(<scheme>://<host>)`:
@@ -679,7 +717,7 @@ and `WebRouter(router=name, router_config={...})` builds one by calling
 and is not given, raises `ConfigurationError` naming the key, never its
 value. A router that `WebRouter` builds by name is its to
 close: `close()` calls the router's `close()` (else its `aclose()`), and
-`aclose()` its `aclose()` (else `close()`). A router passed in is yours to close, as a provider is. A
+`aclose()` its `aclose()` (else `close()`). A router passed in is yours to close, as a backend is. A
 router names itself in the record with a `router_name` attribute; without
 one, its qualified name is used, and with a `min_url_policy` attribute
 (`"public_only"`) holds the URLs it sets to that policy when you set none.
@@ -786,14 +824,14 @@ when the router is built, and is sent only to that vendor's host: naming one
 for another `base_url` raises `ConfigurationError`, as does a key that is
 missing. Each call sends the server the prompt -- for an extract, its URLs
 whole, query strings included -- the budget (except `gemini`, which sends
-none), the router's `prefer`, if any, and the candidate ids, which name
+none), the call's goal unless it is `balanced`, and the candidate ids, which name
 your configured backends, with their estimated cost and p90 latency, and the
 accuracy scores the router holds, if any -- yours, or the shipped ones at
-`accurate`; never a provider key. The transport is the `remote` router's: `https` only (plain
+`quality`; never a vendor key. The transport is the `remote` router's: `https` only (plain
 `http` only to this machine), no credentials, query or fragment in the URL,
 one request, no retries, no redirects, no proxy read from the environment, and
 answers of `application/json` under 256 KiB. A failure leaves the static
-order, and the record says only `router_timeout`, `router_error` or
+order, or the call's own `optimize_for` order, and the record says only `router_timeout`, `router_error` or
 `router_invalid`; with `fail_on_router_error=True`, the `RouterError` it
 raises carries the error class or HTTP status and the scheme and host on its
 `__cause__`, never the URL's path or the key. The record names each
@@ -802,14 +840,15 @@ httpx, which the base install includes. Each call bills on that server: the
 router's own call is billed by its vendor and is not counted in a `Budget`'s
 cost or the record's `estimated_cost_usd`.
 
-A decider router built with `prefer` (see [Preferring cheap, fast or accurate](/smart-routing#preferring-cheap-fast-or-accurate))
+A decider router with a goal (see [Optimizing for cost, speed or quality](/smart-routing#optimizing-for-cost-speed-or-quality))
 asks every question with one sentence in its `instructions`, to rank lower
 cost, lower p90 latency, or higher measured accuracy first, and as
-`DeciderQuestion.prefer` for a decider of your own: `DeciderRouter(decider,
-prefer=..., accuracy=...)`. `llm` also lists it as a `Prefer:` line beside the
-budget, and `systemone` sends it in the `state`. At `accurate`, or built with
+`DeciderQuestion.optimize_for` for a decider of your own: `DeciderRouter(decider,
+optimize_for=..., accuracy=...)`. `llm` also lists it as an `Optimize for:` line beside the
+budget, and `systemone` sends it in the `state`, as `optimize_for` and, under its older value, `prefer`;
+`balanced` adds nothing to either. At `quality`, or built with
 `accuracy=`, each option also reads `accuracy 0.161`, or `accuracy unknown`. Built with no
-preference, a router passes on one a router service was sent; with neither,
+goal, a router passes on one a router service was sent; with neither,
 each router sends what it sent before.
 
 ## Chaining routers
@@ -836,7 +875,7 @@ config, or a router function or object, sync or async. Each keeps its own
 `timeout_s` (50 ms when it declares none) and is given the smaller of that and
 the time left. A member that times out, raises, answers something other than a
 decision, or answers a decision that decides nothing is passed over, and the
-next is asked. When none decides anything, the call runs on the static order,
+next is asked. When none decides anything, the call runs on the static order, or by its own `optimize_for`,
 recorded as `router_empty`, or `router_timeout` when the time ran out before
 one did (the members asked are recorded either way); with
 `fail_on_router_error=True` it raises `RouterError` with that code instead. It
@@ -887,5 +926,5 @@ class MyRouter:
 
 A candidate is a backend at its default mode. A backend's own tiers and
 add-ons (Exa's `instant` search type, Brave's extra snippets) are
-[vendor modes](/vendor-modes): you can pin one with `provider="exa:exa-instant"`,
+[vendor modes](/vendor-modes): you can pin one with `vendor="exa:exa-instant"`,
 and a router shown them can pick them with `attempts`.

@@ -71,8 +71,8 @@ async def test_pinning_a_part_sends_exactly_its_wire_beside_the_callers_other_op
 @pytest.mark.parametrize(
     ("pin", "options", "named"),
     [
-        ("tavily:tavily-advanced", {"provider_options": {"extract_depth": "basic"}}, "provider_options"),
-        ("linkup:linkup-render-js", {"provider_options": {"renderJs": False}}, "provider_options"),
+        ("tavily:tavily-advanced", {"provider_options": {"extract_depth": "basic"}}, "vendor_options"),
+        ("linkup:linkup-render-js", {"provider_options": {"renderJs": False}}, "vendor_options"),
         ("tavily:tavily-advanced+lite", {}, "no option for"),
     ],
 )

@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
@@ -16,7 +15,10 @@ from pydantic import ConfigDict
 from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
 from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.routing.caps import _finite_cap
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
+from web_router.routing.goal_names import _name_older
+from web_router.types_decision import OptimizeFor as OptimizeFor
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
 
 ToolName = Literal["search", "extract", "answer", "research", "browse"]
@@ -25,16 +27,6 @@ ToolName = Literal["search", "extract", "answer", "research", "browse"]
 
 _WIRE_CONFIG = ConfigDict(use_attribute_docstrings=True)
 """How pydantic reads these types for the wire format's JSON Schema: each field's docstring is its description."""
-
-
-def _finite_cap(value: object) -> bool:
-    """A real number, finite as a float, and not negative."""
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return False
-    try:
-        return math.isfinite(float(value)) and value >= 0
-    except OverflowError:  # an int too large for a float, such as 10**400
-        return False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -141,7 +133,7 @@ class RouteRequest:
     """Every (tool, provider) pair that could serve the call and that the budget allows."""
 
     deadline_s: float
-    """Seconds the router has to answer before the static order is used instead."""
+    """Seconds the router has to answer before the call runs on the static order instead, or by its own goal."""
 
     urls: tuple[str, ...] = ()
     """The URLs the call names: extract's URLs, or browse's ``start_url``."""
@@ -155,6 +147,13 @@ class RouteRequest:
     prefer: Prefer | None = None
     """What the router is asked to prefer among the candidates: ``cheap``, ``fast`` or ``accurate``; ``None`` for no
     preference. A router built with one sets it on the request it asks or sends; it orders, and ``budget`` caps."""
+
+    optimize_for: OptimizeFor | None = None
+    """The goal the caller set on this call, which wins over the router's own; ``None`` when the call sets none.
+    Set, it decides ``prefer``: the same goal by its older value, and ``None`` for ``balanced``."""
+
+    def __post_init__(self) -> None:
+        _name_older(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -190,3 +189,10 @@ class RouteDecision:
 
     prefer: Prefer | None = None
     """The preference the router ranked by, for the decision record; ``None`` for none. Sent only when set."""
+
+    optimize_for: OptimizeFor | None = None
+    """The goal the router ranked by, by the name to use in new code; ``None`` when it says none. Set, it decides
+    ``prefer``, as a request's does. Sent only when set."""
+
+    def __post_init__(self) -> None:
+        _name_older(self)

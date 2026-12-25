@@ -29,7 +29,7 @@ def test_with_no_router_the_plan_is_search_on_the_static_order() -> None:
 
 @pytest.mark.usefixtures("called")
 def test_preferred_keeps_a_url_prompt_on_search() -> None:
-    with _wr(router="preferred", router_config={"prefer": "cheap"}) as router:
+    with _wr(router="optimize_for", router_config={"optimize_for": "cost"}) as router:
         plan = router.plan("read https://example.com/pricing")
         assert plan.tool == "search"
 
@@ -143,7 +143,7 @@ async def test_async_plan_builds_candidates_on_the_event_loop(
         seen.append(threading.current_thread())
         return build_candidates(*args, **kwargs)
 
-    monkeypatch.setattr("web_router.client_plan.build_candidates", recorded)
+    monkeypatch.setattr("web_router.client_planner.build_candidates", recorded)
     await _wr(AsyncWebRouter, router=chooser("answer")).plan(PROMPT)
     assert seen and all(thread is loop_thread for thread in seen)
 

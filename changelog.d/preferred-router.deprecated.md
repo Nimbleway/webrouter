@@ -1,0 +1,1 @@
+`PreferredRouter` and `router="preferred"` are now `OptimizeForRouter` and `router="optimize_for"`. The old names work for one more release, with a `DeprecationWarning`. The model routers' prompts name the goal as `cost`, `speed` or `quality`, and a custom decider reads it as `DeciderQuestion.optimize_for`.

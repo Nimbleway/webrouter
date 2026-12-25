@@ -18,6 +18,7 @@ from webrouter_data_driven import DataDrivenRouter
 
 from web_router import WebRouter
 from web_router.constants_data_driven import DATA_DRIVEN_DIST, DATA_DRIVEN_ROUTER_NAME
+from web_router.exceptions import ConfigurationError
 from web_router.routing import registry
 from web_router.routing.plugin_router import PluginRouter
 from web_router.routing.plugin_testing import check_router_plugin
@@ -77,3 +78,21 @@ def test_every_method_it_picks_is_one_web_run_lists(config: dict[str, Any]) -> N
     decisions = check_router_plugin(DataDrivenRouter, config).values()
     picked = {tool for decision in decisions for tool in decision.tools or ()}
     assert picked and picked <= listed
+
+
+@pytest.mark.parametrize("older", [{"optimize_for": "cost"}, {"prefer": "cheap"}])
+def test_a_misspelled_key_is_named_alone_and_the_goal_is_listed_by_its_newer_name(older: dict[str, Any]) -> None:
+    with pytest.raises(ConfigurationError) as refused:
+        registry.resolve_router(DATA_DRIVEN_ROUTER_NAME, older | {"brwose": True})
+    assert str(refused.value).endswith("router_config key(s) 'brwose'; it takes: browse, optimize_for.")
+
+
+def test_a_factory_needing_the_older_name_is_told_to_pass_the_newer_one() -> None:
+    registry.register_router("test-needs-prefer", lambda *, prefer: DataDrivenRouter(prefer=prefer))
+    try:
+        with pytest.raises(ConfigurationError, match=r"needs the router_config key\(s\) 'optimize_for'"):
+            registry.resolve_router("test-needs-prefer", {})
+        with pytest.raises(ConfigurationError, match=r"'brwose'; it takes: optimize_for\."):
+            registry.resolve_router("test-needs-prefer", {"optimize_for": "cost", "brwose": True})
+    finally:
+        registry.unregister_router("test-needs-prefer")

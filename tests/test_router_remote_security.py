@@ -98,6 +98,25 @@ def test_a_key_spelled_like_a_tool_name_leaves_a_valid_decision_valid() -> None:
     assert echoed.providers == {"search": ["[redacted]"]}, "an unknown backend reaches the record: still redacted"
 
 
+@pytest.mark.parametrize("goal", ["balanced", "cost", "speed", "quality"])
+def test_a_key_spelled_like_a_goal_leaves_the_ranking_it_names(goal: str) -> None:
+    answer = {"schema": 1, "optimize_for": goal, "providers": {"search": ["exa"]}}
+    assert decision_from_wire(unechoed_decision(answer, goal)).optimize_for == goal
+
+
+def test_a_key_spelled_like_a_preference_leaves_the_ranking_it_names() -> None:
+    answer = {"schema": 1, "prefer": "cheap", "providers": {"search": ["exa"]}}
+    assert decision_from_wire(unechoed_decision(answer, "cheap")).prefer == "cheap"
+
+
+@pytest.mark.parametrize("field", ["optimize_for", "prefer"])
+def test_a_key_echoed_as_a_goal_never_reaches_the_record(field: str) -> None:
+    body = f'{{"schema": 1, "{field}": "{KEY}", "tools": ["search"]}}'.encode()
+    with canned(Canned(body=body)) as base:
+        plan = WebRouter(router="remote", router_config={"url": base + "/route", "api_key": KEY}).plan("solar news")
+    assert KEY not in plan.decision.model_dump_json()
+
+
 def test_a_redirect_is_a_router_error_and_the_key_never_follows_it() -> None:
     elsewhere = Canned(body=b'{"schema": 1, "tools": ["extract"]}')
     with canned(elsewhere) as target:

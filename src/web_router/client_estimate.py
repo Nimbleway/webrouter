@@ -28,6 +28,7 @@ from web_router.routing.pool import limited
 from web_router.routing.price_snapshot import PriceSnapshot, pinned_snapshot, snapshot_in_force
 from web_router.routing.router_setup import TOOL_OF, RouterSetup
 from web_router.types import NormalizedRequest, Provider, provider_name
+from web_router.types_vendor import one_vendor
 
 
 class Estimating(RouterSetup):
@@ -39,6 +40,7 @@ class Estimating(RouterSetup):
         *,
         provider: str | Provider = PROVIDER_AUTO,
         budget: Budget | None = None,
+        vendor: str | Provider | None = None,
     ) -> CostEstimate:
         """What ``target`` would cost: a plan, or a typed request sent to ``provider`` (experimental).
 
@@ -51,12 +53,17 @@ class Estimating(RouterSetup):
             target: A :class:`~web_router.routing.Plan`, as ``plan()`` returns it, or a
                 :class:`~web_router.SearchRequest`, :class:`~web_router.ExtractRequest`, answer, research or
                 browse request, as its method would send it.
-            provider: For a request, the backend it is sent to; ``auto`` by default. Ignored for a plan.
+            provider: For a request, the backend it is sent to; ``auto``, the default, names none. Ignored for a plan.
+            vendor: The same as ``provider``, by the name to use in new code.
             budget: The call's budget: a candidate it leaves out is not estimated.
 
         Raises:
             InvalidParameterError: for a ``target`` that is neither.
+            TypeError: for a backend in both ``provider`` and ``vendor``.
         """
+        named = None if provider == PROVIDER_AUTO else provider  # the default names none, so vendor= may
+        chosen = one_vendor(named, vendor)
+        provider = PROVIDER_AUTO if chosen is None else chosen
         snapshot = snapshot_in_force()
         with pinned_snapshot(snapshot):  # one snapshot for every figure, as the call's ledger keeps one
             budget = limited(budget, self)  # a shared budget in force caps the estimate as it caps the call
@@ -121,10 +128,12 @@ class Estimating(RouterSetup):
         chain = getattr(self, AUTO_GETTERS[tool])(PROVIDER_AUTO)
         with self._priced(tool, chain) if routed else self._priced():
             shown = self._route_request(chain, request, budget) if routed else None
-            if shown is not None and self._router is not None:  # asked only when something can run
+            if shown is not None:  # asked only when something can run
                 may_set = tuple(sorted(ROUTER_PARAMS[tool]))
-                cost = self._router.decision_cost_usd
-                return estimated(tool, shown[1].candidates, cost, snapshot.version, routed=True, router_may_set=may_set)
+                cost = shown.router.decision_cost_usd
+                return estimated(
+                    tool, shown.found.candidates, cost, snapshot.version, routed=True, router_may_set=may_set
+                )
             found = build_candidates(Only(tool, chain), {tool: request}, budget=budget, pick_effort=routed)
         backends = {one.id: one for one in found.candidates if one.is_backend}
         order = found.cost_order.get(tool) if routed else None

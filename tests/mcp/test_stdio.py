@@ -107,7 +107,7 @@ async def _session(env: dict[str, str] | None = None, *, defaults: bool = False)
 
 
 def _provider_enum(schema: dict[str, Any]) -> list[str] | None:
-    return (schema.get("properties", {}).get("provider") or {}).get("enum")
+    return (schema.get("properties", {}).get("vendor") or {}).get("enum")
 
 
 async def test_the_server_starts_and_offers_every_tool_that_can_run() -> None:

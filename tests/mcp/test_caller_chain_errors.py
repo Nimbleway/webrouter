@@ -52,14 +52,14 @@ async def test_a_callers_failed_chain_names_each_backend_lacking_a_key_and_only_
     shown = "".join(getattr(part, "text", "") for part in result.content)
 
     assert result.is_error
-    assert all(f"No API key for provider '{name}'" in shown for name in missing), shown
+    assert all(f"No API key for vendor '{name}'" in shown for name in missing), shown
     assert not re.search(VARIABLE, shown) and "provider_config" not in shown, shown
     assert shown.count(MCP_MSG_KEY_HINT_CALLER) == 1
 
 
 def test_a_vendors_text_in_a_callers_failed_chain_is_left_whole() -> None:
     quoted = 'HTTP 401: {"error": "Invalid key. Set the EXA_API_KEY environment variable and retry"}'
-    missing = ConfigurationError("No API key for provider 'tavily'. Set the TAVILY_API_KEY environment variable.")
+    missing = ConfigurationError("No API key for vendor 'tavily'. Set the TAVILY_API_KEY environment variable.")
     failures = {PROVIDER_EXA: ProviderError(PROVIDER_EXA, quoted), "tavily": missing}
     message = "; ".join(f"{name}: {exc}" for name, exc in failures.items())
     with environment(False):
@@ -71,7 +71,7 @@ def test_a_vendors_text_in_a_callers_failed_chain_is_left_whole() -> None:
 
 def test_only_a_members_own_entry_is_rewritten_in_a_callers_failed_chain_listed_as_a_mapping() -> None:
     with environment(False):
-        missing = ConfigurationError("No API key for provider 'tavily'. Set the TAVILY_API_KEY environment variable.")
+        missing = ConfigurationError("No API key for vendor 'tavily'. Set the TAVILY_API_KEY environment variable.")
         failures = {PROVIDER_EXA: ProviderError(PROVIDER_EXA, f"HTTP 400: {missing}"), "tavily": missing}
         message = str({name: str(error) for name, error in failures.items()})
         shown = error_text(AllProvidersFailedError(PROVIDER_EXA, message, failures))
@@ -81,7 +81,7 @@ def test_only_a_members_own_entry_is_rewritten_in_a_callers_failed_chain_listed_
 
 def test_a_members_entry_quoted_in_an_earlier_backends_text_is_left_whole() -> None:
     with environment(False):
-        missing = ConfigurationError("No API key for provider 'tavily'. Set the TAVILY_API_KEY environment variable.")
+        missing = ConfigurationError("No API key for vendor 'tavily'. Set the TAVILY_API_KEY environment variable.")
         failures = {PROVIDER_EXA: ProviderError(PROVIDER_EXA, f"HTTP 400 x; tavily: {missing}"), "tavily": missing}
         message = "; ".join(f"{name}: {error}" for name, error in failures.items())
         shown = error_text(AllProvidersFailedError(PROVIDER_EXA, message, failures))

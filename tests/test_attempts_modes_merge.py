@@ -8,11 +8,10 @@ from typing import Any
 
 import pytest
 
-from tests.attempts_helpers import DEEP, INSTANT, TAVILY, fake_backends, routed
+from tests.attempts_helpers import DEEP, INSTANT, TAVILY, fake_backends, ranked_order, routed
 from web_router import Budget, Candidate, RouteDecision, RouteRequest
 from web_router.routing.candidates import CandidateSet
 from web_router.routing.composite import decides_nothing
-from web_router.routing.decide import _base_order
 from web_router.routing.merge import merge
 from web_router.routing.merge_shape import well_formed
 from web_router.routing.url_policy import any_web_url
@@ -79,10 +78,10 @@ def test_empty_attempts_are_unset_so_the_decisions_providers_still_rank() -> Non
 
 def test_attempts_count_as_a_ranking_so_the_cost_order_does_not_replace_the_static_order() -> None:
     found = CandidateSet(candidates=CANDIDATES, cost_order={"search": ["tavily", "exa", "brave"]})
-    assert _base_order(found, RouteDecision(attempts=[INSTANT]))["search"] == ["exa", "tavily", "brave"]
-    assert _base_order(found, RouteDecision())["search"] == ["tavily", "exa", "brave"], "ranked by none: cost order"
+    assert ranked_order(found, RouteDecision(attempts=[INSTANT])) == ["exa", "tavily", "brave"]
+    assert ranked_order(found, RouteDecision()) == ["tavily", "exa", "brave"], "ranked by none: cost order"
     dropped = RouteDecision(attempts=["search:exa:dropped-by-the-cap"])
-    assert _base_order(found, dropped)["search"] == ["tavily", "exa", "brave"], "no attempt left: cost order"
+    assert ranked_order(found, dropped) == ["tavily", "exa", "brave"], "no attempt left: cost order"
 
 
 def test_under_a_cost_cap_the_routers_attempts_keep_their_order(monkeypatch: pytest.MonkeyPatch) -> None:

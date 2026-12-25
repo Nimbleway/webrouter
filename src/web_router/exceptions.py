@@ -6,8 +6,10 @@ handle failures uniformly regardless of which backend served the request:
     WebRouterError
     ├── ConfigurationError          bad or missing configuration
     │   └── LiveDataBackendChoiceError  a bare live data source could be on several backends
-    ├── ProviderNotFoundError       no provider registered under that name
-    │   └── NoAnswerProviderError       answer() named no backend and none could be chosen
+    ├── VendorNotFoundError         no vendor goes by that name; raised as one of these two
+    │   ├── ProviderNotFoundError       no backend registered under that name
+    │   │   └── NoAnswerProviderError       answer() named no backend and none could be chosen
+    │   └── DataApiNotFoundError        no vendor, or no endpoint, under that name in the data API catalog
     ├── ProviderNotInstalledError   provider known, optional dependency missing
     ├── UnsupportedParameterError   provider does not map a requested parameter
     ├── UnsupportedFormatError      provider cannot return a requested format
@@ -19,7 +21,6 @@ handle failures uniformly regardless of which backend served the request:
     ├── DeadlineExceededError       a call outlasted its per-call deadline
     ├── RouterError                 an attached router failed, under fail_on_router_error=True
     ├── ProviderError               the backend itself failed
-    ├── VendorNotFoundError         no vendor, or no endpoint, under that name in the vendor catalog
     ├── VendorWriteRefusedError     a vendor call would change data and allow_writes was not given
     ├── GovernanceError             an attempt hook stopped the call before its attempt was sent
     │   ├── GovernanceViolation         the hook denied the attempt
@@ -63,6 +64,7 @@ from web_router.constants_errors import MSG_REUSED_LOOP
 from web_router.constants_invoke import MSG_ROUTER_FAILED
 from web_router.types import Provider
 from web_router.types_errors import ERROR_KIND_TIMEOUT, classify, is_retryable, reused_loop
+from web_router.types_vendor import NamesVendor
 
 _BUILTIN_NAMES = frozenset(provider.value for provider in Provider)
 
@@ -111,7 +113,7 @@ class ProviderNotInstalledError(WebRouterError):
         super().__init__(MSG_PROVIDER_NOT_INSTALLED.format(name=name, extra=extra))
 
 
-class UnsupportedParameterError(WebRouterError):
+class UnsupportedParameterError(NamesVendor, WebRouterError):
     """A request set a parameter the chosen provider does not map.
 
     Raised rather than dropping the parameter, so a query never runs under
@@ -149,7 +151,7 @@ class UnsupportedParameterError(WebRouterError):
         super().__init__(f"{fact} {detail or MSG_UNSUPPORTED_PARAMETERS_ADVICE}")
 
 
-class UnsupportedFormatError(WebRouterError):
+class UnsupportedFormatError(NamesVendor, WebRouterError):
     """A request asked for an output format the chosen provider cannot return.
 
     Separate from :class:`UnsupportedParameterError`: the provider does map
@@ -175,7 +177,7 @@ class UnsupportedFormatError(WebRouterError):
         super().__init__(f"{fact} {detail or MSG_UNSUPPORTED_FORMAT_ADVICE.format(requested=requested)}")
 
 
-class MissingParameterError(WebRouterError):
+class MissingParameterError(NamesVendor, WebRouterError):
     """A request left unset a parameter the chosen provider cannot start without.
 
     The mirror of :class:`UnsupportedParameterError`, and raised at the same
@@ -198,7 +200,7 @@ class MissingParameterError(WebRouterError):
         super().__init__(f"{fact} {detail or MSG_MISSING_PARAMETERS_ADVICE}")
 
 
-class ResearchTimeoutError(WebRouterError):
+class ResearchTimeoutError(NamesVendor, WebRouterError):
     """A research run did not finish within the time the caller allowed.
 
     Not a failure of the run, which is still going: raised instead of returning
@@ -213,7 +215,7 @@ class ResearchTimeoutError(WebRouterError):
         super().__init__(MSG_RESEARCH_TIMEOUT.format(provider=provider, job_id=job_id, timeout=timeout))
 
 
-class BrowseTimeoutError(WebRouterError):
+class BrowseTimeoutError(NamesVendor, WebRouterError):
     """A browse task did not finish within the time the caller allowed.
 
     The browse counterpart of :class:`ResearchTimeoutError`: the task is still
@@ -228,7 +230,7 @@ class BrowseTimeoutError(WebRouterError):
         super().__init__(MSG_BROWSE_TIMEOUT.format(provider=provider, job_id=job_id, timeout=timeout))
 
 
-class BenchmarkTimeoutError(WebRouterError):
+class BenchmarkTimeoutError(NamesVendor, WebRouterError):
     """One provider had not answered the comparison's call within its timeout -- a search, or an extract.
 
     Never raised: it is the :attr:`~web_router.BenchmarkRun.error` of that
@@ -243,7 +245,7 @@ class BenchmarkTimeoutError(WebRouterError):
         super().__init__(MSG_BENCHMARK_TIMEOUT.format(provider=provider, timeout=timeout))
 
 
-class DeadlineExceededError(WebRouterError):
+class DeadlineExceededError(NamesVendor, WebRouterError):
     """A call had not answered by the deadline set for it.
 
     Experimental, as every public name is before 1.0. Raised by a search, an
@@ -284,7 +286,7 @@ class RouterError(WebRouterError):
         super().__init__(MSG_ROUTER_FAILED.format(router=router, code=code))
 
 
-class ProviderError(WebRouterError):
+class ProviderError(NamesVendor, WebRouterError):
     """A provider failed while serving a request.
 
     The original SDK or HTTP exception is available as :attr:`original` and as
@@ -315,7 +317,7 @@ class ProviderError(WebRouterError):
         self.retry_after = facts.retry_after
 
 
-class BrowserActionError(WebRouterError):
+class BrowserActionError(NamesVendor, WebRouterError):
     """A page action -- ``goto``, ``click`` and the rest -- failed on an open browser session.
 
     Carries the :attr:`provider` and :attr:`session_id` it ran on and the
@@ -369,3 +371,4 @@ def _named(parameter: str, values: Mapping[str, Any]) -> str:
 from web_router.exceptions_provider import LiveDataBackendChoiceError as LiveDataBackendChoiceError  # noqa: E402
 from web_router.exceptions_provider import NoAnswerProviderError as NoAnswerProviderError  # noqa: E402
 from web_router.exceptions_provider import ProviderNotFoundError as ProviderNotFoundError  # noqa: E402
+from web_router.exceptions_provider import VendorNotFoundError as VendorNotFoundError  # noqa: E402

@@ -30,7 +30,7 @@ from web_router.types import Provider, provider_name
 from web_router.types_live_data import LiveDataSource
 
 if TYPE_CHECKING:
-    from web_router.client_live_data import _LiveDataLookup
+    from web_router.live_data_lookup import _LiveDataLookup
 
 _KEY_SETTINGS = ("api_key", "client")
 """Settings that configure a backend in code, beside a ``key_argument`` of its own where it has one."""

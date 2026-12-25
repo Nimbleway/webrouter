@@ -40,7 +40,7 @@ from web_router.routing.attempts import warn_if_refused
 from web_router.types_live_data import LiveDataSourcePage
 
 if TYPE_CHECKING:
-    from web_router.client_live_data import _LiveDataLookup
+    from web_router.live_data_lookup import _LiveDataLookup
 
 _LEFT_OUT = WebRouterError
 """What leaves one backend out of a page from every backend, rather than failing the call.

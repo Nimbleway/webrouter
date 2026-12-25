@@ -414,7 +414,7 @@ def test_no_member_maps_the_option_and_nothing_is_billed(chain: _Recorder) -> No
     message = str(caught.value)
     assert "output_schema" in message
     assert "narrow (maps only effort)" in message, "the error says which backend was passed over, and why"
-    assert "provider_options" not in message, "auto has no provider_options to point at"
+    assert "vendor_options" not in message, "auto has no vendor_options to point at"
     assert chain.called == [], "nothing was started, so nothing was billed"
 
 

@@ -12,8 +12,11 @@ import asyncio
 from functools import partial
 from typing import TYPE_CHECKING, Any, cast
 
+from typing_extensions import Unpack
+
 from web_router.client_cache import checked_max_age
 from web_router.client_caching import AsyncCaching, SyncCaching
+from web_router.client_names import CallNames, call_names
 from web_router.client_requests import with_timeout
 from web_router.client_search_plan import Matching, SearchPlan, WebSearch, search_options
 from web_router.constants_cache import CACHE_BYPASS_DATA_APIS_ONLY
@@ -24,6 +27,7 @@ if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter, WebRouter
     from web_router.providers.base import SearchProvider
     from web_router.routing import Budget
+    from web_router.routing.contract import OptimizeFor
     from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchIndex
     from web_router.types_options import SafeSearch
 
@@ -51,6 +55,7 @@ class SyncSearch(SearchPlan, SyncCaching):
         data_apis_only: bool = False,
         configured_only: bool = False,
         max_age: float | None = None,
+        **names: Unpack[CallNames[SearchProvider]],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default).
 
@@ -71,6 +76,7 @@ class SyncSearch(SearchPlan, SyncCaching):
         ``max_age`` is the oldest cached response this call accepts, in seconds, on a router built with
         ``cache=``; ``0`` goes live and still stores the response. A hit calls no vendor and costs nothing.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         budget = with_timeout(budget, timeout)
         checked_max_age(max_age)  # here too, since a data_apis_only search never reaches the cache
         options = search_options(
@@ -82,12 +88,14 @@ class SyncSearch(SearchPlan, SyncCaching):
         )
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
-        return self._searched(plan, budget, max_age)
+        return self._searched(plan, budget, max_age, goal)
 
-    def _searched(self, plan: WebSearch, budget: Budget | None, max_age: float | None) -> SearchResponse:
+    def _searched(
+        self, plan: WebSearch, budget: Budget | None, max_age: float | None, goal: OptimizeFor | None
+    ) -> SearchResponse:
         router = cast("WebRouter", self)
-        cached = partial(self._cached, "search", max_age)
-        response = router._routed(plan.chain, plan.request, budget, plan.chain.search, cached)
+        cached = partial(self._cached, "search", max_age, goal)
+        response = router._routed(plan.chain, plan.request, budget, plan.chain.search, goal, cached)
         return self._with_matches(response, plan)
 
 
@@ -114,12 +122,14 @@ class AsyncSearch(SearchPlan, AsyncCaching):
         data_apis_only: bool = False,
         configured_only: bool = False,
         max_age: float | None = None,
+        **names: Unpack[CallNames[SearchProvider]],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default), with the data APIs that match.
 
         The options are the sync router's; see :meth:`~web_router.WebRouter.search`. Prefer
         ``timeout`` to wrapping the call in :func:`asyncio.wait_for`: it cuts each vendor call off cleanly.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         budget = with_timeout(budget, timeout)
         checked_max_age(max_age)  # here too, since a data_apis_only search never reaches the cache
         await asyncio.to_thread(warm_catalog, data_apis or data_apis_only)  # the first read is file IO
@@ -132,10 +142,12 @@ class AsyncSearch(SearchPlan, AsyncCaching):
         )
         if isinstance(plan, SearchResponse):
             return self._bypassed(plan, CACHE_BYPASS_DATA_APIS_ONLY)
-        return await self._searched(plan, budget, max_age)
+        return await self._searched(plan, budget, max_age, goal)
 
-    async def _searched(self, plan: WebSearch, budget: Budget | None, max_age: float | None) -> SearchResponse:
+    async def _searched(
+        self, plan: WebSearch, budget: Budget | None, max_age: float | None, goal: OptimizeFor | None
+    ) -> SearchResponse:
         router = cast("AsyncWebRouter", self)
-        cached = partial(self._acached, "search", max_age)
-        response = await router._arouted(plan.chain, plan.request, budget, plan.chain.asearch, cached)
+        cached = partial(self._acached, "search", max_age, goal)
+        response = await router._arouted(plan.chain, plan.request, budget, plan.chain.asearch, goal, cached)
         return self._with_matches(response, plan)

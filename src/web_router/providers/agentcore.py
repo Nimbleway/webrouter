@@ -267,7 +267,7 @@ class AgentCoreProvider(McpSearchMixin, HttpSearchProvider):
             return
         asked = [ours for ours in (*AGENTCORE_DOMAIN_FIELDS, "recency") if getattr(request, ours)]
         if request.provider_options.get(AGENTCORE_FILTERS_FIELD):
-            asked.append(f"provider_options[{AGENTCORE_FILTERS_FIELD!r}]")
+            asked.append(f"vendor_options[{AGENTCORE_FILTERS_FIELD!r}]")
         if asked:
             raise ConfigurationError(MSG_AGENTCORE_NO_FILTERS.format(names=", ".join(asked), doc=AGENTCORE_SETUP_DOC))
 

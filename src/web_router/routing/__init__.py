@@ -41,7 +41,7 @@ from web_router.routing.admit_answer import Deny
 from web_router.routing.attempt_hooks import AttemptResult, attempt_hooks
 from web_router.routing.attempts import Attempt
 from web_router.routing.composite import CompositeDecision
-from web_router.routing.contract import Budget, Candidate, Prefer, RouteDecision, RouteRequest, ToolName
+from web_router.routing.contract import Budget, Candidate, OptimizeFor, Prefer, RouteDecision, RouteRequest, ToolName
 from web_router.routing.decider import AsyncDecider, Decider, DeciderQuestion, DeciderReply, SyncDecider
 from web_router.routing.decider_router import DeciderRouter
 from web_router.routing.estimate import CostEstimate
@@ -64,6 +64,7 @@ __all__ = [
     "DeciderReply",
     "DeciderRouter",
     "Deny",
+    "OptimizeFor",
     "Plan",
     "Prefer",
     "PriceSnapshot",

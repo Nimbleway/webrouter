@@ -17,7 +17,7 @@ from web_router.constants_mode_parts import EXA_TIERS
 from web_router.routing.decider_llm import llm_router
 from web_router.routing.decider_question import decision_for, describe
 from web_router.routing.decider_systemone import systemone_router
-from web_router.routing.preferred import PreferredRouter
+from web_router.routing.optimize_for import OptimizeForRouter
 
 INSTANT, DEEP, TAVILY, EXA = "search:exa:exa-instant", "search:exa:exa-deep", "search:tavily", "search:exa"
 CANDIDATES = (
@@ -96,17 +96,17 @@ def test_a_mode_of_a_backend_not_registered_reads_by_name() -> None:
 
 
 def test_preferred_shown_modes_answers_every_mode_at_its_own_price() -> None:
-    decision = PreferredRouter("cheap").route(_request())
+    decision = OptimizeForRouter("cost").route(_request())
     assert decision.attempts == [INSTANT, EXA, TAVILY, DEEP] and decision.providers is None
 
 
 def test_preferred_keeps_providers_when_the_method_it_runs_has_no_mode() -> None:
     req = RouteRequest(prompt="q", candidates=(*CANDIDATES, Candidate(tool="answer", provider="x")), deadline_s=1.0)
-    assert PreferredRouter("cheap").route(req).attempts == [INSTANT, EXA, TAVILY, DEEP], (
+    assert OptimizeForRouter("cost").route(req).attempts == [INSTANT, EXA, TAVILY, DEEP], (
         "unpinned, the method is search"
     )
     pinned = RouteRequest(prompt="q", candidates=req.candidates, deadline_s=1.0, pinned_tool="answer")
-    assert PreferredRouter("cheap").route(pinned).providers == {"search": ["exa", "tavily"], "answer": ["x"]}
+    assert OptimizeForRouter("cost").route(pinned).providers == {"search": ["exa", "tavily"], "answer": ["x"]}
 
 
 def _llm(monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -125,7 +125,7 @@ def _systemone(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 @pytest.mark.parametrize(
-    "build", [_llm, _systemone, lambda _: PreferredRouter("cheap")], ids=["llm", "systemone", "preferred"]
+    "build", [_llm, _systemone, lambda _: OptimizeForRouter("cost")], ids=["llm", "systemone", "optimize_for"]
 )
 def test_a_callers_route_modes_shows_a_built_in_modes_and_its_plan_runs_them(keys: Any, build: Any) -> None:
     with WebRouter(provider_config=CHAIN, router=build(keys), route_modes=True) as wr:

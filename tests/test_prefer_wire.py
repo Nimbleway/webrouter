@@ -31,9 +31,9 @@ def test_set_they_are_sent_and_read_back() -> None:
     req = replace(REQ, candidates=(Candidate(tool="search", provider="exa", measured=False),), prefer="accurate")
     wire = request_to_wire(req)
     assert (wire["prefer"], wire["candidates"][0]["measured"]) == ("accurate", False)
-    assert request_from_wire(wire) == req
+    assert request_from_wire(wire) == replace(req, optimize_for="quality"), "read back by both names"
     decision = RouteDecision(providers={"search": ["exa"]}, prefer="fast")
-    assert decision_from_wire(decision_to_wire(decision)) == decision
+    assert decision_from_wire(decision_to_wire(decision)) == replace(decision, optimize_for="speed")
 
 
 def test_a_preference_this_version_does_not_know_reads_as_unset() -> None:
