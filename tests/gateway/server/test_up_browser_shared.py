@@ -1,8 +1,9 @@
-"""One key's browser through a real ``up``, seen by others: a page of 20 MB, and a client that hung up on its open."""
+"""One key's browser through a real ``up``: a page of 20 MB, a client that hung up on its open, and odd timeouts."""
 
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from typing import Any
 
@@ -18,12 +19,18 @@ LONGEST_WAIT = 0.75
 """Seconds. Without the limit on a page's text, the read alone holds every other caller up for longer than this."""
 
 
-async def _call(up: Up, client: httpx.AsyncClient, tool: str, *, timeout: float = 60, **arguments: Any) -> Any:
+async def _call(up: Up, client: httpx.AsyncClient, tool: str, *, wait: float = 60, **arguments: Any) -> Any:
     answer = await client.post(
         f"http://127.0.0.1:{up.env['WEB_ROUTER_GATEWAY_PORT']}/mcp",
-        headers={"Authorization": f"Bearer {up.token}", "Accept": "application/json, text/event-stream"},
-        json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}},
-        timeout=timeout,
+        headers={
+            "Authorization": f"Bearer {up.token}",
+            "Accept": "application/json, text/event-stream",
+            "Content-Type": "application/json",
+        },
+        content=json.dumps(  # not httpx's own ``json=``, which refuses to send NaN
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+        ),
+        timeout=wait,
     )
     return answer.json()["result"]
 
@@ -61,7 +68,7 @@ async def test_a_client_that_hung_up_on_its_open_is_told_which_session_to_close(
     monkeypatch.setattr(up.steel.router, "open_browser", slow)
     async with httpx.AsyncClient() as client:
         with pytest.raises(httpx.TimeoutException):
-            await _call(up, client, "browser_open", timeout=0.5)
+            await _call(up, client, "browser_open", wait=0.5)
         for _ in range(100):
             refused = (await _call(up, client, "browser_open"))["content"][0]["text"]
             if "still opening" not in refused:
@@ -71,3 +78,15 @@ async def test_a_client_that_hung_up_on_its_open_is_told_which_session_to_close(
         assert up.steel.running
         closed = await _call(up, client, "browser_close", session_id=session)
     assert closed["structuredContent"]["state"] == "closed" and not up.steel.running
+
+
+async def test_a_timeout_that_is_no_positive_number_is_refused_and_the_session_goes_on(up: Up) -> None:
+    page = f"{up.steel.url}/pages/form.html"
+    async with httpx.AsyncClient() as client:
+        session = (await _call(up, client, "browser_open"))["structuredContent"]["session_id"]
+        for timeout in (float("nan"), -1):
+            answer = await _call(up, client, "browser_goto", session_id=session, url=page, timeout=timeout)
+            assert answer["isError"] and "invalid_request" in answer["content"][0]["text"]
+        went = await _call(up, client, "browser_goto", session_id=session, url=page)
+        await _call(up, client, "browser_close", session_id=session)
+    assert went["structuredContent"]["url"] == page
