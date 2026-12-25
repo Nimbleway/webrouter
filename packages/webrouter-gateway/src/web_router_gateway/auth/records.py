@@ -19,7 +19,7 @@ from web_router_gateway.storage.models import META_ROW, admin_key, member_key, m
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key, Plane.MEMBER: member_key}
 # The column that switches a key off: a virtual key is disabled (and may come back), the others revoked for good.
 OFF_COLUMN = {Plane.DATA: "disabled_at", Plane.ADMIN: "revoked_at", Plane.MEMBER: "revoked_at"}
-MSG_REVOKE_IS_FINAL = "a revoked admin key cannot be switched back on; mint a new one instead"
+MSG_REVOKE_IS_FINAL = "a revoked key cannot be switched back on; mint a new one instead"
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 MAX_KEY_RANGES = 100  # every call re-reads a key's ranges, so a key holds only this many
 MSG_TOO_MANY_RANGES = f"a key holds at most {MAX_KEY_RANGES} address ranges"
@@ -139,7 +139,7 @@ def set_off(
 
     ``check`` runs first in the same transaction, so a refusal it raises leaves the key as it was.
     """
-    if plane is Plane.ADMIN and not off:
+    if plane is not Plane.DATA and not off:
         raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
     with engine.begin() as connection:

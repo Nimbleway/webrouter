@@ -101,11 +101,15 @@ def test_a_revoked_admin_key_is_refused(engine: Engine, admin_auth: Authenticato
     assert _refusal(admin_auth, bearer(new.token)) is AuthCode.KEY_DISABLED
 
 
-def test_revoking_an_admin_key_is_final(engine: Engine, admin_auth: Authenticator, clock: Clock) -> None:
+def test_revoking_an_admin_key_or_member_credential_is_final(
+    engine: Engine, admin_auth: Authenticator, clock: Clock
+) -> None:
     new = create_admin_key(engine, actor="ops")
     set_off(engine, Plane.ADMIN, new.kid, off=True)
     with pytest.raises(ValueError, match="cannot be switched back on"):
         set_off(engine, Plane.ADMIN, new.kid, off=False)
+    with pytest.raises(ValueError, match="cannot be switched back on"):
+        set_off(engine, Plane.MEMBER, "a" * 12, off=False)
     clock.now += 1  # a later version check still finds it revoked
     assert _refusal(admin_auth, bearer(new.token)) is AuthCode.KEY_DISABLED
 
