@@ -24,7 +24,7 @@
     ]
   },
   "notes": [
-    "Use US, CA, GB, AU or DE for country. Search, changes and stats default to US. The feed count defaults to Canada and the US together.",
+    "Search, changes and stats default to US. Search returns active jobs. The feed count defaults to CA and US together and includes jobs first collected in the past 31 days even if they have since closed, so totals can differ.",
     "Monthly plans track requests and jobs separately. Check the remaining allowance before a large import."
   ],
   "sources": [
@@ -37,12 +37,12 @@
     "https://thejobsapi.com/docs/feeds/count",
     "https://thejobsapi.com/docs/stats"
   ],
-  "curated": "2026-12-22",
+  "curated": "2026-12-25",
   "endpoints": [
     {
       "id": "thejobsapi.jobs.search",
       "name": "Search active jobs",
-      "summary": "Find open positions in one country by title, city, remote status and published pay. Results start with the newest listings.",
+      "summary": "Find open positions in one country by title, region, city, remote status and published pay. Results start with the newest listings.",
       "kind": "read",
       "method": "GET",
       "path": "/jobs",
@@ -69,10 +69,25 @@
           "type": "string",
           "description": "Match the job title only. Use -senior to exclude senior titles."
         },
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "US state codes or names, separated by commas, for example TX,NY."
+        },
+        "province": {
+          "in": "query",
+          "type": "string",
+          "description": "Canadian province or territory codes or names, separated by commas, for example BC,ON."
+        },
+        "region": {
+          "in": "query",
+          "type": "string",
+          "description": "UK nations, Australian states or territories, or German states. Use codes such as ENG, NSW or BY for the chosen country. Separate multiple values with commas."
+        },
         "city": {
           "in": "query",
           "type": "string",
-          "description": "City name."
+          "description": "City in the chosen country (US by default). Include the region for ambiguous names, for example Austin, TX."
         },
         "remote": {
           "in": "query",
