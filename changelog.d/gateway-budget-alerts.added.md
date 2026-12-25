@@ -1,0 +1,1 @@
+Gateway: `notifications` in `gateway.yaml` sends a budget alert to Slack or a webhook when spend reaches 50, 80 or 100 percent of a limit (configurable), once per period and destination. An alert that is not accepted is sent again, so it can arrive twice. The database gains a table: run `webrouter-gateway migrate` before starting this release.

@@ -187,9 +187,9 @@ credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL, the master key and every credential value
-  is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
-  contents are the secret; one final line ending is dropped). A literal value there is refused, and an
+- **Secrets are references, never values.** This covers the database URL, the master key, every credential
+  value and every notification address. Each is `env:NAME` (an environment variable) or
+  `file:/absolute/path` (a file whose contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
   prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
@@ -413,6 +413,40 @@ traffic. It fails unless the key opens every `stored: true` credential.
 
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
+
+## Budget alerts
+
+`up` can post an alert when a budget's spend reaches a percentage of its limit:
+
+```yaml
+notifications:
+  percents: [50, 80, 100]   # the default
+  destinations:
+    - { id: ops-slack, kind: slack, url: env:SLACK_WEBHOOK_URL }
+    - { id: billing, kind: webhook, url: env:BILLING_WEBHOOK_URL }
+```
+
+- Each percentage is alerted once per budget, period and destination. When several are waiting, only the
+  highest is sent. Every budget with a limit is covered.
+- A hard budget refuses a call that would pass its limit, so its spend can stop just below 100. Keep a lower
+  percentage in the list to hear about it.
+- Alerts are sent about once a minute from committed spend, by a background task. No call waits for
+  an alert to be sent.
+- A destination that cannot be reached, or answers with an error, is tried again every minute. An alert it
+  rejects, with a 4xx other than 429, does not hold up the others.
+- When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
+  repeat costs less than a missed alert. It is never sent again once the destination's acceptance is recorded.
+- Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
+  `NO_PROXY` by the rules of Python's `urllib`. Write its entries as host names without a scheme: each also
+  covers its subdomains, and `*` counts only when it is the whole value.
+- `up` does not start when an address is missing, is not http or https, or holds a user name or password.
+- `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
+  `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
+  retry, so a receiver can drop a repeat.
+- Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
+  catches up. A destination given a new `id` counts as new.
+- A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted,
+  or one skipped for a higher one.
 
 ## Reuse boundary
 

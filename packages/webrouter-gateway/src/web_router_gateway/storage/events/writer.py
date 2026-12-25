@@ -25,11 +25,11 @@ OUTBOX_LOCK = 0x5745_4252_4F55_5401
 """The PostgreSQL advisory lock that hands out outbox positions in commit order."""
 
 
-def _now_ms() -> int:
+def now_ms() -> int:
     return time.time_ns() // 1_000_000
 
 
-def sink_for(call: CallRecord | None = None, *, clock: Clock = _now_ms) -> SpendSink:
+def sink_for(call: CallRecord | None = None, *, clock: Clock = now_ms) -> SpendSink:
     """A sink that records ``call`` with whatever the ledger posts for it.
 
     Pass the result to ``settle`` or ``release``. Without ``call`` (orphan recovery, a verified

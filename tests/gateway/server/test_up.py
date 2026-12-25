@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
@@ -56,9 +57,9 @@ def _wait_ready(env: dict[str, str], process: subprocess.Popen[str]) -> None:
     raise AssertionError("up never started listening")
 
 
-@pytest.fixture
-def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[str]]]:
-    env = _env(tmp_path / "data")
+@contextmanager
+def running_up(data_dir: Path, **extra: str) -> Iterator[tuple[dict[str, str], subprocess.Popen[str]]]:
+    env = _env(data_dir, **extra)
     process = _start(env)
     try:
         _wait_ready(env, process)
@@ -67,6 +68,12 @@ def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[s
         if process.poll() is None:
             process.kill()
             process.communicate()
+
+
+@pytest.fixture
+def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[str]]]:
+    with running_up(tmp_path / "data") as up:
+        yield up
 
 
 def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
