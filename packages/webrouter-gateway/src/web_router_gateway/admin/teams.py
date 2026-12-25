@@ -151,7 +151,7 @@ def is_member(connection: Connection, team_id: str, member: str) -> bool:
 def revoke_credentials(connection: Connection, *match: ColumnElement[bool]) -> bool:
     """Revoke the matching member credentials for good; whether any still stood.
 
-    The caller raises the key-cache version, as the last write of its transaction.
+    The caller raises the key-cache version, after its other key writes.
     """
     standing = update(member_key).where(*match, member_key.c.revoked_at.is_(None))
     return bool(connection.execute(standing.values(revoked_at=datetime.now(UTC))).rowcount)
