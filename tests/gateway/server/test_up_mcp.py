@@ -30,7 +30,7 @@ async def test_an_mcp_client_lists_and_calls_the_tools_with_a_virtual_key(servin
         await session.initialize()
         names = [tool.name for tool in (await session.list_tools()).tools]
         result = await session.call_tool("search", {"query": "q"})
-    assert names == ["search", "extract", "answer", "live_data", "fetch_raw"]
+    assert names == ["search", "extract", "answer", "live_data", "live_data_sources", "live_data_source", "fetch_raw"]
     assert not result.is_error and result.structured_content is not None
     assert result.structured_content["results"][0]["url"].startswith("https://vendor-a.")
 
