@@ -156,6 +156,42 @@ def test_numeric_looking_hosts_that_are_not_refused_addresses_stay_allowed(url: 
     assert POLICY.refusal(url) is None
 
 
+_FW_169_254 = "\uff11\uff16\uff19.\uff12\uff15\uff14.\uff11\uff16\uff19.\uff12\uff15\uff14"  # 169.254.169.254
+_FW_METADATA = (
+    "\uff4d\uff45\uff54\uff41\uff44\uff41\uff54\uff41.\uff47\uff4f\uff4f\uff47\uff4c\uff45."
+    "\uff49\uff4e\uff54\uff45\uff52\uff4e\uff41\uff4c"
+)  # metadata.google.internal
+_FW_LOCALHOST = "\uff4c\uff4f\uff43\uff41\uff4c\uff48\uff4f\uff53\uff54"
+_FW_127_1 = "\uff11\uff12\uff17.\uff10.\uff10.\uff11"
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("http://169.254.169.254\u3002/latest/meta-data/", "cloud metadata endpoint"),
+        (f"http://{_FW_169_254}/latest/meta-data/", "cloud metadata endpoint"),
+        (f"http://{_FW_METADATA}/computeMetadata/v1/", "cloud metadata endpoint"),
+        (f"http://{_FW_LOCALHOST}:9333/json", "debugging endpoint"),
+        (f"http://{_FW_127_1}:9333/json", "debugging endpoint"),
+    ],
+)
+def test_a_non_ascii_alias_of_a_refused_host_is_judged_as_the_host_it_maps_to(url: str, expected: str) -> None:
+    # The browser IDNA-maps a non-ASCII host before it connects, so the policy must judge that host, not the spelling.
+    reason = POLICY.refusal(url)
+    assert reason is not None and expected in reason
+
+
+async def test_a_fullwidth_spelled_name_is_judged_from_the_addresses_it_resolves_to(resolver: FakeResolver) -> None:
+    # The guard resolves the IDNA-mapped name, not the raw spelling, whose lookup would fail and let it through.
+    _guard, page = await _installed()
+    resolver.answers["localhost"] = ["169.254.169.254"]
+    fetch = FakeRoute(FakeRequest(f"http://{_FW_LOCALHOST}:8000/"))
+
+    await page.context.routes["http"](fetch)
+
+    assert fetch.outcome == ("abort", MCP_BROWSER_ROUTE_ABORT)
+
+
 def test_a_remote_cdp_address_is_matched_in_any_spelling() -> None:
     policy = NavigationPolicy.for_session("ws://10.0.0.5:9222/devtools/browser/x", allow_files=False)
 
