@@ -44,3 +44,32 @@ def test_a_space_in_a_query_is_allowed_but_an_authority_trick_is_not() -> None:
     assert POLICY.refusal("https://example.com/search?q=solar panels") is None
     for url in ("http://169.254.169.254\\@example.com/", "http://127.0.0.1:9333\\@example.com/"):
         assert POLICY.refusal(url) == "a browser could read the host differently from how it is checked"
+
+
+# --- IDNA and non-canonical numeric IPv4 (issue #510) ------------------------------------
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://169.254.169.254\u3002/latest/meta-data/",
+        "http://\uff11\uff16\uff19.\uff12\uff15\uff14.\uff11\uff16\uff19.\uff12\uff15\uff14/latest/meta-data/",
+        "http://\uff4c\uff4f\uff43\uff41\uff4c\uff48\uff4f\uff53\uff54:9222/json",
+        "http://\uff11\uff12\uff17.\uff10.\uff10.\uff11:9222/json",
+        "http://010.0.0.1/",
+        "http://127.0.0.09:9222/json",
+    ],
+)
+def test_navigation_policy_refuses_idna_and_non_canonical_numeric_hosts(url: str) -> None:
+    policy = NavigationPolicy(cdp_host="127.0.0.1", cdp_port=9222, allow_private=False)
+    assert policy.refusal(url) is not None
+
+
+def test_navigation_policy_refuses_fullwidth_cdp_even_when_private_allowed() -> None:
+    policy = NavigationPolicy(cdp_host="127.0.0.1", cdp_port=9222, allow_private=True)
+    assert policy.refusal("http://\uff4c\uff4f\uff43\uff41\uff4c\uff48\uff4f\uff53\uff54:9222/json") is not None
+    assert policy.refusal("http://169.254.169.254\u3002/latest/meta-data/") is not None
+
+
+def test_navigation_policy_allows_public_idn_domain() -> None:
+    policy = NavigationPolicy(cdp_host="127.0.0.1", cdp_port=9222, allow_private=False)
+    assert policy.refusal("https://b\u00fccher.example/path") is None

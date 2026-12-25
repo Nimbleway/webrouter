@@ -1,0 +1,1 @@
+MCP browser navigation now IDNA-normalizes non-ASCII hosts and rejects non-canonical numeric IPv4 literals so fullwidth, ideographic-dot, or octal hostnames cannot bypass metadata, private-network, or CDP port guards.
