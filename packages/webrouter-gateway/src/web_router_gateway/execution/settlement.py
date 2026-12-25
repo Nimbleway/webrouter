@@ -112,11 +112,13 @@ def settle_call(engine: Engine, principal: Principal, request_id: str, settled: 
 
 
 def settle_unsent(engine: Engine, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds) -> None:
-    """For a call that sent no vendor attempt: give back each hold after its first, whose release is the caller's,
-    and charge each decision asked. A failure leaves them to orphan recovery."""
+    """For a call that sent no vendor attempt: give back each vendor hold and charge each decision asked.
+
+    A failure leaves them to orphan recovery.
+    """
     try:
         with engine.connect() as connection:
-            for taken in holds.taken[1:]:
+            for taken in holds.taken:
                 release(connection, taken.id, sink=record)
             _settle_decisions(connection, principal, request_id, settled, holds)
     except SQLAlchemyError:

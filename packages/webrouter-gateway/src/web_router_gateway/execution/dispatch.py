@@ -18,7 +18,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNSENT
 from web_router_gateway.execution.errors import ExecutionError
-from web_router_gateway.execution.settlement import Settled, settle_call, settle_unsent
+from web_router_gateway.execution.settlement import Settled, decided, settle_call, settle_unsent
 from web_router_gateway.requests import ClaimError, NotSent
 from web_router_gateway.routing import deciding
 
@@ -102,6 +102,8 @@ async def dispatch(
             if unsent(results):
                 done = _settled(call, None, results, holds, started)
                 await outliving_cancels(asyncio.to_thread(settle_unsent, engine, principal, request_id, done, holds))
+                if decided(holds):
+                    raise  # a decision was billed: the claim is kept, so a retry with its key is not billed again
                 raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
