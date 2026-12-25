@@ -1,6 +1,6 @@
 """The admin REST API, ``/admin/v1``: served by the admin listener only, behind ``wra_`` keys.
 
-Key routes live here; team routes in :mod:`.team_routes`. The app checks the ``wra_``
+Key routes live here; teams and service accounts in :mod:`.team_routes`. The app checks the ``wra_``
 key itself, so wherever it ends up mounted only a usable admin key gets through. Database work runs
 in a thread so the event loop keeps serving.
 """
@@ -35,7 +35,7 @@ from web_router_gateway.audit.routes import perform_for
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
 KEYS = f"{ADMIN_V1}/keys"
-CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team"})
+CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team", "service_account"})
 BUDGET_FIELDS = frozenset({"period", "limit_usd", "hard"})
 PUT_FIELDS = frozenset({"limit_usd", "hard"})
 __all__ = ["KEYS", "MAX_BODY_BYTES", "build_admin_app"]
@@ -70,6 +70,7 @@ def build_admin_app(
             team=team,
             locked=locked_teams,
             owner=maybe_text(body.get("owner")),
+            service_account=maybe_text(body.get("service_account")),
         )
         # The only response that ever carries the secret; it is not stored and cannot be read again.
         return JSONResponse({"key": token, **view}, status_code=201)

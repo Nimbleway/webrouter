@@ -1,8 +1,9 @@
 """Teams and their members: create, list, read and delete a team; add and remove its members.
 
 A team set in gateway.yaml is locked: it cannot be created or deleted here, only in the file, though
-its members live in the database like any team's. A deleted team keeps its id, so a later team
-cannot inherit its old keys' names. Deleting waits until no enabled key is left in it.
+its members and service accounts live in the database like any team's. A deleted team keeps its id,
+so a later team cannot inherit its old keys' names. Deleting waits until no enabled key and no live
+service account is left in it.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM, MAX_OWNER, NAME_PATTERN
 from web_router_gateway.storage.engine import transaction
-from web_router_gateway.storage.models import team, team_member, virtual_key
+from web_router_gateway.storage.models import service_account, team, team_member, virtual_key
 
 MSG_BAD_TEAM = "a team id is 1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
 # Ids are not repeated in refusals: a mistyped id could be a pasted secret.
@@ -25,7 +26,7 @@ MSG_NO_TEAM = "no team has that id"
 MSG_TEAM_TAKEN = "a team with that id exists, or did: a deleted team's id stays taken"
 MSG_LOCKED = "gateway.yaml defines that team, so create or delete it there"
 MSG_DEFAULT = f"team {DEFAULT_TEAM!r} holds the keys made without a team and cannot be deleted"
-MSG_IN_USE = "disable the team's keys before deleting it"
+MSG_IN_USE = "disable the team's keys and revoke its service accounts before deleting it"
 MSG_BAD_MEMBER = f"a member is 1 to {MAX_OWNER} characters"
 MSG_NO_MEMBER = "the team has no such member"
 
@@ -95,7 +96,10 @@ def delete_team(engine: Engine | Connection, team_id: str, locked: Locked) -> No
     with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         keys = select(virtual_key.c.kid).where(virtual_key.c.team == team_id, virtual_key.c.disabled_at.is_(None))
-        if connection.execute(keys.limit(1)).first():
+        accounts = select(service_account.c.name).where(
+            service_account.c.team == team_id, service_account.c.revoked_at.is_(None)
+        )
+        if connection.execute(keys.limit(1)).first() or connection.execute(accounts.limit(1)).first():
             raise AdminError(AdminCode.TEAM_IN_USE, MSG_IN_USE)
         connection.execute(delete(team_member).where(team_member.c.team == team_id))
         connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=datetime.now(UTC)))
