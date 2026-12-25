@@ -2,13 +2,15 @@
 
 Local routers -- rules, cheapest first, preferred and the data-driven plugin -- decide without the network. Every
 other router, an installed plugin the Gateway does not know included, is taken to ask a decider over the network.
-Until the Gateway counts a decider's cost, a network router runs only when its options declare it free.
+A network router runs only when its options declare what one decision costs; a price above zero is held on the
+call's budget before its decider is asked (:mod:`web_router_gateway.routing`).
 """
 
 from __future__ import annotations
 
 import copy
-from typing import Any, Final
+import math
+from typing import Any, Final, cast
 
 from pydantic import JsonValue
 
@@ -33,12 +35,15 @@ from web_router_gateway.constants import (
     MSG_PROFILE_UNPRICED,
 )
 from web_router_gateway.constants_providers import PROFILE_AUTO
+from web_router_gateway.routing.priced import PRICED_ROUTER
 
 LOCAL_ROUTERS = frozenset({PROFILE_AUTO, RULES_ROUTER_NAME, CHEAPEST_ROUTER_NAME, PREFERRED_ROUTER_NAME})
 LOCAL_ROUTERS |= {DATA_DRIVEN_ROUTER_NAME}
 KEYED_ROUTERS = frozenset({REMOTE_ROUTER_NAME, LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME, GEMINI_ROUTER_NAME})
 PRICE: Final = ROUTER_COST_ATTR  # the Gateway's own option: taken out before the router is built
 NAME: Final = "name"
+INNER: Final = "inner"
+INNER_CONFIG: Final = "inner_config"
 MEMBERS: Final = "routers"
 _UNREADABLE = ""  # a member the Gateway cannot read: not local, not keyed, and refused when it is built
 _KEY = "api_key"
@@ -53,7 +58,7 @@ def profile_problem(
     if PROFILE_AUTO in (profile_id, router):
         return MSG_PROFILE_AUTO
     problem = _shape_problem([name for name, _ in routers], secret=secret)
-    if problem is None and external and any(name not in LOCAL_ROUTERS and not free(price) for name, price in routers):
+    if problem is None and external and any(name not in LOCAL_ROUTERS and not priced(price) for name, price in routers):
         problem = MSG_PROFILE_UNPRICED
     if problem is not None:
         return problem
@@ -81,14 +86,19 @@ def _shape_problem(names: list[str], *, secret: bool) -> str | None:
 
 
 def router_arguments(router: str, options: dict[str, JsonValue], secret: str | None) -> dict[str, Any]:
-    """``router`` and ``router_config`` without the Gateway's price, the network decider given ``secret``."""
+    """``router`` and ``router_config``, the network decider given ``secret`` and each priced one held first.
+
+    A network router whose ``decision_cost_usd`` is above zero is built inside :data:`PRICED_ROUTER`.
+    """
     config: dict[str, Any] = copy.deepcopy(options)
-    config.pop(PRICE, None)
+    price = config.pop(PRICE, None)
     if router in KEYED_ROUTERS:
         config[_KEY] = secret
     elif router == FALLBACK_ROUTER_NAME and isinstance(config.get(MEMBERS), list):
         config[MEMBERS] = [_keyed_member(member, secret) for member in config[MEMBERS]]
-    return {"router": router, "router_config": config}
+    if not _held(router, price):
+        return {"router": router, "router_config": config}
+    return {"router": PRICED_ROUTER, "router_config": {INNER: router, INNER_CONFIG: config, PRICE: price}}
 
 
 def members(router: str, options: dict[str, JsonValue]) -> list[tuple[str, JsonValue]]:
@@ -101,9 +111,15 @@ def members(router: str, options: dict[str, JsonValue]) -> list[tuple[str, JsonV
     return [_member(one) for one in listed]
 
 
-def free(price: JsonValue) -> bool:
-    """Whether ``price`` declares a decision free: the number 0, not a flag or a string."""
-    return isinstance(price, int | float) and not isinstance(price, bool) and price == 0
+def priced(price: JsonValue) -> bool:
+    """Whether ``price`` declares what a decision costs: a finite number, 0 or more, not a flag or a string."""
+    return isinstance(price, int | float) and not isinstance(price, bool) and math.isfinite(price) and price >= 0
+
+
+def _held(router: JsonValue, price: JsonValue) -> bool:
+    """Whether ``router`` asks a decider for a price: a network router, not a fallback, priced above zero."""
+    network = isinstance(router, str) and router not in LOCAL_ROUTERS | {FALLBACK_ROUTER_NAME}
+    return network and priced(price) and cast(float, price) > 0
 
 
 def _member(member: JsonValue) -> tuple[str, JsonValue]:
@@ -115,10 +131,13 @@ def _member(member: JsonValue) -> tuple[str, JsonValue]:
 
 
 def _keyed_member(member: Any, secret: str | None) -> Any:
-    """A fallback member without the Gateway's price, given the key when it is a network decider that takes one."""
+    """A fallback member given the key when it is a network decider that takes one, and held first when priced."""
     if isinstance(member, str) and member in KEYED_ROUTERS:
         return {NAME: member, _KEY: secret}
     if not isinstance(member, dict):
         return member
-    built = {name: value for name, value in member.items() if name != PRICE}
-    return {**built, _KEY: secret} if member.get(NAME) in KEYED_ROUTERS else built
+    built = {name: value for name, value in member.items() if name not in (NAME, PRICE)}
+    built = {**built, _KEY: secret} if member.get(NAME) in KEYED_ROUTERS else built
+    if not _held(member.get(NAME), member.get(PRICE)):
+        return {NAME: member.get(NAME), **built}
+    return {NAME: PRICED_ROUTER, INNER: member.get(NAME), INNER_CONFIG: built, PRICE: member.get(PRICE)}

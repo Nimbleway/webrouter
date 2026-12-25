@@ -3,6 +3,7 @@
 The first attempt uses the hold the call reserved before its retry claim; each later one reserves its own, as
 ``<request id>:<n>``. The library asks :meth:`AttemptHolds.before` before every attempt of an ``auto`` chain and
 before a named backend. That hook is synchronous, so a fallback's hold is a short blocking write to the ledger.
+A priced network router's decision is held apart, as ``<request id>:decision:<n>``, just before it is asked.
 """
 
 from __future__ import annotations
@@ -10,12 +11,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy import Engine
 
 from web_router.routing import Attempt, AttemptResult
-from web_router_gateway.budgets import renew
-from web_router_gateway.execution.constants import HOLD_SECONDS
+from web_router_gateway.budgets import estimate_micros, renew
+from web_router_gateway.execution.constants import DECIDED, HOLD_SECONDS
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.hold import Hold
 
@@ -38,8 +40,20 @@ class AttemptHolds:
     def __init__(self, hold: Hold, request_id: str, reserve: Reserve, granted: Callable[[Attempt], bool]) -> None:
         self.hold = hold
         self.taken = [Taken(request_id, hold.micros)]
+        self.decisions: list[Taken] = []
         self.refused: ExecutionError | None = None
         self._reserve, self._granted = reserve, granted
+
+    def decide(self, price_usd: float) -> bool:
+        """Hold one decision of a priced router before it is asked; ``False`` when the ledger refuses it."""
+        micros = estimate_micros(Decimal(str(price_usd)))
+        taken = Taken(f"{self.taken[0].id}:decision:{len(self.decisions)}", micros, DECIDED)
+        try:
+            self._reserve(taken.id, micros, datetime.now(UTC))
+        except ExecutionError:
+            return False
+        self.decisions.append(taken)
+        return True
 
     def could_run(self, attempt: Attempt) -> bool:
         """The route's ``could_run``, which holds nothing: whether the key's grant and the hold let ``attempt`` run.
@@ -89,5 +103,5 @@ def renew_holds(engine: Engine, holds: AttemptHolds) -> None:
     """
     expires_at = int(datetime.now(UTC).timestamp()) + HOLD_SECONDS
     with engine.connect() as connection:
-        for one in list(holds.taken):
+        for one in [*holds.taken, *holds.decisions]:
             renew(connection, one.id, expires_at)

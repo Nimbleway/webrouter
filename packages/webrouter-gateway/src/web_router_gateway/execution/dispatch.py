@@ -18,8 +18,9 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNSENT
 from web_router_gateway.execution.errors import ExecutionError
-from web_router_gateway.execution.settlement import Settled, settle_call
+from web_router_gateway.execution.settlement import Settled, settle_call, settle_decisions
 from web_router_gateway.requests import ClaimError, NotSent
+from web_router_gateway.routing import deciding
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
 
@@ -91,6 +92,7 @@ async def dispatch(
     with (
         attempt_hooks(on_result=results.append),
         call_route(CallRoute(before_attempt=holds.before, could_run=holds.could_run)),
+        deciding(holds.decide),
     ):
         try:
             # a run's cost cap is its attempt hold, and its backend bounds its time
@@ -98,6 +100,8 @@ async def dispatch(
             response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
         except WebRouterError as error:
             if unsent(results):
+                done = _settled(call, None, results, holds, started)
+                await asyncio.shield(asyncio.to_thread(settle_decisions, engine, principal, request_id, done, holds))
                 raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:

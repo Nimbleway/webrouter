@@ -1,0 +1,1 @@
+Gateway: a network router in a routing profile can now cost money. It declares decision_cost_usd, 0 or more. For a price above 0, each decision is held on the call's budgets before the decider is asked, and charged once asked, even when no vendor is then sent. When the budget cannot hold it, the decider is not asked and the call runs on the auto order.

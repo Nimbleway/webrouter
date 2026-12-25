@@ -1,7 +1,8 @@
 """Settle each hold of a call in one transaction with its spend event, ordered attempts and outbox row.
 
 A store that fails here raises 503 ``settlement_unavailable``: a hold not yet settled stays, and orphan recovery
-later charges it at its estimate.
+later charges it at its estimate. A priced router's decision is charged its price once it was asked, whatever
+became of the vendor attempts after it.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from web_router.routing import AttemptResult
 from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import estimate_micros, release, settle, settled_micros
 from web_router_gateway.execution.attempt_holds import AttemptHolds, Taken
-from web_router_gateway.execution.constants import ANSWERED, FAILED, MS_PER_SECOND
+from web_router_gateway.execution.constants import ANSWERED, DECIDED, FAILED, MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.requests import ClaimCode, ClaimError
 from web_router_gateway.storage.events import AttemptRecord, CallRecord, record, sink_for
@@ -105,8 +106,29 @@ def settle_call(engine: Engine, principal: Principal, request_id: str, settled: 
                 _settle_hold(
                     connection, principal, request_id, _part(settled, taken, results), taken, holds.hold.flat_micros
                 )
+            _settle_decisions(connection, principal, request_id, settled, holds)
     except SQLAlchemyError as error:
         raise ExecutionError(ExecutionCode.SETTLEMENT_UNAVAILABLE) from error
+
+
+def settle_decisions(
+    engine: Engine, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds
+) -> None:
+    """Charge each decision of a call that sent no vendor attempt; a failure leaves them to orphan recovery."""
+    try:
+        with engine.connect() as connection:
+            _settle_decisions(connection, principal, request_id, settled, holds)
+    except SQLAlchemyError:
+        log.warning("could not settle the decisions of a call that was not sent", exc_info=True)
+
+
+def _settle_decisions(
+    connection: Connection, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds
+) -> None:
+    """Charge each decision its price, under its own spend event."""
+    for taken in holds.decisions:
+        part = call_record(principal, request_id, _part(settled, taken, ()))
+        settle(connection, taken.id, taken.micros, sink=sink_for(replace(part, outcome=DECIDED)))
 
 
 def _part(settled: Settled, taken: Taken, results: tuple[AttemptResult, ...]) -> Settled:

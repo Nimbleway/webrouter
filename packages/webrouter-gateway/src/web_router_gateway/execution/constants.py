@@ -46,6 +46,8 @@ UNPRICED_FLAT = "flat:"
 
 ANSWERED = "answered"
 FAILED = "failed"
+DECIDED = "decided"
+"""A spend event's outcome for a network router's decision, held and settled apart from the vendor attempts."""
 MS_PER_SECOND = 1000
 
 UNSUPPORTED_ERRORS = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)
