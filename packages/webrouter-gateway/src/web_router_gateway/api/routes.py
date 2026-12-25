@@ -28,7 +28,7 @@ from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.body import BodyRefused, json_object
 from web_router_gateway.config.schema_policy import PolicyRule
-from web_router_gateway.errors import NO_STORE, REQUEST_ID_HEADER
+from web_router_gateway.errors import NO_STORE_HEADERS, REQUEST_ID_HEADER
 from web_router_gateway.execution import Executed, Executor, Grants
 from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.limits import Limiter
@@ -38,8 +38,6 @@ METHODS = ("search", "extract", "answer", "live_data")
 
 REQUEST_ID = REQUEST_ID_HEADER.decode()
 """The response header naming the request, as the key middleware spells it."""
-
-NO_STORE_HEADERS = {NO_STORE[0].decode(): NO_STORE[1].decode()}
 
 Handler = Callable[[Request], Awaitable[Response]]
 
