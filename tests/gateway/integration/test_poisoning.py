@@ -19,6 +19,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.execution import Call, ExecutionError, Executor
 
 PER_KEY = 8
+REACH_S = 30  # how long the first batch may take to reach vendor-a: a slow runner has needed more than 5 seconds
 POISONED = {name: f"poisoned-s1-{name}" for name in CHAIN}
 ALLOWED = {
     NARROW.kid: (GRANTS[NARROW.kid].providers, frozenset({alias("s1", 1), UNKNOWN})),
@@ -26,18 +27,21 @@ ALLOWED = {
 }
 
 
-async def _call(executor: Executor, principal: Principal, subject: str) -> bool:
+async def _call(executor: Executor, principal: Principal, subject: str) -> ExecutionError | None:
     # a 502 when every backend the key may reach failed is still billed, which the trace checks
     try:
         await executor.run(principal, Call("search", {"query": subject}, "auto"), request_id=subject)
-    except ExecutionError:
-        return False
-    return True
+    except ExecutionError as error:
+        return error
+    return None
 
 
-async def _reached(vendor: FakeVendor, calls: int) -> None:
-    # a call takes its vendor-a step on arrival and is booked only after the step's delay
-    while vendor.pending()[("vendor-a", "search")] > 4 * PER_KEY - calls:
+async def _reached(vendor: FakeVendor, started: list[asyncio.Task[ExecutionError | None]]) -> None:
+    # a call takes its vendor-a step on arrival and is booked only after the step's delay; one that ends before
+    # taking it would keep this waiting, so it fails the test at once with what that call raised or returned
+    while (taken := 4 * PER_KEY - vendor.pending()[("vendor-a", "search")]) < len(started):
+        ended = [task for task in started if task.done()]
+        assert len(ended) <= taken, [task.result() for task in ended]
         await asyncio.sleep(0.001)
 
 
@@ -53,10 +57,10 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
     before, after = _batch("before"), _batch("after")
 
     started = [asyncio.create_task(_call(executor, key, subject)) for subject, key in before.items()]
-    await asyncio.wait_for(_reached(vendor, len(before)), 5)  # so every call of the first batch has leased
+    await asyncio.wait_for(_reached(vendor, started), REACH_S)  # so every call of the first batch has leased
     drained = rig.gateway.rotate("s1", POISONED)
     finished = await asyncio.gather(*started, *(_call(executor, key, subject) for subject, key in after.items()))
-    answered = dict(zip([*before, *after], finished, strict=True))
+    answered = {subject: outcome is None for subject, outcome in zip([*before, *after], finished, strict=True)}
 
     calls = {subject: (key.kid, [subject]) for subject, key in {**before, **after}.items()}
     found = traces(vendor.ledger.calls, rig.engine, calls)

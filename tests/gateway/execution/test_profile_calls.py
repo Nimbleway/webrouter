@@ -12,7 +12,7 @@ from tests.gateway.execution.test_key_budgets import keyed, windows
 from tests.gateway.isolation.accounts import config as backend_config
 from tests.gateway.isolation.gateway_adapter import GatewayPool
 
-from web_router import AsyncWebRouter
+from web_router import AsyncWebRouter, InvalidParameterError
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 from web_router_gateway.storage.models import budget_reservations
 
@@ -41,6 +41,22 @@ async def test_auto_in_any_spelling_is_held_and_routed_as_auto(rig: Rig, vendor:
 
     held = _held(rig)
     assert spelled.response.provider == routed.response.provider and held[second] == held[first] > 0
+
+
+@pytest.mark.parametrize("provider", ["auto:fast", "AUTO:Deep", "search:auto:deep", "extract:auto", "auto:nonsense"])
+async def test_auto_with_a_mode_or_another_method_is_refused(rig: Rig, vendor: FakeVendor, provider: str) -> None:
+    with pytest.raises(InvalidParameterError):  # the library prices each as one unpriced backend: its hold would lie
+        await rig.executor().run(WIDE, search("call", provider=provider), request_id=new_id())
+
+    assert _held(rig) == {} and not vendor.ledger.calls
+
+
+async def test_a_key_refused_the_method_hears_so_whatever_auto_it_spelled(rig: Rig) -> None:
+    executor = rig.executor(grants=lambda _principal: Grant(SET, methods=frozenset({"extract"})))
+    with pytest.raises(ExecutionError) as refused:
+        await executor.run(WIDE, search("call", provider="auto:fast"), request_id=new_id())
+
+    assert refused.value.code is ExecutionCode.METHOD_NOT_ALLOWED
 
 
 @pytest.fixture

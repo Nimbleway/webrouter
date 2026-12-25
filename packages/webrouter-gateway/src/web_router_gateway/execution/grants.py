@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
+from web_router import InvalidParameterError
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_modes import ID_SEP, TOOLS
 from web_router.routing import Attempt
@@ -18,7 +19,7 @@ from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import estimate_micros
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import PROFILE_AUTO
-from web_router_gateway.execution.constants import OPERATIONS
+from web_router_gateway.execution.constants import MSG_AUTO_SPELLED, OPERATIONS, PROVIDER_FIELD
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.providers.keys import Route
 from web_router_gateway.providers.profiles import profile_refusal
@@ -89,12 +90,20 @@ class Grant:
             raise ExecutionError(ExecutionCode.VENDOR_NOT_ALLOWED)
 
 
-def as_sent(provider: str) -> str:
-    """``provider`` as the library is given it: ``auto`` in any spelling, ``search:auto`` included, as bare ``auto``.
+def as_sent(method: str, provider: str) -> str:
+    """``provider`` as the library is given it: ``auto`` in any case, and ``search:auto`` for a search, as ``auto``.
 
-    The library routes ``search:auto`` but estimates it as one unpriced backend, so it would be held wrongly.
+    The library routes ``search:auto`` and ``auto:fast`` but estimates each as one unpriced backend, so it would be
+    held wrongly: a mode on auto, or another method's prefix, is refused before anything is held.
+
+    Raises:
+        InvalidParameterError: ``provider`` is auto with a mode or another method's prefix.
     """
-    return PROFILE_AUTO if backend(provider) == PROFILE_AUTO else provider
+    if backend(provider) != PROFILE_AUTO:
+        return provider
+    if provider_name(provider) not in (PROFILE_AUTO, f"{method}{ID_SEP}{PROFILE_AUTO}"):
+        raise InvalidParameterError(PROVIDER_FIELD, MSG_AUTO_SPELLED.format(method=method))
+    return PROFILE_AUTO
 
 
 def backend(provider: str) -> str:

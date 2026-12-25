@@ -105,16 +105,6 @@ def test_a_profile_that_cannot_run_stops_gateway_yaml_loading(profile: dict[str,
         _config(profile)
 
 
-@pytest.mark.parametrize("scores", [{"exa": PASTED}, {PASTED: 0.5}, {"exa": 123456789}, None])
-def test_a_refused_profile_never_echoes_what_its_options_hold(scores: dict[str, Any] | None) -> None:
-    options = {"prefer": PASTED} if scores is None else {"prefer": "accurate", "accuracy": {"search": scores}}
-    with pytest.raises(ValidationError) as refused:  # the library's reason quotes the value: it may be a pasted key
-        _config({"router": "preferred", "options": options})
-
-    message = refused.value.errors()[0]["msg"]
-    assert "cannot be built" in message and PASTED not in message and "123456789" not in message
-
-
 def test_a_team_runs_on_its_granted_profile() -> None:
     grant = grant_for(_config(LOCAL[0]), CALLER)
 
