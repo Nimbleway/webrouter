@@ -47,7 +47,8 @@ COMMANDS: tuple[Command, ...] = (
     Command(
         name="export-config",
         help="Validate gateway.yaml and the WEB_ROUTER_GATEWAY_* variables, then print the effective "
-        "configuration with secrets as references.",
+        "configuration with secrets as references. It never reads the database: when budgets.timezone is null, "
+        "`webrouter-gateway admin timezone` prints the time zone in use.",
         run=export_config,
     ),
     Command(name="migrate", help=MIGRATE_HELP, run=run_migrate),

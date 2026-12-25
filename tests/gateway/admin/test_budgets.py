@@ -5,12 +5,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 
 from web_router_gateway.admin import budgets, keys
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.views import usage_text, usage_view
 from web_router_gateway.budgets import Outcome, key_windows, reserve, settle
+from web_router_gateway.storage.models import budget_windows
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
 
@@ -67,6 +68,11 @@ def test_spend_is_read_from_the_current_window(engine: Engine) -> None:
     )
     (tomorrow,) = budgets.read_usage(engine, kid, now=NOW.replace(day=18))
     assert (tomorrow.window_limit_micros, tomorrow.spent_micros) == (None, 0)
+    with engine.connect() as connection:
+        windows = key_windows.open_windows(connection, kid, now=NOW.replace(day=18))
+        reserve(connection, "call-3", windows, 300_000, expires_at=2**40)
+    (tomorrow,) = budgets.read_usage(engine, kid, now=NOW.replace(day=18))
+    assert (tomorrow.window_limit_micros, tomorrow.reserved_micros) == (5_000_000, 300_000)
 
 
 def test_a_new_limit_leaves_the_open_window_alone(engine: Engine) -> None:
@@ -97,6 +103,12 @@ def test_a_switch_between_hard_and_soft_applies_to_the_open_window(engine: Engin
     assert (day.hard, day.window_hard) == (True, True)
     (tomorrow,) = budgets.read_usage(engine, kid, now=NOW.replace(day=18))
     assert tomorrow.window_hard is None
+    with engine.connect() as connection:
+        key_windows.open_windows(connection, kid, now=NOW.replace(day=18))
+    budgets.set_budget(engine, kid, "day", 1_000_000, hard=False, now=NOW.replace(day=18))
+    with engine.connect() as connection:
+        kinds = connection.execute(select(budget_windows.c.hard).order_by(budget_windows.c.id)).scalars().all()
+    assert kinds == [True, False]  # the ended window is left alone
 
 
 def test_a_soft_budget_opens_a_soft_window(engine: Engine) -> None:
@@ -123,3 +135,17 @@ def test_open_windows_reuses_the_same_window(engine: Engine) -> None:
     budgets.set_budget(engine, kid, "day", 5_000_000)
     with engine.connect() as connection:
         assert key_windows.open_windows(connection, kid, now=NOW) == key_windows.open_windows(connection, kid, now=NOW)
+
+
+def test_a_budget_added_mid_period_starts_at_zero_and_one_set_again_does_not(engine: Engine) -> None:
+    kid = keys.create_key(engine, "ci-bot").kid
+    for call, period in (("first", "week"), ("second", "day")):
+        budgets.set_budget(engine, kid, period, 5_000_000, now=NOW)  # type: ignore[arg-type]
+        with engine.connect() as connection:
+            windows = key_windows.open_windows(connection, kid, now=NOW)
+            assert reserve(connection, call, windows, 1_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
+            assert settle(connection, call, 1_000_000)
+    budgets.set_budget(engine, kid, "week", None)
+    budgets.set_budget(engine, kid, "week", 9_000_000, now=NOW)
+    found = budgets.read_usage(engine, kid, now=NOW)
+    assert [(b.window_limit_micros, b.spent_micros) for b in found] == [(5_000_000, 1_000_000), (5_000_000, 2_000_000)]

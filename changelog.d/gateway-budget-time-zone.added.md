@@ -1,0 +1,1 @@
+Gateway key budgets gain a `lifetime` period, and `webrouter-gateway admin timezone ZONE` sets the zone that day, week and month budgets follow. Stop every older Gateway, then run `webrouter-gateway migrate` before starting this release. Do not go back to an older one once you use either. Let periods begun before the upgrade finish before you change the zone.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
 from sqlalchemy import update
 
 from tests.fixtures.fake_provider import FakeVendor, Step
@@ -14,6 +15,7 @@ from tests.gateway.execution.conftest import SET, config
 from tests.gateway.isolation.accounts import keys
 from web_router_gateway.admin import budgets
 from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
+from web_router_gateway.admin.operations import set_timezone
 from web_router_gateway.admin.views import budget_view
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import virtual_key
@@ -141,9 +143,12 @@ async def test_a_read_takes_a_slot_of_the_keys_rate_limit_as_a_call_does(rig: Ri
         refusal(await client.get(ME), 429, "rate_limited")
 
 
-async def test_budget_periods_follow_the_gateways_time_zone(rig: Rig) -> None:
+@pytest.mark.parametrize("stored", [False, True])
+async def test_budget_periods_follow_the_gateways_time_zone(rig: Rig, stored: bool) -> None:
     kid, token = _key(rig, "ci-bot")
     zone = "Pacific/Kiritimati"
-    body = await _me(rig, token, rig.app(config(budgets={"timezone": zone})))
+    if stored:
+        set_timezone(rig.engine, zone, None)
+    body = await _me(rig, token, rig.app(config() if stored else config(budgets={"timezone": zone})))
     assert body["budgets"] == [budget_view(one) for one in budgets.read_usage(rig.engine, kid, timezone=zone)]
     assert body["budgets"][0]["period_start"].endswith("+14:00")

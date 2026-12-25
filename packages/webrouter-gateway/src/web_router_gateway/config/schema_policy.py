@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import available_timezones
 
 from pydantic import Field, field_validator
 
@@ -52,17 +52,21 @@ class Policy(Section):
     default: PolicyRule = PolicyRule()
 
 
+def check_timezone(zone: str) -> str:
+    # Not ZoneInfo(zone): a case-insensitive file system loads `utc`, which other hosts then cannot.
+    if zone not in available_timezones():
+        raise ValueError(MSG_BAD_TIMEZONE)
+    return zone
+
+
 class BudgetSettings(Section):
-    timezone: str = "UTC"
+    # Unset, the zone is the one `webrouter-gateway admin timezone` stored, or UTC.
+    timezone: str | None = None
 
     @field_validator("timezone")
     @classmethod
-    def _timezone_exists(cls, zone: str) -> str:
-        try:
-            ZoneInfo(zone)
-        except (ZoneInfoNotFoundError, ValueError, OSError):  # a tz directory such as `Europe` is an OSError
-            raise ValueError(MSG_BAD_TIMEZONE.format(zone=zone)) from None
-        return zone
+    def _timezone_exists(cls, zone: str | None) -> str | None:
+        return None if zone is None else check_timezone(zone)
 
 
 class Telemetry(Section):
