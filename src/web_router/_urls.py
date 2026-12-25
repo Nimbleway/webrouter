@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
+from web_router._hostnames import browser_host
 from web_router.constants_merge import HOST_CHARS, URL_HIDDEN
 from web_router.constants_urls import URL_BRACKETS, URL_PROSE_STOPS, URL_TRAILING_PUNCTUATION
 
@@ -68,10 +69,10 @@ def host_of(url: str) -> str:
         except ValueError:
             return URL_HIDDEN
     if not host.isascii():  # shown as the ASCII a browser maps it to, so it is never cut at its first letter
-        try:
-            host = host.encode("idna").decode("ascii")
-        except UnicodeError:
+        mapped = browser_host(host)
+        if mapped is None:
             return URL_HIDDEN
+        host = mapped
     kept = re.match(HOST_CHARS, host)
     return f"{prefix}{kept.group(0)}" if kept else URL_HIDDEN
 

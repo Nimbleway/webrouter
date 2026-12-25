@@ -69,6 +69,7 @@ def test_a_domain_entry_that_is_no_hostname_is_refused(entry: str, why: str) -> 
         (lambda: Policy(data_apis=(DataApiRule(vendor="placeholder-v"),) * 2), "placeholder-v"),
         (lambda: Policy.from_json('{"placeholder_key": 1, "placeholder_key": 2}'), "placeholder_key"),
         (lambda: Policy.from_json(_FILE), "pw7"),
+        (lambda: Policy.from_json('{"domains": {"https://u:pw8@h/": 1}}'), "pw8"),
         (lambda: Policy.model_validate_json('{"name": "placeholder-json"'), "placeholder-json"),
     ],
 )
@@ -168,8 +169,7 @@ def test_a_policy_file_loads_as_the_same_policy() -> None:
 def test_a_policy_survives_a_json_round_trip_unchanged() -> None:
     policy = Policy.model_validate(_FULL)
     again = Policy.model_validate_json(policy.model_dump_json())
-    assert again == policy
-    assert again.digest() == policy.digest()
+    assert again == policy and again.digest() == policy.digest()
     assert again.model_dump_json() == policy.model_dump_json()
 
 

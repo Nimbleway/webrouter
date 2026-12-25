@@ -1,0 +1,1 @@
+`web_router.governance.merge` tightens several policies into one `EffectivePolicy`: domain blocks join and allow lists meet by subtree (a block wins), provider and Data API lists meet, the strictest safe-search level holds. Shadow layers only shape its `hypothetical` part. Allow lists that share nothing raise `PolicyConflict`, never a wider list.

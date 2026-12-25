@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool, ValidationError, model_validator
 from pydantic_core import PydanticCustomError
 
+from web_router._hostnames import canonical_host
 from web_router._hosts import host_address
 from web_router.constants_governance import (
     HOST_PUNCTUATION,
@@ -29,15 +30,12 @@ from web_router.constants_governance import (
     MSG_NOT_JSON,
     WILDCARD,
 )
-from web_router.providers._url_match import _browser_idna
 from web_router.routing.url_policy import UrlPolicy
 from web_router.types_options import SafeSearch
 
 _NUMERIC_LABEL = re.compile(r"0x[0-9a-f]*|[0-9]+")
 """A last label a browser reads as a number, so the whole name as an IPv4 address (``127.1``, ``0x7f.1``)."""
-_LABELS = re.compile(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*")
-"""Dot-separated labels of letters, digits, ``-`` and ``_``: anything else (a second ``*``, ``<``, a control
-character) is no hostname, and a rule holding it would match no site."""
+_UNKNOWN_FIELD = "<unknown field>"
 
 
 def _entry(value: str) -> str:
@@ -48,17 +46,14 @@ def _entry(value: str) -> str:
 
 
 def _host(entry: str) -> str:
-    """``entry`` as one canonical hostname: IDNA-mapped as a browser maps it, lower-cased, no root dot or ``*.``."""
+    """``entry`` as one canonical hostname (:func:`~web_router._hostnames.canonical_host`), no ``*.`` prefix."""
     entry = _entry(entry)
     if host_address(entry.strip("[]")) is not None:
         raise ValueError(MSG_HOST_IP)
     if HOST_PUNCTUATION & set(entry) or any(char.isspace() for char in entry):
         raise ValueError(MSG_HOST_PATH)
-    mapped = _browser_idna(entry.removeprefix(WILDCARD))
-    if not mapped:
-        raise ValueError(MSG_HOST_INVALID)
-    host = mapped.lower().removesuffix(".")
-    if not _LABELS.fullmatch(host):
+    host = canonical_host(entry.removeprefix(WILDCARD))
+    if host is None:  # a second ``*``, ``<``, a control character, a joiner: a rule holding it matches no site
         raise ValueError(MSG_HOST_INVALID)
     if _NUMERIC_LABEL.fullmatch(host.rpartition(".")[2]):
         raise ValueError(MSG_HOST_IP)
@@ -80,9 +75,15 @@ def _allow(values: tuple[str, ...] | None) -> tuple[str, ...] | None:
     return _unique(values)
 
 
+def _loc(error: Any) -> tuple[int | str, ...]:
+    """Where ``error`` sits, with an unknown field's name, which the caller wrote and may hold a credential, hidden."""
+    loc: tuple[int | str, ...] = error["loc"]
+    return (*loc[:-1], _UNKNOWN_FIELD) if error["type"] == "extra_forbidden" else loc
+
+
 def _redacted(error: ValidationError) -> ValidationError:
     """``error`` with each rejected input dropped, which may be a URL with a credential: only paths and reasons."""
-    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": e["loc"], "input": None} for e in error.errors()]
+    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": _loc(e), "input": None} for e in error.errors()]
     return ValidationError.from_exception_data(error.title, lines, hide_input=True)  # type: ignore[arg-type]
 
 
