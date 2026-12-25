@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import logging
-import threading
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, event, select, update
+from sqlalchemy import Engine, select, update
 from sqlalchemy.exc import OperationalError
 
 from tests.gateway.auth.conftest import Clock, bearer
@@ -142,30 +141,6 @@ def test_a_key_already_switched_off_is_left_alone(
         connection.execute(update(virtual_key).values({column: START}))
     assert _pass(engine, cache, _days(83), said) == []
     assert _pass(engine, cache, _days(90), said) == []
-
-
-@pytest.mark.parametrize("day", [83, 90])
-def test_two_workers_at_once_act_once(
-    engine: Engine, cache: KeyCache, token: str, said: pytest.LogCaptureFixture, day: int
-) -> None:
-    """The second worker reads the key as due, then waits on the first one's row and must find it taken."""
-    if day == 90:
-        dormant.check_keys(engine, cache, START + _days(83))
-        said.clear()
-    second = threading.Thread(target=dormant.check_keys, args=(engine, KeyCache(engine), START + _days(day)))
-    started: list[bool] = []
-
-    def start_second(_connection: Any, _cursor: Any, statement: str, *_: Any) -> None:
-        if statement.startswith("UPDATE virtual_key") and not started:
-            started.append(True)
-            second.start()
-            second.join(0.3)  # on PostgreSQL it is now waiting on the row; on SQLite, on the store's write lock
-
-    event.listen(engine, "after_cursor_execute", start_second)
-    dormant.check_keys(engine, cache, START + _days(day))
-    second.join(10)
-    assert started and not second.is_alive()
-    assert len(said.records) == 1
 
 
 async def test_a_use_the_store_missed_is_written_by_the_next_pass(

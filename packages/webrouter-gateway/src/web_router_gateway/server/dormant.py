@@ -2,10 +2,10 @@
 
 A key's idle time runs from its last accepted call or re-enabling, or from its creation when it has had neither. The
 key cache notes accepted keys in memory, so no call waits for this worker, and a pass a minute writes them down first:
-the stored time is up to a minute late, never early, and a process that stops forgets its last minute of uses. A key
-is disabled only a week after its warning, so one that crossed day 90 while the Gateway was down still gets its week.
-Every statement checks the row again as it writes, so several Gateways on one database warn and disable once. One of
-them can still disable a key whose first call in 90 days reached another less than a minute before.
+the stored time is about a minute late, or more when the store was down, and a process that stops forgets its last
+minute of uses. A key is disabled only a week after its warning, so one that crossed day 90 while the Gateway was down
+still gets its week. Every statement checks the row again as it writes, so several Gateways on one database warn and
+disable once. One of them can still disable a key whose first call in 90 days reached another less than a minute before.
 """
 
 from __future__ import annotations
@@ -43,13 +43,15 @@ def check_keys(engine: Engine, cache: KeyCache, now: datetime | None = None) -> 
     now = now or datetime.now(UTC)
     _write_uses(engine, cache, now)  # first: if it fails, the pass ends before it can disable a key in use
     idle_since = func.coalesce(virtual_key.c.last_active_at, virtual_key.c.created_at)
+    # One transaction each, so every write to several keys locks them in key id order and two Gateways cannot deadlock.
     with engine.begin() as connection:
         warned = _mark(connection, virtual_key.c.idle_warned_at, now, idle_since <= now - timedelta(days=WARN_DAYS))
+    for key in warned:
+        log.warning(MSG_WARNED, key.alias, key.kid, key.team)
+    with engine.begin() as connection:
         disabled = _mark(connection, virtual_key.c.disabled_at, now, virtual_key.c.idle_warned_at <= now - NOTICE)
         if disabled:
             bump(connection)
-    for key in warned:
-        log.warning(MSG_WARNED, key.alias, key.kid, key.team)
     for key in disabled:
         log.warning(MSG_DISABLED, key.alias, key.kid, key.team)
 
@@ -60,7 +62,7 @@ def _write_uses(engine: Engine, cache: KeyCache, now: datetime) -> None:
         return
     used = update(virtual_key).where(virtual_key.c.kid == bindparam("used"))
     try:
-        with engine.begin() as connection:  # in one order, so two Gateways writing the same keys cannot deadlock
+        with engine.begin() as connection:
             connection.execute(
                 used.values(last_active_at=now, idle_warned_at=None), [{"used": kid} for kid in sorted(kids)]
             )
