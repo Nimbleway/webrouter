@@ -55,6 +55,7 @@ def _browser_label(label: str) -> str:
     joiners = (i for i, char in enumerate(label) if char in "\u200c\u200d")
     if label.startswith(_ACE_PREFIX) or not all(idna.valid_contextj(label, i) for i in joiners):
         raise idna.IDNAError(label)
+    idna.check_bidi(label)  # refuses, too, a character newer than this Python's Unicode tables
     return _ACE_PREFIX + label.encode("punycode").decode("ascii")
 
 
