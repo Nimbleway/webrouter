@@ -86,11 +86,6 @@ def build_admin_app(
 
         return endpoint
 
-    async def move(request: Request) -> JSONResponse:
-        name, team = request.path_params["name"], _team(request)
-        to = as_text(only(await read_body(request), MOVE_FIELDS).get("to"))
-        return JSONResponse(await run_in_threadpool(moves.move, engine, name, team, to, locked_teams))
-
     async def budget(request: Request) -> JSONResponse:
         name, period = request.path_params["name"], request.path_params["period"]
         limit: str | None = None
@@ -109,12 +104,21 @@ def build_admin_app(
         Route(KEYS + "/{name}/usage", usage, methods=["GET"]),
         Route(KEYS + "/{name}/disable", switch(False), methods=["POST"]),
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
-        Route(KEYS + "/{name}/team", move, methods=["POST"]),
+        _move_route(engine, locked_teams),
         Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
         *team_routes(engine, locked_teams),
     ]
     app = Starlette(routes=routes, exception_handlers={AdminError: refusal})
     return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
+
+
+def _move_route(engine: Engine, locked_teams: Collection[str]) -> Route:
+    async def move(request: Request) -> JSONResponse:
+        name, team = request.path_params["name"], _team(request)
+        to = as_text(only(await read_body(request), MOVE_FIELDS).get("to"))
+        return JSONResponse(await run_in_threadpool(moves.move, engine, name, team, to, locked_teams))
+
+    return Route(KEYS + "/{name}/team", move, methods=["POST"])
 
 
 def _team(request: Request) -> str:

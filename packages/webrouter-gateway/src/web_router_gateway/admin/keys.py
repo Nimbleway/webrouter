@@ -118,7 +118,7 @@ def set_enabled(
     ``check`` runs in the same transaction as the change, before it, and may refuse it.
     """
     key = find_key(engine, name, team)
-    if not set_off(engine, Plane.DATA, key.kid, off=not enabled, check=check):
+    if not set_off(engine, Plane.DATA, key.kid, off=not enabled, check=check, team=team):  # not if it moved
         raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND)
     return find_key(engine, name, team)
 

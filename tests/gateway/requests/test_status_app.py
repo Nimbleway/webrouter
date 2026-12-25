@@ -60,6 +60,11 @@ async def test_the_owner_reads_metadata_only(store: ClaimStore, finished: str) -
     assert (body["request_id"], body["state"], body["status_code"]) == (finished, "completed", 200)
 
 
+async def test_a_key_moved_to_another_team_still_reads_its_requests(store: ClaimStore, finished: str) -> None:
+    status, body, _ = await _get(store, f"/v1/requests/{finished}", principal(team="growth"))
+    assert status == 200 and body["request_id"] == finished
+
+
 @pytest.mark.parametrize("who", [principal(kid="kidbbbbbbbbb"), None])
 async def test_anyone_else_gets_the_unknown_id_answer(store: ClaimStore, finished: str, who: Principal | None) -> None:
     taken = await _get(store, f"/v1/requests/{finished}", who)

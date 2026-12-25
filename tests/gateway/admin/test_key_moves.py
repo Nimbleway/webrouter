@@ -8,17 +8,17 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import Engine, update
+from sqlalchemy import Connection, Engine, update
 from sqlalchemy.exc import OperationalError
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import Clock, bearer
 
-from web_router_gateway.admin import keys, moves, teams
+from web_router_gateway.admin import keys, moves, operations, teams
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.team_routes import TEAMS
 from web_router_gateway.auth import Authenticator, KeyCache, Plane, create_admin_key, records
-from web_router_gateway.storage.models import team
+from web_router_gateway.storage.models import team, virtual_key
 
 MOVE = f"{KEYS}/deploy/team"
 
@@ -56,6 +56,7 @@ def test_a_move_is_refused_without_a_live_team_to_go_to(admin: TestClient) -> No
     bad = admin.post(MOVE, json={"to": "Pasted Secret"})
     assert bad.status_code == 422 and "Pasted Secret" not in bad.text
     assert admin.post(f"{KEYS}/nobody/team", json={"to": "growth"}).status_code == 404
+    assert admin.post(MOVE, json={}).status_code == 422
 
 
 def test_a_move_is_refused_where_the_name_is_taken(admin: TestClient) -> None:
@@ -80,6 +81,26 @@ def test_a_move_from_a_team_the_key_has_left_is_refused(engine: Engine, admin: T
         keys.move_key(connection, stale, "default")
     assert refused.value.code is AdminCode.KEY_NOT_FOUND
     assert keys.find_key(engine, "deploy", "growth").team == "growth"
+
+
+def test_an_enable_that_checked_the_old_team_does_not_switch_on_a_moved_key(
+    engine: Engine, admin: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _key(admin)
+    admin.post(f"{KEYS}/deploy/disable")
+    checked = teams.live_team
+
+    def then_moved(connection: Connection, team_id: str, locked: teams.Locked) -> str:
+        found = checked(connection, team_id, locked)  # as a move committed after this check would leave it
+        connection.execute(update(virtual_key).where(virtual_key.c.alias == "deploy").values(team="growth"))
+        return found
+
+    monkeypatch.setattr(teams, "live_team", then_moved)
+    with pytest.raises(AdminError) as refused:
+        operations.set_enabled(engine, "deploy", True)
+    assert refused.value.code is AdminCode.KEY_NOT_FOUND
+    monkeypatch.undo()
+    assert admin.get(f"{KEYS}/deploy/usage", params={"team": "growth"}).json()["enabled"] is False
 
 
 def test_every_process_sees_the_new_team_within_a_second(admin: TestClient, cache: KeyCache, clock: Clock) -> None:
