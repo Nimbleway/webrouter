@@ -32,10 +32,6 @@ def admin(engine: Engine, cache: KeyCache, key: NewKey) -> Iterator[TestClient]:
         yield client
 
 
-def _actor(row: dict[str, Any]) -> tuple[Any, ...]:
-    return row["actor_kind"], row["actor_key_id"], row["actor_name"]
-
-
 def _short(row: dict[str, Any]) -> tuple[Any, ...]:
     return row["action"], row["team"], row["target"], row["outcome"]
 
@@ -66,7 +62,7 @@ def test_each_rest_change_is_recorded_under_the_calling_key(admin: TestClient, e
         ("key.disable", *on_key),
         ("team.delete", "growth", None, "done"),
     ]
-    assert {_actor(row) for row in rows} == {("admin", key.kid, "dana")}
+    assert {(row["actor_kind"], row["actor_key_id"], row["actor_name"]) for row in rows} == {("admin", key.kid, "dana")}
     limits = [{"period": "day", "limit_micros": 5_000_000, "hard": True}]
     assert rows[3]["delta"] == {"owner": "ana", "service_account": None, "allowed_cidrs": [], "limits": limits}
     assert rows[4]["delta"] == {"period": "day", "limit_usd": "50", "hard": None}
@@ -158,6 +154,6 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
         *((f"key.{verb}", "growth", "ci", "done") for verb in ("create", "budget", "disable", "enable")),
         ("team.delete", "growth", None, "team_in_use"),
     ]
-    assert {_actor(row) for row in rows} == {("cli", None, "operator")}
+    assert {(row["actor_kind"], row["actor_key_id"], row["actor_name"]) for row in rows} == {("cli", None, "operator")}
     assert rows[0]["delta"] == {"actor": "dana", "recover": False}
     assert token.strip() not in str(rows)
