@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 import pytest
@@ -30,12 +29,8 @@ class _Browser(_Handle):
         return PageState(url=url, title=f"Served by {self.session_id}")
 
 
-def _given(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
-    return dict(arguments)
-
-
 def _actions(sessions: BrowserSessions) -> BrowserActions:
-    return BrowserActions(sessions, HandleStore().add, _given)
+    return BrowserActions(sessions, HandleStore().add, lambda _, arguments: dict(arguments))
 
 
 async def _open(sessions: BrowserSessions) -> tuple[str, _Browser]:
