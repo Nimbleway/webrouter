@@ -15,7 +15,7 @@ from web_router.routing import Attempt
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, attempt_holds
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.hold import Hold
-from web_router_gateway.execution.settlement import Settled, settle_decisions
+from web_router_gateway.execution.settlement import Settled, settle_unsent
 
 PRICE = 0.0005
 
@@ -69,8 +69,8 @@ def test_decisions_a_broken_store_cannot_settle_are_left_to_recovery(caplog: pyt
     holds = _attempt_holds([])
     holds.decide(PRICE)
     gone = create_engine("sqlite:////nonexistent-folder/gateway.sqlite3")
-    settle_decisions(gone, WIDE, "rid", Settled("search", None, (), 1000, 0), holds)  # does not raise
-    assert "could not settle the decisions" in caplog.text
+    settle_unsent(gone, WIDE, "rid", Settled("search", None, (), 1000, 0), holds)  # does not raise
+    assert "could not settle the holds" in caplog.text
 
 
 def test_decisions_in_flight_at_once_each_take_their_own_hold() -> None:

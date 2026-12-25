@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import functools
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -25,7 +25,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.attempt_holds import AttemptHolds, renew_holds
 from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
-from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
+from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch, outliving_cancels
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.fit import Fit
 from web_router_gateway.execution.grants import Grant, grant_for
@@ -185,15 +185,4 @@ async def in_thread(function: Callable[..., Any], *args: Any) -> Any:
         await outliving_cancels(asyncio.wait({running}))
         running.exception()  # read, so asyncio does not log a refusal the cancelled call no longer needs
         raise
-    return running.result()
-
-
-async def outliving_cancels(work: Awaitable[Any]) -> Any:
-    """``work``'s result, however many cancels land meanwhile: a call charged by then keeps its answer at a stop."""
-    running = asyncio.ensure_future(work)
-    while not running.done():
-        try:
-            await asyncio.shield(running)
-        except asyncio.CancelledError:
-            cast(asyncio.Task[Any], asyncio.current_task()).uncancel()
     return running.result()

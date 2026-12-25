@@ -6,6 +6,9 @@ call's first hold (``vendor-a``'s) leaves ``vendor-b`` to hold its own.
 
 from __future__ import annotations
 
+import asyncio
+import threading
+import time
 from collections.abc import Iterator, Mapping
 from types import SimpleNamespace
 from typing import Any
@@ -24,7 +27,7 @@ from web_router import AsyncWebRouter, RouteDecision
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.config.routers import router_arguments
-from web_router_gateway.execution import ExecutionCode, ExecutionError
+from web_router_gateway.execution import ExecutionCode, ExecutionError, dispatch
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.routing.priced import DecisionNotHeldError, Priced
 from web_router_gateway.storage.models import budget_reservations, spend_events
@@ -86,6 +89,10 @@ def _holds(rig: Rig) -> dict[str, tuple[str, int | None]]:
         return {row.id: (row.state, row.actual_micros) for row in connection.execute(select(*columns))}
 
 
+def _vendor_holds(rig: Rig) -> set[str]:
+    return {state for name, (state, _) in _holds(rig).items() if ":decision:" not in name}
+
+
 def _decided(rig: Rig) -> list[tuple[str, int]]:
     query = select(spend_events.c.reservation_id, spend_events.c.amount_micros)
     with rig.engine.connect() as connection, connection.begin():
@@ -111,13 +118,12 @@ async def test_a_decision_is_settled_once_when_the_call_is_then_refused(
         await rig.executor(_budget(0.002)).run(WIDE, search("call"), request_id=request_id)
 
     assert refused.value.code is ExecutionCode.BUDGET_TEMPORARILY_RESERVED and not vendor.ledger.calls
+    assert "routing decision was billed" in refused.value.message and not refused.value.retryable
     assert len(decider.reqs) == 1
     assert _decided(rig) == [(f"{request_id}:decision:0", 500)]
 
 
-async def test_a_decision_is_settled_when_every_backend_refuses_the_request_unsent(
-    rig: Rig, decider: Shown, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _refuse_unsent(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*_: Any) -> Any:
         raise InvalidParameterError("query", "refused before it is sent")
 
@@ -126,11 +132,34 @@ async def test_a_decision_is_settled_when_every_backend_refuses_the_request_unse
 
     monkeypatch.setattr(FakeSearch, "_search", refuse)
     monkeypatch.setattr(FakeSearch, "_asearch", arefuse)
+
+
+async def test_a_decision_is_settled_when_every_backend_refuses_the_request_unsent(
+    rig: Rig, decider: Shown, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _refuse_unsent(monkeypatch)
     request_id = new_id()
     with pytest.raises(InvalidParameterError):
         await rig.executor().run(WIDE, search("call"), request_id=request_id)
 
     assert len(decider.reqs) == 1 and _decided(rig) == [(f"{request_id}:decision:0", 500)]
+    assert _vendor_holds(rig) == {"released"}  # vendor-b's own hold too, which the call took before it refused
+
+
+async def test_a_cancel_while_an_unsent_call_settles_still_gives_back_its_vendor_holds(
+    rig: Rig, decider: Shown, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _refuse_unsent(monkeypatch)
+    settling, settle = threading.Event(), dispatch.settle_unsent
+    monkeypatch.setattr(dispatch, "settle_unsent", lambda *args: (settling.set(), time.sleep(0.2), settle(*args)))
+    request_id = new_id()
+    running = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=request_id))
+    await asyncio.to_thread(settling.wait)
+    running.cancel()
+    with pytest.raises(InvalidParameterError):  # the refusal, not the cancel: the claim is freed as unsent
+        await running
+
+    assert _vendor_holds(rig) == {"released"} and _decided(rig) == [(f"{request_id}:decision:0", 500)]
 
 
 async def test_a_decision_held_but_never_asked_is_given_back(

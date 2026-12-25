@@ -88,11 +88,11 @@ class ExecutionError(Exception):
         if fields:
             self.message += MSG_CHANGE_FIELDS.format(fields=", ".join(fields))
 
-    def after_sending(self) -> ExecutionError:
-        """This refusal for a call whose earlier attempts were already sent and billed: a retry would pay again.
+    def after_sending(self, billed: str = "earlier attempts were sent and billed, no more were") -> ExecutionError:
+        """This refusal for a call already billed for what it sent, ``billed`` saying what: a retry would pay again.
 
         So it is reworded and no longer retryable: its answer carries no Retry-After and no ``details.retryable``.
         """
-        self.message = f"{self.message.split(';')[0]}; earlier attempts were sent and billed, no more were"
+        self.message = f"{self.message.split(';')[0]}; {billed}"
         self.retryable = False
         return self

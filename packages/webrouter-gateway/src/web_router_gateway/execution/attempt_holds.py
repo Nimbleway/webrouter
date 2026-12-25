@@ -108,7 +108,11 @@ class AttemptHolds:
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError as error:
-            self.refused = error.after_sending() if any(one.attempt for one in self.taken) else error
+            if any(one.attempt for one in self.taken):
+                error = error.after_sending()
+            elif any(one.attempt for one in self.decisions):
+                error = error.after_sending("its routing decision was billed, no attempt was sent")
+            self.refused = error
             return False
         self.taken.append(taken)
         return True

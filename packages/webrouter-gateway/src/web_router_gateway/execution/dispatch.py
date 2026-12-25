@@ -5,9 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Iterable
+from collections.abc import Awaitable, Iterable
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import Engine
 
@@ -18,7 +18,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNSENT
 from web_router_gateway.execution.errors import ExecutionError
-from web_router_gateway.execution.settlement import Settled, settle_call, settle_decisions
+from web_router_gateway.execution.settlement import Settled, settle_call, settle_unsent
 from web_router_gateway.requests import ClaimError, NotSent
 from web_router_gateway.routing import deciding
 
@@ -101,7 +101,7 @@ async def dispatch(
         except WebRouterError as error:
             if unsent(results):
                 done = _settled(call, None, results, holds, started)
-                await asyncio.shield(asyncio.to_thread(settle_decisions, engine, principal, request_id, done, holds))
+                await outliving_cancels(asyncio.to_thread(settle_unsent, engine, principal, request_id, done, holds))
                 raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
@@ -134,3 +134,14 @@ async def _settle_anyway(
         await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
     except ExecutionError:
         log.warning("could not settle a call that raised", exc_info=True)
+
+
+async def outliving_cancels(work: Awaitable[Any]) -> Any:
+    """``work``'s result, however many cancels land meanwhile: a call charged by then keeps its answer at a stop."""
+    running = asyncio.ensure_future(work)
+    while not running.done():
+        try:
+            await asyncio.shield(running)
+        except asyncio.CancelledError:
+            cast(asyncio.Task[Any], asyncio.current_task()).uncancel()
+    return running.result()
