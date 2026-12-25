@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
 from web_router_gateway.auth.records import MSG_ALL_ADDRESSES, MSG_TOO_MANY_RANGES, key_ranges
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import virtual_key
 
 DEFAULT_TEAM = "default"
@@ -86,7 +87,7 @@ def create_key(
         raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=team)) from None
 
 
-def find_key(engine: Engine, name: str, team: str = DEFAULT_TEAM) -> KeyInfo:
+def find_key(engine: Engine | Connection, name: str, team: str = DEFAULT_TEAM) -> KeyInfo:
     key = _info(_row(engine, virtual_key.c.team == team, virtual_key.c.alias == name))
     if key is None:
         raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND)
@@ -99,7 +100,7 @@ def key_by_kid(engine: Engine, kid: str) -> KeyInfo | None:
 
 
 def set_enabled(
-    engine: Engine,
+    engine: Engine | Connection,
     name: str,
     enabled: bool,
     team: str = DEFAULT_TEAM,
@@ -123,7 +124,7 @@ def _info(row: RowMapping | None) -> KeyInfo | None:
     return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled, ranges)
 
 
-def _row(engine: Engine, *match: ColumnElement[bool]) -> RowMapping | None:
+def _row(engine: Engine | Connection, *match: ColumnElement[bool]) -> RowMapping | None:
     query = select(virtual_key).where(*match)
-    with engine.connect() as connection:
+    with transaction(engine) as connection:
         return connection.execute(query).mappings().one_or_none()

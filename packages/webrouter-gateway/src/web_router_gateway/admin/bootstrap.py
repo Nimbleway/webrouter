@@ -15,6 +15,7 @@ from sqlalchemy import Connection, Engine, or_, select, update
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import MAX_OWNER
 from web_router_gateway.auth import NewKey, Plane, create_admin_key, set_off
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import META_ROW, admin_key, meta
 
 DEFAULT_ACTOR = "operator"
@@ -24,12 +25,12 @@ MSG_NO_ADMIN_KEY = "no admin key has that key id"
 
 
 def bootstrap(
-    engine: Engine, *, actor: str = DEFAULT_ACTOR, recover: bool = False, now: datetime | None = None
+    engine: Engine | Connection, *, actor: str = DEFAULT_ACTOR, recover: bool = False, now: datetime | None = None
 ) -> NewKey:
     """Mint an admin key; refused while a usable one exists, unless ``recover``."""
     if len(actor) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_LONG_ACTOR)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         # Bumping the meta row first locks it (PostgreSQL) or takes the write lock (SQLite), so two
         # bootstraps run one after the other and the second sees the first one's key.
         bump = meta.c.config_version + 1
@@ -40,7 +41,7 @@ def bootstrap(
         return create_admin_key(connection, actor=actor)
 
 
-def revoke(engine: Engine, kid: str) -> None:
+def revoke(engine: Engine | Connection, kid: str) -> None:
     """Revoke an admin key for good: it stops opening the admin listener within about a second."""
     if not set_off(engine, Plane.ADMIN, kid, off=True):
         raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_ADMIN_KEY)

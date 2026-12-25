@@ -9,6 +9,7 @@ import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from web_router_gateway.audit.recorder import CLI, perform
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.config.refs import exact
 from web_router_gateway.constants import PROG
@@ -26,7 +27,7 @@ from web_router_gateway.secrets.constants import (
     MSG_STORED,
     SET_DESCRIPTION,
 )
-from web_router_gateway.secrets.vault import SecretsError, Vault, bootstrap, unlock
+from web_router_gateway.secrets.vault import SecretsError, Vault, bootstrap, database_errors, unlock
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
 
@@ -52,7 +53,9 @@ def run_set(args: argparse.Namespace) -> int:
             raise SecretsError(MSG_EMPTY_VALUE.format(name=name))
         exact(value, f"the value of {name}")
     with _opened(config) as store:
-        bootstrap(store.engine, config).write(args.id, values)
+        vault = bootstrap(store.engine, config)
+        with database_errors():  # around the whole transaction: its commit can fail too
+            perform(store.engine, CLI, "credential.write", vault.write, args.id, values)
     print(f"{PROG}: {MSG_STORED.format(id=args.id)}")
     return 0
 
@@ -91,11 +94,10 @@ def _stored_ids(config: GatewayConfig) -> list[str]:
 @contextmanager
 def _opened(config: GatewayConfig) -> Iterator[Store]:
     try:
-        store = open_store(config)
+        with open_store(config) as store:
+            yield store
     except GatewayStoreError as exc:
         raise SecretsError(str(exc)) from None
-    with store:
-        yield store
 
 
 def _typed(names: list[str]) -> list[str]:

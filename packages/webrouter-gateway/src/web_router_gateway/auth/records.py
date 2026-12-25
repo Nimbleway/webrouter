@@ -14,6 +14,7 @@ from sqlalchemy import Connection, Engine, Table, insert, select, update
 
 from web_router_gateway.auth.keys import NewKey, Plane, generate
 from web_router_gateway.config.networks import checked_network
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
 
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
@@ -124,7 +125,7 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
 
 
 def set_off(
-    engine: Engine, plane: Plane, kid: str, off: bool, check: Callable[[Connection], object] | None = None
+    engine: Engine | Connection, plane: Plane, kid: str, off: bool, check: Callable[[Connection], object] | None = None
 ) -> bool:
     """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key.
 
@@ -133,7 +134,7 @@ def set_off(
     if plane is Plane.ADMIN and not off:
         raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         if check is not None:
             check(connection)
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
@@ -159,11 +160,8 @@ def _create(
         expires_at = expires_at.astimezone(UTC)  # SQLite drops the zone without converting the time
     new = generate(plane)
     row = {"kid": new.kid, "secret_hash": new.secret_hash, "expires_at": expires_at, "created_at": datetime.now(UTC)}
-    if isinstance(engine, Connection):
-        _insert(engine, plane, {**row, **owner})
-    else:
-        with engine.begin() as connection:
-            _insert(connection, plane, {**row, **owner})
+    with transaction(engine) as connection:
+        _insert(connection, plane, {**row, **owner})
     return new
 
 

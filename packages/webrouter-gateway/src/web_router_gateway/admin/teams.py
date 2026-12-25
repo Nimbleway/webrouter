@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM, MAX_OWNER, NAME_PATTERN
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import team, team_member, virtual_key
 
 MSG_BAD_TEAM = "a team id is 1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
@@ -57,16 +58,16 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
     return team_id
 
 
-def create_team(engine: Engine, team_id: str, locked: Locked) -> dict[str, Any]:
+def create_team(engine: Engine | Connection, team_id: str, locked: Locked) -> dict[str, Any]:
     check_team(team_id)
     if team_id in locked:
         raise AdminError(AdminCode.TEAM_LOCKED, MSG_LOCKED)
     try:
-        with engine.begin() as connection:  # a deleted team's id stays taken: its row is still there
+        with transaction(engine) as connection:  # a deleted team's id stays taken: its row is still there
             connection.execute(insert(team).values(id=team_id, created_at=datetime.now(UTC)))
     except IntegrityError:
         raise AdminError(AdminCode.NAME_TAKEN, MSG_TEAM_TAKEN) from None
-    with engine.connect() as connection:
+    with transaction(engine) as connection:
         return _view(connection, team_id, locked)
 
 
@@ -82,12 +83,12 @@ def read_team(engine: Engine, team_id: str, locked: Locked) -> dict[str, Any]:
         return _view(connection, live_team(connection, team_id, locked), locked)
 
 
-def delete_team(engine: Engine, team_id: str, locked: Locked) -> None:
+def delete_team(engine: Engine | Connection, team_id: str, locked: Locked) -> None:
     if team_id in locked:
         raise AdminError(AdminCode.TEAM_LOCKED, MSG_LOCKED)
     if team_id == DEFAULT_TEAM:
         raise AdminError(AdminCode.TEAM_LOCKED, MSG_DEFAULT)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         keys = select(virtual_key.c.kid).where(virtual_key.c.team == team_id, virtual_key.c.disabled_at.is_(None))
         if connection.execute(keys.limit(1)).first():
@@ -96,11 +97,11 @@ def delete_team(engine: Engine, team_id: str, locked: Locked) -> None:
         connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=datetime.now(UTC)))
 
 
-def add_member(engine: Engine, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
+def add_member(engine: Engine | Connection, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
     """Add ``member`` to the team; adding one already there changes nothing."""
     if not 0 < len(member) <= MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_MEMBER)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         found = select(team_member.c.member).where(team_member.c.team == team_id, team_member.c.member == member)
         if connection.execute(found).first() is None:
@@ -109,8 +110,8 @@ def add_member(engine: Engine, team_id: str, member: str, locked: Locked) -> dic
         return _view(connection, team_id, locked)
 
 
-def remove_member(engine: Engine, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
-    with engine.begin() as connection:
+def remove_member(engine: Engine | Connection, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
+    with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         gone = delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member)
         if not connection.execute(gone).rowcount:

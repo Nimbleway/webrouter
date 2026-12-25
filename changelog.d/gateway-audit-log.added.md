@@ -1,0 +1,1 @@
+The Gateway now records every admin change (keys, teams, members, budgets, stored credentials), refused attempts included, in an audit table kept for one year, with who made it. The database schema changes: run `webrouter-gateway migrate` before starting this version.

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from cryptography.exceptions import InvalidTag
-from sqlalchemy import Engine, insert, select
+from sqlalchemy import Connection, Engine, insert, select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -43,20 +43,19 @@ class Vault:
     engine: Engine
     _master: bytes = field(repr=False)
 
-    def write(self, credential_id: str, values: Mapping[str, str]) -> None:
-        """Replace every value ``credential_id`` holds."""
+    def write(self, connection: Connection, credential_id: str, values: Mapping[str, str]) -> None:
+        """Replace every value ``credential_id`` holds, in the caller's open transaction and :func:`database_errors`."""
         wrapped, ciphertext = envelope.encrypt(self._master, credential_id, json.dumps(dict(values)).encode())
         row = {"wrapped_key": wrapped, "ciphertext": ciphertext, "updated_at": datetime.now(UTC)}
         dialect = postgresql if self.engine.dialect.name == "postgresql" else sqlite
         upsert = dialect.insert(vendor_credential).values(id=credential_id, **row)
-        with _database_errors(), self.engine.begin() as connection:
-            connection.execute(upsert.on_conflict_do_update(index_elements=["id"], set_=row))
+        connection.execute(upsert.on_conflict_do_update(index_elements=["id"], set_=row))
 
     def read(self, credential_id: str) -> dict[str, str]:
         """The values, read from the database now. Raises :class:`SecretsError` if they are absent or do not open."""
         table = vendor_credential
         query = select(table.c.wrapped_key, table.c.ciphertext).where(table.c.id == credential_id)
-        with _database_errors(), self.engine.connect() as connection:
+        with database_errors(), self.engine.connect() as connection:
             row = connection.execute(query).one_or_none()
         if row is None:
             raise SecretsError(MSG_NOT_STORED)
@@ -74,7 +73,7 @@ def unlock(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] | N
     Raises:
         SecretsError: the key is absent, malformed or not the one the database was encrypted with.
     """
-    with _database_errors(), engine.connect() as connection:
+    with database_errors(), engine.connect() as connection:
         # Credentials first: a first write commits its check before its credential, maybe between these reads.
         holds_any = connection.execute(select(vendor_credential.c.id).limit(1)).first() is not None
         sealed = connection.execute(select(master_key_check.c.sealed)).scalar_one_or_none()
@@ -96,7 +95,7 @@ def bootstrap(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] 
     if (vault := unlock(engine, config, environ)) is not None:
         return vault
     master = master_key.read(config, environ)
-    with _database_errors():
+    with database_errors():
         try:
             with engine.begin() as connection:
                 connection.execute(
@@ -108,7 +107,7 @@ def bootstrap(engine: Engine, config: GatewayConfig, environ: Mapping[str, str] 
 
 
 @contextmanager
-def _database_errors() -> Iterator[None]:
+def database_errors() -> Iterator[None]:
     """Report a database failure by its kind alone: the driver's own text may quote the row or the server."""
     try:
         yield

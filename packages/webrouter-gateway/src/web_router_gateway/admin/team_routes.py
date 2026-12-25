@@ -16,6 +16,7 @@ from starlette.routing import Route
 
 from web_router_gateway.admin import teams
 from web_router_gateway.admin.bodies import as_text, only, read_body
+from web_router_gateway.audit.routes import perform_for
 
 ADMIN_V1 = "/admin/v1"
 TEAMS = f"{ADMIN_V1}/teams"
@@ -25,13 +26,19 @@ Endpoint = Callable[[Request], Awaitable[Response]]
 def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
     """The routes over ``engine``; ``locked`` are the teams gateway.yaml sets."""
 
-    def run(work: Callable[..., Any], *fields: str, status: int = 200) -> Endpoint:
-        """An endpoint calling ``work(engine, *path values, *body fields, locked)`` in a thread."""
+    def run(work: Callable[..., Any], *fields: str, status: int = 200, action: str | None = None) -> Endpoint:
+        """An endpoint calling ``work(engine, *path values, *body fields, locked)`` in a thread.
+
+        One that changes something names its ``action``, for the audit log.
+        """
 
         async def endpoint(request: Request) -> Response:
             body = only(await read_body(request), frozenset(fields)) if fields else {}
             values = [*request.path_params.values(), *(as_text(body.get(name)) for name in fields)]
-            shown = await run_in_threadpool(work, engine, *values, locked)
+            if action is None:
+                shown = await run_in_threadpool(work, engine, *values, locked)
+            else:
+                shown = await perform_for(request, engine, action, work, *values, locked)
             if shown is None:
                 return Response(status_code=204)
             return JSONResponse({"items": shown} if isinstance(shown, list) else shown, status_code=status)
@@ -39,10 +46,10 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         return endpoint
 
     return [
-        Route(TEAMS, run(teams.create_team, "id", status=201), methods=["POST"]),
+        Route(TEAMS, run(teams.create_team, "id", status=201, action="team.create"), methods=["POST"]),
         Route(TEAMS, run(teams.list_teams), methods=["GET"]),
         Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
-        Route(TEAMS + "/{team}", run(teams.delete_team), methods=["DELETE"]),
-        Route(TEAMS + "/{team}/members", run(teams.add_member, "member"), methods=["POST"]),
-        Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member), methods=["DELETE"]),
+        Route(TEAMS + "/{team}", run(teams.delete_team, action="team.delete"), methods=["DELETE"]),
+        Route(TEAMS + "/{team}/members", run(teams.add_member, "member", action="member.add"), methods=["POST"]),
+        Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member, action="member.remove"), methods=["DELETE"]),
     ]

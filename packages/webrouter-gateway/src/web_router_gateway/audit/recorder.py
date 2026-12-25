@@ -1,0 +1,180 @@
+"""Run a privileged change and record it, or record that it was refused.
+
+The change and its row commit together, so no change lands unrecorded. A refusal rolls the change
+back first, and its row is written on its own.
+
+Only the arguments :data:`RECORDED` lists reach a row, so list none that carries a secret. A Gateway key
+pasted as one of them is masked, and a refused attempt names only a team or key that exists.
+"""
+
+from __future__ import annotations
+
+import inspect
+import json
+import logging
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any, Concatenate, ParamSpec, TypeVar
+
+from sqlalchemy import Connection, Engine, func, insert, select
+from sqlalchemy.exc import SQLAlchemyError
+
+from web_router_gateway.admin.errors import AdminError
+from web_router_gateway.auth.keys import mask
+from web_router_gateway.storage import GatewayStoreError
+from web_router_gateway.storage.models import audit_event, team, virtual_key
+
+DONE = "done"
+REFUSALS_PER_HOUR = 100
+"""About how many refused attempts one admin key, or the CLI, leaves in the log per hour: ones that run at the same
+time can pass it by a few. Changes are never capped."""
+MSG_NOT_RECORDED = "the change was not made: its audit row could not be written ({kind})"
+
+log = logging.getLogger(__name__)
+P = ParamSpec("P")
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class Actor:
+    kind: str
+    key_id: str | None = None
+    name: str | None = None
+
+
+CLI = Actor("cli", name="operator")
+
+
+@dataclass(frozen=True)
+class Recorded:
+    """Which of an action's arguments its row holds, by parameter name.
+
+    ``target`` may instead name an attribute of the result. For a virtual key, ``key`` names the argument that
+    holds its name, and the row holds its id as well.
+    """
+
+    team: str | None = None
+    target: str | None = None
+    key: str | None = None
+    delta: tuple[str, ...] = ()
+
+
+RECORDED: Mapping[str, Recorded] = {
+    "team.create": Recorded("team_id"),
+    "team.delete": Recorded("team_id"),
+    "member.add": Recorded("team_id", "member"),
+    "member.remove": Recorded("team_id", "member"),
+    "key.create": Recorded("team", key="name", delta=("owner", "allowed_cidrs", "limits")),
+    "key.enable": Recorded("team", key="name"),
+    "key.disable": Recorded("team", key="name"),
+    "key.budget": Recorded("team", key="name", delta=("period", "limit_usd", "hard")),
+    "admin_key.create": Recorded(target="kid", delta=("actor", "recover")),
+    "admin_key.revoke": Recorded(target="kid"),
+    "credential.write": Recorded(target="credential_id"),
+}
+"""An action missing here is still recorded, with none of its arguments."""
+
+
+def perform(
+    engine: Engine,
+    actor: Actor,
+    action: str,
+    operation: Callable[Concatenate[Connection, P], T],
+    /,
+    *values: P.args,
+    **options: P.kwargs,
+) -> T:
+    """``operation(connection, *values, **options)`` in one transaction with its audit row; returns its result.
+
+    Raises:
+        AdminError: the operation refused; nothing changed, and the refusal is recorded.
+        GatewayStoreError: the row could not be written, so the change was rolled back.
+    """
+    spec = RECORDED.get(action, Recorded())
+    arguments: Mapping[str, Any] = {}
+    try:
+        with engine.begin() as connection:
+            bound = inspect.signature(operation).bind(connection, *values, **options)
+            bound.apply_defaults()
+            arguments = bound.arguments
+            result = operation(connection, *values, **options)
+            team_id = arguments.get(spec.team or "")
+            name, kid = _key(connection, spec, team_id, arguments)
+            target = name or arguments.get(spec.target or "", getattr(result, spec.target or "", None))
+            delta = {name: arguments[name] for name in spec.delta}
+            try:
+                _write(connection, actor, action, team_id, target, kid, DONE, delta)
+            except SQLAlchemyError as exc:  # by kind alone: the driver's text quotes the row
+                raise GatewayStoreError(MSG_NOT_RECORDED.format(kind=type(exc).__name__)) from None
+        return result
+    except AdminError as refusal:
+        _record_refusal(engine, actor, action, spec, arguments, refusal.code.value)
+        raise
+
+
+def _record_refusal(
+    engine: Engine, actor: Actor, action: str, spec: Recorded, arguments: Mapping[str, Any], code: str
+) -> None:
+    """Record a refused attempt; if that fails, log it, so the caller still gets the refusal."""
+    try:
+        with engine.begin() as connection:
+            earlier = _recent_refusals(connection, actor)
+            if earlier >= REFUSALS_PER_HOUR:
+                return
+            # No name holds an unprintable character, and binding one can break the pooled connection.
+            arguments = {name: value for name, value in arguments.items() if str(value).isprintable()}
+            named = select(team.c.id).where(team.c.id == arguments.get(spec.team or ""))
+            team_id = connection.execute(named).scalar()
+            name, kid = _key(connection, spec, team_id, arguments)
+            _write(connection, actor, action, team_id, name, kid, code)
+    except SQLAlchemyError as exc:
+        log.warning("a refused %s (%s) is missing from the audit log: %s", action, code, type(exc).__name__)
+        return
+    if earlier == REFUSALS_PER_HOUR - 1:
+        who = actor.key_id or actor.kind
+        log.warning("%s was refused %d times in an hour; the audit log skips more", who, REFUSALS_PER_HOUR)
+
+
+def _recent_refusals(connection: Connection, actor: Actor) -> int:
+    row = audit_event.c
+    mine = (row.actor_key_id == actor.key_id, row.outcome != DONE)
+    recent = row.at > datetime.now(UTC) - timedelta(hours=1)
+    return int(connection.execute(select(func.count()).select_from(audit_event).where(recent, *mine)).scalar_one())
+
+
+def _key(
+    connection: Connection, spec: Recorded, team_id: str | None, arguments: Mapping[str, Any]
+) -> tuple[str | None, str | None]:
+    """The name and id of the virtual key the action is about, if the team holds it."""
+    if spec.key is None:
+        return None, None
+    key = virtual_key.c
+    named = select(key.alias, key.kid).where(key.team == team_id, key.alias == arguments.get(spec.key))
+    found = connection.execute(named).one_or_none()
+    return (found.alias, found.kid) if found else (None, None)
+
+
+def _write(
+    connection: Connection,
+    actor: Actor,
+    action: str,
+    team_id: str | None,
+    target: str | None,
+    target_key_id: str | None,
+    outcome: str,
+    delta: Mapping[str, Any] | None = None,
+) -> None:
+    row = {
+        "at": datetime.now(UTC),
+        "actor_kind": actor.kind,
+        "actor_key_id": actor.key_id,
+        "actor_name": actor.name and mask(actor.name),
+        "action": action,
+        "team": team_id,
+        "target": target and mask(target),
+        "target_key_id": target_key_id,
+        "delta": mask(json.dumps(delta, default=vars)) if delta else None,  # vars: a budget is a dataclass
+        "outcome": outcome,
+    }
+    connection.execute(insert(audit_event).values(**row))

@@ -9,11 +9,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from web_router_gateway.admin import budgets, keys, teams, views
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.periods import Period
+from web_router_gateway.storage.engine import transaction
 
 MSG_REPEATED_PERIOD = "a key holds one budget per period: list each period once"
 
@@ -30,7 +31,7 @@ def budget_spec(period: str, limit_usd: str | float, *, hard: bool = True) -> Bu
 
 
 def create(
-    engine: Engine,
+    engine: Engine | Connection,
     name: str,
     *,
     owner: str | None = None,
@@ -46,7 +47,7 @@ def create(
     """
     if len({spec.period for spec in limits}) != len(limits):  # the second would silently replace the first
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_REPEATED_PERIOD)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         ranges = keys.check_ranges(allowed_cidrs)
         teams.live_team(connection, team, locked)
         new = keys.create_key(connection, name, team=team, owner=owner, allowed_cidrs=ranges)
@@ -58,7 +59,7 @@ def create(
 
 
 def set_enabled(
-    engine: Engine, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
+    engine: Engine | Connection, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
 ) -> dict[str, Any]:
     """A key whose team was deleted cannot be switched back on; the team's row stays locked until it is."""
     check = (lambda connection: teams.live_team(connection, team, locked)) if enabled else None
@@ -66,7 +67,7 @@ def set_enabled(
 
 
 def set_budget(
-    engine: Engine,
+    engine: Engine | Connection,
     name: str,
     period: str,
     limit_usd: str | float | None,
@@ -86,6 +87,8 @@ def set_budget(
     return usage(engine, name, timezone=timezone, team=team)
 
 
-def usage(engine: Engine, name: str, *, timezone: str = "UTC", team: str = keys.DEFAULT_TEAM) -> dict[str, Any]:
+def usage(
+    engine: Engine | Connection, name: str, *, timezone: str = "UTC", team: str = keys.DEFAULT_TEAM
+) -> dict[str, Any]:
     key = keys.find_key(engine, name, team)
     return views.usage_view(key, budgets.read_usage(engine, key.kid, timezone=timezone))
