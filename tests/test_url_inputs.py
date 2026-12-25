@@ -18,7 +18,11 @@ from web_router.routing.url_inputs import input_urls
         ({"http://10.0.0.1/": 1}, ["http://10.0.0.1/"]),
         ({"u": " ftp:x"}, ["ftp:x"]),
         ({"isbn": "isbn:123", "note": "see http"}, []),
-        ({"url": "http://example.com @10.0.0.1/"}, ["http://example.com @10.0.0.1/", "http://example.com"]),
+        ({"url": "http://example.com @10.0.0.1/"}, ["http://example.com", "http://10.0.0.1"]),
+        (
+            {"q": "see http://example.com @10.0.0.1/ or https://a.example b?x, http://c.example mail me@d.example/"},
+            ["http://example.com", "http://10.0.0.1", "https://a.example", "http://c.example", "http://d.example"],
+        ),
         (
             {"q": 'read ("http://10.0.0.1/a"), then <//10.0.0.2/b>.', "app": "my_app://x"},
             ["http://10.0.0.1/a", "//10.0.0.2/b", "my_app://x"],
@@ -39,7 +43,8 @@ def test_the_urls_in_free_form_inputs_are_found(inputs: object, found: list[str]
     assert input_urls(inputs) == found
 
 
-def test_a_long_run_of_brackets_is_read_in_one_pass() -> None:
+def test_long_inputs_are_read_in_about_one_pass() -> None:
     started = time.perf_counter()
     assert input_urls({"q": "http://10.0.0.1/" + ")" * 200_000}) == ["http://10.0.0.1/"]
+    assert len(input_urls({"q": "http://a " * 30_000 + "?" + "b" * 200_000})) == 30_000
     assert time.perf_counter() - started < 1

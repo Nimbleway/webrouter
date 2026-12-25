@@ -127,6 +127,7 @@ async def test_a_private_url_input_is_refused_before_any_backend(
         "/\\127.0.0.1/admin",
         " \\/127.0.0.1/admin",
         "http://example.com @10.0.0.1/",
+        "see //example.com x@10.0.0.1/",
     ],
 )
 async def test_a_url_input_that_is_not_plain_http_is_refused(
