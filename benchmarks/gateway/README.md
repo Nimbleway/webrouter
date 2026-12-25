@@ -154,7 +154,7 @@ should not, because the money is spent.
 
 ## Gateway load test
 
-`load.py` measures the real Gateway end to end. It starts `webrouter-gateway up` in its own process on an empty
+`load.py` measures the real Gateway end to end. It starts `webrouter-gateway up` in a process of its own on an empty
 PostgreSQL database, sends searches over REST at a fixed rate, and lets a fake vendor answer at once. It makes no paid
 calls, and refuses a PostgreSQL server that is not on this machine.
 
@@ -180,21 +180,25 @@ Each run but `direct` has a database of its own, dropped afterwards, also after 
 
 | Row | What runs |
 |---|---|
-| `ramp` | Ten rising rates up to the target. It stops at the first one a single Gateway process does not hold. |
+| `ramp` | Ten rising rates up to the target. It stops at the first one the Gateway does not hold. |
 | `direct` | The same searches through the library, with no Gateway. |
 | `untimed` | A short run without the SQL timing. |
 | `timed` | The same run with it. The difference from `untimed` is what the timing costs. |
 | `many-teams` | The short run spread over 50 teams, each with its own key and budget. |
-| `shared-budget` | The long run, an hour by default. |
+| `long` | The long run, an hour by default. |
 
 A rate is held when no call is unsent, every answer is a 200, and the queue does not grow. The queue grows when the
 calls open at the end outnumber those open halfway by more than 1% of the run's calls, or by more than one call.
 The later runs use the target rate if the ramp held it, and otherwise 90% of the highest rate it held. An hour above
 that rate would only measure a growing queue.
 
-One shared budget is the worst case: every call of `shared-budget` updates the same two rows, the team's budget and
-the key's daily ledger. `many-teams` removes that contention. The difference between it and `timed` is the cost of
-sharing a budget. Both still take the one lock that orders the event outbox.
+`--processes N` starts N Gateway processes on the one database and gives each a team of its own, in every run but
+`direct` and `many-teams`. One process can use only one core, and one team's calls wait for each other in any number
+of processes.
+
+With one process, one shared budget is the worst case: every call of `long` updates the same two rows, the team's
+budget and the key's daily ledger. `many-teams` removes that contention. The difference between it and `timed` is the
+cost of sharing a budget. Both still take the one lock that orders the event outbox.
 
 ### Fields
 
@@ -206,9 +210,11 @@ sharing a budget. Both still take the one lock that orders the event outbox.
 - `unsent`: calls that came due with `--in-flight` calls already open. They are counted and never sent.
 - `sql_ms`: time one call's reserve and settle spend in the database driver, lock waits and commits included.
 - `ledger_ms`: the same two steps start to end. It adds the wait for a pooled connection and the Python between.
-- `gateway_cpu_s`: processor time of the Gateway process, the fake vendor included. Close to `seconds` means one core is full.
+- `gateway_cpu_s`: processor time of each Gateway process, the fake vendor included. Close to `seconds` means its core
+  is full.
 - `lock_waits`: connections waiting for each kind of lock, sampled every second.
-- `timeline`: the Gateway's memory, the database size, and the budget table's dead rows and size, over the run.
+- `timeline`: the memory of all the Gateway's processes, the database size, and the budget table's dead rows and size,
+  over the run.
 - `tables`: each table's row changes, dead rows, vacuums and sizes. `hot_ratio` is the share of updates that touched
   no index.
 - `holds`: holds by state after the Gateway stopped. Any state but `settled` is a hold left behind.

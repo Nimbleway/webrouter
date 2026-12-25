@@ -114,7 +114,7 @@ def _databases(url: str) -> set[str]:
 async def test_the_ramp_stops_at_the_first_rate_not_held(postgres_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("benchmarks.gateway.drive.held", lambda row: row["rate"] < 40)
 
-    highest, bytes_per_call = await load.ramp(postgres_url, Load(rate=100, seconds=0.5, in_flight=100))
+    highest, bytes_per_call = await load.ramp(postgres_url, Load(rate=100, seconds=0.5, in_flight=100), Setup())
 
     assert highest == 30
     assert bytes_per_call > 0
@@ -129,14 +129,14 @@ def test_a_run_below_the_target_backs_off_times_every_call_and_leaves_no_databas
 
     monkeypatch.setattr(load, "ramp", ramped)
     before, out = _databases(postgres_url), tmp_path / "load.jsonl"
-    options = ["--rate", "10", "--seconds", "2", "--short-seconds", "2", "--in-flight", "50"]
+    options = ["--rate", "10", "--seconds", "2", "--short-seconds", "2", "--in-flight", "50", "--processes", "2"]
 
     asyncio.run(load.run(load._args(["--postgres-url", postgres_url, "--out", str(out), *options])))
 
     rows = {row["run"]: row for row in map(json.loads, out.read_text().splitlines())}
-    assert list(rows) == ["ramp", "direct", "untimed", "timed", "many-teams", "shared-budget"]
+    assert list(rows) == ["ramp", "direct", "untimed", "timed", "many-teams", "long"]
     assert rows["untimed"]["sql_ms"]["count"] == 0
-    for name in ("timed", "many-teams", "shared-budget"):
+    for name in ("timed", "many-teams", "long"):
         row, tables = rows[name], rows[name]["tables"]
         calls = row["outcomes"]["200"]
         assert (row["rate"], calls) == (4.5, 9)
@@ -146,7 +146,9 @@ def test_a_run_below_the_target_backs_off_times_every_call_and_leaves_no_databas
         assert tables["budget_windows"]["updated"] == 4 * row["holds"]["settled"]
         assert tables["event_outbox"]["inserted"] == row["holds"]["settled"]
         assert row["timeline"]
-    assert rows["many-teams"]["tables"]["budget_windows"]["inserted"] > 2
+        assert (row["processes"], len(row["gateway_cpu_s"])) == (2, 2)
+    assert rows["long"]["tables"]["budget_windows"]["inserted"] == 4  # a team and a key for each process
+    assert rows["many-teams"]["tables"]["budget_windows"]["inserted"] > 4
     assert _databases(postgres_url) == before
 
 
@@ -166,9 +168,10 @@ def test_a_failed_run_drops_its_database(postgres_url: str, monkeypatch: pytest.
     assert _databases(postgres_url) == before
 
 
-async def test_a_gateway_that_stopped_answering_is_an_outcome(postgres_url: str) -> None:
-    with scratch_database(postgres_url, "load") as database, gateway(database, Setup()) as up:
+async def test_calls_take_the_processes_in_turn_and_one_that_stopped_is_an_outcome(postgres_url: str) -> None:
+    with scratch_database(postgres_url, "load") as database, gateway(database, Setup(processes=2)) as up:
         async with load._client(Load(1, 1, 1)) as client:
-            assert await up.caller(client)(0) == "200"
-            up.stop()
+            assert await up.caller(client)(1) == "200"
+            up.processes[1].stop()
             assert await up.caller(client)(1) == "ConnectError"
+            assert await up.caller(client)(2) == "200"

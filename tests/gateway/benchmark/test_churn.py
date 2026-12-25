@@ -35,7 +35,7 @@ def test_a_connection_waiting_for_a_lock_is_counted(postgres_url: str) -> None:
             holder.execute(text("LOCK TABLE t"))
             waiter = threading.Thread(target=_run, args=(database, "LOCK TABLE t"))
             waiter.start()
-            with watched(database, os.getpid(), 1) as found:
+            with watched(database, [os.getpid()], 1) as found:
                 time.sleep(3)
         waiter.join()
 

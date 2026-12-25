@@ -59,7 +59,7 @@ class _Timings:
         self._sql, self._ledger, self._cpu = Histogram(), Histogram(), time.process_time()
 
     def write(self, path: Path) -> None:
-        found = {"sql_ms": self._sql.summary(), "ledger_ms": self._ledger.summary()}
+        found = {"sql_ms": self._sql.buckets(), "ledger_ms": self._ledger.buckets()}
         path.write_text(json.dumps({**found, "gateway_cpu_s": round(time.process_time() - self._cpu, 1)}))
 
     def wrap(self, function: Callable[..., Any], id_at: int, *, last: bool) -> Callable[..., Any]:

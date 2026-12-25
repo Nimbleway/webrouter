@@ -15,7 +15,7 @@ import threading
 import time
 from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from itertools import accumulate
 from typing import Any
 
@@ -85,6 +85,16 @@ class Histogram:
         bucket = round(math.log(max(ms, 0.001), 1.01))
         with self._guard:
             self._buckets[bucket] += 1
+
+    def merge(self, buckets: Mapping[str, int]) -> None:
+        """Add the :meth:`buckets` another process wrote."""
+        with self._guard:
+            self._buckets.update({int(bucket): n for bucket, n in buckets.items()})
+
+    def buckets(self) -> dict[str, int]:
+        """The timings so far, in a form JSON keeps."""
+        with self._guard:
+            return {str(bucket): n for bucket, n in self._buckets.items()}
 
     def summary(self) -> dict[str, float | None]:
         """How many timings, and their p50, p95, p99 and largest in milliseconds, each within 1%."""

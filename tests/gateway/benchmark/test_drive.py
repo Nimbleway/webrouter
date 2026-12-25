@@ -16,9 +16,10 @@ from sqlalchemy import create_engine, text
 
 
 def test_a_histogram_reports_each_rank_within_one_percent() -> None:
-    timings = Histogram()
+    timings, elsewhere = Histogram(), Histogram()
     for n in range(1, 1001):
-        timings.add(n / 10)
+        (timings if n % 4 else elsewhere).add(n / 10)
+    timings.merge(json.loads(json.dumps(elsewhere.buckets())))
 
     found = timings.summary()
 
@@ -107,6 +108,7 @@ def test_a_pairs_sql_time_includes_its_commits(tmp_path: Path) -> None:
     timings.wrap(write, 0, last=True)("a")
     timings.write(tmp_path / "out.json")
 
-    sql = json.loads((tmp_path / "out.json").read_text())["sql_ms"]
-    assert sql["count"] == 1
-    assert sql["p50"] >= 99
+    sql = Histogram()
+    sql.merge(json.loads((tmp_path / "out.json").read_text())["sql_ms"])
+    assert sql.summary()["count"] == 1
+    assert (sql.summary()["p50"] or 0) >= 99

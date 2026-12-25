@@ -46,12 +46,12 @@ def size(connection: Connection) -> int:
 
 
 @contextmanager
-def watched(database: str, pid: int, seconds: float) -> Iterator[dict[str, Any]]:
-    """Sample the database and the Gateway process ``pid`` for the block; the dict is filled when it ends."""
+def watched(database: str, pids: list[int], seconds: float) -> Iterator[dict[str, Any]]:
+    """Sample the database and the Gateway processes ``pids`` for the block; the dict is filled when it ends."""
     found: dict[str, Any] = {}
     stop = threading.Event()
     with ThreadPoolExecutor(1) as pool:
-        watching = pool.submit(_watch, database, pid, max(1.0, seconds / TIMELINE_POINTS), stop)
+        watching = pool.submit(_watch, database, pids, max(1.0, seconds / TIMELINE_POINTS), stop)
         try:
             yield found
         finally:
@@ -59,7 +59,7 @@ def watched(database: str, pid: int, seconds: float) -> Iterator[dict[str, Any]]
         found.update(watching.result())
 
 
-def _watch(database: str, pid: int, every: float, stop: threading.Event) -> dict[str, Any]:
+def _watch(database: str, pids: list[int], every: float, stop: threading.Event) -> dict[str, Any]:
     """Lock waits each second, and one point of the timeline each ``every`` seconds."""
     start, samples, timeline = time.monotonic(), 0, list[dict[str, Any]]()
     total, most = Counter[str](), Counter[str]()
@@ -71,16 +71,17 @@ def _watch(database: str, pid: int, every: float, stop: threading.Event) -> dict
                 most[event] = max(most[event], waiting)
             elapsed = time.monotonic() - start
             if elapsed >= every * len(timeline):
-                timeline.append({"at_s": round(elapsed), **_point(connection, pid)})
+                timeline.append({"at_s": round(elapsed), **_point(connection, pids)})
     waits = {event: {"mean_waiting": round(n / samples, 3), "max_waiting": most[event]} for event, n in total.items()}
     return {"lock_waits": waits, "timeline": timeline}
 
 
-def _point(connection: Connection, pid: int) -> dict[str, Any]:
-    rss = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True, check=True).stdout
+def _point(connection: Connection, pids: list[int]) -> dict[str, Any]:
+    command = ["ps", "-o", "rss=", "-p", ",".join(map(str, pids))]
+    rss = subprocess.run(command, capture_output=True, text=True, check=True).stdout
     windows = tables(connection).get("budget_windows", {})
     return {
-        "gateway_mb": round(int(rss) / 1024, 1),
+        "gateway_mb": round(sum(map(int, rss.split())) / 1024, 1),
         "database_mb": round(size(connection) / MB, 1),
         "window_dead_rows": windows.get("dead"),
         "window_bytes": windows.get("table_bytes", 0) + windows.get("index_bytes", 0),

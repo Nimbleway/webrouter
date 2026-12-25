@@ -3,7 +3,7 @@
     python -m benchmarks.gateway.load --postgres-url postgresql://postgres@127.0.0.1/postgres --out /tmp/load.jsonl
 
 Offline: the vendor is the fake one, answering at once, and the PostgreSQL server must be on this machine. A ramp
-first raises the rate in steps up to the target; every later run uses the target if one Gateway process held it, or
+first raises the rate in steps up to the target; every later run uses the target if the Gateway held it, or
 else 90% of the last rate it did hold. Each run has an empty database of its own, dropped afterwards. Writes one JSON
 row per run, the long one last; see README.md for what each field means.
 """
@@ -67,6 +67,7 @@ def _args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--rate", type=_positive, default=500, help="target calls per second")
     parser.add_argument("--seconds", type=_positive, default=3600, help="length of the long run")
     parser.add_argument("--short-seconds", type=_positive, default=60, help="length of each short run")
+    parser.add_argument("--processes", type=int, default=1, help="Gateway processes, each with a team of its own")
     parser.add_argument("--in-flight", type=int, default=200, help="most calls open at once; more are counted unsent")
     return parser.parse_args(argv)
 
@@ -78,13 +79,13 @@ def _client(load: Load) -> httpx.AsyncClient:
 
 async def _warm_up(up: Gateway, client: httpx.AsyncClient) -> None:
     await drive(up.caller(client), WARM_UP)
-    up.process.send_signal(signal.SIGUSR1)  # forget what the warm-up took
+    up.forget_warm_up()
 
 
-async def ramp(server: str, load: Load) -> tuple[float, float]:
+async def ramp(server: str, load: Load, setup: Setup) -> tuple[float, float]:
     """The highest rate held on the way up to ``load``'s (0 when none is), and the database bytes a call adds."""
     highest, answered = 0.0, 0
-    with scratch_database(server, "load") as database, gateway(database, Setup()) as up:
+    with scratch_database(server, "load") as database, gateway(database, setup) as up:
         async with _client(load) as client:
             await _warm_up(up, client)
             before = left_behind(database)["database_bytes"]
@@ -103,7 +104,7 @@ async def measure(server: str, load: Load, setup: Setup) -> dict[str, Any]:
     with scratch_database(server, "load") as database, gateway(database, setup) as up:
         async with _client(load) as client:
             await _warm_up(up, client)
-            with watched(database, up.process.pid, load.seconds) as churn:
+            with watched(database, [each.process.pid for each in up.processes], load.seconds) as churn:
                 row = await drive(up.caller(client), load)
         return {**setup._asdict(), **row, **up.stop(), **churn, **left_behind(database)}
 
@@ -145,6 +146,7 @@ def check_disk(folder: Path, calls: float, bytes_per_call: float) -> None:
 async def run(args: argparse.Namespace) -> None:
     server, short = args.postgres_url, Load(args.rate, args.short_seconds, args.in_flight)
     folder, settings = inspect(server)
+    setup = Setup(teams=args.processes, processes=args.processes)
 
     def write(name: str, row: dict[str, Any]) -> None:
         row |= {"cpus": os.cpu_count(), "load_average": os.getloadavg(), "postgres": settings}
@@ -152,18 +154,19 @@ async def run(args: argparse.Namespace) -> None:
             rows.write(json.dumps({"run": name, **row}) + "\n")
         print(name, {k: v for k, v in row.items() if k not in ("tables", "timeline")}, flush=True)
 
-    highest, bytes_per_call = await ramp(server, short._replace(seconds=args.short_seconds / RAMP_STEPS))
-    write("ramp", {"target_rate": args.rate, "highest_held": highest, "bytes_per_call": round(bytes_per_call)})
+    highest, bytes_per_call = await ramp(server, short._replace(seconds=args.short_seconds / RAMP_STEPS), setup)
+    held = {"target_rate": args.rate, "highest_held": highest, "bytes_per_call": round(bytes_per_call)}
+    write("ramp", {**setup._asdict(), **held})
     if not highest:
         raise SystemExit("the Gateway held no rate of the ramp: the machine is too busy, or --rate too high")
     rate = args.rate if highest >= args.rate else highest * BACK_OFF
     long, short = Load(rate, args.seconds, args.in_flight), short._replace(rate=rate)
     check_disk(folder, rate * args.seconds, bytes_per_call)
     write("direct", await direct(short))
-    write("untimed", await measure(server, short, Setup(timed=False)))
-    write("timed", await measure(server, short, Setup()))
-    write("many-teams", await measure(server, short, Setup(teams=SPREAD_TEAMS)))
-    write("shared-budget", await measure(server, long, Setup()))
+    write("untimed", await measure(server, short, setup._replace(timed=False)))
+    write("timed", await measure(server, short, setup))
+    write("many-teams", await measure(server, short, setup._replace(teams=SPREAD_TEAMS)))
+    write("long", await measure(server, long, setup))
 
 
 def main(argv: list[str] | None = None) -> None:
