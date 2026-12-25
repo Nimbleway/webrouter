@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
+from tests.gateway.admin.audit_rows import audit_rows
 from tests.gateway.api.conftest import TEAM, Rig
 from tests.gateway.api.test_me import ME, SEARCH
 from tests.gateway.api.test_refusals import refusal
@@ -69,6 +70,26 @@ async def test_the_key_limit_counts_enabled_keys_the_member_made(rig: Rig) -> No
         refusal(await member.post(KEYS, json={"name": "second"}), 409, "key_limit_reached")
         await member.delete(f"{KEYS}/first")
         assert (await member.post(KEYS, json={"name": "second"})).status_code == 201
+
+
+async def test_what_a_member_does_is_recorded_under_their_credential(rig: Rig) -> None:
+    token = credential(rig)
+    async with rig.client(rig.app(), token) as member:
+        made = (await member.post(KEYS, json={"name": "ci"})).json()
+        await member.post(KEYS, json={"name": "ci"})
+        await member.delete(f"{KEYS}/ci")
+        await member.delete(f"{KEYS}/ci")
+    rows = audit_rows(rig.engine)
+    assert [(row["action"], row["outcome"]) for row in rows] == [
+        ("key.create", "done"),
+        ("key.create", "name_taken"),
+        ("key.disable", "done"),
+        ("key.disable", "key_not_found"),
+    ]
+    who = ("member", token.split("_")[1], "ana", TEAM)
+    assert {tuple(row[f"actor_{part}"] for part in ("kind", "key_id", "name", "team")) for row in rows} == {who}
+    assert {(row["team"], row["target"], row["target_key_id"]) for row in rows} == {(TEAM, "ci", made["kid"])}
+    assert not any(secret.split("_")[2] in str(rows) for secret in (token, made["key"]))
 
 
 async def test_a_member_reaches_no_key_but_the_ones_they_made(rig: Rig) -> None:

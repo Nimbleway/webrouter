@@ -98,5 +98,10 @@ def parse(token: str) -> ParsedKey | None:
     return ParsedKey(plane=Plane(match["plane"]), kid=match["kid"], secret=match["secret"])
 
 
+def mask(text: str) -> str:
+    """``text`` with every key in it cut down to its public part."""
+    return _SHAPE.sub(r"\g<plane>_\g<kid>_***", text)
+
+
 def _b32(raw: bytes) -> str:
     return base64.b32encode(raw).decode("ascii").rstrip("=").lower()

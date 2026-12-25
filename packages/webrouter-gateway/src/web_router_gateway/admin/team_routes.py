@@ -16,10 +16,12 @@ from starlette.routing import Route
 
 from web_router_gateway.admin import members, service_accounts, teams
 from web_router_gateway.admin.bodies import as_amount, as_text, as_whole, invalid, only, read_body
+from web_router_gateway.audit.routes import perform_for
 from web_router_gateway.errors import NO_STORE
 
 ADMIN_V1 = "/admin/v1"
 TEAMS = f"{ADMIN_V1}/teams"
+ACCOUNTS = TEAMS + "/{team}/service-accounts"
 CREDENTIAL = TEAMS + "/{team}/members/{member}/credential"
 CREDENTIAL_FIELDS = frozenset({"budget", "max_keys", "expires_in_days"})
 CREDENTIAL_BUDGET_FIELDS = frozenset({"period", "limit_usd"})
@@ -29,13 +31,19 @@ Endpoint = Callable[[Request], Awaitable[Response]]
 def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
     """The routes over ``engine``; ``locked`` are the teams gateway.yaml sets."""
 
-    def run(work: Callable[..., Any], *fields: str, status: int = 200) -> Endpoint:
-        """An endpoint calling ``work(engine, *path values, *body fields, locked)`` in a thread."""
+    def run(work: Callable[..., Any], *fields: str, status: int = 200, action: str | None = None) -> Endpoint:
+        """An endpoint calling ``work(engine, *path values, *body fields, locked)`` in a thread.
+
+        One that changes something names its ``action``, for the audit log.
+        """
 
         async def endpoint(request: Request) -> Response:
             body = only(await read_body(request), frozenset(fields)) if fields else {}
             values = [*request.path_params.values(), *(as_text(body.get(name)) for name in fields)]
-            shown = await run_in_threadpool(work, engine, *values, locked)
+            if action is None:
+                shown = await run_in_threadpool(work, engine, *values, locked)
+            else:
+                shown = await perform_for(request, engine, action, work, *values, locked)
             if shown is None:
                 return Response(status_code=204)
             return JSONResponse({"items": shown} if isinstance(shown, list) else shown, status_code=status)
@@ -48,9 +56,11 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         if not isinstance(budget, dict):
             raise invalid()
         only(budget, CREDENTIAL_BUDGET_FIELDS)
-        token, view = await run_in_threadpool(
-            members.issue,
+        token, view = await perform_for(
+            request,
             engine,
+            "member_credential.issue",
+            members.issue,
             request.path_params["team"],
             request.path_params["member"],
             period=as_text(budget.get("period")),
@@ -63,15 +73,21 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         return JSONResponse({"key": token, **view}, status_code=201, headers=headers)
 
     return [
-        Route(TEAMS, run(teams.create_team, "id", status=201), methods=["POST"]),
+        Route(TEAMS, run(teams.create_team, "id", status=201, action="team.create"), methods=["POST"]),
         Route(TEAMS, run(teams.list_teams), methods=["GET"]),
         Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
-        Route(TEAMS + "/{team}", run(teams.delete_team), methods=["DELETE"]),
-        Route(TEAMS + "/{team}/members", run(teams.add_member, "member"), methods=["POST"]),
-        Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member), methods=["DELETE"]),
+        Route(TEAMS + "/{team}", run(teams.delete_team, action="team.delete"), methods=["DELETE"]),
+        Route(TEAMS + "/{team}/members", run(teams.add_member, "member", action="member.add"), methods=["POST"]),
+        Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member, action="member.remove"), methods=["DELETE"]),
         Route(CREDENTIAL, issue, methods=["POST"]),
-        Route(CREDENTIAL, run(members.revoke), methods=["DELETE"]),
-        Route(TEAMS + "/{team}/service-accounts", run(service_accounts.create, "name", status=201), methods=["POST"]),
-        Route(TEAMS + "/{team}/service-accounts", run(service_accounts.list_in), methods=["GET"]),
-        Route(TEAMS + "/{team}/service-accounts/{name}/revoke", run(service_accounts.revoke), methods=["POST"]),
+        Route(CREDENTIAL, run(members.revoke, action="member_credential.revoke"), methods=["DELETE"]),
+        Route(
+            ACCOUNTS,
+            run(service_accounts.create, "name", status=201, action="service_account.create"),
+            methods=["POST"],
+        ),
+        Route(ACCOUNTS, run(service_accounts.list_in), methods=["GET"]),
+        Route(
+            ACCOUNTS + "/{name}/revoke", run(service_accounts.revoke, action="service_account.revoke"), methods=["POST"]
+        ),
     ]

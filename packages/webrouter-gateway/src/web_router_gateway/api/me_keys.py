@@ -34,6 +34,7 @@ from web_router_gateway.api.routes import (
     error_response,
     stopped,
 )
+from web_router_gateway.audit.recorder import Actor, perform
 from web_router_gateway.auth import Principal
 from web_router_gateway.limits import Limiter
 
@@ -49,14 +50,16 @@ def member_routes(engine: Engine, limiter: Limiter, timezone: str, locked: Locke
     """
 
     def create(holder: Principal, name: str) -> Response:
-        token, shown = members.create_own(engine, holder, name, locked)
+        own = (str(holder.team), holder.kid, name)
+        token, shown = perform(engine, _actor(holder), "key.create", members.create_own, *own, locked)
         return JSONResponse({"key": token, **shown}, status_code=201)  # the only answer that carries the secret
 
     def listed(holder: Principal) -> Response:
-        return JSONResponse(members.list_own(engine, holder, timezone))
+        return JSONResponse(members.list_own(engine, str(holder.team), holder.kid, timezone))
 
     def disable(holder: Principal, name: str) -> Response:
-        members.disable_own(engine, holder, name)
+        own = (str(holder.team), holder.kid, name)
+        perform(engine, _actor(holder), "key.disable", members.disable_own, *own)
         return Response(status_code=204)
 
     return [
@@ -64,6 +67,11 @@ def member_routes(engine: Engine, limiter: Limiter, timezone: str, locked: Locke
         Route(ME_KEYS_PATH, _endpoint(limiter, listed), methods=["GET"]),
         Route(ME_KEY_PATH, _endpoint(limiter, disable), methods=["DELETE"]),
     ]
+
+
+def _actor(holder: Principal) -> Actor:
+    """The holder, as the audit log names them."""
+    return Actor("member", holder.kid, holder.actor, holder.team)
 
 
 def is_member_path(path: str) -> bool:

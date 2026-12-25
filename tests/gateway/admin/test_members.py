@@ -48,7 +48,7 @@ def _refused(auth: Authenticator, token: str) -> AuthCode:
 
 
 def _made_key(engine: Engine, holder: Principal, name: str = "ci") -> None:
-    members.create_own(engine, holder, name, ())
+    members.create_own(engine, str(holder.team), holder.kid, name, ())
 
 
 def test_a_credential_is_shown_once_with_its_terms(admin: TestClient, member: Authenticator, engine: Engine) -> None:
@@ -58,7 +58,7 @@ def test_a_credential_is_shown_once_with_its_terms(admin: TestClient, member: Au
     expires_at = shown.pop("expires_at")
     assert abs(datetime.fromisoformat(expires_at) - datetime.now(UTC) - timedelta(days=7)) < timedelta(minutes=1)
     holder = member.authenticate(bearer(shown.pop("key")))
-    assert members.list_own(engine, holder, "UTC")["expires_at"] == expires_at
+    assert members.list_own(engine, str(holder.team), holder.kid, "UTC")["expires_at"] == expires_at
     budget = {"period": "month", "limit_micros": 50_000_000, "limit_usd": "$50.00"}
     assert shown == {"kid": holder.kid, "team": "growth", "member": "ana", "max_keys": 3, "budget": budget}
     assert (holder.actor, holder.team) == ("ana", "growth")
@@ -122,8 +122,8 @@ def test_a_revoked_credential_ends_at_once_and_its_keys_keep_working(
     assert admin.delete(ANA).status_code == 204
     for act in (
         lambda: _made_key(engine, holder, "second"),
-        lambda: members.list_own(engine, holder, "UTC"),
-        lambda: members.disable_own(engine, holder, "ci"),
+        lambda: members.list_own(engine, str(holder.team), holder.kid, "UTC"),
+        lambda: members.disable_own(engine, "growth", holder.kid, "ci"),
     ):
         with pytest.raises(AuthError) as refusal:
             act()
@@ -145,22 +145,26 @@ def test_ending_one_members_access_leaves_a_teammate_and_a_namesake_alone(
         token, _ = members.issue(engine, team, name, period="day", limit_usd="1")
         held.append(member.authenticate(bearer(token)))
         _made_key(engine, held[-1])
-        members.disable_own(engine, held[-1], "ci")
+        members.disable_own(engine, str(held[-1].team), held[-1].kid, "ci")
         _made_key(engine, held[-1], "kept")
     _issue(admin)
     assert admin.delete(path).is_success
     for holder in held:
-        assert [key["name"] for key in members.list_own(engine, holder, "UTC")["keys"]] == ["kept"]
+        assert [key["name"] for key in members.list_own(engine, str(holder.team), holder.kid, "UTC")["keys"]] == [
+            "kept"
+        ]
 
 
 def test_a_key_stops_within_seconds_of_its_maker_leaving_or_deleting_it(
     admin: TestClient, member: Authenticator, engine: Engine, cache: KeyCache, clock: Any
 ) -> None:
     holder, data = member.authenticate(bearer(_issue(admin))), Authenticator(Plane.DATA, cache)
-    tokens = {name: members.create_own(engine, holder, name, ())[0] for name in ("deleted", "left")}
+    tokens = {
+        name: members.create_own(engine, str(holder.team), holder.kid, name, ())[0] for name in ("deleted", "left")
+    }
     admin_made = keys.create_key(engine, "admin-made", team="growth", owner="ana").token
     acts = {
-        "deleted": lambda: members.disable_own(engine, holder, "deleted"),
+        "deleted": lambda: members.disable_own(engine, "growth", holder.kid, "deleted"),
         "left": lambda: admin.delete(f"{GROWTH}/members/ana"),
     }
     for name, act in acts.items():
@@ -192,7 +196,7 @@ def test_deleting_a_team_waits_for_member_made_keys_and_ends_its_credentials(
     holder = member.authenticate(bearer(token))
     _made_key(engine, holder)
     assert admin.delete(GROWTH).json()["error"]["code"] == "team_in_use"
-    members.disable_own(engine, holder, "ci")
+    members.disable_own(engine, "growth", holder.kid, "ci")
     assert admin.delete(GROWTH).status_code == 204
     clock.now += 60
     assert _refused(member, token) is AuthCode.KEY_DISABLED
