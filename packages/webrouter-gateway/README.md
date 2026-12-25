@@ -129,9 +129,10 @@ USD`, or `PUT /admin/v1/prices/METHOD/BACKEND` with `{"price_usd": "0.004"}`. Th
 extracted URL, one answer or one live data run. `admin prices clear METHOD BACKEND` (`DELETE`) goes back to the list
 price, and `admin prices list` (`GET /admin/v1/prices`) shows the overrides and their version. An override prices the
 backend's default mode. A mode with its own entry in the price list stays at list price, dearer or not: with an
-override on Linkup's search, a call that sends `effort` is still charged Linkup's list price for that effort. A
-change applies from the next call: a call already running keeps the prices it started with, for its hold, its
-fallbacks and its charge. Its spend events name that version. A cost the answer states is still charged as stated.
+override on Linkup's search, a call with `effort` set to `low`, `high` or `max` is still charged Linkup's list price
+for that effort, while `medium`, its default, is charged the override. A change applies from the next call: a call
+already running keeps the prices it started with, for its hold, its fallbacks and its charge. Its spend events name
+that version. A cost the answer states is still charged as stated.
 
 `policy.default.unpriced` says what happens to a backend with neither a list price nor an override, such as
 Parallel's default search. It also covers a call whose arguments the library cannot price, such as a search with
