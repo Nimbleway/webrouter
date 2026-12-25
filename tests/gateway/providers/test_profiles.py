@@ -29,7 +29,7 @@ REMOTE = {"router": "remote", "options": {"url": URL}, "secret": SECRET}
 @pytest.fixture(autouse=True)
 def plugin() -> Iterator[None]:
     """An installed plugin router the Gateway does not know, so it is taken to ask over the network."""
-    register_router("acme-plugin", object)
+    register_router("acme-plugin", lambda: lambda request: None)
     yield
     unregister_router("acme-plugin")
 
@@ -93,6 +93,7 @@ def test_only_a_call_that_names_its_backend_skips_a_refused_profile(provider: st
         ({"router": "preferred"}, "cannot be built"),
         ({"router": "preferred", "options": {"prefer": "chep"}}, "cannot be built"),
         (_fallback("preferred", {"router": "rules"}), "cannot be built"),
+        ({"router": "fallback", "options": {"routers": ["cheapest_first"], "route_tools": ["serch"]}}, "serch"),
     ],
 )
 def test_a_profile_that_cannot_run_stops_gateway_yaml_loading(profile: dict[str, Any], problem: str) -> None:

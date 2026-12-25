@@ -14,6 +14,7 @@ from typing import Any, Final, cast
 
 from pydantic import JsonValue
 
+from web_router import WebRouter
 from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
@@ -23,7 +24,6 @@ from web_router.constants_prefer import PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
-from web_router.routing.registry import discard_router, resolve_router
 from web_router_gateway.constants import (
     MSG_PROFILE_AUTO,
     MSG_PROFILE_NAME_SPACES,
@@ -62,8 +62,9 @@ def profile_problem(
         problem = MSG_PROFILE_UNPRICED
     if problem is not None:
         return problem
-    try:  # building connects to nothing; a misspelled router or option fails here, not on every call
-        discard_router(resolve_router(**router_arguments(router, options, _PLACEHOLDER))[1])
+    try:  # attached to a client as each call is, which connects to nothing: a bad router or option fails here
+        with WebRouter(use_environment=False, **router_arguments(router, options, _PLACEHOLDER)):
+            pass
     except ConfigurationError as error:  # the library's reason names the router or option at fault
         return f"{MSG_PROFILE_UNBUILT}: " + str(error).replace("{", "{{").replace("}", "}}")
     return None
