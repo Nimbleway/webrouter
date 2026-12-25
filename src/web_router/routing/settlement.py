@@ -52,7 +52,7 @@ def refund_unstarted(ledger: Ledger, call_id: str, exc: BaseException | str) -> 
     """
     billed = getattr(exc, "billed", None)
     billed = billed if _a_cost(billed) else None
-    if not isinstance(exc, WebRouterError) or (billed is None and not _never_started(exc)) or not check_own(ledger)():
+    if not isinstance(exc, WebRouterError) or (billed is None and not never_started(exc)) or not check_own(ledger)():
         return
     attempt = ledger.refund_open(call_id, billed)
     if attempt is not None:
@@ -76,7 +76,7 @@ def _match_enclosing(ledger: Ledger, attempt: Attempt, cost: float, *, refunded:
         enclosing.settle_counted(attempt, cost, refunded=refunded)
 
 
-def _never_started(exc: WebRouterError) -> bool:
+def never_started(exc: WebRouterError) -> bool:
     """Whether ``exc`` proves the attempt never started: a backend passed over while it cools down, whatever status
     started the cooldown, a backend refusing an option before sending, or what :func:`nothing_started` names but a
     gone page, which a fetch backend may bill."""
