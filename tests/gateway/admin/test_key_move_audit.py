@@ -52,13 +52,19 @@ def test_a_refused_move_records_only_a_destination_that_exists(admin: TestClient
     admin.post(f"{KEYS}/ci/team", json={"to": "nowhere"})
     admin.post(f"{KEYS}/ci/team", json={"to": "growth"})
     admin.post(f"{KEYS}/bot/team", params={"team": "growth"}, json={"to": "search"})  # gateway.yaml's, no row
-    refused = audit_rows(engine)[-3:]
+    admin.post(TEAMS, json={"id": "old"})
+    admin.post(KEYS, json={"name": "old-ci", "team": "old"})
+    admin.post(f"{KEYS}/old-ci/disable", params={"team": "old"})
+    admin.delete(f"{TEAMS}/old")
+    admin.post(f"{KEYS}/old-ci/team", params={"team": "old"}, json={"to": "growth"})  # its own team is deleted
+    refused = [row for row in audit_rows(engine) if row["action"] == "key.move"]
     assert [_short(row) for row in refused] == [
         ("key.move", None, None, "team_not_found"),
         ("key.move", "growth", None, "name_taken"),
         ("key.move", "search", None, "key_held_by_account"),
+        ("key.move", "growth", None, "team_not_found"),
     ]
-    assert [(row["target_key_id"], row["delta"]) for row in refused] == [(None, {})] * 3
+    assert [(row["target_key_id"], row["delta"]) for row in refused] == [(None, {})] * 4
 
 
 def test_a_cli_move_is_recorded_as_the_operator(cli: Cli) -> None:
