@@ -51,6 +51,14 @@ async def test_auto_with_a_mode_or_another_method_is_refused(rig: Rig, vendor: F
     assert _held(rig) == {} and not vendor.ledger.calls
 
 
+async def test_a_key_refused_the_method_hears_so_whatever_auto_it_spelled(rig: Rig) -> None:
+    executor = rig.executor(grants=lambda _principal: Grant(SET, methods=frozenset({"extract"})))
+    with pytest.raises(ExecutionError) as refused:
+        await executor.run(WIDE, search("call", provider="auto:fast"), request_id=new_id())
+
+    assert refused.value.code is ExecutionCode.METHOD_NOT_ALLOWED
+
+
 @pytest.fixture
 def b_first(rig: Rig) -> Iterator[Rig]:
     """The rig on a router that sends ``vendor-b``, the dearer, before the ``vendor-a`` the estimate lists first."""

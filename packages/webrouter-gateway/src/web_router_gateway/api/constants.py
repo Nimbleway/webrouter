@@ -57,7 +57,8 @@ USD_PER_MICRO_EXPONENT = -6
 MSG_BAD_JSON = "send a JSON object with the fields this route documents"
 MSG_BODY_TOO_LARGE = "the request body is larger than this route accepts"
 MSG_BAD_VALUE = (
-    "a value is one the backend does not take: a provider spelled [method:]backend[:mode] with a mode it has, "
+    "a value is one the backend does not take: a provider spelled auto, method:auto (auto takes no mode), "
+    "or [method:]backend[:mode] with a mode it has, "
     "or a field such as query within the backend's limits"
 )
 MSG_BAD_QUERY = "the query string does not match this route's parameters; see details.errors"
