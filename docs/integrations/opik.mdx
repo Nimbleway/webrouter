@@ -1,0 +1,111 @@
+---
+title: "Opik"
+description: "Trace an agent's WebRouter calls in Opik, and check a quotation against the page it cites."
+---
+
+[Opik](https://github.com/comet-ml/opik) traces and evaluates LLM applications.
+With WebRouter's Python library it does two jobs: record each web search and
+page read an agent makes as a span, and score a generated quotation against the
+page it cites with Opik's `Contains` metric. Both work with no provider key.
+WebRouter runs in your Python process. The backend that serves a call gets its
+query or URL and bills the key you hold for it; with no key, nothing is billed.
+
+## Install
+
+```bash
+pip install opik "webrouter>=0.17.0"
+```
+
+Run `opik configure` once to point the SDK at Opik Cloud or your own Opik
+server, as [Opik's quickstart](https://www.comet.com/docs/opik/quickstart)
+describes. The quotation check below needs no Opik server.
+
+## Trace web calls
+
+Wrap each call in Opik's `@track` decorator. A function marked `type="tool"`
+shows as a tool span inside the trace of the function that called it:
+
+```python
+from opik import track
+from web_router import WebRouter
+
+router = WebRouter()
+
+
+@track(name="web_search", type="tool")
+def web_search(query: str) -> list[dict]:
+    response = router.search(query, max_results=5, data_apis=False)
+    return [{"title": r.title, "url": r.url} for r in response.results]
+
+
+@track(name="read_page", type="tool")
+def read_page(url: str) -> str:
+    return router.extract(url, format="text", data_apis=False).documents[0].content
+
+
+@track(name="research_question")
+def research_question(question: str) -> str:
+    hits = web_search(question)
+    if not hits:
+        return ""
+    lines = read_page(hits[0]["url"]).splitlines()
+    first_line = next((line.strip() for line in lines if line.strip()), "")
+    return f"{hits[0]['url']}\n{first_line}"
+
+
+print(research_question("docs.python.org pathlib"))
+```
+
+Each run logs one `research_question` trace holding a `web_search` span with
+the query and the URLs it returned, and a `read_page` span with the URL it
+read. To record which backend served a call, or what it cost, return
+`response.provider` and `response.cost_usd` from the tool function too.
+`data_apis=False` leaves out the catalog of vendor APIs that match the call,
+which a trace does not need.
+
+## Check a quotation against its source page
+
+`Contains` checks whether one string occurs in another. To check a generated
+quotation, pass the cited page's text as `output` and the quotation as
+`reference`:
+
+```python
+from opik.evaluation.metrics import Contains
+from web_router import WebRouter
+
+source_url = "https://docs.python.org/3/library/pathlib.html"
+with WebRouter(use_environment=False) as router:
+    doc = router.extract(
+        source_url, provider="jina", format="text", data_apis=False, timeout=30
+    ).documents[0]
+
+if not doc.content.strip() or (doc.status_code or 200) >= 400:
+    raise ValueError("Could not read the source page")
+
+metric = Contains(case_sensitive=True)
+page_text = " ".join(doc.content.split())
+quotation = "classes representing filesystem paths"
+result = metric.score(output=page_text, reference=" ".join(quotation.split()))
+print(result.value)
+```
+
+A score of 1 means the passage occurs in the page's text once whitespace is
+normalized; a quotation the page does not hold scores 0. Whether a paraphrase is
+faithful needs a different check, such as one of Opik's LLM-judge metrics.
+
+`use_environment=False` with `provider="jina"` reads the page through the
+keyless Jina Reader and never sends a key from your environment.
+`format="text"` returns plain text, so link and code markup in the page cannot
+split a passage. If no page comes back, `extract` raises. Fetch each page
+once and reuse its text when scoring several quotations. For a repeatable
+experiment, save the page text with the evaluation dataset, since the live page
+can change.
+
+## Keyless, and what keys add
+
+[Free web access](/free-web-access) lists the keyless backends `search` and
+`extract` run on, and [Providers](/providers) the keys that add more. Opik's own
+key, if you use Opik Cloud, is set by `opik configure` and is separate from
+these.
+
+[Opik evaluation metrics](https://www.comet.com/docs/opik/evaluation/metrics/overview) · [Search](/search) · [Extract](/extract)

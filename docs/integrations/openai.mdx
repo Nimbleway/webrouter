@@ -1,0 +1,101 @@
+---
+title: "OpenAI"
+sidebarTitle: "OpenAI"
+description: "Use WebRouter with the OpenAI Responses API, Chat Completions and the OpenAI Agents SDK."
+---
+
+WebRouter gives an OpenAI model two tools, web search and page extraction, in
+two ways:
+
+- [Responses API and Chat Completions](#responses-api-and-chat-completions):
+  function tool definitions that ship in WebRouter.
+- [OpenAI Agents SDK quickstart](#openai-agents-sdk-quickstart): the same
+  tools wrapped with the SDK's `@function_tool`, for `Agent` and `Runner`.
+
+## Responses API and Chat Completions
+
+`web_router.integrations.openai` gives an OpenAI model the same two tools, as
+function tool definitions:
+
+```python
+from openai import OpenAI
+from web_router import WebRouter
+from web_router.integrations.openai import WebRouterTools
+
+client = OpenAI()
+tools = WebRouterTools(WebRouter(), provider="nimble", max_results=5)
+request = {"model": "gpt-4.1", "instructions": tools.guide(), "tools": tools.definitions()}
+
+response = client.responses.create(input="Who won the 2026 Tour de France?", **request)
+while calls := [item for item in response.output if item.type == "function_call"]:
+    outputs = [tools.call(c.name, c.arguments).function_call_output(c.call_id) for c in calls]
+    response = client.responses.create(input=outputs, previous_response_id=response.id, **request)
+print(response.output_text)
+```
+
+It is the Claude module with an OpenAI envelope: the same constructor, tools,
+rendering, errors and routing guide, and no SDK or extra. `definitions()` is
+the Responses API shape and `chat_definitions()` the Chat Completions one;
+answer a call with `function_call_output(call_id)` or
+`tool_message(tool_call_id)`. `call` / `acall` take the arguments as the JSON
+string OpenAI hands over, or already decoded, and arguments that are not valid
+JSON come back as an error result the model can fix. The definitions are
+strict, so OpenAI holds the model's arguments to the schema. OpenAI has no
+error flag on a tool's output, so an error's text says on its own that the
+call failed or did not run. The tools keep their `web_router_` names, so they
+never collide with OpenAI's built-in `web_search` either.
+
+## OpenAI Agents SDK quickstart
+
+WebRouter works with the [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/).
+Wrap each tool with `@function_tool` and have it call `WebRouterTools.acall()`;
+`Agent` and `Runner` run the tool loop:
+
+```bash
+pip install openai-agents webrouter
+export OPENAI_API_KEY=...
+```
+
+```python
+import asyncio
+
+from agents import Agent, FunctionTool, Runner, function_tool
+from web_router import AsyncWebRouter
+from web_router.integrations.openai import WebRouterTools
+
+
+def web_router_function_tools(tools: WebRouterTools) -> list[FunctionTool]:
+    described = {d["name"]: d["description"] for d in tools.definitions()}
+
+    @function_tool(description_override=described["web_router_search"])
+    async def web_router_search(query: str) -> str:
+        return (await tools.acall("web_router_search", {"query": query})).content
+
+    @function_tool(description_override=described["web_router_extract"])
+    async def web_router_extract(urls: list[str]) -> str:
+        return (await tools.acall("web_router_extract", {"urls": urls})).content
+
+    return [web_router_search, web_router_extract]
+
+
+async def main() -> None:
+    async with AsyncWebRouter() as router:
+        tools = WebRouterTools(router, max_results=5)
+        agent = Agent(name="Researcher", instructions=tools.guide(), tools=web_router_function_tools(tools))
+        result = await Runner.run(agent, "What is new in Python 3.14? Cite the official page.")
+        print(result.final_output)
+
+
+asyncio.run(main())
+```
+
+The tools carry WebRouter's own descriptions and run through its executor, so
+the agent reads the same compact results, URL checks, routing guide and error
+text as the function tools above. The OpenAI model needs `OPENAI_API_KEY`; WebRouter search and extraction
+need no key, and each provider key you add unlocks more backends. Install
+`openai-agents` yourself: WebRouter does not depend on it.
+
+For a complete script, see the
+[OpenAI Agents SDK example](https://github.com/Nimbleway/webrouter/tree/main/examples/openai_agents).
+
+[Back to Agent integrations](/integrations).
