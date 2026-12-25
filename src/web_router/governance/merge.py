@@ -16,18 +16,17 @@ known only when a call arrives, refuse that call.
 
 from __future__ import annotations
 
-import operator
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import reduce
 
-from web_router._hostnames import in_subtree
 from web_router.constants_governance import MSG_NO_COMMON_ENTRY
 from web_router.governance.policy import DataApiRule, DomainRule, Policy, ProviderRule
 from web_router.providers._safe_search import LEVELS
 
-Inside = Callable[[str, str], bool]
-"""Whether the first entry falls within what the second covers: a subdomain, or the same name."""
+Lineage = Callable[[str], tuple[str, ...]]
+"""An entry, then every entry that would cover it: a domain's parents, or a name alone. Lookups in a set
+keep each merge linear in the entries, however long the lists."""
 
 
 class PolicyConflict(ValueError):
@@ -81,44 +80,55 @@ def tighten(*policies: Policy) -> Policy:
 
 def _domains(rules: Sequence[DomainRule]) -> DomainRule:
     allows = [rule.allow for rule in rules if rule.allow is not None]
-    allow, block = _allow_less_block(allows, [host for rule in rules for host in rule.block], in_subtree)
+    allow, block = _allow_less_block(allows, [host for rule in rules for host in rule.block], _domain_and_parents)
     return DomainRule(allow=allow, block=block)
 
 
 def _providers(rules: Sequence[ProviderRule]) -> ProviderRule:
     allows = [rule.allow for rule in rules if rule.allow is not None]
-    allow, deny = _allow_less_block(allows, [name for rule in rules for name in rule.deny], operator.eq)
+    allow, deny = _allow_less_block(allows, [name for rule in rules for name in rule.deny], _itself)
     return ProviderRule(allow=allow, deny=deny)
 
 
 def _allow_less_block(
-    allows: Sequence[tuple[str, ...]], blocks: Iterable[str], inside: Inside
+    allows: Sequence[tuple[str, ...]], blocks: Iterable[str], lineage: Lineage
 ) -> tuple[tuple[str, ...] | None, tuple[str, ...]]:
     """The allow lists met and the blocks joined, then each allowed entry inside a block dropped."""
-    block = _roots(blocks, inside)
+    block = _roots(blocks, lineage)
     if not allows:
         return None, block
-    met = reduce(lambda left, right: _meet(left, right, inside), allows[1:], _roots(allows[0], inside))
-    allow = tuple(entry for entry in met if not _covered(entry, block, inside))
+    met = reduce(lambda left, right: _meet(left, right, lineage), allows[1:], _roots(allows[0], lineage))
+    blocked = set(block)
+    allow = tuple(entry for entry in met if not _covered(entry, blocked, lineage))
     if not allow:
         raise PolicyConflict(MSG_NO_COMMON_ENTRY)
     return allow, block
 
 
-def _meet(left: Sequence[str], right: Sequence[str], inside: Inside) -> tuple[str, ...]:
+def _meet(left: Sequence[str], right: Sequence[str], lineage: Lineage) -> tuple[str, ...]:
     """What both lists cover: each entry of one that lies inside an entry of the other."""
-    both = [entry for entry in left if _covered(entry, right, inside)]
-    return _roots(both + [entry for entry in right if _covered(entry, left, inside)], inside)
+    lefts, rights = set(left), set(right)
+    both = [entry for entry in lefts if _covered(entry, rights, lineage)]
+    return _roots(both + [entry for entry in rights if _covered(entry, lefts, lineage)], lineage)
 
 
-def _roots(entries: Iterable[str], inside: Inside) -> tuple[str, ...]:
+def _roots(entries: Iterable[str], lineage: Lineage) -> tuple[str, ...]:
     """``entries`` sorted, without one another covers: ``docs.example.com`` goes where ``example.com`` is."""
     unique = set(entries)
-    return tuple(sorted(e for e in unique if not any(o != e and inside(e, o) for o in unique)))
+    return tuple(sorted(e for e in unique if not any(parent in unique for parent in lineage(e)[1:])))
 
 
-def _covered(entry: str, entries: Iterable[str], inside: Inside) -> bool:
-    return any(inside(entry, other) for other in entries)
+def _covered(entry: str, entries: set[str], lineage: Lineage) -> bool:
+    return any(other in entries for other in lineage(entry))
+
+
+def _domain_and_parents(host: str) -> tuple[str, ...]:
+    labels = host.split(".")
+    return tuple(".".join(labels[i:]) for i in range(len(labels)))
+
+
+def _itself(name: str) -> tuple[str, ...]:
+    return (name,)
 
 
 def _data_apis(lists: Sequence[tuple[DataApiRule, ...]]) -> tuple[DataApiRule, ...] | None:

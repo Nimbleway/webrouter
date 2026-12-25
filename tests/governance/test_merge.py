@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from itertools import product
 
@@ -166,3 +167,12 @@ def test_with_no_shadow_layer_the_hypothetical_policy_is_the_enforcing_one() -> 
     effective = merge(*_SAMPLES[1:4])
     assert effective.hypothetical == effective.enforcing == tighten(*_SAMPLES[1:4])
     assert merge().enforcing == Policy()
+
+
+def test_long_lists_merge_without_comparing_every_pair() -> None:
+    hosts, blocks = tuple(f"h{i}.example.com" for i in range(5000)), tuple(f"b{i}.org" for i in range(5000))
+    wide, narrow = _layer(*hosts, block=blocks), _layer("example.com", block=tuple(f"x{i}.net" for i in range(5000)))
+    started = time.perf_counter()
+    merged = tighten(wide, narrow).domains
+    assert time.perf_counter() - started < 2  # pairwise comparison takes several seconds here
+    assert merged is not None and merged.allow == tuple(sorted(hosts)) and len(merged.block) == 10000
