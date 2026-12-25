@@ -19,7 +19,7 @@ class _Page:
     """A page that prints ``tree``, holds ``fields``, and holds those of a frame under the ref it is asked by."""
 
     def __init__(self, tree: str, fields: list[Field] | None, frames: dict[str, list[Field] | None]) -> None:
-        self.url, self._tree, self._fields, self._frames = "https://a.example/", tree, fields, frames
+        self.url, self._tree, self._frames = "https://a.example/", tree, {":root": fields, **frames}
         self.asked: list[tuple[str, float]] = []
 
     def title(self) -> str:
@@ -27,9 +27,6 @@ class _Page:
 
     def aria_snapshot(self, mode: str, timeout: float) -> str:
         return self._tree
-
-    def evaluate(self, _: str) -> Any:
-        return _answer(self._fields)
 
     def locator(self, selector: str) -> Any:
         return SimpleNamespace(evaluate=lambda _, timeout: self._ask(selector, timeout))
@@ -45,9 +42,6 @@ class _AsyncPage(_Page):
 
     async def aria_snapshot(self, mode: str, timeout: float) -> str:  # type: ignore[override]
         return self._tree
-
-    async def evaluate(self, _: str) -> Any:
-        return super().evaluate(_)
 
     async def _ask(self, selector: str, timeout: float) -> Any:
         return super()._ask(selector, timeout)
@@ -108,20 +102,20 @@ def test_each_frame_with_a_field_is_asked_once_and_a_silent_one_hides_only_its_o
     tree = f"""- textbox "User" [ref={main}e1]: ann
 - iframe [ref={main}e2]:
   - paragraph [ref=f4e1]: hi
-  - textbox "a: b" [active] [ref=f4e2]: bob
-  - textbox [ref=f4e3]: bob
+  - textbox "a: b" [active] [ref=f4e2]: {{}}
+  - textbox [ref=f4e3]: {{}}
 - iframe [ref={main}e3]:
   - searchbox [ref=f5e1]:
     - /placeholder: p
-    - text: {{}}
+    - text: eve
 - iframe [ref={main}e4]:
   - paragraph [ref=f6e1]: hi"""
-    frames = {"aria-ref=f4e2": [_plain("bob")], "aria-ref=f5e1": None}
-    page = kind(tree.format("eve"), [_plain("ann")], frames)
+    frames = {"aria-ref=f4e2": None, "aria-ref=f5e1": [_plain("eve")]}
+    page = kind(tree.format("bob", "bob"), [_plain("ann")], frames)
 
-    assert _tree(page, seconds) == tree.format("(hidden)")
-    assert [selector for selector, _ in page.asked] == list(frames)
-    assert [waited for _, waited in page.asked] == approx([wait, wait], rel=0.1)
+    assert _tree(page, seconds) == tree.format("(hidden)", "(hidden)")
+    assert [selector for selector, _ in page.asked] == [":root", *frames]
+    assert [waited for _, waited in page.asked] == approx([seconds * 1000, wait, wait], rel=0.1)
 
 
 @pytest.mark.parametrize(
@@ -152,15 +146,15 @@ def test_a_password_is_hidden_wherever_the_page_repeats_it_and_an_empty_one_chan
     assert _tree(page) == tree.format("(hidden)")
 
 
-def test_the_frames_share_the_calls_time(monkeypatch: pytest.MonkeyPatch) -> None:
-    clock = iter([100.0, 104.5, 106.0])
+def test_the_page_and_its_frames_share_the_calls_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = iter([100.0, 103.0, 104.5, 106.0])
     monkeypatch.setattr("web_router.providers._snapshot_passwords.time", SimpleNamespace(monotonic=lambda: next(clock)))
     tree = "- main [ref=e1]\n- textbox [ref=f1e1]\n- textbox [ref=f2e1]"
     page = _Page(tree, [], {"aria-ref=f1e1": [], "aria-ref=f2e1": []})
 
     _tree(page)
 
-    assert [timeout for _, timeout in page.asked] == [500, 1]
+    assert [timeout for _, timeout in page.asked] == [2000, 500, 1]
 
 
 @both

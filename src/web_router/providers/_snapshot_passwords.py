@@ -11,12 +11,13 @@ import asyncio
 import contextlib
 import json
 import logging
+import math
 import re
 import time
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
-from web_router.constants import BROWSER_ARIA_REF_SELECTOR, BROWSER_REF_PATTERN, MS_PER_SECOND
+from web_router.constants import BROWSER_ARIA_REF_SELECTOR, BROWSER_HTML_SELECTOR, BROWSER_REF_PATTERN, MS_PER_SECOND
 from web_router.constants_snapshot import (
     BROWSER_FIELD_ROLES,
     BROWSER_FIELDS_JS,
@@ -42,49 +43,52 @@ _DROPPED = re.compile(r"[\u200b\u00ad]")  # Playwright prints a name without the
 _BLANK = re.compile(r"[\s\u200b\u00ad\ufeff]+")
 
 
-def hide_passwords(page: Page, tree: str, seconds: float) -> str:
+def deadline(seconds: float) -> float:
+    """When a call that starts now and may take ``seconds`` has to end, for the functions below."""
+    return time.monotonic() + seconds
+
+
+def hide_passwords(page: Page, tree: str, until: float) -> str:
     """``tree``, just read from ``page``, without what its password fields hold.
 
-    The frames in the page have ``seconds`` between them to answer.
+    The page and the frames in it have until ``until``, a :func:`deadline`, to answer.
     """
     fields: Fields = []
-    until = time.monotonic() + seconds
-    with _hidden_if_silent():
-        fields += page.evaluate(BROWSER_FIELDS_JS)
-        for ref in _fields_in_frames(tree):
-            frame = page.locator(BROWSER_ARIA_REF_SELECTOR.format(ref=ref))
-            left = min(BROWSER_FRAME_SECONDS, until - time.monotonic()) * MS_PER_SECOND
-            fields += frame.evaluate(BROWSER_FIELDS_JS, timeout=max(1, left))  # 0 would be no limit
+    for selector, seconds in _to_ask(tree):
+        with _hidden_if_silent():
+            fields += page.locator(selector).evaluate(BROWSER_FIELDS_JS, timeout=_left(seconds, until))
     return _hide(tree, fields)
 
 
-async def ahide_passwords(page: AsyncPage, tree: str, seconds: float) -> str:
-    """:func:`hide_passwords` over Playwright's async API, asking the frames together."""
+async def ahide_passwords(page: AsyncPage, tree: str, until: float) -> str:
+    """:func:`hide_passwords` over Playwright's async API, asking the page and its frames together."""
     fields: Fields = []
 
-    async def ask(ref: str) -> None:
+    async def ask(selector: str, seconds: float) -> None:
         with _hidden_if_silent():
-            frame = page.locator(BROWSER_ARIA_REF_SELECTOR.format(ref=ref))
-            left = min(BROWSER_FRAME_SECONDS, seconds) * MS_PER_SECOND
-            fields.extend(await frame.evaluate(BROWSER_FIELDS_JS, timeout=left))
+            left = _left(seconds, until)
+            fields.extend(await page.locator(selector).evaluate(BROWSER_FIELDS_JS, timeout=left))
 
-    with _hidden_if_silent():
-        fields.extend(await page.evaluate(BROWSER_FIELDS_JS))
-    await asyncio.gather(*(ask(ref) for ref in _fields_in_frames(tree)))
+    await asyncio.gather(*(ask(*asked) for asked in _to_ask(tree)))
     return await asyncio.to_thread(_hide, tree, fields)
+
+
+def _left(seconds: float, until: float) -> float:
+    """At most ``seconds`` of the time to ``until``, in milliseconds; never 0, which would be no limit."""
+    return max(1, min(seconds, until - time.monotonic()) * MS_PER_SECOND)
 
 
 @contextlib.contextmanager
 def _hidden_if_silent() -> Iterator[None]:
-    """Let a frame fail to answer: a field nothing is known about is hidden."""
+    """Let the page or a frame fail to answer: a field nothing is known about is hidden."""
     try:
         yield
     except Exception as error:
         _LOG.debug(LOG_SNAPSHOT_FRAME_SILENT, type(error).__name__)
 
 
-def _fields_in_frames(tree: str) -> list[str]:
-    """The ref of one field in each frame that has any, leaving out the page itself.
+def _to_ask(tree: str) -> list[tuple[str, float]]:
+    """The page itself, then one field in each frame that has any: a selector, and the seconds it may take.
 
     Refs in one frame share what comes before their ``e``, and a tree starts in the page itself.
     """
@@ -94,7 +98,8 @@ def _fields_in_frames(tree: str) -> list[str]:
             found = _LINE.match(line)
             if not first or (found and found["role"] in BROWSER_FIELD_ROLES):
                 first.setdefault(ref[1].rpartition("e")[0], ref[1])
-    return list(first.values())[1:]
+    frames = [BROWSER_ARIA_REF_SELECTOR.format(ref=ref) for ref in list(first.values())[1:]]
+    return [(BROWSER_HTML_SELECTOR, math.inf), *((frame, BROWSER_FRAME_SECONDS) for frame in frames)]
 
 
 def _hide(tree: str, fields: Fields) -> str:
