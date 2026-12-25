@@ -65,18 +65,18 @@ def offered(router: AsyncWebRouter, grant: Grant, unpriced: str, method: str) ->
             choices[:] = [value for value in choices if isinstance(priced(**{name: value}), Hold)]
         if not (choices if choices is not None else isinstance(priced(**{name: SAMPLES[name]}), Hold)):
             del schema["properties"][name]
-    _add_profiles(schema["properties"], grant)
     bare = priced()
     if not isinstance(bare, Hold) and set(schema["properties"]) == set(needed):  # an option left can still run
         why = c.MSG_NO_VENDOR.format(method=method) if isinstance(bare, ConfigurationError) else bare.message
         tool.description = f"{tool.description} Not available now: {why}."
+    _add_profiles(schema["properties"], grant)
     return tool
 
 
 def _add_profiles(properties: dict[str, dict[str, Any]], grant: Grant) -> None:
-    """Offer ``routing_profile`` to a key that may name more than one profile, with those that can run now."""
+    """Offer ``routing_profile`` to a key with more than one profile that can run now, naming those."""
     runnable = sorted({grant.profile, *grant.allowed} - grant.unrunnable)
-    if grant.allowed - {grant.profile} and runnable:
+    if len(runnable) > 1:
         properties[PROFILE_FIELD] = {"type": "string", "enum": runnable, "description": m.PROFILE_DESCRIPTION}
 
 

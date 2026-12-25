@@ -11,13 +11,13 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from tests.fixtures.fake_provider import FakeVendor
-from tests.gateway.api.conftest import HOLDS_A, SET, TEAM, Rig, config
+from tests.gateway.api.conftest import HOLDS_A, SET, TEAM, Holding, Rig, config
 from tests.gateway.api.test_refusals import refusal
 from tests.gateway.isolation.accounts import CHAIN
 from tests.gateway.mcp.conftest import call, refused, rpc
+from tests.gateway.mcp.test_options import tools
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.execution import Call, ExecutionCode, ExecutionError, Grant, grant_for
-from web_router_gateway.mcp.options import tool_of
+from web_router_gateway.execution import Call, Grant, grant_for
 from web_router_gateway.providers import Route
 from web_router_gateway.storage.models import budget_reservations
 
@@ -66,8 +66,9 @@ async def test_a_call_runs_on_a_profile_its_team_allows(rig: Rig, pool: Recordin
     async with client(rig, pool) as gateway:
         named = await gateway.post("/v1/search", json={"query": "q", "routing_profile": "cheap"})
         unnamed = await gateway.post("/v1/search", json={"query": "q"})
-    assert (named.status_code, unnamed.status_code) == (200, 200), named.text
-    assert pool.routes[-2:] == [Route(SET, profile="cheap"), Route(SET)]
+        own = await gateway.post("/v1/search", json={"query": "q", "routing_profile": "auto"})
+    assert [named.status_code, unnamed.status_code, own.status_code] == [200] * 3, named.text
+    assert pool.routes[-3:] == [Route(SET, profile="cheap"), Route(SET), Route(SET)]
 
 
 @pytest.mark.parametrize(
@@ -113,13 +114,19 @@ def test_a_named_profile_is_part_of_what_a_retry_must_repeat() -> None:
     assert Call("search", {"query": "q"}, "auto", profile="cheap").inputs() != plain.inputs()
 
 
-def test_with_no_router_to_ask_mcp_still_offers_the_keys_profiles() -> None:
-    chooses = Grant(SET, profile="cheap", allowed=frozenset({"ranked"}))
-    assert tool_of("search", chooses).input_schema["properties"]["routing_profile"]["enum"] == ["cheap", "ranked"]
-    assert "routing_profile" not in tool_of("search", Grant(SET)).input_schema["properties"]
+async def test_mcp_offers_a_choice_only_among_profiles_that_can_run_even_with_no_router_to_ask(rig: Rig) -> None:
+    own_off = Grant(SET, profile="ranked", allowed=frozenset({"cheap", "other"}), unrunnable=frozenset({"ranked"}))
+    search = (await tools(rig, rig.app(grants=lambda _: own_off)))["search"]
+    assert search["inputSchema"]["properties"]["routing_profile"]["enum"] == ["cheap", "other"]
+    one_runs = Grant(SET, allowed=frozenset({"ranked"}), unrunnable=frozenset({"ranked"}))
+    assert (
+        "routing_profile"
+        not in (await tools(rig, rig.app(grants=lambda _: one_runs)))["search"]["inputSchema"]["properties"]
+    )
 
 
-def test_a_team_on_a_profile_cannot_name_auto_to_leave_it() -> None:
-    with pytest.raises(ExecutionError) as refused:
-        Grant(SET, profile="cheap").route(None, "auto")
-    assert refused.value.code is ExecutionCode.PROFILE_NOT_ALLOWED
+async def test_mcp_still_says_a_tool_with_no_vendor_is_not_available_to_a_key_that_can_choose(
+    rig: Rig, holding: Holding
+) -> None:
+    answer = (await tools(rig, holding("nimble", allowed=frozenset({"cheap"}))))["answer"]
+    assert "Not available now" in answer["description"]
