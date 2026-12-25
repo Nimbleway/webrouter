@@ -122,6 +122,23 @@ async def test_one_session_per_key_and_a_cap_over_all_keys(stand: Stand) -> None
     await table.aclose()
 
 
+async def test_a_key_opens_as_many_sessions_as_the_operator_allows_within_the_cap_over_all(stand: Stand) -> None:
+    table, open_session = stand.browsers(browser={"enabled": True, "max_sessions": 3, "max_sessions_per_key": 2})
+    mine = [await open_session(WIDE), await open_session(WIDE)]
+    with pytest.raises(ApiError) as refused_mine:
+        await open_session(WIDE)
+    assert all(str(session.id) in refused_mine.value.message for session in mine)
+    await open_session(NARROW)
+    with pytest.raises(ExecutionError) as over_all:
+        await open_session(NARROW)
+    assert over_all.value.code is ExecutionCode.GATEWAY_BUSY
+    await mine[0].close()
+    assert table.find(WIDE, str(mine[1].id)) is mine[1]
+    assert (await open_session(WIDE)).id not in {session.id for session in mine}
+    await table.aclose()
+    assert not stand.steel.running and len(stand.steel.opens) == 4
+
+
 async def test_another_keys_session_answers_as_an_unknown_one(stand: Stand) -> None:
     table, open_session = stand.browsers()
     session = await open_session(WIDE)

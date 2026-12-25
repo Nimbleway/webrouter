@@ -1,0 +1,113 @@
+"""The browser session routes: open, read and close a session, and one ``POST`` per action on its page.
+
+Each runs the MCP tool of the same name (:func:`~web_router_gateway.mcp.browser.run_browser_tool`), so a session
+opened through one transport works in the other, under the same grant, limits, masking and charge. The answer is the
+tool's as one JSON object: a snapshot's ``tree`` and a screenshot's base64 ``png`` are fields of it, and a read carries
+its whole ``document``, which MCP cuts to fit a model.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from typing import Any
+
+from mcp.types import CallToolResult, ImageContent, TextContent
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+from web_router.constants import MCP_ARG_SESSION_ID, MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
+from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE
+from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.mcp.handles import Record
+from web_router_gateway.api import constants as c
+from web_router_gateway.api import constants_browser as b
+from web_router_gateway.api.registry import ApiCode, ApiError
+from web_router_gateway.api.routes import (
+    NO_STORE_HEADERS,
+    REQUEST_ID,
+    Handler,
+    _body,
+    _principal,
+    _retry_key,
+    error_response,
+    stopped,
+)
+from web_router_gateway.browser import Browsers
+from web_router_gateway.execution import Grants
+from web_router_gateway.limits import Limiter
+from web_router_gateway.mcp.browser import run_browser_tool
+from web_router_gateway.mcp.constants_browser import TOOL_BROWSER_STATUS
+from web_router_gateway.mcp.results import FETCH_RAW_TAIL
+
+
+def browser_routes(browsers: Browsers | None, grants: Grants, limiter: Limiter) -> list[Route]:
+    """The routes over ``browsers``; without it, each refuses as it does a key not granted browser sessions."""
+
+    def route(path: str, tool: str, method: str) -> Route:
+        return Route(path, _handler(browsers, grants, limiter, tool), methods=[method])
+
+    return [
+        route(b.SESSIONS_PATH, MCP_TOOL_BROWSER_OPEN, "POST"),
+        route(b.SESSION_PATH, TOOL_BROWSER_STATUS, "GET"),
+        route(b.SESSION_PATH, MCP_TOOL_BROWSER_CLOSE, "DELETE"),
+        *(route(b.ACTION_PATH.replace("{action}", action), tool, "POST") for action, tool in b.ACTIONS.items()),
+    ]
+
+
+def _handler(browsers: Browsers | None, grants: Grants, limiter: Limiter, tool: str) -> Handler:
+    async def handle(request: Request) -> Response:
+        request_id, read = uuid.uuid4().hex, []
+
+        def keep(name: str, raw: Any) -> Record:
+            read.append(raw)
+            return Record(handle="", tool=name)  # REST has no fetch_raw: the page is in the answer
+
+        try:
+            principal, arguments = _principal(request), await _arguments(request)
+            retry_key = _retry_key(request) if tool == MCP_TOOL_BROWSER_OPEN else None
+            answer = await run_browser_tool(
+                browsers, grants, limiter, principal, tool, arguments, request_id, retry_key, keep
+            )
+            return await run_in_threadpool(_response, answer, read, request_id)  # megabytes, for a screenshot
+        except ApiError as error:
+            return error_response(ApiError(error.code, b.reworded(error.message), error.details), request_id)
+        except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
+            return error_response(error, request_id)
+        except asyncio.CancelledError as cancel:  # as on a call: only a stop past its grace is answered
+            reading = tool == TOOL_BROWSER_STATUS
+            return stopped(cancel, request_id, c.MSG_STOPPING_READ if reading else c.MSG_STOPPING)
+
+    return handle
+
+
+async def _arguments(request: Request) -> dict[str, Any]:
+    """The tool's arguments: the body's, when the route takes one, and the session the path names."""
+    body = await _body(request, optional=True) if request.method == "POST" else {}
+    if MCP_ARG_SESSION_ID in body:
+        raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_SESSION_IN_PATH)
+    return {**body, **request.path_params}
+
+
+def _response(answer: CallToolResult, read: list[Any], request_id: str) -> JSONResponse:
+    body = dict(answer.structured_content or {})
+    if read:
+        kept = {name: body[name] for name in (MCP_ARG_SESSION_ID, b.NOTE) if name in body}
+        body = {**MCP_UNTRUSTED_MARK, **kept, b.DOCUMENT: read[0]}
+    for block in answer.content[1:]:
+        if isinstance(block, TextContent):
+            body[b.TREE] = block.text
+        elif isinstance(block, ImageContent):
+            body[b.PNG] = block.data
+    if note := b.reworded(_uncut(body.pop(b.NOTE, ""))):
+        body[b.NOTE] = note
+    return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
+
+
+def _uncut(note: str) -> str:
+    """``note`` without what it says of the cut made for MCP, which is always its start."""
+    for tail in (FETCH_RAW_TAIL, FETCH_RAW_TAIL.replace(MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE)):
+        note = note.rpartition(tail)[2].strip()
+    return note.replace(b.ALSO_FROM_FETCH_RAW, "")

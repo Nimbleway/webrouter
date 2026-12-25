@@ -18,3 +18,4 @@ class Browser(Section):
     # The first one that the key's credential set holds, and its grant reaches, opens the session.
     vendors: tuple[BrowserVendor, ...] = Field(default=("steel", "browserbase", "hyperbrowser"), min_length=1)
     max_sessions: Cap = 10
+    max_sessions_per_key: Cap = 1  # and never past max_sessions, which counts every key's

@@ -52,9 +52,9 @@ Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose
 ## MCP
 
 The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtual key in
-`Authorization: Bearer <key>`. A `search`, `extract` or `answer` call takes the same path as the matching
+`Authorization: Bearer <key>`. A `search`, `extract`, `answer` or browser call takes the same path as the matching
 REST call: the key's grant, limits, budget hold and charge, so one call is billed once whichever way it
-arrives. [Browser sessions](#browser-sessions) are offered over MCP only.
+arrives.
 
 - `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows. It shows the
   `browser_*` tools when the grant allows [browser sessions](#browser-sessions), and `fetch_raw` beside any
@@ -84,7 +84,8 @@ arrives. [Browser sessions](#browser-sessions) are offered over MCP only.
   answers and raw payloads have configured credentials masked.
   Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
   another replica, does not have them.
-- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
+- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST. Of the browser
+  tools, only `browser_open` uses it.
 - A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
   REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
   gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
@@ -97,7 +98,7 @@ The admin listener serves no MCP.
 
 ## Browser sessions
 
-An agent can open a cloud browser over MCP, act on a page and close it. Sessions are off by default. To
+A key can open a cloud browser over MCP or REST, act on a page and close it. Sessions are off by default. To
 offer them, turn them on and name `browser` among the allowed methods:
 
 ```yaml
@@ -111,6 +112,7 @@ browser:
   enabled: true
   vendors: [steel, browserbase, hyperbrowser]
   max_sessions: 10
+  max_sessions_per_key: 1
 ```
 
 - **Permission is explicit.** With no `policy.default.methods`, a key may call every method except
@@ -118,9 +120,10 @@ browser:
   given or refused them. Each key's and team's budgets still limit what its sessions may cost.
 - **The first usable vendor opens the session.** Only the three vendors above are accepted. The Gateway takes
   the first one in `vendors` that the key's credential set holds, and tries no other when that open fails.
-  With none of them, the tools are still listed and `browser_open` is refused.
+  With none of them, the tools are still listed and an open is refused.
 - **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
-  `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. `browser_open` takes no arguments:
+  `browser_press`, `browser_read`, `browser_screenshot`, `browser_status` and `browser_close`.
+  [Over REST](#browser-sessions-over-rest) each has a route. `browser_open` takes no arguments:
   profiles, proxies, stealth and vendor options are not offered. CAPTCHA solving is turned off.
 - **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
   is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost.
@@ -134,8 +137,10 @@ browser:
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
   its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
   `full_page`.
+- **`browser_status` is free too.** It tells whether a session is open or closing, the most seconds it has left and
+  its cost so far. It counts toward the rate limits, but does not keep an idle session open.
 - **A page's text is cut at 160,000 characters**, so one large page cannot hold up other callers. The answer then
-  says so, and `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
+  says so, and over MCP `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
   while it is read.
 - **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
   carries the vendor's session id or its connection and live-view URLs.
@@ -146,10 +151,33 @@ browser:
   (sticky routing). Another replica answers as for an unknown id. After a crash, the vendor's limit ends the
   session and the Gateway charges the whole hold. A normal stop closes every session and charges the minutes
   used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
-- **The session limits are per process too.** A key has one session at a time, and `max_sessions` caps all keys
-  together, in each process. A key whose calls reach several replicas can have one session on each.
-- **A client that hangs up during `browser_open`** does not stop it: the session opens and is billed. The key's next
-  `browser_open` is refused with that session's id, so the client can use it or close it.
+- **The session limits are per process too.** `max_sessions_per_key` is how many sessions one key may have at a time,
+  1 by default. `max_sessions` caps all keys together, and holds even when it is the lower of the two. A key whose
+  calls reach several replicas can have that many sessions on each.
+- **A repeated retry key opens and charges no second session.** While the session it opened is open, the repeat gets
+  that session. It gets a 409 while the first open still runs, after the session ended, and on another replica. The
+  key works again when nothing was opened or charged.
+- **A client that hangs up during an open** does not stop it: the session opens and is billed. Repeating the open
+  with its retry key returns that session once it is open. Without one, a key at its session limit is refused with the
+  ids of the sessions it has, so the client can use them or close one.
+
+### Browser sessions over REST
+
+| Route | What it does |
+|---|---|
+| `POST /v1/browser/sessions` | Opens a session. Takes `Idempotency-Key`. |
+| `GET /v1/browser/sessions/{session_id}` | Its `state`, `control`, `seconds_left` and `cost_usd`. |
+| `POST /v1/browser/sessions/{session_id}/{action}` | One action: `goto`, `snapshot`, `click`, `type`, `press`, `read` or `screenshot`. |
+| `DELETE /v1/browser/sessions/{session_id}` | Ends the session and charges it. |
+
+- An action takes the arguments of its MCP tool as a JSON body, without the `session_id`, which is in the path. The
+  body may be empty when the action needs none. `GET /v1/openapi.json` lists the fields.
+- The answer is one JSON object. A snapshot's page is in `tree`, a screenshot's image is base64 in `png`, and a read
+  returns the whole `document`, which over MCP is cut to fit an agent's context.
+- `control` says who drives the session, which is always `agent` for now.
+- Only the open takes an `Idempotency-Key`. A repeated action runs again.
+- A key without the `browser` grant, or a Gateway with sessions off, gets a 403 `method_not_allowed`. An unknown or
+  ended session, and another key's, get a 400 `invalid_request`.
 
 The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
 [Outbound proxy and CA](#outbound-proxy-and-ca)).

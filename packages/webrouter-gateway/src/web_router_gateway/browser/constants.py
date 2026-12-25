@@ -23,7 +23,7 @@ PRICED_METHOD = "open_browser"
 """What the price list calls one minute of a session."""
 
 MSG_NO_VENDOR = "no browser vendor in gateway.yaml's browser.vendors is one this key can use"
-MSG_ONE_SESSION = "this key already has the browser session {id}; use it, or close it to open another"
+MSG_KEY_CAP = "this key may open no more browser sessions while it has {ids}; use one it has, or close one first"
 MSG_BETWEEN = "this key's browser session is still opening or ending; try again in a few seconds"
 MSG_NOT_OPEN = "no open browser session of this key has that id; open one with browser_open"
 MSG_OPEN_REFUSED = "the vendor refused to open a browser session"

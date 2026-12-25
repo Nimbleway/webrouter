@@ -42,6 +42,10 @@ class Meter:
     def micros(self, minutes: int) -> int:
         return estimate_micros(self.minute_usd * minutes)
 
+    def begun(self, seconds: float) -> int:
+        """What the minutes begun in ``seconds`` cost, up to the longest session."""
+        return self.micros(min(max(math.ceil(seconds / SECONDS_PER_MINUTE), 1), SESSION_MINUTES))
+
     def reserve(self, grant: Grant) -> None:
         """Hold the price of the longest session, or refuse the open as any paid call is refused."""
         held = self.micros(SESSION_MINUTES)
@@ -62,8 +66,7 @@ class Meter:
 
         A store that fails here leaves the hold to orphan recovery, which charges all of it.
         """
-        begun = min(max(math.ceil(seconds / SECONDS_PER_MINUTE), 1), SESSION_MINUTES)
-        charged = 0 if refused else self.micros(begun if released else SESSION_MINUTES)
+        charged = 0 if refused else self.begun(seconds) if released else self.micros(SESSION_MINUTES)
         try:
             with self.engine.connect() as connection:
                 settle(connection, self.request_id, charged, sink=sink_for(self._record(seconds, opened)))

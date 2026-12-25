@@ -1,0 +1,1 @@
+The self-hosted Gateway serves browser sessions over REST at `/v1/browser/sessions`, with the same rules as over MCP. A new `browser_status` tool and its route tell a session's state, time left and cost. A repeated retry key opens no second session. `browser.max_sessions_per_key` lets a key hold more than one, 1 by default.

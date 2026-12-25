@@ -51,6 +51,7 @@ def build_data_app(
     browsers: Browsers | None = None,
 ) -> App:
     """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
+    from web_router_gateway.api.browser import browser_routes
     from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
 
     base = grants or (lambda principal: grant_for(config, principal))
@@ -67,6 +68,7 @@ def build_data_app(
     tools = GatewayTools(executor, served, config.policy.default, limiter, browsers)
     routes.append(Route(MCP_PATH, McpApp(tools)))
     routes.append(me_route(engine, served, limiter, config))
+    routes += browser_routes(browsers, served, limiter)
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     return guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)

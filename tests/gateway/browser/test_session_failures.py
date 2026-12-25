@@ -101,7 +101,7 @@ async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:
     opening.cancel()
     with pytest.raises(asyncio.CancelledError):
         await opening
-    (session,) = table._sessions.values()
+    (session,) = table._sessions
     with pytest.raises(ApiError, match="still opening or ending"):
         await open_session()
     stand.steel.gate.set()

@@ -8,56 +8,21 @@ from typing import Any
 
 import pytest
 from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Client, Stand, app_of, opened
+from tests.gateway.browser.pages import CDP_URL, URL
 from tests.gateway.execution.conftest import SET
 from tests.gateway.mcp.conftest import call, listed, refused
 
-from web_router.constants import MCP_BROWSER_TOOLS
-from web_router.exceptions import BrowserActionTimeoutError
-from web_router.providers.base import AsyncBrowserHandle
-from web_router.types import ExtractedDocument
-from web_router.types_page import PageSnapshot, PageState, Screenshot
 from web_router_gateway.browser.meter import Meter
 from web_router_gateway.execution import Grant
-
-URL = "https://example.com/"
-CDP_URL = f"wss://connect.steel.dev?apiKey={SECRET}&sessionId=steel-session-1"
-LEAK = f"at {CDP_URL} of steel-session-1 with {SECRET}"
-"""Text a page or an error could echo, with every value of the session that must stay inside."""
-
-
-@pytest.fixture
-def page(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
-    """Every page action answered here, with :data:`LEAK` in its text; returns the actions asked for."""
-    asked: list[tuple[str, dict[str, Any]]] = []
-    answers: dict[str, Any] = {
-        "goto": PageState(url=URL, title="Example", status_code=200),
-        "snapshot": PageSnapshot(url=URL, tree=f'- button "Go" [ref=e1] {LEAK}'),
-        "read": ExtractedDocument(url=URL, content=f"Hello {LEAK}", format="text"),
-        "screenshot": Screenshot(png=b"\x89PNG", width=1, height=1, url=URL),
-    }
-
-    def answering(name: str) -> Any:
-        async def act(self: AsyncBrowserHandle, *args: Any, **kwargs: Any) -> Any:
-            asked.append((name, kwargs))
-            return answers[name]
-
-        return act
-
-    async def times_out(self: AsyncBrowserHandle, **_: Any) -> Any:
-        raise BrowserActionTimeoutError("steel", self.session_id, "click", LEAK)
-
-    for name in answers:
-        monkeypatch.setattr(AsyncBrowserHandle, name, answering(name))
-    monkeypatch.setattr(AsyncBrowserHandle, "click", times_out)
-    return asked
+from web_router_gateway.mcp.constants_browser import BROWSER_TOOLS
 
 
 async def test_the_browser_tools_need_the_grant_and_a_gateway_that_offers_them(gateway: Client, stand: Stand) -> None:
     async with gateway() as client:
-        assert await listed(client) == [*MCP_BROWSER_TOOLS, "fetch_raw"]
+        assert await listed(client) == [*BROWSER_TOOLS, "fetch_raw"]
     for app in (app_of(stand, Grant(SET)), app_of(stand, offered=False)):
         async with gateway(app) as client:
-            assert not set(MCP_BROWSER_TOOLS) & set(await listed(client))
+            assert not set(BROWSER_TOOLS) & set(await listed(client))
             refused(await call(client, "browser_open", {}), "method_not_allowed")
     assert not stand.steel.opens
 

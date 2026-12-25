@@ -40,7 +40,7 @@ SESSION_SECONDS = c.SESSION_MINUTES * SECONDS_PER_MINUTE
 
 
 class Session:
-    """One key's session. ``pages`` is the library's table holding only this one, so no error of it names another."""
+    """One session of a key. ``pages`` is the library's table holding only this one, so no error of it names another."""
 
     def __init__(
         self,
@@ -51,7 +51,9 @@ class Session:
         grant: Grant,
         request_id: str,
         clock: Callable[[], float],
+        claim: str,
     ) -> None:
+        self.kid, self.claim = principal.kid, claim
         self.id: str | None = None
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
@@ -60,11 +62,12 @@ class Session:
         )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
-        self._clock = clock
-        self._router: AsyncWebRouter | None = None
+        self._clock, self._started, self._deadline = clock, 0.0, 0.0
         self._handle: AsyncBrowserHandle | None = None
-        self._refused = False
-        self._ending = asyncio.Event()
+        self._router: AsyncWebRouter  # this and the meter are set before the session opens, so before one can find it
+        self._meter: Meter
+        self._ending, self.asked = asyncio.Event(), False
+        """``asked``: whether the vendor may have opened a session, so not before it is asked nor once it refused."""
         self._opened: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self.task = asyncio.create_task(self._run())
 
@@ -84,15 +87,26 @@ class Session:
         """Have the task release and settle the session, cutting off an action still running."""
         self._ending.set()
 
+    def closing(self) -> bool:
+        """Whether the end of an opened session has begun: it was asked for, or the page was ended as idle or lost."""
+        return self._ending.is_set() or not len(self.pages)
+
     async def close(self) -> None:
         """End the session and wait until it is settled."""
         self.end()
         await asyncio.shield(self.task)
 
+    def seconds_left(self) -> int:
+        """How long the session may still live at most: an idle one is closed sooner."""
+        return max(int(self._deadline - self._clock()), 0)
+
+    def cost_micros(self) -> int:
+        """What the session would be charged if it ended now and its vendor confirmed it."""
+        return self._meter.begun(self._clock() - self._started)
+
     @contextlib.contextmanager
     def masking(self) -> Iterator[None]:
         """Within it, the keys of the router that serves the session are masked, as in any other call's answer."""
-        assert self._router is not None  # the task leases it before it opens the session a caller can find
         with masking_too(self._router._config, self._router._vendor_credentials):
             yield
 
@@ -100,34 +114,34 @@ class Session:
         try:
             async with self._executor.lease(self._grant) as router:
                 self._router, vendor = router, self._vendor(router)
-                meter = Meter(
+                self._meter = meter = Meter(
                     self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor)
                 )
                 # Counted from before the hold is taken, so the session ends before a hold no renewal reached expires.
-                deadline = self._clock() + SESSION_SECONDS
+                self._deadline = self._clock() + SESSION_SECONDS
                 await asyncio.to_thread(meter.reserve, self._grant)
-                await self._serve(router, meter, deadline)
+                await self._serve(router, meter)
         except Exception as error:
             if self._opened.done():
                 log.error("a browser session ended on an unexpected %s", type(error).__name__)
             else:
                 self._opened.set_exception(error)
 
-    async def _serve(self, router: AsyncWebRouter, meter: Meter, deadline: float) -> None:
+    async def _serve(self, router: AsyncWebRouter, meter: Meter) -> None:
         """Open the session under its hold, wait for its end, then release and settle it, whatever happened."""
-        started = self._clock()
+        self._started = self._clock()
         renewing = asyncio.create_task(self._keep_held(meter))
         try:
             await self._open(router, meter.vendor)
-            await self._until_ended(deadline)
+            await self._until_ended()
         finally:
             self.released = await self._release()
             if self._handle is not None and not self.released:
                 log.warning("%s did not confirm the end of a browser session; its full hold is charged", meter.vendor)
-            seconds = self._clock() - started
+            seconds = self._clock() - self._started
             renewing.cancel()
             await asyncio.to_thread(
-                meter.settle, seconds, opened=self.id is not None, refused=self._refused, released=self.released
+                meter.settle, seconds, opened=self.id is not None, refused=not self.asked, released=self.released
             )
 
     async def _keep_held(self, meter: Meter) -> None:
@@ -137,25 +151,25 @@ class Session:
 
     async def _open(self, router: AsyncWebRouter, vendor: str) -> None:
         if self._ending.is_set():  # cancelled, or the Gateway is stopping, before the vendor was asked
-            self._refused = True
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
 
         async def opener() -> AsyncBrowserHandle:
             self._handle = await router.open_browser(vendor, timeout=SESSION_SECONDS, solve_captchas=False)
             return self._handle
 
+        self.asked = True
         try:
             self.id = await self.pages.open(opener)
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
             log.warning("%s did not open a browser session: %s", vendor, type(error).__name__)
-            self._refused = isinstance(error, WebRouterError) and never_started(error)
+            self.asked = not (isinstance(error, WebRouterError) and never_started(error))
             failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)
-            failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED
+            failed.message = c.MSG_OPEN_FAILED if self.asked else c.MSG_OPEN_REFUSED
             raise failed from None
         self._opened.set_result(None)
 
-    async def _until_ended(self, deadline: float) -> None:
-        while not self._ending.is_set() and len(self.pages) and (left := deadline - self._clock()) > 0:
+    async def _until_ended(self) -> None:
+        while not self.closing() and (left := self._deadline - self._clock()) > 0:
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._ending.wait(), min(left, c.CHECK_SECONDS))
             await self.pages.reap()

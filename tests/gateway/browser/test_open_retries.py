@@ -1,0 +1,87 @@
+"""A repeated retry key never opens or charges a second session, over REST and MCP alike."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import httpx
+import pytest
+from tests.gateway.api.test_refusals import refusal
+from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, Client, Stand, app_of
+from tests.gateway.mcp.conftest import call, refused
+
+SESSIONS = "/v1/browser/sessions"
+TWO_EACH = {"browser": {"enabled": True, "max_sessions_per_key": 2}}
+RETRY = {"Idempotency-Key": "open-1"}
+
+
+async def test_a_repeated_key_gets_the_session_it_opened_until_that_ends(gateway: Client, stand: Stand) -> None:
+    async with gateway(**TWO_EACH) as client:
+        first = (await client.post(SESSIONS, headers=RETRY)).json()
+        assert (await client.post(SESSIONS, headers=RETRY)).json() == first
+        over_mcp = await call(client, "browser_open", {}, idempotency_key=RETRY["Idempotency-Key"])
+        assert over_mcp["structuredContent"]["session_id"] == first["session_id"]
+        assert len(stand.steel.opens) == 1 and stand.holds() == [("held", None)]
+        other = (await client.post(SESSIONS, headers={"Idempotency-Key": "open-2"})).json()["session_id"]
+        assert other != first["session_id"]
+        await client.delete(f"{SESSIONS}/{first['session_id']}")
+        refusal(await client.post(SESSIONS, headers=RETRY), 409, "already_completed")
+        await client.delete(f"{SESSIONS}/{other}")
+    assert len(stand.steel.opens) == 2 and stand.holds() == [("settled", MINUTE_MICROS)] * 2
+
+
+async def test_another_keys_retry_key_is_its_own(gateway: Client, stand: Stand) -> None:
+    app = app_of(stand)
+    async with gateway(app) as one, gateway(app) as two:
+        ids = [(await client.post(SESSIONS, headers=RETRY)).json()["session_id"] for client in (one, two)]
+        assert len(set(ids)) == 2
+        for client, session_id in zip((one, two), ids, strict=True):
+            await client.delete(f"{SESSIONS}/{session_id}")
+
+
+async def test_repeats_sent_together_open_one_session(gateway: Client, stand: Stand) -> None:
+    stand.steel.gate = asyncio.Event()
+    async with gateway(**TWO_EACH) as client:
+        sent = [asyncio.create_task(client.post(SESSIONS, headers=RETRY)) for _ in range(10)]
+        done: set[asyncio.Task[httpx.Response]] = set()
+        while len(done) < 9:
+            done, _ = await asyncio.wait(sent, timeout=5, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.sleep(0.01)
+        for task in done:
+            assert refusal(task.result(), 409, "request_in_progress")["details"]["retryable"] is True
+        stand.steel.gate.set()
+        answers = await asyncio.gather(*sent)
+        (session_id,) = [answer.json()["session_id"] for answer in answers if answer.status_code == 200]
+        await client.delete(f"{SESSIONS}/{session_id}")
+    assert len(stand.steel.opens) == 1 and stand.holds() == [("settled", MINUTE_MICROS)]
+
+
+async def test_a_refused_open_frees_the_key(gateway: Client, stand: Stand) -> None:
+    stand.steel.open_status = 401
+    async with gateway() as client:
+        refusal(await client.post(SESSIONS, headers=RETRY), 502, "provider_error")
+        stand.steel.open_status = 200
+        again = await client.post(SESSIONS, headers=RETRY)
+        assert again.status_code == 200
+        refusal(await client.post(SESSIONS, headers={"Idempotency-Key": "open-2"}), 400, "invalid_request")
+        await client.delete(f"{SESSIONS}/{again.json()['session_id']}")
+        assert (await client.post(SESSIONS, headers={"Idempotency-Key": "open-2"})).status_code == 200
+    assert len(stand.steel.opens) == 3 and stand.holds()[:2] == [("settled", 0), ("settled", MINUTE_MICROS)]
+
+
+async def test_an_open_whose_outcome_was_lost_is_not_tried_again(gateway: Client, stand: Stand) -> None:
+    stand.steel.open_error = httpx.ReadTimeout
+    async with gateway() as client:
+        refusal(await client.post(SESSIONS, headers=RETRY), 502, "provider_error")
+        stand.steel.open_error = None
+        refusal(await client.post(SESSIONS, headers=RETRY), 409, "outcome_uncertain")
+    assert len(stand.steel.opens) == 1 and stand.holds() == [("settled", FULL_MICROS)]
+
+
+@pytest.mark.parametrize("headers", [[("Idempotency-Key", "a"), ("Idempotency-Key", "b")]])
+async def test_an_ambiguous_or_mistyped_key_opens_nothing(gateway: Client, stand: Stand, headers: Any) -> None:
+    async with gateway() as client:
+        refusal(await client.post(SESSIONS, headers=headers), 400, "invalid_request")
+        refused(await call(client, "browser_open", {}, idempotency_key=7), "invalid_request")
+    assert not stand.steel.opens

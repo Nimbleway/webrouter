@@ -124,10 +124,12 @@ def usd(micros: int) -> str:
     return format(Decimal(micros).scaleb(c.USD_PER_MICRO_EXPONENT).normalize(), "f")
 
 
-async def _body(request: Request) -> dict[str, Any]:
-    """The request's JSON object, refused past :data:`~constants.MAX_BODY_BYTES` rather than read whole into memory."""
+async def _body(request: Request, *, optional: bool = False) -> dict[str, Any]:
+    """The request's JSON object, refused past :data:`~constants.MAX_BODY_BYTES` rather than read whole into memory.
+
+    No body at all reads as an empty object where it is ``optional``."""
     try:
-        return await json_object(request, c.MAX_BODY_BYTES)
+        return await json_object(request, c.MAX_BODY_BYTES, optional=optional)
     except BodyRefused as refused:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BODY_TOO_LARGE if refused.too_large else c.MSG_BAD_JSON) from None
 

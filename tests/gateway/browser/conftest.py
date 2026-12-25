@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 import pytest
 from sqlalchemy import select
+from tests.gateway.browser.pages import SECRET, page, page_text
 from tests.gateway.execution.conftest import SET, TEAM, WIDE, Rig, config, new_id
 from tests.gateway.isolation.gateway_adapter import GatewayPool
 from tests.gateway.mcp.conftest import call
@@ -26,10 +27,9 @@ from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import budget_reservations, spend_events
 from web_router_gateway.storage.store import open_store
 
-__all__ = ["postgres_database", "target"]
+__all__ = ["SECRET", "page", "page_text", "postgres_database", "target"]
 
 Client = Callable[..., httpx.AsyncClient]
-SECRET = "test-steel-key-0001"
 MINUTE_MICROS, FIVE_MINUTES_MICROS, FULL_MICROS = 1667, 8334, 16667
 """One, five and ten minutes on Steel, at its listed $0.00166667 a minute, each total rounded up."""
 MAY_BROWSE = Grant(SET, methods=frozenset({"browser"}))

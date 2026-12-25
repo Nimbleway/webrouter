@@ -1,0 +1,39 @@
+"""Paths, answer fields and messages of the browser session routes."""
+
+from __future__ import annotations
+
+from web_router.constants import MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
+from web_router_gateway.api.constants import API_PREFIX
+
+SESSIONS_PATH = API_PREFIX + "/browser/sessions"
+SESSION_PATH = SESSIONS_PATH + "/{session_id}"
+ACTION_PATH = SESSION_PATH + "/{action}"
+
+ACTIONS = {
+    name.removeprefix("browser_"): name
+    for name in MCP_BROWSER_TOOLS
+    if name not in (MCP_TOOL_BROWSER_OPEN, MCP_TOOL_BROWSER_CLOSE)
+}
+"""The tool behind each action a session's path can end in."""
+
+REST_NAMES = {
+    MCP_TOOL_BROWSER_OPEN: f"POST {SESSIONS_PATH}",
+    MCP_TOOL_BROWSER_CLOSE: f"DELETE {SESSION_PATH}",
+    **{tool: action for action, tool in ACTIONS.items()},
+}
+"""What a REST caller calls each tool that a message or a note names."""
+
+DOCUMENT, NOTE, PNG, TREE = "document", "note", "png", "tree"
+"""The answer's own fields: the page read, what was done otherwise than asked, the screenshot, and the snapshot."""
+
+ALSO_FROM_FETCH_RAW = ", also from fetch_raw"
+"""What the library's note on a page past the text limit says of a tool REST does not have."""
+
+MSG_SESSION_IN_PATH = "the path names the session; leave session_id out of the body"
+
+
+def reworded(text: str) -> str:
+    """``text`` with each tool it names as REST calls it."""
+    for tool, name in REST_NAMES.items():
+        text = text.replace(tool, name)
+    return text
