@@ -577,7 +577,7 @@ class AsyncPage(_PageCore):
             taken = await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
             navigations, url, title = self._navigations, page.url, await page.title()
             tree, truncated = truncate_tree(await asyncio.to_thread(compact_snapshot, taken), max_chars)
-            self._refs = refs_in(tree) if self._navigations == navigations else frozenset()
+            self._refs = refs_in(tree) if self._navigations == navigations else self._refs
             return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return await self._run("snapshot", seconds, take)
