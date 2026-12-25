@@ -131,9 +131,13 @@ browser:
 - **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
   lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
   vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
+  If the store fails while a session is being settled, the whole hold is charged later.
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
   its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
   `full_page`.
+- **A page's text is cut at 160,000 characters**, so one large page cannot hold up other callers. The answer then
+  says so, and `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
+  while it is read.
 - **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
   carries the vendor's session id or its connection and live-view URLs.
 - **Private addresses are refused** unless `policy.default.allow_private_networks` is `true`. `file:` URLs
@@ -145,6 +149,8 @@ browser:
   used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
 - **The session limits are per process too.** A key has one session at a time, and `max_sessions` caps all keys
   together, in each process. A key whose calls reach several replicas can have one session on each.
+- **A client that hangs up during `browser_open`** does not stop it: the session opens and is billed. The key's next
+  `browser_open` is refused with that session's id, so the client can use it or close it.
 
 The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
 [Outbound proxy and CA](#outbound-proxy-and-ca)).
@@ -169,12 +175,14 @@ browser:
   vendor clearly refuses still costs nothing. The Gateway does not read what a vendor solved, so it cannot
   charge by the CAPTCHA.
 - **Only Browserbase and Hyperbrowser solve**, on their paid plans; their price pages list no charge per solve.
-  Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is refused when the key can use neither of the others.
+  Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is
+  refused when the key can use neither of the others.
 - **Such a session opens pages only on `sites`** and their subdomains; write an international name in its `xn--`
   form. A page elsewhere is refused, also when a click or a redirect leads there. Frames, scripts and images may
   come from any site, since CAPTCHAs do.
-- **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page,
-  and the tab leaves it or is closed, but the vendor may have begun to solve a CAPTCHA on it.
+- **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page, but
+  the vendor may have begun to solve a CAPTCHA on it. The session's tab leaves the page. A tab that opened there by
+  itself is closed, at the next action at the latest.
 
 ## Keys
 

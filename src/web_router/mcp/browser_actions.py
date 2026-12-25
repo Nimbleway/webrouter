@@ -30,6 +30,12 @@ from web_router.constants import (
     MCP_TOOL_BROWSER_TYPE,
     MCP_TOOL_EXTRACT,
 )
+from web_router.constants_mcp_env import (
+    MCP_MSG_BROWSER_READ_ALL,
+    MCP_MSG_BROWSER_READ_CUT,
+    MCP_MSG_BROWSER_READ_MORE,
+    MCP_MSG_BROWSER_TEXT_CUT,
+)
 from web_router.mcp.browser_open import lower, noted
 from web_router.mcp.browsers import BrowserSessions, check_target
 from web_router.mcp.handles import Record
@@ -131,6 +137,10 @@ class BrowserActions:
         )
         record = self._keep(MCP_TOOL_BROWSER_READ, raw=raw)
         shaped = shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
+        if raw["content"].endswith(MCP_MSG_BROWSER_TEXT_CUT):
+            lowered.append(MCP_MSG_BROWSER_READ_CUT)
+            if "note" in shaped:
+                shaped["note"] = shaped["note"].replace(MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE)
         return {MCP_ARG_SESSION_ID: session_id, **self._scrubbed(shaped, count, lowered)}
 
     async def _close(self, arguments: Mapping[str, Any]) -> dict[str, Any]:

@@ -1,4 +1,4 @@
-"""What the browser tools answer for a page or an image too large to keep or to send."""
+"""What the browser tools answer for a page or an image too large to search or to send."""
 
 from __future__ import annotations
 
@@ -8,20 +8,21 @@ import pytest
 from tests.gateway.browser.conftest import Client, opened
 from tests.gateway.mcp.conftest import call, refused
 
+from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
 from web_router.types_page import Screenshot
-from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_UNKEPT
+from web_router_gateway.browser.constants import MAX_PAGE_TEXT
 from web_router_gateway.mcp.constants_browser import MAX_SCREENSHOT_BYTES, MSG_LARGE_SCREENSHOT
 
 URL = "https://example.com/"
 
 
-@pytest.mark.parametrize("too_large", [False, True])
-async def test_a_cut_read_points_at_fetch_raw_only_when_the_page_was_kept(
-    gateway: Client, monkeypatch: pytest.MonkeyPatch, too_large: bool
+@pytest.mark.parametrize("over", [0, 1])
+async def test_a_page_over_the_text_limit_is_cut_and_the_answer_says_so(
+    gateway: Client, monkeypatch: pytest.MonkeyPatch, over: int
 ) -> None:
-    content = "x" * (MAX_RAW_BYTES if too_large else MAX_RAW_BYTES // 2)
+    content = "\U0001f600" * (MAX_PAGE_TEXT - len(URL) + over)  # the text that takes the most bytes to keep
 
     async def read(self: AsyncBrowserHandle, **_: Any) -> ExtractedDocument:
         return ExtractedDocument(url=URL, content=content, format="text")
@@ -32,9 +33,8 @@ async def test_a_cut_read_points_at_fetch_raw_only_when_the_page_was_kept(
         answer = (await call(client, "browser_read", session))["structuredContent"]
         raw = await call(client, "fetch_raw", {"handle": answer["handle"]})
         await call(client, "browser_close", session)
-    assert raw["isError"] is too_large
-    assert ("fetch_raw with this handle" in answer["note"]) is not too_large
-    assert (MSG_UNKEPT["size"].strip() in answer["note"]) is too_large
+    assert raw["isError"] is False
+    assert (MCP_MSG_BROWSER_READ_CUT in answer["note"]) is bool(over)
 
 
 @pytest.mark.parametrize("over", [0, 1])

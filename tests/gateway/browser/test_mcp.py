@@ -138,7 +138,7 @@ async def test_a_vendors_refusal_to_open_costs_nothing_and_quotes_nothing(gatewa
     stand.steel.open_status = 401
     async with gateway() as client:
         error = refused(await call(client, "browser_open", {}), "provider_error")
-    assert "nothing is charged" in error["message"] and SECRET not in json.dumps(error)
+    assert "refused to open" in error["message"] and SECRET not in json.dumps(error)
     assert stand.holds() == [("settled", 0)]
 
 

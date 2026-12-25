@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
+import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -66,12 +68,66 @@ async def test_a_script_a_frame_and_a_socket_of_another_site_pass_and_its_page_i
     assert "only on example.com" in (await guard.settle() or "")
 
 
+class _Tab:
+    """A tab beside the session's own: ``closing`` is what its close does."""
+
+    def __init__(self, url: str, closing: Any = None) -> None:
+        self.url, self.closing, self.closed = url, closing, False
+
+    async def close(self) -> None:
+        if isinstance(self.closing, Exception):
+            raise self.closing
+        await asyncio.sleep(self.closing or 0)
+        self.closed = True
+
+
+async def _refused_with(guard: NavigationGuard, *tabs: _Tab) -> tuple[FakePlaywrightPage, str | None]:
+    page = FakePlaywrightPage()
+    await guard.install(page)  # type: ignore[arg-type]
+    page.context.pages = [page, *tabs]  # type: ignore[attr-defined]
+    page.url = "http://169.254.169.254/"
+    return page, await guard.settle()
+
+
+async def test_a_refused_page_takes_the_other_tabs_with_it_and_one_that_stays_open_stops_nothing(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr("web_router.mcp.navigation_rules.BROWSER_ACTION_TIMEOUT", 0.05)
+    broken, hung, last = _Tab("https://example.com/", RuntimeError("https://x/")), _Tab("about:blank", 60), _Tab("")
+    page, reason = await _refused_with(NavigationGuard(POLICY), broken, hung, last)
+
+    assert reason and page.url == "about:blank" and last.closed
+    assert [record.args for record in caplog.records] == [("RuntimeError",), ("TimeoutError",)]
+
+
+async def test_a_policy_without_sites_leaves_the_other_tabs_open() -> None:
+    tab = _Tab("https://192.0.2.1/")
+    page, reason = await _refused_with(NavigationGuard(NavigationPolicy()), tab)
+
+    assert reason and not tab.closed and "page" not in page.context.listeners
+
+
+@pytest.mark.parametrize(("url", "closed"), [("https://192.0.2.1/", True), ("https://example.com/", False)])
+async def test_a_tab_listed_after_its_action_is_closed_on_another_site(url: str, closed: bool) -> None:
+    page, tab = FakePlaywrightPage(), _Tab(url)
+    await NavigationGuard(POLICY).install(page)  # type: ignore[arg-type]
+
+    await page.context.listeners["page"](tab)
+
+    assert tab.closed is closed
+
+
 class _Site(BaseHTTPRequestHandler):
-    """``/frame`` embeds another site's page, ``/link`` links to it, ``/away`` redirects to it, ``/popup`` opens it."""
+    """``/frame`` embeds another site's page, ``/link`` links to it, ``/away`` redirects to it, ``/popup`` opens it.
+
+    ``/slow`` opens it in a tab whose answer takes a second.
+    """
 
     def do_GET(self) -> None:
+        if self.path == "/late":
+            time.sleep(1)
         other = f"http://other.test:{self.server.server_address[1]}/inner"
-        self.send_response(302 if self.path == "/away" else 200)
+        self.send_response(302 if self.path in ("/away", "/late") else 200)
         self.send_header("location", other)
         self.send_header("content-type", "text/html")
         self.end_headers()
@@ -79,6 +135,7 @@ class _Site(BaseHTTPRequestHandler):
             "/frame": f'<iframe src="{other}"></iframe>',
             "/link": f'<a href="{other}">go</a>',
             "/popup": '<a href="/away" target="_blank">go</a>',
+            "/slow": '<a href="/late" target="_blank">go</a>',
         }
         self.wfile.write(pages.get(self.path, "inner").encode())
 
@@ -125,4 +182,11 @@ async def test_a_real_browser_loads_another_sites_frame_but_not_its_page(port: i
                 await page.locator("a").click()
             await (await opened.value).wait_for_url("**/inner")
             assert "only on named.test" in (await guard.settle() or "")
+            assert page.context.pages == [page]
+
+            await page.goto(f"http://named.test:{port}/slow")
+            async with page.context.expect_page() as opened:
+                await page.locator("a").click()
+                assert await guard.settle() is None  # the tab has no answer yet, so nothing is known of it
+            await (await opened.value).wait_for_event("close")
             assert page.context.pages == [page]

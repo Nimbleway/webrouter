@@ -58,7 +58,9 @@ class Session:
         self.id: str | None = None
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
-        self.pages = BrowserSessions(idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy)
+        self.pages = BrowserSessions(
+            idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy, max_text=c.MAX_PAGE_TEXT
+        )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
         self._clock, self._captcha = clock, captcha
@@ -70,7 +72,10 @@ class Session:
         self.task = asyncio.create_task(self._run())
 
     async def opened(self) -> None:
-        """Wait for the open, or raise why it was refused; a caller that stops waiting ends the session."""
+        """Wait for the open, or raise why it was refused.
+
+        Cancelling the wait ends the session. A client that hangs up cancels nothing: its session stays open.
+        """
         try:
             await asyncio.shield(self._opened)
         except asyncio.CancelledError:
@@ -135,7 +140,7 @@ class Session:
         self.end()
 
     async def _open(self, router: AsyncWebRouter, vendor: str) -> None:
-        if self._ending.is_set():  # the caller left or the Gateway is stopping, and the vendor was asked for nothing
+        if self._ending.is_set():  # cancelled, or the Gateway is stopping, before the vendor was asked
             self._refused = True
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
 

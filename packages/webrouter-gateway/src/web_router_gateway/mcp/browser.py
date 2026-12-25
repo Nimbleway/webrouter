@@ -32,8 +32,7 @@ from web_router_gateway.browser import Browsers
 from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.execution import Grant
 from web_router_gateway.mcp import constants_browser as b
-from web_router_gateway.mcp.constants import MSG_UNKEPT
-from web_router_gateway.mcp.results import repoint, result
+from web_router_gateway.mcp.results import result
 
 _TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
 
@@ -86,11 +85,8 @@ async def run_browser_tool(
         note = {} if session.released else {"note": b.MSG_UNCONFIRMED}
         return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **note}, request_id)
 
-    kept: list[Record] = []
-
     def keep_masked(tool: str, raw: Any) -> Record:
-        kept.append(keep(tool, mask_configured(raw)))
-        return kept[0]
+        return keep(tool, mask_configured(raw))
 
     with session.masking():
         actions = BrowserActions(session.pages, keep_masked, lambda _, checked: dict(checked)).handlers()
@@ -98,8 +94,6 @@ async def run_browser_tool(
             output = await actions[name](given)
             if isinstance(output, ToolOutput) and len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
                 raise ValueError(b.MSG_LARGE_SCREENSHOT)
-            if kept and kept[0].raw is None and isinstance(output, dict):  # a page too large to keep
-                repoint(output, MSG_UNKEPT["size"])
             return await asyncio.to_thread(result, name, output, request_id)
         except (BrowserToolError, ValueError) as error:  # the library's words for the agent, already scrubbed
             raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None

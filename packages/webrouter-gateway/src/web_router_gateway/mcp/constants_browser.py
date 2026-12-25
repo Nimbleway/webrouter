@@ -9,11 +9,12 @@ from web_router.constants import (
     MCP_MSG_BROWSER_REFUSED_FILE,
     MCP_TOOL_BROWSER_CLOSE,
     MCP_TOOL_BROWSER_OPEN,
+    MCP_TOOL_BROWSER_READ,
     MCP_TOOL_BROWSER_SNAPSHOT,
     MCP_TOOL_DESCRIPTIONS,
 )
 from web_router.constants_mcp_env import ENV_MCP_PRIVATE_URLS, MCP_MSG_BROWSER_REFUSED_PRIVATE
-from web_router_gateway.browser.constants import IDLE_SECONDS, SESSION_MINUTES
+from web_router_gateway.browser.constants import IDLE_SECONDS, MAX_PAGE_TEXT, SESSION_MINUTES
 
 BROWSER_DESCRIPTIONS = {
     **{name: MCP_TOOL_DESCRIPTIONS[name] for name in MCP_BROWSER_TOOLS},
@@ -25,6 +26,10 @@ BROWSER_DESCRIPTIONS = {
     ),
     MCP_TOOL_BROWSER_SNAPSHOT: MCP_TOOL_DESCRIPTIONS[MCP_TOOL_BROWSER_SNAPSHOT].format(
         max_chars=MCP_BROWSER_SNAPSHOT_MAX_CHARS
+    ),
+    MCP_TOOL_BROWSER_READ: (
+        "Read the page as it is now, as text or live HTML, shaped like an `extract` result; `fetch_raw` with its "
+        f"handle returns what was read, up to {MAX_PAGE_TEXT:,} characters."
     ),
     MCP_TOOL_BROWSER_CLOSE: (
         "End your browser session and stop paying for it. Call it as soon as you are done with the session."

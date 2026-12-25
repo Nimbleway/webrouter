@@ -6,7 +6,9 @@ are read from the real environment when a session opens.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import logging
 import os
 from typing import TYPE_CHECKING
 
@@ -29,6 +31,8 @@ from web_router.mcp.env_policy import switch
 
 if TYPE_CHECKING:
     from playwright.async_api import Page, Request
+
+_LOG = logging.getLogger(__name__)
 
 
 def files_allowed() -> bool:
@@ -87,5 +91,12 @@ async def leave(page: Page, *, close_others: bool) -> None:
         await page.goto(MCP_BROWSER_BLANK_URL, timeout=BROWSER_ACTION_TIMEOUT * MS_PER_SECOND)
     for tab in page.context.pages if close_others else ():
         if tab is not page:
-            with contextlib.suppress(Exception):
-                await tab.close()
+            await close(tab)
+
+
+async def close(tab: Page) -> None:
+    """Close a tab no tool reaches. One that does not close is logged: the action it opened in is refused anyway."""
+    try:
+        await asyncio.wait_for(tab.close(), BROWSER_ACTION_TIMEOUT)
+    except Exception as error:
+        _LOG.warning("a tab the browser opened by itself did not close: %s", type(error).__name__)

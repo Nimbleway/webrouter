@@ -14,7 +14,7 @@ from sqlalchemy import Engine
 
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser.constants import MSG_NOT_OPEN, MSG_ONE_SESSION, STOP_SECONDS
+from web_router_gateway.browser.constants import MSG_BETWEEN, MSG_NOT_OPEN, MSG_ONE_SESSION, STOP_SECONDS
 from web_router_gateway.browser.session import Session
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.config.schema_browser import Captcha
@@ -50,8 +50,9 @@ class Browsers:
         """
         if not grant.allows_method(BROWSER_METHOD):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
-        if principal.kid in self._sessions:
-            raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION)
+        if (mine := self._sessions.get(principal.kid)) is not None:
+            # Named, since a client that gave up on its open never learned the id it has to close.
+            raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id) if mine.id else MSG_BETWEEN)
         if self._stopping or len(self._sessions) >= self._config.browser.max_sessions:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
         captcha = self.captcha if solve_captchas else None

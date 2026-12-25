@@ -63,6 +63,7 @@ from web_router.constants_captcha import EXTENSION_FILE_PREFIX
 from web_router.constants_urls import MSG_URL_AMBIGUOUS
 from web_router.mcp.navigation_dns import ResolutionCache
 from web_router.mcp.navigation_rules import (
+    close,
     files_allowed,
     is_subframe,
     leave,
@@ -174,13 +175,13 @@ class NavigationGuard:
     async def install(self, page: Page) -> None:
         """Route every request of the page's context through the policy. The handle's connect hook.
 
-        Also watches every navigation request -- a redirect hop included, which
-        the route never sees -- and every frame navigation, so a frame that
-        reaches a refused address and is gone again by the time :meth:`settle`
-        looks is still caught.
+        Also watches every navigation request -- a redirect hop included, which the route never sees -- and every frame
+        navigation, so a frame that reaches a refused address and is gone by the time :meth:`settle` looks is caught.
         """
         self._page = page
         page.context.on("request", self._on_request)
+        if self.policy.sites:
+            page.context.on("page", self._on_tab)
         page.on("framenavigated", self._on_frame_navigated)
         await page.context.route(MCP_BROWSER_ROUTE_PATTERN, self._route)
         await page.context.route_web_socket(MCP_BROWSER_ROUTE_PATTERN, self._route_web_socket)
@@ -217,6 +218,11 @@ class NavigationGuard:
     def _flag(self, reason: str | None) -> None:
         if reason is not None and self._blocked is None:
             self._blocked = reason
+
+    async def _on_tab(self, tab: Page) -> None:
+        """Close a tab that opened on a refused page: a slow one is listed only after its action settled."""
+        if self.policy.refusal(tab.url, current=True) is not None:
+            await close(tab)
 
     def _on_request(self, request: Request) -> None:
         if request.is_navigation_request():
