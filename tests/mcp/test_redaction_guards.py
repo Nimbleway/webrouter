@@ -51,7 +51,9 @@ def test_an_overlong_field_name_is_classified_but_not_kept() -> None:
     assert (after.currsize, after.misses) == (before.currsize, before.misses), "an overlong key entered the memo"
 
 
-@pytest.mark.parametrize("text", ["x" * 400_000, "a." * 200_000, "x" * 400_000 + " /devtools/"])
+@pytest.mark.parametrize(
+    "text", ["x" * 400_000, "a." * 200_000, "x" * 400_000 + " /devtools/", "a." * 200_000 + " /devtools/"]
+)
 def test_a_long_unbroken_run_is_read_once(text: str) -> None:
     started = time.perf_counter()
     redaction.redact(text)
