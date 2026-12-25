@@ -14,7 +14,7 @@ from tests.gateway.mcp.conftest import call, refused
 from web_router.constants import ENV_MCP_MAX_CHARS
 from web_router.types_live_data import LiveDataResponse
 from web_router_gateway.api.constants import MSG_WITHHELD
-from web_router_gateway.mcp.constants import MSG_UNKEPT
+from web_router_gateway.mcp.constants import MSG_BACKEND_REPORTED, MSG_UNKEPT
 
 
 @pytest.mark.parametrize("include_raw", [False, True])
@@ -52,3 +52,16 @@ async def test_over_mcp_the_backends_words_and_their_raw_payload_never_reach_the
     assert handle in message and "backend's own words" in message
     note = result["structuredContent"]["note"]
     assert "records is" in note and MSG_UNKEPT["withheld"] in note and "fetch_raw" not in note
+    assert MSG_BACKEND_REPORTED in note
+
+
+async def test_over_mcp_an_uncut_result_still_says_the_backend_reported_errors(client: httpx.AsyncClient) -> None:
+    result = await call(client, "live_data", {**RUN, "source": FLAWED})
+    content = result["structuredContent"]
+    assert result["isError"] is False and content["truncated"] is False and VENDOR_WORDS not in json.dumps(result)
+    assert MSG_BACKEND_REPORTED in content["note"] and MSG_UNKEPT["withheld"] not in content["note"]
+
+
+async def test_over_mcp_a_clean_answer_says_nothing_about_backend_errors(client: httpx.AsyncClient) -> None:
+    result = await call(client, "live_data", RUN)
+    assert MSG_BACKEND_REPORTED not in json.dumps(result)

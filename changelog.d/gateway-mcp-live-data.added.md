@@ -1,1 +1,1 @@
-The Gateway's MCP endpoint now lists and runs `live_data`, billed and checked as the REST call is: the key's grant, URL policy and limits apply, `provider` names the source's vendor, and the backend's error and warning text never reaches the client.
+The Gateway's MCP endpoint now lists and runs `live_data`, billed and checked as the REST call is: the key's grant, URL policy and limits apply, `provider` names the source's vendor, and the backend's error and warning text never reaches the client; the result's note says when the backend reported any.

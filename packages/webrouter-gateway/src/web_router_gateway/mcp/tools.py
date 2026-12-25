@@ -117,6 +117,7 @@ class GatewayTools:
     ) -> CallToolResult:
         response = executed.response
         why = unkept(method, response)  # as on REST: never handed back after a failed URL or withheld words
+        notes = [*notes, m.MSG_BACKEND_REPORTED] if why == "withheld" else notes  # the shaper drops extra.errors
         record = self.handles.add(principal.kid, method, None if why else response.raw)
         tail = _FETCH_RAW_TAIL
         if record.raw is None:  # nothing for fetch_raw to return
@@ -130,8 +131,7 @@ class GatewayTools:
             payload["note"] = " ".join([*notes, *filter(None, [payload.get("note")])])
         vendor = payload.pop(c.PROVIDER_FIELD)
         result = _result(method, payload, request_id)
-        cost = usd(executed.charged_micros)
-        result.meta = {**(result.meta or {}), m.META_COST_USD: cost, m.META_PROVIDER: vendor}
+        result.meta = {**(result.meta or {}), m.META_COST_USD: usd(executed.charged_micros), m.META_PROVIDER: vendor}
         return result
 
     async def _raw(self, principal: Principal, arguments: Mapping[str, Any]) -> dict[str, Any]:
