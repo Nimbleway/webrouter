@@ -8,7 +8,7 @@ is cancelled, and ``up`` waits up to :data:`CUT_OFF_SETTLE_SECONDS` for it to se
 exits. The admin listener serves the admin API and the private metrics; the data listener serves the REST API and the
 request status reads. Both answer the probes. As they start, a background task begins charging the budget holds a
 crashed call left behind, and does so again at a fixed interval until the stop; neither waits for it. After both
-stop, the pool's routers are closed on this loop.
+stop, open browser sessions are ended and settled, and the pool's routers are closed on this loop.
 """
 
 from __future__ import annotations

@@ -15,6 +15,7 @@ import yaml
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
+from web_router_gateway.browser.constants import STOP_SECONDS
 from web_router_gateway.config import load_config
 from web_router_gateway.constants import ENV_CONFIG, ENV_FIELDS, ENV_PREFIX, ENV_SECRETS
 from web_router_gateway.observability import with_probes
@@ -162,10 +163,11 @@ def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:
 
 
 def test_compose_waits_for_the_gateway_to_stop(compose: dict[str, Any]) -> None:
-    # Open requests get GRACEFUL_SHUTDOWN_SECONDS, then the calls cut off get CUT_OFF_SETTLE_SECONDS together.
+    # Open requests get GRACEFUL_SHUTDOWN_SECONDS, then the calls cut off get CUT_OFF_SETTLE_SECONDS together,
+    # then browser sessions get STOP_SECONDS.
     grace = compose["services"]["gateway"].get("stop_grace_period", "")
     assert re.fullmatch(r"\d+s", grace), "set stop_grace_period in seconds"
-    assert int(grace[:-1]) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
+    assert int(grace[:-1]) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS + STOP_SECONDS
 
 
 def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:

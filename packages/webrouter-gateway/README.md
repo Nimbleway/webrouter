@@ -34,8 +34,9 @@ exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls t
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
 A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
 running (see below), which on PostgreSQL can wait on a locked row.
-Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
-`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
+Open [browser sessions](#browser-sessions) then get up to 10 seconds to close.
+Give the process more than 20 seconds to stop, or more than 30 with browser sessions on: `docker stop`
+kills it after 10 by default, so set `--stop-timeout` (or `stop_grace_period` in Compose) above that.
 
 `up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
@@ -51,11 +52,13 @@ Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose
 ## MCP
 
 The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtual key in
-`Authorization: Bearer <key>`. A tool call takes the same path as the matching REST call: the key's
-grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
+`Authorization: Bearer <key>`. A `search`, `extract` or `answer` call takes the same path as the matching
+REST call: the key's grant, limits, budget hold and charge, so one call is billed once whichever way it
+arrives. [Browser sessions](#browser-sessions) are offered over MCP only.
 
-- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
-  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
+- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows. It shows the
+  `browser_*` tools when the grant allows [browser sessions](#browser-sessions), and `fetch_raw` beside any
+  of these. A key that may call none sees no tool. `live_data` is REST only for
   now: it is not listed over MCP, and a call to it there is refused.
 - Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
   the next one when it fails. The tools take no `provider`, `mode`, `provider_options`, `profile` or
@@ -72,9 +75,10 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   option. REST leaves nothing out.
 - One exception: when the vendors with the `index` asked for fail, the general web is searched instead, and
   `note` says so. With no vendor for that `index`, the call is refused.
-- Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
-  made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
-  8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
+- Each `search`, `extract`, `answer` and `browser_read` result carries a handle. `fetch_raw` returns the
+  backend's payload for it, free, one page at a time, and only to the key that made the call. `offset` picks
+  where a page starts and `max_chars` its size, 8,000 characters by default and 262,144 at most.
+  `next_offset` starts the next page. Each read
   counts toward the key's rate limits like a call, and any other argument is refused. As over REST, a
   result with a failed URL keeps no payload, and failure text names only the kind of failure. Over both,
   answers and raw payloads have configured credentials masked.
@@ -90,6 +94,58 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   settings turn them off (Codex: `web_search = "disabled"`; Claude Code: deny `WebSearch` and `WebFetch`).
 
 The admin listener serves no MCP.
+
+## Browser sessions
+
+An agent can open a cloud browser over MCP, act on a page and close it. Sessions are off by default. To
+offer them, turn them on and name `browser` among the allowed methods:
+
+```yaml
+credentials:
+  - { id: steel-main, vendor: steel, values: { api_key: env:STEEL_API_KEY } }
+credential_sets:
+  - { id: default, members: [steel-main] }
+policy:
+  default: { methods: [search, extract, answer, browser] }
+browser:
+  enabled: true
+  vendors: [steel, browserbase, hyperbrowser]
+  max_sessions: 10
+```
+
+- **Permission is explicit.** With no `policy.default.methods`, a key may call every method except
+  `browser`. Naming `browser` lets **every** data key of the Gateway open sessions: one key alone cannot be
+  given or refused them. Each key's and team's budgets still limit what its sessions may cost.
+- **The first usable vendor opens the session.** Only the three vendors above are accepted. The Gateway takes
+  the first one in `vendors` that the key's credential set holds, and tries no other when that open fails.
+  With none of them, the tools are still listed and `browser_open` is refused.
+- **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
+  `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. `browser_open` takes no arguments:
+  profiles, proxies, stealth and vendor options are not offered. CAPTCHA solving is turned off.
+- **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
+  is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost.
+- **A session is billed by the minute**, rounded up, at the vendor's list price. `browser_open` holds the price of
+  all 10 minutes against the key's and the team's budgets, and is refused when they cannot cover it. The end of the
+  session charges the minutes used and frees the rest.
+- **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
+  lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
+  vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
+- **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
+  its limit can still end its session.
+- **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
+  carries the vendor's session id or its connection and live-view URLs.
+- **Private addresses are refused** unless `policy.default.allow_private_networks` is `true`. `file:` URLs
+  are always refused. Domain rules are not enforced yet, so `up` refuses to start when sessions are on and
+  `policy.default.domains` has a rule.
+- **A session lives in the process that opened it.** With several replicas, route each key to one replica
+  (sticky routing). Another replica answers as for an unknown id. After a crash, the vendor's limit ends the
+  session and the Gateway charges the whole hold. A normal stop closes every session and charges the minutes
+  used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
+- **The session limits are per process too.** A key has one session at a time, and `max_sessions` caps all keys
+  together, in each process. A key whose calls reach several replicas can have one session on each.
+
+The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
+[Outbound proxy and CA](#outbound-proxy-and-ca)).
 
 ## Keys
 

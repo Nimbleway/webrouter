@@ -4,12 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import httpx
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import create_engine
 from tests.gateway.browser.conftest import MINUTE_MICROS, Stand
+from tests.gateway.execution.conftest import SET, TEAM
+from tests.gateway.mcp.conftest import listed
 from tests.gateway.storage.conftest import sqlite_target
 
+from web_router.constants import MCP_BROWSER_TOOLS
+from web_router_gateway.auth import KeyCache, create_virtual_key
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import LoopCloser
 from web_router_gateway.requests import RequestDigester
@@ -36,6 +41,20 @@ async def test_closing_the_data_plane_ends_and_settles_an_open_session(stand: St
     await DataPlane(table._config, stand.rig.pool, LoopCloser(), stand.rig.claims(), table).aclose()
     assert not stand.steel.running
     assert stand.holds() == [("settled", MINUTE_MICROS)]
+
+
+async def test_the_app_up_serves_offers_the_sessions_it_opened(stand: Stand) -> None:
+    table, _ = stand.browsers(
+        policy={"default": {"methods": ["browser"]}},
+        credentials=[{"id": "steel", "vendor": "steel", "values": {"api_key": "env:GW_TEST_STEEL_KEY"}}],
+        credential_sets=[{"id": SET, "members": ["steel"]}],
+    )
+    engine = stand.rig.engine
+    app = DataPlane(table._config, stand.rig.pool, LoopCloser(), stand.rig.claims(), table).app(KeyCache(engine))
+    headers = {"Authorization": f"Bearer {create_virtual_key(engine, team=TEAM).token}"}
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://gateway", headers=headers) as client:
+        assert await listed(client) == [*MCP_BROWSER_TOOLS, "fetch_raw"]
 
 
 @pytest.mark.parametrize("rule", ["deny", "allow"])

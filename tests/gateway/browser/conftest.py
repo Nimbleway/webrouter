@@ -12,13 +12,14 @@ from typing import Any
 import httpx
 import pytest
 from sqlalchemy import select
-from tests.gateway.execution.conftest import SET, WIDE, Rig, config, new_id
+from tests.gateway.execution.conftest import SET, TEAM, WIDE, Rig, config, new_id
 from tests.gateway.isolation.gateway_adapter import GatewayPool
 from tests.gateway.storage.conftest import Target, postgres_database, target
 
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
-from web_router_gateway.auth import Principal
+from web_router_gateway.api import build_data_app
+from web_router_gateway.auth import KeyCache, Principal, create_virtual_key
 from web_router_gateway.browser import Browsers, Session, constants
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import budget_reservations, spend_events
@@ -26,6 +27,7 @@ from web_router_gateway.storage.store import open_store
 
 __all__ = ["postgres_database", "target"]
 
+Client = Callable[..., httpx.AsyncClient]
 SECRET = "test-steel-key-0001"
 MINUTE_MICROS, FIVE_MINUTES_MICROS, FULL_MICROS = 1667, 8334, 16667
 """One, five and ten minutes on Steel, at its listed $0.00166667 a minute, each total rounded up."""
@@ -128,6 +130,28 @@ def stand(target: Target, monkeypatch: pytest.MonkeyPatch) -> Iterator[Stand]:
     finally:
         pool.close()
         store.close()
+
+
+def app_of(stand: Stand, grant: Grant = MAY_BROWSE, *, offered: bool = True, **sections: Any) -> Any:
+    """An app whose keys all hold ``grant``, with the browser sessions when ``offered``."""
+    table, _ = stand.browsers(grant, **sections)
+    engine, claims, cache = stand.rig.engine, stand.rig.claims(), KeyCache(stand.rig.engine)
+    browsers = table if offered else None
+    return build_data_app(
+        table._config, stand.rig.pool, engine, claims, cache, grants=lambda _: grant, browsers=browsers
+    )
+
+
+@pytest.fixture
+def gateway(stand: Stand) -> Client:
+    """An MCP client with a new key: of the app given, or of one built from ``sections`` of gateway.yaml."""
+
+    def client(app: Any = None, **sections: Any) -> httpx.AsyncClient:
+        headers = {"Authorization": f"Bearer {create_virtual_key(stand.rig.engine, team=TEAM).token}"}
+        transport = httpx.ASGITransport(app=app or app_of(stand, **sections))
+        return httpx.AsyncClient(transport=transport, base_url="http://gateway", headers=headers)
+
+    return client
 
 
 async def ended(session: Session) -> None:
