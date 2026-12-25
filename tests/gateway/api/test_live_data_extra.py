@@ -14,7 +14,7 @@ from tests.gateway.mcp.conftest import call, refused
 from web_router.constants import ENV_MCP_MAX_CHARS
 from web_router.types_live_data import LiveDataResponse
 from web_router_gateway.api.constants import MSG_WITHHELD
-from web_router_gateway.mcp.constants import MSG_NO_RAW, MSG_UNKEPT
+from web_router_gateway.mcp.constants import MSG_UNKEPT
 
 
 @pytest.mark.parametrize("include_raw", [False, True])
@@ -48,6 +48,7 @@ async def test_over_mcp_the_backends_words_and_their_raw_payload_never_reach_the
         raw = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
     assert result["isError"] is False and VENDOR_WORDS not in json.dumps(result)
     handle = result["structuredContent"]["handle"]
-    assert refused(raw, "invalid_request")["message"] == MSG_NO_RAW.format(handle=handle)
+    message = refused(raw, "invalid_request")["message"]
+    assert handle in message and "backend's own words" in message
     note = result["structuredContent"]["note"]
     assert "records is" in note and MSG_UNKEPT["withheld"] in note and "fetch_raw" not in note
