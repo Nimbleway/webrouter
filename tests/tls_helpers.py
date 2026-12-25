@@ -1,9 +1,13 @@
-"""A certificate for a local TLS server, which a test trusts as its own CA."""
+"""A local TLS server and its certificate, which a test trusts as its own CA."""
 
 from __future__ import annotations
 
 import datetime
-from collections.abc import Sequence
+import ssl
+import threading
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from cryptography import x509
@@ -29,3 +33,19 @@ def self_signed_certificate(folder: Path, hosts: Sequence[str]) -> tuple[Path, P
     ca.write_bytes(certificate.public_bytes(pem))
     secret.write_bytes(key.private_bytes(pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
     return ca, secret
+
+
+@contextmanager
+def tls_server(folder: Path, host: str, handler: type[BaseHTTPRequestHandler]) -> Iterator[tuple[int, Path]]:
+    """Serve ``handler`` on loopback with a certificate for ``host`` only; yields the port and the CA file."""
+    ca, key = self_signed_certificate(folder, [host])
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.load_cert_chain(ca, key)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        yield httpd.server_address[1], ca
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
