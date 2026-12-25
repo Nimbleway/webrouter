@@ -1,0 +1,142 @@
+"""Governance policies merged into the one a call obeys: each layer can only tighten what the others allow.
+
+Field by field, over the layers that set the field (a field no layer sets stays ungoverned):
+
+- ``domains``: blocks join; allow lists meet by subtree, so ``docs.example.com`` and ``example.com`` meet
+  at ``docs.example.com``, and an allowed domain inside a block is dropped: a block wins.
+- ``providers``: denies join; allow lists keep the backends every one names, less any denied.
+- ``safe_search``: the strictest level. ``url_policy``: ``public_only`` when any layer sets it.
+- ``data_apis``: the vendors every list names; each vendor's endpoint lists meet, and it may write only
+  where every rule allows writes.
+
+When allow lists share nothing, so no call could pass, the merge raises :class:`PolicyConflict`; it
+never falls back to a wider list. Merged at startup, that is a configuration error; where a layer is
+known only when a call arrives, refuse that call.
+"""
+
+from __future__ import annotations
+
+import operator
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
+from functools import reduce
+
+from web_router._hostnames import in_subtree
+from web_router.constants_governance import MSG_NO_COMMON_ENTRY
+from web_router.governance.policy import DataApiRule, DomainRule, Policy, ProviderRule
+from web_router.providers._safe_search import LEVELS
+
+Inside = Callable[[str, str], bool]
+"""Whether the first entry falls within what the second covers: a subdomain, or the same name."""
+
+
+class PolicyConflict(ValueError):
+    """The layers' allow lists share no entry, so the merged policy could let no call through."""
+
+
+@dataclass(frozen=True)
+class HypotheticalFailure:
+    """The shadow layers, added to the enforcing ones, would conflict: why, without naming any entry."""
+
+    reason: str
+
+
+@dataclass(frozen=True)
+class EffectivePolicy:
+    """What a call obeys (``enforcing``), and what it would obey if the shadow layers enforced too."""
+
+    enforcing: Policy
+    hypothetical: Policy | HypotheticalFailure
+    layers: tuple[str, ...]
+    """The name of each layer merged, in the order given."""
+
+
+def merge(*policies: Policy) -> EffectivePolicy:
+    """``policies`` as one :class:`EffectivePolicy`: the ``enforce`` layers tightened into ``enforcing``, and
+    every layer, shadow ones too, into ``hypothetical``. Raises :class:`PolicyConflict` when the enforcing
+    layers conflict; shadow layers that would conflict only make ``hypothetical`` a failure."""
+    enforcing = tighten(*(policy for policy in policies if policy.mode == "enforce"))
+    hypothetical: Policy | HypotheticalFailure
+    try:
+        hypothetical = tighten(*policies)
+    except PolicyConflict as error:
+        hypothetical = HypotheticalFailure(str(error))
+    return EffectivePolicy(enforcing, hypothetical, tuple(policy.name for policy in policies))
+
+
+def tighten(*policies: Policy) -> Policy:
+    """``policies`` as one enforcing policy that refuses whatever any of them refuses, whatever their mode.
+    The order does not matter, and merging a policy with itself gives what merging it alone gives."""
+    domains = [policy.domains for policy in policies if policy.domains is not None]
+    providers = [policy.providers for policy in policies if policy.providers is not None]
+    levels = [LEVELS.index(policy.safe_search) for policy in policies if policy.safe_search is not None]
+    return Policy(
+        domains=_domains(domains) if domains else None,
+        providers=_providers(providers) if providers else None,
+        safe_search=LEVELS[max(levels)] if levels else None,
+        data_apis=_data_apis([policy.data_apis for policy in policies if policy.data_apis is not None]),
+        url_policy="public_only" if any(policy.url_policy for policy in policies) else None,
+    )
+
+
+def _domains(rules: Sequence[DomainRule]) -> DomainRule:
+    allows = [rule.allow for rule in rules if rule.allow is not None]
+    allow, block = _allow_less_block(allows, [host for rule in rules for host in rule.block], in_subtree)
+    return DomainRule(allow=allow, block=block)
+
+
+def _providers(rules: Sequence[ProviderRule]) -> ProviderRule:
+    allows = [rule.allow for rule in rules if rule.allow is not None]
+    allow, deny = _allow_less_block(allows, [name for rule in rules for name in rule.deny], operator.eq)
+    return ProviderRule(allow=allow, deny=deny)
+
+
+def _allow_less_block(
+    allows: Sequence[tuple[str, ...]], blocks: Iterable[str], inside: Inside
+) -> tuple[tuple[str, ...] | None, tuple[str, ...]]:
+    """The allow lists met and the blocks joined, then each allowed entry inside a block dropped."""
+    block = _roots(blocks, inside)
+    if not allows:
+        return None, block
+    met = reduce(lambda left, right: _meet(left, right, inside), allows[1:], _roots(allows[0], inside))
+    allow = tuple(entry for entry in met if not _covered(entry, block, inside))
+    if not allow:
+        raise PolicyConflict(MSG_NO_COMMON_ENTRY)
+    return allow, block
+
+
+def _meet(left: Sequence[str], right: Sequence[str], inside: Inside) -> tuple[str, ...]:
+    """What both lists cover: each entry of one that lies inside an entry of the other."""
+    both = [entry for entry in left if _covered(entry, right, inside)]
+    return _roots(both + [entry for entry in right if _covered(entry, left, inside)], inside)
+
+
+def _roots(entries: Iterable[str], inside: Inside) -> tuple[str, ...]:
+    """``entries`` sorted, without one another covers: ``docs.example.com`` goes where ``example.com`` is."""
+    unique = set(entries)
+    return tuple(sorted(e for e in unique if not any(o != e and inside(e, o) for o in unique)))
+
+
+def _covered(entry: str, entries: Iterable[str], inside: Inside) -> bool:
+    return any(inside(entry, other) for other in entries)
+
+
+def _data_apis(lists: Sequence[tuple[DataApiRule, ...]]) -> tuple[DataApiRule, ...] | None:
+    if not lists:
+        return None
+    vendors = set.intersection(*({rule.vendor for rule in rules} for rules in lists))
+    merged = [_vendor([rule for rules in lists for rule in rules if rule.vendor == vendor]) for vendor in vendors]
+    kept = tuple(sorted((rule for rule in merged if rule is not None), key=lambda rule: rule.vendor))
+    if not kept:
+        raise PolicyConflict(MSG_NO_COMMON_ENTRY)
+    return kept
+
+
+def _vendor(rules: Sequence[DataApiRule]) -> DataApiRule | None:
+    """One vendor's rules as one, or ``None`` where their endpoint lists share nothing."""
+    lists = [set(rule.endpoints) for rule in rules if rule.endpoints is not None]
+    endpoints = tuple(sorted(set.intersection(*lists))) if lists else None
+    if endpoints == ():
+        return None
+    writes = all(rule.allow_writes for rule in rules)
+    return DataApiRule(vendor=rules[0].vendor, endpoints=endpoints, allow_writes=writes)
