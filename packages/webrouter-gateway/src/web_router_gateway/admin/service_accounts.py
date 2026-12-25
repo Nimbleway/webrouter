@@ -43,7 +43,8 @@ def list_in(engine: Engine, team_id: str, locked: Locked) -> list[dict[str, Any]
 def require_live(connection: Connection, team_id: str, name: str) -> None:
     """Refuse unless ``name`` is a live service account of the team; a key may be bound only to one.
 
-    Call it after :func:`live_team`: the team's locked row orders it after, or before, any revoke.
+    Call it once the team's row is locked (:func:`live_team` or :func:`lock_team`): the row orders it
+    after, or before, any revoke.
     """
     row = _row(connection, team_id, name)
     if row is None or row["revoked_at"] is not None:
