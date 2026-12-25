@@ -41,6 +41,7 @@ async def test_a_snapshot_keeps_its_own_address_and_title_and_loses_its_refs(mon
     async def navigate() -> None:
         browser.url = "https://new.example/"
         page._on_navigated(SimpleNamespace(parent_frame=None))  # type: ignore[arg-type]
+        page._refs = frozenset({"e9"})  # as a snapshot of the new page leaves them
 
     def while_navigating(tree: str) -> str:
         asyncio.run_coroutine_threadsafe(navigate(), loop).result(5)
@@ -52,3 +53,4 @@ async def test_a_snapshot_keeps_its_own_address_and_title_and_loses_its_refs(mon
     assert taken.url == taken.title == "https://old.example/" and "e5" in taken.tree
     with pytest.raises(StaleElementError):
         await page.click(ref="e5", selector=None, timeout=5)
+    page._in_snapshot("click", "e9")
