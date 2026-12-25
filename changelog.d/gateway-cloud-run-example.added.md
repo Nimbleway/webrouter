@@ -1,0 +1,1 @@
+An OpenTofu and Terraform example (`deploy/terraform/examples/google-cloud-run/`) runs the self-hosted Gateway on Google Cloud Run with PostgreSQL on Cloud SQL and secrets from Secret Manager. It is checked offline with OpenTofu and has not been run on Google Cloud.
