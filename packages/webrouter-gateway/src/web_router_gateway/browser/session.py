@@ -67,7 +67,10 @@ class Session:
         self.task = asyncio.create_task(self._run())
 
     async def opened(self) -> None:
-        """Wait for the open, or raise why it was refused; a caller that stops waiting ends the session."""
+        """Wait for the open, or raise why it was refused.
+
+        Cancelling the wait ends the session. A client that hangs up cancels nothing: its session stays open.
+        """
         try:
             await asyncio.shield(self._opened)
         except asyncio.CancelledError:
@@ -131,7 +134,9 @@ class Session:
         self.end()
 
     async def _open(self, router: AsyncWebRouter, vendor: str) -> None:
-        if self._ending.is_set():  # the caller left or the Gateway is stopping, and the vendor was asked for nothing
+        if (
+            self._ending.is_set()
+        ):  # the wait was cancelled or the Gateway is stopping, and the vendor was asked for nothing
             self._refused = True
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
 

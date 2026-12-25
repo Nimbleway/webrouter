@@ -30,6 +30,7 @@ from web_router.constants import (
     MCP_TOOL_BROWSER_TYPE,
     MCP_TOOL_EXTRACT,
 )
+from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT, MCP_MSG_BROWSER_TEXT_CUT
 from web_router.mcp.browser_open import lower, noted
 from web_router.mcp.browsers import BrowserSessions, check_target
 from web_router.mcp.handles import Record
@@ -129,6 +130,8 @@ class BrowserActions:
         response = ExtractResponse(
             provider=self._browsers.provider_of(session_id), documents=[type(document).model_validate(raw)], raw=[raw]
         )
+        if raw["content"].endswith(MCP_MSG_BROWSER_TEXT_CUT):
+            lowered.append(MCP_MSG_BROWSER_READ_CUT)
         record = self._keep(MCP_TOOL_BROWSER_READ, raw=raw)
         shaped = shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
         return {MCP_ARG_SESSION_ID: session_id, **self._scrubbed(shaped, count, lowered)}
