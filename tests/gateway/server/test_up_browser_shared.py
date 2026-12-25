@@ -37,9 +37,10 @@ async def _call(up: Up, client: httpx.AsyncClient, tool: str, *, wait: float = 6
 
 async def test_a_large_page_does_not_hold_up_other_callers(up: Up) -> None:
     waits: list[float] = []
+    was_read = asyncio.Event()
 
     async def others(client: httpx.AsyncClient) -> None:
-        while True:
+        while not was_read.is_set():
             asked = time.perf_counter()
             await client.get(f"http://127.0.0.1:{up.env['WEB_ROUTER_GATEWAY_PORT']}/healthz", timeout=60)
             waits.append(time.perf_counter() - asked)
@@ -48,9 +49,10 @@ async def test_a_large_page_does_not_hold_up_other_callers(up: Up) -> None:
     async with httpx.AsyncClient() as client:
         session = (await _call(up, client, "browser_open"))["structuredContent"]["session_id"]
         await _call(up, client, "browser_goto", session_id=session, url=f"{up.steel.url}/pages/large.html")
-        polling = asyncio.create_task(others(client))
-        read = await _call(up, client, "browser_read", session_id=session)
-        polling.cancel()
+        async with asyncio.TaskGroup() as group:  # waits for the poll still under way at the read's end: it counts too
+            group.create_task(others(client))
+            read = await _call(up, client, "browser_read", session_id=session)
+            was_read.set()
         await _call(up, client, "browser_close", session_id=session)
     assert MCP_MSG_BROWSER_READ_CUT in read["structuredContent"]["note"]
     assert max(waits) < LONGEST_WAIT
