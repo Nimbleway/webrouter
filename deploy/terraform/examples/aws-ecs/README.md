@@ -23,7 +23,7 @@ You need:
 
 - OpenTofu or Terraform 1.11 or later, the AWS CLI with the
   [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html),
-  and Docker.
+  and Docker. Sign the AWS CLI in and set `AWS_REGION`: `tofu` uses the same login and region.
 - A VPC with two public and two private subnets, each pair in different zones. The private ones need a
   NAT route out, for the image, the logs and vendor calls.
 - A domain name, and an issued ACM certificate for it in the same region.
@@ -45,15 +45,21 @@ The load balancer, the task, the database and the secrets all cost money while t
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
    other key.
 2. Create a secret for each vendor key the same way. `gateway.yaml` starts with one, for Exa.
-3. Build both images from the repository root, and push the second to ECR:
+3. Build the Gateway's image from the root of this repository:
 
    ```bash
    docker build --platform linux/amd64 -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local .
-   docker build --platform linux/amd64 -t <ECR repository>:<tag> deploy/terraform/examples/aws-ecs
+   ```
+
+   Then, from your copy of this folder, add its `gateway.yaml` and push the result to ECR:
+
+   ```bash
+   aws ecr get-login-password | docker login --username AWS --password-stdin <account>.dkr.ecr.<region>.amazonaws.com
+   docker build --platform linux/amd64 -t <ECR repository>:<tag> .
    docker push <ECR repository>:<tag>
    ```
 
-4. Write `terraform.tfvars` in this folder:
+4. Write `terraform.tfvars` in the same folder:
 
    ```hcl
    image                        = "<ECR repository>:<tag>"
@@ -88,9 +94,12 @@ The second command prints the virtual key once. The search bills your Exa key.
 ## Who may open the admin shell
 
 ECS Exec gives a root shell in the container that holds the master key, the database URL and the vendor
-keys. Give the IAM permission `ecs:ExecuteCommand` on this cluster only to people who may read those
-secrets. After setup, set `admin_shell = false` and apply. That also takes the permission away from the
-task's own role. Set it back to `true` to manage keys again.
+keys. Give the IAM permission `ecs:ExecuteCommand` on this cluster and its tasks only to people who may
+read those secrets. Deny everyone `ssm:StartSession` on ECS tasks, because it opens the same shell
+([AWS's policy examples](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-exec.html)).
+
+After setup, set `admin_shell = false` and apply. That starts a new task without the shell and takes the
+permission away from the task's role. To manage keys again, set it back to `true` and apply.
 
 The cluster does not record what a session prints, because the admin commands print keys.
 
@@ -119,15 +128,18 @@ To change the database password, put the new one in its secret. Then raise both 
   `desired_count = 2`, a caller gets up to twice each limit, and a handle works only on the task that made
   it. `migrate` is safe to run in several tasks at once.
 - **Long calls.** The load balancer waits 360 seconds for an answer. If you raise `timeouts.call_seconds`,
-  raise `longest_call_seconds` in `network.tf` above it.
+  raise `longest_call_seconds` in `network.tf` above it, but keep it below 620. A `live_data` run can last
+  longer than that: the caller then gets a 504, and the run is still charged.
   [Proxies in front](../../../../packages/webrouter-gateway/README.md#proxies-in-front) says why.
 - **Configuration.** `gateway.yaml` is in the image. After an edit, build and push a new tag, set `image`
   to it and apply.
 - **Upgrade.** Take a snapshot with `aws rds create-db-snapshot`, then build and apply a new tag in the
   same way. `migrate` updates the schema before the new Gateway starts, and the old task serves until then.
+  If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
 - **Backup.** RDS keeps seven days of backups. Restore them with the same master key.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
-  It leaves a final snapshot, your own secrets and the ECR images, which still cost money.
+  It leaves a final snapshot, your own secrets and the ECR images, which still cost money. Delete that
+  snapshot before a second teardown, which needs its name.
 
 ## Check it
 

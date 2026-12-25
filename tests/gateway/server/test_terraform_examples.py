@@ -1,4 +1,4 @@
-"""The Terraform examples agree with the Gateway they run; `tofu test` checks the HCL itself."""
+"""The Terraform examples agree with the Gateway they run. `tofu test`, run by hand, checks the HCL itself."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest
         monkeypatch.delenv(name, raising=False)
     config = load_config(AWS_DIR / "gateway.yaml", environ=TASK_ENV).config
     check_binds(config)
+    assert "sslmode=verify-full" in (AWS_DIR / "database.tf").read_text()
     assert len(config.server.client_ip.trusted_proxies) == 2
     assert _seconds(r"longest_call_seconds = (\d+)", NETWORK) > config.timeouts.call_seconds
 

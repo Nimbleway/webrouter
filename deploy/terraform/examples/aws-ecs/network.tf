@@ -5,7 +5,7 @@ data "aws_subnet" "public" {
 
 locals {
   vpc_id = data.aws_subnet.public[var.public_subnet_ids[0]].vpc_id
-  # Longer than a call can last: the Gateway's timeouts.call_seconds, 300 by default, and some margin.
+  # Above the Gateway's timeouts.call_seconds, 300 by default, and below its 620-second keep-alive.
   longest_call_seconds = 360
 }
 

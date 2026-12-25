@@ -6,7 +6,8 @@ variable "public_subnet_ids" { type = list(string) }
 variable "private_subnet_ids" { type = list(string) }
 # An issued ACM certificate for the Gateway's domain name.
 variable "certificate_arn" { type = string }
-# The Secrets Manager secrets that hold the master key and the database password.
+# The Secrets Manager secrets that hold the master key and the database password. The password goes into a URL
+# as it is, so use only letters and digits.
 variable "master_key_secret_arn" { type = string }
 variable "database_password_secret_arn" { type = string }
 

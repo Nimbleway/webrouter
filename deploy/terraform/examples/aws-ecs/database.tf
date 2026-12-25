@@ -34,5 +34,5 @@ resource "aws_secretsmanager_secret_version" "database_url" {
   secret_id = aws_secretsmanager_secret.database_url.id
   secret_string_wo = format("postgresql://gateway:%s@%s/gateway?sslmode=verify-full",
   ephemeral.aws_secretsmanager_secret_version.database_password.secret_string, aws_db_instance.this.endpoint)
-  secret_string_wo_version = 1
+  secret_string_wo_version = 1 # raise it when the password or the database's address changes
 }

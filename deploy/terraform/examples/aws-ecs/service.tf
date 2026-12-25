@@ -94,9 +94,10 @@ resource "aws_ecs_task_definition" "this" {
         { name = "WEB_ROUTER_GATEWAY_CLIENT_IP_MODE", value = "forwarded" },
         { name = "WEB_ROUTER_GATEWAY_TRUSTED_PROXIES", value = join(",", [for subnet in data.aws_subnet.public : subnet.cidr_block]) },
       ]
-      secrets          = [for name, arn in local.secrets : { name = name, valueFrom = arn }]
-      stopTimeout      = 30 # a stop can take the Gateway a little over 20 seconds
-      linuxParameters  = { initProcessEnabled = true }
+      secrets     = [for name, arn in local.secrets : { name = name, valueFrom = arn }]
+      stopTimeout = 30 # a stop can take the Gateway a little over 20 seconds
+      # ECS Exec wants an init process. Changing it with the switch also starts a new task, which Exec needs.
+      linuxParameters  = { initProcessEnabled = var.admin_shell }
       logConfiguration = local.logs
     },
   ])
@@ -111,6 +112,10 @@ resource "aws_ecs_service" "this" {
   enable_execute_command            = var.admin_shell
   health_check_grace_period_seconds = 120
   wait_for_steady_state             = true
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
   network_configuration {
     subnets         = var.private_subnet_ids
     security_groups = [aws_security_group.gateway.id]
@@ -120,7 +125,7 @@ resource "aws_ecs_service" "this" {
     container_name   = "gateway"
     container_port   = 4000
   }
-  depends_on = [aws_lb_listener.https, aws_iam_role_policy.secrets, aws_iam_role_policy_attachment.execution]
+  depends_on = [aws_lb_listener.https, aws_iam_role_policy.secrets, aws_iam_role_policy.exec, aws_iam_role_policy_attachment.execution]
 }
 
 # Point the Gateway's domain name here with a CNAME or alias record.
