@@ -57,6 +57,8 @@ GATEWAY_MODE_OPTIONS: Final = {"provider", "gateway_url", "api_key"}
 
 PROVIDER_OBJECT: Final = "a provider object"
 """What a refusal calls a provider that is no name: it would run here."""
+SHARED_BUDGET_BLOCK: Final = "a SharedBudget block"
+ATTEMPT_HOOKS_BLOCK: Final = "attempt_hooks"
 MSG_GATEWAY_BOTH: Final = "gateway_url and api_key go together: pass both to call a Gateway, or neither."
 MSG_GATEWAY_SUBCLASS: Final = (
     "Gateway mode is for WebRouter and AsyncWebRouter themselves: a method {name} adds could run locally."

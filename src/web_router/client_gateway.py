@@ -1,15 +1,14 @@
 """Gateway mode: what ``WebRouter(gateway_url=..., api_key=...)`` and its async twin become.
 
-Such a router holds no vendor, router, cache or key: the constructor hands over to :func:`enter_gateway_mode` before
-it sets any up, and the four web methods give their request to the transport. Every other public name of the router,
-one added later included, is refused by :meth:`_GatewayMode.__getattribute__` until
-:data:`~web_router.constants_gateway.GATEWAY_ACCEPTS` lists it. ``open_browser("local")`` alone runs here, on a
-direct router kept for it.
+Such a router holds no vendor, cache or key: the constructor calls :func:`enter_gateway_mode` before it sets any up,
+and the four web methods give their request to the transport. Every other public name, one added later included, is
+refused until ``GATEWAY_ACCEPTS`` lists it. ``open_browser("local")`` alone runs here, on a direct router kept for it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import aclosing, closing
 from inspect import signature
 from typing import Any, TypeVar
 
@@ -18,6 +17,7 @@ from web_router.client_gateway_transport import AsyncGatewayTransport, GatewayTr
 from web_router.client_live_data import _name_of_source
 from web_router.client_requests import PreparedExtract, build_extract_request, build_search_request
 from web_router.constants_gateway import (
+    ATTEMPT_HOOKS_BLOCK,
     GATEWAY_ACCEPTS,
     GATEWAY_MODE_NAMES,
     GATEWAY_MODE_OPTIONS,
@@ -27,6 +27,7 @@ from web_router.constants_gateway import (
     MSG_GATEWAY_REFUSED,
     MSG_GATEWAY_SUBCLASS,
     PROVIDER_OBJECT,
+    SHARED_BUDGET_BLOCK,
 )
 from web_router.constants_live_data_any import MSG_LIVE_DATA_OTHER_BACKEND
 from web_router.exceptions import ConfigurationError
@@ -89,14 +90,13 @@ class _GatewayMode:
         given = direct.bind(self, *args, **options).arguments
         del given["self"]
         accepted = GATEWAY_ACCEPTS[method]
-        # Passing a refused argument's own default asks for nothing. These defaults are None, True or False, so ``is``
-        # tells a 0 from a False. No data APIs are listed here, so of data_apis' values only False is what is done.
+        # A refused argument at its own default asks for nothing; ``is`` tells 0 from False. No data APIs are listed.
         harmless = {name: option.default for name, option in direct.parameters.items()} | {"data_apis": False}
         refused = [f"{method}({name}=)" for name in given if name not in accepted and given[name] is not harmless[name]]
         if not isinstance(given.get("provider"), str | None):
             refused.append(PROVIDER_OBJECT)
         if method != "open_browser":  # it runs here, where both blocks hold as on a direct router
-            blocks = {"a SharedBudget block": current_pool(self) is not None, "attempt_hooks": hooked()}
+            blocks = {SHARED_BUDGET_BLOCK: current_pool(self) is not None, ATTEMPT_HOOKS_BLOCK: hooked()}
             refused += [name for name, in_force in blocks.items() if in_force]
         _refuse(refused)
         return {name: given[name] for name in given if name in accepted}
@@ -168,8 +168,8 @@ class _GatewayWebRouter(_GatewayMode, WebRouter):
         return self._browsers.open_browser(Provider.LOCAL, **self._local_browser(args, options))
 
     def close(self) -> None:
-        self._transport.close()
-        self._browsers.close()
+        with closing(self._transport):  # closed also when a browser's release fails
+            self._browsers.close()
 
 
 class _AsyncGatewayWebRouter(_GatewayMode, AsyncWebRouter):
@@ -196,5 +196,5 @@ class _AsyncGatewayWebRouter(_GatewayMode, AsyncWebRouter):
         return await self._browsers.open_browser(Provider.LOCAL, **self._local_browser(args, options))
 
     async def aclose(self) -> None:
-        await self._transport.aclose()
-        await self._browsers.aclose()
+        async with aclosing(self._transport):
+            await self._browsers.aclose()
