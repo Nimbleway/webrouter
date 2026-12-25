@@ -29,7 +29,7 @@ from web_router.routing.router_setup import TOOL_OF
 from web_router.types import NormalizedRequest, provider_name
 from web_router.types_live_data import LiveDataRequest
 from web_router_gateway.auth import Principal
-from web_router_gateway.budgets import Outcome, PerAttemptHold, estimate_micros, refusal, reserve
+from web_router_gateway.budgets import Admission, Outcome, PerAttemptHold, estimate_micros, grow, refusal, reserve
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.constants import (
@@ -154,6 +154,23 @@ def reserve_hold(
         raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE) from error
     if admission.outcome is Outcome.REPLAYED:
         raise ExecutionError(ExecutionCode.DUPLICATE_REQUEST_ID)
+    _admitted(admission)
+
+
+def grow_hold(engine: Engine, reservation_id: str, micros: int, now: datetime) -> None:
+    """Raise the call's unused first hold to ``micros``, or refuse as :func:`reserve_hold` does; blocks on the store.
+
+    A hold no longer held lapsed while the store missed its renewals, so it answers as the store being unavailable.
+    """
+    try:
+        with engine.connect() as connection:
+            admission = grow(connection, reservation_id, micros, expires_at=int(now.timestamp()) + HOLD_SECONDS)
+    except (SQLAlchemyError, LookupError) as error:
+        raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE) from error
+    _admitted(admission)
+
+
+def _admitted(admission: Admission) -> None:
     refused = refusal(admission)
     if refused is not None:
         raise ExecutionError(REFUSED[refused.status], retry_after=admission.retry_after)
