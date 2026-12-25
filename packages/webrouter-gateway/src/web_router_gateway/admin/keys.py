@@ -123,16 +123,21 @@ def set_enabled(
     return find_key(engine, name, team)
 
 
-def move_key(connection: Connection, key: KeyInfo, to: str) -> None:
-    """Put ``key`` in team ``to`` in the caller's open transaction; the caller checks that ``to`` is live."""
+def move_key(connection: Connection, key: KeyInfo, to: str) -> KeyInfo:
+    """Put ``key`` in team ``to`` in the caller's open transaction and return it as it now stands there.
+
+    The caller checks that ``to`` is live.
+    """
     mine = (virtual_key.c.kid == key.kid, virtual_key.c.team == key.team)
     try:
         moved = connection.execute(update(virtual_key).where(*mine).values(team=to)).rowcount
     except IntegrityError:  # the unique (team, alias) index: the name is taken there
         raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=key.name, team=to)) from None
-    if not moved:  # another move took it first
+    found = _info(connection.execute(select(virtual_key).where(virtual_key.c.kid == key.kid)).mappings().one())
+    if not moved or found is None:  # another move took it first
         raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND)
     bump(connection)
+    return found
 
 
 def _info(row: RowMapping | None) -> KeyInfo | None:

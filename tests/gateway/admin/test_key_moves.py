@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import Connection, Engine, update
+from sqlalchemy import Connection, Engine, func, update
 from sqlalchemy.exc import OperationalError
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import Clock, bearer
@@ -101,6 +101,21 @@ def test_an_enable_that_checked_the_old_team_does_not_switch_on_a_moved_key(
     assert refused.value.code is AdminCode.KEY_NOT_FOUND
     monkeypatch.undo()
     assert admin.get(f"{KEYS}/deploy/usage", params={"team": "growth"}).json()["enabled"] is False
+
+
+def test_a_move_answers_with_the_key_as_it_left_it(
+    engine: Engine, admin: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _key(admin)
+    checked = teams.live_team
+
+    def then_disabled(connection: Connection, team_id: str, locked: teams.Locked) -> str:
+        found = checked(connection, team_id, locked)  # as a disable committed after the key was read would leave it
+        connection.execute(update(virtual_key).where(virtual_key.c.alias == "deploy").values(disabled_at=func.now()))
+        return found
+
+    monkeypatch.setattr(teams, "live_team", then_disabled)
+    assert moves.move(engine, "deploy", "default", "growth", ())["enabled"] is False
 
 
 def test_every_process_sees_the_new_team_within_a_second(admin: TestClient, cache: KeyCache, clock: Clock) -> None:
