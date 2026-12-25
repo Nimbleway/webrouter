@@ -39,6 +39,7 @@ _SAMPLES = (
     Policy(data_apis=(DataApiRule(vendor="ads", endpoints=("read",)),), safe_search="off"),
 )
 _CONFLICT = "conflict"
+_SPACE = {"host": len(_HOSTS), "provider": len(_PROVIDERS), "api": len(_CALLS)}
 
 
 def _outcome(build: Callable[[], Policy]) -> Policy | str:
@@ -75,9 +76,12 @@ def _refused(policy: Policy) -> set[tuple[object, ...]]:
 def test_a_merge_refuses_exactly_what_some_layer_refuses() -> None:
     for left, right in product(_SAMPLES, repeat=2):
         merged = _outcome(lambda: tighten(left, right))  # noqa: B023 -- called at once
-        if merged != _CONFLICT:
+        both = _refused(left) | _refused(right)
+        if merged == _CONFLICT:  # a conflict is right only when one field already refuses all its calls
+            assert any(sum(call[0] == kind for call in both) == size for kind, size in _SPACE.items())
+        else:
             assert isinstance(merged, Policy)
-            assert _refused(merged) == _refused(left) | _refused(right)
+            assert _refused(merged) == both
 
 
 def test_merging_is_associative_and_the_order_does_not_matter() -> None:
