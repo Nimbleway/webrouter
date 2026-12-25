@@ -15,8 +15,9 @@ import pytest
 from tests.max_extract.conftest import URLS, _member, _Recorder
 from web_router import AsyncWebRouter, DeadlineExceededError, GovernanceUnavailable, ProviderError, WebRouter
 from web_router.providers._deadline import call_deadline
+from web_router.registry import register_extract_provider
 from web_router.routing import Attempt, attempt_hooks, isolated
-from web_router.types import ExtractResponse
+from web_router.types import ExtractRequest, ExtractResponse
 
 CONFIG = {"auto": {"chain": {"extract": ["first", "second"]}}, "max": {"chain": ["first", "second"], "hedge": 5.0}}
 
@@ -76,6 +77,30 @@ def test_a_hedged_race_names_the_member_the_deadline_left_unstarted(members: _Re
     with call_deadline(0.4), attempt_hooks(admit=admit), pytest.raises(ProviderError, match=r"second.*0\.4s deadline"):
         _sync("max")
     assert members.started == ["first"]
+
+
+@pytest.mark.parametrize("extract", [_sync, _async])
+def test_a_hedged_race_says_time_ran_out_when_its_first_member_fails_late(
+    members: _Recorder, extract: Callable[[str], ExtractResponse], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The members the hedge held back were never tried: the error must not read as if every backend had refused."""
+
+    class Late(_member(members, "first")):  # type: ignore[misc]
+        def _extract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+            time.sleep(0.3)
+            raise ProviderError("first", "HTTP 401", kind="auth")
+
+        async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+            return self._extract(request, urls)
+
+    register_extract_provider("first", Late)
+    _member(members, "second")
+    _member(members, "third")
+    monkeypatch.setitem(CONFIG["max"], "chain", ["first", "second", "third"])
+    named = r"401.*second.*0\.2s deadline.*third.*0\.2s deadline"
+    with call_deadline(0.2), pytest.raises(ProviderError, match=named) as caught:
+        extract("max")
+    assert caught.value.kind != "auth" and members.started == []
 
 
 def test_a_deadline_of_a_call_the_hook_made_is_not_this_calls(members: _Recorder) -> None:

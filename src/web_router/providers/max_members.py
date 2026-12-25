@@ -27,7 +27,7 @@ class Hedged:
     """The members a hedge holds back, each asked of the attempt hooks again as it starts.
 
     One an ``admit`` refuses while the first runs is never sent, so it costs nothing. Its length counts every one held.
-    A deadline that runs out while one is asked about is its failure, and none is started after it.
+    A deadline that runs out before one is started is its failure, and that of each one after it.
     """
 
     runners: list[tuple[str, ExtractProvider]]
@@ -40,12 +40,14 @@ class Hedged:
     def __iter__(self) -> Iterator[tuple[str, ExtractProvider]]:
         for name, member in self.runners:
             try:
-                admitted = screened(Attempt(tool="extract", provider=name, request=self.delegated))
+                member._refuse_past_deadline()
+                if not screened(Attempt(tool="extract", provider=name, request=self.delegated)):
+                    continue
+                member._refuse_past_deadline()  # the check may have spent the last of the time
             except DeadlineExceededError as exc:
                 self.failures[name] = exc
-                return
-            if admitted:
-                yield name, member
+                continue
+            yield name, member
 
 
 def submitted(

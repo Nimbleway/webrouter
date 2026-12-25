@@ -98,7 +98,7 @@ from web_router.exceptions import (
 from web_router.providers._attempt_loop import MODE_CLASHES, Walk, answered_unless, arun, held_or_raise, raising, run
 from web_router.providers._auto_documents import DocumentsFirst
 from web_router.providers._auto_extract import extract_eligible
-from web_router.providers._auto_extract_chain import aextract_down_chain, extract_down_chain
+from web_router.providers._auto_extract_chain import DelegatingExtract, aextract_down_chain, extract_down_chain
 from web_router.providers._auto_index import IndexFirst
 from web_router.providers._chain import (
     _ChainSpec,
@@ -267,7 +267,7 @@ class AutoProvider(BuiltMembers, IndexFirst, SearchProvider):
             await member.aclose()
 
 
-class AutoExtractProvider(BuiltMembers, DocumentsFirst, ExtractProvider):
+class AutoExtractProvider(BuiltMembers, DocumentsFirst, DelegatingExtract):
     """Extracts through the first backend that answers, credentialed ones first.
 
     Declares every format some member returns, and sends each request only to

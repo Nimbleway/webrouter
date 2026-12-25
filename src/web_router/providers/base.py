@@ -325,7 +325,7 @@ class ExtractProvider(_BaseProvider):
         :data:`~web_router.constants.MAX_CONCURRENT_EXTRACTS` at a time, their
         starts at least :attr:`min_start_interval` apart. Under a deadline each
         call is cancelled when it arrives, and its URLs reported as failures
-        beside the documents that came back in time.
+        beside the documents that came back in time (``auto`` and ``max`` leave that to their members).
         """
         self.validate(request)
         deadline = current_deadline()

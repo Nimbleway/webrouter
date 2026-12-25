@@ -1,6 +1,6 @@
 """What an async ``auto`` call had tried when its deadline cut it off: the member in flight, and those that failed.
 
-An async call is cancelled at its deadline from outside (``asyncio.wait_for``),
+An async search or answer is cancelled at its deadline from outside (``asyncio.wait_for``),
 so ``auto``'s own loop never reaches the handler that names each member's
 reason. Each hop notes itself here instead, and the deadline error raised for
 the cut-off call reads it, so ``tried`` names the member in flight as the sync
