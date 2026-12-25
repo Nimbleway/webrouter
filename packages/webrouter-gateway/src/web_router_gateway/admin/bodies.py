@@ -66,7 +66,7 @@ def maybe_text(value: object) -> str | None:
 
 
 def as_amount(value: object) -> str:
-    """A dollar amount as text or a JSON number; :func:`budgets.limit_micros` checks its value."""
+    """A dollar amount as text or a JSON number; the operation it is for checks its value."""
     if not isinstance(value, (str, int, float)):
         raise invalid()
     return str(value)

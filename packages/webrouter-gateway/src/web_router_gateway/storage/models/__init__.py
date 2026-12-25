@@ -16,6 +16,7 @@ from web_router_gateway.storage.models.key_budgets import key_budgets
 from web_router_gateway.storage.models.keys import admin_key, virtual_key
 from web_router_gateway.storage.models.members import member_key
 from web_router_gateway.storage.models.meta import META_ROW, meta
+from web_router_gateway.storage.models.prices import price_overrides
 from web_router_gateway.storage.models.teams import service_account, team, team_member
 from web_router_gateway.storage.models.usage import usage_cursor, usage_daily
 
@@ -35,6 +36,7 @@ __all__ = [
     "member_key",
     "meta",
     "metadata",
+    "price_overrides",
     "request_claim",
     "service_account",
     "spend_events",

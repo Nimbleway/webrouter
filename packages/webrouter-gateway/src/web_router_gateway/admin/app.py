@@ -1,8 +1,8 @@
 """The admin REST API, ``/admin/v1``: served by the admin listener only, behind ``wra_`` keys.
 
-Key routes live here; teams and service accounts in :mod:`.team_routes`. The app checks the ``wra_``
-key itself, so wherever it ends up mounted only a usable admin key gets through. Database work runs
-in a thread so the event loop keeps serving.
+Key routes live here; teams and service accounts in :mod:`.team_routes`, prices in :mod:`.price_routes`.
+The app checks the ``wra_`` key itself, so wherever it ends up mounted only a usable admin key gets
+through. Database work runs in a thread so the event loop keeps serving.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ from web_router_gateway.admin.bodies import (
 )
 from web_router_gateway.admin.errors import AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
+from web_router_gateway.admin.price_routes import price_routes
 from web_router_gateway.admin.team_routes import ADMIN_V1, team_routes
 from web_router_gateway.audit.recorder import KEY_SWITCH
 from web_router_gateway.audit.routes import perform_for
@@ -109,6 +110,7 @@ def build_admin_app(
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
         Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
         *team_routes(engine, locked_teams),
+        *price_routes(engine),
     ]
     app = Starlette(routes=routes, exception_handlers={AdminError: refusal})
     return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())

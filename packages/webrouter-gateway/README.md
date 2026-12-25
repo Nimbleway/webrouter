@@ -23,8 +23,8 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
-data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key and team API
-under `/admin/v1`. Both listeners answer the health and readiness probes, and the admin listener also
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key, team and
+price API under `/admin/v1`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
 listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
@@ -156,7 +156,7 @@ team and credential's key id.
 
 - A change that is refused, such as deleting a team still in use, gets a row too. Each admin key, each member
   credential and the commands leave about 100 of these an hour at most. A name that matches no team or key is
-  left out.
+  left out, and a refused price change does not name its method or backend.
   A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
 - What is refused before the change starts leaves no row: a request body or command line that cannot be read,
   command options that conflict, or a bad budget amount or period for a new key. Nor does a call with an invalid
@@ -180,8 +180,20 @@ is also held against its team's budgets, so `team_budget_used_up` is `true` once
 this period, and `null` when the team has none. A call can still be refused while these show room, when its
 estimate is more than the team has left. It shows no other key, no team's spend and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
-`policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
-Parallel's default search, or any search with `provider_options`:
+
+To charge your own price in place of the library's list price, run `webrouter-gateway admin prices set METHOD BACKEND
+USD`, or `PUT /admin/v1/prices/METHOD/BACKEND` with `{"price_usd": "0.004"}`. The price is for one search, one
+extracted URL, one answer or one live data run. `admin prices clear METHOD BACKEND` (`DELETE`) goes back to the list
+price, and `admin prices list` (`GET /admin/v1/prices`) shows the overrides and their version. An override prices the
+backend's default mode. A mode with its own entry in the price list stays at list price, dearer or not: with an
+override on Linkup's search, a call with `effort` set to `low`, `high` or `max` is still charged Linkup's list price
+for that effort, while `medium`, its default, is charged the override. A change applies from the next call: a call
+already running keeps the prices it started with, for its hold, its fallbacks and its charge. Its spend events name
+that version. A cost the answer states is still charged as stated.
+
+`policy.default.unpriced` says what happens to a backend with neither a list price nor an override, such as
+Parallel's default search. It also covers a call whose arguments the library cannot price, such as a search with
+`provider_options`, whether or not the backend has an override:
 
 - `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
 - `flat:<usd>`, such as `flat:0.05`, runs it at that price. The price is held before each attempt, whatever the
@@ -192,8 +204,8 @@ Parallel's default search, or any search with `provider_options`:
   charged.
 
 A live data run (`POST /v1/live_data`) is charged its backend's listed `live_data` price, whatever the
-source. Only `nimble` and `merchant` have one; under the default `unpriced: deny` a run on `apify`, `brightdata`
-or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
+source. Only `nimble` and `merchant` have one until you set your own; under the default `unpriced: deny` a run on
+`apify`, `brightdata` or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. The library learns no per-source
 cost, so a vendor that bills a source above that price costs the operator more than the key is charged. Listing and
 describing sources (`GET /v1/live_data/sources`) is not billed, but the key's grant and rate limits apply.
 Every string in a run's `inputs`, or key in it, that starts, in any case and after leading spaces or control

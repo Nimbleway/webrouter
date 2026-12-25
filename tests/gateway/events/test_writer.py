@@ -93,6 +93,19 @@ def test_a_verified_difference_is_its_own_event_with_its_own_outbox_row(store: S
     assert audit(store.db) == []
 
 
+def test_every_event_names_the_prices_its_hold_was_made_at_even_without_the_call(store: Store) -> None:
+    team = ensure_window(store.db, "team", "day", 100_000)
+    connection = store.db.connection
+    for name in ("lost", "unsent"):
+        budgets.reserve(connection, name, [team], 10_000, expires_at=NOW - 3_600, price_version=f"list-{name}.7")
+    budgets.release(connection, "unsent", sink=record)
+    budgets.recover_orphans(connection, NOW, sink=record)
+    budgets.post_verified(connection, "lost", 7_000, sink=record)
+    named = {(e["reservation_id"], e["kind"], e["price_version"]) for e in spend_rows(store.db)}
+    lost = {("lost", kind, "list-lost.7") for kind in ("settle", "verify")}
+    assert named == {("unsent", "release", "list-unsent.7"), *lost}
+
+
 def test_a_verify_posting_never_writes_the_calls_attempts(store: Store) -> None:
     _held(store, expires_at=NOW - 3_600)
     budgets.recover_orphans(store.db.connection, NOW, sink=record)

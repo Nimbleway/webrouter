@@ -10,6 +10,7 @@ real client behind a trusted proxy.
 
 from __future__ import annotations
 
+import functools
 import os
 import sys
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from web_router_gateway.auth import KeyCache
 from web_router_gateway.auth.middleware import App
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.constants import PROG, REF_ENV
+from web_router_gateway.execution.prices import stored_prices
 from web_router_gateway.providers import LoopCloser, RouterPool, gateway_pool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.secrets import master_key
@@ -37,7 +39,9 @@ class DataPlane:
     claims: ClaimStore
 
     def app(self, cache: KeyCache) -> App:
-        return build_data_app(self.config, self.pool, self.claims.engine, self.claims, cache)
+        engine = self.claims.engine
+        prices = functools.partial(stored_prices, engine)
+        return build_data_app(self.config, self.pool, engine, self.claims, cache, prices=prices)
 
     async def aclose(self) -> None:
         """Retire every router, then wait for their clients to close on this loop: call it before the loop ends."""

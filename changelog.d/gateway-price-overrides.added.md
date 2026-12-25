@@ -1,0 +1,1 @@
+The Gateway takes your own price for a method on a backend, with `webrouter-gateway admin prices` or `/admin/v1/prices`. A change applies from the next call; a call already running keeps its prices, and spend events name the price version. The database schema changes: run `webrouter-gateway migrate` before starting this version.

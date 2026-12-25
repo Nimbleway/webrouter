@@ -15,7 +15,7 @@ from sqlalchemy import select
 from tests.gateway.server.fake_up import CLOSED_VARIABLE, KEYS, SLOW_SECONDS, STARTED_VARIABLE
 from tests.gateway.server.test_up import STARTUP_SECONDS, _env, _start, _wait_ready
 from web_router_gateway.api.constants import HEADER_IDEMPOTENCY_KEY
-from web_router_gateway.auth import create_virtual_key
+from web_router_gateway.auth import create_admin_key, create_virtual_key
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.storage.models import budget_reservations
 from web_router_gateway.storage.store import open_store
@@ -38,6 +38,7 @@ class Up(NamedTuple):
     token: str
     restricted: str
     """A key that accepts calls only from :data:`ALLOWED_RANGE`."""
+    admin: str
 
 
 def _config(tmp_path: Path) -> Path:
@@ -68,10 +69,11 @@ def serving(tmp_path: Path, stop_env: dict[str, str]) -> Iterator[Up]:
     with open_store(config, migrate_schema=True) as store:
         token = create_virtual_key(store.engine, team=TEAM).token
         restricted = create_virtual_key(store.engine, team=TEAM, allowed_cidrs=(ALLOWED_RANGE,)).token
+        admin = create_admin_key(store.engine, actor="operator").token
     process = _start(env, FAKE_UP)
     try:
         _wait_ready(env, process)
-        yield Up(env, process, token, restricted)
+        yield Up(env, process, token, restricted, admin)
     finally:
         if process.poll() is None:
             process.kill()

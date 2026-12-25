@@ -55,6 +55,8 @@ spend_events = Table(
     Column("outcome", String(NAME), nullable=True),
     Column("estimated_micros", BigInteger, nullable=True),
     Column("total_ms", BigInteger, nullable=True),
+    # The prices its hold was estimated at, and its estimate was charged at.
+    Column("price_version", String(NAME), nullable=True),
     # The ledger posts each kind once per hold; this is the same guard at the database level.
     UniqueConstraint("reservation_id", "kind"),
     CheckConstraint(f"kind IN ({', '.join(repr(k) for k in KINDS)})", name="known_kind"),

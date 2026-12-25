@@ -8,6 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from sqlalchemy import select
 
 from tests.gateway.server.conftest import Up, _reservation_states, _search, _try, _wait_for
 from tests.gateway.server.fake_up import (
@@ -21,13 +22,33 @@ from tests.gateway.server.fake_up import (
     STARTED_VARIABLE,
 )
 from tests.gateway.server.test_up import STARTUP_SECONDS
+from web_router.routing.price_snapshot import list_version
+from web_router_gateway.admin.price_routes import PRICES
 from web_router_gateway.api.routes import REQUEST_ID
+from web_router_gateway.config import GatewayConfig
+from web_router_gateway.storage.models import spend_events
+from web_router_gateway.storage.store import open_store
 
 
 def test_a_virtual_key_searches_through_up(serving: Up) -> None:
     reply = _search(serving.env, serving.token)
     assert reply.status_code == 200, reply.text
     assert reply.json()["results"][0]["url"].startswith("https://vendor-a.")
+
+
+def test_a_price_set_on_the_admin_listener_is_what_the_next_call_is_held_at(serving: Up) -> None:
+    """The fake vendor states a cost of nothing, which is charged as stated, so the estimate is what shows it."""
+    env, process = serving.env, serving.process
+    price = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}{PRICES}/search/vendor-a"
+    _search(env, serving.token)
+    edited = httpx.put(price, json={"price_usd": "0.003"}, headers={"Authorization": f"Bearer {serving.admin}"})
+    assert edited.status_code == 200, edited.text
+    _search(env, serving.token)
+    process.send_signal(signal.SIGTERM)
+    assert process.wait(timeout=STARTUP_SECONDS) == 0
+    with open_store(GatewayConfig(data_dir=env["WEB_ROUTER_GATEWAY_DATA_DIR"])) as store, store.engine.connect() as db:
+        held = {row.price_version: row.estimated_micros for row in db.execute(select(spend_events))}
+    assert held == {list_version(): 1_000, edited.json()["version"]: 3_000}
 
 
 def test_a_forwarded_address_from_a_direct_client_is_not_believed(serving: Up) -> None:

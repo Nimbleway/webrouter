@@ -39,7 +39,7 @@ def _migrate_to(engine: Engine, revision: str) -> None:
         command.upgrade(migrate.alembic_config(connection), revision)
 
 
-@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0010"])
+@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0010", "0013"])
 def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -> None:
     _migrate_to(bare, revision)
     data = records.create_virtual_key(bare, team="default", alias="ci")
@@ -66,18 +66,21 @@ def test_an_earlier_schema_gives_each_team_its_keys_name_a_row(bare: Engine, rev
     assert [find_key(bare, alias, name).kid for name, alias in named] == kids
 
 
-def test_a_schema_without_the_usage_tables_is_refused(bare: Engine) -> None:
-    _migrate_to(bare, "0008")
-    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 8"):
+def test_the_schema_before_this_release_is_refused(bare: Engine) -> None:
+    _migrate_to(bare, "0013")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 13"):
         check(read_state(connection))
 
 
 def test_spend_recorded_before_the_upgrade_counts_as_usage(bare: Engine, target: Target) -> None:
-    _migrate_to(bare, "0008")
+    """Written by this release's code, then taken back to the older schema, which drops what it did not have."""
+    migrate.upgrade(bare)
     earlier = Store("postgres" if target.dialect == "postgres" else "sqlite", bare)
     charge(earlier, "settled", 700, on(DAY))
     recover(earlier, "orphan", on(DAY))
     earlier.close()
+    with bare.begin() as connection:
+        command.downgrade(migrate.alembic_config(connection), "0008")
     migrate.upgrade(bare)
     upgraded = Store(earlier.dialect, bare)
     assert catch_up(upgraded) == 2
