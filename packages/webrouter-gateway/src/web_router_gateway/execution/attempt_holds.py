@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import partial
+from itertools import count
 from threading import Lock
 
 from sqlalchemy import Engine
@@ -52,7 +53,7 @@ class AttemptHolds:
         self.decisions: list[Taken] = []
         self.refused: ExecutionError | None = None
         self._reserve, self._granted, self._release = reserve, granted, release
-        self._lock, self._closed = Lock(), False
+        self._lock, self._closed, self._numbers = Lock(), False, count()  # numbers: one per decision, even in flight
 
     def decide(self, price_usd: float) -> Callable[[], None] | None:
         """Hold one decision of a priced router before it is asked, leaving the cheapest backend room under the cap.
@@ -64,7 +65,7 @@ class AttemptHolds:
         cheapest = min(self.hold.prices.values(), default=0)
         if self.hold.cap_micros is not None and self.spent() + micros + cheapest > self.hold.cap_micros:
             return None
-        taken = Taken(f"{self.taken[0].id}:decision:{len(self.decisions)}", micros)
+        taken = Taken(f"{self.taken[0].id}:decision:{next(self._numbers)}", micros)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError:

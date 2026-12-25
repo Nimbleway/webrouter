@@ -71,3 +71,18 @@ def test_decisions_a_broken_store_cannot_settle_are_left_to_recovery(caplog: pyt
     gone = create_engine("sqlite:////nonexistent-folder/gateway.sqlite3")
     settle_decisions(gone, WIDE, "rid", Settled("search", None, (), 1000, 0), holds)  # does not raise
     assert "could not settle the decisions" in caplog.text
+
+
+def test_decisions_in_flight_at_once_each_take_their_own_hold() -> None:
+    reserved: list[str] = []
+    holds = _attempt_holds(reserved)
+    first = holds._reserve
+
+    def overlapping(reservation_id: str, micros: int, now: datetime) -> None:
+        holds._reserve = first  # a second decider is asked while the first hold is still being taken
+        assert holds.decide(PRICE) is not None
+        first(reservation_id, micros, now)
+
+    holds._reserve = overlapping
+    assert holds.decide(PRICE) is not None
+    assert reserved == ["rid:decision:1=500", "rid:decision:0=500"]
