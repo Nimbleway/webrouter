@@ -169,7 +169,7 @@ async def test_a_refused_open_is_free_and_an_unconfirmed_end_costs_the_whole_hol
         {"session_usd": 0.05},
         {"sites": ["example.com"]},
         {**CAPTCHA, "sites": []},
-        {**CAPTCHA, "session_usd": 0},
+        *({**CAPTCHA, "session_usd": price} for price in (0, -1, float("nan"), float("inf"), True)),
         *({**CAPTCHA, "sites": [site]} for site in ("https://example.com", "*.example.com", "Example.com", "com")),
     ],
 )

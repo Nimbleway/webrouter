@@ -8,6 +8,7 @@ import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -71,13 +72,11 @@ async def test_a_script_a_frame_and_a_socket_of_another_site_pass_and_its_page_i
 class _Tab:
     """A tab beside the session's own: ``closing`` is what its close does."""
 
-    def __init__(self, url: str, closing: Any = None) -> None:
+    def __init__(self, url: str, closing: Any = AsyncMock()) -> None:
         self.url, self.closing, self.closed = url, closing, False
 
     async def close(self) -> None:
-        if isinstance(self.closing, Exception):
-            raise self.closing
-        await asyncio.sleep(self.closing or 0)
+        await self.closing()
         self.closed = True
 
 
@@ -93,10 +92,12 @@ async def test_a_refused_page_takes_the_other_tabs_with_it_and_one_that_stays_op
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr("web_router.mcp.navigation_rules.BROWSER_ACTION_TIMEOUT", 0.05)
-    broken, hung, last = _Tab("https://example.com/", RuntimeError("https://x/")), _Tab("about:blank", 60), _Tab("")
-    page, reason = await _refused_with(NavigationGuard(POLICY), broken, hung, last)
+    broken = _Tab("https://example.com/", AsyncMock(side_effect=RuntimeError("https://x/")))
+    hung, together = _Tab("about:blank", asyncio.Event().wait), asyncio.Barrier(2)
+    pair = _Tab("", together.wait), _Tab("", together.wait)  # neither closes before the other tries to
+    page, reason = await _refused_with(NavigationGuard(POLICY), broken, hung, *pair)
 
-    assert reason and page.url == "about:blank" and last.closed
+    assert reason and page.url == "about:blank" and all(tab.closed for tab in pair)
     assert [record.args for record in caplog.records] == [("RuntimeError",), ("TimeoutError",)]
 
 

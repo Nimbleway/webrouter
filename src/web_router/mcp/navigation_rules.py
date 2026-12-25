@@ -89,9 +89,8 @@ async def leave(page: Page, *, close_others: bool) -> None:
     """Send ``page`` to ``about:blank``. ``close_others`` closes the session's other tabs too: no tool reaches them."""
     with contextlib.suppress(Exception):
         await page.goto(MCP_BROWSER_BLANK_URL, timeout=BROWSER_ACTION_TIMEOUT * MS_PER_SECOND)
-    for tab in page.context.pages if close_others else ():
-        if tab is not page:
-            await close(tab)
+    if close_others:
+        await asyncio.gather(*(close(tab) for tab in page.context.pages if tab is not page))
 
 
 async def close(tab: Page) -> None:
