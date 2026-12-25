@@ -10,6 +10,7 @@ from tests.hook_helpers import Refuser
 from tests.mcp.conftest import FAKE
 from web_router.client import AsyncWebRouter
 from web_router.exceptions import WebRouterError
+from web_router.exceptions_policy import PolicyUnavailableError
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS
 from web_router.mcp.server import call_tool
 from web_router.mcp.shaping import ToolOutput
@@ -39,6 +40,28 @@ async def test_a_refused_call_is_a_tool_error_and_never_runs(hook: Refuser, monk
 async def test_a_refused_response_keeps_no_handle(hook: Refuser, monkeypatch: pytest.MonkeyPatch) -> None:
     async def answered(name: str, arguments: Any) -> ToolOutput:
         return ToolOutput({"handle": tools.store.add("search", raw="r").handle, "answer": "the secret"})
+
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        monkeypatch.setattr(tools, "call", answered)
+        result = await call_tool(tools, "search", {"query": "q"})
+    assert result.is_error and len(tools.store) == 0
+
+
+class NoAnswer(Refuser):
+    """Allows each call; never answers a result's check."""
+
+    async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+        raise PolicyUnavailableError("no answer")
+
+
+async def test_a_result_check_with_no_answer_keeps_no_handle(
+    fake_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (NoAnswer(),))
+
+    async def answered(name: str, arguments: Any) -> ToolOutput:
+        return ToolOutput({"handle": tools.store.add("search", raw="r").handle, "answer": "fine"})
 
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
