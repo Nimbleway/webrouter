@@ -52,7 +52,7 @@ def test_a_teams_lane_splits_its_calls_across_its_credential_sets_by_weight() ->
 )
 def test_a_lane_that_cannot_split_its_calls_is_refused_as_it_loads(sets: list[dict[str, object]], reason: str) -> None:
     credentials = [*SETS["credentials"], {"id": "c2", "vendor": "exa", "values": {"api_key": "env:TEST_ONLY_KEY"}}]
-    known = [*SETS["credential_sets"], {"id": "other", "members": ["c1", "c2"]}]
+    known = [*SETS["credential_sets"], {"id": "other", "members": ["c2"]}]
     with pytest.raises(ValidationError, match=reason):
         gateway(credentials=credentials, credential_sets=known, lanes=[{"id": "fast", "sets": sets}])
 

@@ -1,4 +1,4 @@
-"""A lane's limits: one cap for every team on it, whatever its credential set's secrets, and none for other lanes."""
+"""A lane's limits: one cap for every team on it, whatever its credential sets and secrets, and none for other lanes."""
 
 from __future__ import annotations
 
