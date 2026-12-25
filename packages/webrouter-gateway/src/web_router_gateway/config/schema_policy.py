@@ -55,7 +55,7 @@ class Policy(Section):
 def check_timezone(zone: str) -> str:
     # Not ZoneInfo(zone): a case-insensitive file system loads `utc`, which other hosts then cannot.
     if zone not in available_timezones():
-        raise ValueError(MSG_BAD_TIMEZONE.format(zone=zone))
+        raise ValueError(MSG_BAD_TIMEZONE)
     return zone
 
 
