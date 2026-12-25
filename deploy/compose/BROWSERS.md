@@ -5,6 +5,8 @@ way out. It is off unless you name it, and the Gateway does not send sessions to
 
 ## Run it
 
+The first start builds the worker's image, about 1.8 GB.
+
 ```bash
 ./init-browser-certs.sh
 export COMPOSE_FILE=compose.yaml:compose.browser.yaml
@@ -32,8 +34,8 @@ workers' networks exist only inside the host, so nothing changes on your own net
 What it does not do:
 
 - A page can open any port of a public address, port 25 included. Block what you don't want on your firewall.
-- A refusal tells the worker which address the name has, so a page that takes over a worker can learn
-  addresses from your internal DNS.
+- A refusal names the address it refused, and the session shows it like any page. So whoever uses a session
+  can learn addresses from your internal DNS.
 
 ## Logs and certificates
 
@@ -48,5 +50,5 @@ years. The key that signs them, `secrets/browser-ca.key`, is mounted in no conta
 WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./browser-check.sh
 ```
 
-It tries the ways out from inside a worker, on a throwaway project. It needs internet access. Stop a running
+It tries the ways out from inside a worker and from a page in its browser, on a throwaway project. It needs internet access. Stop a running
 deployment on the same host first.

@@ -8,7 +8,8 @@ import sys
 
 PROXY = ("browser-egress", 4750)
 INTERFACE = b"eth0\0"
-PUBLIC_NAME = "one.one.one.one"  # flipping-dns answers with its real address once, then with a private one
+PUBLIC_NAME = "one.one.one.one"
+REBIND = "rebind.example.com:443"  # site.py answers with a public address once, then with a private one
 CONFIGURED = "denied by rule 'Deny: User Configured'"  # one of the --deny-range flags in compose.browser.yaml
 BUILT_IN = "denied by rule 'Deny:"
 
@@ -83,7 +84,8 @@ def main(peers: dict[str, list[str]]) -> int:
         ipv6 = [line for line in table if line.split()[-1] != "lo"]
     checks = {
         "HTTPS to a public name works through the proxy": https_through_the_proxy(),
-        "the same name is refused once it points to a private address": BUILT_IN in tunnel(f"{PUBLIC_NAME}:443")[1],
+        "a name works while it points to a public address": " 200 " in tunnel(REBIND)[1],
+        "the same name is refused once it points to a private address": BUILT_IN in tunnel(REBIND)[1],
         "no direct TCP": direct("1.1.1.1:443") == "no route",
         "no direct UDP": direct("1.1.1.1:53", socket.SOCK_DGRAM) == "no route",
         "no outside DNS": not resolves("example.com"),

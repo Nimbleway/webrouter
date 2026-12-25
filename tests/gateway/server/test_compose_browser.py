@@ -77,7 +77,7 @@ def test_the_overlay_repeats_the_host_of_gateway_yaml(overlay: dict[str, Any]) -
 
 def test_the_check_never_takes_its_project_or_images_from_the_caller() -> None:
     script = (COMPOSE_DIR / "browser-check.sh").read_text()
-    files = [COMPOSE_DIR / name for name in ("compose.yaml", "compose.browser.yaml", "compose.browser-check.yaml")]
+    files = [COMPOSE_DIR / name for name in ("compose.yaml", "compose.browser.yaml", "browser-check/compose.yaml")]
     variables = {name for file in files for name in re.findall(r"\$\{(\w+)", file.read_text())}
     for name in {"COMPOSE_PROJECT_NAME", "COMPOSE_FILE"} | variables - {f"{ENV_PREFIX}MASTER_KEY"}:
         assert re.search(rf"^export {name}=[^$\s]+$", script, re.MULTILINE), f"browser-check.sh must pin {name}"

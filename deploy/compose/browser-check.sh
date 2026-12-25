@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 : "${WEB_ROUTER_GATEWAY_MASTER_KEY:?set a throwaway key for this run: WEB_ROUTER_GATEWAY_MASTER_KEY=\$(openssl rand -base64 32) ./browser-check.sh}"
 # Fixed, never taken from the caller, for the reasons smoke.sh gives.
 export COMPOSE_PROJECT_NAME=webrouter-gateway-browser-check
-export COMPOSE_FILE=compose.yaml:compose.browser.yaml:compose.browser-check.yaml
+export COMPOSE_FILE=compose.yaml:compose.browser.yaml:browser-check/compose.yaml
 export WEB_ROUTER_GATEWAY_IMAGE=webrouter-gateway:browser-check
 export WEB_ROUTER_BROWSER_WORKER_IMAGE=webrouter-browser-worker:browser-check
 export WEB_ROUTER_BROWSER_HOST_ADDRESS=1.0.0.1
@@ -37,14 +37,14 @@ import socket
 listener = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 listener.bind(('0.0.0.0', $host_port))
 while True:
-    print(listener.recv(100).decode())" >/dev/null
+    print(listener.recv(100))" >/dev/null
 
 host="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'):$host_port"
 gateway="$(address gateway browser-1)"
 no_route="\"$(address gateway edge):4000\", \"$(address postgres db):5432\", \"$(address browser-worker-2 browser-2):9443\""
 closed="\"$gateway:4000\", \"$gateway:4001\", \"browser-egress:9810\""
 docker compose exec -T browser-worker-1 \
-  python - "{\"no_route\": [$no_route], \"closed\": [$closed], \"host\": [\"$host\"]}" < browser_probe.py
+  python - "{\"no_route\": [$no_route], \"closed\": [$closed], \"host\": [\"$host\"]}" < browser-check/probe.py
 
 docker compose exec -T gateway python -c "
 import socket
@@ -54,3 +54,11 @@ arrived="$(docker logs "$COMPOSE_PROJECT_NAME-host")"
 [[ $arrived == *from-gateway* ]] || { echo "FAIL: the listener on the host does not work" >&2; exit 1; }
 [[ $arrived != *from-worker* ]] || { echo "FAIL: a worker's datagram reached the host" >&2; exit 1; }
 echo "ok: a worker's datagram does not reach the host"
+
+docker compose exec -T gateway python - < browser-check/session.py
+decisions="$(docker compose logs --no-log-prefix browser-egress | grep '"allow":')"
+for way in frame fetch redirect socket navigation; do
+  asked="$(grep "\"$way.private.example.com" <<<"$decisions" || true)"
+  [[ -n $asked && $asked != *'"allow":true'* ]] || { echo "FAIL: the proxy refuses a page's $way" >&2; exit 1; }
+done
+echo "ok: the proxy refused each of the page's requests to a private name"

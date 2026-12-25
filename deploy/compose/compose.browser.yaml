@@ -3,6 +3,7 @@
 # browser-egress, which refuses private addresses.
 x-browser-worker: &browser-worker
   image: ${WEB_ROUTER_BROWSER_WORKER_IMAGE:-webrouter-browser-worker:local}
+  build: { context: ../.., dockerfile: packages/webrouter-gateway/browser-worker/Dockerfile }
   environment: { WEB_ROUTER_BROWSER_PROXY: "http://browser-egress:4750" }
   read_only: true
   tmpfs: ["/tmp:size=1g"]
@@ -10,7 +11,9 @@ x-browser-worker: &browser-worker
   mem_limit: 3g  # holds /tmp and the shared memory too
   pids_limit: 1024
   cap_drop: [ALL]
-  security_opt: [no-new-privileges:true]
+  security_opt:
+    - no-new-privileges:true
+    - seccomp=../../packages/webrouter-gateway/browser-worker/seccomp.json  # for Chromium's own sandbox
   logging: &small-log { driver: local, options: { max-size: 10m, max-file: "3" } }
   restart: always  # a worker exits after each session, so the next one starts empty
 
