@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-695 vendors, 9762 endpoints.
+696 vendors, 9780 endpoints.
 
 ### advertising
 
@@ -332,6 +332,7 @@ Markets, crypto, filings and economic statistics.
 
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
+| [0xArchive](https://docs.0xarchive.io/quickstart) `0xarchive` | Historical trades, candles, funding rates and open interest for Hyperliquid perps, Hyperliquid HIP-3 markets and Lighter, plus past order books and liquidations for Hyperliquid perps. | 18 read | key in header | `OXARCHIVE_API_KEY` | live 2026-12-23 |
 | [Alchemy](https://www.alchemy.com/docs/data) `alchemy` | Blockchain data APIs across EVM networks: ERC-20 balances and metadata, asset transfer history, and NFT ownership and metadata. | 8 read | key in header | `ALCHEMY_API_KEY` | docs 2026-11-16 |
 | [Alpha Vantage](https://www.alphavantage.co/documentation/) `alphavantage` | Stock, forex and crypto prices, company fundamentals, earnings, market news sentiment and technical indicators. | 10 read | key in query | `ALPHAVANTAGE_API_KEY` | docs 2026-11-09 |
 | [Alternative.me Crypto API](https://alternative.me/crypto/fear-and-greed-index/) `alternative-me` | Keyless Crypto Fear and Greed Index history, plus coin listings, tickers and global crypto market totals. | 8 read | none | none | docs 2026-12-09 |

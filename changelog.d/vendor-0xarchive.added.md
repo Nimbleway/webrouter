@@ -1,0 +1,1 @@
+Vendor catalog: 0xArchive, with 18 read-only endpoints for historical market data: trades, candles, funding rates and open interest for Hyperliquid perps, Hyperliquid HIP-3 markets and Lighter, plus order books and liquidations for Hyperliquid perps.

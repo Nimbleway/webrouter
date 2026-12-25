@@ -1,0 +1,970 @@
+{
+  "vendor": "0xarchive",
+  "name": "0xArchive",
+  "category": "finance",
+  "summary": "Historical trades, candles, funding rates and open interest for Hyperliquid perps, Hyperliquid HIP-3 markets and Lighter, plus past order books and liquidations for Hyperliquid perps.",
+  "docs_url": "https://docs.0xarchive.io/quickstart",
+  "pricing_url": "https://0xarchive.io/pricing",
+  "base_url": "https://api.0xarchive.io",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "OXARCHIVE_API_KEY"
+        ],
+        "description": "a 0xArchive API key (0xarchive.io/dashboard); a Free key needs no card"
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "The Free plan covers the most recent 30 days, at most 30 days per request. After an account's first 30 days, end must be earlier than 00:00 UTC today or the call returns 403. Paid plans cover the full archive.",
+    "History calls default to the last 24 hours. After a Free account's first 30 days, always set start and end, because the default window includes today and the call returns 403.",
+    "Rows are under data, except in 0xarchive.symbols.list, which returns them under symbols. When meta.next_cursor is present, pass it as cursor with the same filters to get the next page.",
+    "Trades, order books, funding rates, open interest and liquidations cost 1 credit per 1,000 rows returned, and candles 1 per 10,000, rounded up. Every call costs at least 1 credit."
+  ],
+  "sources": [
+    "https://docs.0xarchive.io/quickstart",
+    "https://docs.0xarchive.io/rest-api/authentication",
+    "https://docs.0xarchive.io/rate-limits",
+    "https://docs.0xarchive.io/credits",
+    "https://docs.0xarchive.io/rest-api/trades",
+    "https://docs.0xarchive.io/rest-api/candles",
+    "https://docs.0xarchive.io/rest-api/order-books",
+    "https://docs.0xarchive.io/rest-api/funding",
+    "https://docs.0xarchive.io/rest-api/open-interest",
+    "https://docs.0xarchive.io/rest-api/liquidations",
+    "https://0xarchive.io/openapi.json"
+  ],
+  "curated": "2026-12-23",
+  "endpoints": [
+    {
+      "id": "0xarchive.hyperliquid.instruments",
+      "name": "List Hyperliquid perp markets",
+      "summary": "Every Hyperliquid perp market with its symbol and contract details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/instruments",
+      "job": "market.reference",
+      "docs_url": "https://0xarchive.io/openapi.json",
+      "verified": {
+        "docs": "https://0xarchive.io/openapi.json",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hyperliquid.trades",
+      "name": "Get Hyperliquid perp trades",
+      "summary": "Individual Hyperliquid perp fills in a time window: price, size, side and time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/trades/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Hyperliquid perp symbol, such as BTC, ETH or SOL.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "side": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only buys or only sells. Omit for both.",
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 50000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "Trade history is complete from 2025-03-22. Coverage from April 2023 through 2025-03-21 is incomplete."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/trades",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/trades",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hyperliquid.candles",
+      "name": "Get Hyperliquid perp candles",
+      "summary": "Hyperliquid perp open, high, low, close and volume bars, from 1 minute to 1 week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/candles/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Hyperliquid perp symbol, such as BTC, ETH or SOL.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Bar size, default 1h.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d",
+            "1w"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 10000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "Most intervals start at 2025-03-22 12:00 UTC. The 1d and 4h intervals start earlier: BTC and ETH daily candles go back to 2023-02-26."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/candles",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/candles",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hyperliquid.funding",
+      "name": "Get Hyperliquid perp funding rates",
+      "summary": "Hyperliquid perp funding rate history for one market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/funding/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Hyperliquid perp symbol, such as BTC, ETH or SOL.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Aggregate to this interval. Omit for the raw updates.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "Hyperliquid settles funding every hour. History starts in May 2023. Without interval, rows are about one a minute."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/funding",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/funding",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hyperliquid.openinterest",
+      "name": "Get Hyperliquid perp open interest",
+      "summary": "Hyperliquid perp open interest history for one market, with mark and oracle price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/openinterest/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Hyperliquid perp symbol, such as BTC, ETH or SOL.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Aggregate to this interval. Omit for the raw updates.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "History starts in May 2023. Without interval, rows are about one a minute.",
+        "open_interest is in coins and counts both sides. One side in US dollars is open_interest / 2 × mark_price."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/open-interest",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/open-interest",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hyperliquid.orderbook.history",
+      "name": "Get past Hyperliquid order books",
+      "summary": "Order book snapshots for one Hyperliquid perp in a time window, up to 20 price levels a side.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/orderbook/{symbol}/history",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Hyperliquid perp symbol, such as BTC, ETH or SOL.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "Price levels per side, at most 20.",
+          "example": 20
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/order-books",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/order-books",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hyperliquid.liquidations",
+      "name": "Get Hyperliquid liquidations",
+      "summary": "Liquidation events for one Hyperliquid perp in a time window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/liquidations/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Hyperliquid perp symbol, such as BTC, ETH or SOL.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "Liquidation history starts on 2025-12-22."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/liquidations",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/liquidations",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hip3.instruments",
+      "name": "List Hyperliquid HIP-3 markets",
+      "summary": "Every Hyperliquid HIP-3 market with its symbol and contract details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/hip3/instruments",
+      "job": "market.reference",
+      "docs_url": "https://0xarchive.io/openapi.json",
+      "verified": {
+        "docs": "https://0xarchive.io/openapi.json",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hip3.trades",
+      "name": "Get Hyperliquid HIP-3 trades",
+      "summary": "Individual Hyperliquid HIP-3 fills in a time window: price, size, side and time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/hip3/trades/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "HIP-3 market with its deployer prefix, such as xyz:XYZ100. List them with 0xarchive.hip3.instruments.",
+          "example": "xyz:XYZ100"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "side": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only buys or only sells. Omit for both.",
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 50000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "The first day differs by market: 0xarchive.symbols.list gives it in coverage_by_type."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/trades",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/trades",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hip3.candles",
+      "name": "Get Hyperliquid HIP-3 candles",
+      "summary": "Hyperliquid HIP-3 open, high, low, close and volume bars, from 1 minute to 1 week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/hip3/candles/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "HIP-3 market with its deployer prefix, such as xyz:XYZ100. List them with 0xarchive.hip3.instruments.",
+          "example": "xyz:XYZ100"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Bar size, default 1h.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d",
+            "1w"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 10000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "The first day differs by market: 0xarchive.symbols.list gives it in coverage_by_type."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/candles",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/candles",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hip3.funding",
+      "name": "Get Hyperliquid HIP-3 funding rates",
+      "summary": "Hyperliquid HIP-3 funding rate history for one market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/hip3/funding/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "HIP-3 market with its deployer prefix, such as xyz:XYZ100. List them with 0xarchive.hip3.instruments.",
+          "example": "xyz:XYZ100"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Aggregate to this interval. Omit for the raw updates.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "The first day differs by market: 0xarchive.symbols.list gives it in coverage_by_type."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/funding",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/funding",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.hip3.openinterest",
+      "name": "Get Hyperliquid HIP-3 open interest",
+      "summary": "Hyperliquid HIP-3 open interest history for one market, with mark and oracle price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/hip3/openinterest/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "HIP-3 market with its deployer prefix, such as xyz:XYZ100. List them with 0xarchive.hip3.instruments.",
+          "example": "xyz:XYZ100"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Aggregate to this interval. Omit for the raw updates.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "The first day differs by market: 0xarchive.symbols.list gives it in coverage_by_type.",
+        "open_interest is in coins and counts both sides. One side in US dollars is open_interest / 2 × mark_price."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/open-interest",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/open-interest",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.lighter.instruments",
+      "name": "List Lighter markets",
+      "summary": "Every Lighter market with its symbol and contract details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lighter/instruments",
+      "job": "market.reference",
+      "docs_url": "https://0xarchive.io/openapi.json",
+      "verified": {
+        "docs": "https://0xarchive.io/openapi.json",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.lighter.trades",
+      "name": "Get Lighter trades",
+      "summary": "Individual Lighter fills in a time window: price, size, side and time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lighter/trades/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lighter symbol, such as BTC or ETH.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "side": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only buys or only sells. Omit for both.",
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 50000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "History starts 2025-01-17. The first day differs by market."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/trades",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/trades",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.lighter.candles",
+      "name": "Get Lighter candles",
+      "summary": "Lighter open, high, low, close and volume bars, from 1 minute to 1 week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lighter/candles/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lighter symbol, such as BTC or ETH.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Bar size, default 1h.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d",
+            "1w"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 10000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "History starts in August 2025."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/candles",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/candles",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.lighter.funding",
+      "name": "Get Lighter funding rates",
+      "summary": "Lighter funding rate history for one market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lighter/funding/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lighter symbol, such as BTC or ETH.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Aggregate to this interval. Omit for the raw updates.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "funding_rate is a fraction, not a percentage, and is not annualized. History starts in August 2025."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/funding",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/funding",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.lighter.openinterest",
+      "name": "Get Lighter open interest",
+      "summary": "Lighter open interest history for one market, with mark and oracle price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lighter/openinterest/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lighter symbol, such as BTC or ETH.",
+          "example": "BTC"
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the window, inclusive: epoch milliseconds or an RFC 3339 UTC string. Defaults to 24 hours ago.",
+          "example": "2026-12-20T00:00:00Z"
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the window: epoch milliseconds or an RFC 3339 UTC string. Defaults to now.",
+          "example": "2026-12-20T01:00:00Z"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Aggregate to this interval. Omit for the raw updates.",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, default 100, maximum 1000.",
+          "example": 100
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "meta.next_cursor from the previous page, passed back unchanged with the same filters."
+        }
+      },
+      "notes": [
+        "History starts in August 2025.",
+        "open_interest is one side in US dollars."
+      ],
+      "job": "market.history",
+      "docs_url": "https://docs.0xarchive.io/rest-api/open-interest",
+      "verified": {
+        "docs": "https://docs.0xarchive.io/rest-api/open-interest",
+        "live": "2026-12-23"
+      }
+    },
+    {
+      "id": "0xarchive.symbols.list",
+      "name": "List one venue family's markets and start dates",
+      "summary": "The markets of one venue family with the first date available for each kind of data. Answers without a key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/symbols",
+      "params": {
+        "exchange": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The venue family to list. Required here because the unfiltered list is about 100 MB.",
+          "enum": [
+            "hyperliquid",
+            "hip3",
+            "lighter"
+          ],
+          "example": "lighter"
+        }
+      },
+      "notes": [
+        "Rows are under symbols, not data."
+      ],
+      "job": "market.reference",
+      "docs_url": "https://0xarchive.io/openapi.json",
+      "verified": {
+        "docs": "https://0xarchive.io/openapi.json",
+        "live": "2026-12-23"
+      },
+      "credentials": []
+    }
+  ]
+}
