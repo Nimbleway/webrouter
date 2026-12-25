@@ -6,7 +6,6 @@ server other than :class:`~web_router.mcp.tools.WebRouterTools` can offer the sa
 
 from __future__ import annotations
 
-import re
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
@@ -17,13 +16,9 @@ from web_router.constants import (
     MCP_ARG_SESSION_ID,
     MCP_BROWSER_ACTION_TIMEOUT_LIMIT,
     MCP_BROWSER_END_CLOSED,
-    MCP_BROWSER_REF_PATTERN,
     MCP_BROWSER_SNAPSHOT_MAX_CHARS,
     MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT,
     MCP_MSG_BROWSER_ALREADY_ENDED,
-    MCP_MSG_BROWSER_BAD_REF,
-    MCP_MSG_BROWSER_EMPTY_SELECTOR,
-    MCP_MSG_BROWSER_ONE_TARGET,
     MCP_MSG_SNAPSHOT_TRUNCATED,
     MCP_TOOL_BROWSER_CLICK,
     MCP_TOOL_BROWSER_CLOSE,
@@ -36,28 +31,11 @@ from web_router.constants import (
     MCP_TOOL_EXTRACT,
 )
 from web_router.mcp.browser_open import lower, noted
-from web_router.mcp.browsers import BrowserSessions
+from web_router.mcp.browsers import BrowserSessions, check_target
 from web_router.mcp.handles import Record
 from web_router.mcp.shaping import ToolOutput, redaction_note, result_budget, shape_extract
 from web_router.types import ExtractResponse
 from web_router.types_page import PageState
-
-_REF = re.compile(MCP_BROWSER_REF_PATTERN)
-
-
-def check_target(tool: str, ref: Any, selector: Any) -> None:
-    """Raise ``ValueError`` unless exactly one of ``ref`` / ``selector`` is given, and it is well formed.
-
-    Checked here rather than left to the handle so a model's malformed ref is
-    named as one, rather than surfacing as a stale element it never had.
-    """
-    given = [name for name, value in (("ref", ref), ("selector", selector)) if value is not None]
-    if len(given) != 1:
-        raise ValueError(MCP_MSG_BROWSER_ONE_TARGET.format(tool=tool, given=" and ".join(given) or "neither"))
-    if ref is not None and not (isinstance(ref, str) and _REF.fullmatch(ref)):
-        raise ValueError(MCP_MSG_BROWSER_BAD_REF.format(ref=ref))
-    if selector is not None and not (isinstance(selector, str) and selector.strip()):
-        raise ValueError(MCP_MSG_BROWSER_EMPTY_SELECTOR)
 
 
 class BrowserActions:

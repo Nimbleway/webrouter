@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib.util
+import re
 import secrets
 import time
 from collections import OrderedDict
@@ -42,13 +43,17 @@ from web_router.constants import (
     MCP_BROWSER_MAX_SESSIONS,
     MCP_BROWSER_OPEN_TIMEOUT,
     MCP_BROWSER_REAP_INTERVAL,
+    MCP_BROWSER_REF_PATTERN,
     MCP_BROWSER_SECRET_MIN_CHARS,
     MCP_BROWSER_SESSION_ID_BYTES,
     MCP_BROWSER_SESSION_ID_TEMPLATE,
+    MCP_MSG_BROWSER_BAD_REF,
+    MCP_MSG_BROWSER_EMPTY_SELECTOR,
     MCP_MSG_BROWSER_ENDED,
     MCP_MSG_BROWSER_ERRORS,
     MCP_MSG_BROWSER_NO_PLAYWRIGHT,
     MCP_MSG_BROWSER_NO_SESSIONS,
+    MCP_MSG_BROWSER_ONE_TARGET,
     MCP_MSG_BROWSER_OPEN_TIMED_OUT,
     MCP_MSG_BROWSER_TOO_MANY,
     MCP_MSG_BROWSER_UNKNOWN_SESSION,
@@ -83,6 +88,21 @@ def require_playwright() -> None:
         raise ConfigurationError(MCP_MSG_BROWSER_NO_PLAYWRIGHT.format(extra=EXTRA_BROWSER))
 
 
+def check_target(tool: str, ref: Any, selector: Any) -> None:
+    """Raise ``ValueError`` unless exactly one of ``ref`` / ``selector`` is given, and it is well formed.
+
+    Checked here rather than left to the handle so a model's malformed ref is
+    named as one, rather than surfacing as a stale element it never had.
+    """
+    given = [name for name, value in (("ref", ref), ("selector", selector)) if value is not None]
+    if len(given) != 1:
+        raise ValueError(MCP_MSG_BROWSER_ONE_TARGET.format(tool=tool, given=" and ".join(given) or "neither"))
+    if ref is not None and not (isinstance(ref, str) and re.fullmatch(MCP_BROWSER_REF_PATTERN, ref)):
+        raise ValueError(MCP_MSG_BROWSER_BAD_REF.format(ref=ref))
+    if selector is not None and not (isinstance(selector, str) and selector.strip()):
+        raise ValueError(MCP_MSG_BROWSER_EMPTY_SELECTOR)
+
+
 @dataclass
 class _Session:
     session_id: str
@@ -111,8 +131,7 @@ class BrowserSessions:
             max_sessions: How many sessions may be open, or opening, at once.
             reap_interval: Seconds between sweeps of :meth:`run_reaper`.
             clock: Where "now" comes from, so a test can move it.
-            policy: Makes the rules a session is held to, given its CDP URL. When omitted,
-                :meth:`NavigationPolicy.for_session`, which reads the process environment.
+            policy: Makes a session's rules from its CDP URL. When omitted, they come from the process environment.
         """
         self.idle_timeout = idle_timeout
         self.max_sessions = max_sessions
