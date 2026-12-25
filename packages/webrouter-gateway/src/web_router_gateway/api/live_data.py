@@ -25,6 +25,7 @@ from web_router_gateway.api.bodies import LIVE_DATA_PROVIDER_DESCRIPTION, check_
 from web_router_gateway.api.refusals import unserved
 from web_router_gateway.api.registry import UNSERVED, ApiCode, ApiError
 from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
+from web_router_gateway.auth import Principal
 from web_router_gateway.execution import Call, Executor, Grants
 from web_router_gateway.execution.constants import LIVE_DATA
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -61,6 +62,7 @@ class SourcesQuery(SourceQuery):
 
 
 Read = Callable[[AsyncWebRouter, Any, Request], Awaitable[BaseModel]]
+Lookup = Callable[[AsyncWebRouter], Awaitable[BaseModel]]
 
 
 def discovery_routes(executor: Executor, grants: Grants, limiter: Limiter) -> list[Route]:
@@ -91,19 +93,10 @@ def _handler(
         request_id = uuid.uuid4().hex
         try:
             query = _query(model, request)
-            principal = _principal(request)
-            grant = grants(principal)
-            grant.check(LIVE_DATA, query.provider)
-            async with limiter.admit(principal), executor.lease(grant) as router:
-                try:
-                    found = await read(router, query, request)
-                except LiveDataSourceNotFoundError:  # the caller's mistake, which the registry words as a 400
-                    raise
-                except UNSERVED as error:
-                    raise unserved(error, Call(LIVE_DATA, {}, query.provider)) from error
-                except ProviderError as error:  # its message can quote the backend's answer
-                    raise ExecutionError(ExecutionCode.PROVIDER_ERROR) from error
-                found = await asyncio.to_thread(masked, found, router)
+            principal, provider = _principal(request), query.provider
+            found = await read_catalogue(
+                executor, grants, limiter, principal, provider, lambda router: read(router, query, request)
+            )
             return JSONResponse(
                 shown(found, include_raw=query.include_raw), headers={**NO_STORE_HEADERS, REQUEST_ID: request_id}
             )
@@ -116,13 +109,34 @@ def _handler(
     return handle
 
 
+async def read_catalogue(
+    executor: Executor, grants: Grants, limiter: Limiter, principal: Principal, provider: str, lookup: Lookup
+) -> BaseModel:
+    """What ``lookup`` reads from ``provider``'s catalogue for ``principal``, masked: the grant checked, then the
+    read admitted, before any backend is asked; a backend's failure, or a part of it that did not answer, never in
+    its own words."""
+    check_live_data_backend(provider)
+    grant = grants(principal)
+    grant.check(LIVE_DATA, provider)
+    async with limiter.admit(principal), executor.lease(grant) as router:
+        try:
+            found = await lookup(router)
+        except LiveDataSourceNotFoundError:  # the caller's mistake, which the registry words as a 400
+            raise
+        except UNSERVED as error:
+            raise unserved(error, Call(LIVE_DATA, {}, provider)) from error
+        except ProviderError as error:  # its message can quote the backend's answer
+            raise ExecutionError(ExecutionCode.PROVIDER_ERROR) from error
+        found = await asyncio.to_thread(masked, found, router)
+    if failed := getattr(found, c.FAILURES_FIELD, None):
+        found = found.model_copy(update={c.FAILURES_FIELD: dict.fromkeys(failed, c.MSG_PART_UNANSWERED)})
+    return found
+
+
 def shown(found: BaseModel, *, include_raw: bool) -> dict[str, Any]:
-    """``found`` as a read answers it: ``raw`` only when asked for and nothing failed, and no backend's own words
-    on a part that did not answer."""
+    """``found`` as a read answers it: ``raw`` only when asked for and nothing failed."""
     failed = getattr(found, c.FAILURES_FIELD, None)
     body: dict[str, Any] = found.model_dump(mode="json", exclude=None if include_raw and not failed else RAW)
-    if failed:
-        body[c.FAILURES_FIELD] = dict.fromkeys(failed, c.MSG_PART_UNANSWERED)
     return body
 
 
@@ -135,5 +149,4 @@ def _query(model: type[SourceQuery], request: Request) -> SourceQuery:
         query = model.model_validate(dict(params))
     except ValidationError as error:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_QUERY, {"errors": errors_of(error)}) from None
-    check_live_data_backend(query.provider)
     return query

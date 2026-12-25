@@ -91,7 +91,8 @@ async def test_a_live_data_input_naming_a_private_url_is_refused_on_both_paths(r
 
 async def test_the_list_names_each_method_and_fetch_raw_with_no_raw_switch(rig: Rig) -> None:
     async with rig.client(rig.app()) as client:
-        assert await listed(client) == ["search", "extract", "answer", "live_data", "fetch_raw"]
+        catalogue = ["live_data_sources", "live_data_source"]
+        assert await listed(client) == ["search", "extract", "answer", "live_data", *catalogue, "fetch_raw"]
         tools = (await rpc(client, "tools/list"))["tools"]
     assert all("include_raw" not in tool["inputSchema"]["properties"] for tool in tools)
 
