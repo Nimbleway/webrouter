@@ -1554,8 +1554,9 @@ Search's shape, against `HttpAnswerProvider` — one POST, one answer — or
    inline citation marker (`[2]`, `[[1, 2]]`) in `Citation.field`, set
    `outcome` to `partial` only when the backend says it stopped early, and
    keep every payload in `raw`. A combination the vendor forbids — both
-   domain lists where it takes one — raises `UnsupportedParameterError`
-   before the call.
+   domain lists where it takes one — goes in `refused_options`, with its reason
+   in `refusal_reasons`: naming the backend then raises `UnsupportedParameterError`
+   before the call, and `auto` leaves it out.
 2. Put the endpoint and field names in `constants_<provider>.py`.
 3. Register the class in `_BUILTIN_ANSWER_PROVIDERS` in `registry_answer.py` and add
    the provider to `ANSWER_ENV_BY_PROVIDER` in `constants.py`. There is no
@@ -1805,7 +1806,10 @@ no `*_ENV_BY_PROVIDER` table, and no search, extract, research or browser call
 ever touches either. `benchmarks/agent/` reads both too, for its agents —
 `ANTHROPIC_API_KEY` for Claude's, `OPENAI_API_KEY` for OpenAI's; the Claude and
 OpenAI tools never read either key, because they are
-definitions the caller's own client sends. The built-in `llm`, `systemone` and `gemini` routers read a key only
+definitions the caller's own client sends.
+`CAPSOLVER_API_KEY` is a third: only `local` reads it, for `solve_captchas=True`, along with
+`CAPSOLVER_SITES` and `CAPSOLVER_EXTENSION_PATH`, and no `*_ENV_BY_PROVIDER` table names it.
+The built-in `llm`, `systemone` and `gemini` routers read a key only
 when a caller names them: a preset's variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`,
 `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`), or the one `api_key_env`
 names, once, when the router is built; `KEY_HOMES` in `constants_decider.py` sends each preset variable

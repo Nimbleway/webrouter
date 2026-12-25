@@ -63,6 +63,7 @@ from web_router.constants import (
     MCP_MSG_BROWSER_REFUSED_UNVERIFIED,
     MS_PER_SECOND,
 )
+from web_router.constants_captcha import EXTENSION_FILE_PREFIX
 from web_router.constants_urls import MSG_URL_AMBIGUOUS
 from web_router.mcp.navigation_dns import ResolutionCache
 from web_router.mcp.navigation_rules import files_allowed, private_allowed, private_refusal
@@ -241,6 +242,10 @@ class NavigationGuard:
 
     async def _route(self, route: Route) -> None:
         request = route.request
+        if not request.is_navigation_request() and request.url.startswith(EXTENSION_FILE_PREFIX):
+            # A CAPTCHA solver's extension adds its own scripts to the page, and solves nothing without them.
+            await route.continue_()
+            return
         reason = self.policy.refusal(request.url) or await self._resolved_refusal(request.url)
         if reason is None:
             await route.continue_()
