@@ -30,7 +30,8 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers
 from web_router_gateway.execution import Grant
 from web_router_gateway.mcp import constants_browser as b
-from web_router_gateway.mcp.results import result
+from web_router_gateway.mcp.constants import MSG_UNKEPT
+from web_router_gateway.mcp.results import repoint, result
 
 PROPERTIES: dict[str, dict[str, Any]] = {
     name: {} if name == MCP_TOOL_BROWSER_OPEN else MCP_TOOL_PROPERTIES[name] for name in MCP_BROWSER_TOOLS
@@ -75,13 +76,19 @@ async def run_browser_tool(
         note = {} if session.released else {"note": b.MSG_UNCONFIRMED}
         return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **note}, request_id)
 
+    kept: list[Record] = []
+
     def keep_masked(tool: str, raw: Any) -> Record:
-        return keep(tool, mask_configured(raw))
+        kept.append(keep(tool, mask_configured(raw)))
+        return kept[0]
 
     with session.masking():
         actions = BrowserActions(session.pages, keep_masked, lambda _, checked: dict(checked)).handlers()
         try:
-            return await asyncio.to_thread(result, name, await actions[name](given), request_id)
+            output = await actions[name](given)
+            if kept and kept[0].raw is None and isinstance(output, dict):  # a page too large to keep
+                repoint(output, MSG_UNKEPT["size"])
+            return await asyncio.to_thread(result, name, output, request_id)
         except (BrowserToolError, ValueError) as error:  # the library's words for the agent, already scrubbed
             raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None
 

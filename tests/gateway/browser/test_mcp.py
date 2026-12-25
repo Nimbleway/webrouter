@@ -19,6 +19,7 @@ from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
 from web_router_gateway.browser.meter import Meter
 from web_router_gateway.execution import Grant
+from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_UNKEPT
 
 URL = "https://example.com/"
 CDP_URL = f"wss://connect.steel.dev?apiKey={SECRET}&sessionId=steel-session-1"
@@ -90,6 +91,26 @@ async def test_a_session_is_driven_read_and_charged_once_at_its_close(
     assert [name for name, _ in page] == ["goto", "snapshot", "screenshot", "read"]
     assert stand.holds() == [("settled", MINUTE_MICROS)] and len(stand.events()) == 1
     assert not stand.steel.running
+
+
+@pytest.mark.parametrize("too_large", [False, True])
+async def test_a_cut_read_points_at_fetch_raw_only_when_the_page_was_kept(
+    gateway: Client, page: list[Any], monkeypatch: pytest.MonkeyPatch, too_large: bool
+) -> None:
+    content = "x" * (MAX_RAW_BYTES if too_large else MAX_RAW_BYTES // 2)
+
+    async def read(self: AsyncBrowserHandle, **_: Any) -> ExtractedDocument:
+        return ExtractedDocument(url=URL, content=content, format="text")
+
+    monkeypatch.setattr(AsyncBrowserHandle, "read", read)
+    async with gateway() as client:
+        session = {"session_id": await opened(client)}
+        answer = (await call(client, "browser_read", session))["structuredContent"]
+        raw = await call(client, "fetch_raw", {"handle": answer["handle"]})
+        await call(client, "browser_close", session)
+    assert raw["isError"] is too_large
+    assert ("fetch_raw with this handle" in answer["note"]) is not too_large
+    assert (MSG_UNKEPT["size"].strip() in answer["note"]) is too_large
 
 
 async def test_a_close_answers_once_the_session_is_charged(
