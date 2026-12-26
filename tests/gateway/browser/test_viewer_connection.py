@@ -60,6 +60,21 @@ async def test_a_picture_still_being_drawn_as_the_connection_goes_is_not_shown()
         assert await page.is_visible("text=The connection was lost") and await page.is_visible("#screen.waiting")
 
 
+async def test_the_tab_can_be_closed_only_once_the_page_is_back() -> None:
+    async with viewing() as viewer:
+        viewer.told(tabs=2)
+        await viewer.page.wait_for_selector("#close-tab")
+        await lose(viewer)
+        await opened_again(viewer)
+        await viewer.page.click("#close-tab")
+        viewer.told(tabs=2, tab=3)
+        await viewer.pictured()
+        await viewer.page.wait_for_selector("#notice", state="hidden")
+        await viewer.page.click("#close-tab")
+        await viewer.sent({"type": "close_tab", "tab": 3})
+        assert viewer.did == [{"token": "t"}, {"type": "close_tab", "tab": 3}]
+
+
 async def test_a_page_too_busy_to_be_handed_over_is_asked_for_again_only_by_the_person() -> None:
     async with viewing() as viewer:
         await lose(viewer, 4002)

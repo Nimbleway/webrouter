@@ -297,8 +297,8 @@ The person opens a link of yours, clicks **Start**, and has the agent's page in 
   were open before the person came, it can begin on any of them. The person can close any but the agent's own. The
   agent keeps its own page.
 - **Alerts and questions of a page appear in the viewer**, with the site of the tab that asks, which can be another than
-  the one shown. A frame inside that tab can be of another site still. No question takes any keys until
-  the person clicks into it or presses Tab.
+  the one shown. A frame inside that tab can be of another site still. Until the person clicks into
+  a question or presses Tab, it takes no key but Esc, which cancels it.
 - **Not everything works**: passkeys, file uploads and sound do not. Dropdown lists look plainer than usual, and those
   of some pages, such as in a shadow root, do not show when open: the arrow keys choose in them all the same. A paste is
   cut after 100,000 characters.
@@ -317,9 +317,9 @@ To build a page of your own instead, open a WebSocket at the same path. Browsers
   the person's 15 minutes. When 100 connections have yet to send that message, a further one is refused.
 - **The page then arrives** as JPEG images of the tab in front. Before the first one, and whenever one of them changes,
   a text tells `{"url", "width", "height", "tabs", "tab", "dialog"}`: how many tabs are open, a number for the one
-  shown, which changes whenever another tab is, and a page's alert or question as `{"id", "url", "kind", "message",
-  "text"}`, or `null`. The size is 0 until a tab's first picture, and what the person does meanwhile is dropped, but
-  for `answer`, `close_tab` and `hand_back`.
+  shown, which changes whenever another tab is and starts again with each connection, and a page's alert or question
+  as `{"id", "url", "kind", "message", "text"}`, or `null`. The size is 0 until a tab's first picture, and what the
+  person does meanwhile is dropped, but for `answer`, `close_tab` and `hand_back`.
 - **The person acts** with JSON messages, with positions in the page's own pixels. All but `answer` and
   `hand_back` also name the `tab` the person saw, and are dropped when another is in front by then:
 

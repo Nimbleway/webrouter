@@ -156,7 +156,7 @@ async def test_a_question_says_who_asks_keeps_what_was_typed_and_lets_the_page_b
 
 async def test_a_tab_with_no_picture_yet_takes_nothing_and_can_be_closed() -> None:
     async with viewing() as viewer:
-        viewer.told(url="https://pay.example.org/", width=0, height=0, tabs=2, tab=2)
+        viewer.told(url="https://pay.example.org/", tabs=2, tab=2)
         await viewer.page.wait_for_selector("#screen.waiting")
         await viewer.page.keyboard.type("a")
         await viewer.page.click("#close-tab")

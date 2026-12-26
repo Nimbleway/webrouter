@@ -142,7 +142,10 @@ start.addEventListener("click", () => {
   connect();
 });
 find("hand-back").addEventListener("click", () => send({type: "hand_back"}));
-find("close-tab").addEventListener("click", () => { send({type: "close_tab", tab: state.tab}); keys.focus(); });
+find("close-tab").addEventListener("click", () => {
+  if (state.tab !== null) send({type: "close_tab", tab: state.tab});  // else the page is yet to come back
+  keys.focus();
+});
 find("yes").addEventListener("click", () => answer(true));
 find("no").addEventListener("click", () => answer(false));
 find("answer").addEventListener("keydown", (event) => { if (event.key === "Enter") answer(true); });

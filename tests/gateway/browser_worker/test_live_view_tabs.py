@@ -70,10 +70,10 @@ async def test_what_was_meant_for_a_tab_is_not_done_in_the_one_that_opened_over_
         seen, page = Seen(socket), await page_of(session)
         await seen.next(bytes)
         await click(seen, 50, 120)
-        state = await told(seen, url="http://shop.example.com/login")
+        await told(seen, url="http://shop.example.com/login")
         await seen.next(bytes)
-        await seen.do(type="paste", tab=state["tab"] - 1, text="for the first ")
-        await seen.do(type="close_tab", tab=state["tab"] - 1)
+        await seen.do(type="paste", tab=1, text="for the first ")
+        await seen.do(type="close_tab", tab=1)
         await seen.do(type="paste", text="for this one")
         await until(page.context.pages[1], "user.value === 'for this one'")
         assert await page.input_value("#user") == ""
