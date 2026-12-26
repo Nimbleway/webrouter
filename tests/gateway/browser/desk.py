@@ -15,6 +15,7 @@ from tests.gateway.browser.fleet import Fleet, fleet
 from tests.gateway.browser.test_rest import ONE, documented
 
 from web_router_gateway.auth import create_virtual_key
+from web_router_gateway.browser import constants as c
 from web_router_gateway.browser_worker import control as worker_control
 from web_router_gateway.browser_worker.link import Link
 
@@ -32,6 +33,9 @@ class Desk:
     backend: httpx.AsyncClient
     path: str
     app: Any
+    stand: Stand
+    opened: float
+    """When it was opened, on the stand's clock."""
 
     async def give(self, to: str) -> httpx.Response:
         return await self.backend.post(f"{self.path}/control", json={"to": to})
@@ -49,17 +53,30 @@ class Desk:
     async def press(self) -> httpx.Response:
         return await self.agent.post(f"{self.path}/press", json=PRESS)
 
+    async def later(self, seconds: float) -> None:
+        """Let ``seconds`` pass, a minute at a time, waiting each time until the session holds its next minutes."""
+        for step in [60] * int(seconds // 60) + [seconds % 60]:
+            self.stand.clock.now += step
+            lived = self.stand.clock.now - self.opened + c.EXTEND_SECONDS
+            due = lived // (c.BLOCK_MINUTES * c.SECONDS_PER_MINUTE) + 1
+            async with asyncio.timeout(5):
+                while len(self.stand.holds()) < due and await self.is_open():
+                    await asyncio.sleep(0.01)
+            await asyncio.sleep(0.03)  # the time to end it, were it idle
+
+    async def is_open(self) -> bool:
+        return (await self.agent.get(self.path)).status_code == 200
+
+    async def ended(self) -> None:
+        """Wait until the session is over; fail when it goes on."""
+        async with asyncio.timeout(5):
+            while await self.is_open():
+                await asyncio.sleep(0.01)
+
 
 def client_of(app: Any, token: str) -> httpx.AsyncClient:
     headers = {"Authorization": f"Bearer {token}"}
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://gateway", headers=headers)
-
-
-async def later(stand: Stand, seconds: float) -> None:
-    """Let ``seconds`` pass, a minute at a time so that the session holds its next minutes in time."""
-    for step in [60] * int(seconds // 60) + [seconds % 60]:
-        stand.clock.now += step
-        await asyncio.sleep(0.03)
 
 
 @pytest.fixture
@@ -73,5 +90,5 @@ async def desk(stand: Stand, fleet: Fleet, monkeypatch: pytest.MonkeyPatch) -> A
     app = app_of(stand, browser=fleet.section(max_minutes=60, takeover_keys=[backend.kid]))
     async with client_of(app, agent.token) as one, client_of(app, backend.token) as other:
         path = f"{SESSIONS}/{(await one.post(SESSIONS)).json()['session_id']}"
-        yield Desk(one, other, path, app)
+        yield Desk(one, other, path, app, stand, stand.clock.now)
         await one.delete(path)

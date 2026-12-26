@@ -115,7 +115,7 @@ async def test_a_page_that_does_not_stop_leaves_nobody_in_control_until_the_next
 async def test_a_worker_lost_during_a_takeover_ends_the_session(desk: Desk, fleet: Fleet) -> None:
     fleet.workers.clear()
     refusal(await desk.give("person"), 400, "invalid_request")
-    await asyncio.sleep(0.1)
+    await desk.ended()
     refusal(await desk.agent.get(desk.path), 400, "invalid_request")
 
 
