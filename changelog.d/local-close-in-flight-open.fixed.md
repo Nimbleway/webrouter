@@ -1,0 +1,1 @@
+Closing a `local` or `lightpanda` provider, or the router that holds it, no longer leaves a browser running when an open was still starting, as after a cancelled `await router.open_browser()`. That open now stops its own browser once it has started, removes its temporary profile and raises instead of registering a session nobody holds.
