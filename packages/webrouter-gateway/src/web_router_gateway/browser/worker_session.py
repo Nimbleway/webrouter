@@ -130,7 +130,9 @@ class WorkerSession:
 
     async def _close(self) -> None:
         try:
-            await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
+            status, _ = await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
+            if status not in (204, 404):  # 404: it has no such session, such as after a restart
+                log.warning(c.LOG_NO_END, self._address, f"it answered {status}")
         except httpx.InvalidURL:
             pass  # no worker was ever asked, and the refusal says so
         except Exception as exc:

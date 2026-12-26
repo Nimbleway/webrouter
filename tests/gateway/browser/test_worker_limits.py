@@ -85,6 +85,21 @@ async def test_a_session_that_may_still_run_after_a_failed_open_is_logged(
     assert f"{FIRST} did not confirm a session's end: ReadError" in caplog.text
 
 
+@pytest.mark.parametrize(("status", "logged"), [(204, False), (404, False), (500, True)])
+async def test_a_close_the_worker_answers_with_an_error_is_logged(
+    fleet: Fleet, caplog: pytest.LogCaptureFixture, status: int, logged: bool
+) -> None:
+    session = session_on(FIRST)
+    await session.open()
+
+    async def answering(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status)
+
+    fleet.answering = answering
+    await session.release()
+    assert (f"{FIRST} did not confirm a session's end: it answered {status}" in caplog.text) is logged
+
+
 async def test_a_refusal_cannot_flood_an_answer_or_forge_a_log_line(
     fleet: Fleet, caplog: pytest.LogCaptureFixture
 ) -> None:
