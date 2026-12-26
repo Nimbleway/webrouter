@@ -136,7 +136,6 @@ def _status(session: Session) -> dict[str, Any]:
     return {
         MCP_ARG_SESSION_ID: session.id,
         "state": "closing" if session.closing() else "open",
-        "control": b.CONTROL_AGENT,
         "seconds_left": session.seconds_left(),
         "cost_usd": usd(session.cost_micros()),
     }

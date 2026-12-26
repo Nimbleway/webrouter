@@ -67,7 +67,6 @@ async def test_a_session_opened_over_mcp_is_the_same_one_over_rest(gateway: Clie
     assert over_rest == {
         "session_id": session_id,
         "state": "open",
-        "control": "agent",
         "seconds_left": 600,
         "cost_usd": "0.001667",
     }

@@ -58,7 +58,6 @@ _SUMMARIES = {
 _STATUS = {
     **_SESSION,
     "state": {"type": "string", "enum": ["open", "closing"]},
-    "control": {"type": "string", "const": "agent", "description": "Who drives the session."},
     "seconds_left": {"type": "integer", "description": "The most it may still live; an idle one is closed sooner."},
     "cost_usd": {"type": "string", "description": "What it would be charged if it ended now, in US dollars."},
 }

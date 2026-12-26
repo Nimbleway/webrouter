@@ -172,7 +172,7 @@ browser:
 | Route | What it does |
 |---|---|
 | `POST /v1/browser/sessions` | Opens a session. Takes `Idempotency-Key`, and [`solve_captchas`](#captcha-solving) in an optional body. |
-| `GET /v1/browser/sessions/{session_id}` | Its `state`, `control`, `seconds_left` and `cost_usd`. |
+| `GET /v1/browser/sessions/{session_id}` | Its `state`, `seconds_left` and `cost_usd`. |
 | `POST /v1/browser/sessions/{session_id}/{action}` | One action: `goto`, `snapshot`, `click`, `type`, `press`, `read` or `screenshot`. |
 | `DELETE /v1/browser/sessions/{session_id}` | Ends the session and charges it. |
 
@@ -180,7 +180,6 @@ browser:
   body may be empty when the action needs none. `GET /v1/openapi.json` lists the fields.
 - The answer is one JSON object. A snapshot's page is in `tree`, a screenshot's image is base64 in `png`, and a read
   returns the whole `document`, which over MCP is cut to fit an agent's context.
-- `control` says who drives the session, which is always `agent` for now.
 - Only the open takes an `Idempotency-Key`. A repeated action runs again.
 - A key without the `browser` grant, or a Gateway with sessions off, gets a 403 `method_not_allowed`. An unknown or
   ended session, and another key's, get a 400 `invalid_request`.

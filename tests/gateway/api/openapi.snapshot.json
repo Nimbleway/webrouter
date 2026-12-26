@@ -3083,11 +3083,6 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "control": {
-                      "const": "agent",
-                      "description": "Who drives the session.",
-                      "type": "string"
-                    },
                     "cost_usd": {
                       "description": "What it would be charged if it ended now, in US dollars.",
                       "type": "string"
@@ -3108,7 +3103,6 @@
                     }
                   },
                   "required": [
-                    "control",
                     "cost_usd",
                     "seconds_left",
                     "session_id",

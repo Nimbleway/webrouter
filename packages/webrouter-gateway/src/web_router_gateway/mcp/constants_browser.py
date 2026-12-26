@@ -39,14 +39,11 @@ BROWSER_DESCRIPTIONS = {
         "End your browser session and stop paying for it. Call it as soon as you are done with the session."
     ),
     TOOL_BROWSER_STATUS: (
-        "Where your browser session stands: its state, who controls it, the seconds it may still live at most and what "
+        "Where your browser session stands: its state, the seconds it may still live at most and what "
         f"it has cost so far. Free, and not an action: a session left without one for {IDLE_SECONDS / 60:g} minutes "
         "still closes."
     ),
 }
-
-CONTROL_AGENT = "agent"
-"""Who drives an open session: always the caller's agent, since nobody else can take it over."""
 
 ARG_SOLVE_CAPTCHAS = "solve_captchas"
 SOLVE_DESCRIPTION = (
