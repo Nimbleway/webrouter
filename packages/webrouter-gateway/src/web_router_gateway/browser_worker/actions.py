@@ -6,6 +6,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from web_router.constants import BROWSER_ACTION_TIMEOUT
 from web_router.types_page import PageFormat, PageLoadState, Viewport
 from web_router_gateway.browser_worker.constants import LONGEST_SECONDS
 
@@ -25,6 +26,11 @@ class Action(BaseModel):
     """One page action. Its fields are the arguments of the handle's method."""
 
     model_config = ConfigDict(extra="forbid")
+
+    def seconds(self) -> float:
+        """How long the library may take over it."""
+        timeout: float | None = getattr(self, "timeout", None)
+        return timeout or BROWSER_ACTION_TIMEOUT
 
 
 class Goto(Action):
@@ -50,6 +56,9 @@ class Type(Action):
     selector: str | None = None
     submit: bool = False
     timeout: Seconds | None = None
+
+    def seconds(self) -> float:
+        return super().seconds() * (2 if self.submit else 1)  # filling and submitting each get the whole timeout
 
 
 class Press(Action):

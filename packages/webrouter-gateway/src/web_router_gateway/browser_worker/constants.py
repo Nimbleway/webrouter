@@ -49,6 +49,7 @@ SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{16,128}$"
 
 ERROR_BAD_REQUEST = "BadRequest"
 ERROR_BUSY = "WorkerBusy"
+ERROR_NO_ROUTE = "NoSuchRoute"
 ERROR_NO_SESSION = "NoSuchSession"
 ERROR_NOT_OPENED = "BrowserNotOpened"
 ERROR_REFUSED = "AddressRefused"

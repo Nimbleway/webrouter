@@ -91,11 +91,23 @@ async def test_a_malformed_body_is_not_quoted_back(worker: Worker) -> None:
     assert answer.json()["error"]["detail"] == "text: Input should be a valid string"
 
 
-@pytest.mark.parametrize("path", ["/session/short", f"{HERE}/evaluate"])
-async def test_a_path_that_names_no_session_or_action_is_not_found(worker: Worker, path: str) -> None:
-    if path != "/session/short":
+@pytest.mark.parametrize("number", ["Infinity", "NaN"])
+async def test_a_time_that_is_no_real_number_is_refused(worker: Worker, number: str) -> None:
+    answer = await worker.client.post(HERE, content=f'{{"timeout": {number}}}')
+
+    assert (answer.status_code, worker.opened) == (400, [])
+
+
+@pytest.mark.parametrize(
+    ("path", "kind"), [("/session/short", "NoSuchSession"), (f"{HERE}/evaluate", "NoSuchRoute"), ("/", "NoSuchRoute")]
+)
+async def test_a_path_that_names_no_session_or_action_is_not_found(worker: Worker, path: str, kind: str) -> None:
+    if path == f"{HERE}/evaluate":
         await worker.start()
-    assert (await worker.post(path, {"timeout": 60})).status_code == 404
+
+    answer = await worker.post(path, {"timeout": 60})
+
+    assert (answer.status_code, answer.json()["error"]["type"]) == (404, kind)
     assert worker.handle.calls == []
 
 

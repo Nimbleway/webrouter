@@ -79,6 +79,19 @@ async def test_a_page_that_never_answers_fails_the_action_and_frees_the_next(
     assert (await worker.post(f"{HERE}/read")).status_code == 200
 
 
+async def test_typing_and_submitting_may_each_take_the_whole_timeout(
+    worker: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_module, "ACTION_GRACE_SECONDS", 0.05)
+    await worker.start()
+    worker.handle.gate = asyncio.Event()
+    asyncio.get_running_loop().call_later(0.45, worker.handle.gate.set)
+
+    answer = await worker.post(f"{HERE}/type", {"ref": "e1", "text": "x", "submit": True, "timeout": 0.3})
+
+    assert answer.status_code == 200
+
+
 async def test_an_action_that_never_ends_on_a_refused_address_says_so(
     worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:

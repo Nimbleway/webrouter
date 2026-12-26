@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 from web_router import AsyncWebRouter
-from web_router.constants import BROWSER_ACTION_TIMEOUT
 from web_router.exceptions import BrowserActionError, BrowserActionTimeoutError, PageClosedError, ProviderError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
@@ -116,13 +115,13 @@ class OnlySession:
         async with self._acting:
             if isinstance(action, Goto):
                 _raise_refusal(guard.policy.refusal(action.url))
-            seconds = getattr(action, "timeout", None) or BROWSER_ACTION_TIMEOUT
+            seconds = action.seconds() + ACTION_GRACE_SECONDS
             try:
-                async with asyncio.timeout(seconds + ACTION_GRACE_SECONDS):
+                async with asyncio.timeout(seconds):
                     result: BaseModel = await getattr(handle, name)(**dict(action))
             except TimeoutError as exc:
                 await self._settle(guard, session_id, name)
-                detail = MSG_STUCK.format(seconds=seconds + ACTION_GRACE_SECONDS)
+                detail = MSG_STUCK.format(seconds=seconds)
                 raise BrowserActionTimeoutError(PROVIDER_LOCAL, session_id, name, detail) from exc
             except BrowserActionError as exc:
                 if isinstance(exc, PageClosedError) or self._ending is not None:
