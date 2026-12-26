@@ -120,7 +120,10 @@ async def test_the_agent_gets_nothing_done_until_it_has_the_page_again(control: 
     assert link.asked == ["person", "to_agent"]
 
 
-@pytest.mark.parametrize(("page", "logged"), [("stuck", ""), ("broken", "ValueError"), (None, "OSError")])
+@pytest.mark.parametrize(
+    ("page", "logged"),
+    [("stuck", ""), ("broken", "checked, so it counts as not at rest: ValueError"), (None, "to a person: OSError")],
+)
 async def test_after_a_refused_takeover_nobody_has_the_page_and_either_can_get_it(
     control: Control, link: FakeLink, caplog: pytest.LogCaptureFixture, page: str | None, logged: str
 ) -> None:
@@ -128,6 +131,7 @@ async def test_after_a_refused_takeover_nobody_has_the_page_and_either_can_get_i
     with pytest.raises(TakeoverRefused):
         await control.take_over()
     assert logged in caplog.text and bool(logged) == bool(caplog.text)
+    assert ("in idle" in caplog.text) == (page == "broken"), "where it was raised"
     with pytest.raises(AgentNotInControl):
         await control.act(lambda _: asyncio.sleep(0))
     link.page = link.fails = None

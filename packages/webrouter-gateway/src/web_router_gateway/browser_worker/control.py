@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import traceback
 from collections.abc import Callable, Coroutine
 from typing import Any, Literal, TypeVar
 
@@ -11,6 +12,7 @@ from web_router_gateway.browser_worker.constants import (
     FINISH_SECONDS,
     HAND_BACK_SECONDS,
     LOG_NOT_AT_REST,
+    LOG_NOT_PASSED,
     REST_SECONDS,
     TAKEOVER_SECONDS,
     WORKER_PROG,
@@ -69,7 +71,7 @@ class Control:
                 async with asyncio.timeout(TAKEOVER_SECONDS):
                     await idle(await self._link.to_person())
             except Exception as exc:
-                _LOG.warning(LOG_NOT_AT_REST, type(exc).__name__)
+                _warn(LOG_NOT_PASSED, exc)
                 raise TakeoverRefused from exc
             self._holder = "person"
 
@@ -110,6 +112,11 @@ class Control:
         except TimeoutError:
             return False
         except Exception as exc:
-            _LOG.warning(LOG_NOT_AT_REST, type(exc).__name__)
+            _warn(LOG_NOT_AT_REST, exc)
             return False
         return True
+
+
+def _warn(message: str, exc: Exception) -> None:
+    """Log what ``exc`` is and where it was raised. Not its text, which can quote the page."""
+    _LOG.warning(message, type(exc).__name__, "".join(traceback.format_tb(exc.__traceback__)))
