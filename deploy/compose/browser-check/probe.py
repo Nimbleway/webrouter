@@ -60,8 +60,9 @@ def tunnel(target: str) -> tuple[socket.socket, str]:
     sock = socket.create_connection(PROXY, 10)
     sock.sendall(f"CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n".encode())
     head = b""
-    while b"\r\n\r\n" not in head and (chunk := sock.recv(4096)):
-        head += chunk
+    with contextlib.suppress(TimeoutError):  # the proxy tried to connect
+        while b"\r\n\r\n" not in head and (chunk := sock.recv(4096)):
+            head += chunk
     return sock, head.decode()
 
 

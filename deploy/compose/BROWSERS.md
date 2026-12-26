@@ -50,5 +50,5 @@ years. The key that signs them, `secrets/browser-ca.key`, is mounted in no conta
 WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./browser-check.sh
 ```
 
-It tries the ways out from inside a worker and from a page in its browser, on a throwaway project. It needs internet access. Stop a running
-deployment on the same host first.
+It tries the ways out from inside a worker, and from a page in its browser, on a throwaway project. It needs
+internet access. Stop a running deployment on the same host first.

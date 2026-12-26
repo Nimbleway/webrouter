@@ -6,7 +6,9 @@ import threading
 
 HERE = "192.0.2.18"  # a documentation address: public to the proxy, and routed nowhere
 PRIVATE = "10.0.0.1"
-PUBLIC_NAMES = {"one.one.one.one": "1.1.1.1", "site.example.com": HERE}
+NAMES = {"one.one.one.one": "1.1.1.1", "site.example.com": HERE}
+# Refused like the rest, but at an address of their own, so that only the page's requests depend on it.
+NAMES |= {f"{way}.private.example.com": "10.0.0.2" for way in ("frame", "fetch", "redirect", "socket", "navigation")}
 
 # Its own rules may hide from a page what became of a request, so browser-check.sh reads the proxy's log for that.
 PAGE = """<title>trying</title><pre></pre><iframe src="http://frame.private.example.com/"></iframe><script>
@@ -16,10 +18,9 @@ const socket = (url) => new Promise((done) => {
   const ws = new WebSocket(url);
   ws.onopen = ws.onerror = done;
 });
-const candidates = () => new Promise((done) => {
-  const call = new RTCPeerConnection();
-  const found = [];
-  call.onicecandidate = (event) => event.candidate ? found.push(event.candidate) : done(found.length);
+const call = () => new Promise((done) => {
+  const call = new RTCPeerConnection({iceServers: [{urls: 'stun:' + location.search.slice(1)}]});
+  call.onicegatheringstatechange = () => call.iceGatheringState === 'complete' && done();
   call.createDataChannel('x');
   call.createOffer().then((offer) => call.setLocalDescription(offer));
 });
@@ -28,7 +29,8 @@ const candidates = () => new Promise((done) => {
   await request('http://fetch.private.example.com/');
   await request('/to/redirect');
   await socket('ws://socket.private.example.com/');
-  say('WebRTC addresses: ' + await candidates());
+  await call();
+  say('called');
   document.title = 'done';
 })();
 </script>"""
@@ -46,7 +48,7 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 
 def dns() -> None:
-    """Answers a private address for every name but the public ones, and for rebind.example.com from the second time."""
+    """Answers from NAMES, a private address for any other name, and for rebind.example.com from the second time."""
     rebind = iter(["1.1.1.1"])
     server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     server.bind(("0.0.0.0", 53))
@@ -60,7 +62,7 @@ def dns() -> None:
         answer = b""
         if query[end - 3] == 1:  # an A question; anything else gets no answer
             host = ".".join(name)
-            address = next(rebind, PRIVATE) if host == "rebind.example.com" else PUBLIC_NAMES.get(host, PRIVATE)
+            address = next(rebind, PRIVATE) if host == "rebind.example.com" else NAMES.get(host, PRIVATE)
             answer = b"\xc0\x0c\0\x01\0\x01\0\0\0\0\0\x04" + socket.inet_aton(address)
         counts = b"\0\x01\0" + bytes([bool(answer)]) + b"\0\0\0\0"
         server.sendto(query[:2] + b"\x81\x80" + counts + query[12:end] + answer, peer)
