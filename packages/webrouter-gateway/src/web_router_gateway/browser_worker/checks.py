@@ -5,7 +5,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable, Iterable, Mapping
+from pathlib import Path
 from urllib.parse import urlsplit
+
+from cryptography import x509
+from cryptography.x509.oid import ExtendedKeyUsageOID
 
 from web_router.exceptions import WebRouterError
 from web_router.providers.base import AsyncBrowserHandle
@@ -17,6 +21,7 @@ from web_router_gateway.browser_worker.constants import (
     MSG_DIRECT,
     MSG_NO_CHROMIUM,
     MSG_NO_PROXY,
+    MSG_TLS_USAGE,
     OUTSIDE,
     OUTSIDE_SECONDS,
     PROXY_SCHEME,
@@ -40,6 +45,14 @@ def proxy_address(environ: Mapping[str, str]) -> str:
     if not plain:
         raise WorkerRefused(MSG_BAD_PROXY)  # without the value: it may hold a password
     return value
+
+
+def refuse_client_certificate(file: Path) -> None:
+    """Refuse a worker's own certificate that another worker would take for the Gateway's."""
+    extensions = x509.load_pem_x509_certificate(file.read_bytes()).extensions
+    usages = [extension.value for extension in extensions if isinstance(extension.value, x509.ExtendedKeyUsage)]
+    if usages != [x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH])]:
+        raise WorkerRefused(MSG_TLS_USAGE.format(file=file))
 
 
 async def refuse_direct_connection(outside: Iterable[tuple[str, int]] = OUTSIDE) -> None:

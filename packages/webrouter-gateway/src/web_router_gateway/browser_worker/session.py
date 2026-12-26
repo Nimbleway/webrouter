@@ -5,16 +5,18 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from urllib.parse import urlsplit
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 from web_router import AsyncWebRouter
-from web_router.exceptions import BrowserActionError, PageClosedError
+from web_router.constants import BROWSER_ACTION_TIMEOUT
+from web_router.exceptions import BrowserActionError, BrowserActionTimeoutError, PageClosedError, ProviderError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession
 from web_router_gateway.browser_worker.constants import (
+    ACTION_GRACE_SECONDS,
     END_CLOSED,
     END_EXPIRED,
     END_LOST,
@@ -23,11 +25,16 @@ from web_router_gateway.browser_worker.constants import (
     LOG_ENDED,
     LOG_NOT_RELEASED,
     LOG_OPENED,
+    MSG_STUCK,
     PROVIDER_LOCAL,
+    REFUSALS,
     RELEASE_SECONDS,
     SWITCH_PROXY,
     WORKER_PROG,
 )
+
+if TYPE_CHECKING:
+    from playwright.async_api import Page
 
 OpenBrowser = Callable[[OpenSession], Awaitable[AsyncBrowserHandle]]
 _LOG = logging.getLogger(WORKER_PROG)
@@ -92,7 +99,7 @@ class OnlySession:
         try:
             await asyncio.shield(self._opening)
         except Exception:
-            await self._end(END_NOT_OPENED)
+            await asyncio.shield(self._end(END_NOT_OPENED))
             raise
         _LOG.info(LOG_OPENED, request.timeout)
 
@@ -103,12 +110,18 @@ class OnlySession:
         async with self._acting:
             if isinstance(action, Goto):
                 _raise_refusal(guard.policy.refusal(action.url))
+            seconds = getattr(action, "timeout", None) or BROWSER_ACTION_TIMEOUT
             try:
-                result: BaseModel = await getattr(handle, name)(**dict(action))
-            except PageClosedError:
-                await self._end(END_LOST)
-                raise
-            except BrowserActionError:
+                async with asyncio.timeout(seconds + ACTION_GRACE_SECONDS):
+                    result: BaseModel = await getattr(handle, name)(**dict(action))
+            except TimeoutError as exc:
+                _raise_refusal(await guard.settle())
+                detail = MSG_STUCK.format(seconds=seconds + ACTION_GRACE_SECONDS)
+                raise BrowserActionTimeoutError(PROVIDER_LOCAL, session_id, name, detail) from exc
+            except BrowserActionError as exc:
+                if isinstance(exc, PageClosedError) or self._ending is not None:
+                    await asyncio.shield(self._end(END_LOST))
+                    raise PageClosedError(exc.provider, exc.session_id, exc.action, exc.detail) from exc
                 _raise_refusal(await guard.settle())  # a navigation the guard stopped fails as one
                 raise
             _raise_refusal(await guard.settle())
@@ -117,13 +130,22 @@ class OnlySession:
     async def close(self, session_id: str) -> None:
         """End the session at once, whatever it is doing."""
         self._current(session_id)
-        await self._end(END_CLOSED)
+        await asyncio.shield(self._end(END_CLOSED))
 
     async def _start(self, request: OpenSession) -> tuple[AsyncBrowserHandle, NavigationGuard]:
         handle = await self._open_browser(request)
-        endpoint = urlsplit(handle.cdp_url)
-        guard = NavigationGuard(NavigationPolicy(endpoint.hostname, endpoint.port, allow_private=False))
-        handle.on_connect(guard.install)
+        guard = NavigationGuard(NavigationPolicy(allow_private=False))
+
+        async def connected(page: Page) -> None:
+            page.on("crash", lambda _page: self._end(END_LOST))
+            await guard.install(page)
+
+        handle.on_connect(connected)
+        try:
+            await handle.snapshot()  # connects, so a browser that cannot be driven never counts as open
+        except BrowserActionError as exc:
+            await handle.release()
+            raise ProviderError(PROVIDER_LOCAL, exc.detail) from exc
         return handle, guard
 
     def _current(self, session_id: str) -> asyncio.Task[tuple[AsyncBrowserHandle, NavigationGuard]]:
@@ -152,4 +174,6 @@ class OnlySession:
 
 def _raise_refusal(reason: str | None) -> None:
     if reason is not None:
+        for text, ours in REFUSALS.items():
+            reason = reason.replace(text, ours)
         raise AddressRefused(reason)

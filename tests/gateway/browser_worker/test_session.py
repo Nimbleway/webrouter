@@ -81,7 +81,7 @@ async def test_a_browser_that_will_not_close_still_ends_the_worker(
     monkeypatch.setattr(worker.handle, "release", release)
     await worker.start()
 
-    assert (await worker.client.delete(HERE)).status_code == 204
+    assert (await asyncio.wait_for(worker.client.delete(HERE), 5)).status_code == 204
     assert worker.finished.is_set()
 
 
@@ -107,6 +107,7 @@ async def test_a_refused_address_never_reaches_the_browser(worker: Worker, url: 
     answer = await worker.post(f"{HERE}/goto", {"url": url})
 
     assert (answer.status_code, answer.json()["error"]["type"]) == (403, "AddressRefused")
+    assert "WEB_ROUTER_" not in answer.json()["error"]["detail"], "a worker has no such setting"
     assert worker.handle.calls == []
 
 

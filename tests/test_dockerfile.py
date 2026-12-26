@@ -66,9 +66,21 @@ def test_the_worker_profile_refuses_what_it_does_not_name() -> None:
     }
 
     assert profile["defaultAction"] == "SCMP_ACT_ERRNO"
-    assert not {"bpf", "clone3", "io_uring_setup", "keyctl", "mount", "perf_event_open", "ptrace", "setns"} & set(
-        allowed
+    refused = {"add_key", "bpf", "clone3", "init_module", "io_uring_setup", "keyctl", "mount", "perf_event_open"}
+    assert not (refused | {"ptrace", "setns", "userfaultfd"}) & set(allowed)
+    sockets = [
+        [(arg["index"], arg["value"], arg["op"]) for arg in rule["args"]]
+        for rule in profile["syscalls"]
+        if "socket" in rule["names"]
+    ]
+    equal = "SCMP_CMP_EQ"
+    unix, ipv4, ipv6, netlink_route = (
+        [(0, 1, equal)],
+        [(0, 2, equal)],
+        [(0, 10, equal)],
+        [(0, 16, equal), (2, 0, equal)],
     )
+    assert sockets == [unix, ipv4, ipv6, netlink_route], "netlink's other protocols reach the kernel's firewall code"
     for name, kept in (("clone", CLONE_USER | CLONE_PID | CLONE_NET), ("unshare", CLONE_USER | CLONE_PID | CLONE_NET)):
         [rule] = allowed[name]
         assert (rule["op"], rule["valueTwo"], rule["value"] & kept) == ("SCMP_CMP_MASKED_EQ", 0, 0)

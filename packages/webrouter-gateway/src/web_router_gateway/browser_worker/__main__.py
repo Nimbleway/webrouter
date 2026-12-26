@@ -15,6 +15,7 @@ from web_router_gateway.browser_worker.app import build_app
 from web_router_gateway.browser_worker.checks import (
     WorkerRefused,
     proxy_address,
+    refuse_client_certificate,
     refuse_direct_connection,
     require_chromium,
 )
@@ -71,6 +72,7 @@ def server_config(session: OnlySession, tls: Path) -> uvicorn.Config:
     except OSError as exc:
         names = ", ".join((TLS_CA, TLS_CERT, TLS_KEY))
         raise WorkerRefused(MSG_BAD_TLS.format(folder=tls, reason=exc.strerror or exc, names=names)) from exc
+    refuse_client_certificate(tls / TLS_CERT)
     return config
 
 

@@ -52,7 +52,8 @@ def build_app(session: OnlySession) -> Starlette:
         if kind is None:
             raise HTTPException(404)
         result = await session.act(request.path_params["session_id"], name, await _body(request, kind))
-        return Response(result.model_dump_json(), media_type="application/json")
+        readable = {name: _readable(value) for name, value in result if isinstance(value, str)}
+        return Response(result.model_copy(update=readable).model_dump_json(), media_type="application/json")
 
     async def close_session(request: Request) -> Response:
         await session.close(request.path_params["session_id"])
@@ -95,4 +96,9 @@ def _action_failed(_request: Request, exc: Exception) -> Response:
 
 
 def _error(status: int, kind: str, detail: str) -> Response:
-    return JSONResponse({"error": {"type": kind, "detail": detail}}, status_code=status)
+    return JSONResponse({"error": {"type": kind, "detail": _readable(detail)}}, status_code=status)
+
+
+def _readable(text: str) -> str:
+    """``text`` without the halves of characters a page can put in its title, which no JSON can carry."""
+    return text.encode("utf-8", "replace").decode()

@@ -7,8 +7,9 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 from web_router.types_page import PageFormat, PageLoadState, Viewport
+from web_router_gateway.browser_worker.constants import LONGEST_SECONDS
 
-Seconds = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+Seconds = Annotated[float, Field(gt=0, le=LONGEST_SECONDS)]
 
 
 class OpenSession(BaseModel):
