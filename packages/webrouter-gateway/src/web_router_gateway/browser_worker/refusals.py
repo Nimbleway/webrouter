@@ -27,7 +27,9 @@ def hide_refusals(page: Page, guard: NavigationGuard) -> None:
 
 
 def _loads(page: Page, request: Request) -> bool:
+    from playwright.async_api import Error
+
     try:
         return bool(request.frame == page.main_frame)
-    except Exception:  # a popup's first request has no frame yet
+    except Error:  # a popup's first request has no frame yet
         return False
