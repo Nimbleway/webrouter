@@ -51,8 +51,8 @@ WORKER_OPEN_SECONDS = 30.0
 WORKER_CLOSE_SECONDS = RELEASE_SECONDS + 5
 WORKER_GRACE_SECONDS = ACTION_GRACE_SECONDS + SETTLE_SECONDS + RELEASE_SECONDS + 5
 """What a worker may take beyond an action's own timeout: it checks where the page went, or closes a stuck browser."""
-WORKER_CONTROL_SECONDS = FINISH_SECONDS + WORKER_STOP_SECONDS + REST_SECONDS + EMPTY_SECONDS + TAKEOVER_SECONDS + 5
-"""More than a worker takes to pass its page to a person or back."""
+WORKER_CONTROL_SECONDS = FINISH_SECONDS + 3 * WORKER_STOP_SECONDS + REST_SECONDS + EMPTY_SECONDS + TAKEOVER_SECONDS + 5
+"""More than a worker takes to pass its page to a person or back. It may close other tabs too."""
 MAX_WORKER_ANSWER = 64 << 20
 """The largest answer read from a worker, in bytes: past every page or image an agent is given."""
 MAX_WORKER_ERROR_ANSWER = 4 << 20

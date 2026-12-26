@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from web_router.exceptions import BrowserActionError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
+from web_router_gateway.browser_worker.actions import Action, Snapshot, TakeScreenshot
 from web_router_gateway.browser_worker.constants import (
     BLANK_PAGE,
     CDP_TARGET,
@@ -43,6 +44,11 @@ class Link:
         self._lost = lost
         self._person: tuple[Playwright, PersonGuard] | None = None
 
+    @property
+    def cut(self) -> bool:
+        """Whether the page was driven before, and no connection to it is left."""
+        return self._target is not None and self.page is None
+
     async def connect(self) -> None:
         """Connect the agent, under a guard of its own.
 
@@ -65,7 +71,7 @@ class Link:
     async def to_agent(self) -> None:
         """Connect the agent in place of whoever is connected. Its refs from before are gone."""
         await self._close_stuck()
-        if self._person is not None and self.page is not None:
+        if self.typed.watched and self.page is not None:
             await self.typed.unwatch(self.page)
         await self._swap()
         with contextlib.suppress(BrowserActionError, TimeoutError):  # its next action connects, or says why it cannot
@@ -92,15 +98,13 @@ class Link:
         return page
 
     @contextlib.asynccontextmanager
-    async def covered(self) -> AsyncIterator[None]:
-        """Keep what a person typed out of a screenshot taken meanwhile."""
-        if not self.typed.watched:
+    async def covered(self, action: Action) -> AsyncIterator[None]:
+        """Keep the fields a person typed in out of ``action``, when it shows the page's fields."""
+        if self.page is None or not self.typed.watched or not isinstance(action, Snapshot | TakeScreenshot):
             yield
             return
-        if self.page is None:
-            await self.connect()
-        assert self.page is not None  # it is connected
-        async with self.typed.covered(self.page):
+        await self.typed.mark(self.page)
+        async with self.typed.covered(self.page) if isinstance(action, TakeScreenshot) else contextlib.nullcontext():
             yield
 
     async def stop(self) -> None:

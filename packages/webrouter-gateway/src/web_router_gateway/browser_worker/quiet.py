@@ -32,7 +32,7 @@ async def _answers(page: Page, target: Page | Frame) -> None:
     for _ in range(IDLE_ROUNDS):  # input held back while a script ran is queued only once that script is over
         await session.send(CDP_EVALUATE, {"expression": "0"})
         await asyncio.sleep(IDLE_SECONDS)
-    await session.detach()
+    await session.detach()  # not when cut short: Playwright holds this back for as long as the page does not answer
 
 
 async def close_if_stuck(page: Page) -> None:

@@ -4,39 +4,68 @@ from __future__ import annotations
 
 LEAST_TYPED_CHARS = 6
 """From how many characters on, what a person typed is replaced wherever it stands: less is also part of other words."""
+MOST_TYPED_CHARS = 20_000
+"""How much is remembered in all. The longest texts are forgotten first: a password is a short one."""
 MOST_TYPED_FIELDS = 500
 LONGEST_TYPED_LINE = 500
-"""A longer line is replaced piece by piece, so what looks for it stays small."""
+"""A longer line is replaced piece by piece, so a page that breaks it up shows only the piece it broke."""
 TOLD = "__webrouter_typed_"
 """Begins the name of the function a page tells the worker through. Each connection has one of its own."""
 
-WATCH_JS = r"""(told) => {
-  const watch = Symbol.for('webrouter.watch');
+_FIELDS = r"""
   const seen = Symbol.for('seen');  // the mark a snapshot knows password fields by
+  const text = (at) => at.matches('input, textarea') ? at.value : at.innerText || '';
+  const each = (scope, visit) => {
+    for (const at of scope.querySelectorAll('*')) {
+      if (at.shadowRoot) each(at.shadowRoot, visit);
+      visit(at);
+    }
+  };
+"""
+
+WATCH_JS = (
+    "(told) => {"
+    + _FIELDS
+    + r"""
+  const watch = Symbol.for('webrouter.watch');
   const other = ['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'];
-  const before = window[watch] ? window[watch]() : [];
+  window[watch]?.();  // of a takeover that failed
   const fields = new Map();
   const stop = new AbortController();
-  const text = (at) => at.matches('input, textarea') ? at.value : at.innerText || '';
-  const typed = (event) => {
-    const at = event.composedPath()[0];
-    if (!event.isTrusted || !at.matches || at.matches('select') || other.includes(at.type)) return;
+  const tell = (at) => {
     at[seen] = true;
     if (!fields.has(at)) fields.set(at, Math.random().toString(36).slice(2));
     try { window[told]([fields.get(at), text(at)]).catch(() => 0); } catch { /* nobody listens any more */ }
   };
-  const left = (event) => fields.delete(event.composedPath()[0]);  // what is typed there next is another text
+  const field = (event) => {
+    const at = event.composedPath()[0];
+    return event.isTrusted && at.matches && !at.matches('select') && !other.includes(at.type) ? at : null;
+  };
+  const typed = (event) => { if (field(event)) tell(field(event)); };
+  const held = new Map();
+  const changed = (at) => {
+    if (text(at) !== held.get(at)) tell(at);
+    held.set(at, text(at));
+  };
+  const handled = (event) => {  // by the page itself, which then sets the text without an input event
+    const at = field(event);
+    if (!at || !(at.matches('input, textarea') || at.isContentEditable)) return;
+    if (held.has(at)) changed(at);  // a timer runs late while keys keep coming
+    held.set(at, text(at));
+    setTimeout(changed, 0, at);
+  };
   const options = {capture: true, signal: stop.signal};
   window.addEventListener('input', typed, options);
-  for (const kind of ['change', 'blur']) window.addEventListener(kind, left, options);
+  for (const kind of ['keydown', 'beforeinput', 'paste']) window.addEventListener(kind, handled, options);
   window[watch] = () => {
     stop.abort();
+    for (const at of held.keys()) changed(at);
     delete window[watch];
     return [...fields].map(([at, id]) => [id, text(at)]);
   };
-  return before;
 }"""
-"""Marks each field a person types in, and tells what it holds after each change. Returns what a watch before it knew.
+)
+"""Marks each field a person types in, and tells what it holds after each change.
 
 A field the page keeps to itself, in a closed shadow root, is marked by the element around it.
 """
@@ -44,24 +73,35 @@ A field the page keeps to itself, in a closed shadow root, is marked by the elem
 UNWATCH_JS = "() => window[Symbol.for('webrouter.watch')]?.() ?? []"
 """Ends the watch, so what the agent types is not taken for a person's. Returns what the fields last held."""
 
-COVER_JS = r"""() => {
-  const seen = Symbol.for('seen');
+UNMARKED_JS = (
+    "() => {"
+    + _FIELDS
+    + r"""
+  const found = [];
+  each(document, (at) => { if (!at[seen] && at.matches('input, textarea, [contenteditable]')) found.push(at); });
+  return found;
+}"""
+)
+"""The fields without a mark: one the page drew anew, or filled in again after a load, has lost it."""
+TEXTS_JS = "(fields) => {" + _FIELDS + "return fields.map(text); }"
+MARK_JS = "(fields, known) => { for (const at of known) fields[at][Symbol.for('seen')] = true; }"
+
+COVER_JS = (
+    "() => {"
+    + _FIELDS
+    + r"""
   const covered = [];
-  const cover = (scope) => {
-    for (const at of scope.querySelectorAll('*')) {
-      if (at.shadowRoot) cover(at.shadowRoot);
-      if (!at[seen] || !at.style) continue;
-      covered.push([at, at.getAttribute('style')]);
-      at.style.setProperty('transition', 'none', 'important');
-      at.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-      at.style.setProperty('text-shadow', 'none', 'important');
-    }
-  };
-  cover(document);
+  each(document, (at) => {
+    if (!at[seen] || !at.style) return;
+    covered.push([at, at.getAttribute('style')]);
+    at.style.setProperty('transition', 'none', 'important');
+    at.style.setProperty('opacity', '0', 'important');
+  });
   window[Symbol.for('webrouter.uncover')] = () => {
     for (const [at, style] of covered) style === null ? at.removeAttribute('style') : at.setAttribute('style', style);
   };
 }"""
-"""Draws marked fields without their text, which a screenshot then does not show, nor how long it is."""
+)
+"""Leaves marked fields out of the picture. Their place stays empty."""
 
 UNCOVER_JS = "() => window[Symbol.for('webrouter.uncover')]?.()"

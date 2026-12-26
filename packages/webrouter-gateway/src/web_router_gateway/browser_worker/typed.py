@@ -4,41 +4,39 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import functools
-import re
 from collections.abc import AsyncIterator, Awaitable, Iterable
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from web_router.constants_snapshot import BROWSER_HIDDEN_VALUE
 from web_router.exceptions import BrowserActionError
 from web_router_gateway.browser_worker.constants import STOP_SECONDS
 from web_router_gateway.browser_worker.constants_typed import (
     COVER_JS,
-    LEAST_TYPED_CHARS,
-    LONGEST_TYPED_LINE,
-    MOST_TYPED_FIELDS,
+    MARK_JS,
+    TEXTS_JS,
     TOLD,
     UNCOVER_JS,
+    UNMARKED_JS,
     UNWATCH_JS,
     WATCH_JS,
 )
+from web_router_gateway.browser_worker.texts import Texts
 
 if TYPE_CHECKING:
-    from playwright.async_api import Page
+    from playwright.async_api import Frame, Page
 
 
 class Typed:
-    """Remembers what was typed until the session ends, in this process only."""
+    """Takes note of what a person types, and masks it for the agent until the session ends."""
 
     def __init__(self) -> None:
-        self._texts: dict[str, str] = {}
+        self.texts = Texts()
         self._watches = 0
 
     @property
     def watched(self) -> bool:
-        """Whether a person has had the page."""
+        """Whether a person has had the page, or nearly."""
         return self._watches > 0
 
     async def watch(self, page: Page) -> None:
@@ -47,7 +45,7 @@ class Typed:
         told = f"{TOLD}{self._watches}"
         await page.context.expose_binding(told, lambda _source, field: self._note([field]))
         await page.context.add_init_script(f"({WATCH_JS})({told!r})")
-        self._note(await _in_every_frame(page.context.pages, WATCH_JS, told))
+        await _in_every_frame(page.context.pages, WATCH_JS, told)
 
     async def unwatch(self, page: Page) -> None:
         """Stop, once what the fields last held is known. A page that does not answer told it as it was typed."""
@@ -55,9 +53,13 @@ class Typed:
             async with asyncio.timeout(STOP_SECONDS):
                 self._note(await _in_every_frame(page.context.pages, UNWATCH_JS))
 
+    async def mark(self, page: Page) -> None:
+        """Mark again each field that holds what a person typed. The page never learns what is looked for."""
+        await asyncio.gather(*(self._mark(frame) for frame in _loaded([page])))
+
     @contextlib.asynccontextmanager
     async def covered(self, page: Page) -> AsyncIterator[None]:
-        """Draw the fields a person typed in without their text."""
+        """Leave the fields a person typed in out of the picture."""
         try:
             await _in_every_frame([page], COVER_JS)
             yield
@@ -71,52 +73,40 @@ class Typed:
         try:
             result = await action
         except BrowserActionError as exc:
-            exc.detail = self.hide(exc.detail)
+            exc.detail = self.texts.hide(exc.detail)
             raise
-        return result.model_copy(update={name: self.hide(text) for name, text in result if isinstance(text, str)})
+        return result.model_copy(update={name: self.texts.hide(text) for name, text in result if isinstance(text, str)})
 
-    def hide(self, text: str) -> str:
-        """``text`` without what a person typed, also as an address or HTML writes it."""
-        lines = {line.strip() for typed in self._texts.values() for line in typed.splitlines()}
-        pieces = {
-            line[at : at + LONGEST_TYPED_LINE]
-            for line in lines
-            if len(line) >= LEAST_TYPED_CHARS
-            for at in range(0, len(line), LONGEST_TYPED_LINE)
-        }
-        return _pattern(frozenset(pieces)).sub(BROWSER_HIDDEN_VALUE, text) if pieces else text
+    async def _mark(self, frame: Frame) -> None:
+        from playwright.async_api import Error
+
+        with contextlib.suppress(Error):  # it is gone, and its fields with it
+            fields = await frame.evaluate_handle(UNMARKED_JS)
+            known = [at for at, text in enumerate(await fields.evaluate(TEXTS_JS)) if self.texts.holds(text)]
+            if known:
+                await fields.evaluate(MARK_JS, known)
 
     def _note(self, fields: Iterable[Any]) -> None:
-        for field, text in fields:
-            if text and (field in self._texts or len(self._texts) < MOST_TYPED_FIELDS):
-                self._texts[field] = text
+        """Remember each ``[field, text]`` a page told. A page can call the worker too, with anything."""
+        for one in fields:
+            match one:
+                case [str(field), str(text)]:
+                    self.texts.note(field, text)
+
+
+def _loaded(pages: Iterable[Page]) -> list[Frame]:
+    """Every frame but those the page has yet to load, as one far below: they hold nothing, and do not answer."""
+    return [frame for page in pages for frame in page.frames if frame.url]
 
 
 async def _in_every_frame(pages: Iterable[Page], script: str, argument: str | None = None) -> list[Any]:
     """What ``script`` returned in each frame, in one list."""
     from playwright.async_api import Error
 
-    async def run(frame: Any) -> list[Any]:
+    async def run(frame: Frame) -> list[Any]:
         with contextlib.suppress(Error):  # it is gone, and what was typed in it was told as it was typed
             return await frame.evaluate(script, argument) or []
         return []
 
-    answers = await asyncio.gather(*(run(frame) for page in pages for frame in page.frames))
+    answers = await asyncio.gather(*(run(frame) for frame in _loaded(pages)))
     return [one for answer in answers for one in answer]
-
-
-@functools.lru_cache(maxsize=1)
-def _pattern(pieces: frozenset[str]) -> re.Pattern[str]:
-    longest_first = sorted(pieces, key=len, reverse=True)
-    return re.compile("|".join("".join(map(_written, piece)) for piece in longest_first), re.IGNORECASE)
-
-
-@functools.cache
-def _written(char: str) -> str:
-    """Every way a page, an address, HTML or a snapshot may write ``char``."""
-    if char.isspace():
-        return r"(?:\s|\+|%(?:25)*20|&nbsp;)+"
-    named = {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': '&quot;|\\\\"', "'": "&apos;|''", "\\": r"\\\\"}
-    quoted = "".join(f"%(?:25)*{byte:02x}" for byte in char.encode())
-    ways = [*([named[char]] if char in named else []), quoted, f"&#0*{ord(char)};|&#x0*{ord(char):x};", re.escape(char)]
-    return f"(?:{'|'.join(ways)})"

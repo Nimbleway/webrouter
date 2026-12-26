@@ -136,7 +136,7 @@ async def test_a_second_person_and_a_new_page_are_watched_too_and_the_agent_neve
         finally:
             await session.close(ID)
 
-    assert link.typed.hide("first-text second-text agents-own") == "(hidden) (hidden) agents-own"
+    assert link.typed.texts.hide("first-text second-text agents-own") == "(hidden) (hidden) agents-own"
     assert ": agents-own" in tree and "second-text" not in tree
 
 
@@ -164,7 +164,7 @@ async def test_only_what_a_person_types_counts_and_each_text_of_a_field_does() -
     async def agent(act: Act, link: Any) -> None:
         assert await link.page.evaluate("[pick.value, box.checked]") == ["two", True]
         assert await link.page.evaluate(marks) == [True, False, False, False, True]
-        assert link.typed.hide("first-text other-text shadow-text from-the-page two") == (
+        assert link.typed.texts.hide("first-text other-text shadow-text from-the-page two") == (
             "(hidden) (hidden) (hidden) from-the-page two"
         )
         before = (await act("screenshot", TakeScreenshot())).png

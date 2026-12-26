@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from web_router.exceptions import BrowserActionError, BrowserActionTimeoutError, PageClosedError, ProviderError
-from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession, TakeScreenshot
+from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession
 from web_router_gateway.browser_worker.browser import OpenBrowser
 from web_router_gateway.browser_worker.constants import (
     ACTION_GRACE_SECONDS,
@@ -108,17 +108,21 @@ class OnlySession:
             with contextlib.suppress(AddressRefused):  # of the page this one replaces
                 await self._settle(link, session_id, name)
         seconds = action.seconds() + ACTION_GRACE_SECONDS
-        covered = link.covered() if isinstance(action, TakeScreenshot) else contextlib.nullcontext()
         try:
-            async with asyncio.timeout(seconds), covered:
-                result: BaseModel = await getattr(link.handle, name)(**dict(action))
+            async with asyncio.timeout(seconds):
+                if link.cut:  # the agent could not connect when it got the page back
+                    await link.connect()
+                async with link.covered(action):
+                    result: BaseModel = await getattr(link.handle, name)(**dict(action))
         except TimeoutError as exc:
+            stuck = MSG_STUCK.format(seconds=seconds)
+            if link.cut:
+                await asyncio.shield(self._end(END_LOST))
+                raise PageClosedError(PROVIDER_LOCAL, session_id, name, stuck) from exc
             await self._settle(link, session_id, name)
-            raise BrowserActionTimeoutError(
-                PROVIDER_LOCAL, session_id, name, MSG_STUCK.format(seconds=seconds)
-            ) from exc
+            raise BrowserActionTimeoutError(PROVIDER_LOCAL, session_id, name, stuck) from exc
         except BrowserActionError as exc:
-            if isinstance(exc, PageClosedError) or self._ending is not None:
+            if isinstance(exc, PageClosedError) or self._ending is not None or link.cut:
                 await asyncio.shield(self._end(END_LOST))
                 raise PageClosedError(exc.provider, exc.session_id, exc.action, exc.detail) from exc
             await self._settle(link, session_id, name)  # a navigation the guard stopped fails as one
