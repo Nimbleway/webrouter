@@ -357,8 +357,10 @@ until the next snapshot or navigation, and one used after that, or after its
 element was re-rendered, raises `StaleElementError` rather than clicking
 whatever now sits there. A real page's tree runs to tens of thousands of
 characters; `snapshot(max_chars=...)` cuts it at a line boundary and sets
-`truncated`, and the refs past the cut are not offered. A `Screenshot`
-serializes to JSON with its PNG as base64.
+`truncated`, and the refs past the cut are not offered. Password fields are
+masked: what one holds reads `(hidden)`. Some ordinary fields may read `(hidden)`
+too, such as one that changed while the snapshot was taken, and so may a name that
+repeats one. A `Screenshot` serializes to JSON with its PNG as base64.
 
 Every action waits up to `BROWSER_ACTION_TIMEOUT` (30 seconds) unless you pass
 `timeout=`, except `press`, which waits on nothing. Sync handles on one thread

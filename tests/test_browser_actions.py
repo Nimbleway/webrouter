@@ -105,7 +105,7 @@ class _Ledger:
         self.connect_error: BaseException | None = None
         self.image: bytes | None = None  # what a screenshot returns instead of a PNG, as some vendors' browsers do
 
-    def act(self, *call: Any) -> None:
+    def act(self, *call: Any) -> Any:
         self.calls.append(call)
         failure = self.fail.get(call[0])
         if failure is not None:
@@ -135,9 +135,9 @@ class _Locator:
         self.ledger.act("inner_text", self.selector, timeout)
         return "the page text"
 
-    def evaluate(self, expression: str, timeout: float) -> str:
-        self.ledger.act("evaluate", self.selector, timeout)
-        return "<html></html>"
+    def evaluate(self, expression: str, timeout: float) -> Any:
+        asks_html = "outerHTML" in expression  # what a snapshot asks has its own tests
+        return self.ledger.act("evaluate", self.selector, timeout) or "<html></html>" if asks_html else []
 
 
 class _Page:
