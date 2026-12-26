@@ -63,7 +63,7 @@ BLANKING_SECONDS = 2.0
 BLANK_PAGE = "about:blank"
 IDLE_ROUNDS, IDLE_SECONDS = 3, 0.2
 """How often a process that draws the page is asked whether it is free, and how long it gets after each answer."""
-CDP_EVALUATE = "Runtime.evaluate"
+CDP_EVALUATE, CDP_TARGET = "Runtime.evaluate", "Target.getTargetInfo"
 CDP_STOP_LOADING, CDP_STOP_SCRIPTS = "Page.stopLoading", "Runtime.terminateExecution"
 
 SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{16,128}$"
@@ -97,6 +97,7 @@ MSG_BUSY = "This worker already has a session."
 MSG_NO_SESSION = "This worker has no session with that id."
 MSG_NOT_IN_CONTROL = "The agent does not have the page now."
 MSG_TAKEOVER_REFUSED = "A part of the page does not answer, so nobody has the page."
+MSG_PAGE_GONE = "the page the session drives is no longer open"
 MSG_ENDED_OPENING = "the session ended while its browser was starting"
 MSG_UNCHECKED = "the worker could not check in time where the page had been, so it closed the session"
 MSG_PROXY_REFUSED = "the proxy did not open it: the address is private, does not exist or did not answer"

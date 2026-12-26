@@ -52,7 +52,7 @@ async def test_a_page_is_guarded_from_the_start_and_its_loss_ends_the_session(wo
     page = fake_page()
     assert worker.handle.connected is not None
     await worker.handle.connected(page)
-    assert page.context.route.await_count == 3, "requests, web sockets and what stops the page"
+    assert page.context.route.await_count == 4, "requests, web sockets, which page it is and what stops it"
     worker.handle.gate, worker.handle.raises = asyncio.Event(), BrowserActionError("local", "s", "click", "it is gone")
     acting = asyncio.create_task(worker.post(f"{HERE}/click", {"ref": "e1"}))
     while not worker.handle.calls:

@@ -10,7 +10,13 @@ from typing import TYPE_CHECKING
 from web_router.exceptions import BrowserActionError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
-from web_router_gateway.browser_worker.constants import BLANK_PAGE, EMPTY_SECONDS, TAKEOVER_SECONDS
+from web_router_gateway.browser_worker.constants import (
+    BLANK_PAGE,
+    CDP_TARGET,
+    EMPTY_SECONDS,
+    MSG_PAGE_GONE,
+    TAKEOVER_SECONDS,
+)
 from web_router_gateway.browser_worker.person import PersonGuard
 from web_router_gateway.browser_worker.quiet import Brake
 from web_router_gateway.browser_worker.refusals import hide_refusals
@@ -30,6 +36,7 @@ class Link:
         """
         self.handle = handle
         self.page: Page | None = None
+        self._target: str | None = None
         self._brake: Brake | None = None
         self._lost = lost
         self._person: tuple[Playwright, PersonGuard] | None = None
@@ -42,11 +49,13 @@ class Link:
         """
         self.guard = guard = NavigationGuard(NavigationPolicy(allow_private=False))
 
-        async def connected(page: Page) -> None:
+        async def connected(first: Page) -> Page:
+            page = await self._driven(first)
             brake = await self._joined(page)
             hide_refusals(page, guard)
             await guard.install(page)
             self.page, self._brake = page, brake
+            return page
 
         self.handle.on_connect(connected)
         await self.handle.read()  # any action connects. A snapshot would give out refs the agent has not seen
@@ -59,13 +68,13 @@ class Link:
                 await self.connect()
 
     async def to_person(self) -> Page:
-        """Connect a person in place of whoever is connected, who stays when this fails."""
+        """Connect a person in place of whoever is connected, who stays when that one cannot connect."""
         from playwright.async_api import async_playwright
 
         playwright = await async_playwright().start()
         try:
             browser = await playwright.chromium.connect_over_cdp(self.handle.cdp_url)
-            page = browser.contexts[0].pages[0]
+            page = await self._driven(browser.contexts[0].pages[0])
             brake = await self._joined(page)
             guard = PersonGuard(NavigationGuard(NavigationPolicy(allow_private=False)))
             await guard.install(page)
@@ -108,6 +117,16 @@ class Link:
             await playwright.stop()
         await self.handle.disconnect()
 
+    async def _driven(self, first: Page) -> Page:
+        """The page the session drives: the one it began on, which a new connection need not list first."""
+        if self._target is None:
+            self._target = await _target_of(first)
+            return first
+        for page in first.context.pages:
+            if await _target_of(page) == self._target:
+                return page
+        raise LookupError(MSG_PAGE_GONE)
+
     async def _joined(self, page: Page) -> Brake:
         def lost(_page: Page) -> None:
             if self.page is page:  # not a connection this ended itself
@@ -118,3 +137,11 @@ class Link:
         brake = Brake(page)
         await brake.install()
         return brake
+
+
+async def _target_of(page: Page) -> str:
+    """What the browser itself calls ``page``, on every connection."""
+    session = await page.context.new_cdp_session(page)
+    answer = await session.send(CDP_TARGET)
+    await session.detach()
+    return str(answer["targetInfo"]["targetId"])

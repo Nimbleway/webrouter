@@ -65,6 +65,7 @@ async def test_with_no_listed_key_or_on_a_vendors_session_nobody_can_be_asked(
     backend = create_virtual_key(stand.rig.engine, team=TEAM)
     app = app_of(stand, browser={"enabled": True, "takeover_keys": [backend.kid]})
     async with gateway(app) as client, client_of(app, backend.token) as other:
+        assert "browser_request_takeover" not in await listed(client)
         path = f"{SESSIONS}/{(await client.post(SESSIONS)).json()['session_id']}"
         for asked in (
             await client.post(f"{path}/request-takeover"),

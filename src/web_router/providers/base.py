@@ -1774,8 +1774,8 @@ class AsyncBrowserHandle(_Handle):
         """The page's text or HTML, as :meth:`BrowserHandle.read` returns it."""
         return await self._actions().read(format=format, timeout=timeout)
 
-    def on_connect(self, hook: Callable[[AsyncPlaywrightPage], Awaitable[None]]) -> None:
-        """Run ``hook`` on the session's Playwright page when the first action connects to it.
+    def on_connect(self, hook: Callable[[AsyncPlaywrightPage], Awaitable[AsyncPlaywrightPage | None]]) -> None:
+        """Run ``hook`` on the session's Playwright page when the first action connects to it, and drive any it returns.
 
         The one way in to that page before any action runs -- to install a request route, say, as the MCP server does to
         keep a model away from the session's own debugging endpoint. Call it before the first action.

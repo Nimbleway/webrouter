@@ -10,6 +10,8 @@ from tests.gateway.api.test_refusals import refusal
 from tests.gateway.browser.desk import PRESS, Desk, desk
 from tests.gateway.browser.fleet import Fleet, fleet, until
 
+from web_router_gateway.browser import constants as c
+from web_router_gateway.browser.term import Term
 from web_router_gateway.browser_worker import constants as w
 from web_router_gateway.browser_worker import control as worker_control
 
@@ -115,3 +117,57 @@ async def test_a_worker_lost_during_a_takeover_ends_the_session(desk: Desk, flee
     refusal(await desk.give("person"), 400, "invalid_request")
     await asyncio.sleep(0.1)
     refusal(await desk.agent.get(desk.path), 400, "invalid_request")
+
+
+@pytest.mark.parametrize("when", ["before", "during"])
+async def test_a_session_that_is_ending_is_like_one_that_has_ended(desk: Desk, fleet: Fleet, when: str) -> None:
+    closing, ended = asyncio.Event(), asyncio.Event()
+
+    async def slow(request: httpx.Request) -> httpx.Response | None:
+        if request.method == "DELETE":
+            closing.set()
+            await ended.wait()
+            return None
+        await closing.wait()
+        raise httpx.ReadError("the worker went away")
+
+    fleet.answering = slow
+    passing = [asyncio.create_task(desk.give("person"))] if when == "during" else []
+    await asyncio.sleep(0.02)
+    close = asyncio.create_task(desk.agent.delete(desk.path))
+    await closing.wait()
+    passing.append(asyncio.create_task(desk.give("person")))
+    answers = [refusal(await one, 400, "invalid_request")["message"] for one in passing]
+    asked = await desk.agent.post(f"{desk.path}/request-takeover")
+    ended.set()
+    assert (await close).json()["state"] == "closed"
+    answers.append(refusal(await desk.give("person"), 400, "invalid_request")["message"])
+    assert set(answers) == {c.MSG_NOT_FOR_TAKEOVER}
+    if when == "before":
+        assert "no open browser session" in refusal(asked, 400, "invalid_request")["message"]
+
+
+async def test_control_passed_as_the_connection_to_the_worker_ends_is_refused(desk: Desk, fleet: Fleet) -> None:
+    asked, answer = asyncio.Event(), asyncio.Event()
+
+    async def slow(request: httpx.Request) -> httpx.Response | None:
+        fleet.answering = None
+        asked.set()
+        await answer.wait()
+        return httpx.Response(204)
+
+    fleet.answering = slow
+    first = asyncio.create_task(desk.give("person"))
+    await asked.wait()
+    second = asyncio.create_task(desk.give("agent"))  # which waits for the first
+    await asyncio.sleep(0.02)
+    assert (await desk.agent.delete(desk.path)).json()["state"] == "closed"
+    answer.set()
+    await first
+    assert refusal(await second, 400, "invalid_request")["message"] == c.MSG_NOT_FOR_TAKEOVER
+
+
+async def test_passing_control_warns_of_a_session_that_ends_early(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Term, "warning", lambda _: "It ends soon.")
+    assert (await desk.ask())["note"].endswith("control is back with the agent. It ends soon.")
+    assert (await desk.given("person"))["note"] == "It ends soon."

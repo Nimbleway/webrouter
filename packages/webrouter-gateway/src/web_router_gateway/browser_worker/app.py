@@ -7,6 +7,8 @@ of the library's exception, so the Gateway can raise the same one.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
+from typing import Any
 
 from pydantic import ValidationError
 from starlette.applications import Starlette
@@ -82,21 +84,26 @@ def build_app(session: OnlySession) -> Starlette:
             Route("/session/{session_id}/handback", hand_back, methods=["POST"]),
             Route("/session/{session_id}/{action}", act, methods=["POST"]),
         ],
-        exception_handlers={
-            HTTPException: _no_route,
-            ValidationError: _malformed,
-            ValueError: lambda _request, exc: _error(400, ERROR_BAD_REQUEST, str(exc)),
-            WorkerBusy: lambda _request, _exc: _error(409, ERROR_BUSY, MSG_BUSY),
-            NoSuchSession: lambda _request, _exc: _error(404, ERROR_NO_SESSION, MSG_NO_SESSION),
-            AgentNotInControl: lambda _request, _exc: _error(409, ERROR_NOT_IN_CONTROL, MSG_NOT_IN_CONTROL),
-            TakeoverRefused: lambda _request, _exc: _error(409, ERROR_TAKEOVER_REFUSED, MSG_TAKEOVER_REFUSED),
-            AddressRefused: lambda _request, exc: _error(403, ERROR_REFUSED, str(exc)),
-            BrowserActionError: _action_failed,
-            WebRouterError: lambda _request, exc: _error(503, ERROR_NOT_OPENED, str(exc)),
-        },
+        exception_handlers=_refusals(),
     )
     app.router.redirect_slashes = False  # a path is one of these or it is not found
     return app
+
+
+def _refusals() -> dict[Any, Callable[[Request, Exception], Response]]:
+    """What answers each exception a route raises."""
+    return {
+        HTTPException: _no_route,
+        ValidationError: _malformed,
+        ValueError: lambda _request, exc: _error(400, ERROR_BAD_REQUEST, str(exc)),
+        WorkerBusy: lambda _request, _exc: _error(409, ERROR_BUSY, MSG_BUSY),
+        NoSuchSession: lambda _request, _exc: _error(404, ERROR_NO_SESSION, MSG_NO_SESSION),
+        AgentNotInControl: lambda _request, _exc: _error(409, ERROR_NOT_IN_CONTROL, MSG_NOT_IN_CONTROL),
+        TakeoverRefused: lambda _request, _exc: _error(409, ERROR_TAKEOVER_REFUSED, MSG_TAKEOVER_REFUSED),
+        AddressRefused: lambda _request, exc: _error(403, ERROR_REFUSED, str(exc)),
+        BrowserActionError: _action_failed,
+        WebRouterError: lambda _request, exc: _error(503, ERROR_NOT_OPENED, str(exc)),
+    }
 
 
 def _no_route(_request: Request, exc: Exception) -> Response:

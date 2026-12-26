@@ -132,25 +132,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
             },
         },
     }
-    changed = {**_TAKEOVER, **_NOTE}
-    paths[b.REQUEST_TAKEOVER_PATH] = {
-        "post": {
-            "operationId": "browser_request_takeover",
-            "summary": "Ask for a person to take the session over from its agent",
-            "parameters": [_SESSION_PARAMETER],
-            "responses": {"200": _ok("The session waits for a person.", _STATUS, changed), **acting},
-        }
-    }
-    paths[b.CONTROL_PATH] = {
-        "post": {
-            "operationId": "browser_control",
-            "summary": "Give a session to a person, or back to its agent",
-            "description": "Only for a key that browser.takeover_keys lists, on a session of another key of its team.",
-            "parameters": [_SESSION_PARAMETER],
-            "requestBody": _json_body({ARG_TO: _TO}, [ARG_TO]),
-            "responses": {"200": _ok("Control has passed.", _STATUS, changed), **refusals},
-        }
-    }
+    paths |= _control_paths(acting, refusals)
     for action, tool in b.ACTIONS.items():
         answer = _ok("Free: the session is what is billed.", _ANSWERS[action], _NOTE)
         paths[b.ACTION_PATH.replace("{action}", action)] = {
@@ -163,6 +145,29 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
             }
         }
     return paths
+
+
+def _control_paths(acting: dict[str, Any], refusals: dict[str, Any]) -> dict[str, Any]:
+    changed = {**_TAKEOVER, **_NOTE}
+    asking = {
+        "post": {
+            "operationId": "browser_request_takeover",
+            "summary": "Ask for a person to take the session over from its agent",
+            "parameters": [_SESSION_PARAMETER],
+            "responses": {"200": _ok("The session waits for a person.", _STATUS, changed), **acting},
+        }
+    }
+    passing = {
+        "post": {
+            "operationId": "browser_control",
+            "summary": "Give a session to a person, or back to its agent",
+            "description": "Only for a key that browser.takeover_keys lists, on a session of another key of its team.",
+            "parameters": [_SESSION_PARAMETER],
+            "requestBody": _json_body({ARG_TO: _TO}, [ARG_TO]),
+            "responses": {"200": _ok("Control has passed.", _STATUS, changed), **refusals},
+        }
+    }
+    return {b.REQUEST_TAKEOVER_PATH: asking, b.CONTROL_PATH: passing}
 
 
 def _state(state: str) -> dict[str, Any]:

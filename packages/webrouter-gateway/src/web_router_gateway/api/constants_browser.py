@@ -10,20 +10,22 @@ from web_router_gateway.api.constants import API_PREFIX
 SESSIONS_PATH = API_PREFIX + "/browser/sessions"
 SESSION_PATH = SESSIONS_PATH + "/{session_id}"
 ACTION_PATH = SESSION_PATH + "/{action}"
+REQUEST_TAKEOVER_PATH = SESSION_PATH + "/request-takeover"
+CONTROL_PATH = SESSION_PATH + "/control"
 
 ACTIONS = {
     name.removeprefix("browser_"): name
     for name in MCP_BROWSER_TOOLS
     if name not in (MCP_TOOL_BROWSER_OPEN, MCP_TOOL_BROWSER_CLOSE)
 }
-REQUEST_TAKEOVER_PATH = SESSION_PATH + "/request-takeover"
-CONTROL_PATH = SESSION_PATH + "/control"
 """The tool behind each action a session's path can end in."""
 
 REST_NAMES = {
     MCP_TOOL_BROWSER_OPEN: f"POST {SESSIONS_PATH}",
     MCP_TOOL_BROWSER_CLOSE: f"DELETE {SESSION_PATH}",
     "browser_status": f"GET {SESSION_PATH}",
+    "browser_request_takeover": f"POST {REQUEST_TAKEOVER_PATH}",
+    "browser_control": f"POST {CONTROL_PATH}",
     **{tool: action for action, tool in ACTIONS.items()},
 }
 """What a REST caller calls each tool that a message or a note names."""

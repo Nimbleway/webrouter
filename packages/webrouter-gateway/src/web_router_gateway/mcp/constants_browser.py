@@ -42,15 +42,16 @@ BROWSER_DESCRIPTIONS = {
         "End your browser session and stop paying for it. Call it as soon as you are done with the session."
     ),
     TOOL_BROWSER_STATUS: (
-        "Where your browser session stands: its state, the seconds it may still live at most and what "
-        f"it has cost so far. Free, and not an action: a session left without one for {IDLE_SECONDS / 60:g} minutes "
-        "still closes."
+        "Where your browser session stands: its state, who controls the page, the seconds it may still live "
+        f"at most and what it has cost so far. Free, and not an action: a session left without one "
+        f"for {IDLE_SECONDS / 60:g} minutes still closes."
     ),
     TOOL_REQUEST_TAKEOVER: (
         "Ask for a person to take over your browser session, for a step only they can do. You lose control at once: "
         "until browser_status says that control is back with the agent, every other call but browser_close is "
         "refused. Then take a new browser_snapshot, since the page may have changed. Control also comes back when "
-        f"nobody came within {WAITING_SECONDS / 60:g} minutes. The session's minutes are billed meanwhile."
+        f"nobody came within {WAITING_SECONDS / 60:g} minutes. The session's minutes are billed meanwhile, and "
+        "it does not close for want of an action."
     ),
 }
 

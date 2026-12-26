@@ -6,11 +6,10 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
-from web_router_gateway.auth.keys import KID_CHARS
 from web_router_gateway.browser_worker.constants import TLS_DIR
 from web_router_gateway.config.base import NotBool, Section, Usd
 from web_router_gateway.config.schema_limits import Cap
-from web_router_gateway.constants import MSG_BROWSER_WORKERS
+from web_router_gateway.constants import KID_CHARS, MSG_BROWSER_WORKERS
 
 BrowserVendor = Literal["steel", "browserbase", "hyperbrowser", "workers"]
 """The vendors with a known price per minute and a session limit of their own, and the operator's own workers."""

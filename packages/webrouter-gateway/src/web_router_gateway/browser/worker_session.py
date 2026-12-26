@@ -144,6 +144,8 @@ class WorkerSession:
 
     async def _told(self, name: str, body: Any, seconds: float) -> bytes:
         """The worker's answer once it did ``name``."""
+        if self._closing is not None:
+            raise PageClosedError(WORKERS, self.session_id, name, c.MSG_WORKER_LOST)
         try:
             status, answer = await self._ask("POST", f"/{name}", body, seconds)
         except (httpx.HTTPError, TimeoutError) as exc:

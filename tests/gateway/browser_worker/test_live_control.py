@@ -32,6 +32,10 @@ STUCK_FRAME = f"""<title>Framed</title><script>{BUSY}
 </script>"""
 
 
+OPENER = """<title>Shop</title><button id=b onclick="window.open('http://pop.example.com/popup')">x</button>
+    <script>if (location.pathname === '/popup') document.title = 'Popup'</script>"""
+
+
 @contextlib.asynccontextmanager
 async def driven(page: str) -> AsyncIterator[tuple[Control, Link, list[str]]]:
     """A browser the agent drives, open on ``page``, and what was told when it was lost."""
@@ -105,3 +109,20 @@ async def test_a_frame_that_never_answers_refuses_the_person_and_not_the_way_bac
         state = await control.act(lambda link: link.handle.goto(f"{SITE}plain"))
 
     assert (state.title, lost) == ("Plain", [])
+
+
+async def test_control_stays_on_its_own_page_when_that_has_opened_others() -> None:
+    async with driven(OPENER) as (control, link, lost):
+        for _ in range(4):
+            await control.act(lambda link: link.handle.click(selector="#b"))
+        assert link.page is not None
+        while len(link.page.context.pages) < 5:
+            await asyncio.sleep(0.05)
+        for _ in range(3):  # a browser lists its pages in an order of its own
+            await control.take_over()
+            persons = link.page.url
+            await control.hand_back()
+            state = await control.act(lambda link: link.handle.read())
+            assert (persons, state.url, state.title) == (SITE, SITE, "Shop")
+
+    assert lost == []

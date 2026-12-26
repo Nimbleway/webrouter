@@ -71,15 +71,23 @@ class Brake:
 
     def _navigated(self, frame: Frame) -> None:
         if frame.parent_frame is not None:  # the page's own session outlives its navigations
-            task = asyncio.create_task(self._open(frame))
+            task = asyncio.create_task(self._follow(frame))
             self._opening.add(task)
             task.add_done_callback(self._opening.discard)
+
+    async def _follow(self, frame: Frame) -> None:
+        await self._open(frame)
+        if frame.is_detached():  # meanwhile
+            self._detached(frame)
 
     async def _open(self, target: Page | Frame) -> None:
         from playwright.async_api import Error
 
         with contextlib.suppress(Error):  # it is gone, or is drawn by the page's own process
-            self._sessions[target] = await self._page.context.new_cdp_session(target)
+            session = await self._page.context.new_cdp_session(target)
+            before, self._sessions[target] = self._sessions.get(target), session
+            if before is not None:
+                await before.detach()
 
     async def _send(self, session: CDPSession, command: str) -> None:
         from playwright.async_api import Error
