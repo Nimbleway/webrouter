@@ -19,7 +19,9 @@ let state = {url: "", width: 0, height: 0, tabs: 1, dialog: null};
 const send = (message) => {
   if (socket?.readyState === WebSocket.OPEN && token) socket.send(JSON.stringify(message));
 };
-const act = (message) => { if (state.width && !state.dialog) send(message); };
+// Nothing goes to a page the person does not see: its tab has no picture yet, or a question is in front of it.
+const act = (message) => { if (!screen.classList.contains("waiting") && !state.dialog) send(message); };
+const parsed = (url) => URL.canParse(url) ? new URL(url) : null;
 
 function say(text, button = "") {
   notice.querySelector("p").textContent = text;
@@ -51,14 +53,14 @@ function told(message) {
 }
 
 function show() {
-  const url = URL.parse(state.url);
+  const url = parsed(state.url);
   const [host, rest] = url?.host ? [url.host, `${url.pathname}${url.search}${url.hash}`] : ["", state.url];
   document.querySelector("#address bdi").textContent = host;
   document.querySelector("#address span").textContent = rest;
   document.querySelector("#address i").hidden = url?.protocol !== "http:";
   find("close-tab").hidden = state.tabs < 2;
   bar.hidden = false;
-  screen.classList.toggle("waiting", !state.width);  // the picture is still another tab's
+  if (!state.width) screen.classList.add("waiting");  // until a picture of this tab is drawn
   ask(state.dialog);
 }
 
@@ -70,7 +72,7 @@ function ask(dialog) {
     question.close();
     return;
   }
-  find("asker").textContent = `${URL.parse(dialog.url)?.host || dialog.url} says`;
+  find("asker").textContent = `A page in the tab of ${parsed(dialog.url)?.host || dialog.url} says`;
   find("message").textContent = dialog.kind === "beforeunload" ? "Leave this page? What you typed may be lost." : dialog.message;
   find("answer").hidden = dialog.kind !== "prompt";
   find("answer").value = dialog.text;
@@ -98,6 +100,7 @@ async function draw(picture) {
     [screen.width, screen.height] = [image.width, image.height];
     screen.getContext("2d").drawImage(image, 0, 0);
     image.close();
+    if (state.width) screen.classList.remove("waiting");
   }
   drawing = false;
   if (over || !token) return;

@@ -155,7 +155,7 @@ async def test_a_question_nobody_is_left_to_answer_does_not_hold_the_page() -> N
 
 
 async def test_a_dropdown_list_is_drawn_in_the_page_until_the_agent_has_it_again() -> None:
-    lists = "<body style='margin: 0'><select id=one style='width: 200px; height: 30px'><option>a<option>b</select>"
+    lists = "<body style='margin: 0'><select id=one size=1 style='width: 9em; height: 30px'><option>a<option>b</select>"
     async with serving(lists) as (session, address), connect(address) as socket:
         seen, page = Seen(socket), await page_of(session)
         await seen.next(bytes)

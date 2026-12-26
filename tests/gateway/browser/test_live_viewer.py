@@ -94,7 +94,7 @@ async def test_a_person_types_answers_and_hands_back(stand: Stand, certificates:
         await press(person, 50, 220)
         await person.wait_for_selector("#question[open]")
         assert (await person.text_content("#message"), await person.input_value("#answer")) == ("Colour?", "red")
-        assert await person.text_content("#asker") == "shop.example.com says"
+        assert await person.text_content("#asker") == "A page in the tab of shop.example.com says"
         await person.fill("#answer", "samantha")
         await person.click("#yes")
         await person.wait_for_selector("#question:not([open])", state="attached")

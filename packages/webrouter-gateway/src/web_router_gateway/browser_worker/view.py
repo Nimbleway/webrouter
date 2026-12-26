@@ -157,7 +157,7 @@ class _View:
     async def _answer(self, answer: Answer) -> None:
         asked = self._dialogs.first
         if asked and asked["id"] == answer.id:
-            if answer.accept and answer.text != asked["text"]:
+            if answer.text != asked["text"]:
                 self._typed.answered(answer.text)
             await self._dialogs.answer(answer.accept, answer.text)
 

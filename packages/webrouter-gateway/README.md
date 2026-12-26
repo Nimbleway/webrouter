@@ -300,7 +300,8 @@ The person opens a link of yours, clicks **Start**, and has the agent's page in 
 - **Not everything works**: passkeys, file uploads and sound do not. Dropdown lists look plainer than usual, and those
   of some pages, such as in a shadow root, do not show when open: the arrow keys choose in them all the same. A paste is
   cut after 100,000 characters.
-- **Every key goes to the page but F6**, which leads to the viewer's own buttons.
+- **Keys go to the page**, except F6, which leads to the viewer's own buttons, and those the person's browser keeps for
+  itself, such as Ctrl+W.
 - **No other site can show this page inside its own.**
 - **A dropped connection opens again by itself**, and nobody has control meanwhile. A window closed or loaded
   anew needs a new link.

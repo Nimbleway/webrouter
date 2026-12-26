@@ -40,13 +40,16 @@ class Viewer:
         await self.page.wait_for_function("document.querySelector('#notice').textContent.includes('Connecting')")
         self.socket.send(json.dumps({"token": "t", "seconds_left": 900}))
         self.told()
+        await self.pictured()
+        await self.page.wait_for_selector("#notice", state="hidden")
+        self.did.clear()
+
+    async def pictured(self) -> None:
         picture = await self.page.evaluate(
             "() => { const c = document.createElement('canvas'); [c.width, c.height] = [1280, 720];"
             "c.getContext('2d').fillRect(0, 0, 1280, 720); return c.toDataURL('image/jpeg').split(',')[1]; }"
         )
         self.socket.send(base64.b64decode(picture))
-        await self.page.wait_for_selector("#notice", state="hidden")
-        self.did.clear()
 
     def told(self, **changed: Any) -> None:
         self.socket.send(json.dumps({**STATE, **changed}))
@@ -104,11 +107,43 @@ async def test_who_a_page_belongs_to_and_that_it_is_not_encrypted_are_never_cut_
         assert not (await host.evaluate(fits))[0]
 
 
+async def test_a_narrow_window_still_shows_whose_page_it_is() -> None:
+    async with viewing(375, 700) as viewer:
+        viewer.told(url="http://shop.example.com/cart", tabs=2)
+        await viewer.page.wait_for_selector("#close-tab")
+        assert await viewer.page.locator("#address b").evaluate("(b) => b.scrollWidth <= b.clientWidth")
+        assert await viewer.page.evaluate("document.documentElement.scrollWidth") <= 375
+
+
+async def test_a_long_question_can_be_answered() -> None:
+    async with viewing(1280, 560) as viewer:
+        viewer.told(dialog={**ASKED, "message": "a line\n" * 60})
+        await viewer.page.click("#yes")
+        await viewer.sent({"type": "answer", "id": 1, "accept": True})
+
+
+async def test_a_question_after_a_lost_connection_is_shown_and_keeps_the_keys() -> None:
+    async with viewing() as viewer:
+        viewer.told(dialog=ASKED)
+        await viewer.page.wait_for_selector("#question[open]")
+        lost = viewer.socket
+        await lost.close(code=4999)
+        await viewer.page.wait_for_selector("#question", state="hidden")
+        while viewer.socket is lost:
+            await viewer.page.wait_for_timeout(50)
+        viewer.socket.send(json.dumps({"token": "t", "seconds_left": 800}))
+        viewer.told(dialog={**ASKED, "message": "Another?"})
+        await viewer.pictured()
+        await viewer.page.wait_for_selector("#notice", state="hidden")
+        assert await viewer.page.text_content("#message") == "Another?"
+        assert await viewer.page.is_visible("#question") and await viewer.focused() == "answer"
+
+
 async def test_a_question_says_who_asks_keeps_what_was_typed_and_lets_the_page_be_handed_back() -> None:
     async with viewing() as viewer:
         page = viewer.page
         viewer.told(dialog=ASKED)
-        await page.wait_for_selector("text=bank.example.org says")
+        await page.wait_for_selector("text=A page in the tab of bank.example.org says")
         await page.fill("#answer", "Sam")
         viewer.told(dialog=ASKED, tabs=2)
         await page.click("#close-tab")
@@ -132,7 +167,15 @@ async def test_a_tab_with_no_picture_yet_takes_nothing_and_can_be_closed() -> No
         await viewer.page.keyboard.type("a")
         await viewer.page.click("#close-tab")
         await viewer.sent({"type": "close_tab"})
-        assert len(viewer.did) == 1
+        viewer.told(url="https://pay.example.org/", tabs=1)  # its size, and still the other tab's picture
+        await viewer.page.wait_for_selector("#close-tab", state="hidden")
+        await viewer.page.click("#screen")
+        await viewer.page.keyboard.type("a")
+        assert len(viewer.did) == 1 and await viewer.page.is_visible("#screen.waiting")
+        await viewer.pictured()
+        await viewer.page.wait_for_selector("#screen:not(.waiting)")
+        await viewer.page.keyboard.press("a")
+        await viewer.sent({"key": "a", "down": True}, {"key": "a", "down": False})
 
 
 async def test_keys_text_from_elsewhere_and_the_way_out_of_the_page() -> None:

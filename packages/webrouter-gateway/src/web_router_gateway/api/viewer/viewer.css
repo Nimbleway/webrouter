@@ -1,9 +1,9 @@
 :root { color-scheme: light dark; font: 15px/1.4 system-ui, sans-serif; }
 body { margin: 0; display: flex; flex-direction: column; height: 100vh; }
 [hidden] { display: none !important; }
-header { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #8886; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #8886; }
 button { font: inherit; padding: 4px 14px; }
-#address { flex: 1; min-width: 0; margin: 0; display: flex; white-space: nowrap; }
+#address { flex: 1 1 16em; min-width: 0; margin: 0; display: flex; white-space: nowrap; }
 #address i { flex: none; margin-right: 8px; }
 #address b, #address span { overflow: hidden; text-overflow: ellipsis; }
 #address b { direction: rtl; }  /* cut at its start: who a page belongs to is at the end */
@@ -17,6 +17,6 @@ main > * { grid-area: 1 / 1; }
 #screen.waiting { opacity: .4; }
 #keys { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; }
 main:has(#keys:focus) #screen { outline: 2px solid #3b82f6; }
-#question { position: fixed; top: 20%; z-index: 2; max-width: 32em; overflow-wrap: anywhere; }
+#question { position: fixed; top: 20%; z-index: 2; max-width: 32em; max-height: 60%; overflow: auto; overflow-wrap: anywhere; }
 #message { white-space: pre-wrap; }
 #answer { display: block; width: 100%; box-sizing: border-box; margin-bottom: 12px; font: inherit; }
