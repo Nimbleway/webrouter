@@ -2806,7 +2806,7 @@
                 }
               }
             },
-            "description": "Every open session of another key of the team."
+            "description": "The sessions on your own browser workers that other keys of the team opened."
           },
           "400": {
             "content": {

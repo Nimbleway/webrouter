@@ -6,11 +6,12 @@ import asyncio
 import json
 import logging
 import secrets
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Callable, Coroutine, MutableMapping
 from contextlib import AbstractAsyncContextManager
 from enum import StrEnum
 from typing import Any, Protocol
 
+from starlette.websockets import WebSocketDisconnect
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
 from web_router_gateway.browser import constants as c
@@ -38,7 +39,7 @@ class Viewer(Protocol):
 
     async def send_bytes(self, data: bytes) -> None: ...
     async def send_text(self, data: str) -> None: ...
-    def iter_text(self) -> AsyncIterator[str]: ...
+    async def receive(self) -> MutableMapping[str, Any]: ...
 
 
 class Worker(Protocol):
@@ -129,13 +130,13 @@ class LiveView:
             tasks = [asyncio.create_task(way) for way in ways]
             try:
                 done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-                return next(iter(done)).result()
+                return next(task for task in tasks if task in done).result()
             finally:
                 for task in tasks:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
 
-        return await first(_pictures(worker, viewer), _inputs(viewer, worker), self._while_in_control())
+        return await first(_inputs(viewer, worker), _pictures(worker, viewer), self._while_in_control())
 
     async def _while_in_control(self) -> End:
         while self._control.state()[0] is Holder.PERSON:
@@ -150,11 +151,16 @@ async def _pictures(worker: Worker, viewer: Viewer) -> End:
                 await (viewer.send_text(message) if isinstance(message, str) else viewer.send_bytes(message))
         except TimeoutError:
             return End.LEFT
+        except WebSocketDisconnect:
+            await asyncio.sleep(c.VIEWER_SECONDS)  # what they sent before they left, a hand-back maybe, is still read
+            return End.LEFT
     return End.OVER
 
 
 async def _inputs(viewer: Viewer, worker: Worker) -> End:
-    async for message in viewer.iter_text():
+    # Not Starlette's iter_text, which fails once a picture could not be sent, with messages still to come.
+    while (came := await viewer.receive())["type"] == "websocket.receive":
+        message = came["text"]
         if _hands_back(message):
             return End.HANDED_BACK
         try:
