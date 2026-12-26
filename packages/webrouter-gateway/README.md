@@ -185,6 +185,8 @@ The Gateway itself runs no Chromium. For a vendor's session it must reach the ve
 | `GET /v1/browser/sessions/{session_id}` | Its `state`, `control`, `seconds_left` and `cost_usd`. |
 | `POST /v1/browser/sessions/{session_id}/{action}` | One action: `goto`, `snapshot`, `click`, `type`, `press`, `read` or `screenshot`. |
 | `POST /v1/browser/sessions/{session_id}/request-takeover` | Asks for [a person to take over](#letting-a-person-take-over). |
+| `GET /v1/browser/sessions` | The sessions this key [may take over](#letting-a-person-take-over), each with what its status tells. |
+| `POST /v1/browser/sessions/{session_id}/live-view` | Makes a link to [the live view](#the-live-view): a `code`, and its `seconds_left`. |
 | `POST /v1/browser/sessions/{session_id}/control` | Gives control to a person or back to the agent: `{"to": "person"}` or `{"to": "agent"}`. |
 | `DELETE /v1/browser/sessions/{session_id}` | Ends the session and charges it. |
 
@@ -236,8 +238,8 @@ browser:
 
 ### Letting a person take over
 
-A session on your own workers is controlled by its agent, by a person or by nobody. This version passes control
-between them and pauses the agent. It has no view of the page yet through which a person could act.
+A session on your own workers is controlled by its agent, by a person or by nobody. The agent is paused while a person
+has the page, and the person sees and drives it through a [live view](#the-live-view).
 
 To allow it, list the ids of the keys that may pass control. A key's id is what `admin keys usage` prints. It is not
 secret, and rotating the key keeps it:
@@ -274,6 +276,44 @@ browser:
   it, signed in or not.
 - **The session costs the same** whoever controls it, and still ends after `max_minutes`. The 5 minutes without an
   action do not run while a person is waited for or in control. When nobody is in control they do.
+
+#### The live view
+
+This version has the connection a live view needs, and no page of its own yet: your own page draws the pictures and
+sends what the person does.
+
+1. Your backend finds the sessions that wait for a person with `GET /v1/browser/sessions`: their `takeover` is
+   `waiting`. Only a key in `takeover_keys` may, and never the agent's own key.
+2. It makes a link with `POST .../live-view`, whether or not the agent asked, and passes the `code` to the person.
+3. The person's page opens the WebSocket `/v1/browser/live-view` and sends `{"code": "..."}` as its first message, within
+   10 seconds. This takes control. The answer holds a `token` and the `seconds_left` of the person's 15 minutes. When
+   100 connections have yet to send that message, a further one is refused.
+
+- **Whoever opens the code first gets the page.** It needs no Gateway key. It works once, for 2 minutes, and a newer
+  one ends it. Put it neither in an address your servers would log nor in a place others can read.
+- **The page then arrives** as JPEG images, and before the first one, and whenever they change, its address and size:
+  `{"url", "width", "height"}`. It is one tab, and shows neither the tabs a page opens nor its dialogs.
+- **The person acts** with JSON messages, with positions in the page's own pixels:
+
+  | `type` | Its fields |
+  |---|---|
+  | `mouse` | `event` (`mouseMoved`, `mousePressed` or `mouseReleased`), `x`, `y`, `button`, `buttons`, `clicks`, `modifiers` |
+  | `wheel` | `x`, `y`, `dx`, `dy`, `modifiers` |
+  | `key` | `down`, `key`, `code`, `number` (its `keyCode`), `text`, `modifiers` |
+  | `paste` | `text`, up to 100,000 characters |
+  | `hand_back` | None. The agent has control again. |
+
+  `modifiers` adds up 1 for Alt, 2 for Ctrl, 4 for Meta and 8 for Shift.
+- **When the connection drops, nobody has control.** The same `token` opens the page again, as `{"token": "..."}`,
+  until the 15 minutes are over, a newer link is opened, the agent has control again, or the session ends, which it
+  does after 5 minutes with nobody in control and no action. Opened a second time, it ends the first view.
+- **The close code says why a view ended**: 1000 the person handed the page back, 1003 they sent what is not text, 1008
+  the code or token does not work, 1013 their connection took no picture for 20 seconds, 4001 the person no longer has
+  the page, and 4002 the page did not stop for them. After 1013 and 4002 they can try again with the `token`. A message
+  the page does not know also ends in 4001, and one over 1 MiB in 1009 or a dropped connection.
+- **Pictures, typed text, codes and tokens are never logged or stored.** The log says who had control and when.
+- **A proxy in front of the Gateway must pass WebSockets**, and with several replicas lead the person to the one that
+  has the session.
 
 ### CAPTCHA solving
 

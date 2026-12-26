@@ -161,11 +161,11 @@ async def test_the_agent_is_not_watched_after_a_takeover_that_failed(
         try:
             await session.act(ID, "goto", Goto(url=SITE))
             with pytest.raises(TakeoverRefused):
-                await session.take_over(ID)
+                await (await session.control(ID)).take_over()
             if again:
                 monkeypatch.setattr(Typed, "watch", watch)
-                await session.take_over(ID)
-            await session.hand_back(ID)
+                await (await session.control(ID)).take_over()
+            await (await session.control(ID)).hand_back()
             for key in ("Tab", "Tab", "Tab", *"agent"):
                 await session.act(ID, "press", Press(key=key))
             tree = (await session.act(ID, "snapshot", Snapshot())).tree  # type: ignore[attr-defined]
