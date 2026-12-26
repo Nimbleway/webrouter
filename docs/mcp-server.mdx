@@ -426,6 +426,15 @@ backend is configured for them. Once a key is set, `auto` tries that backend
 first and each call bills, so they lose the hint. Listing and describing
 live data sources, polling a job and `fetch_raw` stay read-only.
 
+Claude Code holds MCP tools back by default: the model sees their names and has
+to search for a tool before its first call. The tools that do the web work ask to
+be loaded at the start, with `anthropic/alwaysLoad` in their `_meta`, so the first
+web call needs no search. Without a router these are `search`, `extract` and
+`fetch_raw`, whose definitions take about 1,600 tokens together; with a router that
+chooses between methods, `web_run` and `fetch_raw`, about 700. They are then part
+of every request, also in a session that never uses the web. The other tools wait.
+Clients that don't know the key ignore it.
+
 The descriptions the model reads say what each tool is for, what it costs and
 how long it takes: that is what the model chooses on.
 
@@ -1049,7 +1058,7 @@ are about 27 KB (some 6.6k tokens with a router that can pick research). So the 
 
 | Profile | Serves | With every key |
 | --- | --- | --- |
-| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.1 KB without a router, 11.5 KB with the data-driven router |
+| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.3 KB without a router, 11.6 KB with the data-driven router |
 | `full` | every tool: also the `browser_*` tools, `browse`, the live data tools and the data API tools, `call_data_api` among them | about 27 KB |
 
 With no key at all, the slim profile lists six tools: the ones that need a key

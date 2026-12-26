@@ -1,0 +1,1 @@
+In Claude Code, the MCP tools that do the web work are loaded at the start of a session, so the model need not search for them before its first web call: `search`, `extract` and `fetch_raw`, or `web_run` and `fetch_raw` where a router chooses between methods. Their definitions, about 1,600 tokens (700 with a router), are part of every request. Other tools still load when needed.
