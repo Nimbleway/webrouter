@@ -32,6 +32,7 @@ __all__ = ["SECRET", "page", "page_text", "postgres_database", "target"]
 Client = Callable[..., httpx.AsyncClient]
 MINUTE_MICROS, FIVE_MINUTES_MICROS, FULL_MICROS = 1667, 8334, 16667
 """One, five and ten minutes on Steel, at its listed $0.00166667 a minute, each total rounded up."""
+GATE_SECONDS = 10
 MAY_BROWSE = Grant(SET, methods=frozenset({"browser"}))
 
 
@@ -45,7 +46,7 @@ class FakeSteel:
     open_error: type[httpx.TransportError] | None = None
     release_status: int = 200
     gate: asyncio.Event | None = None
-    """When set, an open and a release wait for it before they answer."""
+    """When set, an open and a release wait for it before they answer, but not for ever: a failed test has to end."""
     releases: int = 0
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -56,7 +57,7 @@ class FakeSteel:
         if action == "release":
             self.releases += 1
             if self.gate is not None:
-                await self.gate.wait()
+                await asyncio.wait_for(self.gate.wait(), GATE_SECONDS)
         if action == "release" and self.release_status == 200:
             self.running.discard(session_id)
             return httpx.Response(200, json={"success": True})
@@ -67,7 +68,7 @@ class FakeSteel:
     async def _open(self, request: httpx.Request) -> httpx.Response:
         self.opens.append(json.loads(request.content))
         if self.gate is not None:
-            await self.gate.wait()
+            await asyncio.wait_for(self.gate.wait(), GATE_SECONDS)
         if self.open_error is not None:
             raise self.open_error("lost", request=request)
         if self.open_status != 200:

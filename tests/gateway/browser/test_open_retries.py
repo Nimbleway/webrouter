@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 from tests.gateway.api.test_refusals import refusal
-from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, Client, Stand, app_of
+from tests.gateway.browser.conftest import FULL_MICROS, GATE_SECONDS, MINUTE_MICROS, Client, Stand, app_of
 from tests.gateway.mcp.conftest import call, refused
 
 from web_router.mcp.browsers import BrowserSessions
@@ -67,7 +67,7 @@ async def test_a_session_is_not_handed_out_before_its_open_ends(
     async def slow(self: BrowserSessions, opener: Any) -> str:
         session_id = await real(self, opener)
         has_page.set()
-        await gate.wait()
+        await asyncio.wait_for(gate.wait(), GATE_SECONDS)
         return session_id
 
     monkeypatch.setattr(BrowserSessions, "open", slow)
