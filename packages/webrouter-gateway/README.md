@@ -178,7 +178,7 @@ browser:
   there are at most as many sessions as addresses. Several replicas may share the same workers.
 - **Each address must lead to one worker**, not to a load balancer: every call of a session goes to its address.
 - **When none is free**, `browser_open` looks for one for 10 seconds, then is refused with `gateway_busy` and costs
-  nothing. It can take up to 2 seconds longer when a worker cannot be reached, and longer still when one accepts
+  nothing. It can take a few seconds longer when a worker cannot be reached, and longer still when one accepts
   the call but its browser is slow to start. The Gateway's log says why each worker it asked did not take the
   session.
 - **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
