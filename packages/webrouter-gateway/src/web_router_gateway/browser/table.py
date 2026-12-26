@@ -15,15 +15,17 @@ from sqlalchemy import Engine
 
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser.constants import MSG_BETWEEN, MSG_KEY_CAP, MSG_NOT_OPEN, STOP_SECONDS
+from web_router_gateway.browser.constants import MSG_BETWEEN, MSG_KEY_CAP, MSG_NOT_OPEN, MSG_TEAM_FULL, STOP_SECONDS
 from web_router_gateway.browser.session import Session
+from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution.dispatch import HTTP_OK
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant
 from web_router_gateway.execution.pipeline import Executor
-from web_router_gateway.requests import ClaimError, NotSent, paid_call
+from web_router_gateway.requests import ClaimCode, ClaimError, NotSent, paid_call
 
 log = logging.getLogger(__name__)
 
@@ -35,22 +37,40 @@ class Browsers:
         self, config: GatewayConfig, executor: Executor, engine: Engine, *, clock: Callable[[], float] = time.monotonic
     ) -> None:
         self._config, self._executor, self._engine, self._clock = config, executor, engine, clock
+        self._workers = WorkerPool(config.browser.workers, clock=clock) if config.browser.workers else None
         self._sessions: list[Session] = []
         self._stopping = False
 
-    async def open(self, principal: Principal, grant: Grant, request_id: str, retry_key: str | None = None) -> Session:
+    @property
+    def captcha(self) -> Captcha | None:
+        """What a session that solves CAPTCHAs is held to; ``None`` when this Gateway opens none."""
+        return self._config.browser.captcha
+
+    async def open(
+        self,
+        principal: Principal,
+        grant: Grant,
+        request_id: str,
+        retry_key: str | None = None,
+        *,
+        solve_captchas: bool = False,
+    ) -> Session:
         """A new session for ``principal``, once its vendor has opened it; ``request_id`` names its hold and its row.
 
+        With ``solve_captchas``, it is held to the sites of :attr:`captcha` and charged its fee.
+
         A repeated ``retry_key`` opens nothing: it gets the session it opened while that one is open in this process,
-        and a :class:`ClaimError` after. The key is freed when the open failed with nothing opened, so nothing charged.
+        and a :class:`ClaimError` after, or when it asks for something else. The key is
+        freed when the open failed with nothing opened, so nothing charged.
         """
         if not grant.allows_method(BROWSER_METHOD):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
+        captcha, body = self.captcha if solve_captchas else None, {"solve_captchas": solve_captchas}
 
         async def opening(claim: str) -> tuple[Session, int]:
             session = None
             try:
-                session = self._start(principal, grant, request_id, claim)
+                session = self._start(principal, grant, request_id, claim, captcha)
                 await session.opened()
             except Exception as error:
                 if session is None or not session.asked:
@@ -60,27 +80,49 @@ class Browsers:
 
         claims = self._executor.claims
         try:
-            return await paid_call(claims, principal, BROWSER_METHOD, retry_key, {}, request_id, opening)
+            return await paid_call(claims, principal, BROWSER_METHOD, retry_key, body, request_id, opening)
         except NotSent as error:
             raise cast(BaseException, error.__cause__) from None
         except ClaimError as error:
             for session in self._of(principal):
-                if session.claim == error.original_id and session.id and not session.closing():
+                asked_the_same = error.code is not ClaimCode.CONFLICT
+                if asked_the_same and session.claim == error.original_id and _usable(session):
                     return session
             raise
 
-    def _start(self, principal: Principal, grant: Grant, request_id: str, claim: str) -> Session:
+    def _start(
+        self, principal: Principal, grant: Grant, request_id: str, claim: str, captcha: Captcha | None
+    ) -> Session:
         mine = self._of(principal)
         if len(mine) >= self._config.browser.max_sessions_per_key:
             # Named, since a client that gave up on its open never learned the id it has to close.
-            ids = ", ".join(session.id for session in mine if session.id)
+            ids = ", ".join(str(session.id) for session in mine if _usable(session))
             raise ApiError(ApiCode.INVALID_REQUEST, MSG_KEY_CAP.format(ids=ids) if ids else MSG_BETWEEN)
         if self._stopping or len(self._sessions) >= self._config.browser.max_sessions:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
-        session = Session(self._config, self._executor, self._engine, principal, grant, request_id, self._clock, claim)
+        self._refuse_full_team(principal.team)
+        session = Session(
+            self._config,
+            self._executor,
+            self._engine,
+            principal,
+            grant,
+            request_id,
+            self._clock,
+            claim,
+            captcha,
+            self._workers,
+        )
         self._sessions.append(session)
         session.task.add_done_callback(lambda _: self._sessions.remove(session))
         return session
+
+    def _refuse_full_team(self, team: str | None) -> None:
+        cap = self._config.browser.max_sessions_per_team
+        if cap is not None and sum(one.team == team for one in self._sessions) >= cap:
+            full = ExecutionError(ExecutionCode.GATEWAY_BUSY)
+            full.message = MSG_TEAM_FULL
+            raise full
 
     def _of(self, principal: Principal) -> list[Session]:
         return [session for session in self._sessions if session.kid == principal.kid]
@@ -105,3 +147,8 @@ class Browsers:
             _, unfinished = await asyncio.wait([session.task for session in sessions], timeout=STOP_SECONDS)
             if unfinished:
                 log.warning("stopped with %d browser sessions unsettled; their full holds are charged", len(unfinished))
+
+
+def _usable(session: Session) -> bool:
+    """Whether the key can act in ``session`` now; it has an id a moment after its page opens."""
+    return session.id is not None and not session.closing()

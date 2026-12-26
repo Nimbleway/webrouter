@@ -23,7 +23,7 @@ BROWSER_TOOLS = (*MCP_BROWSER_TOOLS, TOOL_BROWSER_STATUS)
 BROWSER_DESCRIPTIONS = {
     **{name: MCP_TOOL_DESCRIPTIONS[name] for name in MCP_BROWSER_TOOLS},
     MCP_TOOL_BROWSER_OPEN: (
-        "Open a cloud browser and return its session_id, for a page that needs clicks, typing or JavaScript. For a "
+        "Open a browser and return its session_id, for a page that needs clicks, typing or JavaScript. For a "
         "page that only has to be read, use a cheaper tool. Billed to your key by the minute, rounded up, until it is "
         f"closed; it closes itself after {IDLE_SECONDS / 60:g} minutes without an action, or {SESSION_MINUTES} "
         "minutes after it opened. A key holds one at a time unless the operator allows more."
@@ -47,6 +47,13 @@ BROWSER_DESCRIPTIONS = {
 
 CONTROL_AGENT = "agent"
 """Who drives an open session: always the caller's agent, since nobody else can take it over."""
+
+ARG_SOLVE_CAPTCHAS = "solve_captchas"
+SOLVE_DESCRIPTION = (
+    "Have the vendor solve the CAPTCHAs the session meets. Set it only when a page needs it: it adds ${usd:g} to the "
+    "session's price, even when no CAPTCHA appears, and the session then opens pages only on: {sites} (and their "
+    "subdomains)."
+)
 
 MSG_OPENED = (
     f"Billed by the minute until browser_close ends it. It closes itself after {IDLE_SECONDS / 60:g} minutes without "

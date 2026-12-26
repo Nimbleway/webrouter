@@ -1,0 +1,85 @@
+# Local browsers for the Gateway. Off unless you add this file to compose.yaml; see BROWSERS.md.
+# A browser runs pages nobody vouches for, so each worker sits alone on a network whose only way out is
+# browser-egress, which refuses private addresses.
+x-browser-worker: &browser-worker
+  image: ${WEB_ROUTER_BROWSER_WORKER_IMAGE:-webrouter-browser-worker:local}
+  build: { context: ../.., dockerfile: packages/webrouter-gateway/browser-worker/Dockerfile }
+  environment: { WEB_ROUTER_BROWSER_PROXY: "http://browser-egress:4750" }
+  read_only: true
+  tmpfs: ["/tmp:size=1g"]
+  shm_size: 1gb
+  mem_limit: 3g  # holds /tmp and the shared memory too
+  memswap_limit: 3g
+  pids_limit: 1024
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+    - seccomp=../../packages/webrouter-gateway/browser-worker/seccomp.json  # for Chromium's own sandbox
+  logging: &small-log { driver: local, options: { max-size: 10m, max-file: "3" } }
+  # The worker listens only once it is ready. The proxy's image has no tool to check itself with.
+  healthcheck:
+    test: [CMD, python, -c, "import socket as s; [s.create_connection(a, 2) for a in (('127.0.0.1', 9443), ('browser-egress', 4750))]"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+  restart: always  # a worker exits after each session, so the next one starts empty
+
+# An internal macvlan network has no way out, and unlike a bridge the host itself is not on it.
+x-worker-network: &worker-network { driver: macvlan, internal: true, enable_ipv6: false }
+
+# For the two containers that share a network with a worker. Linux answers there for the addresses of its
+# other networks too, and may pass on packets that name their own route: both would let a worker past.
+x-worker-neighbour: &worker-neighbour
+  net.ipv4.conf.all.arp_ignore: 1
+  net.ipv4.conf.all.accept_source_route: 0
+
+services:
+  # Resolves each name itself, checks the address, and connects to the address it checked.
+  browser-egress:
+    image: ghcr.io/stripe/smokescreen:v1.0.1@sha256:e62052a184ce5ef97c32b00a32583fc5376d4ca5d9ec941cf9a4566eef0556e8
+    # It refuses private, loopback, link-local and shared ranges by itself. These are the ones it leaves open.
+    # Add a --deny-range for every other public address of this host or your own network.
+    command:
+      - --listen-ip=0.0.0.0
+      - --listen-port=4750
+      - --deny-range=${WEB_ROUTER_BROWSER_HOST_ADDRESS:?set WEB_ROUTER_BROWSER_HOST_ADDRESS to the public IPv4 address of this host, so pages cannot open its ports}/32
+      - --deny-range=0.0.0.0/8
+      - --deny-range=192.0.0.0/24  # holds Oracle Cloud's metadata address
+      - --deny-range=198.18.0.0/15
+      - --deny-range=240.0.0.0/4
+      - --deny-range=168.63.129.16/32  # Azure's host agent
+      - --deny-range=::/96
+      - --deny-range=fec0::/10
+    read_only: true
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    sysctls: *worker-neighbour
+    logging: *small-log
+    networks: [browser-1, browser-2, browser-out]
+    restart: unless-stopped
+
+  # One session at a time each. For more, copy a worker, its network, and its two mentions below and above.
+  browser-worker-1:
+    <<: *browser-worker
+    volumes: [./secrets/browser-worker-1:/run/webrouter-tls:ro]
+    networks: [browser-1]
+  browser-worker-2:
+    <<: *browser-worker
+    volumes: [./secrets/browser-worker-2:/run/webrouter-tls:ro]
+    networks: [browser-2]
+
+  gateway:
+    environment:
+      # Repeats gateway.yaml: a file that listens anywhere else would let workers in, and stops the Gateway here.
+      WEB_ROUTER_GATEWAY_HOST: gateway-edge
+    volumes: [./secrets/gateway:/run/webrouter-tls:ro]
+    sysctls: *worker-neighbour
+    networks: { browser-1: {}, browser-2: {} }
+
+networks:
+  browser-1: *worker-network
+  browser-2: *worker-network
+  browser-out: {}

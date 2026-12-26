@@ -77,8 +77,8 @@ class GatewayTools:
         except ExecutionError as error:
             log.warning("no router to ask what the MCP tools can run (%s): every option is listed", error.code)
             tools = [tool_of(method) for method in methods]
-        if self._browsers(principal):
-            tools += browser_tools()
+        if browsers := self._browsers(principal):
+            tools += browser_tools(browsers.captcha)
         if tools:
             tools.append(
                 Tool(name=m.TOOL_FETCH_RAW, description=m.FETCH_RAW_DESCRIPTION, input_schema=m.FETCH_RAW_SCHEMA)

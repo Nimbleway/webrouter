@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -33,7 +34,9 @@ mode = os.environ.get("FAKE_LIGHTPANDA", "serve")
 if mode == "exit":
     print("error: address already in use", flush=True)
     sys.exit(3)
-if mode == "serve":
+while mode == "held" and not os.path.exists(os.path.join(here, "listen")):
+    time.sleep(0.01)
+if mode in ("serve", "held"):
     print('$level=note $msg="server running" address=127.0.0.1:4321 max_connections=16', flush=True)
 time.sleep(60)
 """
@@ -96,6 +99,28 @@ def test_close_stops_every_server_still_open(fake: Path) -> None:
     provider.open(BrowserRequest())
     provider.close()
     assert all(_wait_gone(call["pid"]) for call in _calls(fake))
+
+
+def test_a_server_still_starting_when_close_runs_is_stopped_by_its_own_open(
+    fake: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_LIGHTPANDA", "held")
+    monkeypatch.setattr(local, "LOCAL_BROWSER_STARTUP_TIMEOUT", 10.0)
+    provider = LightpandaBrowserProvider()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        opening = pool.submit(provider.open, BrowserRequest())
+        while not _calls(fake) and not opening.done():
+            time.sleep(0.01)
+        provider.close()
+        (fake.parent / "listen").touch()
+        with pytest.raises(ProviderError, match="closed while its browser was starting"):
+            opening.result(timeout=10)
+    [call] = _calls(fake)
+    assert _wait_gone(call["pid"])
+    assert provider._sessions == {}
+    monkeypatch.setenv("FAKE_LIGHTPANDA", "serve")
+    with provider.open(BrowserRequest()) as reopened:
+        assert reopened.status() == "running"
 
 
 @pytest.mark.parametrize(

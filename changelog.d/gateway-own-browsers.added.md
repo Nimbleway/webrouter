@@ -1,0 +1,1 @@
+The self-hosted Gateway can open browser sessions on your own browser workers: name `workers` in `browser.vendors` and list them, with a price per minute, in `browser.workers`. `browser.max_sessions_per_team` caps the sessions of one team.

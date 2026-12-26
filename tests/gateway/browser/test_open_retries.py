@@ -11,6 +11,8 @@ from tests.gateway.api.test_refusals import refusal
 from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, Client, Stand, app_of
 from tests.gateway.mcp.conftest import call, refused
 
+from web_router.mcp.browsers import BrowserSessions
+
 SESSIONS = "/v1/browser/sessions"
 TWO_EACH = {"browser": {"enabled": True, "max_sessions_per_key": 2}}
 RETRY = {"Idempotency-Key": "open-1"}
@@ -55,6 +57,42 @@ async def test_repeats_sent_together_open_one_session(gateway: Client, stand: St
         (session_id,) = [answer.json()["session_id"] for answer in answers if answer.status_code == 200]
         await client.delete(f"{SESSIONS}/{session_id}")
     assert len(stand.steel.opens) == 1 and stand.holds() == [("settled", MINUTE_MICROS)]
+
+
+async def test_a_session_is_not_handed_out_before_its_open_ends(
+    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate, has_page, real = asyncio.Event(), asyncio.Event(), BrowserSessions.open
+
+    async def slow(self: BrowserSessions, opener: Any) -> str:
+        session_id = await real(self, opener)
+        has_page.set()
+        await gate.wait()
+        return session_id
+
+    monkeypatch.setattr(BrowserSessions, "open", slow)
+    async with gateway() as client:
+        opening = asyncio.create_task(client.post(SESSIONS, headers=RETRY))
+        await asyncio.wait_for(has_page.wait(), 5)
+        refusal(await client.post(SESSIONS, headers=RETRY), 409, "request_in_progress")
+        assert "still opening" in refusal(await client.post(SESSIONS), 400, "invalid_request")["message"]
+        gate.set()
+        await client.delete(f"{SESSIONS}/{(await opening).json()['session_id']}")
+    assert len(stand.steel.opens) == 1
+
+
+async def test_a_session_that_is_ending_is_neither_handed_out_nor_named(gateway: Client, stand: Stand) -> None:
+    async with gateway() as client:
+        path = f"{SESSIONS}/{(await client.post(SESSIONS, headers=RETRY)).json()['session_id']}"
+        stand.steel.gate = asyncio.Event()
+        ending = asyncio.create_task(client.delete(path))
+        async with asyncio.timeout(5):
+            while not stand.steel.releases:
+                await asyncio.sleep(0.01)
+        refusal(await client.post(SESSIONS, headers=RETRY), 409, "already_completed")
+        assert "still opening or ending" in refusal(await client.post(SESSIONS), 400, "invalid_request")["message"]
+        stand.steel.gate.set()
+        assert (await ending).status_code == 200
 
 
 async def test_a_refused_open_frees_the_key(gateway: Client, stand: Stand) -> None:

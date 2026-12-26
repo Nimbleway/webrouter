@@ -33,20 +33,17 @@ can answer that one differently. ``docs/mcp-server.mdx`` says what is left.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import socket
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from web_router._hosts import host_address, is_loopback, is_metadata
+from web_router._hosts import host_address, is_metadata
 from web_router.constants import (
-    BROWSER_ACTION_TIMEOUT,
     ENV_MCP_BROWSER_ALLOW_FILE_URLS,
     MCP_BROWSER_ALLOWED_SCHEMES,
     MCP_BROWSER_ALLOWED_URLS,
-    MCP_BROWSER_BLANK_URL,
     MCP_BROWSER_DEFAULT_PORTS,
     MCP_BROWSER_ERROR_PAGE_SCHEMES,
     MCP_BROWSER_FILE_SCHEME,
@@ -61,12 +58,20 @@ from web_router.constants import (
     MCP_MSG_BROWSER_REFUSED_SCHEME,
     MCP_MSG_BROWSER_REFUSED_UNPARSEABLE,
     MCP_MSG_BROWSER_REFUSED_UNVERIFIED,
-    MS_PER_SECOND,
 )
 from web_router.constants_captcha import EXTENSION_FILE_PREFIX
 from web_router.constants_urls import MSG_URL_AMBIGUOUS
 from web_router.mcp.navigation_dns import ResolutionCache
-from web_router.mcp.navigation_rules import files_allowed, private_allowed, private_refusal
+from web_router.mcp.navigation_rules import (
+    close,
+    files_allowed,
+    is_subframe,
+    leave,
+    private_allowed,
+    private_refusal,
+    same_host,
+    site_refusal,
+)
 from web_router.routing.url_policy import _ambiguous
 
 if TYPE_CHECKING:
@@ -81,6 +86,8 @@ class NavigationPolicy:
     cdp_port: int | None = None
     allow_files: bool = False
     allow_private: bool = True
+    sites: tuple[str, ...] = ()
+    """The only hosts a page may be on, in lowercase ASCII, each with its subdomains; empty for any host."""
 
     @classmethod
     def for_session(cls, cdp_url: str, *, allow_files: bool | None = None) -> NavigationPolicy:
@@ -88,7 +95,9 @@ class NavigationPolicy:
         host, port = _host_port(cdp_url)
         return cls(host, port, files_allowed() if allow_files is None else allow_files, private_allowed())
 
-    def refusal(self, url: str, *, websocket: bool = False, current: bool = False, frame: bool = False) -> str | None:
+    def refusal(
+        self, url: str, *, websocket: bool = False, current: bool = False, frame: bool = False, part: bool = False
+    ) -> str | None:
         """Why ``url`` may not be opened, or ``None`` if it may.
 
         ``websocket`` admits ``ws:`` / ``wss:``, for a socket the page opens;
@@ -96,7 +105,8 @@ class NavigationPolicy:
         failed navigation leaves the tab and holds nothing from the address.
         ``frame`` is for a page's subframe: only its network address and
         ``file:`` are judged, since an ``about:srcdoc`` or ``data:`` frame holds
-        nothing but what the page itself wrote.
+        nothing but what the page itself wrote. ``part`` is for any request that
+        opens no page. :attr:`sites` binds a page alone: what it loads may be anywhere.
         """
         if url in MCP_BROWSER_ALLOWED_URLS:
             return None
@@ -123,6 +133,8 @@ class NavigationPolicy:
         if _ambiguous(url):
             # A browser may read this authority's host differently (url_policy refuses it too).
             return MSG_URL_AMBIGUOUS
+        if self.sites and not (websocket or frame or part) and (reason := site_refusal(host, self.sites)):
+            return reason
         return self._host_refusal(host, port)
 
     def resolved_refusal(self, url: str, addresses: Iterable[str]) -> str | None:
@@ -144,7 +156,7 @@ class NavigationPolicy:
             return MCP_MSG_BROWSER_REFUSED_METADATA
         if not self.allow_private and (reason := private_refusal(host)):
             return reason
-        if self.cdp_port is not None and port == self.cdp_port and _same_host(host, self.cdp_host):
+        if self.cdp_port is not None and port == self.cdp_port and same_host(host, self.cdp_host):
             return MCP_MSG_BROWSER_REFUSED_CDP
         return None
 
@@ -163,13 +175,13 @@ class NavigationGuard:
     async def install(self, page: Page) -> None:
         """Route every request of the page's context through the policy. The handle's connect hook.
 
-        Also watches every navigation request -- a redirect hop included, which
-        the route never sees -- and every frame navigation, so a frame that
-        reaches a refused address and is gone again by the time :meth:`settle`
-        looks is still caught.
+        Also watches every navigation request -- a redirect hop included, which the route never sees -- and every frame
+        navigation, so a frame that reaches a refused address and is gone by the time :meth:`settle` looks is caught.
         """
         self._page = page
         page.context.on("request", self._on_request)
+        if self.policy.sites:
+            page.context.on("page", self._on_tab)
         page.on("framenavigated", self._on_frame_navigated)
         await page.context.route(MCP_BROWSER_ROUTE_PATTERN, self._route)
         await page.context.route_web_socket(MCP_BROWSER_ROUTE_PATTERN, self._route_web_socket)
@@ -200,17 +212,21 @@ class NavigationGuard:
             current = self._where_refused(self._page)
         if blocked is None and current is None:
             return None
-        with contextlib.suppress(Exception):
-            await self._page.goto(MCP_BROWSER_BLANK_URL, timeout=BROWSER_ACTION_TIMEOUT * MS_PER_SECOND)
+        await leave(self._page, close_others=bool(self.policy.sites))
         return blocked or MCP_MSG_BROWSER_REFUSED_REDIRECT.format(reason=current)
 
     def _flag(self, reason: str | None) -> None:
         if reason is not None and self._blocked is None:
             self._blocked = reason
 
+    async def _on_tab(self, tab: Page) -> None:
+        """Close a tab that opened on a refused page: a slow one is listed only after its action settled."""
+        if self.policy.refusal(tab.url, current=True) is not None:
+            await close(tab)
+
     def _on_request(self, request: Request) -> None:
         if request.is_navigation_request():
-            self._flag(self.policy.refusal(request.url, frame=_is_subframe(request)))
+            self._flag(self.policy.refusal(request.url, frame=is_subframe(request)))
             self._record(request.url)
 
     def _on_frame_navigated(self, frame: Frame) -> None:
@@ -246,7 +262,8 @@ class NavigationGuard:
             # A CAPTCHA solver's extension adds its own scripts to the page, and solves nothing without them.
             await route.continue_()
             return
-        reason = self.policy.refusal(request.url) or await self._resolved_refusal(request.url)
+        part = not request.is_navigation_request() or is_subframe(request)
+        reason = self.policy.refusal(request.url, part=part) or await self._resolved_refusal(request.url)
         if reason is None:
             await route.continue_()
             return
@@ -281,14 +298,6 @@ class NavigationGuard:
         return self.policy.resolved_refusal(url, (str(answer[4][0]) for answer in answers))
 
 
-def _is_subframe(request: Request) -> bool:
-    try:
-        return request.frame.parent_frame is not None
-    except Exception:
-        # A service worker's request has no frame; it navigates nothing.
-        return False
-
-
 def _host_port(url: str) -> tuple[str | None, int | None]:
     try:
         parts = urlsplit(url)
@@ -297,12 +306,3 @@ def _host_port(url: str) -> tuple[str | None, int | None]:
         )
     except ValueError:
         return None, None
-
-
-def _same_host(host: str, cdp_host: str | None) -> bool:
-    if cdp_host is None:
-        return False
-    # 127.0.0.1, localhost and [::1] all reach a debugger listening on loopback.
-    address = host_address(host)
-    same = host == cdp_host or (address is not None and address == host_address(cdp_host))
-    return same or (is_loopback(host) and is_loopback(cdp_host))

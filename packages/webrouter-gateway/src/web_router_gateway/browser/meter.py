@@ -38,9 +38,11 @@ class Meter:
     request_id: str
     vendor: str
     minute_usd: Decimal
+    fee_usd: Decimal
+    """Added once to the price of the minutes: the flat price of solving CAPTCHAs, or 0."""
 
     def micros(self, minutes: int) -> int:
-        return estimate_micros(self.minute_usd * minutes)
+        return estimate_micros(self.minute_usd * minutes + self.fee_usd)
 
     def begun(self, seconds: float) -> int:
         """What the minutes begun in ``seconds`` cost, up to the longest session."""
@@ -60,7 +62,7 @@ class Meter:
             return renew(connection, self.request_id, expires_at)
 
     def settle(self, seconds: float, *, opened: bool, refused: bool, released: bool) -> None:
-        """Charge the minutes begun in ``seconds``; all of the hold unless the vendor confirmed the release.
+        """Charge the minutes begun in ``seconds`` and the fee; all of the hold unless the vendor confirmed the release.
 
         An open that was ``refused``, by the vendor or before it was asked, costs nothing, as a refused paid call does.
 

@@ -1,4 +1,4 @@
-"""The ``browser_*`` tools: a key opens a cloud browser session, acts on it, reads where it stands and closes it.
+"""The ``browser_*`` tools: a key opens a browser session, acts on it, reads where it stands and closes it.
 
 The actions are the library's own, run on the session the call names. Each is free; the session is what is billed. The
 REST routes (:mod:`web_router_gateway.api.browser`) run these same tools.
@@ -15,7 +15,6 @@ from mcp.types import CallToolResult, Tool
 
 from web_router.constants import (
     MCP_ARG_SESSION_ID,
-    MCP_BROWSER_TOOLS,
     MCP_MSG_MISSING_ARGUMENT,
     MCP_TOOL_BROWSER_CLOSE,
     MCP_TOOL_BROWSER_OPEN,
@@ -32,6 +31,7 @@ from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import usd
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers, Session
+from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution import Grant, Grants
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -39,24 +39,30 @@ from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp import constants_browser as b
 from web_router_gateway.mcp.results import result
 
-PROPERTIES: dict[str, dict[str, Any]] = {
-    **{name: MCP_TOOL_PROPERTIES[name] for name in MCP_BROWSER_TOOLS},
-    MCP_TOOL_BROWSER_OPEN: {},
-    b.TOOL_BROWSER_STATUS: MCP_TOOL_PROPERTIES[MCP_TOOL_BROWSER_CLOSE],
-}
-"""Each tool's arguments. ``browser_open`` takes none: the operator chooses the vendor and the limits."""
+PROPERTIES = {**MCP_TOOL_PROPERTIES, b.TOOL_BROWSER_STATUS: MCP_TOOL_PROPERTIES[MCP_TOOL_BROWSER_CLOSE]}
 REQUIRED = {**MCP_TOOL_REQUIRED, b.TOOL_BROWSER_STATUS: (MCP_ARG_SESSION_ID,)}
 _TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
 
 
-def browser_tools() -> list[Tool]:
+def properties(tool: str, captcha: Captcha | None) -> dict[str, Any]:
+    """The arguments ``tool`` takes. ``browser_open`` has one at most: the operator chooses the rest."""
+    if tool != MCP_TOOL_BROWSER_OPEN:
+        listed: dict[str, Any] = PROPERTIES[tool]
+        return listed
+    if captcha is None:
+        return {}
+    text = b.SOLVE_DESCRIPTION.format(sites=", ".join(captcha.sites), usd=captcha.session_usd)
+    return {b.ARG_SOLVE_CAPTCHAS: {"type": "boolean", "description": text}}
+
+
+def browser_tools(captcha: Captcha | None) -> list[Tool]:
     return [
         Tool(
             name=name,
             description=b.BROWSER_DESCRIPTIONS[name],
             input_schema={
                 "type": "object",
-                "properties": PROPERTIES[name],
+                "properties": properties(name, captcha),
                 "required": list(REQUIRED[name]),
                 "additionalProperties": False,
             },
@@ -99,9 +105,10 @@ async def _run(
     retry_key: str | None,
     keep: Callable[..., Record],
 ) -> CallToolResult:
-    given = _checked(name, arguments)
+    given = _checked(name, arguments, properties(name, browsers.captcha))
     if name == MCP_TOOL_BROWSER_OPEN:
-        opened = await browsers.open(principal, grant, request_id, retry_key)
+        solve = given.get(b.ARG_SOLVE_CAPTCHAS, False)
+        opened = await browsers.open(principal, grant, request_id, retry_key, solve_captchas=solve)
         return result(name, {MCP_ARG_SESSION_ID: opened.id, "state": "open", "note": b.MSG_OPENED}, request_id)
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == b.TOOL_BROWSER_STATUS:
@@ -135,9 +142,8 @@ def _status(session: Session) -> dict[str, Any]:
     }
 
 
-def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
-    """``arguments`` that were set, once each is one ``tool`` takes, of its type, and none it needs is missing."""
-    takes = PROPERTIES[tool]
+def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) -> dict[str, Any]:
+    """``arguments`` that were set, once each is one of ``takes``, of its type, and none ``tool`` needs is missing."""
     given = {name: value for name, value in arguments.items() if value is not None}
     if unknown := sorted(set(given) - set(takes)):
         text = MCP_MSG_UNKNOWN_ARGUMENTS.format(

@@ -11,6 +11,7 @@ from web_router_gateway.api import constants_browser as b
 from web_router_gateway.api.openapi_me import ME_CODES
 from web_router_gateway.api.registry import ApiCode
 from web_router_gateway.execution.errors import ExecutionCode
+from web_router_gateway.mcp.constants_browser import ARG_SOLVE_CAPTCHAS
 
 SESSION_CODES = ME_CODES | {ApiCode.INVALID_REQUEST.value, ExecutionCode.METHOD_NOT_ALLOWED.value}
 """The refusals a call on an open session can meet: those of any read, a session id or field that is wrong, an action
@@ -61,6 +62,10 @@ _STATUS = {
     "seconds_left": {"type": "integer", "description": "The most it may still live; an idle one is closed sooner."},
     "cost_usd": {"type": "string", "description": "What it would be charged if it ended now, in US dollars."},
 }
+_SOLVE = {
+    "type": "boolean",
+    "description": "Have the vendor solve CAPTCHAs, for an added fee. Refused unless the Gateway offers it.",
+}
 _SESSION_PARAMETER = {
     "name": MCP_ARG_SESSION_ID,
     "in": "path",
@@ -80,6 +85,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
                 "operationId": "browser_open",
                 "summary": "Open a cloud browser session, billed by the minute until it ends",
                 "parameters": [retry_key],
+                "requestBody": _json_body({ARG_SOLVE_CAPTCHAS: _SOLVE}, []),
                 "responses": {"200": _ok("The open session.", opened, _NOTE), **errors()},
             }
         },
@@ -120,12 +126,11 @@ def _request_body(tool: str) -> dict[str, Any]:
     """The body ``tool`` takes: its arguments but the session, which the path names."""
     required = [name for name in MCP_TOOL_REQUIRED[tool] if name != MCP_ARG_SESSION_ID]
     fields = {name: field for name, field in MCP_TOOL_PROPERTIES[tool].items() if name != MCP_ARG_SESSION_ID}
-    schema = {
-        "type": "object",
-        "properties": json.loads(b.reworded(json.dumps(fields))),
-        "required": required,
-        "additionalProperties": False,
-    }
+    return _json_body(json.loads(b.reworded(json.dumps(fields))), required)
+
+
+def _json_body(fields: dict[str, Any], required: list[str]) -> dict[str, Any]:
+    schema = {"type": "object", "properties": fields, "required": required, "additionalProperties": False}
     return {"required": bool(required), "content": {"application/json": {"schema": schema}}}
 
 

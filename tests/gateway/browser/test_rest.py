@@ -119,15 +119,17 @@ async def test_no_answer_or_error_carries_the_sessions_secrets_or_names_a_tool(
     gateway: Client, page: list[Any]
 ) -> None:
     async with gateway() as client:
-        session = await rest_opened(client)
+        opened = await client.post(SESSIONS)
+        session = f"{SESSIONS}/{opened.json()['session_id']}"
         answers = [
+            opened,
             await client.post(f"{session}/snapshot"),
             await client.post(f"{session}/read"),
             await client.post(f"{session}/click", json={"ref": "e1"}),
             await client.post(f"{session}/goto", json={"url": CDP_URL}),
             await client.delete(session),
         ]
-    assert [answer.status_code for answer in answers] == [200, 200, 400, 400, 200]
+    assert [answer.status_code for answer in answers] == [200, 200, 200, 400, 400, 200]
     text = " ".join(answer.text for answer in answers).replace(session.rpartition("/")[2], "")
     for hidden in (SECRET, "steel-session-1", "connect.steel.dev", "browser_", "fetch_raw"):
         assert hidden not in text
