@@ -3840,6 +3840,7 @@ dependencies = [
     { name = "starlette" },
     { name = "uvicorn" },
     { name = "webrouter", extra = ["mcp"] },
+    { name = "websockets" },
 ]
 
 [package.metadata]
@@ -3854,6 +3855,7 @@ requires-dist = [
     { name = "starlette", specifier = ">=0.40" },
     { name = "uvicorn", specifier = ">=0.30" },
     { name = "webrouter", extras = ["mcp"], editable = "." },
+    { name = "websockets", specifier = ">=15" },
 ]
 
 [[package]]

@@ -1,0 +1,1 @@
+A person can see and drive a browser session on the self-hosted Gateway's own workers. A key listed in `browser.takeover_keys` lists its team's sessions with `GET /v1/browser/sessions` and makes a one-time code with `POST /v1/browser/sessions/{session_id}/live-view`. The code opens a WebSocket that carries the page's pictures one way and mouse, keys and pasted text the other.

@@ -45,10 +45,10 @@ async def in_control(page: str, person: Callable[[Any], Awaitable[None]], agent:
         try:
             await act("goto", Goto(url=SITE))
             await act("type", TypeText(selector="#mine", text="agents"))
-            await session.take_over(ID)
-            link = (await session._opened(ID))._link
+            await (await session.control(ID)).take_over()
+            link = (await session.control(ID))._link
             await person(link.page)
-            await session.hand_back(ID)
+            await (await session.control(ID)).hand_back()
             await agent(act, link)
         finally:
             await session.close(ID)
@@ -121,15 +121,15 @@ async def test_a_second_person_and_a_new_page_are_watched_too_and_the_agent_neve
         await session.open(ID, OpenSession(timeout=120))
         try:
             await session.act(ID, "goto", Goto(url=SITE))
-            link = (await session._opened(ID))._link
+            link = (await session.control(ID))._link
             for text, field in (("first-text", "#user"), ("second-text", "#user"), ("third-text", "#code")):
-                await session.take_over(ID)
+                await (await session.control(ID)).take_over()
                 assert link.page is not None
                 await link.page.goto(f"{SITE}{text}") if text == "second-text" else None
                 await link.page.click(field)
                 await link.page.keyboard.type(text)
                 await link.page.goto(SITE) if text == "third-text" else None  # known only as it was typed
-                await session.hand_back(ID)
+                await (await session.control(ID)).hand_back()
             await session.act(ID, "click", Click(selector="#mine"))
             for key in "agents-own":
                 await session.act(ID, "press", Press(key=key))

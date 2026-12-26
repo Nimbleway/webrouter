@@ -29,6 +29,10 @@ WAITING_SECONDS = 300.0
 """How long an agent that asked for a person waits before it gets control back."""
 PERSON_SECONDS = 900.0
 """How long a person keeps control. Then nobody has it."""
+LINK_SECONDS = 120.0
+"""How long a live view's link can be opened."""
+VIEWER_SECONDS = 20.0
+"""How long a person's connection may take for one picture. One that takes longer is gone."""
 CHECK_SECONDS = 1.0
 """How often an open session's age, idle time and page are checked."""
 STOP_SECONDS = 10.0
@@ -53,6 +57,10 @@ WORKER_GRACE_SECONDS = ACTION_GRACE_SECONDS + SETTLE_SECONDS + RELEASE_SECONDS +
 """What a worker may take beyond an action's own timeout: it checks where the page went, or closes a stuck browser."""
 WORKER_CONTROL_SECONDS = FINISH_SECONDS + 3 * WORKER_STOP_SECONDS + REST_SECONDS + EMPTY_SECONDS + TAKEOVER_SECONDS + 5
 """More than a worker takes to pass its page to a person or back. It may close other tabs too."""
+WORKER_VIEW_SECONDS = 10.0
+"""How long a worker may take to begin its live view."""
+MAX_PICTURE = 8 << 20
+"""The largest picture of a live view, in bytes."""
 MAX_WORKER_ANSWER = 64 << 20
 """The largest answer read from a worker, in bytes: past every page or image an agent is given."""
 MAX_WORKER_ERROR_ANSWER = 4 << 20

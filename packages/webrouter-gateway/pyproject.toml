@@ -40,6 +40,8 @@ dependencies = [
     # Listeners: one uvicorn server per socket, so the admin side can stay off the public network.
     "starlette>=0.40",
     "uvicorn>=0.30",
+    # A person's live view of a browser worker: uvicorn serves it with this, and the Gateway connects to the worker.
+    "websockets>=15",
 ]
 
 [project.scripts]

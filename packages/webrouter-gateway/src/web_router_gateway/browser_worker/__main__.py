@@ -23,6 +23,7 @@ from web_router_gateway.browser_worker.checks import (
 from web_router_gateway.browser_worker.constants import (
     EXIT_REFUSED,
     GRACEFUL_SHUTDOWN_SECONDS,
+    MAX_VIEWER_MESSAGE,
     MSG_BAD_TLS,
     MSG_READY,
     TLS_CA,
@@ -67,6 +68,8 @@ def server_config(session: OnlySession, tls: Path) -> uvicorn.Config:
         access_log=False,
         log_level="warning",
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
+        ws_max_size=MAX_VIEWER_MESSAGE,
+        ws_per_message_deflate=False,
     )
     try:
         config.load()

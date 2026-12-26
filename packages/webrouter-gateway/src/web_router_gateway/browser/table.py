@@ -6,6 +6,7 @@ They live in this process only: another replica answers for them as for an unkno
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 from collections.abc import Callable
@@ -24,6 +25,7 @@ from web_router_gateway.browser.constants import (
     MSG_TEAM_FULL,
     STOP_SECONDS,
 )
+from web_router_gateway.browser.live_view import LiveView
 from web_router_gateway.browser.session import Session
 from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema import GatewayConfig
@@ -144,23 +146,29 @@ class Browsers:
 
     def find_to_read(self, principal: Principal, session_id: str) -> Session:
         """As :meth:`find`, and for a key that may take the session over too."""
-        return self._for_takeover(principal, session_id) or self.find(principal, session_id)
+        with contextlib.suppress(ApiError, ExecutionError):
+            return self.find_to_take_over(principal, session_id)
+        return self.find(principal, session_id)
 
     def find_to_take_over(self, principal: Principal, session_id: str) -> Session:
         """The session of another key in ``principal``'s team, for a key that ``browser.takeover_keys`` lists."""
+        for session in self.all_to_take_over(principal):
+            if session.id == session_id:
+                return session
+        raise ApiError(ApiCode.INVALID_REQUEST, MSG_NOT_FOR_TAKEOVER)
+
+    def all_to_take_over(self, principal: Principal) -> list[Session]:
+        """Every session that :meth:`find_to_take_over` finds, for such a key."""
         if principal.kid not in self.settings.takeover_keys:
             refused = ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
             refused.message = MSG_MAY_NOT_TAKE_OVER
             raise refused
-        if session := self._for_takeover(principal, session_id):
-            return session
-        raise ApiError(ApiCode.INVALID_REQUEST, MSG_NOT_FOR_TAKEOVER)
-
-    def _for_takeover(self, principal: Principal, session_id: str) -> Session | None:
-        if principal.kid not in self.settings.takeover_keys:
-            return None
         theirs = (one for one in self._sessions if one.team == principal.team and one.kid != principal.kid)
-        return next((one for one in theirs if one.id == session_id), None)
+        return [one for one in theirs if one.id is not None]
+
+    def live_views(self) -> list[tuple[Session, LiveView]]:
+        """The live view of each session that a person can take over now."""
+        return [(one, one.worker.live_view) for one in self._sessions if one.worker and _usable(one)]
 
     async def aclose(self) -> None:
         """Refuse new sessions and end every open one, waiting :data:`STOP_SECONDS` at most.

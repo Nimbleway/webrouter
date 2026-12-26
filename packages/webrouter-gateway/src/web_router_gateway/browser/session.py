@@ -96,7 +96,12 @@ class Session:
     @property
     def control(self) -> Control | None:
         """Who may act on the page; ``None`` on a vendor's, which is always the agent's."""
-        return self._handle.control if isinstance(self._handle, WorkerSession) else None
+        return self.worker.control if self.worker else None
+
+    @property
+    def worker(self) -> WorkerSession | None:
+        """The operator's worker that runs it; ``None`` when a vendor does."""
+        return self._handle if isinstance(self._handle, WorkerSession) else None
 
     async def close(self) -> None:
         """End the session and wait until it is settled."""
@@ -105,8 +110,7 @@ class Session:
 
     def cost_micros(self) -> int:
         """What the session would be charged if it ended now and its vendor confirmed it."""
-        began = self._handle.began if isinstance(self._handle, WorkerSession) else self._started
-        return self._meter.begun(self._clock() - began)
+        return self._meter.begun(self._clock() - (self.worker.began if self.worker else self._started))
 
     @contextlib.contextmanager
     def masking(self) -> Iterator[None]:
@@ -141,7 +145,7 @@ class Session:
             self.released = await self._release()
             if self._handle is not None and not self.released:
                 log.warning("%s did not confirm the end of a browser session; all held is charged", meter.vendor)
-            seconds = self._handle.lasted if isinstance(self._handle, WorkerSession) else self._clock() - self._started
+            seconds = self.worker.lasted if self.worker else self._clock() - self._started
             renewing.cancel()
             await self.term.stopped()
             await asyncio.to_thread(
@@ -162,9 +166,7 @@ class Session:
             if self._workers and vendor == WORKERS:
                 self._handle = await self._workers.open(self._ending, seconds)
             else:
-                self._handle = await router.open_browser(
-                    vendor, timeout=seconds, solve_captchas=self._captcha is not None
-                )
+                self._handle = await router.open_browser(vendor, timeout=seconds, solve_captchas=bool(self._captcha))
             return self._handle
 
         self.asked = True

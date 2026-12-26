@@ -20,8 +20,9 @@ TOOL_BROWSER_STATUS = "browser_status"
 TOOL_REQUEST_TAKEOVER = "browser_request_takeover"
 BROWSER_TOOLS = (*MCP_BROWSER_TOOLS, TOOL_BROWSER_STATUS, TOOL_REQUEST_TAKEOVER)
 """The library's tools, and the Gateway's own: a read of a session, and the request that a person take it over."""
-BROWSER_CONTROL = "browser_control"
-"""What passes control, over REST only: it is for the caller's own backend, never for the agent."""
+BROWSER_CONTROL, BROWSER_SESSIONS, BROWSER_LIVE_VIEW = "browser_control", "browser_sessions", "browser_live_view"
+"""What passes control, lists the sessions and makes a live view's link, over REST only: they are for the caller's own
+backend, never for the agent."""
 
 BROWSER_DESCRIPTIONS = {
     **{name: MCP_TOOL_DESCRIPTIONS[name] for name in MCP_BROWSER_TOOLS},

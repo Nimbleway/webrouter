@@ -19,7 +19,9 @@ from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
 from web_router_gateway.browser import constants as c
 from web_router_gateway.browser.control import Control
+from web_router_gateway.browser.live_view import LiveView
 from web_router_gateway.browser.worker_errors import fail, said
+from web_router_gateway.browser.worker_view import worker_view
 from web_router_gateway.browser_worker.actions import ACTIONS
 from web_router_gateway.browser_worker.constants import WORKER_PORT
 from web_router_gateway.config.schema_browser import WORKERS
@@ -57,6 +59,7 @@ class WorkerSession:
         self.control = Control(address, self._pass_control, clock)
         self._closing: asyncio.Task[None] | None = None
         self._url, self._client = f"{self.cdp_url}/session/{self.session_id}", _client(tls)
+        self.live_view = LiveView(address, self.control, lambda: worker_view(self._url, tls), clock)
 
     @property
     def lasted(self) -> float:

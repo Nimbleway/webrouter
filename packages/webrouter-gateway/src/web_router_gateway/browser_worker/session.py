@@ -91,16 +91,8 @@ class OnlySession:
 
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
         """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
-        control = await self._opened(session_id)
+        control = await self.control(session_id)
         return await control.act(lambda link: link.typed.hiding(self._run(link, session_id, name, action)))
-
-    async def take_over(self, session_id: str) -> None:
-        """Give the page to a person, as :meth:`Control.take_over` does."""
-        await (await self._opened(session_id)).take_over()
-
-    async def hand_back(self, session_id: str) -> None:
-        """Give the page to the agent again."""
-        await (await self._opened(session_id)).hand_back()
 
     async def _run(self, link: Link, session_id: str, name: str, action: Action) -> BaseModel:
         if isinstance(action, Goto):
@@ -154,7 +146,8 @@ class OnlySession:
             raise ProviderError(PROVIDER_LOCAL, exc.detail) from exc
         return Control(link)
 
-    async def _opened(self, session_id: str) -> Control:
+    async def control(self, session_id: str) -> Control:
+        """What passes the page between the agent and a person, once the session is open."""
         opening = self._current(session_id)
         await asyncio.wait([opening])
         if opening.cancelled():

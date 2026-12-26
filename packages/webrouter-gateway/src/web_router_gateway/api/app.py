@@ -13,7 +13,7 @@ from sqlalchemy import Engine
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
+from starlette.routing import BaseRoute, Route
 
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
@@ -25,7 +25,7 @@ from web_router_gateway.api.openapi import openapi_document
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import error_response, operation_routes
 from web_router_gateway.auth import Authenticator, KeyCache, Plane
-from web_router_gateway.auth.middleware import App
+from web_router_gateway.auth.middleware import OPEN_PATHS, App
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution import Executor, Grants, Prices, grant_for
 from web_router_gateway.limits import Limiter
@@ -52,6 +52,8 @@ def build_data_app(
 ) -> App:
     """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
     from web_router_gateway.api.browser import browser_routes
+    from web_router_gateway.api.constants_browser import LIVE_VIEW_SOCKET_PATH
+    from web_router_gateway.api.live_view import live_view_route
     from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
 
     base = grants or (lambda principal: grant_for(config, principal))
@@ -63,15 +65,21 @@ def build_data_app(
         return JSONResponse(document)
 
     limiter = Limiter.from_config(config)
-    routes = [*operation_routes(executor, served, config.policy.default, limiter), Route(c.OPENAPI_PATH, openapi)]
+    routes: list[BaseRoute] = [Route(c.OPENAPI_PATH, openapi)]
+    routes += operation_routes(executor, served, config.policy.default, limiter)
     routes += discovery_routes(executor, served, limiter)
     tools = GatewayTools(executor, served, config.policy.default, limiter, browsers)
     routes.append(Route(MCP_PATH, McpApp(tools)))
     routes.append(me_route(engine, served, limiter, config))
     routes += browser_routes(browsers, served, limiter)
+    open_paths = OPEN_PATHS
+    if browsers is not None and config.browser.takeover_keys:
+        routes.append(live_view_route(browsers))
+        open_paths |= {LIVE_VIEW_SOCKET_PATH}
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
-    return guard(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache), config.server.client_ip)
+    checked = RequestStatusApp(claims, app)
+    return guard(checked, Authenticator(Plane.DATA, cache), config.server.client_ip, open_paths=open_paths)
 
 
 async def _http_error(_: Request, error: Exception) -> Response:

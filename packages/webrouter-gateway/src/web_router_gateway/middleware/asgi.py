@@ -9,7 +9,7 @@ by default and would hand over a header's claim as the socket peer.
 from __future__ import annotations
 
 from web_router_gateway.auth.authenticate import Authenticator
-from web_router_gateway.auth.middleware import CLIENT_IP_STATE, App, KeyAuthMiddleware, Receive, Scope, Send
+from web_router_gateway.auth.middleware import CLIENT_IP_STATE, OPEN_PATHS, App, KeyAuthMiddleware, Receive, Scope, Send
 from web_router_gateway.config.schema_server import ClientIp
 from web_router_gateway.middleware.client_ip import ClientIpResolver
 
@@ -30,6 +30,8 @@ class ClientIpMiddleware:
         await self.app({**scope, "state": state}, receive, send)
 
 
-def guard(app: App, authenticator: Authenticator, client_ip: ClientIp) -> App:
-    """Wrap a transport's app: resolve the client, then authenticate and check the key's ranges."""
-    return ClientIpMiddleware(KeyAuthMiddleware(app, authenticator), ClientIpResolver(client_ip))
+def guard(
+    app: App, authenticator: Authenticator, client_ip: ClientIp, *, open_paths: frozenset[str] = OPEN_PATHS
+) -> App:
+    """Wrap a transport's app: resolve the client, then check the key and its ranges, but on ``open_paths``."""
+    return ClientIpMiddleware(KeyAuthMiddleware(app, authenticator, open_paths=open_paths), ClientIpResolver(client_ip))

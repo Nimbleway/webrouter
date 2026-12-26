@@ -2735,6 +2735,158 @@
       }
     },
     "/v1/browser/sessions": {
+      "get": {
+        "description": "Only for a key that browser.takeover_keys lists, on sessions of other keys of its team.",
+        "operationId": "browser_sessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "sessions": {
+                      "items": {
+                        "properties": {
+                          "control": {
+                            "description": "Who controls the page. The agent's actions are refused while it is not the agent.",
+                            "enum": [
+                              "agent",
+                              "person",
+                              "nobody"
+                            ],
+                            "type": "string"
+                          },
+                          "cost_usd": {
+                            "description": "What it would be charged if it ended now, in US dollars.",
+                            "type": "string"
+                          },
+                          "note": {
+                            "description": "What the caller should know of this answer; absent when nothing.",
+                            "type": "string"
+                          },
+                          "seconds_left": {
+                            "description": "The most it may still live; an idle one is closed sooner.",
+                            "type": "integer"
+                          },
+                          "session_id": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "enum": [
+                              "open",
+                              "closing"
+                            ],
+                            "type": "string"
+                          },
+                          "takeover": {
+                            "description": "What became of the agent's last request for a person; absent when none is open.",
+                            "enum": [
+                              "waiting",
+                              "nobody_came"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "control",
+                          "cost_usd",
+                          "seconds_left",
+                          "session_id",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "sessions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The sessions on your own browser workers that other keys of the team opened."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: credentials_unavailable, gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The sessions this key may take over, and which of them wait for a person"
+      },
       "post": {
         "operationId": "browser_open",
         "parameters": [
@@ -3390,7 +3542,7 @@
     },
     "/v1/browser/sessions/{session_id}/control": {
       "post": {
-        "description": "Only for a key that browser.takeover_keys lists, on a session of another key of its team.",
+        "description": "Only for a key that browser.takeover_keys lists, on sessions of other keys of its team.",
         "operationId": "browser_control",
         "parameters": [
           {
@@ -3749,6 +3901,130 @@
           }
         },
         "summary": "Load a URL in the session"
+      }
+    },
+    "/v1/browser/sessions/{session_id}/live-view": {
+      "post": {
+        "description": "Only for a key that browser.takeover_keys lists, on sessions of other keys of its team.",
+        "operationId": "browser_live_view",
+        "parameters": [
+          {
+            "description": "The session_id the open returned.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "description": "Opens the live view, once. Whoever has it gets control of the page.",
+                      "type": "string"
+                    },
+                    "seconds_left": {
+                      "description": "How long the code can still be used.",
+                      "type": "integer"
+                    },
+                    "session_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "seconds_left",
+                    "session_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The new link; one made before stops working."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: credentials_unavailable, gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Make a link to a session's live view, which gives the person who opens it control"
       }
     },
     "/v1/browser/sessions/{session_id}/press": {

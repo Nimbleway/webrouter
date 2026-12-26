@@ -38,7 +38,7 @@ from web_router_gateway.execution import Grant, Grants
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp import constants_browser as b
-from web_router_gateway.mcp.browser_control import ask_for_person, pass_control, status, warned
+from web_router_gateway.mcp.browser_control import FOR_BACKENDS, ask_for_person, status, warned
 from web_router_gateway.mcp.results import result
 
 _SESSION = MCP_TOOL_PROPERTIES[MCP_TOOL_BROWSER_CLOSE]
@@ -47,12 +47,16 @@ PROPERTIES = {
     b.TOOL_BROWSER_STATUS: _SESSION,
     b.TOOL_REQUEST_TAKEOVER: _SESSION,
     b.BROWSER_CONTROL: {**_SESSION, b.ARG_TO: {"type": "string"}},
+    b.BROWSER_SESSIONS: {},
+    b.BROWSER_LIVE_VIEW: _SESSION,
 }
 REQUIRED = {
     **MCP_TOOL_REQUIRED,
     b.TOOL_BROWSER_STATUS: (MCP_ARG_SESSION_ID,),
     b.TOOL_REQUEST_TAKEOVER: (MCP_ARG_SESSION_ID,),
     b.BROWSER_CONTROL: (MCP_ARG_SESSION_ID, b.ARG_TO),
+    b.BROWSER_SESSIONS: (),
+    b.BROWSER_LIVE_VIEW: (MCP_ARG_SESSION_ID,),
 }
 _TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
 
@@ -128,8 +132,8 @@ async def _run(
         note = b.MSG_OPENED.format(minutes=browsers.settings.max_minutes)
         answer = {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: note}
         return result(name, warned(answer, opened), request_id)  # a retry may find a session about to end
-    if name == b.BROWSER_CONTROL:
-        return result(name, await pass_control(browsers, principal, given), request_id)
+    if name in FOR_BACKENDS:
+        return result(name, await FOR_BACKENDS[name](browsers, principal, given), request_id)
     if name == b.TOOL_BROWSER_STATUS:
         session = browsers.find_to_read(principal, given[MCP_ARG_SESSION_ID])
         return result(name, status(session), request_id)

@@ -37,6 +37,7 @@ from web_router_gateway.browser_worker.constants import (
 )
 from web_router_gateway.browser_worker.control import AgentNotInControl, TakeoverRefused
 from web_router_gateway.browser_worker.session import AddressRefused, NoSuchSession, OnlySession, WorkerBusy
+from web_router_gateway.browser_worker.view_route import view_route
 
 
 def build_app(session: OnlySession) -> Starlette:
@@ -64,11 +65,11 @@ def build_app(session: OnlySession) -> Starlette:
         return Response(result.model_copy(update=texts).model_dump_json(), media_type="application/json")
 
     async def take_over(request: Request) -> Response:
-        await session.take_over(request.path_params["session_id"])
+        await (await session.control(request.path_params["session_id"])).take_over()
         return Response(status_code=204)
 
     async def hand_back(request: Request) -> Response:
-        await session.hand_back(request.path_params["session_id"])
+        await (await session.control(request.path_params["session_id"])).hand_back()
         return Response(status_code=204)
 
     async def close_session(request: Request) -> Response:
@@ -82,6 +83,7 @@ def build_app(session: OnlySession) -> Starlette:
             Route("/session/{session_id}", close_session, methods=["DELETE"]),
             Route("/session/{session_id}/takeover", take_over, methods=["POST"]),
             Route("/session/{session_id}/handback", hand_back, methods=["POST"]),
+            view_route(session),
             Route("/session/{session_id}/{action}", act, methods=["POST"]),
         ],
         exception_handlers=_refusals(),
