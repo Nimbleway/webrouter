@@ -82,6 +82,21 @@ def test_a_request_no_backend_maps_raises_before_anything_is_asked(keys: None) -
     assert router.get_answer_provider()._members == {}  # type: ignore[attr-defined]
 
 
+def test_answer_names_every_unmapped_option_even_when_one_is_missing_everywhere(keys: None) -> None:
+    register_answer_provider(FIRST, _backend(FIRST, supported=frozenset()))
+    register_answer_provider(SECOND, _backend(SECOND, supported=frozenset({"recency"})))
+    with (
+        WebRouter(provider_config={"auto": {"chain": {"answer": [FIRST, SECOND]}}}) as router,
+        pytest.raises(UnsupportedParameterError) as caught,
+    ):
+        router.answer("q", recency="day", country="US")
+
+    # Search would name only country, which neither backend maps.
+    assert caught.value.parameters == ["country", "recency"]
+    assert f"{FIRST} (does not map 'country', 'recency')" in str(caught.value)
+    assert f"{SECOND} (does not map 'country')" in str(caught.value)
+
+
 def test_when_every_backend_refuses_the_values_the_error_says_why_and_none_is_built() -> None:
     chain = ["perplexity", "you"]
     config = {"auto": {"chain": {"answer": chain}}, **{name: {"api_key": "k"} for name in chain}}

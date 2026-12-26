@@ -83,15 +83,11 @@ from web_router.constants import (
     MSG_AUTO_RESEARCH_SKIPPED,
     MSG_AUTO_RESEARCH_UNKNOWN_JOB,
     MSG_AUTO_SEARCH_NO_MEMBER,
-    MSG_AUTO_SKIPPED,
-    MSG_AUTO_UNMAPPED,
     PROVIDER_AUTO,
 )
-from web_router.constants_search import MSG_AUTO_REFUSES
 from web_router.exceptions import (
     MissingParameterError,
     ProviderError,
-    ProviderNotInstalledError,
     UnsupportedParameterError,
     WebRouterError,
 )
@@ -109,6 +105,7 @@ from web_router.providers._chain import (
     _quoted,
     _valued,
 )
+from web_router.providers._eligible import eligible_members
 from web_router.providers._members import BuiltMembers, _Members
 from web_router.providers._pinning import priced_in_its_mode
 from web_router.providers.auto_browser import AutoBrowserProvider as AutoBrowserProvider
@@ -222,41 +219,13 @@ class AutoProvider(BuiltMembers, IndexFirst, SearchProvider):
             UnsupportedParameterError: if no member serves everything set, naming what each one lacked or refused.
                 Nothing has been searched.
         """
-        from web_router.registry import get_provider_class
-
-        wanted = request.specified_parameters()
-        eligible: list[tuple[int, str]] = []
-        skipped: list[str] = []
-        unmapped: frozenset[str] = frozenset()
-        widest: frozenset[str] = frozenset()
-        refused: dict[str, Any] = {}
-        for position, (provider_name, _) in enumerate(self._chain):
-            try:
-                member_cls = get_provider_class(provider_name)
-            except ProviderNotInstalledError:
-                eligible.append((position, provider_name))
-                continue
-            widest |= member_cls.supported_parameters
-            lacks = wanted - member_cls.supported_parameters
-            refuses = {} if lacks else member_cls.refused_values(request)
-            if not lacks and not refuses:
-                eligible.append((position, provider_name))
-                continue
-            if lacks:
-                reason = MSG_AUTO_UNMAPPED.format(names=_quoted(lacks))
-            else:
-                reason = MSG_AUTO_REFUSES.format(values=_valued(refuses))
-            skipped.append(MSG_AUTO_SKIPPED.format(name=provider_name, reasons=reason))
-            unmapped |= lacks
-            refused.update(refuses)
-
-        if eligible or not skipped:
-            return eligible
-        detail = MSG_AUTO_SEARCH_NO_MEMBER.format(skipped=", ".join(dict.fromkeys(skipped)))
-        if refused and not unmapped:
-            raise UnsupportedParameterError(self.name, refused, detail=detail, values=refused)
-        # As for browse: name what no member maps at all when there is such a thing, since that is the option to drop.
-        raise UnsupportedParameterError(self.name, (wanted - widest) or unmapped, detail=detail)
+        choices = eligible_members(self._chain, request)
+        if choices.members or not choices.skipped:
+            return choices.members
+        detail = MSG_AUTO_SEARCH_NO_MEMBER.format(skipped=", ".join(dict.fromkeys(choices.skipped)))
+        if choices.refused and not choices.unmapped:
+            raise UnsupportedParameterError(self.name, choices.refused, detail=detail, values=choices.refused)
+        raise UnsupportedParameterError(self.name, choices.unmapped, detail=detail)
 
     def close(self) -> None:
         for member in self._members.values():
