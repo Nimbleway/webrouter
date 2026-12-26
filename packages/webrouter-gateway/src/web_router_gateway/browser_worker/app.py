@@ -57,7 +57,7 @@ def build_app(session: OnlySession) -> Starlette:
 
     async def close_session(request: Request) -> Response:
         await session.close(request.path_params["session_id"])
-        return Response(status_code=204)
+        return Response(status_code=204, headers={"Connection": "close"})  # an open one would delay the exit
 
     app = Starlette(
         routes=[
