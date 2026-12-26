@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from tests.gateway.providers.conftest import gateway_config
+from tests.gateway.providers.conftest import REMOTE_URL, gateway_config
 from web_router_gateway.providers import CredentialError, CredentialResolver, Route
 from web_router_gateway.providers.routers import check_key
 
@@ -53,7 +53,10 @@ def test_a_credential_refusal_repeats_no_name(tmp_path: Path, environ: dict[str,
     [
         (Route("main", lane=PASTED), []),
         (Route("main", profile=PASTED), []),
-        (Route("main", profile=PASTED), [{"id": PASTED, "router": "data-driven"}]),
+        (
+            Route("main", profile=PASTED),
+            [{"id": PASTED, "router": "remote", "options": {"url": REMOTE_URL}, "secret": "env:GW_ROUTER_KEY"}],
+        ),
     ],
 )
 def test_a_route_refusal_repeats_no_name(tmp_path: Path, route: Route, profiles: list[dict[str, str]]) -> None:

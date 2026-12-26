@@ -1,6 +1,7 @@
 """Hold each attempt of a call just before it is sent, and stop the chain at the first hold the ledger refuses.
 
-The first attempt uses the hold the call reserved before its retry claim; each later one reserves its own, as
+The first attempt uses the hold the call reserved before its retry claim, grown to its price if the route sent a
+dearer backend first than the estimate listed; each later one reserves its own, as
 ``<request id>:<n>``. The library asks :meth:`AttemptHolds.before` before every attempt of an ``auto`` chain and
 before a named backend. That hook is synchronous, so a fallback's hold is a short blocking write to the ledger.
 """
@@ -35,11 +36,13 @@ class Taken:
 class AttemptHolds:
     """The holds of one call: the first, taken before the claim, and one per fallback taken as it starts."""
 
-    def __init__(self, hold: Hold, request_id: str, reserve: Reserve, granted: Callable[[Attempt], bool]) -> None:
+    def __init__(
+        self, hold: Hold, request_id: str, reserve: Reserve, granted: Callable[[Attempt], bool], grow: Reserve
+    ) -> None:
         self.hold = hold
         self.taken = [Taken(request_id, hold.micros)]
         self.refused: ExecutionError | None = None
-        self._reserve, self._granted = reserve, granted
+        self._reserve, self._granted, self._grow = reserve, granted, grow
 
     def could_run(self, attempt: Attempt) -> bool:
         """The route's ``could_run``, which holds nothing: whether the key's grant and the hold let ``attempt`` run.
@@ -55,10 +58,8 @@ class AttemptHolds:
         if not self.could_run(attempt):
             return False
         micros = self.hold.attempt_micros(attempt.id)
-        spare = next((one for one in self.taken if one.attempt is None and one.micros >= micros), None)
-        if spare is not None:
-            spare.attempt = attempt.id
-            return True
+        if self.taken[0].attempt is None:
+            return self._first(attempt.id, micros)
         taken = Taken(f"{self.taken[0].id}:{len(self.taken)}", micros, attempt.id)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
@@ -66,6 +67,22 @@ class AttemptHolds:
             self.refused = error.after_sending() if any(one.attempt for one in self.taken) else error
             return False
         self.taken.append(taken)
+        return True
+
+    def _first(self, attempt_id: str, micros: int) -> bool:
+        """Cover the first attempt with the first hold, grown to its price when the route sent a dearer one first.
+
+        Growing keeps one hold under the call's id, so the call never holds a price it will not send.
+        """
+        first = self.taken[0]
+        if first.micros < micros:
+            try:
+                self._grow(first.id, micros, datetime.now(UTC))
+            except ExecutionError as error:
+                self.refused = error
+                return False
+            first.micros = micros
+        first.attempt = attempt_id
         return True
 
     def split(self, results: tuple[AttemptResult, ...]) -> list[tuple[Taken, tuple[AttemptResult, ...]]]:

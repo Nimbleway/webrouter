@@ -5,20 +5,58 @@ from __future__ import annotations
 import math
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, field_validator
+from pydantic import Field, JsonValue, field_validator, model_validator
 
 from web_router_gateway.config.base import Id, Section, Usd
 from web_router_gateway.config.refs import SecretRef
-from web_router_gateway.constants import MSG_BAD_TIMEZONE, MSG_BAD_UNPRICED
+from web_router_gateway.config.routers import profile_problem
+from web_router_gateway.constants import (
+    MSG_BAD_TIMEZONE,
+    MSG_BAD_UNPRICED,
+    MSG_PROFILE_KEY_OPTION,
+)
 
 
 class RoutingProfile(Section):
+    """A named router: its name, its ``router_config`` as ``options``, and a reference to the decider's key."""
+
     id: Id
     router: str = Field(min_length=1)
+    options: dict[str, JsonValue] = Field(default_factory=dict)
+    secret: SecretRef | None = None
+
+    @field_validator("options")
+    @classmethod
+    def _no_key_in_options(cls, options: dict[str, JsonValue]) -> dict[str, JsonValue]:
+        if _KEY_OPTIONS & _keys_in(options):
+            raise ValueError(MSG_PROFILE_KEY_OPTION)
+        return options
 
 
 class Routing(Section):
     profiles: tuple[RoutingProfile, ...] = ()
+    external_deciders: bool = False  # off: no profile may ask a decider over the network
+
+    @model_validator(mode="after")
+    def _profiles_build(self) -> Routing:
+        for profile in self.profiles:
+            secret, external = profile.secret is not None, self.external_deciders
+            problem = profile_problem(profile.id, profile.router, profile.options, secret=secret, external=external)
+            if problem is not None:
+                raise ValueError(problem.format(id=profile.id))
+        return self
+
+
+_KEY_OPTIONS = frozenset({"api_key", "api_key_env"})
+
+
+def _keys_in(value: JsonValue) -> set[str]:
+    """Every mapping key anywhere in ``value``, a fallback's nested members included."""
+    if isinstance(value, dict):
+        return set(value).union(*(_keys_in(one) for one in value.values()))
+    if isinstance(value, list):
+        return set().union(*(_keys_in(one) for one in value))
+    return set()
 
 
 class Domains(Section):

@@ -16,21 +16,22 @@ from web_router import AsyncWebRouter, ConfigurationError, Provider, WebRouter
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_modes import ID_SEP, TOOLS
 from web_router.types import provider_name
+from web_router_gateway.config.routers import router_arguments
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import (
     BACKEND_LOOKUPS,
     BROWSER_METHOD,
     KEYLESS_METHODS,
     MSG_BACKEND_NOT_HELD,
-    MSG_ROUTER_UNSUPPORTED,
+    MSG_PROFILE_SECRET_MISSING,
     MSG_UNKNOWN_LANE,
-    MSG_UNKNOWN_PROFILE,
     PROFILE_AUTO,
     URL_POLICY,
 )
 from web_router_gateway.providers.credentials import ResolvedSet
 from web_router_gateway.providers.errors import CredentialError
 from web_router_gateway.providers.keys import Route
+from web_router_gateway.providers.profiles import profile_refusal
 
 R = TypeVar("R", WebRouter, AsyncWebRouter)
 
@@ -66,26 +67,32 @@ def router_options(resolved: ResolvedSet, *, keyless: bool) -> dict[str, Any]:
 
 
 def check_key(config: GatewayConfig, key: Route) -> None:
-    """Refuse a lane or profile gateway.yaml does not define, or a router other than auto.
+    """Refuse a lane gateway.yaml does not define, or a routing profile that cannot run under it.
 
     Raises:
         CredentialError: saying what kind of value was refused, never the value.
     """
     if key.lane is not None and key.lane not in {lane.id for lane in config.lanes}:
         raise CredentialError(MSG_UNKNOWN_LANE)
-    if key.profile == PROFILE_AUTO:
-        return
-    profile = next((p for p in config.routing.profiles if p.id == key.profile), None)
-    if profile is None:
-        raise CredentialError(MSG_UNKNOWN_PROFILE)
-    if profile.router != PROFILE_AUTO:
-        raise CredentialError(MSG_ROUTER_UNSUPPORTED)
+    refusal = profile_refusal(config, key.profile)
+    if refusal is not None:
+        raise CredentialError(refusal)
 
 
-def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet) -> R:
-    """A new ``cls`` holding ``resolved``'s credentials only."""
+def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet, profile_id: str = PROFILE_AUTO) -> R:
+    """A new ``cls`` holding ``resolved``'s credentials only, routed as the profile says.
+
+    Raises:
+        CredentialError: when the profile's decider key could not be read.
+    """
+    profile = next((one for one in config.routing.profiles if one.id == profile_id), None)
+    secret = resolved.routing.get(profile_id)
+    if profile is not None and profile.secret is not None and secret is None:
+        raise CredentialError(MSG_PROFILE_SECRET_MISSING)
     hop_timeout = config.timeouts.vendor_seconds.model_dump()
-    router = cls(**router_options(resolved, keyless=config.keyless), hop_timeout=hop_timeout)
+    options = router_options(resolved, keyless=config.keyless)
+    routed = {} if profile is None else router_arguments(profile.router, profile.options, secret)
+    router = cls(**options, **routed, hop_timeout=hop_timeout)
     if not config.keyless:
         for lookup in BACKEND_LOOKUPS:
             setattr(router, lookup, functools.partial(_held_only, getattr(router, lookup), resolved.held))

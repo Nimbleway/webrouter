@@ -1,0 +1,1 @@
+Gateway: a team can run on a routing profile, the router that orders its vendors. gateway.yaml loads only profiles it can build. Local routers always run. A network router runs only with routing.external_deciders on and decision_cost_usd: 0, and is otherwise refused with routing_unavailable before anything is sent. A rotated decider key applies on the next call.

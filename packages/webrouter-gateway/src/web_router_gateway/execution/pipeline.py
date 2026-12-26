@@ -13,7 +13,7 @@ import functools
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -28,12 +28,12 @@ from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.fit import Fit
-from web_router_gateway.execution.grants import Grant, grant_for
-from web_router_gateway.execution.hold import reserve_hold
+from web_router_gateway.execution.grants import Grant, as_sent, grant_for
+from web_router_gateway.execution.hold import grow_hold, reserve_hold
 from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.periodic import every
-from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
+from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, RouterPool
 from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call
 
 log = logging.getLogger(__name__)
@@ -73,14 +73,14 @@ class Executor:
     async def run(self, principal: Principal, call: Call, *, request_id: str, retry_key: str | None = None) -> Executed:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
         grant = self._grants(principal)
-        grant.check(call.method, call.provider)
-        async with self.lease(grant) as router:
+        grant.check(call.method, call.provider)  # first: a key refused a method hears so, whatever it spelled
+        call = replace(call, provider=as_sent(call.method, call.provider))
+        async with self.lease(grant, call.provider) as router:
             fit = Fit(router, call, grant, self._config.policy.default.unpriced)
             hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
             await self._reserve(principal, request_id, hold.micros)
-            holds = AttemptHolds(
-                hold, request_id, functools.partial(reserve_hold, self._engine, self._config, principal), grant.admit
-            )
+            reserve = functools.partial(reserve_hold, self._engine, self._config, principal)
+            holds = AttemptHolds(hold, request_id, reserve, grant.admit, functools.partial(grow_hold, self._engine))
             renewing = asyncio.create_task(
                 every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
             )
@@ -159,11 +159,11 @@ class Executor:
         return await dispatch(self._engine, principal, router, call, holds, sent, request_id, limit)
 
     @asynccontextmanager
-    async def lease(self, grant: Grant) -> AsyncIterator[AsyncWebRouter]:
+    async def lease(self, grant: Grant, provider: str | None = None) -> AsyncIterator[AsyncWebRouter]:
         """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
         async with contextlib.AsyncExitStack() as stack:
             try:
-                router = await stack.enter_async_context(self._pool.lease_async(Route(grant.credential_set)))
+                router = await stack.enter_async_context(self._pool.lease_async(grant.route(provider)))
             except CredentialError as error:
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:

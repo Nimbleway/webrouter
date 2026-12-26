@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
+from web_router import InvalidParameterError
 from web_router.constants import DELEGATING_PROVIDERS
 from web_router.constants_modes import ID_SEP, TOOLS
 from web_router.routing import Attempt
@@ -18,8 +19,10 @@ from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import estimate_micros
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import PROFILE_AUTO
-from web_router_gateway.execution.constants import OPERATIONS
+from web_router_gateway.execution.constants import MSG_AUTO_SPELLED, OPERATIONS, PROVIDER_FIELD
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.providers.keys import Route
+from web_router_gateway.providers.profiles import profile_refusal
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,22 @@ class Grant:
     methods: frozenset[str] | None = None
     providers: frozenset[str] | None = None
     max_cost_micros: int | None = None
+    profile: str = PROFILE_AUTO
+    """The routing profile its calls run on: its team's, else auto's own order."""
+    routing_refused: bool = False
+    """Whether that profile cannot run under gateway.yaml now; a call that names its provider is not routed."""
+
+    def route(self, provider: str | None) -> Route:
+        """The router a call leases: a named provider runs on the set alone, a routed call on the profile.
+
+        Raises:
+            ExecutionError: ``routing_unavailable`` for a routed call while the profile cannot run.
+        """
+        if provider is not None and backend(provider) not in DELEGATING_PROVIDERS:
+            return Route(self.credential_set)
+        if self.routing_refused:
+            raise ExecutionError(ExecutionCode.ROUTING_UNAVAILABLE)
+        return Route(self.credential_set, profile=self.profile)
 
     def allows(self, method: str, provider: str) -> bool:
         """Whether this key may send ``method`` to ``provider``, by the backend it names however it is spelled."""
@@ -71,6 +90,22 @@ class Grant:
             raise ExecutionError(ExecutionCode.VENDOR_NOT_ALLOWED)
 
 
+def as_sent(method: str, provider: str) -> str:
+    """``provider`` as the library is given it: ``auto`` in any case, and ``search:auto`` for a search, as ``auto``.
+
+    The library routes ``search:auto`` and ``auto:fast`` but estimates each as one unpriced backend, so it would be
+    held wrongly: a mode on auto, or another method's prefix, is refused before anything is held.
+
+    Raises:
+        InvalidParameterError: ``provider`` is auto with a mode or another method's prefix.
+    """
+    if backend(provider) != PROFILE_AUTO:
+        return provider
+    if provider_name(provider) not in (PROFILE_AUTO, f"{method}{ID_SEP}{PROFILE_AUTO}"):
+        raise InvalidParameterError(PROVIDER_FIELD, MSG_AUTO_SPELLED.format(method=method))
+    return PROFILE_AUTO
+
+
 def backend(provider: str) -> str:
     """The backend a provider argument names, read as the library reads a pinned id (any case, ``[tool:]name[:mode]``).
 
@@ -86,10 +121,14 @@ def grant_for(config: GatewayConfig, principal: Principal) -> Grant:
         raise ExecutionError(ExecutionCode.KEY_NOT_ALLOWED)
     rule = config.policy.default
     cap = rule.max_cost_per_call_usd
+    team = next((one for one in config.teams if one.id == principal.team), None)
+    profile = PROFILE_AUTO if team is None or team.profile is None else team.profile
     return Grant(
         credential_set=_credential_set(config, principal.team),
         methods=None if rule.methods is None else frozenset(rule.methods),
         max_cost_micros=None if cap is None else estimate_micros(Decimal(str(cap))),
+        profile=profile,
+        routing_refused=profile_refusal(config, profile) is not None,  # the pool checks it again on every lease
     )
 
 
