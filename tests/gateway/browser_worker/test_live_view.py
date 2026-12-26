@@ -86,6 +86,13 @@ async def test_a_person_sees_the_page_and_its_address() -> None:
         assert (await seen.next(str))["url"] == "http://shop.example.com/next"
 
 
+async def test_pictures_go_on_for_as_long_as_the_page_changes() -> None:
+    clock = "<h1 id=now></h1><script>setInterval(() => { now.textContent = Date.now(); }, 50)</script>"
+    async with serving(clock) as (_, address), connect(address, max_size=None) as socket:
+        for _ in range(10):  # Chromium sends no more than a few that nobody has said they got
+            await Seen(socket).next(bytes)
+
+
 async def test_the_mouse_the_keys_and_a_paste_reach_the_page() -> None:
     async with serving() as (session, address), connect(address) as socket:
         seen, page = Seen(socket), await page_of(session)

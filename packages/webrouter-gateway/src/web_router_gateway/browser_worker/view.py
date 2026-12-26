@@ -9,7 +9,6 @@ import json
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any, Protocol
 
-from web_router_gateway.body import readable
 from web_router_gateway.browser_worker.constants import STOP_SECONDS
 from web_router_gateway.browser_worker.inputs import perform
 
@@ -59,7 +58,7 @@ async def _send(page: Page, viewer: Viewer, cdp: CDPSession, pictures: asyncio.Q
         picture = await pictures.get()
         if picture is not None:
             size = (picture["metadata"]["deviceWidth"], picture["metadata"]["deviceHeight"])
-        stands = json.dumps({"url": readable(page.url), "width": size[0], "height": size[1]})
+        stands = json.dumps({"url": page.url, "width": size[0], "height": size[1]})
         if stands != told and all(size):
             await viewer.send_text(told := stands)
         if picture is not None:
