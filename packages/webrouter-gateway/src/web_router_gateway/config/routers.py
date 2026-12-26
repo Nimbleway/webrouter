@@ -9,6 +9,7 @@ call's budget before its decider is asked (:mod:`web_router_gateway.routing`).
 from __future__ import annotations
 
 import copy
+import re
 import sys
 from typing import Any, Final, cast
 
@@ -49,6 +50,7 @@ MEMBERS: Final = "routers"
 _UNREADABLE = ""  # a member the Gateway cannot read: not local, not keyed, and refused when it is built
 _KEY = "api_key"
 _HIDDEN_FROM = 6  # a value this long or longer is hidden: a shorter one would hit the reason's own words
+_OPTION_SHAPE = re.compile(r"(?=.{1,24}$)[a-z]+(?:_[a-z]+)*")  # an option name stays readable: short snake_case
 _PLACEHOLDER = "unused-placeholder"  # a stand-in key to build the router once at load; nothing is sent
 
 
@@ -73,17 +75,29 @@ def profile_problem(
 
 
 def _hidden(reason: str, written: JsonValue) -> str:
-    """``reason`` without any key or long value ``written`` holds: a secret pasted where a reference belongs."""
-    if isinstance(written, dict):
-        for key, value in written.items():  # a key the reason names bare is the library's own option name
-            reason = _hidden(reason, value).replace(repr(key), HIDDEN)
-    elif isinstance(written, list):
-        for value in written:
-            reason = _hidden(reason, value)
-    elif isinstance(written, (str, int, float)) and len(str(written)) >= _HIDDEN_FROM:
-        quoted = repr(HIDDEN) if isinstance(written, str) else HIDDEN  # repr() escapes a backslash and some quotes
-        reason = reason.replace(repr(written), quoted).replace(str(written), HIDDEN)
+    """``reason`` without any long value ``written`` holds, or any key not shaped like an option: a pasted secret."""
+    keys, values = _parts(written)
+    for key in keys:  # keys first: a value hidden inside a key would leave the rest of the key
+        reason = reason.replace(repr(key), HIDDEN)
+    for value in sorted(values, key=lambda one: len(str(one)), reverse=True):  # longest first, for the same reason
+        quoted = repr(HIDDEN) if isinstance(value, str) else HIDDEN  # repr() escapes a backslash and some quotes
+        reason = reason.replace(repr(value), quoted).replace(str(value), HIDDEN)
     return reason
+
+
+def _parts(written: JsonValue) -> tuple[set[str], set[str | int | float]]:
+    """The keys not shaped like an option, and the long values, anywhere in ``written``."""
+    keys: set[str] = set()
+    values: set[str | int | float] = set()
+    if isinstance(written, dict):
+        keys |= {key for key in written if not _OPTION_SHAPE.fullmatch(key)}
+    if isinstance(written, dict | list):
+        for inner in written.values() if isinstance(written, dict) else written:
+            more_keys, more_values = _parts(inner)
+            keys, values = keys | more_keys, values | more_values
+    elif isinstance(written, (str, int, float)) and len(str(written)) >= _HIDDEN_FROM:
+        values.add(written)
+    return keys, values
 
 
 def _shape_problem(names: list[str], *, secret: bool) -> str | None:
