@@ -115,12 +115,12 @@ def test_a_server_still_starting_when_close_runs_is_stopped_by_its_own_open(
         (fake.parent / "listen").touch()
         with pytest.raises(ProviderError, match="closed while its browser was starting"):
             opening.result(timeout=10)
-    [call] = _calls(fake)
-    assert _wait_gone(call["pid"])
-    assert provider._sessions == {}
+    assert _wait_gone(_calls(fake)[0]["pid"]) and provider._sessions == {}
     monkeypatch.setenv("FAKE_LIGHTPANDA", "serve")
     with provider.open(BrowserRequest()) as reopened:
         assert reopened.status() == "running"
+    with pytest.raises(ProviderError, match="closed while its browser was starting"):
+        provider._open(BrowserRequest(), 0)  # as an async open hands it over: the close count before its thread ran
 
 
 @pytest.mark.parametrize(
