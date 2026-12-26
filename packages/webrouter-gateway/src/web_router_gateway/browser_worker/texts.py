@@ -26,7 +26,8 @@ class Texts:
 
     def __init__(self) -> None:
         self._fields: dict[str, list[str]] = {}
-        self._shortened: set[str] = set()
+        self._shortened = ""
+        """The field whose last change was one deletion or more, if that was the last change of all."""
 
     def note(self, field: str, text: str) -> None:
         """Remember that ``field`` holds ``text`` now."""
@@ -37,11 +38,11 @@ class Texts:
             return
         shortened = _adds_to(held[-1], text)
         one_less = shortened and len(held[-1]) - len(text) == 1
-        if _adds_to(text, held[-1]) or (one_less and field in self._shortened):
+        if _adds_to(text, held[-1]) or (one_less and field == self._shortened):
             held[-1] = text  # one more key of the same text, typed or deleted
         else:
             held.append(text)
-        (self._shortened.add if shortened else self._shortened.discard)(field)
+        self._shortened = field if shortened else ""
         while sum(map(len, self._all())) > MOST_TYPED_CHARS:
             longest = max(self._all(), key=len)
             for texts in self._fields.values():

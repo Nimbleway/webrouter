@@ -118,6 +118,26 @@ async def test_a_page_and_a_frame_written_during_the_takeover_are_watched_too() 
     await in_control(KEYS, person, agent)
 
 
+async def test_a_watch_keeps_only_the_fields_still_there_and_leaves_nothing_behind() -> None:
+    async def person(page: Any) -> None:
+        await page.evaluate("""() => {
+          const {disconnect} = MutationObserver.prototype;
+          window.ended = 0;
+          MutationObserver.prototype.disconnect = function () { window.ended += 1; disconnect.call(this); };
+        }""")
+        await page.focus("#again")
+        for key in "drawn":
+            await page.keyboard.type(key)
+            await page.evaluate("again.replaceWith(again.cloneNode()); again.focus()")
+        await page.keyboard.type("anew")
+        assert await page.evaluate("window[Symbol.for('webrouter.watch')]().length") == 1
+
+    async def agent(act: Act, link: Any) -> None:
+        assert await link.page.evaluate("window.ended") == 1
+
+    await in_control(KEYS, person, agent)
+
+
 @pytest.mark.parametrize("again", [False, True])
 async def test_the_agent_is_not_watched_after_a_takeover_that_failed(
     monkeypatch: pytest.MonkeyPatch, again: bool

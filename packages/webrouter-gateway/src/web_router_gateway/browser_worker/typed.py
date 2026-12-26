@@ -13,6 +13,7 @@ from web_router.exceptions import BrowserActionError
 from web_router_gateway.browser_worker.constants import STOP_SECONDS
 from web_router_gateway.browser_worker.constants_typed import (
     COVER_JS,
+    LONGEST_FIELD_ID,
     MARK_JS,
     MARK_SECONDS,
     TEXTS_JS,
@@ -89,7 +90,7 @@ class Typed:
         for one in fields:
             match one:
                 case [str(field), str(text)]:
-                    self.texts.note(field, text)
+                    self.texts.note(field[:LONGEST_FIELD_ID], text)
 
 
 def _loaded(pages: Iterable[Page]) -> list[Frame]:

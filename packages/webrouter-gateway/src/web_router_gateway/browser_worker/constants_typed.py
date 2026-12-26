@@ -7,6 +7,8 @@ LEAST_TYPED_CHARS = 6
 MOST_TYPED_CHARS = 20_000
 """How much is remembered in all. The longest texts are forgotten first: a password is a short one."""
 MOST_TYPED_FIELDS = 500
+LONGEST_FIELD_ID = 16
+"""More than the scripts below give a field. A page can make one up."""
 MARK_SECONDS = 1.0
 """How long a frame has to say what its fields hold. A snapshot shows no field of one that does not answer."""
 LONGEST_TYPED_LINE = 500
@@ -36,6 +38,7 @@ WATCH_JS = (
   const stop = new AbortController();
   const tell = (at) => {
     at[seen] = true;
+    for (const old of fields.keys()) if (!old.isConnected) fields.delete(old);  // the page drew it anew
     if (!fields.has(at)) fields.set(at, Math.random().toString(36).slice(2));
     try { window[told]([fields.get(at), text(at)]).catch(() => 0); } catch { /* nobody listens any more */ }
   };
@@ -44,7 +47,7 @@ WATCH_JS = (
     return event.isTrusted && at.matches && !at.matches('select') && !other.includes(at.type) ? at : null;
   };
   const typed = (event) => { if (field(event)) tell(field(event)); };
-  const held = new Map();
+  const held = new WeakMap();
   const changed = (at) => {
     if (text(at) !== held.get(at)) tell(at);
     held.set(at, text(at));
@@ -62,9 +65,11 @@ WATCH_JS = (
     for (const kind of ['keydown', 'beforeinput']) window.addEventListener(kind, handled, options);
   };
   listen();
-  new MutationObserver(listen).observe(document, {childList: true});  // document.open() takes every listener off
+  const written = new MutationObserver(listen);  // document.open() takes every listener off
+  written.observe(document, {childList: true});
   window[watch] = () => {
     stop.abort();
+    written.disconnect();
     delete window[watch];
     return [...fields].map(([at, id]) => [id, text(at)]);
   };

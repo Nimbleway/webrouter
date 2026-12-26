@@ -108,6 +108,8 @@ def test_a_page_that_makes_fields_or_texts_up_does_not_fill_the_worker(monkeypat
     assert typed.texts.hide("the first; the second; the third; " + "z" * 25) == (
         "the first; (hidden); (hidden); " + "z" * 25
     )
+    typed._note([["f" * 1000, "of a long name"]])
+    assert max(map(len, typed.texts._fields)) < 20
 
 
 def test_text_with_many_spaces_or_many_fields_is_looked_for_in_no_time() -> None:
