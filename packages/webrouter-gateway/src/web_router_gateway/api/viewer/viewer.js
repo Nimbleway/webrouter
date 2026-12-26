@@ -92,14 +92,14 @@ function answer(accept) {
 
 let waiting = null, drawing = false;
 async function draw(picture) {
-  waiting = {picture, tab: state.tab};
+  waiting = {picture, from: socket, tab: state.tab};
   if (drawing) return;
   drawing = true;
   while (waiting) {  // only the latest, when they come faster than they are drawn
-    const {picture: next, tab} = waiting;
+    const {picture: next, from, tab} = waiting;
     waiting = null;
     const image = await createImageBitmap(next).catch(() => null);
-    if (!image || tab !== state.tab) continue;  // another tab is shown by now
+    if (!image || from !== socket || tab !== state.tab) continue;  // another is shown by now
     [screen.width, screen.height] = [image.width, image.height];
     screen.getContext("2d").drawImage(image, 0, 0);
     image.close();

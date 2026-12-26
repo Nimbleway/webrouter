@@ -38,7 +38,8 @@ async def test_a_question_after_a_lost_connection_is_shown_and_keeps_the_keys() 
         assert await viewer.page.is_visible("#question") and await viewer.focused() == "question"
 
 
-async def test_a_picture_still_being_drawn_as_the_connection_goes_is_not_shown() -> None:
+@pytest.mark.parametrize("back", [False, True])
+async def test_a_picture_still_being_drawn_as_the_connection_goes_is_not_shown(back: bool) -> None:
     async with viewing() as viewer:
         page = viewer.page
         await page.evaluate(
@@ -56,6 +57,10 @@ async def test_a_picture_still_being_drawn_as_the_connection_goes_is_not_shown()
         await page.wait_for_function("window.drawing")
         await lose(viewer)
         await page.wait_for_selector("text=The connection was lost")
+        if back:
+            await opened_again(viewer)
+            viewer.told(url="https://bank.example.org/")  # by the same number, as they start again
+            await page.wait_for_selector("text=bank.example.org")
         await page.evaluate("async () => { go(); await new Promise((done) => setTimeout(done, 200)); }")
         assert await page.is_visible("text=The connection was lost") and await page.is_visible("#screen.waiting")
 
