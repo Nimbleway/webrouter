@@ -41,6 +41,8 @@ workers' networks exist only inside the host, so nothing changes on your own net
   no outside DNS, and the host is not on it. Another worker, PostgreSQL and Caddy are out of reach.
 - `browser-egress` is [Smokescreen](https://github.com/stripe/smokescreen). It resolves each name itself and
   connects only to the address it checked. It refuses private, loopback, link-local and other special ranges.
+- An `http://` page the proxy refuses, or one with a frame it refuses, is not shown: the session gets a fixed
+  message.
 - It also refuses `WEB_ROUTER_BROWSER_HOST_ADDRESS`. Without that, a page could open every port this host
   has open, from inside your firewall. If the host has more public addresses, or your internal network uses
   public ones, add a `--deny-range` for each to `browser-egress` in `compose.browser.yaml`.
@@ -53,8 +55,7 @@ What it does not do:
   takes over the browser is not held to that. Block what you don't want on your firewall.
 - A page can keep every processor of this host busy. To cap a worker, add `cpus` to it in
   `compose.browser.yaml`.
-- A refusal names the address it refused, and the session shows it like any page. So whoever uses a session
-  can learn addresses from your internal DNS.
+- Whoever uses a session can learn addresses from your internal DNS.
 
 ## Logs and certificates
 

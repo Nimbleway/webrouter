@@ -215,7 +215,7 @@ class NavigationGuard:
         await leave(self._page, close_others=bool(self.policy.sites))
         return blocked or MCP_MSG_BROWSER_REFUSED_REDIRECT.format(reason=current)
 
-    def _flag(self, reason: str | None) -> None:
+    def flag(self, reason: str | None) -> None:
         if reason is not None and self._blocked is None:
             self._blocked = reason
 
@@ -226,11 +226,11 @@ class NavigationGuard:
 
     def _on_request(self, request: Request) -> None:
         if request.is_navigation_request():
-            self._flag(self.policy.refusal(request.url, frame=is_subframe(request)))
+            self.flag(self.policy.refusal(request.url, frame=is_subframe(request)))
             self._record(request.url)
 
     def _on_frame_navigated(self, frame: Frame) -> None:
-        self._flag(self.policy.refusal(frame.url, current=True, frame=frame.parent_frame is not None))
+        self.flag(self.policy.refusal(frame.url, current=True, frame=frame.parent_frame is not None))
         self._record(frame.url)
 
     def _record(self, url: str) -> None:
@@ -268,7 +268,7 @@ class NavigationGuard:
             await route.continue_()
             return
         if request.is_navigation_request():
-            self._flag(reason)
+            self.flag(reason)
         await route.abort(MCP_BROWSER_ROUTE_ABORT)
 
     async def _route_web_socket(self, route: WebSocketRoute) -> None:
