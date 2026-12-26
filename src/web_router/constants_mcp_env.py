@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from web_router.constants_mcp_lookups import ENV_MCP_READ_ONLY, MCP_READ_ONLY_FREE, MCP_READ_ONLY_LOOKUPS
+
 MCP_MSG_ENV_FOREIGN = (
     "Keys from {paths} are in use: a .env that an earlier load_env(remember=true) recorded, outside the "
     "directory this server started in. Calls through those keys bill those accounts. If this setup should be "
@@ -136,6 +138,7 @@ MCP_ENV_SWITCHES: dict[str, tuple[tuple[str, ...], str]] = {
     ENV_MCP_PAGE_VIEW: ((MCP_PAGE_VIEW_RELEVANT, MCP_PAGE_VIEW_START), MCP_PAGE_VIEW_START),
     ENV_MCP_POLICY_FAIL_OPEN: ((MCP_POLICY_FAIL_OPEN_ON, MCP_POLICY_FAIL_OPEN_OFF), MCP_POLICY_FAIL_OPEN_OFF),
     ENV_MCP_DECISION: ((MCP_DECISION_BRIEF, MCP_DECISION_FULL), MCP_DECISION_BRIEF),
+    ENV_MCP_READ_ONLY: ((MCP_READ_ONLY_FREE, MCP_READ_ONLY_LOOKUPS), MCP_READ_ONLY_FREE),
 }
 """Each switch's accepted values and its default, the safer or leaner setting. Unset or blank is the default."""
 

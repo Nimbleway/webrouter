@@ -56,6 +56,7 @@ from web_router.constants_mcp_env import (
     MCP_DECISION_FULL,
     MCP_PAGE_VIEW_RELEVANT,
 )
+from web_router.constants_mcp_lookups import ENV_MCP_READ_ONLY, MCP_READ_ONLY_LOOKUPS
 from web_router.constants_mcp_router import (
     ENV_MCP_ROUTER_CONFIG,
     MCP_MSG_CONFIG_UNNAMED,
@@ -98,6 +99,8 @@ class McpRouting:
     relevant_view: bool = field(default_factory=lambda: switch(ENV_MCP_PAGE_VIEW) == MCP_PAGE_VIEW_RELEVANT)
     """Whether a ``web_run`` read of one long page shows the parts matching the prompt (``WEB_ROUTER_MCP_PAGE_VIEW``),
     read at startup so a value the switch does not take stops the server."""
+    lookups_read_only: bool = field(default_factory=lambda: switch(ENV_MCP_READ_ONLY) == MCP_READ_ONLY_LOOKUPS)
+    """Whether ``search`` and ``extract`` stay read-only with a paid backend (``WEB_ROUTER_MCP_READ_ONLY``)."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:

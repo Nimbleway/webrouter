@@ -428,7 +428,10 @@ Here `readOnlyHint` means safe to run unasked: it changes nothing you own
 **and bills nothing**. So `answer` and `live_data`, which bill every call, are
 not read-only, and `search` and `extract` are read-only only while no paid
 backend is configured for them. Once a key is set, `auto` tries that backend
-first and each call bills, so they lose the hint. Listing and describing
+first and each call bills, so they lose the hint. A client that runs only
+read-only tools side by side then runs their calls one after another;
+`WEB_ROUTER_MCP_READ_ONLY=lookups` keeps the hint on both, and such a client may
+stop asking before a call that bills. Listing and describing
 live data sources, polling a job and `fetch_raw` stay read-only.
 
 The descriptions the model reads say what each tool is for, what it costs and
@@ -1288,6 +1291,7 @@ the cloud browsers are.
 | `WEB_ROUTER_ENV_FILE` | unset | The `.env` file to load vendor keys from, looked at before any other; see [Then add whichever keys you have](#then-add-whichever-keys-you-have). Read from the real environment only — no file can set it. |
 | `WEB_ROUTER_MCP_PROFILE` | `slim` | Which tools are served when `WEB_ROUTER_MCP_TOOLS` is unset: `slim` or `full`. See [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools). A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_PAGE_VIEW` | `start` | What a `web_run` read of one long page shows first: `start` (its first characters) or `relevant` (its opening and the parts that match the prompt, each skipped part with the `offset` that `fetch_raw` with `text=true` reads it from). A value it does not take stops the server. Read from the real environment only. |
+| `WEB_ROUTER_MCP_READ_ONLY` | `free` | Which tools say they are read-only: `free` (only what bills nothing) or `lookups` (also `search` and `extract` with a paid backend). A value it does not take stops the server. |
 | `WEB_ROUTER_MCP_DECISION` | `brief` | How much of its routing decision a `web_run` result carries: `brief` (`decision_id`, plus `router`, `reason` and `ignored` when a router recorded them) or `full` (the whole [decision record](/smart-routing#the-decision-record)). A `dry_run` plan always carries the whole record. A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOOLS` | unset | The tools to serve, comma-separated, a trailing `*` matching a prefix; wins over the profile. |
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
