@@ -63,14 +63,17 @@ LOCAL_BROWSER_OWNER_FILE = "owner.json"
 the PIDs of the process that launched the browser and of the browser, and the
 PID namespace they are numbered in.
 
-Read by the sweep before each launch, which removes a root once both have exited. A root from another namespace
+The browser's is null while it is being started with a CAPTCHA solver's extension in the root.
+
+Read by the sweep before each launch, which removes a root once both have exited, or only the extension where the
+browser is unknown and may still be running. A root from another namespace
 (another container sharing the temp directory) is never removed: its PIDs mean nothing here.
 """
 
 LOCAL_PID_NAMESPACE_LINK = "/proc/self/ns/pid"
 """Linux's name for this process's PID namespace. Elsewhere the namespace is recorded as empty.
 
-A process that cannot read it on Linux records null and sweeps nothing: it cannot tell whose PIDs a record holds.
+A process that cannot read it on Linux records nothing and sweeps nothing: it cannot tell whose PIDs a record holds.
 """
 
 LOCAL_BOOT_ID_FILE = "/proc/sys/kernel/random/boot_id"
@@ -84,7 +87,17 @@ MSG_LOCAL_NOT_SWEPT = (
     "Could not remove %s, a local browser profile a killed process left (%s). "
     "It holds that session's cookies and storage; the next local launch tries again."
 )
+MSG_LOCAL_EXTENSION_NOT_SWEPT = (
+    "Could not remove %s, a CAPTCHA solver's extension a killed process left (%s). The next local launch tries again."
+)
+MSG_LOCAL_NOT_DISCARDED = (
+    "Could not remove %s, the folder of a local browser session that did not start (%s). Remove it by hand."
+)
+MSG_LOCAL_NO_PID_NAMESPACE = "this system does not say which PID namespace it runs in"
 MSG_LOCAL_OWNER_NOT_RECORDED = (
     "Could not record the owner of local browser profile %s (%s). "
     "If its process is killed, no later launch will remove it."
 )
+
+LOCAL_GUARD_POLL = 0.1
+"""Seconds between tries for a lock that is waited on for a limited time."""
