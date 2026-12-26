@@ -91,6 +91,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 - Vendor catalog: ScrapingRabbit, with 117 read-only endpoints (YouTube, TikTok, X, Instagram, Threads, Pinterest, Bluesky and Twitch data, Spotify, Amazon, Walmart, Yelp, Airbnb, Google Maps, Flights, Hotels, Yahoo Finance, SEO data and email checks), written from the vendor's docs and not yet called live.
 - `browse` on Anchor: `provider="anchor"` runs a task on Anchor's hosted browser agent (Perform Web Task), mapping `start_url`, `output_schema` and `max_steps`, and `auto` tries it after Browser Use. WebRouter ends the browser session Anchor opens for each task once the task finishes, and `cancel()` stops a task by ending that session. Checked live.
 - The self-hosted Gateway stores its data in SQLite (the default, in the data folder) or PostgreSQL (`database.url`), and `webrouter-gateway migrate` creates or upgrades the schema. Migrations are safe to retry or run concurrently, one process owns a SQLite database at a time, and a release refuses a schema it cannot serve with the command or upgrade that fixes it.
+- `open_browser("local", solve_captchas=True)` solves reCAPTCHA v2 with CapSolver's browser extension and your `CAPSOLVER_API_KEY`, only on the sites you name in `CAPSOLVER_SITES` or `captcha_solver`. Those sites cannot read the key. It needs Chromium, not Google Chrome, and a temporary session. Windows is refused. hCaptcha, Turnstile and reCAPTCHA v3 are not solved. `auto` never picks `local`.
+- `solve_captchas=True` on `local` downloads CapSolver's extension the first time, from its GitHub release, and keeps it in your user cache. The file is checked against a pinned hash each time it is used. Set `CAPSOLVER_EXTENSION_PATH` to use your own copy.
 
 ### Changed
 
@@ -131,6 +133,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 - `extract()` ignores inline SVG labels when filling in an HTML page's title. A “Sign in” icon no longer causes a short article to be reported as a sign-in page.
 - Tavily search skips non-object result rows and treats null URLs like missing URLs. A successful non-object JSON response yields no results, and object responses keep their original raw payload.
 - The `data-driven` router now prices research runs the price list cannot, Perplexity's (billed by token) and You.com's (no listed price), at its measured cost for the backend and effort. Under a cost cap they were dropped as unpriced, so the cheapest research left (Linkup) could be over a small budget and the router switched research to search.
+- The MCP server masks a key that was set with a space or newline around it, as one read from a mounted secret file often is. Until now it masked only the padded value, so an error that echoed the key showed it.
 
 ## [0.19.0] - 2026-12-16
 
