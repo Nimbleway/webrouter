@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 from tests.gateway.api.test_refusals import refusal
 from tests.gateway.browser.conftest import Client, Stand, app_of
 from tests.gateway.browser.fleet import MINUTE, SECOND, Fleet, fleet
@@ -13,14 +14,22 @@ SESSIONS = "/v1/browser/sessions"
 RETRY = {"Idempotency-Key": "open-1"}
 
 
-async def test_a_worker_session_is_driven_and_charged_over_rest(gateway: Client, stand: Stand, fleet: Fleet) -> None:
+async def test_a_worker_session_costs_nothing_for_the_wait_for_a_free_worker(
+    gateway: Client, stand: Stand, fleet: Fleet
+) -> None:
+    async def busy(_: httpx.Request) -> httpx.Response:
+        stand.clock.now += 61
+        fleet.answering = None
+        return httpx.Response(409, json={"error": {"type": "busy", "detail": "busy"}})
+
+    fleet.workers[SECOND], fleet.answering = Worker(), busy
     async with gateway(browser=fleet.section()) as client:
         path = f"{SESSIONS}/{(await client.post(SESSIONS)).json()['session_id']}"
         went = await client.post(f"{path}/goto", json={"url": "https://example.com/"})
         assert went.status_code == 200, went.text
         assert (await client.get(path)).json()["cost_usd"] == "0.002"
         assert (await client.delete(path)).json()["state"] == "closed"
-    assert fleet.one.finished.is_set() and stand.holds() == [("settled", MINUTE)]
+    assert stand.holds() == [("settled", MINUTE)]
 
 
 async def test_a_key_may_hold_several_sessions_up_to_its_teams_cap(gateway: Client, stand: Stand, fleet: Fleet) -> None:

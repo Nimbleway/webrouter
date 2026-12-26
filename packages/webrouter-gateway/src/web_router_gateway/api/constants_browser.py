@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from web_router.constants import MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
 from web_router_gateway.api.constants import API_PREFIX
 
@@ -32,8 +34,17 @@ ALSO_FROM_FETCH_RAW = ", also from fetch_raw"
 MSG_SESSION_IN_PATH = "the path names the session; leave session_id out of the body"
 
 
+_TOOL = f"(?:{'|'.join(REST_NAMES)})"
+_NAMED = re.compile(
+    rf"""Tool '{_TOOL}'|(?<!\w)(['"])(?:\\.|(?!\1)[^\\])*\\?(?:\1|$)|(?<![\w/?&=#.-]){_TOOL}(?!\w)""", re.DOTALL
+)
+"""A tool the text itself names, or a quoted value, whose words are the caller's or the page's own."""
+
+
 def reworded(text: str) -> str:
-    """``text`` with each tool it names as REST calls it."""
-    for tool, name in REST_NAMES.items():
-        text = text.replace(tool, name)
-    return text
+    """``text`` with each tool it names as REST calls it, and each value it quotes left alone."""
+
+    def named(match: re.Match[str]) -> str:
+        return match[0] if match[1] else re.sub(_TOOL, lambda tool: REST_NAMES[tool[0]], match[0])
+
+    return _NAMED.sub(named, text)

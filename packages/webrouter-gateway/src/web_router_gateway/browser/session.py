@@ -107,7 +107,8 @@ class Session:
 
     def cost_micros(self) -> int:
         """What the session would be charged if it ended now and its vendor confirmed it."""
-        return self._meter.begun(self._clock() - self._started)
+        began = self._handle.began if isinstance(self._handle, WorkerSession) else self._started
+        return self._meter.begun(self._clock() - began)
 
     @contextlib.contextmanager
     def masking(self) -> Iterator[None]:
@@ -144,8 +145,7 @@ class Session:
             self.released = await self._release()
             if self._handle is not None and not self.released:
                 log.warning("%s did not confirm the end of a browser session; its full hold is charged", meter.vendor)
-            by_clock = self._clock() - self._started
-            seconds = self._handle.lasted if isinstance(self._handle, WorkerSession) else by_clock
+            seconds = self._handle.lasted if isinstance(self._handle, WorkerSession) else self._clock() - self._started
             renewing.cancel()
             await asyncio.to_thread(
                 meter.settle, seconds, opened=self.id is not None, refused=not self.asked, released=self.released

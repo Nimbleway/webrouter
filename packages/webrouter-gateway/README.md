@@ -161,11 +161,15 @@ browser:
   `max_sessions_per_team`, unset by default, caps the keys of one team together, in each process too. For now every
   key that `admin keys create` makes is in the same team, `default`.
 - **A repeated retry key opens and charges no second session.** While the session it opened is open, the repeat gets
-  that session. It gets a 409 while the first open still runs, after the session ended, and on another replica. A
-  repeat that asks for a different `solve_captchas` gets a 422. The key works again when nothing was opened or charged.
+  that session. It gets a 409 while the first open still runs, after the session ended, on another replica, and when
+  nobody knows whether the first open succeeded. A repeat that asks for a different `solve_captchas` gets a 422. The
+  key works again when nothing was opened or charged.
 - **A client that hangs up during an open** does not stop it: the session opens and is billed. Repeating the open
   with its retry key returns that session once it is open. Without one, a key at its session limit is refused with the
   ids of the sessions it has, so the client can use them or close one.
+
+The Gateway itself runs no Chromium. For a vendor's session it must reach the vendor's browser host directly (see
+[Outbound proxy and CA](#outbound-proxy-and-ca)).
 
 ### Browser sessions over REST
 
@@ -183,9 +187,6 @@ browser:
 - Only the open takes an `Idempotency-Key`. A repeated action runs again.
 - A key without the `browser` grant, or a Gateway with sessions off, gets a 403 `method_not_allowed`. An unknown or
   ended session, and another key's, get a 400 `invalid_request`.
-
-The Gateway itself runs no Chromium. For a vendor's session it must reach the vendor's browser host directly (see
-[Outbound proxy and CA](#outbound-proxy-and-ca)).
 
 ### Your own browsers
 

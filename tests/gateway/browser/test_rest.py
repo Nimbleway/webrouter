@@ -48,7 +48,8 @@ async def test_a_session_is_driven_and_charged_over_rest(
         looked = documented(await client.post(f"{session}/snapshot", json={}), "post", ONE + "/snapshot")
         shot = documented(await client.post(f"{session}/screenshot"), "post", ONE + "/screenshot")
         read = documented(await client.post(f"{session}/read"), "post", ONE + "/read")
-        closed = documented(await client.delete(session), "delete", ONE)
+        twice = [("Idempotency-Key", "a"), ("Idempotency-Key", "b")]  # which only an open reads, and only a POST's body
+        closed = documented(await client.request("DELETE", session, headers=twice, content=b"["), "delete", ONE)
         refusal(await client.get(session), 400, "invalid_request")
     assert (went["title"], went["status_code"], went["origin"]) == ("Example", 200, "web page")
     assert "[ref=e1]" in looked["tree"] and shot["png"] == "iVBORw==" and "Hello" in read["document"]["content"]
@@ -102,6 +103,8 @@ async def test_the_routes_need_the_grant_and_a_gateway_that_offers_them(gateway:
         ("/s/goto", {"json": {"url": 5}}, "type string"),
         ("/s/goto", {"json": {"url": URL, "session_id": "other"}}, "the path names the session"),
         ("/s/read", {"content": b" "}, c.MSG_BAD_JSON),
+        ("/s/read", {"json": {"timeout": 10**400}}, "so large a 'timeout'"),
+        ("/s/read", {"content": b'{"\\ud800": 1}'}, "does not take ?"),
     ],
 )
 async def test_a_bad_body_is_refused_in_rests_words(
@@ -181,4 +184,5 @@ def test_every_documented_refusal_of_a_session_call_has_its_code() -> None:
     paths = openapi_document()["paths"]
     assert "invalid_request" in json.dumps(paths[ONE]["get"]["responses"]["400"])
     assert "method_not_allowed" in json.dumps(paths[ONE + "/goto"]["post"]["responses"]["403"])
+    assert "429" in paths[ONE]["get"]["responses"] and "429" not in paths[ONE]["delete"]["responses"]
     assert "session_id" not in json.dumps(paths[ONE + "/goto"]["post"]["requestBody"])

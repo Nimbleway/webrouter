@@ -64,6 +64,8 @@ MSG_LARGE_SCREENSHOT = (
     "full_page, or use browser_read for the page's text."
 )
 MSG_BAD_TYPE = "Tool {tool!r} needs {name!r} to be of type {kind}."
+MSG_BAD_SIZE = "Tool {tool!r} cannot use so large a {name!r}."
+MAX_NUMBER_BITS = 64
 
 REWORDED = {
     MCP_MSG_BROWSER_REFUSED_FILE.format(env_var=ENV_MCP_BROWSER_ALLOW_FILE_URLS): (

@@ -117,8 +117,8 @@ async def test_an_open_whose_outcome_was_lost_is_not_tried_again(gateway: Client
     assert len(stand.steel.opens) == 1 and stand.holds() == [("settled", FULL_MICROS)]
 
 
-@pytest.mark.parametrize("headers", [[("Idempotency-Key", "a"), ("Idempotency-Key", "b")]])
-async def test_an_ambiguous_or_mistyped_key_opens_nothing(gateway: Client, stand: Stand, headers: Any) -> None:
+async def test_an_ambiguous_or_mistyped_key_opens_nothing(gateway: Client, stand: Stand) -> None:
+    headers = [("Idempotency-Key", "a"), ("Idempotency-Key", "b")]
     async with gateway() as client:
         refusal(await client.post(SESSIONS, headers=headers), 400, "invalid_request")
         refused(await call(client, "browser_open", {}, idempotency_key=7), "invalid_request")

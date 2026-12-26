@@ -68,14 +68,14 @@ class WorkerSession:
         self.released = False
         """Whether it is over. A lost worker counts: no vendor bills for it, and its session ends by itself."""
         self._address, self._clock = address, clock
-        self._began = self._answered = clock()
+        self.began = self._answered = clock()
         self._closing: asyncio.Task[None] | None = None
         self._url, self._client = f"{self.cdp_url}/session/{self.session_id}", _client(tls)
 
     @property
     def lasted(self) -> float:
         """Seconds from the open to the worker's last answer, so none after it was lost."""
-        return self._answered - self._began
+        return self._answered - self.began
 
     async def open(self) -> None:
         """Start the browser.

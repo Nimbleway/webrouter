@@ -63,8 +63,8 @@ def _handler(executor: Executor, grants: Grants, rule: PolicyRule, limiter: Limi
     async def handle(request: Request) -> Response:
         request_id = uuid.uuid4().hex
         try:
-            parsed = parse(method, await _body(request))
-            principal, retry_key = _principal(request), _retry_key(request)
+            parsed = parse(method, await body_of(request))
+            principal, retry_key = _principal(request), retry_key_of(request)
             executed = await run_call(executor, grants, rule, limiter, principal, parsed.call, request_id, retry_key)
             return _success(executed, parsed, request_id)
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
@@ -124,7 +124,7 @@ def usd(micros: int) -> str:
     return format(Decimal(micros).scaleb(c.USD_PER_MICRO_EXPONENT).normalize(), "f")
 
 
-async def _body(request: Request, *, optional: bool = False) -> dict[str, Any]:
+async def body_of(request: Request, *, optional: bool = False) -> dict[str, Any]:
     """The request's JSON object, refused past :data:`~constants.MAX_BODY_BYTES` rather than read whole into memory.
 
     No body at all reads as an empty object where it is ``optional``."""
@@ -141,7 +141,7 @@ def _principal(request: Request) -> Principal:
     return principal
 
 
-def _retry_key(request: Request) -> str | None:
+def retry_key_of(request: Request) -> str | None:
     """The one ``Idempotency-Key``; two are ambiguous, so the call is refused rather than one picked."""
     values = request.headers.getlist(c.HEADER_IDEMPOTENCY_KEY)
     if len(values) > 1:

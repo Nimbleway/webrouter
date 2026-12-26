@@ -1,4 +1,4 @@
-"""One JSON object read from a request body, at most ``limit`` bytes, for the data and admin apps alike."""
+"""What a JSON body may hold: one object read from a request, and text made fit for an answer."""
 
 from __future__ import annotations
 
@@ -6,6 +6,11 @@ import json
 from typing import Any
 
 from starlette.requests import Request
+
+
+def readable(text: str) -> str:
+    """``text`` with a mark for each half of a character, which a page or a caller can send but no JSON can carry."""
+    return text.encode("utf-8", "replace").decode()
 
 
 class BodyRefused(Exception):

@@ -156,6 +156,8 @@ def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) 
         kind = takes[name]["type"]
         if not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean"):
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_TYPE.format(tool=tool, name=name, kind=kind))
+        if isinstance(value, int) and value.bit_length() > b.MAX_NUMBER_BITS:
+            raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_SIZE.format(tool=tool, name=name))
     return given
 
 

@@ -11,6 +11,7 @@ from web_router_gateway.api import constants_browser as b
 from web_router_gateway.api.openapi_me import ME_CODES
 from web_router_gateway.api.registry import ApiCode
 from web_router_gateway.execution.errors import ExecutionCode
+from web_router_gateway.limits import LimitCode
 from web_router_gateway.mcp.constants_browser import ARG_SOLVE_CAPTCHAS
 
 SESSION_CODES = ME_CODES | {ApiCode.INVALID_REQUEST.value, ExecutionCode.METHOD_NOT_ALLOWED.value}
@@ -77,6 +78,7 @@ _SESSION_PARAMETER = {
 def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, Any]) -> dict[str, Any]:
     """The path entries; ``errors`` lists the refusals of the codes it is given, and ``retry_key`` is the header."""
     refusals = errors(SESSION_CODES)
+    closing = errors(SESSION_CODES - {LimitCode.RATE_LIMITED.value, LimitCode.CONCURRENCY_LIMITED.value})
     opened = _state("open")
     paths: dict[str, Any] = {
         b.SESSIONS_PATH: {
@@ -99,7 +101,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
                 "operationId": "browser_close",
                 "summary": "End a session and charge it",
                 "parameters": [_SESSION_PARAMETER],
-                "responses": {"200": _ok("The session is ended and charged.", _state("closed"), _NOTE), **refusals},
+                "responses": {"200": _ok("The session is ended and charged.", _state("closed"), _NOTE), **closing},
             },
         },
     }

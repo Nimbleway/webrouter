@@ -3015,24 +3015,6 @@
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
           },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: concurrency_limited, rate_limited.",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
           "500": {
             "content": {
               "application/json": {
@@ -3215,7 +3197,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "ref": {
-                    "description": "A ref from the latest `snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
+                    "description": "A ref from the latest `browser_snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
                     "type": "string"
                   },
                   "selector": {
@@ -4202,7 +4184,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "ref": {
-                    "description": "A ref from the latest `snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
+                    "description": "A ref from the latest `browser_snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
                     "type": "string"
                   },
                   "selector": {

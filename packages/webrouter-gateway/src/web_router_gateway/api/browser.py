@@ -9,13 +9,14 @@ its whole ``document``, which MCP cuts to fit a model.
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from typing import Any
 
 from mcp.types import CallToolResult, ImageContent, TextContent
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import Response
 from starlette.routing import Route
 
 from web_router.constants import MCP_ARG_SESSION_ID, MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
@@ -29,12 +30,13 @@ from web_router_gateway.api.routes import (
     NO_STORE_HEADERS,
     REQUEST_ID,
     Handler,
-    _body,
     _principal,
-    _retry_key,
+    body_of,
     error_response,
+    retry_key_of,
     stopped,
 )
+from web_router_gateway.body import readable
 from web_router_gateway.browser import Browsers
 from web_router_gateway.execution import Grants
 from web_router_gateway.limits import Limiter
@@ -67,13 +69,13 @@ def _handler(browsers: Browsers | None, grants: Grants, limiter: Limiter, tool: 
 
         try:
             principal, arguments = _principal(request), await _arguments(request)
-            retry_key = _retry_key(request) if tool == MCP_TOOL_BROWSER_OPEN else None
+            retry_key = retry_key_of(request) if tool == MCP_TOOL_BROWSER_OPEN else None
             answer = await run_browser_tool(
                 browsers, grants, limiter, principal, tool, arguments, request_id, retry_key, keep
             )
             return await run_in_threadpool(_response, answer, read, request_id)  # megabytes, for a screenshot
         except ApiError as error:
-            return error_response(ApiError(error.code, b.reworded(error.message), error.details), request_id)
+            return error_response(ApiError(error.code, readable(b.reworded(error.message))), request_id)
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
         except asyncio.CancelledError as cancel:  # as on a call: only a stop past its grace is answered
@@ -85,13 +87,13 @@ def _handler(browsers: Browsers | None, grants: Grants, limiter: Limiter, tool: 
 
 async def _arguments(request: Request) -> dict[str, Any]:
     """The tool's arguments: the body's, when the route takes one, and the session the path names."""
-    body = await _body(request, optional=True) if request.method == "POST" else {}
+    body = await body_of(request, optional=True) if request.method == "POST" else {}
     if MCP_ARG_SESSION_ID in body:
         raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_SESSION_IN_PATH)
     return {**body, **request.path_params}
 
 
-def _response(answer: CallToolResult, read: list[Any], request_id: str) -> JSONResponse:
+def _response(answer: CallToolResult, read: list[Any], request_id: str) -> Response:
     body = dict(answer.structured_content or {})
     if read:
         kept = {name: body[name] for name in (MCP_ARG_SESSION_ID, b.NOTE) if name in body}
@@ -103,7 +105,8 @@ def _response(answer: CallToolResult, read: list[Any], request_id: str) -> JSONR
             body[b.PNG] = block.data
     if note := b.reworded(_uncut(body.pop(b.NOTE, ""))):
         body[b.NOTE] = note
-    return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
+    text = readable(json.dumps(body, ensure_ascii=False, separators=(",", ":")))
+    return Response(text, media_type="application/json", headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
 
 
 def _uncut(note: str) -> str:
