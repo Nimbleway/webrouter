@@ -1,0 +1,1 @@
+The self-hosted Gateway serves the page a person takes a browser session over on: `/v1/browser/live-view#<code>`. It shows the page's real address, follows the tabs it opens, shows its dialogs and dropdown lists, connects again by itself, and has a button to hand control back.

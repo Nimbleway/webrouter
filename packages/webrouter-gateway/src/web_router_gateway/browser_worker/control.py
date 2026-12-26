@@ -19,6 +19,7 @@ from web_router_gateway.browser_worker.constants import (
 )
 from web_router_gateway.browser_worker.link import Link
 from web_router_gateway.browser_worker.quiet import idle
+from web_router_gateway.browser_worker.typed import Typed
 
 if TYPE_CHECKING:
     from playwright.async_api import Page
@@ -49,6 +50,11 @@ class Control:
         self._changing = asyncio.Lock()
         self._work: asyncio.Task[Any] | None = None
         self._view: asyncio.Task[None] | None = None
+
+    @property
+    def typed(self) -> Typed:
+        """What the person typed."""
+        return self._link.typed
 
     async def act(self, action: Callable[[Link], Coroutine[Any, Any, _T]]) -> _T:
         """Run ``action`` after any before it, if the agent still has the page then."""

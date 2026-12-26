@@ -6,6 +6,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import uvicorn
@@ -28,10 +29,10 @@ FORM = "<title>Login</title><input id=user autofocus oninput='document.title = t
 
 
 @pytest.fixture
-async def certificates(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Path]:
-    """The Gateway's certificates for a real worker on ``localhost``, which is running meanwhile."""
+async def certificates(request: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Path]:
+    """The Gateway's certificates for a real worker on ``localhost``, whose pages show the parameter, or ``FORM``."""
     own = gateway_certificates(tmp_path)
-    async with proxy(FORM) as (address, _):
+    async with proxy(getattr(request, "param", FORM)) as (address, _):
         config = server_config(OnlySession(browser_opener(address), lambda: None), tmp_path / "worker")
         config.host, config.port = "127.0.0.1", 0
         server = uvicorn.Server(config)
@@ -58,9 +59,9 @@ async def test_a_person_types_into_the_agents_page_and_the_agent_goes_on(stand: 
         async with connect(f"ws://127.0.0.1:{port}/v1/browser/live-view", max_size=None) as socket:
             await socket.send(json.dumps({"code": code}))
             async with asyncio.timeout(20):
-                got = [await socket.recv() for _ in range(3)]
-            assert json.loads(got[1])["url"] == "http://shop.example.com/" and got[2][:3] == b"\xff\xd8\xff"
-            await socket.send(json.dumps({"type": "paste", "text": "sam@example.com"}))
+                got = [await socket.recv() for _ in range(4)]  # the token, the tab, its size, its picture
+            assert json.loads(got[2])["url"] == "http://shop.example.com/" and got[3][:3] == b"\xff\xd8\xff"
+            await socket.send(json.dumps({"type": "paste", "tab": 1, "text": "sam@example.com"}))
             await socket.send(json.dumps({"type": "hand_back"}))
             assert await closed(socket) == 1000
         snapshot = await own.post(f"{path}/snapshot", json={})

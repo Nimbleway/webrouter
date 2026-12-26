@@ -94,6 +94,22 @@ async def test_a_person_does_not_stay_on_an_address_a_page_may_not_open() -> Non
     assert "10.0.0.1" not in state.url
 
 
+@pytest.mark.parametrize("before", [True, False])
+async def test_nor_does_a_tab_the_page_opened_before_or_opens_for_them(before: bool) -> None:
+    async with driven("<title>Shop</title>") as (control, link, _):
+        assert link.page is not None
+        if not before:
+            await control.take_over()
+        async with link.page.context.expect_page():
+            await link.page.evaluate("void (window.tab = window.open('/other'))")
+        if before:
+            await control.take_over()  # over a connection of the person's own
+        (tab,) = (page for page in link.page.context.pages if page is not link.page)
+        await tab.wait_for_url("**/other")
+        async with tab.expect_event("framenavigated", lambda _: tab.url == "about:blank", timeout=5000):
+            await link.page.evaluate("void (tab.location = '/out')")  # leads to a private address
+
+
 async def test_a_frame_that_never_answers_refuses_the_person_and_not_the_way_back(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

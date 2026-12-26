@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 from typing import TYPE_CHECKING, Any, TypeVar
+from uuid import uuid4
 
 from pydantic import BaseModel
 
@@ -53,6 +54,10 @@ class Typed:
         with contextlib.suppress(TimeoutError):
             async with asyncio.timeout(STOP_SECONDS):
                 self._note(await _in_every_frame(page.context.pages, UNWATCH_JS))
+
+    def answered(self, text: str) -> None:
+        """Take note of ``text``, which a person gave as the answer to a page's question."""
+        self.texts.note(uuid4().hex, text)
 
     async def showing(self, page: Page, show: Callable[[], Awaitable[_Shown]]) -> _Shown:
         """What ``show`` returns, once no field it may show lacks its mark.

@@ -22,7 +22,7 @@ from web_router_gateway.server.up import _listener
 __all__ = ["desk", "fleet"]
 
 PICTURE = b"\xff\xd8\xffpicture"
-ADDRESS = '{"url": "http://shop.example.com/", "width": 800, "height": 600}'
+ADDRESS = '{"url": "http://shop.example.com/", "width": 800, "height": 600, "tabs": 1, "tab": 1, "dialog": null}'
 
 
 class FakeView:

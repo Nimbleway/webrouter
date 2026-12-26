@@ -1,13 +1,12 @@
-"""What a person does to the page through a live view: mouse, wheel, keys and pasted text."""
+"""What a person does through a live view: mouse, wheel, keys, pasted text, and what is theirs to say of its tabs."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-if TYPE_CHECKING:
-    from playwright.async_api import CDPSession
+from web_router_gateway.browser_worker.constants import LONGEST_ANSWER
 
 Position = Annotated[float, Field(ge=-100_000, le=100_000)]
 Modifiers = Annotated[int, Field(ge=0, le=15)]
@@ -17,10 +16,13 @@ Modifiers = Annotated[int, Field(ge=0, le=15)]
 class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    modifiers: Modifiers = 0
+
+class _ToTab(_Input):
+    tab: int
+    """The one the person saw as they did this, by the number the view told. It is not done to any other."""
 
 
-class Mouse(_Input):
+class Mouse(_ToTab):
     type: Literal["mouse"]
     event: Literal["mouseMoved", "mousePressed", "mouseReleased"]
     x: Position
@@ -28,25 +30,27 @@ class Mouse(_Input):
     button: Literal["none", "left", "middle", "right"] = "none"
     buttons: int = Field(0, ge=0, le=7)
     clicks: int = Field(0, ge=0, le=3)
+    modifiers: Modifiers = 0
 
     def call(self) -> tuple[str, dict[str, Any]]:
         given = self.model_dump(include={"x", "y", "button", "buttons", "modifiers"})
         return "Input.dispatchMouseEvent", {**given, "type": self.event, "clickCount": self.clicks}
 
 
-class Wheel(_Input):
+class Wheel(_ToTab):
     type: Literal["wheel"]
     x: Position
     y: Position
     dx: Position
     dy: Position
+    modifiers: Modifiers = 0
 
     def call(self) -> tuple[str, dict[str, Any]]:
         given = self.model_dump(include={"x", "y", "modifiers"})
         return "Input.dispatchMouseEvent", {**given, "type": "mouseWheel", "deltaX": self.dx, "deltaY": self.dy}
 
 
-class Key(_Input):
+class Key(_ToTab):
     type: Literal["key"]
     down: bool
     key: str = Field(max_length=32)
@@ -55,6 +59,7 @@ class Key(_Input):
     """The key's Windows virtual key code, which is what a page reads as ``keyCode``."""
     text: str = Field("", max_length=8)
     """What the key types, if anything."""
+    modifiers: Modifiers = 0
 
     def call(self) -> tuple[str, dict[str, Any]]:
         given = {"key": self.key, "code": self.code, "windowsVirtualKeyCode": self.number, "modifiers": self.modifiers}
@@ -65,7 +70,7 @@ class Key(_Input):
         return "Input.dispatchKeyEvent", {**given, "type": "keyDown", "text": self.text, "unmodifiedText": self.text}
 
 
-class Paste(_Input):
+class Paste(_ToTab):
     type: Literal["paste"]
     text: str = Field(max_length=100_000)
 
@@ -73,15 +78,27 @@ class Paste(_Input):
         return "Input.insertText", {"text": self.text}
 
 
-INPUT: TypeAdapter[Mouse | Wheel | Key | Paste] = TypeAdapter(
-    Annotated[Mouse | Wheel | Key | Paste, Field(discriminator="type")]
-)
+class Answer(_Input):
+    """What the person says to the page's dialog ``id``. Any other is left as it is."""
+
+    type: Literal["answer"]
+    id: int
+    accept: bool
+    text: str = Field("", max_length=LONGEST_ANSWER)
 
 
-async def perform(cdp: CDPSession, message: str) -> None:
-    """Do what ``message`` says.
+class CloseTab(_ToTab):
+    type: Literal["close_tab"]
+
+
+Input = Mouse | Wheel | Key | Paste | Answer | CloseTab
+_INPUT: TypeAdapter[Input] = TypeAdapter(Annotated[Input, Field(discriminator="type")])
+
+
+def read(message: str) -> Input:
+    """What ``message`` says.
 
     Raises:
         ValidationError: if it says nothing a person could do. Its text quotes the message, which can hold a password.
     """
-    await cdp.send(*INPUT.validate_json(message).call())
+    return _INPUT.validate_json(message)

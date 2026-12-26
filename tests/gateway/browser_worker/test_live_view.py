@@ -36,15 +36,22 @@ class Seen:
 
     def __init__(self, socket: ClientConnection) -> None:
         self.socket = socket
+        self.tab = 0
 
     async def next(self, kind: type) -> Any:
         async with asyncio.timeout(10):
             while not isinstance(got := await self.socket.recv(), kind):
-                pass
-        return json.loads(got) if isinstance(got, str) else got
+                if isinstance(got, str):
+                    self.tab = json.loads(got)["tab"]
+        if isinstance(got, bytes):
+            return got
+        self.tab = (state := json.loads(got))["tab"]
+        return state
 
     async def do(self, **what: Any) -> None:
-        await self.socket.send(json.dumps(what))
+        """Do it to the tab that was told of last."""
+        tab = {} if what["type"] == "answer" else {"tab": self.tab}
+        await self.socket.send(json.dumps({**tab, **what}))
 
 
 @contextlib.asynccontextmanager
@@ -80,7 +87,8 @@ async def test_a_person_sees_the_page_and_its_address() -> None:
     async with serving() as (session, address), connect(address) as socket:
         seen = Seen(socket)
         size = await (await page_of(session)).evaluate("({width: innerWidth, height: innerHeight})")
-        assert await seen.next(str) == {"url": "http://shop.example.com/", **size}
+        state = {"url": "http://shop.example.com/", "width": 0, "height": 0, "tabs": 1, "tab": 1, "dialog": None}
+        assert (await seen.next(str), await seen.next(str)) == (state, {**state, **size})
         assert (await seen.next(bytes))[:3] == b"\xff\xd8\xff"
         await (await page_of(session)).evaluate("history.pushState(0, '', '/next')")
         assert (await seen.next(str))["url"] == "http://shop.example.com/next"
@@ -96,6 +104,7 @@ async def test_pictures_go_on_for_as_long_as_the_page_changes() -> None:
 async def test_the_mouse_the_keys_and_a_paste_reach_the_page() -> None:
     async with serving() as (session, address), connect(address) as socket:
         seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
         at = {"type": "mouse", "x": 100, "y": 20, "button": "left", "clicks": 1}
         await seen.do(**at, event="mousePressed", buttons=1)
         await seen.do(**at, event="mouseReleased")
@@ -133,12 +142,14 @@ async def test_a_view_ends_when_the_person_loses_the_page_and_none_starts_before
 
 
 async def test_what_a_person_sent_before_they_left_is_done_before_the_agent_has_the_page() -> None:
-    async with serving() as (session, address):
+    changing = "<p id=now style='margin-top: 100px'></p><script>setInterval(() => now.append('.'), 10)</script>"
+    async with serving(PAGE + changing) as (session, address):
         page = await page_of(session)
         async with connect(address) as socket:
             await page.focus("#user")
+            await (seen := Seen(socket)).next(bytes)
             for number in range(40):
-                await Seen(socket).do(type="paste", text=str(number % 10))
+                await seen.do(type="paste", text=str(number % 10))
         await (await session.control(ID)).hand_back()
         assert await (await page_of(session)).evaluate("user.value") == "0123456789" * 4
 
