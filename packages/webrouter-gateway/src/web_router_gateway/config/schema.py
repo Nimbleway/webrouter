@@ -50,6 +50,8 @@ class GatewayConfig(Section):
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
             _known(f"teams.{team.id}.profile", [team.profile] if team.profile else [], "routing.profiles", profiles)
+            allowed = f"teams.{team.id}.allowed_profiles"
+            _known(allowed, _unique(allowed, team.allowed_profiles), "routing.profiles", profiles)
             _unique(f"teams.{team.id}.budgets", (budget.period for budget in team.budgets), MSG_DUPLICATE_PERIOD)
         return self
 

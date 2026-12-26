@@ -18,7 +18,7 @@ from web_router_gateway.storage.models import budget_reservations
 
 
 async def test_a_named_backend_runs_while_the_teams_profile_is_refused(rig: Rig, vendor: FakeVendor) -> None:
-    executor = rig.executor(grants=lambda _: Grant(SET, profile="ranked", routing_refused=True))
+    executor = rig.executor(grants=lambda _: Grant(SET, profile="ranked", unrunnable=frozenset({"ranked"})))
 
     served = await executor.run(WIDE, search("call", provider="vendor-b"), request_id=new_id())
     with pytest.raises(ExecutionError) as refused:

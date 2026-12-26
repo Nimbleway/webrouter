@@ -30,6 +30,7 @@ DESCRIPTIONS = {
     "Billed to your key.",
     "answer": "A short written answer to one question, with the sources it cites. Billed to your key.",
 }
+PROFILE_DESCRIPTION = "The routing profile that orders the vendors for this call; left out, this key's own."
 OPTION_DESCRIPTIONS = {
     "search_depth": (
         "Text per result: 'lite' a snippet (~500 characters), 'fast' a few thousand, 'deep' the whole page, slowest. "

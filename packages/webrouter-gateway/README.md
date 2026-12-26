@@ -296,9 +296,15 @@ routing:
       options: { url: https://router.example.com/route, decision_cost_usd: 0.002 }
       secret: env:ROUTER_SERVICE_KEY
 teams:
-  - { id: research, profile: cheap }
+  - { id: research, profile: cheap, allowed_profiles: [ranked] }
 ```
 
+- **A call may name another profile its team allows.** A REST body's or MCP tool's `routing_profile` runs
+  a call on the team's own profile or on one in its `allowed_profiles`, all defined under `routing`. Any
+  other name, an undefined one included, is refused with `profile_not_allowed` (403) before anything is
+  held or sent. `routing_profile` needs `provider: auto`: with a named vendor it is a 400. A retry with
+  the same idempotency key must repeat it as first sent. MCP tools offer it, listing the profiles that can
+  run now, when a key has more than one.
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
   A call that names its `provider` is never routed, except `provider: auto`, which runs on the team's profile.
 - **A call holds the price of the vendor its profile sends first.** When that vendor costs more than the one the

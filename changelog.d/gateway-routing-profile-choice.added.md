@@ -1,0 +1,1 @@
+Gateway: a call on provider auto can name its routing profile with routing_profile, over REST and MCP. It runs on its team's own profile or one listed in the team's allowed_profiles. Any other is refused with profile_not_allowed (403) before anything is held or sent. MCP tools offer routing_profile to a key that has a choice.

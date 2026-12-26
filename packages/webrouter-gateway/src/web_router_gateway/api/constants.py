@@ -24,6 +24,7 @@ MAX_URLS = 50
 
 PROVIDER_FIELD = "provider"
 INCLUDE_RAW_FIELD = "include_raw"
+PROFILE_FIELD = "routing_profile"
 RAW_FIELD = "raw"
 URLS_FIELD = "urls"
 FORMAT_FIELD = "format"
@@ -81,6 +82,7 @@ MSG_TOO_MANY_URLS = f"a call may name at most {MAX_URLS} URLs"
 MSG_URL_AMBIGUOUS = "a URL in this request has a host that browsers and servers may read differently"
 MSG_URL_NOT_WEB = "every URL must be an http or https URL with a host"
 MSG_PRIVATE_ADDRESS = "a URL in this request points at a private, loopback or reserved address"
+MSG_PROFILE_NEEDS_AUTO = "routing_profile routes a call, so it needs provider auto; leave one of them out"
 MSG_LIVE_DATA_BACKEND = (
     "a live data call names the backend that holds its source by its bare name: not 'auto', and no method or mode"
 )

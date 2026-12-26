@@ -40,6 +40,9 @@ class Call:
     hints: frozenset[str] = frozenset()
     """Options the call may run without when no usable vendor takes them; none by default, as on REST."""
 
+    profile: str | None = None
+    """The routing profile the call names; ``None`` runs it on its key's own."""
+
     def without(self, names: Iterable[str]) -> Call:
         """This call with none of ``names`` set."""
         left = {name: value for name, value in self.params.items() if name not in set(names)}
@@ -47,7 +50,8 @@ class Call:
 
     def inputs(self) -> dict[str, Any]:
         """Everything a retry must repeat, as the request digest signs it."""
-        return {"method": self.method, "provider": self.provider, "params": self.params, "shown": self.shown}
+        named = {} if self.profile is None else {"profile": self.profile}  # so a digest from before stays valid
+        return {"method": self.method, "provider": self.provider, "params": self.params, "shown": self.shown, **named}
 
 
 @dataclass(frozen=True)

@@ -59,5 +59,6 @@ class Team(Section):
     id: Id
     lane: Id | None = None
     profile: Id | None = None  # the routing profile its calls run on; none: auto's own order
+    allowed_profiles: tuple[Id, ...] = ()  # the other profiles a call may name in routing_profile
     budgets: tuple[Budget, ...] = ()
     limits: Limit | None = None

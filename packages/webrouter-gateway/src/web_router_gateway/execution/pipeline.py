@@ -75,7 +75,7 @@ class Executor:
         grant = self._grants(principal)
         grant.check(call.method, call.provider)  # first: a key refused a method hears so, whatever it spelled
         call = replace(call, provider=as_sent(call.method, call.provider))
-        async with self.lease(grant, call.provider) as router:
+        async with self.lease(grant, call.provider, call.profile) as router:
             fit = Fit(router, call, grant, self._config.policy.default.unpriced)
             hold, dropped = await in_thread(fit.fitted)  # off the loop: a refusal prices many sets of options
             await self._reserve(principal, request_id, hold.micros)
@@ -160,11 +160,13 @@ class Executor:
         return await dispatch(self._engine, principal, router, call, holds, sent, request_id, limit)
 
     @asynccontextmanager
-    async def lease(self, grant: Grant, provider: str | None = None) -> AsyncIterator[AsyncWebRouter]:
+    async def lease(
+        self, grant: Grant, provider: str | None = None, profile: str | None = None
+    ) -> AsyncIterator[AsyncWebRouter]:
         """A router for the grant's credential set, priced and admitted for this call; 503 when the pool has none."""
         async with contextlib.AsyncExitStack() as stack:
             try:
-                router = await stack.enter_async_context(self._pool.lease_async(grant.route(provider)))
+                router = await stack.enter_async_context(self._pool.lease_async(grant.route(provider, profile)))
             except CredentialError as error:
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:

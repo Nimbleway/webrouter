@@ -34,21 +34,27 @@ class Grant:
     providers: frozenset[str] | None = None
     max_cost_micros: int | None = None
     profile: str = PROFILE_AUTO
-    """The routing profile its calls run on: its team's, else auto's own order."""
-    routing_refused: bool = False
-    """Whether that profile cannot run under gateway.yaml now; a call that names its provider is not routed."""
+    """The routing profile its calls run on when they name none: its team's, else auto's own order."""
+    allowed: frozenset[str] = frozenset()
+    """The other profiles a call may name: its team's ``allowed_profiles``."""
+    unrunnable: frozenset[str] = frozenset()
+    """Those of its profiles that cannot run under gateway.yaml now; a call that names its provider is not routed."""
 
-    def route(self, provider: str | None) -> Route:
-        """The router a call leases: a named provider runs on the set alone, a routed call on the profile.
+    def route(self, provider: str | None, profile: str | None = None) -> Route:
+        """The router a call leases: a named provider runs on the set alone, a routed call on its profile.
 
         Raises:
-            ExecutionError: ``routing_unavailable`` for a routed call while the profile cannot run.
+            ExecutionError: ``profile_not_allowed`` for a profile the key may not name, and ``routing_unavailable``
+                for a routed call while its profile cannot run.
         """
         if provider is not None and backend(provider) not in DELEGATING_PROVIDERS:
             return Route(self.credential_set)
-        if self.routing_refused:
+        chosen = self.profile if profile is None else profile
+        if chosen != self.profile and chosen not in self.allowed:
+            raise ExecutionError(ExecutionCode.PROFILE_NOT_ALLOWED)
+        if chosen in self.unrunnable:
             raise ExecutionError(ExecutionCode.ROUTING_UNAVAILABLE)
-        return Route(self.credential_set, profile=self.profile)
+        return Route(self.credential_set, profile=chosen)
 
     def allows(self, method: str, provider: str) -> bool:
         """Whether this key may send ``method`` to ``provider``, by the backend it names however it is spelled."""
@@ -123,12 +129,15 @@ def grant_for(config: GatewayConfig, principal: Principal) -> Grant:
     cap = rule.max_cost_per_call_usd
     team = next((one for one in config.teams if one.id == principal.team), None)
     profile = PROFILE_AUTO if team is None or team.profile is None else team.profile
+    allowed = frozenset(() if team is None else team.allowed_profiles)
     return Grant(
         credential_set=_credential_set(config, principal.team),
         methods=None if rule.methods is None else frozenset(rule.methods),
         max_cost_micros=None if cap is None else estimate_micros(Decimal(str(cap))),
         profile=profile,
-        routing_refused=profile_refusal(config, profile) is not None,  # the pool checks it again on every lease
+        allowed=allowed,
+        # the pool checks each again on every lease
+        unrunnable=frozenset(one for one in {profile, *allowed} if profile_refusal(config, one) is not None),
     )
 
 
