@@ -12,6 +12,7 @@ from tests.gateway.browser.pages import CDP_URL, URL
 from tests.gateway.execution.conftest import SET
 from tests.gateway.mcp.conftest import call, listed, refused
 
+from web_router.constants import MCP_BROWSER_TOOLS
 from web_router_gateway.browser.meter import Meter
 from web_router_gateway.execution import Grant
 from web_router_gateway.mcp.constants_browser import BROWSER_TOOLS
@@ -19,7 +20,7 @@ from web_router_gateway.mcp.constants_browser import BROWSER_TOOLS
 
 async def test_the_browser_tools_need_the_grant_and_a_gateway_that_offers_them(gateway: Client, stand: Stand) -> None:
     async with gateway() as client:
-        assert await listed(client) == [*BROWSER_TOOLS, "fetch_raw"]
+        assert await listed(client) == [*MCP_BROWSER_TOOLS, "browser_status", "fetch_raw"]
     for app in (app_of(stand, Grant(SET)), app_of(stand, offered=False)):
         async with gateway(app) as client:
             assert not set(BROWSER_TOOLS) & set(await listed(client))
