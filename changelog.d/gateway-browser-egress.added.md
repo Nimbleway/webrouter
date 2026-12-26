@@ -1,1 +1,1 @@
-The self-hosted Gateway's Compose deployment has networks for browser workers whose only way out is a proxy that refuses private addresses (`deploy/compose/compose.browser.yaml`, off by default; the Gateway does not use the workers yet). The data listener there now binds the `edge` network only.
+The self-hosted Gateway's Compose deployment has networks for browser workers whose only way out is a proxy that refuses private addresses (`deploy/compose/compose.browser.yaml`, off by default). The data listener there now binds the `edge` network only.

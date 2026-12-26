@@ -14,7 +14,6 @@ import httpx
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from web_router import BrowserSession
-from web_router.constants import BROWSER_ACTION_TIMEOUT
 from web_router.exceptions import (
     BrowserActionError,
     BrowserActionTimeoutError,
@@ -27,6 +26,7 @@ from web_router.exceptions import (
 from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
 from web_router_gateway.browser import constants as c
+from web_router_gateway.browser_worker.actions import ACTIONS
 from web_router_gateway.browser_worker.constants import ERROR_BAD_REQUEST, ERROR_REFUSED, WORKER_PORT
 from web_router_gateway.config.schema_browser import WORKERS
 
@@ -69,7 +69,6 @@ class WorkerSession:
         """Whether it is over. A lost worker counts: no vendor bills for it, and its session ends by itself."""
         self._address, self._clock = address, clock
         self._began = self._answered = clock()
-        self._open = False
         self._closing: asyncio.Task[None] | None = None
         self._url, self._client = f"{self.cdp_url}/session/{self.session_id}", _client(tls)
 
@@ -98,7 +97,6 @@ class WorkerSession:
         if status != 201:
             await self._client.aclose()
             raise NotTaken(f"refused ({_error(answer)[1] or status})")
-        self._open = True
 
     async def goto(self, url: str, **options: Any) -> PageState:
         return await self._act("goto", PageState.model_validate_json, url=url, **options)
@@ -133,16 +131,17 @@ class WorkerSession:
     async def _close(self) -> None:
         try:
             await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
+        except httpx.InvalidURL:
+            pass  # no worker was ever asked, and the refusal says so
         except Exception as exc:
-            if self._open:  # else the refusal says enough, or the caller left before there was a session
-                log.warning(c.LOG_NO_END, self._address, type(exc).__name__)
+            log.warning(c.LOG_NO_END, self._address, type(exc).__name__)
         finally:
             self.released = True
             await self._client.aclose()
 
     async def _act(self, name: str, parse: Callable[[bytes], _Result], **arguments: Any) -> _Result:
-        timeout = (arguments.get("timeout") or BROWSER_ACTION_TIMEOUT) * (2 if arguments.get("submit") else 1)
-        seconds = max(timeout, 0) + c.WORKER_GRACE_SECONDS  # the worker says what is wrong with a negative one
+        asked = ACTIONS[name].model_construct(**arguments)  # not checked: the worker says what is wrong with it
+        seconds = max(asked.seconds(), 0) + c.WORKER_GRACE_SECONDS
         try:
             status, answer = await self._ask("POST", f"/{name}", arguments, seconds)
             if status == 200:

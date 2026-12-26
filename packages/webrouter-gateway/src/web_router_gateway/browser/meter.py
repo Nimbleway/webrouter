@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from web_router.routing.price_snapshot import snapshot_in_force
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser.constants import PRICED_METHOD, SESSION_MINUTES
+from web_router_gateway.browser.constants import PRICED_METHOD, SECONDS_PER_MINUTE, SESSION_MINUTES
 from web_router_gateway.budgets import estimate_micros, renew, settle
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import BROWSER_METHOD
@@ -24,8 +24,6 @@ from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.storage.events import AttemptRecord, CallRecord, sink_for
 
 log = logging.getLogger(__name__)
-
-SECONDS_PER_MINUTE = 60
 
 
 @dataclass(frozen=True)
