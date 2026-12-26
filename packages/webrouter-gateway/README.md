@@ -261,7 +261,7 @@ browser:
   leave the page half-working. The agent's last action may still take effect just before the person gets control.
 - **A page that does not stop is not handed over.** The call gets a 400 `invalid_request` and nobody has control. Try
   again, give control back to the agent, or close the session. If the page still does not stop, the agent gets an
-  empty page.
+  empty page. If the agent cannot reach the page at all then, its next action ends the session.
 - **Control stays on the tab the session opened with**, also when the page has opened others. Another tab that
   is still busy after 2 seconds, or has a frame that is, is closed when control passes.
 - **The session costs the same** whoever controls it, and still ends after `max_minutes`. The 5 minutes without an
