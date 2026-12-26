@@ -110,14 +110,18 @@ class OnlySession:
         seconds = action.seconds() + ACTION_GRACE_SECONDS
         try:
             async with asyncio.timeout(seconds):
+                if link.cut:  # the agent could not connect when it got the page back
+                    await link.connect()
                 result: BaseModel = await getattr(link.handle, name)(**dict(action))
         except TimeoutError as exc:
+            stuck = MSG_STUCK.format(seconds=seconds)
+            if link.cut:
+                await asyncio.shield(self._end(END_LOST))
+                raise PageClosedError(PROVIDER_LOCAL, session_id, name, stuck) from exc
             await self._settle(link, session_id, name)
-            raise BrowserActionTimeoutError(
-                PROVIDER_LOCAL, session_id, name, MSG_STUCK.format(seconds=seconds)
-            ) from exc
+            raise BrowserActionTimeoutError(PROVIDER_LOCAL, session_id, name, stuck) from exc
         except BrowserActionError as exc:
-            if isinstance(exc, PageClosedError) or self._ending is not None:
+            if isinstance(exc, PageClosedError) or self._ending is not None or link.cut:
                 await asyncio.shield(self._end(END_LOST))
                 raise PageClosedError(exc.provider, exc.session_id, exc.action, exc.detail) from exc
             await self._settle(link, session_id, name)  # a navigation the guard stopped fails as one

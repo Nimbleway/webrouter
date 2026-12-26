@@ -41,6 +41,11 @@ class Link:
         self._lost = lost
         self._person: tuple[Playwright, PersonGuard] | None = None
 
+    @property
+    def cut(self) -> bool:
+        """Whether the page was driven before, and no connection to it is left."""
+        return self._target is not None and self.page is None
+
     async def connect(self) -> None:
         """Connect the agent, under a guard of its own.
 

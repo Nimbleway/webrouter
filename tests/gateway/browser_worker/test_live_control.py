@@ -11,6 +11,7 @@ import pytest
 from tests.gateway.browser_worker.test_live import proxy
 from tests.test_browser_actions import needs_chrome
 from web_router_gateway.browser_worker import control as control_module
+from web_router_gateway.browser_worker import link as link_module
 from web_router_gateway.browser_worker.actions import OpenSession
 from web_router_gateway.browser_worker.browser import browser_opener
 from web_router_gateway.browser_worker.control import AgentNotInControl, Control, TakeoverRefused
@@ -124,6 +125,7 @@ async def test_control_stays_on_its_own_page_when_that_has_opened_others() -> No
             await control.hand_back()
             state = await control.act(lambda link: link.handle.read())
             assert (persons, state.url, state.title) == (SITE, SITE, "Shop")
+            assert link.page is not None and len(link.page.context.pages) == 5  # none of them was stuck
 
     assert lost == []
 
@@ -144,3 +146,15 @@ async def test_another_tab_that_never_answers_does_not_keep_the_page_from_anyone
         state = await control.act(lambda link: link.handle.read())
 
     assert (state.title, lost) == ("Shop", [])
+
+
+async def test_a_page_no_new_connection_reaches_is_known_to_be_cut_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(link_module, "TAKEOVER_SECONDS", 2)
+    endless = "new Worker(URL.createObjectURL(new Blob(['while (true);'])))"
+    async with driven("<title>Shop</title>") as (control, link, _):
+        await control.take_over()
+        assert link.page is not None and not link.cut
+        await link.page.evaluate(f"{endless}; 0")
+        await asyncio.sleep(1)
+        await control.hand_back()
+        assert link.cut

@@ -262,8 +262,8 @@ browser:
 - **A page that does not stop is not handed over.** The call gets a 400 `invalid_request` and nobody has control. Try
   again, give control back to the agent, or close the session. If the page still does not stop, the agent gets an
   empty page.
-- **Control stays on the tab the session opened with**, also when the page has opened others. Another tab that does
-  not answer within 2 seconds is closed when control passes.
+- **Control stays on the tab the session opened with**, also when the page has opened others. Another tab that
+  is still busy after 2 seconds, or has a frame that is, is closed when control passes.
 - **The session costs the same** whoever controls it, and still ends after `max_minutes`. The 5 minutes without an
   action do not run while a person is waited for or in control. When nobody is in control they do.
 
