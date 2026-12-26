@@ -20,10 +20,12 @@ TOLD = "__webrouter_typed"
 
 _FIELDS = r"""
   const seen = Symbol.for('seen');  // the mark a snapshot knows password fields by
-  const text = (at) => at.matches('input, textarea') ? at.value : at.innerText || '';
+  const its = (at, name) => Reflect.get(Object.getPrototypeOf(at), name, at);  // a form's field can take any name
+  const is = (at, kinds) => !!its(at, 'matches')?.call(at, kinds);
+  const text = (at) => is(at, 'input, textarea') ? at.value : its(at, 'innerText') || '';
   const each = (scope, visit) => {
-    for (const at of scope.querySelectorAll('*')) {
-      if (at.shadowRoot) each(at.shadowRoot, visit);
+    for (const at of its(scope, 'querySelectorAll').call(scope, '*')) {
+      if (its(at, 'shadowRoot')) each(its(at, 'shadowRoot'), visit);
       visit(at);
     }
   };
@@ -58,13 +60,13 @@ WATCH_JS = (
   };
   const field = (event) => {
     const at = event.composedPath()[0];
-    return event.isTrusted && at.matches && !at.matches('select') && !other.includes(at.type) ? at : null;
+    return event.isTrusted && is(at, ':not(select)') && !other.includes(at.type) ? at : null;
   };
   const typed = (event) => { if (field(event)) tell(field(event)); };
   const changed = (at) => { if (text(at) !== held.get(at)) tell(at); };
   const handled = (event) => {  // by the page itself, which then sets the text without an input event
     const at = field(event);
-    if (!at || !(at.matches('input, textarea') || at.isContentEditable)) return;
+    if (!at || !(is(at, 'input, textarea') || at.isContentEditable)) return;
     if (held.has(at)) changed(at);  // a timer runs late while keys keep coming
     held.set(at, text(at));
     setTimeout(changed, 0, at);
@@ -106,7 +108,7 @@ UNMARKED_JS = (
     + _FIELDS
     + r"""
   const found = [];
-  each(document, (at) => { if (!at[seen] && at.matches('input, textarea, [contenteditable]')) found.push(at); });
+  each(document, (at) => { if (!at[seen] && is(at, 'input, textarea, [contenteditable]')) found.push(at); });
   return found;
 }"""
 )
@@ -115,9 +117,9 @@ TEXTS_JS = "(fields) => {" + _FIELDS + "return fields.map(text); }"
 MARK_JS = "(fields, known) => { for (const at of known) fields[at][Symbol.for('seen')] = true; }"
 
 _OWN = r"""
-  const own = (at) => at.matches('script, style') ? '' : at.matches('input, textarea') ? at.value || at.placeholder
-    : at.matches('select') ? [...at.selectedOptions].map((one) => one.text).join(' ')
-    : [...at.childNodes].map((one) => one.nodeType === Node.TEXT_NODE ? one.data : ' ').join('');
+  const own = (at) => is(at, 'script, style') ? '' : is(at, 'input, textarea') ? at.value || at.placeholder
+    : is(at, 'select') ? [...at.selectedOptions].map((one) => one.label).join(' ')
+    : [...its(at, 'childNodes')].map((one) => one.nodeType === Node.TEXT_NODE ? one.data : ' ').join('');
 """
 SHOWN_JS = (
     "() => {"
@@ -126,7 +128,7 @@ SHOWN_JS = (
     + "const shown = []; each(document, (at) => { if (own(at).trim()) shown.push(at); }); return shown; }"
 )
 """What shows a text of its own."""
-OWN_TEXTS_JS = "(shown) => {" + _OWN + "return shown.map(own); }"
+OWN_TEXTS_JS = "(shown) => {" + _FIELDS + _OWN + "return shown.map(own); }"
 
 COVER_JS = (
     "(shown, repeats) => {"
@@ -134,23 +136,28 @@ COVER_JS = (
     + r"""
   const covered = [];
   window[Symbol.for('webrouter.uncover')] = () => {  // the last first: one can be covered twice
-    for (const [at, style] of covered.reverse()) {
-      style === null ? at.removeAttribute('style') : at.setAttribute('style', style);
+    for (const [at, style] of covered.splice(0).reverse()) {
+      const hidden = its(at, 'style').cssText;
+      if (style === null) { its(at, 'removeAttribute').call(at, 'style'); continue; }
+      its(at, 'setAttribute').call(at, 'style', style);
+      if (its(at, 'style').cssText === hidden) its(at, 'style').cssText = style;  // the page's policy refused the other
     }
   };
   const set = (at, name, value) => {
-    covered.push([at, at.getAttribute('style')]);
-    at.style.setProperty('transition', 'none', 'important');
-    at.style.setProperty(name, value, 'important');
+    covered.push([at, its(at, 'getAttribute').call(at, 'style')]);
+    its(at, 'style').setProperty('transition', 'none', 'important');
+    its(at, 'style').setProperty(name, value, 'important');
   };
-  const styled = (at) => !at || at.style ? at : styled(at.parentElement);  // an unknown kind of element has none
-  each(document, (at) => { if (at[seen] && at.style) set(at, 'opacity', '0'); });
+  const styled = (at) =>  // an unknown kind of element has no style
+    !at || its(at, 'style') ? at : styled(its(at, 'parentElement') || at.getRootNode().host);
+  each(document, (at) => { if (at[seen] && its(at, 'style')) set(at, 'opacity', '0'); });
   for (const at of new Set(repeats.map((one) => styled(shown[one])))) {
-    const inside = at ? [...at.children].filter((one) => one.style) : [];
-    if (!inside.length || at.matches(':focus')) {  // hidden, it would lose the focus
-      if (at) set(at, 'opacity', '0');
+    if (!at) continue;
+    if (is(at, ':focus') || its(at, 'shadowRoot')) {  // hidden, it would lose the focus, or a slot could show it
+      set(at, 'opacity', '0');
       continue;
     }
+    const inside = [...its(at, 'children')].filter((one) => its(one, 'style'));
     const were = inside.map((one) => getComputedStyle(one).visibility);
     set(at, 'visibility', 'hidden');
     inside.forEach((one, nth) => set(one, 'visibility', were[nth]));  // what is in it may be the whole page

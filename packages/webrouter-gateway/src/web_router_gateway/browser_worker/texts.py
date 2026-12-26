@@ -24,8 +24,9 @@ _QUOTED = {'"': r"\\\"", "'": "&apos;|''", "\\": r"\\\\", "/": r"\\/"}
 _GROUPED = r"[ \u00a0\u2009-\u2015\u202f().,/+-]"
 """What stands between the digits of a card, a phone number, a date or an amount."""
 _BETWEEN = rf"(?:{_GROUPED}|\\/|\\u00a0|&nbsp;|&#160;|&#xa0;|%(?:25)*(?:C2%(?:25)*A0|2[089b-fB-F])){{0,3}}"
-"""The same, also as HTML, JSON or an address writes it."""
-_BEFORE = r"(?:(?<!\w)|(?<=%[0-9a-fA-F]{2})|(?<=\\[nrt])|(?<=\\u[0-9a-fA-F]{4}))"
+"""The same, also as HTML, JSON or an address writes the most common."""
+_ESCAPES = (r"%[0-9a-fA-F]{2}", r"%25[0-9a-fA-F]{2}", r"%2525[0-9a-fA-F]{2}", r"\\[nrt]", r"\\u[0-9a-fA-F]{4}")
+_BEFORE = "|".join([r"(?<!\w)", *(f"(?<={one})" for one in _ESCAPES)])
 """Where a number may begin: not within a word, though right after a character an address or JSON writes in letters."""
 
 
@@ -122,7 +123,7 @@ def _pattern(pieces: frozenset[str]) -> re.Pattern[str]:
 def _numbers(numbers: frozenset[str]) -> re.Pattern[str]:
     """What finds any of ``numbers`` that is not part of a longer word or number."""
     ways = "|".join(_BETWEEN.join(number) for number in sorted(numbers, key=len, reverse=True))
-    return re.compile(rf"{_BEFORE}(?:{ways})(?!\w)")
+    return re.compile(rf"(?:{_BEFORE})(?:{ways})(?!\w)")
 
 
 @functools.cache

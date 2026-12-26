@@ -84,7 +84,11 @@ def test_only_lines_long_enough_to_be_nobody_elses_words_are_replaced(typed: lis
             "12\u201329 12\u00a029 12\\u00a029 12&#160;29 12%C2%A029 12%252F29 12%2029",
             " ".join(["(hidden)"] * 7),
         ),
-        ("737", '?a=x%3D737 "x\\n737" a\\u00a0737', '?a=x%3D(hidden) "x\\n(hidden)" a\\u00a0(hidden)'),
+        (
+            "737",
+            '?a=x%3D737 x%253D737 x%25253D737 "x\\n737" a\\u00a0737',
+            '?a=x%3D(hidden) x%253D(hidden) x%25253D(hidden) "x\\n(hidden)" a\\u00a0(hidden)',
+        ),
     ],
 )
 def test_a_number_is_replaced_however_its_digits_are_grouped(typed: str, text: str, shown: str) -> None:
