@@ -422,7 +422,7 @@ each session a new process. It needs:
 | Setting | Value |
 | --- | --- |
 | `WEB_ROUTER_BROWSER_PROXY` | `http://host:port` of the proxy every page goes through. No user or password. |
-| `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`. Any client certificate signed by that CA is served, so `tls.crt` must be for server use only (`serverAuth`), and the Gateway's for client use only (`clientAuth`). |
+| `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`, readable by user 10001, which the worker runs as. Any client certificate signed by that CA is served, so `tls.crt` must be for server use only (`serverAuth`), and the Gateway's for client use only (`clientAuth`). |
 | Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. |
 | Network | One that leads out only through the proxy. The proxy must refuse private addresses: the worker refuses those written in a URL, but cannot look up a name there. |
 | Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |

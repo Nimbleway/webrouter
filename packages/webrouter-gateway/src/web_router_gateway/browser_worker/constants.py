@@ -40,6 +40,8 @@ LONGEST_SECONDS = 7 * 24 * 3600.0
 """The largest time a request may give: past some size a timer cannot hold it."""
 ACTION_GRACE_SECONDS = 5.0
 """What an action may take beyond its own timeout, which does not cover a page too busy to give its title."""
+SETTLE_SECONDS = 10.0
+"""How long the worker may take after an action to look up the names a page went to, and to send it away."""
 RELEASE_SECONDS = 30.0
 """How long a session's end may take before the worker exits all the same, browser and all."""
 
@@ -69,6 +71,8 @@ MSG_NO_CHROMIUM = (
 MSG_READY = "ready on port {port}"
 MSG_BUSY = "This worker already has a session."
 MSG_NO_SESSION = "This worker has no session with that id."
+MSG_ENDED_OPENING = "the session ended while its browser was starting"
+MSG_UNCHECKED = "the worker could not check in time where the page had been, so it closed the session"
 MSG_STUCK = "the page did not answer within {seconds:g}s"
 REFUSALS = {
     MCP_MSG_BROWSER_REFUSED_PRIVATE.format(env_var=ENV_MCP_PRIVATE_URLS): "that is a private or loopback address",
@@ -79,3 +83,4 @@ LOG_OPENED = "session opened, for at most %g seconds"
 LOG_ENDED = "session ended: %s"
 LOG_NOT_RELEASED = "the browser did not close cleanly (%s); it ends with this container"
 END_CLOSED, END_EXPIRED, END_LOST, END_NOT_OPENED = "closed", "its time ran out", "the page was lost", "not opened"
+END_UNCHECKED = "its page could not be checked"

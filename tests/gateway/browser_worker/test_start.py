@@ -28,6 +28,7 @@ from web_router_gateway.browser_worker.constants import ENV_PROXY, OUTSIDE
 from web_router_gateway.browser_worker.session import OnlySession
 
 PROXY = "http://browser-egress:4750"
+SERVER = ExtendedKeyUsageOID.SERVER_AUTH
 
 
 def test_the_proxy_is_read_from_the_environment() -> None:
@@ -94,24 +95,33 @@ async def test_a_chromium_that_does_not_start_is_refused_and_one_that_does_is_st
 
 @pytest.mark.parametrize("missing", ["ca.crt", "tls.crt", "tls.key"])
 def test_a_worker_without_its_certificates_is_refused(worker: Worker, tmp_path: Path, missing: str) -> None:
-    write_certificates(tmp_path)
+    write_certificates(tmp_path, SERVER)
     (tmp_path / missing).unlink()
     with pytest.raises(WorkerRefused, match=str(tmp_path)):
         entry.server_config(OnlySession(worker._open, worker.finished.set), tmp_path)
 
 
-@pytest.mark.parametrize("usage", [None, ExtendedKeyUsageOID.CLIENT_AUTH, ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE])
+def test_a_certificate_only_openssl_reads_is_refused(worker: Worker, tmp_path: Path) -> None:
+    write_certificates(tmp_path, SERVER)
+    (tmp_path / "tls.crt").write_text((tmp_path / "tls.crt").read_text().replace("CERTIFICATE", "TRUSTED CERTIFICATE"))
+    with pytest.raises(WorkerRefused, match=str(tmp_path)):
+        entry.server_config(OnlySession(worker._open, worker.finished.set), tmp_path)
+
+
+@pytest.mark.parametrize(
+    "usages", [(), (SERVER, ExtendedKeyUsageOID.CLIENT_AUTH), (ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE,)]
+)
 def test_a_certificate_that_could_command_another_worker_is_refused(
-    worker: Worker, tmp_path: Path, usage: ObjectIdentifier | None
+    worker: Worker, tmp_path: Path, usages: tuple[ObjectIdentifier, ...]
 ) -> None:
-    write_certificates(tmp_path, usage)
+    write_certificates(tmp_path, *usages)
     with pytest.raises(WorkerRefused, match="serverAuth"):
         entry.server_config(OnlySession(worker._open, worker.finished.set), tmp_path)
 
 
 async def test_only_a_client_with_a_certificate_of_the_same_authority_is_served(worker: Worker, tmp_path: Path) -> None:
-    write_certificates(tmp_path)
-    write_certificates(tmp_path / "stranger")
+    write_certificates(tmp_path, SERVER)
+    write_certificates(tmp_path / "stranger", SERVER)
     async with listening(worker, tmp_path) as url:
         assert (await health(url, tmp_path, tmp_path)).status_code == 200
         for own in (None, tmp_path / "stranger"):

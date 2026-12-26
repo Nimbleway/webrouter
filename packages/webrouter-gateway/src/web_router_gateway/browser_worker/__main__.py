@@ -69,10 +69,12 @@ def server_config(session: OnlySession, tls: Path) -> uvicorn.Config:
     )
     try:
         config.load()
-    except OSError as exc:
+        refuse_client_certificate(tls / TLS_CERT)
+    except (OSError, ValueError) as exc:
         names = ", ".join((TLS_CA, TLS_CERT, TLS_KEY))
-        raise WorkerRefused(MSG_BAD_TLS.format(folder=tls, reason=exc.strerror or exc, names=names)) from exc
-    refuse_client_certificate(tls / TLS_CERT)
+        raise WorkerRefused(
+            MSG_BAD_TLS.format(folder=tls, reason=getattr(exc, "strerror", None) or exc, names=names)
+        ) from exc
     return config
 
 

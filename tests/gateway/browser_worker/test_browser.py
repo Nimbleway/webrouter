@@ -33,23 +33,24 @@ async def test_every_browser_starts_behind_the_proxy_with_no_way_around_it(monke
     }.items() <= switches.items()
 
 
-async def test_a_page_is_guarded_from_the_start_and_its_crash_ends_the_session(worker: Worker) -> None:
+@pytest.mark.parametrize("event", ["crash", "close"])
+async def test_a_page_is_guarded_from_the_start_and_its_loss_ends_the_session(worker: Worker, event: str) -> None:
     await worker.start()
     page = MagicMock()
     page.context.route = page.context.route_web_socket = AsyncMock()
     assert worker.handle.connected is not None
     await worker.handle.connected(page)
     assert page.context.route.await_count == 2, "requests and web sockets"
-    worker.handle.gate, worker.handle.raises = asyncio.Event(), BrowserActionError("local", "s", "click", "crashed")
+    worker.handle.gate, worker.handle.raises = asyncio.Event(), BrowserActionError("local", "s", "click", "it is gone")
     acting = asyncio.create_task(worker.post(f"{HERE}/click", {"ref": "e1"}))
     while not worker.handle.calls:
         await asyncio.sleep(0)
 
-    [crashed] = [call.args[1] for call in page.on.call_args_list if call.args[0] == "crash"]
-    crashed(page)
+    [lost] = [call.args[1] for call in page.on.call_args_list if call.args[0] == event]
+    lost(page)
     worker.handle.gate.set()
 
-    assert (await acting).json()["error"] == {"type": "PageClosedError", "detail": "crashed"}
+    assert (await acting).json()["error"] == {"type": "PageClosedError", "detail": "it is gone"}
     assert (worker.handle.released, worker.finished.is_set()) == (1, True)
 
 
@@ -92,6 +93,22 @@ async def test_an_action_that_never_ends_on_a_refused_address_says_so(
     answer = await asyncio.wait_for(worker.post(f"{HERE}/click", {"ref": "e1", "timeout": 0.05}), 5)
 
     assert (answer.status_code, answer.json()["error"]["detail"]) == (403, "not there")
+
+
+async def test_a_page_that_cannot_be_checked_in_time_ends_the_session(
+    worker: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def settle(_guard: object) -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(session_module, "SETTLE_SECONDS", 0.05)
+    monkeypatch.setattr(session_module.NavigationGuard, "settle", settle)
+    await worker.start()
+
+    answer = await asyncio.wait_for(worker.post(f"{HERE}/read"), 5)
+
+    assert (answer.status_code, answer.json()["error"]["type"]) == (422, "PageClosedError")
+    assert (worker.handle.released, worker.finished.is_set()) == (1, True)
 
 
 @pytest.mark.parametrize("fails", [True, False])

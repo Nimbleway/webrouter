@@ -89,8 +89,8 @@ async def worker() -> AsyncIterator[Worker]:
         yield worker
 
 
-def write_certificates(folder: Path, usage: x509.ObjectIdentifier | None = ExtendedKeyUsageOID.SERVER_AUTH) -> None:
-    """An authority of its own, a certificate it signed for ``localhost``, for ``usage``, and one for a client."""
+def write_certificates(folder: Path, *usages: x509.ObjectIdentifier) -> None:
+    """An authority of its own, a certificate it signed for ``localhost``, for ``usages``, and one for a client."""
     folder.mkdir(exist_ok=True)
     keys = {file: ec.generate_private_key(ec.SECP256R1()) for file in ("ca", "tls", "client")}
     issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "authority")])
@@ -98,7 +98,7 @@ def write_certificates(folder: Path, usage: x509.ObjectIdentifier | None = Exten
     extensions: dict[str, list[x509.ExtensionType]] = {
         "ca": [x509.BasicConstraints(ca=True, path_length=None)],
         "tls": [x509.SubjectAlternativeName([x509.DNSName("localhost")])]
-        + ([x509.ExtendedKeyUsage([usage])] if usage else []),
+        + ([x509.ExtendedKeyUsage(usages)] if usages else []),
         "client": [x509.ExtendedKeyUsage([ExtendedKeyUsageOID.CLIENT_AUTH])],
     }
     for file, key in keys.items():

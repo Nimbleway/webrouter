@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 import pytest
 import uvicorn
+from cryptography.x509.oid import ExtendedKeyUsageOID
 
 from tests.gateway.browser_worker.conftest import HERE, FakeHandle, write_certificates
 from web_router_gateway.browser_worker import __main__ as entry
@@ -63,7 +64,7 @@ def start_with(monkeypatch: pytest.MonkeyPatch, tls: Path, run: Callable[[uvicor
     async def opens(_request: Any) -> Any:
         return FakeHandle()
 
-    write_certificates(tls)
+    write_certificates(tls, ExtendedKeyUsageOID.SERVER_AUTH)
     monkeypatch.setenv(ENV_PROXY, "http://browser-egress:4750")
     monkeypatch.setattr(entry, "TLS_DIR", tls)
     monkeypatch.setattr(entry, "browser_opener", lambda _proxy: opens)

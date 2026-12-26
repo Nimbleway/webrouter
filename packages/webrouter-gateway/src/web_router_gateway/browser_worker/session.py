@@ -21,14 +21,18 @@ from web_router_gateway.browser_worker.constants import (
     END_EXPIRED,
     END_LOST,
     END_NOT_OPENED,
+    END_UNCHECKED,
     FIXED_SWITCHES,
     LOG_ENDED,
     LOG_NOT_RELEASED,
     LOG_OPENED,
+    MSG_ENDED_OPENING,
     MSG_STUCK,
+    MSG_UNCHECKED,
     PROVIDER_LOCAL,
     REFUSALS,
     RELEASE_SECONDS,
+    SETTLE_SECONDS,
     SWITCH_PROXY,
     WORKER_PROG,
 )
@@ -96,11 +100,13 @@ class OnlySession:
         self._id = session_id
         self._opening = asyncio.create_task(self._start(request))
         asyncio.get_running_loop().call_later(request.timeout, self._end, END_EXPIRED)
-        try:
-            await asyncio.shield(self._opening)
-        except Exception:
+        await asyncio.wait([self._opening])  # goes on without a caller that gives up
+        if self._ending is not None:
+            await asyncio.shield(self._ending)
+            raise ProviderError(PROVIDER_LOCAL, MSG_ENDED_OPENING)
+        if failed := self._opening.exception():
             await asyncio.shield(self._end(END_NOT_OPENED))
-            raise
+            raise failed
         _LOG.info(LOG_OPENED, request.timeout)
 
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
@@ -115,17 +121,27 @@ class OnlySession:
                 async with asyncio.timeout(seconds + ACTION_GRACE_SECONDS):
                     result: BaseModel = await getattr(handle, name)(**dict(action))
             except TimeoutError as exc:
-                _raise_refusal(await guard.settle())
+                await self._settle(guard, session_id, name)
                 detail = MSG_STUCK.format(seconds=seconds + ACTION_GRACE_SECONDS)
                 raise BrowserActionTimeoutError(PROVIDER_LOCAL, session_id, name, detail) from exc
             except BrowserActionError as exc:
                 if isinstance(exc, PageClosedError) or self._ending is not None:
                     await asyncio.shield(self._end(END_LOST))
                     raise PageClosedError(exc.provider, exc.session_id, exc.action, exc.detail) from exc
-                _raise_refusal(await guard.settle())  # a navigation the guard stopped fails as one
+                await self._settle(guard, session_id, name)  # a navigation the guard stopped fails as one
                 raise
-            _raise_refusal(await guard.settle())
+            await self._settle(guard, session_id, name)
             return result
+
+    async def _settle(self, guard: NavigationGuard, session_id: str, name: str) -> None:
+        """Refuse a page that is where it may not be. One that cannot be checked in time ends the session."""
+        try:
+            async with asyncio.timeout(SETTLE_SECONDS):
+                reason = await guard.settle()
+        except TimeoutError as exc:
+            await asyncio.shield(self._end(END_UNCHECKED))
+            raise PageClosedError(PROVIDER_LOCAL, session_id, name, MSG_UNCHECKED) from exc
+        _raise_refusal(reason)
 
     async def close(self, session_id: str) -> None:
         """End the session at once, whatever it is doing."""
@@ -138,6 +154,7 @@ class OnlySession:
 
         async def connected(page: Page) -> None:
             page.on("crash", lambda _page: self._end(END_LOST))
+            page.on("close", lambda _page: self._end(END_LOST))  # as when the browser itself dies
             await guard.install(page)
 
         handle.on_connect(connected)
