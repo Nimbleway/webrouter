@@ -45,6 +45,8 @@ def link(monkeypatch: pytest.MonkeyPatch) -> FakeLink:
     async def idle(page: object) -> None:
         if page == "stuck":
             await asyncio.Event().wait()
+        if page == "broken":
+            raise ValueError
 
     monkeypatch.setattr(control_module, "idle", idle)
     for name in ("FINISH_SECONDS", "REST_SECONDS", "HAND_BACK_SECONDS", "TAKEOVER_SECONDS"):
@@ -118,13 +120,14 @@ async def test_the_agent_gets_nothing_done_until_it_has_the_page_again(control: 
     assert link.asked == ["person", "to_agent"]
 
 
-@pytest.mark.parametrize("stuck", [True, False])
+@pytest.mark.parametrize(("page", "logged"), [("stuck", ""), ("broken", "ValueError"), (None, "OSError")])
 async def test_after_a_refused_takeover_nobody_has_the_page_and_either_can_get_it(
-    control: Control, link: FakeLink, stuck: bool
+    control: Control, link: FakeLink, caplog: pytest.LogCaptureFixture, page: str | None, logged: str
 ) -> None:
-    link.page, link.fails = ("stuck", None) if stuck else (None, OSError("no connection"))
+    link.page, link.fails = page, None if page else OSError("no connection")
     with pytest.raises(TakeoverRefused):
         await control.take_over()
+    assert logged in caplog.text and bool(logged) == bool(caplog.text)
     with pytest.raises(AgentNotInControl):
         await control.act(lambda _: asyncio.sleep(0))
     link.page = link.fails = None

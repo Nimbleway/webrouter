@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable, Coroutine
 from typing import Any, Literal, TypeVar
 
 from web_router_gateway.browser_worker.constants import (
     FINISH_SECONDS,
     HAND_BACK_SECONDS,
+    LOG_NOT_AT_REST,
     REST_SECONDS,
     TAKEOVER_SECONDS,
+    WORKER_PROG,
 )
 from web_router_gateway.browser_worker.link import Link
 from web_router_gateway.browser_worker.quiet import idle
 
+_LOG = logging.getLogger(WORKER_PROG)
 _T = TypeVar("_T")
 
 
@@ -65,6 +69,7 @@ class Control:
                 async with asyncio.timeout(TAKEOVER_SECONDS):
                     await idle(await self._link.to_person())
             except Exception as exc:
+                _LOG.warning(LOG_NOT_AT_REST, type(exc).__name__)
                 raise TakeoverRefused from exc
             self._holder = "person"
 
@@ -102,6 +107,9 @@ class Control:
             async with asyncio.timeout(seconds), self._acting:
                 if self._link.page is not None:
                     await idle(self._link.page)
-        except Exception:
+        except TimeoutError:
+            return False
+        except Exception as exc:
+            _LOG.warning(LOG_NOT_AT_REST, type(exc).__name__)
             return False
         return True

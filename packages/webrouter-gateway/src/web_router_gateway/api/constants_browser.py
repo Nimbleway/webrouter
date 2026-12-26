@@ -6,6 +6,7 @@ import re
 
 from web_router.constants import MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
 from web_router_gateway.api.constants import API_PREFIX
+from web_router_gateway.mcp.constants_browser import BROWSER_CONTROL, TOOL_BROWSER_STATUS, TOOL_REQUEST_TAKEOVER
 
 SESSIONS_PATH = API_PREFIX + "/browser/sessions"
 SESSION_PATH = SESSIONS_PATH + "/{session_id}"
@@ -23,9 +24,9 @@ ACTIONS = {
 REST_NAMES = {
     MCP_TOOL_BROWSER_OPEN: f"POST {SESSIONS_PATH}",
     MCP_TOOL_BROWSER_CLOSE: f"DELETE {SESSION_PATH}",
-    "browser_status": f"GET {SESSION_PATH}",
-    "browser_request_takeover": f"POST {REQUEST_TAKEOVER_PATH}",
-    "browser_control": f"POST {CONTROL_PATH}",
+    TOOL_BROWSER_STATUS: f"GET {SESSION_PATH}",
+    TOOL_REQUEST_TAKEOVER: f"POST {REQUEST_TAKEOVER_PATH}",
+    BROWSER_CONTROL: f"POST {CONTROL_PATH}",
     **{tool: action for action, tool in ACTIONS.items()},
 }
 """What a REST caller calls each tool that a message or a note names."""
