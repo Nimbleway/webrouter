@@ -21,10 +21,12 @@ from web_router_gateway.browser_worker.constants_typed import (
 _QUOTED = {'"': r"\\\"", "'": "&apos;|''", "\\": r"\\\\", "/": r"\\/"}
 """How a string in JSON, JavaScript or YAML writes a character, where it has a way of its own."""
 
-_GROUPED = r"[ \u00a0\u202f().,/+-]"
+_GROUPED = r"[ \u00a0\u2009-\u2015\u202f().,/+-]"
 """What stands between the digits of a card, a phone number, a date or an amount."""
-_BETWEEN = rf"(?:{_GROUPED}|\\/|&nbsp;|%(?:25)*2[089b-fB-F]){{0,3}}"
+_BETWEEN = rf"(?:{_GROUPED}|\\/|\\u00a0|&nbsp;|&#160;|&#xa0;|%(?:25)*(?:C2%(?:25)*A0|2[089b-fB-F])){{0,3}}"
 """The same, also as HTML, JSON or an address writes it."""
+_BEFORE = r"(?:(?<!\w)|(?<=%[0-9a-fA-F]{2})|(?<=\\[nrt])|(?<=\\u[0-9a-fA-F]{4}))"
+"""Where a number may begin: not within a word, though right after a character an address or JSON writes in letters."""
 
 
 class Texts:
@@ -62,14 +64,20 @@ class Texts:
 
     def hide(self, text: str) -> str:
         """``text`` without what a person typed, also as an address or HTML writes it."""
-        lines = {_plain(line) for typed in self._all() for line in typed.splitlines()}
-        pieces = frozenset(piece for line in lines if len(line) >= LEAST_TYPED_CHARS for piece in _pieces(line))
+        pieces, numbers = _sought(tuple(self._all()))
         text = _pattern(pieces).sub(BROWSER_HIDDEN_VALUE, text) if pieces else text
-        numbers = frozenset(filter(None, map(_number, lines)))
         return _numbers(numbers).sub(BROWSER_HIDDEN_VALUE, text) if numbers else text
 
     def _all(self) -> Iterator[str]:
         return (text for texts in self._fields.values() for text in texts)
+
+
+@functools.lru_cache(maxsize=1)
+def _sought(typed: tuple[str, ...]) -> tuple[frozenset[str], frozenset[str]]:
+    """The pieces and the numbers to look for, worked out once for the many texts of one page."""
+    lines = {_plain(line) for one in typed for line in one.splitlines()}
+    pieces = frozenset(piece for line in lines if len(line) >= LEAST_TYPED_CHARS for piece in _pieces(line))
+    return pieces, frozenset(filter(None, map(_number, lines)))
 
 
 def _adds_to(longer: str, shorter: str) -> bool:
@@ -114,7 +122,7 @@ def _pattern(pieces: frozenset[str]) -> re.Pattern[str]:
 def _numbers(numbers: frozenset[str]) -> re.Pattern[str]:
     """What finds any of ``numbers`` that is not part of a longer word or number."""
     ways = "|".join(_BETWEEN.join(number) for number in sorted(numbers, key=len, reverse=True))
-    return re.compile(rf"(?<!\w)(?:{ways})(?!\w)")
+    return re.compile(rf"{_BEFORE}(?:{ways})(?!\w)")
 
 
 @functools.cache

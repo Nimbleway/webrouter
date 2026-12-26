@@ -115,7 +115,8 @@ TEXTS_JS = "(fields) => {" + _FIELDS + "return fields.map(text); }"
 MARK_JS = "(fields, known) => { for (const at of known) fields[at][Symbol.for('seen')] = true; }"
 
 _OWN = r"""
-  const own = (at) => at.matches('script, style') ? '' : at.matches('input, textarea') ? at.value
+  const own = (at) => at.matches('script, style') ? '' : at.matches('input, textarea') ? at.value || at.placeholder
+    : at.matches('select') ? [...at.selectedOptions].map((one) => one.text).join(' ')
     : [...at.childNodes].map((one) => one.nodeType === Node.TEXT_NODE ? one.data : ' ').join('');
 """
 SHOWN_JS = (
@@ -132,16 +133,28 @@ COVER_JS = (
     + _FIELDS
     + r"""
   const covered = [];
-  const also = new Set(repeats.map((at) => shown[at]));
-  each(document, (at) => {
-    if (!at[seen] && !also.has(at)) return;
+  window[Symbol.for('webrouter.uncover')] = () => {  // the last first: one can be covered twice
+    for (const [at, style] of covered.reverse()) {
+      style === null ? at.removeAttribute('style') : at.setAttribute('style', style);
+    }
+  };
+  const set = (at, name, value) => {
     covered.push([at, at.getAttribute('style')]);
     at.style.setProperty('transition', 'none', 'important');
-    at.style.setProperty('opacity', '0', 'important');
-  });
-  window[Symbol.for('webrouter.uncover')] = () => {
-    for (const [at, style] of covered) style === null ? at.removeAttribute('style') : at.setAttribute('style', style);
+    at.style.setProperty(name, value, 'important');
   };
+  const styled = (at) => !at || at.style ? at : styled(at.parentElement);  // an unknown kind of element has none
+  each(document, (at) => { if (at[seen] && at.style) set(at, 'opacity', '0'); });
+  for (const at of new Set(repeats.map((one) => styled(shown[one])))) {
+    const inside = at ? [...at.children].filter((one) => one.style) : [];
+    if (!inside.length || at.matches(':focus')) {  // hidden, it would lose the focus
+      if (at) set(at, 'opacity', '0');
+      continue;
+    }
+    const were = inside.map((one) => getComputedStyle(one).visibility);
+    set(at, 'visibility', 'hidden');
+    inside.forEach((one, nth) => set(one, 'visibility', were[nth]));  // what is in it may be the whole page
+  }
 }"""
 )
 """Leaves marked fields, and what repeats a typed text, out of the picture. Their place stays empty."""

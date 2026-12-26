@@ -79,6 +79,12 @@ def test_only_lines_long_enough_to_be_nobody_elses_words_are_replaced(typed: lis
         ("4000 1234 5678 9017", "4000123456789017 4000-1234-5678-9017", "(hidden) (hidden)"),
         ("5550100199", "+(555) 010-0199, 555&nbsp;010 0199", "+((hidden), (hidden)"),
         ("1234567", "1,234,567", "(hidden)"),
+        (
+            "1229",
+            "12\u201329 12\u00a029 12\\u00a029 12&#160;29 12%C2%A029 12%252F29 12%2029",
+            " ".join(["(hidden)"] * 7),
+        ),
+        ("737", '?a=x%3D737 "x\\n737" a\\u00a0737', '?a=x%3D(hidden) "x\\n(hidden)" a\\u00a0(hidden)'),
     ],
 )
 def test_a_number_is_replaced_however_its_digits_are_grouped(typed: str, text: str, shown: str) -> None:
@@ -101,6 +107,7 @@ def test_many_numbers_are_looked_for_in_no_time() -> None:
     started = time.monotonic()
 
     assert typed.texts.hide("1 " * 100_000 + "x")
+    assert [typed.texts.hide(f"cell {at}") for at in range(20_000)]  # as of a large table's picture
     assert time.monotonic() - started < 5
 
 
