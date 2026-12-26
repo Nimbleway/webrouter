@@ -4,6 +4,8 @@ from __future__ import annotations
 
 LEAST_TYPED_CHARS = 6
 """From how many characters on, what a person typed is replaced wherever it stands: less is also part of other words."""
+LEAST_TYPED_DIGITS = 3
+"""From how many digits on, a number a person typed is replaced where it stands on its own."""
 MOST_TYPED_CHARS = 20_000
 """How much is remembered in all. The longest texts are forgotten first: a password is a short one."""
 MOST_TYPED_FIELDS = 500

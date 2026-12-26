@@ -54,7 +54,7 @@ def test_it_is_replaced_however_a_page_or_an_address_writes_it(written: str) -> 
 @pytest.mark.parametrize(
     ("typed", "text", "shown"),
     [
-        (["12345"], "code 12345", "code 12345"),
+        (["12a45"], "code 12a45", "code 12a45"),
         (["123456"], "code 123456", "code (hidden)"),
         (["secret", "secret-longer"], "secret-longer", "(hidden)"),
         (["first line\nno\nlast line"], "first line, no, last line", "(hidden), no, (hidden)"),
@@ -66,6 +66,42 @@ def test_it_is_replaced_however_a_page_or_an_address_writes_it(written: str) -> 
 )
 def test_only_lines_long_enough_to_be_nobody_elses_words_are_replaced(typed: list[str], text: str, shown: str) -> None:
     assert knowing(*typed).texts.hide(text) == shown
+
+
+@pytest.mark.parametrize(
+    ("typed", "text", "shown"),
+    [
+        ("737", "code 737, <b>737</b>", "code (hidden), <b>(hidden)</b>"),
+        ("737", "[ref=e737] a737 7370 1737 73 7", "[ref=e737] a737 7370 1737 (hidden)"),
+        ("73", "code 73", "code 73"),
+        ("12/29", "12/29 1229 12 / 29 12-29 12\\/29 ?to=12%2F29", "(hidden) " * 5 + "?to=(hidden)"),
+        ("1234", "1\n2\n3\n4", "1\n2\n3\n4"),
+        ("4000 1234 5678 9017", "4000123456789017 4000-1234-5678-9017", "(hidden) (hidden)"),
+        ("5550100199", "+(555) 010-0199, 555&nbsp;010 0199", "+((hidden), (hidden)"),
+        ("1234567", "1,234,567", "(hidden)"),
+    ],
+)
+def test_a_number_is_replaced_however_its_digits_are_grouped(typed: str, text: str, shown: str) -> None:
+    assert knowing(typed).texts.hide(text) == shown
+
+
+def test_a_longer_number_is_replaced_whole_when_it_begins_with_a_shorter_one() -> None:
+    assert knowing("555", "5550100199").texts.hide("555 010 0199") == "(hidden)"
+
+
+def test_a_field_that_groups_the_digits_anew_is_known() -> None:
+    texts = knowing("123,4567", "12", "").texts
+
+    assert texts.holds("1,234,567") and texts.holds("1234567") and texts.holds("12")
+    assert not texts.holds("1,234,568") and not texts.holds("1-2") and not texts.holds("-") and not texts.holds("")
+
+
+def test_many_numbers_are_looked_for_in_no_time() -> None:
+    typed = knowing(*(f"{at:03}" for at in range(1000)), *("1" * at for at in range(20, 100)))
+    started = time.monotonic()
+
+    assert typed.texts.hide("1 " * 100_000 + "x")
+    assert time.monotonic() - started < 5
 
 
 @pytest.mark.parametrize(

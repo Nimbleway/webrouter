@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from web_router.constants_snapshot import BROWSER_HIDDEN_VALUE
 from web_router_gateway.browser_worker.constants_typed import (
     LEAST_TYPED_CHARS,
+    LEAST_TYPED_DIGITS,
     LONGEST_TYPED_LINE,
     MOST_TYPED_CHARS,
     MOST_TYPED_FIELDS,
@@ -19,6 +20,11 @@ from web_router_gateway.browser_worker.constants_typed import (
 
 _QUOTED = {'"': r"\\\"", "'": "&apos;|''", "\\": r"\\\\", "/": r"\\/"}
 """How a string in JSON, JavaScript or YAML writes a character, where it has a way of its own."""
+
+_GROUPED = r"[ \u00a0\u202f().,/+-]"
+"""What stands between the digits of a card, a phone number, a date or an amount."""
+_BETWEEN = rf"(?:{_GROUPED}|\\/|&nbsp;|%(?:25)*2[089b-fB-F]){{0,3}}"
+"""The same, also as HTML, JSON or an address writes it."""
 
 
 class Texts:
@@ -50,14 +56,17 @@ class Texts:
                 texts[:] = [one if one != longest else "" for one in texts]
 
     def holds(self, text: str) -> bool:
-        """Whether a field held exactly ``text``."""
-        return bool(text) and text in self._all()
+        """Whether a field held exactly ``text``, or the same number in other groups."""
+        number = _number(text)
+        return bool(text) and any(text == one or (number and number == _number(one)) for one in self._all())
 
     def hide(self, text: str) -> str:
         """``text`` without what a person typed, also as an address or HTML writes it."""
         lines = {_plain(line) for typed in self._all() for line in typed.splitlines()}
         pieces = frozenset(piece for line in lines if len(line) >= LEAST_TYPED_CHARS for piece in _pieces(line))
-        return _pattern(pieces).sub(BROWSER_HIDDEN_VALUE, text) if pieces else text
+        text = _pattern(pieces).sub(BROWSER_HIDDEN_VALUE, text) if pieces else text
+        numbers = frozenset(filter(None, map(_number, lines)))
+        return _numbers(numbers).sub(BROWSER_HIDDEN_VALUE, text) if numbers else text
 
     def _all(self) -> Iterator[str]:
         return (text for texts in self._fields.values() for text in texts)
@@ -70,6 +79,12 @@ def _adds_to(longer: str, shorter: str) -> bool:
     alike = (one == other for one, other in zip(longer, shorter, strict=False))
     start = next((at for at, same in enumerate(alike) if not same), len(shorter))
     return longer.endswith(shorter[start:])
+
+
+def _number(line: str) -> str:
+    """The digits of ``line``, if it is a number and not too short a one."""
+    digits = re.sub(_GROUPED, "", line)
+    return digits if re.fullmatch(rf"[0-9]{{{LEAST_TYPED_DIGITS},}}", digits) else ""
 
 
 def _plain(line: str) -> str:
@@ -93,6 +108,13 @@ def _pattern(pieces: frozenset[str]) -> re.Pattern[str]:
         rests[piece[0]].append("".join(map(_written, piece[1:])))
     ways = (f"{_written(first)}(?:{'|'.join(rest)})" for first, rest in rests.items())
     return re.compile("|".join(ways), re.IGNORECASE)
+
+
+@functools.lru_cache(maxsize=1)
+def _numbers(numbers: frozenset[str]) -> re.Pattern[str]:
+    """What finds any of ``numbers`` that is not part of a longer word or number."""
+    ways = "|".join(_BETWEEN.join(number) for number in sorted(numbers, key=len, reverse=True))
+    return re.compile(rf"(?<!\w)(?:{ways})(?!\w)")
 
 
 @functools.cache
