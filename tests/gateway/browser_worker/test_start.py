@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import ipaddress
 import ssl
+import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,7 @@ import pytest
 import uvicorn
 from cryptography.x509.oid import ExtendedKeyUsageOID, ObjectIdentifier
 
-from tests.gateway.browser_worker.conftest import FakeHandle, Worker, write_certificates
+from tests.gateway.browser_worker.conftest import HERE, FakeHandle, Worker, write_certificates
 from web_router.exceptions import ProviderError
 from web_router_gateway.browser_worker import __main__ as entry
 from web_router_gateway.browser_worker.checks import (
@@ -129,9 +130,24 @@ async def test_only_a_client_with_a_certificate_of_the_same_authority_is_served(
                 await health(url, tmp_path, own)
 
 
+async def test_a_client_that_pools_its_connections_hardly_delays_the_exit(worker: Worker, tmp_path: Path) -> None:
+    write_certificates(tmp_path, SERVER)
+    async with client_of(tmp_path, tmp_path) as client:
+        async with listening(worker, tmp_path) as url:
+            assert (await client.post(url + HERE, json={"timeout": 60})).status_code == 201
+            assert (await client.delete(url + HERE)).status_code == 204
+            closed = time.monotonic()
+        assert time.monotonic() - closed < 1.5
+
+        async with listening(worker, tmp_path) as url:
+            assert (await client.post(url + HERE, json={"timeout": 60})).status_code == 201
+            left_open = time.monotonic()
+        assert time.monotonic() - left_open < 5
+
+
 @contextlib.asynccontextmanager
 async def listening(worker: Worker, tls: Path) -> AsyncIterator[str]:
-    config = entry.server_config(OnlySession(worker._open, worker.finished.set), tls)
+    config = entry.server_config(OnlySession(worker._open, lambda: setattr(server, "should_exit", True)), tls)
     config.host, config.port = "127.0.0.1", 0
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())
@@ -145,8 +161,12 @@ async def listening(worker: Worker, tls: Path) -> AsyncIterator[str]:
 
 
 async def health(url: str, authority: Path, own: Path | None) -> httpx.Response:
+    async with client_of(authority, own) as client:
+        return await client.get(f"{url}/healthz")
+
+
+def client_of(authority: Path, own: Path | None) -> httpx.AsyncClient:
     context = ssl.create_default_context(cafile=str(authority / "ca.crt"))
     if own is not None:
         context.load_cert_chain(own / "client.crt", own / "client.key")
-    async with httpx.AsyncClient(verify=context) as client:
-        return await client.get(f"{url}/healthz")
+    return httpx.AsyncClient(verify=context)
