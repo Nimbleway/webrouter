@@ -35,9 +35,9 @@ from web_router.mcp.shaping import (
     shape_extract,
     shape_pending,
     shape_research,
-    shape_search,
 )
 from web_router.mcp.shaping_answer import shape_answer
+from web_router.mcp.shaping_search import shape_matching
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget
 from web_router.routing.plan_type import Plan
@@ -55,7 +55,7 @@ if TYPE_CHECKING:
     from web_router.mcp.tools import WebRouterTools
 
 _SHAPERS: dict[type, tuple[str, Callable[..., dict[str, Any]]]] = {
-    SearchResponse: (MCP_TOOL_SEARCH, shape_search),
+    SearchResponse: (MCP_TOOL_SEARCH, shape_matching),
     ExtractResponse: (MCP_TOOL_EXTRACT, shape_extract),
     AnswerResponse: (MCP_TOOL_ANSWER, shape_answer),
     ResearchResponse: (MCP_TOOL_RESEARCH, shape_research),
@@ -115,7 +115,7 @@ async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict
     """``plan`` run, shaped as its method's own tool shapes it; a job still going after its wait, as a handle."""
     if plan.tool in _JOBS:
         return await _job_ran(tools, plan, budget)
-    return _shaped(tools, await tools.router.run(plan, budget=budget))
+    return _shaped(tools, await tools.router.run(plan, budget=budget), plan.prompt)
 
 
 async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:
@@ -130,18 +130,22 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
         handle = tools.store.add(plan.tool, job=job).handle
         pending = shape_pending(job, handle, wait=waited, note=note)
         return {"tool": plan.tool, **pending, "decision": _shown(tools, job.decision or plan.decision)}
-    return _shaped(tools, response)
+    return _shaped(tools, response, plan.prompt)
 
 
-def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
-    """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``."""
+def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[str, Any]:
+    """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``.
+
+    A search too long to show whole shows of each result the passages that match ``prompt``, not its first characters.
+    """
     tool, shape = _SHAPERS[type(response)]
+    request = {"request": prompt} if tool == MCP_TOOL_SEARCH else {}
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
     handle = tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle
     return {
         "tool": tool,
-        **shape(response, handle, budget=result_budget(tool)),
+        **shape(response, handle, budget=result_budget(tool), **request),
         "decision": _shown(tools, response.decision),
     }
 
