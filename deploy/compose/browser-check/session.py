@@ -56,6 +56,10 @@ def main() -> int:
         def status_of(url: str) -> object:
             return worker.post(f"{SESSION}/goto", json={"url": url}).json().get("status_code")
 
+        def refused(url: str) -> bool:
+            answer = worker.post(f"{SESSION}/goto", json={"url": url})
+            return answer.status_code == 403 and "10.0.0." not in answer.text
+
         checks = {
             "a session opens": worker.post(SESSION, json={"timeout": 120}).status_code == 201,
             "a page without HTTPS loads": status_of(f"http://site.example.com/?{here}:3478") == 200,
@@ -63,7 +67,8 @@ def main() -> int:
         text = until_done(worker)
         checks["the page's script reaches its own site"] = "own site: true" in text
         checks["the page's WebRTC call sends nothing"] = "called" in text and silent(udp)
-        checks["a page is not sent on to a private name"] = status_of("http://site.example.com/to/navigation") == 407
+        checks["a page is not sent on to a private name"] = refused("http://site.example.com/to/navigation")
+        checks["a page does not frame a private name"] = refused("http://site.example.com/framed")
         checks["a page with HTTPS loads"] = status_of("https://one.one.one.one/") == 200
         checks["the session closes"] = worker.delete(SESSION).status_code == 204
         checks["the worker is free again"] = free_again(worker)

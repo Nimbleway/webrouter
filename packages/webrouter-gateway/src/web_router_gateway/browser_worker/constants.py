@@ -12,6 +12,9 @@ EXIT_REFUSED = 2
 
 ENV_PROXY = "WEB_ROUTER_BROWSER_PROXY"
 PROXY_SCHEME = "http"
+PROXY_REFUSED_STATUS = 407
+PROXY_ERROR_HEADER = "x-smokescreen-error"
+"""On every answer the proxy writes itself. It takes the header off a site's answer that it passes on."""
 
 WORKER_HOST = "0.0.0.0"  # the network it is on holds one worker, the proxy and the Gateway
 WORKER_PORT = 9443
@@ -75,6 +78,7 @@ MSG_BUSY = "This worker already has a session."
 MSG_NO_SESSION = "This worker has no session with that id."
 MSG_ENDED_OPENING = "the session ended while its browser was starting"
 MSG_UNCHECKED = "the worker could not check in time where the page had been, so it closed the session"
+MSG_PROXY_REFUSED = "the proxy did not open it: the address is private, does not exist or did not answer"
 MSG_STUCK = "the page did not answer within {seconds:g}s"
 REFUSALS = {
     MCP_MSG_BROWSER_REFUSED_PRIVATE.format(env_var=ENV_MCP_PRIVATE_URLS): "that is a private or loopback address",

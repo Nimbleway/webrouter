@@ -11,7 +11,8 @@ NAMES = {"one.one.one.one": "1.1.1.1", "site.example.com": HERE}
 NAMES |= {f"{way}.private.example.com": "10.0.0.2" for way in ("frame", "fetch", "redirect", "socket", "navigation")}
 
 # Its own rules may hide from a page what became of a request, so browser-check.sh reads the proxy's log for that.
-PAGE = """<title>trying</title><pre></pre><iframe src="http://frame.private.example.com/"></iframe><script>
+FRAMED = "<title>framed</title><iframe src='http://frame.private.example.com/'></iframe>"
+PAGE = """<title>trying</title><pre></pre><script>
 const say = (line) => document.querySelector('pre').append(line + '\\n');
 const request = (url) => fetch(url).then((answer) => answer.ok, () => false);
 const socket = (url) => new Promise((done) => {
@@ -44,7 +45,7 @@ class Site(http.server.BaseHTTPRequestHandler):
             self.send_header("Location", f"http://{away}.private.example.com/")
         self.send_header("Content-Type", "text/html")
         self.end_headers()
-        self.wfile.write(PAGE.encode())
+        self.wfile.write((FRAMED if self.path == "/framed" else PAGE).encode())
 
 
 def dns() -> None:

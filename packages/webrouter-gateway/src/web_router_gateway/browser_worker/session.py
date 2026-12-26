@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING
@@ -33,6 +34,7 @@ from web_router_gateway.browser_worker.constants import (
     SETTLE_SECONDS,
     WORKER_PROG,
 )
+from web_router_gateway.browser_worker.refusals import hide_refusals
 from web_router_gateway.browser_worker.usage import used
 
 if TYPE_CHECKING:
@@ -103,6 +105,8 @@ class OnlySession:
         async with self._acting:
             if isinstance(action, Goto):
                 _raise_refusal(guard.policy.refusal(action.url))
+                with contextlib.suppress(AddressRefused):  # of the page this one replaces
+                    await self._settle(guard, session_id, name)
             seconds = action.seconds() + ACTION_GRACE_SECONDS
             try:
                 async with asyncio.timeout(seconds):
@@ -142,6 +146,7 @@ class OnlySession:
         async def connected(page: Page) -> None:
             page.on("crash", self._lost)
             page.on("close", self._lost)  # as when the browser itself dies
+            hide_refusals(page, guard)
             await guard.install(page)
 
         handle.on_connect(connected)

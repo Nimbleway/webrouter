@@ -18,6 +18,8 @@ from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, Screenshot
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.browser import constants
+from web_router_gateway.browser_worker.constants import MSG_PROXY_REFUSED
+from web_router_gateway.browser_worker.session import AddressRefused
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 
@@ -131,6 +133,18 @@ async def test_a_lost_worker_is_charged_only_until_it_last_answered(stand: Stand
     await session.close()
     assert stand.holds() == [("settled", 2 * MINUTE)]
     assert session.released
+
+
+async def test_a_page_the_worker_refuses_leaves_the_session_open(gateway: Client, fleet: Fleet) -> None:
+    async def refuses(**_: Any) -> None:
+        raise AddressRefused(MSG_PROXY_REFUSED)
+
+    fleet.one.handle.goto = refuses  # type: ignore[method-assign]
+    async with gateway(browser=fleet.section()) as client:
+        session = {"session_id": await opened(client)}
+        went = await call(client, "browser_goto", {**session, "url": URL})
+        assert went["isError"] and f"browser_goto refused: {MSG_PROXY_REFUSED}." in went["content"][0]["text"]
+        assert not (await call(client, "browser_press", {**session, "key": "Enter"})).get("isError")
 
 
 async def test_one_team_cannot_hold_every_worker(stand: Stand, fleet: Fleet) -> None:
