@@ -36,7 +36,7 @@ async def test_a_person_sees_and_drives_the_tab_a_page_opens_and_then_the_page_a
         seen, page = Seen(socket), await page_of(session)
         await seen.next(bytes)
         await click(seen, 50, 120)
-        await told(seen, url="http://shop.example.com/login", tabs=2)
+        await told(seen, url="http://shop.example.com/login", tabs=2, width=0)  # the picture is still the other tab's
         assert (await seen.next(bytes))[:3] == b"\xff\xd8\xff"
         await seen.do(type="paste", text="samantha")
         await until(page.context.pages[1], "user.value === 'samantha'")
@@ -65,6 +65,37 @@ async def test_a_person_can_close_a_tab_the_page_opened_but_not_the_page() -> No
             await until(page, "user.value === 'still here'")
 
 
+async def test_a_tab_that_hangs_as_it_loads_is_told_of_and_can_be_closed() -> None:
+    hangs = "<script>if (location.pathname === '/login') for (;;);</script>"
+    async with serving(OPENER + hangs) as (_, address), connect(address) as socket:
+        seen = Seen(socket)
+        await seen.next(bytes)
+        await click(seen, 50, 120)
+        async with asyncio.timeout(10):
+            await told(seen, tabs=2)
+            await seen.do(type="close_tab")
+            await told(seen, url="http://shop.example.com/", tabs=1)
+
+
+async def test_a_question_tells_which_tab_asks_it_and_takes_only_its_own_answer() -> None:
+    asks = OPENER + "<script>const ask = () => { document.title = prompt('Your password?', 'none'); }</script>"
+    async with serving(asks) as (session, address), connect(address) as socket:
+        seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
+        async with page.context.expect_page():
+            await page.evaluate("void open('http://bank.example.org/login')")
+        await told(seen, url="http://bank.example.org/login")
+        await page.evaluate("void setTimeout(ask, 0)")
+        asked = (await told(seen, url="http://bank.example.org/login", tabs=2))["dialog"]
+        assert (asked["id"], asked["url"], asked["message"]) == (1, "http://shop.example.com/", "Your password?")
+        await seen.do(type="answer", id=2, accept=True, text="not for this one")
+        await seen.do(type="answer", id=1, accept=True, text="hunter2-9")
+        await told(seen, dialog=None)
+        await until(page, "document.title === 'hunter2-9'")
+        typed = (await session.control(ID)).typed.texts
+        assert typed.holds("hunter2-9") and not typed.holds("not for this one")
+
+
 async def test_a_tab_that_hangs_can_be_closed() -> None:
     async with serving(OPENER) as (session, address), connect(address) as socket:
         seen, page = Seen(socket), await page_of(session)
@@ -79,24 +110,37 @@ async def test_a_tab_that_hangs_can_be_closed() -> None:
 
 
 @pytest.mark.parametrize(
-    ("answer", "result"), [({"accept": True, "text": "blue"}, "blue"), ({"accept": False}, "null")]
+    ("answer", "result"),
+    [
+        ({"accept": True, "text": "blue"}, "blue"),
+        ({"accept": True, "text": "crimson"}, "crimson"),
+        ({"accept": False}, "null"),
+    ],
 )
 async def test_a_person_answers_the_pages_question(answer: dict[str, Any], result: str) -> None:
-    asks = "document.title = String(prompt('Colour?', 'red'))"
+    asks = "document.title = String(prompt('Colour?', 'crimson'))"
     async with serving(f'<body onmousedown="{asks}"><input id=user autofocus>') as (session, address):
         page = await page_of(session)
         async with connect(address) as socket:
             seen = Seen(socket)
             await seen.next(bytes)
             await click(seen, 300, 300)
-            await told(seen, dialog={"kind": "prompt", "message": "Colour?", "text": "red"})
+            asked = {
+                "id": 1,
+                "url": "http://shop.example.com/",
+                "kind": "prompt",
+                "message": "Colour?",
+                "text": "crimson",
+            }
+            await told(seen, dialog=asked)
             for _ in range(8):  # which the page takes none of, and which must not hold up the answer
                 await seen.do(type="paste", text="unseen")
-            await seen.do(type="answer", **answer)
+            await seen.do(type="answer", id=1, **answer)
             async with asyncio.timeout(4):
                 await told(seen, dialog=None)
             await until(page, f"document.title === '{result}'")
             assert await page.input_value("#user") == ""
+            assert not (await session.control(ID)).typed.texts.holds("crimson")  # the page's own word
 
 
 async def test_a_question_nobody_is_left_to_answer_does_not_hold_the_page() -> None:
@@ -105,7 +149,8 @@ async def test_a_question_nobody_is_left_to_answer_does_not_hold_the_page() -> N
             seen = Seen(socket)
             await seen.next(bytes)
             await click(seen, 300, 300)
-            await told(seen, dialog={"kind": "confirm", "message": "Sure?", "text": ""})
+            while not (await told(seen))["dialog"]:
+                pass
         await until(await page_of(session), "document.title === 'false'")
 
 

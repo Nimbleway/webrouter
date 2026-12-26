@@ -14,11 +14,13 @@ MOUSE = {"type": "mouse", "event": "mouseMoved", "x": 1, "y": 2}
 WHEEL = {"type": "wheel", "x": 1, "y": 2, "dx": 0, "dy": 3}
 KEY = {"type": "key", "down": True, "key": "a", "code": "KeyA", "number": 65}
 PASTE = {"type": "paste", "text": "a"}
-ANSWER = {"type": "answer", "accept": True}
+ANSWER = {"type": "answer", "id": 1, "accept": True}
+CLOSE = {"type": "close_tab"}
 
 
 @pytest.mark.parametrize(
-    "given", [MOUSE, WHEEL, KEY, PASTE, {**PASTE, "text": "a" * 100_000}, ANSWER, {"type": "close_tab"}]
+    "given",
+    [MOUSE, WHEEL, KEY, {**PASTE, "text": "a" * 100_000}, ANSWER, {**ANSWER, "text": "a" * 10_000}, CLOSE],
 )
 def test_what_a_person_can_do_is_taken(given: dict[str, Any]) -> None:
     read(json.dumps(given))
@@ -40,7 +42,7 @@ def test_what_a_person_can_do_is_taken(given: dict[str, Any]) -> None:
         {**KEY, "text": "a" * 9},
         {**KEY, "commands": ["paste"]},
         {**PASTE, "text": "a" * 100_001},
-        {**ANSWER, "text": "a" * 100_001},
+        {**ANSWER, "text": "a" * 10_001},
         {"type": "drag"},
     ],
 )

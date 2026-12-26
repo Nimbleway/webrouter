@@ -9,10 +9,10 @@
   </head>
   <body>
     <header hidden>
-      <p id="address" title="The address of the page below"><b></b><span></span></p>
+      <p id="address" title="The address of the page below"><i hidden>Not encrypted</i><b><bdi></bdi></b><span></span></p>
       <button id="close-tab" type="button" hidden>Close this tab</button>
       <span id="left" role="timer" title="How long you still have the page"></span>
-      <button id="hand-back" type="button">Hand back</button>
+      <button id="hand-back" type="button" title="F6 leads here from the page">Hand back</button>
     </header>
     <main>
       <section id="notice">
@@ -20,13 +20,13 @@
         <button id="start" type="button">Start</button>
       </section>
       <canvas id="screen" hidden></canvas>
-      <textarea id="keys" aria-label="The page. What you type here goes to it." autocomplete="off" autocapitalize="off"
+      <textarea id="keys" aria-label="The page. What you type here goes to it. F6 leads out of it." autocomplete="off" autocapitalize="off"
         autocorrect="off" spellcheck="false"></textarea>
     </main>
-    <dialog id="question">
-      <p><b>The page says</b></p>
+    <dialog id="question" aria-labelledby="asker">
+      <p><b id="asker"></b></p>
       <p id="message"></p>
-      <input id="answer" aria-labelledby="message" autocomplete="off">
+      <input id="answer" aria-labelledby="message" maxlength="10000" autocomplete="off">
       <button id="no" type="button">Cancel</button>
       <button id="yes" type="button">OK</button>
     </dialog>

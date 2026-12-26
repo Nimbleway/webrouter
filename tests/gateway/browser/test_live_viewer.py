@@ -94,14 +94,16 @@ async def test_a_person_types_answers_and_hands_back(stand: Stand, certificates:
         await press(person, 50, 220)
         await person.wait_for_selector("#question[open]")
         assert (await person.text_content("#message"), await person.input_value("#answer")) == ("Colour?", "red")
-        await person.fill("#answer", "blue")
+        assert await person.text_content("#asker") == "shop.example.com says"
+        await person.fill("#answer", "samantha")
         await person.click("#yes")
         await person.wait_for_selector("#question:not([open])", state="attached")
 
         await person.click("#hand-back")
         await person.wait_for_selector("text=You handed the page back")
         shown = (await agent.post(f"{path}/snapshot", json={})).json()
-        assert shown["title"] == "blue" and "(hidden)" in shown["tree"] and "Sam 1" not in str(shown)
+        assert shown["title"] == "(hidden)" and "(hidden)" in shown["tree"]
+        assert "Sam 1" not in str(shown) and "samantha" not in str(shown)
 
 
 async def test_a_person_follows_a_tab_and_closes_it(stand: Stand, certificates: Path) -> None:

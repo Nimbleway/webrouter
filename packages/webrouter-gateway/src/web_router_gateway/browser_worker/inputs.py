@@ -71,9 +71,10 @@ class Paste(_Input):
 
 
 class Answer(_Input):
-    """What the person says to the page's dialog."""
+    """What the person says to the page's dialog ``id``. Any other is left as it is."""
 
     type: Literal["answer"]
+    id: int
     accept: bool
     text: str = Field("", max_length=10_000)
 

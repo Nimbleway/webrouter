@@ -23,12 +23,14 @@ _LOG = logging.getLogger(WORKER_PROG)
 
 def view_route(session: OnlySession) -> WebSocketRoute:
     async def view(socket: WebSocket) -> None:
-        async def shown(page: Page) -> None:
-            await socket.accept()
-            await show(page, socket)
-
         try:
-            await (await session.control(socket.path_params["session_id"])).view(shown)
+            control = await session.control(socket.path_params["session_id"])
+
+            async def shown(page: Page) -> None:
+                await socket.accept()
+                await show(page, socket, control.typed)
+
+            await control.view(shown)
         except (NoSuchSession, PersonNotInControl):
             pass  # a close before the accept refuses the connection
         except WebSocketDisconnect:

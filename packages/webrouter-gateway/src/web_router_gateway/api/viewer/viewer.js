@@ -51,32 +51,36 @@ function told(message) {
 }
 
 function show() {
-  let parts = ["", state.url];
-  try {
-    const url = new URL(state.url);
-    if (url.host) parts = [url.host, `${url.pathname}${url.search}${url.hash}`];
-    if (url.protocol === "http:") parts[1] += "  (not encrypted)";
-  } catch { /* shown as it is */ }
-  document.querySelector("#address b").textContent = parts[0];
-  document.querySelector("#address span").textContent = parts[1];
+  const url = URL.parse(state.url);
+  const [host, rest] = url?.host ? [url.host, `${url.pathname}${url.search}${url.hash}`] : ["", state.url];
+  document.querySelector("#address bdi").textContent = host;
+  document.querySelector("#address span").textContent = rest;
+  document.querySelector("#address i").hidden = url?.protocol !== "http:";
   find("close-tab").hidden = state.tabs < 2;
+  bar.hidden = false;
+  screen.classList.toggle("waiting", !state.width);  // the picture is still another tab's
   ask(state.dialog);
 }
 
+let asked = null;  // the question shown last, which may be answered already
 function ask(dialog) {
+  if (dialog?.id === asked?.id) return;
+  asked = dialog;
   if (!dialog) {
-    if (question.open) question.close();
+    question.close();
     return;
   }
+  find("asker").textContent = `${URL.parse(dialog.url)?.host || dialog.url} says`;
   find("message").textContent = dialog.kind === "beforeunload" ? "Leave this page? What you typed may be lost." : dialog.message;
   find("answer").hidden = dialog.kind !== "prompt";
   find("answer").value = dialog.text;
   find("no").hidden = dialog.kind === "alert";
-  if (!question.open) question.showModal();
+  question.close();
+  question.show();  // not as a modal one, which would keep the person from handing the page back
 }
 
 function answer(accept) {
-  send({type: "answer", accept, text: find("answer").value});
+  send({type: "answer", id: asked.id, accept, text: find("answer").value});
   question.close();
   keys.focus();
 }
@@ -97,11 +101,10 @@ async function draw(picture) {
   }
   drawing = false;
   if (over || !token) return;
+  screen.hidden = false;
+  if (notice.hidden) return;
   say("");
-  const first = screen.hidden;
-  bar.hidden = screen.hidden = false;
-  screen.classList.remove("waiting");
-  if (first) keys.focus();
+  if (!question.open) keys.focus();
 }
 
 function ended(reason) {
@@ -134,11 +137,16 @@ start.addEventListener("click", () => {
   connect();
 });
 find("hand-back").addEventListener("click", () => send({type: "hand_back"}));
-find("close-tab").addEventListener("click", () => { act({type: "close_tab"}); keys.focus(); });
+find("close-tab").addEventListener("click", () => { send({type: "close_tab"}); keys.focus(); });
 find("yes").addEventListener("click", () => answer(true));
 find("no").addEventListener("click", () => answer(false));
 find("answer").addEventListener("keydown", (event) => { if (event.key === "Enter") answer(true); });
-question.addEventListener("cancel", (event) => { event.preventDefault(); answer(false); });
+question.addEventListener("keydown", (event) => { if (event.key === "Escape") answer(false); });
+keys.addEventListener("keydown", (event) => {
+  if (event.key !== "F6") return;
+  event.preventDefault();
+  find("hand-back").focus();
+});
 window.addEventListener("hashchange", () => location.reload());  // another link, opened in this window
 sendKeys(keys, act);
 sendMouse(screen, keys, () => state, act);

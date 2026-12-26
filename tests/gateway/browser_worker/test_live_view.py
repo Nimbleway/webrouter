@@ -80,7 +80,8 @@ async def test_a_person_sees_the_page_and_its_address() -> None:
     async with serving() as (session, address), connect(address) as socket:
         seen = Seen(socket)
         size = await (await page_of(session)).evaluate("({width: innerWidth, height: innerHeight})")
-        assert await seen.next(str) == {"url": "http://shop.example.com/", **size, "tabs": 1, "dialog": None}
+        state = {"url": "http://shop.example.com/", "width": 0, "height": 0, "tabs": 1, "dialog": None}
+        assert (await seen.next(str), await seen.next(str)) == (state, {**state, **size})
         assert (await seen.next(bytes))[:3] == b"\xff\xd8\xff"
         await (await page_of(session)).evaluate("history.pushState(0, '', '/next')")
         assert (await seen.next(str))["url"] == "http://shop.example.com/next"

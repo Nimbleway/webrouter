@@ -85,7 +85,8 @@ WATCH_JS = (
     for (const kind of ['keydown', 'focusout']) window.addEventListener(kind, done, options);
   };
   const lists = new CSSStyleSheet();
-  lists.replaceSync(`select:not([multiple]):not([size]), ::picker(select) { appearance: base-select !important; }`);
+  const one = 'select:not([multiple]):is(:not([size]), [size="1"])';
+  lists.replaceSync(`${one}, ::picker(select) { appearance: base-select !important; }`);
   const draw = () => {
     if (!document.adoptedStyleSheets.includes(lists)) document.adoptedStyleSheets.push(lists);
   };

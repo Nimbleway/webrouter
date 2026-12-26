@@ -104,7 +104,7 @@ async def test_nor_does_a_tab_the_page_opened_before_or_opens_for_them(before: b
             await link.page.evaluate("void (window.tab = window.open('/other'))")
         if before:
             await control.take_over()  # over a connection of the person's own
-        tab = link.page.context.pages[1]
+        (tab,) = (page for page in link.page.context.pages if page is not link.page)
         await tab.wait_for_url("**/other")
         async with tab.expect_event("framenavigated", lambda _: tab.url == "about:blank", timeout=5000):
             await link.page.evaluate("void (tab.location = '/out')")  # leads to a private address

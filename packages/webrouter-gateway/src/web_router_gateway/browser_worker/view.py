@@ -13,6 +13,7 @@ from starlette.websockets import WebSocket, WebSocketDisconnect
 from web_router_gateway.browser_worker.constants import INPUT_SECONDS, STOP_SECONDS
 from web_router_gateway.browser_worker.dialogs import Dialogs
 from web_router_gateway.browser_worker.inputs import Answer, CloseTab, read
+from web_router_gateway.browser_worker.typed import Typed
 
 if TYPE_CHECKING:
     from playwright.async_api import CDPSession, Page
@@ -20,21 +21,22 @@ if TYPE_CHECKING:
 PICTURE = {"format": "jpeg", "quality": 70, "maxWidth": 1920, "maxHeight": 1200}
 
 
-async def show(page: Page, viewer: WebSocket) -> None:
+async def show(page: Page, viewer: WebSocket, typed: Typed) -> None:
     """Send the picture of the tab in front each time it changes, and do to it what comes back, until ``viewer`` leaves.
 
     The tab opened last is in front, and the one before it once that one closes. ``page`` is the session's own, which
     a person cannot close.
 
     Before a picture that another address, size, number of tabs or dialog goes with, a text tells them: ``{"url",
-    "width", "height", "tabs", "dialog"}``. The size is in the tab's own pixels, which a mouse's position counts in.
+    "width", "height", "tabs", "dialog"}``. The size is in the tab's own pixels, which a mouse's position counts in, and
+    0 until the tab's first picture. ``typed`` takes note of what the person answers to a dialog.
     """
-    await _View(page, viewer).run()
+    await _View(page, viewer, typed).run()
 
 
 class _View:
-    def __init__(self, page: Page, viewer: WebSocket) -> None:
-        self._own, self._viewer = page, viewer
+    def __init__(self, page: Page, viewer: WebSocket, typed: Typed) -> None:
+        self._own, self._viewer, self._typed = page, viewer, typed
         self._front: Page | None = None
         self._cdp: CDPSession | None = None
         self._size = (0, 0)
@@ -87,7 +89,9 @@ class _View:
 
         while True:
             self._tabs.clear()
-            front, shown = self._own.context.pages[-1], self._front
+            # The own page need not be the first: a new connection lists the tabs in an order of its own.
+            others = [page for page in self._own.context.pages if page is not self._own]
+            front, shown = (others or [self._own])[-1], self._front
             before = self._cdp
             if front is not shown:
                 self._cdp, self._front, self._size = None, front, (0, 0)
@@ -117,7 +121,7 @@ class _View:
                 size = came[1]["metadata"]
                 self._size = (size["deviceWidth"], size["deviceHeight"])
             stands = self._stands()
-            if stands != told and (all(self._size) or self._dialogs.first):
+            if stands != told:
                 await self._viewer.send_text(told := stands)
             if came is not None:
                 await self._viewer.send_bytes(base64.b64decode(came[1]["data"]))
@@ -141,7 +145,7 @@ class _View:
         while (message := await self._viewer.receive())["type"] == "websocket.receive":
             what = read(message.get("text") or "")
             if isinstance(what, Answer):
-                await self._dialogs.answer(what.accept, what.text)
+                await self._answer(what)
             elif isinstance(what, CloseTab):
                 await self._close_front()
             elif self._cdp is not None and all(self._size) and not self._dialogs.first:  # else it was meant for another
@@ -149,6 +153,13 @@ class _View:
                 self._doing.add(doing)
                 doing.add_done_callback(self._doing.discard)
                 await asyncio.wait([doing], timeout=INPUT_SECONDS)
+
+    async def _answer(self, answer: Answer) -> None:
+        asked = self._dialogs.first
+        if asked and asked["id"] == answer.id:
+            if answer.accept and answer.text != asked["text"]:
+                self._typed.answered(answer.text)
+            await self._dialogs.answer(answer.accept, answer.text)
 
     async def _close_front(self) -> None:
         from playwright.async_api import Error

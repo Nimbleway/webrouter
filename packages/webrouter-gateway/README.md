@@ -290,10 +290,17 @@ The person opens a link of yours, clicks **Start**, and has the agent's page in 
 - **Whoever opens the code first gets the page.** It needs no Gateway key. It works once, for 2 minutes, and a newer
   one ends it. Send it only to the person it is for.
 - **The address above the picture is the real one** of the tab shown. The person should check it before they type a
-  password: an agent that was misled can ask for a person on a fake login page.
-- **The view follows new tabs**: it shows the one opened last, and the one before once that one closes. The person can
-  close any but the agent's own. The agent keeps its own page. Alerts and questions of a page appear in the viewer.
-- **Not everything works**: passkeys, file uploads and sound do not. Dropdown lists look plainer than usual.
+  password: an agent that was misled can ask for a person on a fake login page. An address too long for the window is
+  cut at the start of its host, so what is left names the site's owner.
+- **The view follows new tabs**: it shows the one opened last, and the one before once that one closes. When several
+  were open before the person came, it can begin on any of them. The person can close any but the agent's own. The
+  agent keeps its own page.
+- **Alerts and questions of a page appear in the viewer**, with the site of the tab that asks, which can be another than
+  the one shown. A frame inside that tab can be of another site still.
+- **Not everything works**: passkeys, file uploads and sound do not. Dropdown lists look plainer than usual, and those
+  of some pages, such as in a shadow root, do not show when open: the arrow keys choose in them all the same. A paste is
+  cut after 100,000 characters.
+- **Every key goes to the page but F6**, which leads to the viewer's own buttons.
 - **No other site can show this page inside its own.**
 - **A dropped connection opens again by itself**, and nobody has control meanwhile. A window closed or loaded
   anew needs a new link.
@@ -306,8 +313,9 @@ To build a page of your own instead, open a WebSocket at the same path. Browsers
 - **The first message** is `{"code": "..."}`, within 10 seconds. The answer holds a `token` and the `seconds_left` of
   the person's 15 minutes. When 100 connections have yet to send that message, a further one is refused.
 - **The page then arrives** as JPEG images of the tab in front. Before the first one, and whenever one of them changes,
-  a text tells `{"url", "width", "height", "tabs", "dialog"}`: how many tabs are open, and the page's alert or question
-  as `{"kind", "message", "text"}`, or `null`.
+  a text tells `{"url", "width", "height", "tabs", "dialog"}`: how many tabs are open, and a page's alert or question
+  as `{"id", "url", "kind", "message", "text"}`, or `null`. The size is 0 until a tab's first picture, and what the
+  person does meanwhile is dropped, but for `answer`, `close_tab` and `hand_back`.
 - **The person acts** with JSON messages, with positions in the page's own pixels:
 
   | `type` | Its fields |
@@ -316,7 +324,7 @@ To build a page of your own instead, open a WebSocket at the same path. Browsers
   | `wheel` | `x`, `y`, `dx`, `dy`, `modifiers` |
   | `key` | `down`, `key`, `code`, `number` (its `keyCode`), `text`, `modifiers` |
   | `paste` | `text`, up to 100,000 characters |
-  | `answer` | `accept`, and the `text` for a prompt: the answer to `dialog`, without which the page does nothing else |
+  | `answer` | The dialog's `id`, `accept`, and the `text` for a prompt, up to 10,000 characters. Until then the view drops all but `close_tab` and `hand_back`. |
   | `close_tab` | None. Closes the tab in front, unless it is the agent's own. |
   | `hand_back` | None. The agent has control again. |
 

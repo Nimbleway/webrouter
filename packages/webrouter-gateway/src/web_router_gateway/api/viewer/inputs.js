@@ -23,13 +23,14 @@ export function keyMessage(event, down) {
 export function sendKeys(keys, send) {
   const held = new Map();
   const typed = () => {
-    if (keys.value) send({type: "paste", text: keys.value.slice(0, LONGEST_PASTE)});
+    if (keys.value) send({type: "paste", text: keys.value.slice(0, LONGEST_PASTE).toWellFormed()});
     keys.value = "";
   };
   keys.addEventListener("input", (event) => { if (!event.isComposing) typed(); });
   keys.addEventListener("compositionend", typed);
   keys.addEventListener("keydown", (event) => {
     const command = MAC ? event.metaKey : event.ctrlKey;
+    if (event.key === "F6") return;  // leads out of the page
     if (event.isComposing || event.keyCode === 229 || event.key === "Dead") return;  // its text comes as an input
     if (command && !event.altKey && event.key.toLowerCase() === "v") return;  // and so does what is pasted
     event.preventDefault();
