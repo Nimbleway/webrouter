@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator
+from types import SimpleNamespace
+from unittest.mock import Mock, PropertyMock
 
 import pytest
 
@@ -13,6 +15,7 @@ from tests.test_browser_actions import needs_chrome
 from web_router_gateway.browser_worker.actions import OpenSession
 from web_router_gateway.browser_worker.browser import browser_opener
 from web_router_gateway.browser_worker.constants import MSG_PROXY_REFUSED
+from web_router_gateway.browser_worker.refusals import hide_refusals
 
 NAMED = "10.0.0.1 denied by rule"
 SITE = """<title>Shop</title><img src='http://private.example.com/'>
@@ -105,3 +108,12 @@ async def test_what_a_page_opens_after_its_action_ended(worker: Worker, host: st
         await worker.client.delete(HERE)
 
     assert answer.status_code == status and "10.0.0.1" not in answer.text
+
+
+def test_a_failure_to_tell_which_page_was_refused_is_not_hidden() -> None:
+    page, request = Mock(), Mock()
+    type(request).frame = PropertyMock(side_effect=RuntimeError("lost"))
+    hide_refusals(page, Mock())
+    check = page.context.on.call_args.args[1]
+    with pytest.raises(RuntimeError, match="lost"):
+        check(SimpleNamespace(headers={"x-smokescreen-error": NAMED}, status=502, request=request))
