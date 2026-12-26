@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import logging
@@ -9,6 +10,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 import pytest
+from starlette.websockets import WebSocket
 from tests.gateway.api.test_refusals import refusal
 from tests.gateway.browser.desk import Desk, desk
 from tests.gateway.browser.fleet import Fleet, fleet, until
@@ -54,6 +56,24 @@ async def test_a_person_sees_and_drives_the_page_and_hands_it_back(
         if one.name != "websockets.client"  # this test's own end
     )
     assert not [secret for secret in (code, answer["token"], "hunter2") if secret in logged]
+
+
+async def test_a_person_too_slow_for_the_pictures_is_told_to_connect_again(
+    desk: Desk, view: FakeView, socket_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def stuck(_self: WebSocket, _data: bytes) -> None:
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(c, "VIEWER_SECONDS", 0.05)
+    async with connect(socket_url) as socket:
+        with monkeypatch.context() as slow:
+            slow.setattr(WebSocket, "send_bytes", stuck)
+            await socket.send(json.dumps({"code": await link(desk)}))
+            token = json.loads(await socket.recv())["token"]
+            assert await closed(socket) == 1013
+    await until_control(desk, "nobody")
+    async with connect(socket_url) as again:
+        await started(again, token=token)
 
 
 async def test_nobody_has_the_page_of_a_person_who_left_until_they_connect_again(

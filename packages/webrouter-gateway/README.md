@@ -305,10 +305,10 @@ sends what the person does.
   `modifiers` adds up 1 for Alt, 2 for Ctrl, 4 for Meta and 8 for Shift.
 - **When the connection drops, nobody has control.** The same `token` opens the page again, as `{"token": "..."}`,
   until the 15 minutes are over or the agent has control again. Opened a second time, it ends the first view.
-- **The close code says why a view ended**: 1000 the person handed the page back or left, 1003 they sent what is not
-  text, 1008 the code or token does not work, 4001 the person no longer has the page, and 4002 the page did not stop
-  for them, so they can try again with the `token`. A message the page does not know also ends in 4001, and one over
-  1 MiB in 1009 or a dropped connection.
+- **The close code says why a view ended**: 1000 the person handed the page back, 1003 they sent what is not text, 1008
+  the code or token does not work, 1013 their connection took no picture for 20 seconds, 4001 the person no longer has
+  the page, and 4002 the page did not stop for them. After 1013 and 4002 they can try again with the `token`. A message
+  the page does not know also ends in 4001, and one over 1 MiB in 1009 or a dropped connection.
 - **Pictures, typed text, codes and tokens are never logged or stored.** The log says who had control and when.
 - **A proxy in front of the Gateway must pass WebSockets**, and with several replicas lead the person to the one that
   has the session.

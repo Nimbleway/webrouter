@@ -22,7 +22,7 @@ from web_router_gateway.browser.live_view import End, LiveView
 
 CLOSE_CODES = {
     End.HANDED_BACK: b.CLOSE_DONE,
-    End.LEFT: b.CLOSE_DONE,
+    End.LEFT: b.CLOSE_TOO_SLOW,  # told only to a person who is still there
     End.OVER: b.CLOSE_OVER,
     End.TOO_LATE: b.CLOSE_BAD_LINK,
 }

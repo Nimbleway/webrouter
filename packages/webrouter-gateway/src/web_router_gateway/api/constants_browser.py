@@ -56,10 +56,11 @@ MOST_UNOPENED = 100
 """How many connections may be about to say it. They need no key, so a further one is refused."""
 CLOSE_SECONDS = 5.0
 """How long the end of a live view waits for a person's connection to take it."""
-CLOSE_DONE, CLOSE_NOT_TEXT, CLOSE_BAD_LINK, CLOSE_OVER, CLOSE_NOT_HANDED_OVER = 1000, 1003, 1008, 4001, 4002
-"""A live view's close codes: the person handed the page back or left; they sent what is not text; the link was opened
-before, is too old or never was one; the person no longer has the page; and the page did not stop for the person, who
-may try again."""
+CLOSE_DONE, CLOSE_NOT_TEXT, CLOSE_BAD_LINK, CLOSE_TOO_SLOW = 1000, 1003, 1008, 1013
+CLOSE_OVER, CLOSE_NOT_HANDED_OVER = 4001, 4002
+"""A live view's close codes: the person handed the page back; they sent what is not text; the link was opened before,
+is too old or never was one; their connection took no picture for too long; they no longer have the page; and the page
+did not stop for them. After the fourth and the last they may try again."""
 OPEN, CLOSING, CLOSED = "open", "closing", "closed"
 """The states a session is told in: ``closed`` only by the close itself."""
 
