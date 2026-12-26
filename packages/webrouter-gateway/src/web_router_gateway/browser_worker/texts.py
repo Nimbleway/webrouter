@@ -31,12 +31,13 @@ class Texts:
     def note(self, field: str, text: str) -> None:
         """Remember that ``field`` holds ``text`` now."""
         if field not in self._fields and len(self._fields) >= MOST_TYPED_FIELDS:
-            return
+            del self._fields[next(iter(self._fields))]  # the oldest: a page may draw its fields anew at every key
         held = self._fields.setdefault(field, [""])
         if text == held[-1]:
             return
         shortened = _adds_to(held[-1], text)
-        if _adds_to(text, held[-1]) or (shortened and field in self._shortened):
+        one_less = shortened and len(held[-1]) - len(text) == 1
+        if _adds_to(text, held[-1]) or (one_less and field in self._shortened):
             held[-1] = text  # one more key of the same text, typed or deleted
         else:
             held.append(text)
@@ -76,9 +77,10 @@ def _plain(line: str) -> str:
 
 
 def _pieces(line: str) -> Iterator[str]:
-    """``line`` in pieces, none of them too short to be replaced."""
-    starts = [at for at in range(0, len(line), LONGEST_TYPED_LINE) if at == 0 or len(line) - at >= LEAST_TYPED_CHARS]
-    return (line[start:end] for start, end in zip(starts, [*starts[1:], None], strict=True))
+    """``line`` in pieces, none of them too short to be replaced. One that began with a space would be looked for at
+    each space of a long run."""
+    starts = [at for at in range(0, len(line), LONGEST_TYPED_LINE) if at == 0 or len(line) - at > LEAST_TYPED_CHARS]
+    return (line[start:end].strip() for start, end in zip(starts, [*starts[1:], None], strict=True))
 
 
 @functools.lru_cache(maxsize=1)

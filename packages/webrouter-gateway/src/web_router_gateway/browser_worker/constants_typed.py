@@ -7,10 +7,12 @@ LEAST_TYPED_CHARS = 6
 MOST_TYPED_CHARS = 20_000
 """How much is remembered in all. The longest texts are forgotten first: a password is a short one."""
 MOST_TYPED_FIELDS = 500
+MARK_SECONDS = 1.0
+"""How long a frame has to say what its fields hold. A snapshot shows no field of one that does not answer."""
 LONGEST_TYPED_LINE = 500
 """A longer line is replaced piece by piece, so a page that breaks it up shows only the piece it broke."""
-TOLD = "__webrouter_typed_"
-"""Begins the name of the function a page tells the worker through. Each connection has one of its own."""
+TOLD = "__webrouter_typed"
+"""The function a page tells the worker through."""
 
 _FIELDS = r"""
   const seen = Symbol.for('seen');  // the mark a snapshot knows password fields by
@@ -55,8 +57,12 @@ WATCH_JS = (
     setTimeout(changed, 0, at);
   };
   const options = {capture: true, signal: stop.signal};
-  window.addEventListener('input', typed, options);
-  for (const kind of ['keydown', 'beforeinput']) window.addEventListener(kind, handled, options);
+  const listen = () => {
+    window.addEventListener('input', typed, options);
+    for (const kind of ['keydown', 'beforeinput']) window.addEventListener(kind, handled, options);
+  };
+  listen();
+  new MutationObserver(listen).observe(document, {childList: true});  // document.open() takes every listener off
   window[watch] = () => {
     stop.abort();
     delete window[watch];
@@ -91,7 +97,7 @@ COVER_JS = (
     + r"""
   const covered = [];
   each(document, (at) => {
-    if (!at[seen] || !at.style) return;
+    if (!at[seen]) return;
     covered.push([at, at.getAttribute('style')]);
     at.style.setProperty('transition', 'none', 'important');
     at.style.setProperty('opacity', '0', 'important');

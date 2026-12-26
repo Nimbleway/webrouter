@@ -122,12 +122,13 @@ async def test_a_second_person_and_a_new_page_are_watched_too_and_the_agent_neve
         try:
             await session.act(ID, "goto", Goto(url=SITE))
             link = (await session._opened(ID))._link
-            for text in ("first-text", "second-text"):
+            for text, field in (("first-text", "#user"), ("second-text", "#user"), ("third-text", "#code")):
                 await session.take_over(ID)
                 assert link.page is not None
                 await link.page.goto(f"{SITE}{text}") if text == "second-text" else None
-                await link.page.click("#user")
+                await link.page.click(field)
                 await link.page.keyboard.type(text)
+                await link.page.goto(SITE) if text == "third-text" else None  # known only as it was typed
                 await session.hand_back(ID)
             await session.act(ID, "click", Click(selector="#mine"))
             for key in "agents-own":
@@ -136,7 +137,8 @@ async def test_a_second_person_and_a_new_page_are_watched_too_and_the_agent_neve
         finally:
             await session.close(ID)
 
-    assert link.typed.texts.hide("first-text second-text agents-own") == "(hidden) (hidden) agents-own"
+    said = "first-text second-text third-text agents-own"
+    assert link.typed.texts.hide(said) == "(hidden) (hidden) (hidden) agents-own"
     assert ": agents-own" in tree and "second-text" not in tree
 
 

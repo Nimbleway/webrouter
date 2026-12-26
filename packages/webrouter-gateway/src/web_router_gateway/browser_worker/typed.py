@@ -14,6 +14,7 @@ from web_router_gateway.browser_worker.constants import STOP_SECONDS
 from web_router_gateway.browser_worker.constants_typed import (
     COVER_JS,
     MARK_JS,
+    MARK_SECONDS,
     TEXTS_JS,
     TOLD,
     UNCOVER_JS,
@@ -32,20 +33,15 @@ class Typed:
 
     def __init__(self) -> None:
         self.texts = Texts()
-        self._watches = 0
-
-    @property
-    def watched(self) -> bool:
+        self.watched = False
         """Whether a person has had the page, or nearly."""
-        return self._watches > 0
 
     async def watch(self, page: Page) -> None:
         """Take note of what is typed from now on, in ``page`` and every other tab of its browser."""
-        self._watches += 1
-        told = f"{TOLD}{self._watches}"
-        await page.context.expose_binding(told, lambda _source, field: self._note([field]))
-        await page.context.add_init_script(f"({WATCH_JS})({told!r})")
-        await _in_every_frame(page.context.pages, WATCH_JS, told)
+        self.watched = True
+        await page.context.expose_binding(TOLD, lambda _source, field: self._note([field]))
+        await page.context.add_init_script(f"({WATCH_JS})({TOLD!r})")
+        await _in_every_frame(page.context.pages, WATCH_JS, TOLD)
 
     async def unwatch(self, page: Page) -> None:
         """Stop, once what the fields last held is known. A page that does not answer told it as it was typed."""
@@ -80,11 +76,13 @@ class Typed:
     async def _mark(self, frame: Frame) -> None:
         from playwright.async_api import Error
 
-        with contextlib.suppress(Error):  # it is gone, and its fields with it
-            fields = await frame.evaluate_handle(UNMARKED_JS)
-            known = [at for at, text in enumerate(await fields.evaluate(TEXTS_JS)) if self.texts.holds(text)]
-            if known:
-                await fields.evaluate(MARK_JS, known)
+        with contextlib.suppress(Error, TimeoutError):  # it is gone, and its fields with it, or does not answer
+            async with asyncio.timeout(MARK_SECONDS):
+                fields = await frame.evaluate_handle(UNMARKED_JS)
+                known = [at for at, text in enumerate(await fields.evaluate(TEXTS_JS)) if self.texts.holds(text)]
+                if known:
+                    await fields.evaluate(MARK_JS, known)
+                await fields.dispose()  # the page would keep every field it has since removed
 
     def _note(self, fields: Iterable[Any]) -> None:
         """Remember each ``[field, text]`` a page told. A page can call the worker too, with anything."""

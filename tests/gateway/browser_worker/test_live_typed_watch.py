@@ -21,6 +21,7 @@ pytestmark = [pytest.mark.browser, needs_chrome]
 KEYS = """<style>* { border: 0; outline: 0 } ::selection { color: red; background: none }</style>
     <input id=user><input id=code>
     <input id=mine aria-label=mine><input id=again aria-label=again><textarea id=chat></textarea>
+    <div id=note contenteditable></div>
     <div style="height: 9000px"></div><iframe loading=lazy src="http://frame.example.org/"></iframe>
     <script>
       const take = (event, text) => { event.preventDefault(); event.target.value += text; };
@@ -29,6 +30,7 @@ KEYS = """<style>* { border: 0; outline: 0 } ::selection { color: red; backgroun
         if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) take(event, event.key);
       });
       code.addEventListener('beforeinput', (event) => take(event, event.data));
+      note.addEventListener('keydown', (event) => { event.preventDefault(); note.textContent += event.key; });
       chat.addEventListener('keydown', (event) => { if (event.key === 'Enter') take(event, chat.value = ''); });
     </script>"""
 
@@ -44,10 +46,20 @@ async def test_text_a_page_puts_in_its_field_itself_is_known_and_a_frame_yet_to_
         for text in ("first-message", "second-message"):
             await page.keyboard.type(text)
             await page.keyboard.press("Enter")
+        await page.focus("#note")
+        await page.keyboard.type("in-a-note")
+        await page.evaluate("note.blur(); onkeydown = () => document.body.append('shown')")
+        await page.keyboard.press("x")
 
     async def agent(act: Act, link: Any) -> None:
-        said = "key-by-key all-at-once first-message second-message"
-        assert link.typed.texts.hide(said) == " ".join(["(hidden)"] * 4)
+        said = "key-by-key all-at-once first-message second-message in-a-note"
+        assert link.typed.texts.hide(said) == " ".join(["(hidden)"] * 5)
+        assert await link.page.evaluate(
+            "[!!document.body[Symbol.for('seen')], Symbol.for('webrouter.watch') in self]"
+        ) == [
+            False,
+            False,
+        ]
         assert (await act("screenshot", TakeScreenshot())).png
 
     await in_control(KEYS, person, agent)
@@ -62,7 +74,7 @@ async def test_a_field_the_page_drew_anew_with_the_same_text_is_masked() -> None
         await act("goto", Goto(url=SITE))  # no field is marked in the new page
         await link.page.evaluate("user.value = '4711'; again.value = '4712'")
         shot = (await act("screenshot", TakeScreenshot())).png
-        tree = (await act("snapshot", Snapshot())).tree
+        tree = (await act("snapshot", Snapshot(timeout=2))).tree  # the frame yet to load takes all of it
         assert "4711" not in tree and "4712" in tree
         await link.page.evaluate("user.select()")
         assert (await act("screenshot", TakeScreenshot())).png == shot
@@ -84,6 +96,24 @@ async def test_what_a_page_made_of_the_text_and_what_was_typed_in_another_tab_is
 
     async def agent(act: Act, link: Any) -> None:
         assert link.typed.texts.hide("4711-0815 in-a-popup") == "(hidden) (hidden)"
+
+    await in_control(KEYS, person, agent)
+
+
+async def test_a_page_and_a_frame_written_during_the_takeover_are_watched_too() -> None:
+    async def person(page: Any) -> None:
+        await page.evaluate("""() => {
+          document.open(); document.write('<input id=user aria-label=user><iframe id=box></iframe>'); document.close();
+          const inner = box.contentDocument;
+          inner.open(); inner.write('<input id=user aria-label=inner>'); inner.close();
+        }""")
+        for frame, text in zip(page.frames, ("in-the-page", "in-the-frame"), strict=True):
+            await frame.click("#user")
+            await page.keyboard.type(text)
+
+    async def agent(act: Act, link: Any) -> None:
+        tree = (await act("snapshot", Snapshot())).tree
+        assert tree.count("(hidden)") == 2 and "in-the" not in tree
 
     await in_control(KEYS, person, agent)
 
