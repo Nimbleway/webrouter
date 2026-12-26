@@ -41,7 +41,7 @@ CHECK_LIFETIME_SECONDS = 60.0
 GRACEFUL_SHUTDOWN_SECONDS = 2
 """How long the exit may wait for connections still open and answers still on their way."""
 MAX_VIEWER_MESSAGE = 1 << 20
-"""The largest message a live view may send, in bytes: more than the longest text it may paste."""
+"""The largest message a live view may send, in bytes."""
 LONGEST_SECONDS = 7 * 24 * 3600.0
 """The largest time a request may give: past some size a timer cannot hold it."""
 ACTION_GRACE_SECONDS = 5.0

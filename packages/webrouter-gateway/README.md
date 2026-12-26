@@ -285,7 +285,8 @@ sends what the person does.
    `waiting`. Only a key in `takeover_keys` may, and never the agent's own key.
 2. It makes a link with `POST .../live-view`, whether or not the agent asked, and passes the `code` to the person.
 3. The person's page opens the WebSocket `/v1/browser/live-view` and sends `{"code": "..."}` as its first message, within
-   10 seconds. This takes control. The answer holds a `token` and the `seconds_left` of the person's 15 minutes.
+   10 seconds. This takes control. The answer holds a `token` and the `seconds_left` of the person's 15 minutes. When
+   100 connections have yet to send that message, a further one is refused.
 
 - **Whoever opens the code first gets the page.** It needs no Gateway key. It works once, for 2 minutes, and a newer
   one ends it. Put it neither in an address your servers would log nor in a place others can read.
@@ -306,7 +307,8 @@ sends what the person does.
   until the 15 minutes are over or the agent has control again. Opened a second time, it ends the first view.
 - **The close code says why a view ended**: 1000 the person handed the page back or left, 1003 they sent what is not
   text, 1008 the code or token does not work, 4001 the person no longer has the page, and 4002 the page did not stop
-  for them, so they can try again with the `token`.
+  for them, so they can try again with the `token`. A message the page does not know also ends in 4001, and one over
+  1 MiB in 1009 or a dropped connection.
 - **Pictures, typed text, codes and tokens are never logged or stored.** The log says who had control and when.
 - **A proxy in front of the Gateway must pass WebSockets**, and with several replicas lead the person to the one that
   has the session.

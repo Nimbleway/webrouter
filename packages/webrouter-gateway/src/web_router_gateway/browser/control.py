@@ -67,12 +67,15 @@ class Control:
         self.check()
         self._pass_to(Holder.NOBODY, Takeover.WAITING)
 
-    async def to_person(self, until: float | None = None) -> None:
+    async def to_person(self, until: float | None = None, still: Callable[[], bool] = lambda: True) -> bool:
         """Give the page to a person, until ``until`` on the clock, or for :data:`~c.PERSON_SECONDS`.
 
-        When the worker refuses, nobody has it until the next change.
+        When the worker refuses, nobody has it until the next change. ``False``, and no change, when ``still`` says no
+        once the change before this one is done.
         """
         async with self._changing:
+            if not still():
+                return False
             if self.state()[0] is not Holder.PERSON:
                 self._pass_to(Holder.NOBODY)
                 await self._tell("takeover")
@@ -80,6 +83,7 @@ class Control:
                 self._person_until = self._since + c.PERSON_SECONDS
             if until is not None:
                 self._person_until = until
+        return True
 
     def leave(self) -> None:
         """Note that the person who had the page is gone, so nobody has it."""

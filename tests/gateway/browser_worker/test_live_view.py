@@ -116,7 +116,10 @@ async def test_the_mouse_the_keys_and_a_paste_reach_the_page() -> None:
         await until(page, "scrollY === 300")
 
 
-async def test_a_view_ends_when_the_person_loses_the_page_and_none_starts_before_they_have_it() -> None:
+async def test_a_view_ends_when_the_person_loses_the_page_and_none_starts_before_they_have_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("web_router_gateway.browser_worker.control.HAND_BACK_SECONDS", 0.5)
     async with serving() as (session, address):
         async with connect(address) as socket:
             await Seen(socket).next(bytes)
@@ -127,6 +130,17 @@ async def test_a_view_ends_when_the_person_loses_the_page_and_none_starts_before
                         await socket.recv()
         with pytest.raises(InvalidStatus):
             await connect(address)
+
+
+async def test_what_a_person_sent_before_they_left_is_done_before_the_agent_has_the_page() -> None:
+    async with serving() as (session, address):
+        page = await page_of(session)
+        async with connect(address) as socket:
+            await page.focus("#user")
+            for number in range(40):
+                await Seen(socket).do(type="paste", text=str(number % 10))
+        await (await session.control(ID)).hand_back()
+        assert await (await page_of(session)).evaluate("user.value") == "0123456789" * 4
 
 
 async def test_a_new_view_ends_the_one_before() -> None:

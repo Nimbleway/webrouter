@@ -15,7 +15,7 @@ Modifiers = Annotated[int, Field(ge=0, le=15)]
 
 
 class _Input(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     modifiers: Modifiers = 0
 

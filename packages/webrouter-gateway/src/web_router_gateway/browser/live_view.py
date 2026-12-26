@@ -29,6 +29,8 @@ class End(StrEnum):
     LEFT = "left"
     OVER = "over"
     """The person no longer has the page, or has it in a newer view, or its worker was lost."""
+    TOO_LATE = "too_late"
+    """The token stopped working while the page was on its way to someone else."""
 
 
 class Viewer(Protocol):
@@ -64,7 +66,8 @@ class LiveView:
         self._code: str | None = None
         self._token: str | None = None
         self._code_until = self._token_until = 0.0
-        self._turn = 0
+        self._turn: int | None = None
+        """The agent's turn the token is for, known once its person first asks for the page."""
         self._viewer: Viewer | None = None
 
     def link(self) -> str:
@@ -77,20 +80,26 @@ class LiveView:
         if not _same(code, self._code) or self._clock() >= self._code_until:
             return None
         self._code, self._token = None, secrets.token_urlsafe(32)
-        self._token_until, self._turn = self._clock() + c.PERSON_SECONDS, self._control.turn()
+        self._token_until, self._turn = self._clock() + c.PERSON_SECONDS, None
         return self._token
 
     def allows(self, token: str) -> bool:
         """Whether ``token`` still opens this view."""
-        current = self._turn == self._control.turn() and self._clock() < self._token_until
+        current = self._turn in (None, self._control.turn()) and self._clock() < self._token_until
         return current and _same(token, self._token)
+
+    def _admits(self, token: str) -> bool:
+        """The same, now that no other change of control is under way."""
+        if self._turn is None:
+            self._turn = self._control.turn()
+        return self.allows(token)
 
     def seconds_left(self) -> int:
         """How long the person may still have the page."""
         return max(0, int(self._token_until - self._clock()))
 
-    async def show(self, viewer: Viewer) -> End:
-        """Give the page to the person at ``viewer`` and relay it, until one of :class:`End` happens.
+    async def show(self, viewer: Viewer, token: str) -> End:
+        """Give the page to the person at ``viewer``, who holds ``token``, and relay it until it ends.
 
         Nobody has the page after a person who left.
 
@@ -98,7 +107,8 @@ class LiveView:
             ApiError: the page could not be taken from the agent.
             PageClosedError: its worker was lost.
         """
-        await self._control.to_person(self._token_until)
+        if not await self._control.to_person(self._token_until, lambda: self._admits(token)):
+            return End.TOO_LATE
         self._viewer = viewer
         try:
             async with self._connect() as worker:
@@ -135,7 +145,11 @@ class LiveView:
 
 async def _pictures(worker: Worker, viewer: Viewer) -> End:
     async for message in worker:
-        await (viewer.send_text(message) if isinstance(message, str) else viewer.send_bytes(message))
+        try:
+            async with asyncio.timeout(c.VIEWER_SECONDS):
+                await (viewer.send_text(message) if isinstance(message, str) else viewer.send_bytes(message))
+        except TimeoutError:
+            return End.LEFT
     return End.OVER
 
 

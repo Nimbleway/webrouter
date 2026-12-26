@@ -20,28 +20,45 @@ from web_router_gateway.api.registry import ApiError
 from web_router_gateway.browser import Browsers, Session
 from web_router_gateway.browser.live_view import End, LiveView
 
-CLOSE_CODES = {End.HANDED_BACK: b.CLOSE_DONE, End.LEFT: b.CLOSE_DONE, End.OVER: b.CLOSE_OVER}
+CLOSE_CODES = {
+    End.HANDED_BACK: b.CLOSE_DONE,
+    End.LEFT: b.CLOSE_DONE,
+    End.OVER: b.CLOSE_OVER,
+    End.TOO_LATE: b.CLOSE_BAD_LINK,
+}
 
 
 def live_view_route(browsers: Browsers) -> WebSocketRoute:
+    unopened: set[WebSocket] = set()
+
     async def handle(socket: WebSocket) -> None:
-        await socket.accept()
-        with contextlib.suppress(WebSocketDisconnect, RuntimeError):  # the person left, which Starlette tells in both
-            await socket.close(await _serve(browsers, socket))
+        if len(unopened) >= b.MOST_UNOPENED:
+            await socket.close()  # which refuses it, before the accept
+            return
+        # The person left, which Starlette tells in the first two, or their connection takes nothing more.
+        with contextlib.suppress(WebSocketDisconnect, RuntimeError, TimeoutError):
+            unopened.add(socket)
+            try:
+                await socket.accept()
+                hello = await _first_message(socket)
+            finally:
+                unopened.remove(socket)
+            code = await _serve(browsers, socket, hello)
+            async with asyncio.timeout(b.CLOSE_SECONDS):
+                await socket.close(code)
 
     return WebSocketRoute(b.LIVE_VIEW_SOCKET_PATH, handle)
 
 
-async def _serve(browsers: Browsers, socket: WebSocket) -> int:
-    """Show the page the socket's first message opens, and return the close code."""
-    hello = await _first_message(socket)
+async def _serve(browsers: Browsers, socket: WebSocket, hello: dict[str, Any] | None) -> int:
+    """Show the page that ``hello``, the socket's first message, opens, and return the close code."""
     found = _opened(browsers, hello) if hello else None
     if found is None:
         return b.CLOSE_BAD_LINK
     session, view, token = found
     await socket.send_json({b.TOKEN: token, b.SECONDS_LEFT: view.seconds_left()})
     try:
-        return CLOSE_CODES[await view.show(socket)]
+        return CLOSE_CODES[await view.show(socket, token)]
     except ApiError:
         return b.CLOSE_NOT_HANDED_OVER
     except PageClosedError:

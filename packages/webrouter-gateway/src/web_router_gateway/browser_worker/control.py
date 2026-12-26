@@ -103,7 +103,7 @@ class Control:
             if self._holder == "agent":
                 return
             self._holder = None
-            await self._end_view()
+            await self._end_view(HAND_BACK_SECONDS)
             if not await self._rests(HAND_BACK_SECONDS):
                 await self._link.empty()
             await self._link.to_agent()
@@ -115,8 +115,10 @@ class Control:
         await self._end_view()
         await self._link.release()
 
-    async def _end_view(self) -> None:
+    async def _end_view(self, seconds: float = 0) -> None:
+        """End the view, after ``seconds`` for it to do what a person who just left had sent."""
         if self._view is not None:
+            await asyncio.wait([self._view], timeout=seconds)
             self._view.cancel()
             await asyncio.wait([self._view])
 

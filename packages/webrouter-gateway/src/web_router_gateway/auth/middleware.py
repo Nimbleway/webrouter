@@ -1,4 +1,5 @@
-"""ASGI middleware that authenticates every request before the application, and so any provider, sees it.
+"""ASGI middleware that authenticates each request before the application, and so any provider, sees it, except those to
+``open_paths``.
 
 A refused request gets the Gateway's error body, ``{"error": {"code", "message", "request_id",
 "details"}}``, and never reaches the wrapped app. An accepted one carries its :class:`Principal` in

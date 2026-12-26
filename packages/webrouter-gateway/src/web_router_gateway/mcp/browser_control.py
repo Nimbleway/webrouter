@@ -66,8 +66,8 @@ async def pass_control(browsers: Browsers, principal: Principal, given: Mapping[
 
 
 async def all_sessions(browsers: Browsers, principal: Principal, _: Mapping[str, Any]) -> dict[str, Any]:
-    """Where each session stands that the key may take over."""
-    return {f.SESSIONS: [status(session) for session in browsers.all_to_take_over(principal)]}
+    """Where each session stands that the key may take over: a vendor's has no takeover."""
+    return {f.SESSIONS: [status(one) for one in browsers.all_to_take_over(principal) if one.worker]}
 
 
 async def make_link(browsers: Browsers, principal: Principal, given: Mapping[str, Any]) -> dict[str, Any]:

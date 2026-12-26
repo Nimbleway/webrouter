@@ -52,6 +52,10 @@ SESSIONS, CODE, TOKEN = "sessions", "code", "token"
 """The sessions a key may take over, what a live view's link holds, and what opening it returns."""
 FIRST_MESSAGE_SECONDS = 10.0
 """How long a live view's connection may take to say which link it opens."""
+MOST_UNOPENED = 100
+"""How many connections may be about to say it. They need no key, so a further one is refused."""
+CLOSE_SECONDS = 5.0
+"""How long the end of a live view waits for a person's connection to take it."""
 CLOSE_DONE, CLOSE_NOT_TEXT, CLOSE_BAD_LINK, CLOSE_OVER, CLOSE_NOT_HANDED_OVER = 1000, 1003, 1008, 4001, 4002
 """A live view's close codes: the person handed the page back or left; they sent what is not text; the link was opened
 before, is too old or never was one; the person no longer has the page; and the page did not stop for the person, who

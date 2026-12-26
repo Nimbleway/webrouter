@@ -23,17 +23,18 @@ from tests.gateway.browser.viewing import (
     view,
 )
 from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
 
 from web_router_gateway.browser import constants as c
-from web_router_gateway.browser_worker.constants import ERROR_TAKEOVER_REFUSED
+from web_router_gateway.browser_worker.constants import ERROR_TAKEOVER_REFUSED, MAX_VIEWER_MESSAGE
 
 __all__ = ["desk", "fleet", "socket_url", "view"]
 
 
 async def test_a_person_sees_and_drives_the_page_and_hands_it_back(
-    desk: Desk, view: FakeView, socket_url: str, caplog: pytest.LogCaptureFixture
+    capfd: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture, desk: Desk, view: FakeView, socket_url: str
 ) -> None:
-    caplog.set_level(logging.DEBUG, "web_router_gateway")
+    caplog.set_level(logging.DEBUG)
     await desk.ask()
     code, typed = await link(desk), '{"type": "paste", "text": "hunter2"}'
     async with connect(socket_url) as socket:
@@ -41,12 +42,18 @@ async def test_a_person_sees_and_drives_the_page_and_hands_it_back(
         assert answer["seconds_left"] == 900
         assert await desk.control() == ("person", None)
         refusal(await desk.press(), 409, "person_in_control")
-        await socket.send(typed)
-        await until(lambda: view.did == [typed])
+        for message in (typed, "{"):  # the worker checks each
+            await socket.send(message)
+        await until(lambda: view.did == [typed, "{"])
         await socket.send('{"type": "hand_back"}')
         assert await closed(socket) == 1000
-    assert await desk.control() == ("agent", None) and view.did == [typed]
-    assert not [secret for secret in (code, answer["token"], "hunter2") if secret in caplog.text]
+    assert await desk.control() == ("agent", None) and view.did == [typed, "{"]
+    logged = capfd.readouterr().err + "".join(
+        one.getMessage()
+        for one in caplog.records
+        if one.name != "websockets.client"  # this test's own end
+    )
+    assert not [secret for secret in (code, answer["token"], "hunter2") if secret in logged]
 
 
 async def test_nobody_has_the_page_of_a_person_who_left_until_they_connect_again(
@@ -139,3 +146,13 @@ async def test_what_is_not_text_ends_the_view(desk: Desk, view: FakeView, socket
         await socket.send(b"picture")
         assert await closed(socket) == 1003
     await until_control(desk, "nobody")
+
+
+async def test_too_large_a_message_ends_the_view(desk: Desk, view: FakeView, socket_url: str) -> None:
+    async with connect(socket_url) as socket:
+        await started(socket, code=await link(desk))
+        with contextlib.suppress(ConnectionClosed):  # refused before all of it was sent
+            await socket.send("a" * (MAX_VIEWER_MESSAGE + 1))
+        assert await closed(socket) in (1009, 1006)  # the code can be lost with what was still being sent
+    await until_control(desk, "nobody")
+    assert view.did == []

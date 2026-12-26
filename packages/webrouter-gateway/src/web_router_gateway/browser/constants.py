@@ -31,6 +31,8 @@ PERSON_SECONDS = 900.0
 """How long a person keeps control. Then nobody has it."""
 LINK_SECONDS = 120.0
 """How long a live view's link can be opened."""
+VIEWER_SECONDS = 20.0
+"""How long a person's connection may take for one picture. One that takes longer is gone."""
 CHECK_SECONDS = 1.0
 """How often an open session's age, idle time and page are checked."""
 STOP_SECONDS = 10.0

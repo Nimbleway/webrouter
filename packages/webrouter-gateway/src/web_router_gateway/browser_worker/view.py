@@ -6,8 +6,9 @@ import asyncio
 import base64
 import contextlib
 import json
-from collections.abc import AsyncIterator
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any
+
+from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from web_router_gateway.browser_worker.constants import STOP_SECONDS
 from web_router_gateway.browser_worker.inputs import perform
@@ -18,15 +19,7 @@ if TYPE_CHECKING:
 PICTURE = {"format": "jpeg", "quality": 70, "maxWidth": 1920, "maxHeight": 1200}
 
 
-class Viewer(Protocol):
-    """The person's end of the connection. Starlette's ``WebSocket`` is one."""
-
-    async def send_bytes(self, data: bytes) -> None: ...
-    async def send_text(self, data: str) -> None: ...
-    def iter_text(self) -> AsyncIterator[str]: ...
-
-
-async def show(page: Page, viewer: Viewer) -> None:
+async def show(page: Page, viewer: WebSocket) -> None:
     """Send the picture of ``page`` each time it changes, and do to the page what comes back, until ``viewer`` leaves.
 
     Before a picture whose page has another address or size, a text says so: ``{"url", "width", "height"}``. The size
@@ -45,6 +38,8 @@ async def show(page: Page, viewer: Viewer) -> None:
     try:
         await cdp.send("Page.startScreencast", PICTURE)
         done, _ = await asyncio.wait([showing, doing], return_when=asyncio.FIRST_COMPLETED)
+        if showing in done and isinstance(showing.exception(), WebSocketDisconnect):
+            await doing  # what they sent before they left
         for one in done:
             one.result()
     finally:
@@ -52,7 +47,7 @@ async def show(page: Page, viewer: Viewer) -> None:
         await _stop(cdp, showing, doing)
 
 
-async def _send(page: Page, viewer: Viewer, cdp: CDPSession, pictures: asyncio.Queue[dict[str, Any] | None]) -> None:
+async def _send(page: Page, viewer: WebSocket, cdp: CDPSession, pictures: asyncio.Queue[dict[str, Any] | None]) -> None:
     size, told = (0, 0), ""
     while True:
         picture = await pictures.get()
@@ -67,9 +62,10 @@ async def _send(page: Page, viewer: Viewer, cdp: CDPSession, pictures: asyncio.Q
             await cdp.send("Page.screencastFrameAck", {"sessionId": picture["sessionId"]})
 
 
-async def _do(viewer: Viewer, cdp: CDPSession) -> None:
-    async for message in viewer.iter_text():
-        await perform(cdp, message)
+async def _do(viewer: WebSocket, cdp: CDPSession) -> None:
+    # Not iter_text, which fails once a picture could not be sent, with messages still to come.
+    while (message := await viewer.receive())["type"] == "websocket.receive":
+        await perform(cdp, message.get("text") or "")
 
 
 async def _stop(cdp: CDPSession, *tasks: asyncio.Task[None]) -> None:

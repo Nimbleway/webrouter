@@ -9,7 +9,6 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
-import uvicorn
 from tests.gateway.browser.desk import Desk, desk
 from tests.gateway.browser.fleet import fleet
 from tests.gateway.browser.test_rest import ONE, documented
@@ -17,6 +16,8 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
 from web_router_gateway.browser import worker_session
+from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.server.up import _listener
 
 __all__ = ["desk", "fleet"]
 
@@ -56,7 +57,7 @@ class FakeView:
 @pytest.fixture
 def view(monkeypatch: pytest.MonkeyPatch) -> FakeView:
     view = FakeView()
-    monkeypatch.setattr(worker_session, "_view", lambda _url, _tls: view.connected())
+    monkeypatch.setattr(worker_session, "worker_view", lambda _url, _tls: view.connected())
     return view
 
 
@@ -68,7 +69,9 @@ async def socket_url(desk: Desk) -> AsyncIterator[str]:
 
 @contextlib.asynccontextmanager
 async def serving(app: Any) -> AsyncIterator[int]:
-    server = uvicorn.Server(uvicorn.Config(app, port=0, lifespan="off", log_level="warning"))
+    """The port of ``app``'s real listener, at the level that logs the most."""
+    server = _listener(app, GatewayConfig(logging={"level": "DEBUG"}))
+    server.config.port = 0
     running = asyncio.create_task(server.serve())
     while not server.started:
         await asyncio.sleep(0.01)

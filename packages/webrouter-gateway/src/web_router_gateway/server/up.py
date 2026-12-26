@@ -94,12 +94,13 @@ def _bind(field: str, host: str, port: int) -> socket.socket:
 
 
 def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
-    # Forwarded headers are the client-IP policy's to read, never uvicorn's.
+    # Forwarded headers are the client-IP policy's to read, never uvicorn's. At debug it logs what a live view carries.
+    level = config.logging.level.lower()
     settings = uvicorn.Config(
         app,
         lifespan="off",
         proxy_headers=False,
-        log_level=config.logging.level.lower(),
+        log_level="info" if level == "debug" else level,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
         ws_max_size=MAX_VIEWER_MESSAGE,
         ws_per_message_deflate=False,
