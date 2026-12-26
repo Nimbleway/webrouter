@@ -1,11 +1,13 @@
-"""The ``browser_*`` tools: a key opens one browser session, acts on it and closes it.
+"""The ``browser_*`` tools: a key opens a browser session, acts on it, reads where it stands and closes it.
 
-The actions are the library's own, run on the one session the key holds. Each is free; the session is what is billed.
+The actions are the library's own, run on the session the call names. Each is free; the session is what is billed. The
+REST routes (:mod:`web_router_gateway.api.browser`) run these same tools.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -13,7 +15,6 @@ from mcp.types import CallToolResult, Tool
 
 from web_router.constants import (
     MCP_ARG_SESSION_ID,
-    MCP_BROWSER_TOOLS,
     MCP_MSG_MISSING_ARGUMENT,
     MCP_TOOL_BROWSER_CLOSE,
     MCP_TOOL_BROWSER_OPEN,
@@ -26,21 +27,28 @@ from web_router.mcp.browsers import BrowserToolError
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import mask_configured, mask_configured_text
 from web_router.mcp.shaping import ToolOutput
+from web_router_gateway.api import constants_browser as f
 from web_router_gateway.api.registry import ApiCode, ApiError
+from web_router_gateway.api.routes import usd
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser import Browsers
+from web_router_gateway.browser import Browsers, Session
 from web_router_gateway.config.schema_browser import Captcha
-from web_router_gateway.execution import Grant
+from web_router_gateway.constants_providers import BROWSER_METHOD
+from web_router_gateway.execution import Grant, Grants
+from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp import constants_browser as b
 from web_router_gateway.mcp.results import result
 
+PROPERTIES = {**MCP_TOOL_PROPERTIES, b.TOOL_BROWSER_STATUS: MCP_TOOL_PROPERTIES[MCP_TOOL_BROWSER_CLOSE]}
+REQUIRED = {**MCP_TOOL_REQUIRED, b.TOOL_BROWSER_STATUS: (MCP_ARG_SESSION_ID,)}
 _TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
 
 
 def properties(tool: str, captcha: Captcha | None) -> dict[str, Any]:
     """The arguments ``tool`` takes. ``browser_open`` has one at most: the operator chooses the rest."""
     if tool != MCP_TOOL_BROWSER_OPEN:
-        listed: dict[str, Any] = MCP_TOOL_PROPERTIES[tool]
+        listed: dict[str, Any] = PROPERTIES[tool]
         return listed
     if captcha is None:
         return {}
@@ -56,35 +64,60 @@ def browser_tools(captcha: Captcha | None) -> list[Tool]:
             input_schema={
                 "type": "object",
                 "properties": properties(name, captcha),
-                "required": list(MCP_TOOL_REQUIRED[name]),
+                "required": list(REQUIRED[name]),
                 "additionalProperties": False,
             },
         )
-        for name in MCP_BROWSER_TOOLS
+        for name in b.BROWSER_TOOLS
     ]
 
 
 async def run_browser_tool(
+    browsers: Browsers | None,
+    grants: Grants,
+    limiter: Limiter,
+    principal: Principal,
+    name: str,
+    arguments: Mapping[str, Any],
+    request_id: str,
+    retry_key: str | None,
+    keep: Callable[..., Record],
+) -> CallToolResult:
+    """Run one of the tools for ``principal``, refused when its grant or this Gateway does not offer them.
+
+    ``keep`` is given the page ``browser_read`` read, whole and masked. ``retry_key`` keeps a repeated
+    ``browser_open`` from opening a second session; the other tools do not use it.
+    """
+    grant = grants(principal)
+    if browsers is None or not grant.allows_method(BROWSER_METHOD):
+        raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
+    # A close is never held back: the session costs money until it ends.
+    async with contextlib.nullcontext() if name == MCP_TOOL_BROWSER_CLOSE else limiter.admit(principal):
+        return await _run(browsers, principal, grant, name, arguments, request_id, retry_key, keep)
+
+
+async def _run(
     browsers: Browsers,
     principal: Principal,
     grant: Grant,
     name: str,
     arguments: Mapping[str, Any],
     request_id: str,
+    retry_key: str | None,
     keep: Callable[..., Record],
 ) -> CallToolResult:
-    """Run one of the tools for ``principal``; ``keep`` stores the page ``browser_read`` read for ``fetch_raw``."""
     given = _checked(name, arguments, properties(name, browsers.captcha))
     if name == MCP_TOOL_BROWSER_OPEN:
-        opened = await browsers.open(
-            principal, grant, request_id, solve_captchas=given.get(b.ARG_SOLVE_CAPTCHAS, False)
-        )
-        return result(name, {MCP_ARG_SESSION_ID: opened.id, "state": "open", "note": b.MSG_OPENED}, request_id)
+        solve = given.get(b.ARG_SOLVE_CAPTCHAS, False)
+        opened = await browsers.open(principal, grant, request_id, retry_key, solve_captchas=solve)
+        return result(name, {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: b.MSG_OPENED}, request_id)
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
+    if name == b.TOOL_BROWSER_STATUS:
+        return result(name, _status(session), request_id)
     if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
         await session.close()
-        note = {} if session.released else {"note": b.MSG_UNCONFIRMED}
-        return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **note}, request_id)
+        note = {} if session.released else {f.NOTE: b.MSG_UNCONFIRMED}
+        return result(name, {MCP_ARG_SESSION_ID: session.id, f.STATE: f.CLOSED, **note}, request_id)
 
     def keep_masked(tool: str, raw: Any) -> Record:
         return keep(tool, mask_configured(raw))
@@ -100,6 +133,15 @@ async def run_browser_tool(
             raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None
 
 
+def _status(session: Session) -> dict[str, Any]:
+    return {
+        MCP_ARG_SESSION_ID: session.id,
+        f.STATE: f.CLOSING if session.closing() else f.OPEN,
+        f.SECONDS_LEFT: session.seconds_left(),
+        f.COST_USD: usd(session.cost_micros()),
+    }
+
+
 def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) -> dict[str, Any]:
     """``arguments`` that were set, once each is one of ``takes``, of its type, and none ``tool`` needs is missing."""
     given = {name: value for name, value in arguments.items() if value is not None}
@@ -108,13 +150,15 @@ def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) 
             tool=tool, names=", ".join(unknown), allowed=", ".join(takes) or MCP_NO_ARGUMENTS
         )
         raise ApiError(ApiCode.INVALID_REQUEST, text)
-    for name in MCP_TOOL_REQUIRED[tool]:
+    for name in REQUIRED[tool]:
         if name not in given:
             raise ApiError(ApiCode.INVALID_REQUEST, MCP_MSG_MISSING_ARGUMENT.format(tool=tool, name=name))
     for name, value in given.items():
         kind = takes[name]["type"]
         if not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean"):
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_TYPE.format(tool=tool, name=name, kind=kind))
+        if isinstance(value, int) and value.bit_length() > b.MAX_NUMBER_BITS:
+            raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_SIZE.format(tool=tool, name=name))
     return given
 
 

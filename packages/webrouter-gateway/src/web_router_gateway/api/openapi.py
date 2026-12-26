@@ -16,6 +16,7 @@ from pydantic.json_schema import JsonSchemaMode, models_json_schema
 
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
+from web_router_gateway.api.openapi_browser import browser_paths
 from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, NULLABLE_STRING, me_paths
 from web_router_gateway.api.openapi_parts import CATALOGUE_MODELS, RESPONSE_OF, SUMMARIES, catalogue_paths
 from web_router_gateway.api.registry import ERRORS
@@ -114,7 +115,7 @@ def openapi_document() -> dict[str, Any]:
     components["RequestStatus"], components["Me"] = STATUS_SCHEMA, ME_SCHEMA
     paths: dict[str, Any] = {c.OPERATION_PATH.format(method=m): {"post": _operation(m)} for m in METHODS}
     paths |= {**catalogue_paths(REF, _error_responses), STATUS_PATH: {"get": _status_operation()}}
-    paths |= me_paths(_error_responses(ME_CODES))
+    paths |= me_paths(_error_responses(ME_CODES)) | browser_paths(_error_responses, IDEMPOTENCY_PARAMETER)
     return {
         "openapi": "3.1.0",
         "info": {"title": "WebRouter Gateway", "version": API_VERSION},

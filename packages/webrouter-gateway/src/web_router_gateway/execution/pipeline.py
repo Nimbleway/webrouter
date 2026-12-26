@@ -66,7 +66,7 @@ class Executor:
         prices: Prices = PriceSnapshot,
         grants: Grants | None = None,
     ) -> None:
-        self._config, self._pool, self._engine, self._claims = config, pool, engine, claims
+        self._config, self._pool, self._engine, self.claims = config, pool, engine, claims
         self._prices = prices
         self._grants = grants or functools.partial(grant_for, config)
 
@@ -89,7 +89,7 @@ class Executor:
             body = call.inputs()  # as asked, so a retry matches whatever was left out
             try:
                 done: Dispatched = await paid_call(
-                    self._claims, principal, call.method, retry_key, body, request_id, send
+                    self.claims, principal, call.method, retry_key, body, request_id, send
                 )
             except NotSent as error:  # failed before sending: the claim is freed, and the cause is the answer
                 await self._give_back(request_id)

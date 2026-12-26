@@ -2,32 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 from tests.gateway.browser.conftest import Client, opened
+from tests.gateway.browser.pages import URL
 from tests.gateway.mcp.conftest import call, refused
 
 from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT
 from web_router.providers.base import AsyncBrowserHandle
-from web_router.types import ExtractedDocument
 from web_router.types_page import Screenshot
 from web_router_gateway.browser.constants import MAX_PAGE_TEXT
 from web_router_gateway.mcp.constants_browser import MAX_SCREENSHOT_BYTES, MSG_LARGE_SCREENSHOT
 
-URL = "https://example.com/"
-
 
 @pytest.mark.parametrize("over", [0, 1])
 async def test_a_page_over_the_text_limit_is_cut_and_the_answer_says_so(
-    gateway: Client, monkeypatch: pytest.MonkeyPatch, over: int
+    gateway: Client, page_text: Callable[[str], None], over: int
 ) -> None:
-    content = "\U0001f600" * (MAX_PAGE_TEXT - len(URL) + over)  # the text that takes the most bytes to keep
-
-    async def read(self: AsyncBrowserHandle, **_: Any) -> ExtractedDocument:
-        return ExtractedDocument(url=URL, content=content, format="text")
-
-    monkeypatch.setattr(AsyncBrowserHandle, "read", read)
+    page_text("\U0001f600" * (MAX_PAGE_TEXT - len(URL) + over))  # the text that takes the most bytes to keep
     async with gateway() as client:
         session = {"session_id": await opened(client)}
         answer = (await call(client, "browser_read", session))["structuredContent"]

@@ -68,14 +68,14 @@ class WorkerSession:
         self.released = False
         """Whether it is over. A lost worker counts: no vendor bills for it, and its session ends by itself."""
         self._address, self._clock = address, clock
-        self._began = self._answered = clock()
+        self.began = self._answered = clock()
         self._closing: asyncio.Task[None] | None = None
         self._url, self._client = f"{self.cdp_url}/session/{self.session_id}", _client(tls)
 
     @property
     def lasted(self) -> float:
         """Seconds from the open to the worker's last answer, so none after it was lost."""
-        return self._answered - self._began
+        return self._answered - self.began
 
     async def open(self) -> None:
         """Start the browser.
@@ -130,7 +130,9 @@ class WorkerSession:
 
     async def _close(self) -> None:
         try:
-            await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
+            status, _ = await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
+            if status not in (204, 404):  # 404: it has no such session, such as after a restart
+                log.warning(c.LOG_NO_END, self._address, f"it answered {status}")
         except httpx.InvalidURL:
             pass  # no worker was ever asked, and the refusal says so
         except Exception as exc:

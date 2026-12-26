@@ -15,6 +15,7 @@ from web_router.mcp.shaping import ToolOutput
 from web_router.mcp.untrusted import tool_output
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import failure_of
+from web_router_gateway.body import readable
 from web_router_gateway.mcp import constants as m
 
 FETCH_RAW_TAIL = MCP_MSG_TRUNCATED.partition("{dropped}")[2]
@@ -30,10 +31,10 @@ def repoint(payload: dict[str, Any], tail: str) -> None:
 def result(name: str, payload: dict[str, Any] | ToolOutput, request_id: str) -> CallToolResult:
     """``payload`` as JSON text, followed by a snapshot's tree or a screenshot when it has one."""
     output = tool_output(name, payload)
-    text = render_masked(output.payload)
+    text = readable(render_masked(output.payload))
     content: list[ContentBlock] = [TextContent(text=text)]
     if output.text is not None:
-        content.append(TextContent(text=mask_configured(output.text)))
+        content.append(TextContent(text=readable(mask_configured(output.text))))
     if output.png is not None:
         content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
     return CallToolResult(content=content, structured_content=json.loads(text), _meta={m.META_REQUEST_ID: request_id})

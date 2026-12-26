@@ -9,7 +9,6 @@ REST error body.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import dataclasses
 import functools
 import logging
@@ -21,7 +20,7 @@ from typing import Any
 
 from mcp.types import CallToolResult, Tool
 
-from web_router.constants import MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE
+from web_router.constants import MCP_TOOL_BROWSER_OPEN
 from web_router.mcp.masking import render_masked
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
 from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
@@ -42,6 +41,7 @@ from web_router_gateway.execution.pipeline import in_thread
 from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.browser import browser_tools, run_browser_tool
+from web_router_gateway.mcp.constants_browser import BROWSER_TOOLS
 from web_router_gateway.mcp.handles import KeyHandles
 from web_router_gateway.mcp.options import offered, tool_of
 from web_router_gateway.mcp.results import FETCH_RAW_TAIL, refusal, repoint, result
@@ -100,19 +100,20 @@ class GatewayTools:
         """Run tool ``name`` for ``principal``; every refusal comes back as a tool error, never as a transport one."""
         request_id = uuid.uuid4().hex
         try:
-            browsers = self._browsers(principal)
-            if name == m.TOOL_FETCH_RAW and (browsers or self.methods(principal)):
+            if name == m.TOOL_FETCH_RAW and (self._browsers(principal) or self.methods(principal)):
                 async with self.limiter.admit(principal):  # free, but read no faster than the key's limits allow
                     return await asyncio.to_thread(result, name, await self._raw(principal, arguments), request_id)
-            if name in MCP_BROWSER_TOOLS and browsers:
-                keep, grant = functools.partial(self.handles.add, principal.kid), self.grants(principal)
-                closing = name == MCP_TOOL_BROWSER_CLOSE  # never held back: the session costs money until it ends
-                async with contextlib.nullcontext() if closing else self.limiter.admit(principal):
-                    return await run_browser_tool(browsers, principal, grant, name, arguments, request_id, keep)
-            if name not in self.methods(principal):  # a tool this key is not shown is refused the same way
-                raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
+            if name in BROWSER_TOOLS and name != MCP_TOOL_BROWSER_OPEN:
+                retry_key = None  # only an open uses one, and a bad one must not keep a session from its close
             if retry_key is not None and not isinstance(retry_key, str):
                 raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_BAD_IDEMPOTENCY_KEY)
+            if name in BROWSER_TOOLS:
+                keep = functools.partial(self.handles.add, principal.kid)
+                return await run_browser_tool(
+                    self.browsers, self.grants, self.limiter, principal, name, arguments, request_id, retry_key, keep
+                )
+            if name not in self.methods(principal):  # a tool this key is not shown is refused the same way
+                raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
             sent = {key: value for key, value in arguments.items() if key != c.PROVIDER_FIELD}
             called = dataclasses.replace(parse(name, sent).call, hints=HINTS)
             executed = await run_call(

@@ -51,7 +51,7 @@ MSG_NO_SOLVER = (
     "open the session without solve_captchas"
 )
 MSG_NO_VENDOR = "no browser vendor in gateway.yaml's browser.vendors is one this key can use"
-MSG_ONE_SESSION = "this key already has the browser session {id}; use it, or close it to open another"
+MSG_KEY_CAP = "this key may open no more browser sessions while it has {ids}; use one it has, or close one first"
 MSG_BETWEEN = "this key's browser session is still opening or ending; try again in a few seconds"
 MSG_NOT_OPEN = "no open browser session of this key has that id; open one with browser_open"
 MSG_TEAM_FULL = "this key's team has as many browser sessions open as it may; close one, or retry shortly"

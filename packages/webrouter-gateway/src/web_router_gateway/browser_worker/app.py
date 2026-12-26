@@ -16,6 +16,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from web_router.exceptions import BrowserActionError, WebRouterError
+from web_router_gateway.body import readable
 from web_router_gateway.browser_worker.actions import ACTIONS, OpenSession
 from web_router_gateway.browser_worker.constants import (
     ERROR_BAD_REQUEST,
@@ -52,8 +53,8 @@ def build_app(session: OnlySession) -> Starlette:
         result = await session.act(
             request.path_params["session_id"], name, kind.model_validate_json(await request.body())
         )
-        readable = {name: _readable(value) for name, value in result if isinstance(value, str)}
-        return Response(result.model_copy(update=readable).model_dump_json(), media_type="application/json")
+        texts = {name: readable(value) for name, value in result if isinstance(value, str)}
+        return Response(result.model_copy(update=texts).model_dump_json(), media_type="application/json")
 
     async def close_session(request: Request) -> Response:
         await session.close(request.path_params["session_id"])
@@ -102,9 +103,4 @@ def _action_failed(_request: Request, exc: Exception) -> Response:
 
 
 def _error(status: int, kind: str, detail: str) -> Response:
-    return JSONResponse({"error": {"type": kind, "detail": _readable(detail)}}, status_code=status)
-
-
-def _readable(text: str) -> str:
-    """``text`` without the halves of characters a page can put in its title, which no JSON can carry."""
-    return text.encode("utf-8", "replace").decode()
+    return JSONResponse({"error": {"type": kind, "detail": readable(detail)}}, status_code=status)

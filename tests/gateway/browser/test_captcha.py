@@ -6,8 +6,10 @@ import json
 from typing import Any
 
 import httpx
+import jsonschema
 import pytest
 from pydantic import ValidationError
+from tests.gateway.api.test_refusals import refusal
 from tests.gateway.browser.conftest import SECRET, Client, FakeSteel, Stand, app_of
 from tests.gateway.execution.conftest import TEAM
 from tests.gateway.mcp.conftest import call, refused, rpc
@@ -15,6 +17,7 @@ from tests.providers.test_browserbase_browser import _Browserbase
 
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types_page import PageState
+from web_router_gateway.api import openapi_document
 from web_router_gateway.config import GatewayConfig
 
 CAPTCHA = {"sites": ["example.com"], "session_usd": 0.05}
@@ -126,6 +129,19 @@ async def test_browserbase_solves_too(gateway: Client, stand: Stand, steel: Fake
         await call(client, "browser_close", {"session_id": opened["structuredContent"]["session_id"]})
     assert (steel.calls[0][2] or {})["browserSettings"] == {"solveCaptchas": True}
     assert stand.holds() == [("settled", 2000 + FEE_MICROS)]
+
+
+async def test_rest_asks_for_solving_in_its_body_and_a_retry_must_ask_the_same(gateway: Client, stand: Stand) -> None:
+    sessions, retry = "/v1/browser/sessions", {"Idempotency-Key": "open-1"}
+    async with gateway(browser=OFFERED) as client:
+        opened = (await client.post(sessions, json=SOLVING, headers=retry)).json()
+        refusal(await client.post(sessions, headers=retry), 422, "idempotency_conflict")
+        assert (await client.post(sessions, json=SOLVING, headers=retry)).json() == opened
+        await client.delete(f"{sessions}/{opened['session_id']}")
+    assert [body["solveCaptchas"] for body in stand.steel.opens] == [True]
+    body = openapi_document()["paths"][sessions]["post"]["requestBody"]["content"]["application/json"]["schema"]
+    jsonschema.validate(SOLVING, body)
+    jsonschema.validate({}, body)
 
 
 async def test_steel_alone_is_refused_for_solving_with_nothing_held(gateway: Client, stand: Stand) -> None:
