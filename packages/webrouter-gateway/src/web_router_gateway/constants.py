@@ -56,6 +56,7 @@ MSG_BROWSER_DOMAINS = (
     "browser.enabled is true but the Gateway does not enforce policy.default.domains; remove its rules, "
     "or set browser.enabled to false"
 )
+MSG_BROWSER_WORKERS = "sessions on browser workers need both 'workers' in browser.vendors and a browser.workers section"
 MSG_TRUST_ALL = "{entry} trusts every address; list the proxies themselves"
 MSG_FORWARDED_NEEDS_PROXIES = "forwarded mode needs at least one trusted proxy"
 MSG_NOT_A_NUMBER = "must be a number, not true or false"

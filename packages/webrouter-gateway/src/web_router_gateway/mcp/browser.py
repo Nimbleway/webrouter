@@ -1,4 +1,4 @@
-"""The ``browser_*`` tools: a key opens one cloud browser session, acts on it and closes it.
+"""The ``browser_*`` tools: a key opens one browser session, acts on it and closes it.
 
 The actions are the library's own, run on the one session the key holds. Each is free; the session is what is billed.
 """
@@ -40,7 +40,8 @@ _TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "nu
 def properties(tool: str, captcha: Captcha | None) -> dict[str, Any]:
     """The arguments ``tool`` takes. ``browser_open`` has one at most: the operator chooses the rest."""
     if tool != MCP_TOOL_BROWSER_OPEN:
-        return MCP_TOOL_PROPERTIES[tool]
+        listed: dict[str, Any] = MCP_TOOL_PROPERTIES[tool]
+        return listed
     if captcha is None:
         return {}
     text = b.SOLVE_DESCRIPTION.format(sites=", ".join(captcha.sites), usd=captcha.session_usd)

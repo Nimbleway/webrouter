@@ -71,7 +71,13 @@ def test_the_healthcheck_asks_the_data_listener_if_it_is_ready(
     compose: dict[str, Any], gateway_yaml: dict[str, Any]
 ) -> None:
     probe = compose["services"]["gateway"]["healthcheck"]["test"][-1]
-    assert f"'http://127.0.0.1:{gateway_yaml['server']['data']['port']}{READY_PATH}'" in probe
+    data = gateway_yaml["server"]["data"]
+    assert f"'http://{data['host']}:{data['port']}{READY_PATH}'" in probe
+
+
+def test_the_data_listener_binds_the_edge_network_alone(compose: dict[str, Any], gateway_yaml: dict[str, Any]) -> None:
+    networks = compose["services"]["gateway"]["networks"]
+    assert networks == {"db": {}, "edge": {"aliases": [gateway_yaml["server"]["data"]["host"]]}}
 
 
 def test_smoke_expects_the_body_readyz_sends() -> None:

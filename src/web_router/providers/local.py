@@ -42,13 +42,12 @@ from web_router.constants import (
     MSG_LOCAL_LOG_TAIL,
     MSG_LOCAL_STARTUP_TIMEOUT,
     MSG_LOCAL_UNKNOWN_SESSION,
-    MSG_LOCAL_VIEWPORT_FAILED,
     PROVIDER_LOCAL,
 )
 from web_router.constants_local import (
+    MSG_LOCAL_CLOSED_WHILE_OPENING,
     MSG_LOCAL_PROFILE_STOP_FAILED,
     MSG_LOCAL_PROFILE_UNLOCK_FAILED,
-    MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ProviderError
 from web_router.providers._executable import executable_for
@@ -62,15 +61,16 @@ from web_router.providers._local_captcha import (
     with_extension,
 )
 from web_router.providers._local_captcha_key import KeySwap
-from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser, read_port_file
+from web_router.providers._local_cdp import close_browser, read_port_file
 from web_router.providers._local_find import find_browser as find_browser
 from web_router.providers._local_find import find_chromium
 from web_router.providers._local_lifeline import launch, stop
 from web_router.providers._local_profile import SavedProfile, discard, saved_profile_name
 from web_router.providers._local_switches import browser_arguments
 from web_router.providers._local_temp_profile import remove_profile, warn_if_left
+from web_router.providers._local_viewport import size_page
 from web_router.providers.base import BrowserProvider
-from web_router.types import BrowserRequest, BrowserSession, BrowserState, Viewport
+from web_router.types import BrowserRequest, BrowserSession, BrowserState
 from web_router.types_captcha import CaptchaSolver
 
 _LISTENING = re.compile(LOCAL_DEVTOOLS_LISTENING_PATTERN)
@@ -121,8 +121,8 @@ class LocalBrowserProvider(BrowserProvider):
     False or None emits nothing. Endpoint, profile and normalized-option
     switches are reserved, as are sizing switches beside ``viewport``.
 
-    Async opens use a worker thread. Cancellation cannot stop that thread;
-    recorded browsers are stopped by close(), at exit, or on POSIX by dying with this process.
+    Async opens use a worker thread, which cancellation cannot stop. close() stops every recorded browser, and an
+    open it overtakes stops its own once started and raises; the rest end at exit or, on POSIX, with this process.
     """
 
     name: ClassVar[str] = PROVIDER_LOCAL
@@ -143,11 +143,13 @@ class LocalBrowserProvider(BrowserProvider):
         self._sessions: dict[str, Launched] = {}
         self._ended: OrderedDict[str, BrowserState] = OrderedDict()
         self._lock = threading.Lock()
+        self._closes = 0
         # On Windows a browser outlives the process that started it, and on POSIX it is ended
         # gracefully this way rather than by its lifeline closing, so one left open is stopped at exit.
         self._finalizer = weakref.finalize(self, _stop_all, self._sessions, self._lock)
 
-    def _open(self, request: BrowserRequest) -> BrowserSession:
+    def _open(self, request: BrowserRequest, closes: int | None = None) -> BrowserSession:
+        closes = self._closes if closes is None else closes
         name = saved_profile_name(request.profile, request.persist_profile)
         if request.solve_captchas:
             refuse_unsupported(name)
@@ -181,13 +183,13 @@ class LocalBrowserProvider(BrowserProvider):
             if solver and extension:
                 launched.key_swap, raw["captcha_solver"] = confirm_loaded(port, path, extension, solver[0])
             if request.viewport is not None:
-                _size_page(port, path, request.viewport, executable, private=saved is not None)
+                size_page(port, path, request.viewport, executable, private=saved is not None)
         except BaseException:
             self._failed_start(launched)
             raise
 
         session_id = uuid.uuid4().hex if saved else path.rsplit("/", 1)[-1]
-        self._track(launched, session_id, request.timeout)
+        self._track(launched, session_id, request.timeout, closes)
         return BrowserSession(
             provider=self.name,
             session_id=session_id,
@@ -197,26 +199,31 @@ class LocalBrowserProvider(BrowserProvider):
             else {"pid": process.pid, "executable": executable, "port": port, "user_data_dir": str(profile)} | raw,
         )
 
-    def _track(self, launched: Launched, session_id: str, timeout: float | None) -> None:
+    def _track(self, launched: Launched, session_id: str, timeout: float | None, closes: int | None) -> None:
         if timeout is not None:
             launched.timer = threading.Timer(timeout, self._end_session, args=(session_id, "expired"))
             launched.timer.daemon = True
         with self._lock:
             self._sessions[session_id] = launched
+            overtaken = closes not in (None, self._closes)
+        if overtaken:
+            # A close() since this open started (``closes`` then) could not see its browser, so the open ends it.
+            self._end_session(session_id, "failed")
+            raise ProviderError(self.name, MSG_LOCAL_CLOSED_WHILE_OPENING)
         if launched.timer is not None:
             launched.timer.start()
 
     def _failed_start(self, launched: Launched) -> None:
         # Tracked first, so close() retries a browser that will not stop or a folder that will not go.
         session_id = uuid.uuid4().hex
-        self._track(launched, session_id, None)
+        self._track(launched, session_id, None, None)
         try:
             self._end_session(session_id, "failed")
         except Exception:
             _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
     async def _aopen(self, request: BrowserRequest) -> BrowserSession:
-        return await asyncio.to_thread(self._open, request)
+        return await asyncio.to_thread(self._open, request, self._closes)
 
     def _release(self, session_id: str) -> None:
         if self._end_session(session_id, "released"):
@@ -255,6 +262,7 @@ class LocalBrowserProvider(BrowserProvider):
         and the failures are reported together afterwards.
         """
         with self._lock:
+            self._closes += 1
             open_ids = list(self._sessions)
         errors: list[Exception] = []
         for session_id in open_ids:
@@ -327,24 +335,6 @@ class LocalBrowserProvider(BrowserProvider):
         if tail:
             detail = MSG_LOCAL_LOG_TAIL.format(detail=detail, tail=tail)
         return ProviderError(self.name, MSG_LOCAL_DID_NOT_START.format(path=executable, detail=detail))
-
-
-def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, private: bool) -> None:
-    """Resize the browser's window around a page of exactly ``viewport``, over its CDP endpoint."""
-    try:
-        with CdpConnection(port, path) as cdp:
-            page = cdp.first_page()
-            window = cdp.call("Browser.getWindowForTarget", {"targetId": page})["windowId"]
-            cdp.call(
-                "Browser.setContentsSize", {"windowId": window, "width": viewport.width, "height": viewport.height}
-            )
-    except (OSError, ValueError, KeyError, CdpError) as exc:
-        if private:
-            raise ProviderError(PROVIDER_LOCAL, MSG_LOCAL_PROFILE_VIEWPORT) from None
-        detail = MSG_LOCAL_VIEWPORT_FAILED.format(
-            path=executable, width=viewport.width, height=viewport.height, detail=exc
-        )
-        raise ProviderError(PROVIDER_LOCAL, detail, original=exc) from exc
 
 
 def log_text(root: Path) -> str:

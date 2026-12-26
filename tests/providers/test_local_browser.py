@@ -48,8 +48,7 @@ def _process() -> FakeProcess:
 
 
 def _profile_root(process: FakeProcess) -> Path:
-    arg = next(arg for arg in process.command if arg.startswith("--user-data-dir="))
-    return Path(arg.split("=", 1)[1]).parent
+    return local_browser_helpers.profile_dir(process).parent
 
 
 # -- Launching -------------------------------------------------------------------
@@ -547,7 +546,7 @@ def test_the_environment_variable_is_read_next(nowhere: Path, monkeypatch: pytes
 def test_the_newest_playwright_chromium_is_found(nowhere: Path) -> None:
     cache = nowhere / "ms-playwright"
     _executable(cache / "chromium-1100" / "chrome-linux" / "chrome")
-    newest = _executable(cache / "chromium-1200" / "chrome-linux64" / "chrome")
+    newest = _executable(cache / "chromium-1200" / "chrome-linux-arm64" / "chrome")
     _executable(cache / "chromium_headless_shell-1300" / "chrome-linux" / "headless_shell")
     assert find_browser() == str(newest)
 

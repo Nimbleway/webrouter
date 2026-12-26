@@ -97,8 +97,8 @@ The admin listener serves no MCP.
 
 ## Browser sessions
 
-An agent can open a cloud browser over MCP, act on a page and close it. Sessions are off by default. To
-offer them, turn them on and name `browser` among the allowed methods:
+An agent can open a browser over MCP, at a vendor or [on your own hosts](#your-own-browsers), act on a page and
+close it. Sessions are off by default. To offer them, turn them on and name `browser` among the allowed methods:
 
 ```yaml
 credentials:
@@ -116,8 +116,9 @@ browser:
 - **Permission is explicit.** With no `policy.default.methods`, a key may call every method except
   `browser`. Naming `browser` lets **every** data key of the Gateway open sessions: one key alone cannot be
   given or refused them. Each key's and team's budgets still limit what its sessions may cost.
-- **The first usable vendor opens the session.** Only the three vendors above are accepted. The Gateway takes
-  the first one in `vendors` that the key's credential set holds, and tries no other when that open fails.
+- **The first usable vendor opens the session.** Only the three vendors above and `workers` are accepted. The
+  Gateway takes the first one in `vendors` that the key's credential set holds, and tries no other when that open
+  fails. `workers` is never passed over, so nothing listed after it is used, except to solve CAPTCHAs.
   With none of them, the tools are still listed and `browser_open` is refused.
 - **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
   `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. Profiles, proxies, stealth and vendor
@@ -125,13 +126,14 @@ browser:
   unless you [offer it](#captcha-solving).
 - **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
   is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost.
-- **A session is billed by the minute**, rounded up, at the vendor's list price. `browser_open` holds the price of
-  all 10 minutes against the key's and the team's budgets, and is refused when they cannot cover it. The end of the
-  session charges the minutes used and frees the rest.
-- **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
-  lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
-  vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
-  If the store fails while a session is being settled, the whole hold is charged later.
+- **A session is billed by the minute**, rounded up, at the vendor's list price, or at [your
+  own](#your-own-browsers) for a worker. `browser_open` holds the price of all 10 minutes against the key's and
+  the team's budgets, and is refused when they cannot cover it. The end of the session charges the minutes used
+  and frees the rest.
+- **A failed open or close at a vendor can cost all 10 minutes.** That is the charge when an open times out or
+  its answer is lost. So is it when the vendor does not confirm the end, since it may bill for them. The log
+  then names the vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is
+  charged nothing. If the store fails while a session is being settled, the whole hold is charged later.
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
   its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
   `full_page`.
@@ -149,11 +151,47 @@ browser:
   used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
 - **The session limits are per process too.** A key has one session at a time, and `max_sessions` caps all keys
   together, in each process. A key whose calls reach several replicas can have one session on each.
+  `max_sessions_per_team`, unset by default, caps the keys of one team together, in each process too. For now every
+  key that `admin keys create` makes is in the same team, `default`.
 - **A client that hangs up during `browser_open`** does not stop it: the session opens and is billed. The key's next
   `browser_open` is refused with that session's id, so the client can use it or close it.
 
-The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
+The Gateway itself runs no Chromium. For a vendor's session it must reach the vendor's browser host directly (see
 [Outbound proxy and CA](#outbound-proxy-and-ca)).
+
+### Your own browsers
+
+To open sessions on [browser workers](#the-browser-worker) you run, name `workers` among the vendors and say
+where they are. [The Compose deployment](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/BROWSERS.md)
+sets up two, with the proxy and the certificates they need.
+
+```yaml
+browser:
+  enabled: true
+  vendors: [workers]
+  workers:
+    addresses: [browser-worker-1, browser-worker-2]
+    minute_usd: 0.002
+```
+
+- **Each worker takes one session**, then exits, and serves again once your container runtime restarts it. So
+  there are at most as many sessions as addresses. Several replicas may share the same workers.
+- **Each address must lead to one worker**, not to a load balancer: every call of a session goes to its address.
+- **When none is free**, `browser_open` looks for one for 10 seconds, then is refused with `gateway_busy` and costs
+  nothing. It can take a few seconds longer when a worker cannot be reached, and longer still when one accepts
+  the call but its browser is slow to start. The Gateway's log says why each worker it asked did not take the
+  session.
+- **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
+  minute, when a container ran for less than 10 seconds.
+- **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.
+- **A lost worker loses its session.** Nothing is replayed. The minutes until its last answer are charged.
+- **Private addresses are always refused**: `allow_private_networks` does not change what a worker opens.
+- **Workers solve no CAPTCHAs.** A session that asks for it goes to a vendor that does, if you list one.
+- **The connection is HTTPS with certificates on both sides.** `certificates` is the folder with the Gateway's
+  `tls.crt` and `tls.key` and the `ca.crt` that signed the workers', `/run/webrouter-tls` by default. Each
+  worker's certificate must carry the host name in `addresses`. `up` exits with code 2 when it cannot use
+  the folder.
+- **A key still needs a credential set**, even when `workers` is the only vendor.
 
 ### CAPTCHA solving
 
@@ -491,6 +529,45 @@ traffic. It fails unless the key opens every `stored: true` credential.
 
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
+
+## The browser worker
+
+A second image runs Chromium for [browser sessions on your own hosts](#your-own-browsers). Build it from the
+repository root:
+
+```bash
+docker build -f packages/webrouter-gateway/browser-worker/Dockerfile -t webrouter-browser-worker:local .
+```
+
+```bash
+docker run --restart always --network browser-1 \
+  --read-only --tmpfs /tmp:size=1g --shm-size 1g --memory 3g --pids-limit 1024 \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --security-opt seccomp=packages/webrouter-gateway/browser-worker/seccomp.json \
+  -v "$PWD/secrets/browser-worker-1:/run/webrouter-tls:ro" \
+  -e WEB_ROUTER_BROWSER_PROXY=http://browser-egress:4750 webrouter-browser-worker:local
+```
+
+A container serves one session over HTTPS on port 9443, then exits with code 0, so `--restart always` gives
+each session a new process. It needs:
+
+| Setting | Value |
+| --- | --- |
+| `WEB_ROUTER_BROWSER_PROXY` | `http://host:port` of the proxy every page goes through. No user or password. |
+| `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`, readable by user 10001, which the worker runs as. Any client certificate signed by that CA is served, so `tls.crt` must be for server use only (`serverAuth`), and the Gateway's for client use only (`clientAuth`). |
+| Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. |
+| Network | One that leads out only through the proxy. The proxy must refuse private addresses: the worker refuses those written in a URL, but cannot look up a name there. |
+| Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |
+
+The worker exits with code 2, and says why, when:
+
+- the proxy address or a certificate is missing or wrong;
+- it can open 1.1.1.1, 8.8.8.8 or 2606:4700:4700::1111 on port 443 without the proxy;
+- Chromium does not start with its sandbox on. The worker never turns the sandbox off.
+
+When a session ends, the worker logs why, with the most memory and the processor time its container used.
+
+It does not check the other settings above. Do not publish its port: only the Gateway should call it.
 
 ## Reuse boundary
 
