@@ -112,8 +112,7 @@ class OnlySession:
             async with asyncio.timeout(seconds):
                 if link.cut:  # the agent could not connect when it got the page back
                     await link.connect()
-                async with link.covered(action):
-                    result: BaseModel = await getattr(link.handle, name)(**dict(action))
+                result = await link.run(name, action)
         except TimeoutError as exc:
             stuck = MSG_STUCK.format(seconds=seconds)
             if link.cut:

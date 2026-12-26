@@ -87,12 +87,13 @@ async def test_what_a_page_made_of_the_text_and_what_was_typed_in_another_tab_is
         await page.focus("#again")
         await page.keyboard.type("4711")
         await page.wait_for_timeout(200)
-        await page.evaluate("again.value = '4711-0815'")
         await page.focus("#chat")
         await page.keyboard.type("formatted")
         await page.wait_for_timeout(200)
-        await page.evaluate("chat.value = 'for-matted'; chat.remove(); mine.focus()")
+        await page.evaluate("mine.focus(); chat.value = 'for-matted'; chat.remove()")
         await page.keyboard.type("next")
+        await page.wait_for_timeout(200)
+        await page.evaluate("again.value = '4711-0815'")
         async with page.expect_popup() as opened:
             await page.evaluate("void open('/other')")
         other = await opened.value
@@ -123,7 +124,7 @@ async def test_a_page_and_a_frame_written_during_the_takeover_are_watched_too() 
     await in_control(KEYS, person, agent)
 
 
-async def test_a_watch_keeps_only_the_fields_still_there_and_leaves_nothing_behind() -> None:
+async def test_a_watch_keeps_only_the_fields_still_there_and_ends_its_observer() -> None:
     async def person(page: Any) -> None:
         await page.evaluate("""() => {
           const {disconnect} = MutationObserver.prototype;

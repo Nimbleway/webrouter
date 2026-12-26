@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import AsyncIterator, Awaitable, Iterable
-from typing import TYPE_CHECKING, Any
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from pydantic import BaseModel
 
@@ -27,6 +27,8 @@ from web_router_gateway.browser_worker.texts import Texts
 
 if TYPE_CHECKING:
     from playwright.async_api import Frame, Page
+
+_Shown = TypeVar("_Shown")
 
 
 class Typed:
@@ -50,9 +52,19 @@ class Typed:
             async with asyncio.timeout(STOP_SECONDS):
                 self._note(await _in_every_frame(page.context.pages, UNWATCH_JS))
 
-    async def mark(self, page: Page) -> None:
-        """Mark again each field that holds what a person typed. The page never learns what is looked for."""
-        await asyncio.gather(*(self._mark(frame) for frame in _loaded([page])))
+    async def showing(self, page: Page, show: Callable[[], Awaitable[_Shown]]) -> _Shown:
+        """What ``show`` returns, once no field it may show lacks its mark: a slow page can answer it alone."""
+        while True:
+            shown = await show()
+            if not await self.mark(page):
+                return shown
+
+    async def mark(self, page: Page) -> bool:
+        """Mark each field that holds what a person typed and has no mark, and say whether there was one.
+
+        The page never learns what is looked for.
+        """
+        return any(await asyncio.gather(*(self._mark(frame) for frame in _loaded([page]))))
 
     @contextlib.asynccontextmanager
     async def covered(self, page: Page) -> AsyncIterator[None]:
@@ -74,9 +86,10 @@ class Typed:
             raise
         return result.model_copy(update={name: self.texts.hide(text) for name, text in result if isinstance(text, str)})
 
-    async def _mark(self, frame: Frame) -> None:
+    async def _mark(self, frame: Frame) -> bool:
         from playwright.async_api import Error
 
+        known: list[int] = []
         with contextlib.suppress(Error, TimeoutError):  # it is gone, and its fields with it, or does not answer
             async with asyncio.timeout(MARK_SECONDS):
                 fields = await frame.evaluate_handle(UNMARKED_JS)
@@ -84,6 +97,7 @@ class Typed:
                 if known:
                     await fields.evaluate(MARK_JS, known)
                 await fields.dispose()  # the page would keep every field it has since removed
+        return bool(known)
 
     def _note(self, fields: Iterable[Any]) -> None:
         """Remember each ``[field, text]`` a page told. A page can call the worker too, with anything."""

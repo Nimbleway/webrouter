@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from typing import TYPE_CHECKING
+
+from pydantic import BaseModel
 
 from web_router.exceptions import BrowserActionError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
@@ -97,15 +99,22 @@ class Link:
         await self._swap(page, brake, (playwright, guard))
         return page
 
-    @contextlib.asynccontextmanager
-    async def covered(self, action: Action) -> AsyncIterator[None]:
-        """Keep the fields a person typed in out of ``action``, when it shows the page's fields."""
-        if self.page is None or not self.typed.watched or not isinstance(action, Snapshot | TakeScreenshot):
-            yield
-            return
-        await self.typed.mark(self.page)
-        async with self.typed.covered(self.page) if isinstance(action, TakeScreenshot) else contextlib.nullcontext():
-            yield
+    async def run(self, name: str, action: Action) -> BaseModel:
+        """Run the agent's action ``name``. One that shows the page's fields shows none a person typed in."""
+        page = self.page
+
+        async def act() -> BaseModel:
+            result: BaseModel = await getattr(self.handle, name)(**dict(action))
+            return result
+
+        async def picture() -> BaseModel:
+            assert page is not None
+            async with self.typed.covered(page):
+                return await act()
+
+        if page is None or not self.typed.watched or not isinstance(action, Snapshot | TakeScreenshot):
+            return await act()
+        return await self.typed.showing(page, picture if isinstance(action, TakeScreenshot) else act)
 
     async def stop(self) -> None:
         """Stop what the page is loading and running."""

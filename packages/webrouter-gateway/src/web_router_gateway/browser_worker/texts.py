@@ -32,9 +32,10 @@ class Texts:
     def note(self, field: str, text: str) -> None:
         """Remember that ``field`` holds ``text`` now."""
         if field not in self._fields and len(self._fields) >= MOST_TYPED_FIELDS:
-            del self._fields[next(iter(self._fields))]  # the oldest: a page may draw its fields anew at every key
+            del self._fields[next(iter(self._fields))]  # the oldest
         held = self._fields.setdefault(field, [""])
         if text == held[-1]:
+            self._shortened = ""  # the person is done with it: what they delete next is another change
             return
         shortened = _adds_to(held[-1], text)
         one_less = shortened and len(held[-1]) - len(text) == 1

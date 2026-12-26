@@ -10,7 +10,7 @@ MOST_TYPED_FIELDS = 500
 LONGEST_FIELD_ID = 16
 """More than the scripts below give a field. A page can make one up."""
 MARK_SECONDS = 1.0
-"""How long a frame has to say what its fields hold. A snapshot shows no field of one that does not answer."""
+"""How long a frame has to say what its fields hold. It is asked again once the agent's action is done."""
 LONGEST_TYPED_LINE = 500
 """A longer line is replaced piece by piece, so a page that breaks it up shows only the piece it broke."""
 TOLD = "__webrouter_typed"
@@ -36,13 +36,21 @@ WATCH_JS = (
   window[watch]?.();  // of a takeover that failed
   const fields = new Map();
   const stop = new AbortController();
+  const held = new WeakMap();
   const say = (at) => {
-    try { window[told]([fields.get(at), text(at)]).catch(() => 0); } catch { /* nobody listens any more */ }
+    held.set(at, text(at));
+    try { window[told]([fields.get(at), text(at)]).catch(() => 0); } catch { /* read at the end */ }
   };
   const tell = (at) => {
     at[seen] = true;
-    for (const old of fields.keys()) if (!old.isConnected) { say(old); fields.delete(old); }  // the page drew it anew
-    if (!fields.has(at)) fields.set(at, Math.random().toString(36).slice(2));
+    let id = Math.random().toString(36).slice(2);
+    for (const [old, its] of fields) {
+      if (old.isConnected) continue;
+      if (text(old) !== held.get(old)) say(old);
+      fields.delete(old);
+      id = its;  // the page drew it anew, as some do at every key
+    }
+    if (!fields.has(at)) fields.set(at, id);
     say(at);
   };
   const field = (event) => {
@@ -50,11 +58,7 @@ WATCH_JS = (
     return event.isTrusted && at.matches && !at.matches('select') && !other.includes(at.type) ? at : null;
   };
   const typed = (event) => { if (field(event)) tell(field(event)); };
-  const held = new WeakMap();
-  const changed = (at) => {
-    if (text(at) !== held.get(at)) tell(at);
-    held.set(at, text(at));
-  };
+  const changed = (at) => { if (text(at) !== held.get(at)) tell(at); };
   const handled = (event) => {  // by the page itself, which then sets the text without an input event
     const at = field(event);
     if (!at || !(at.matches('input, textarea') || at.isContentEditable)) return;
@@ -62,10 +66,17 @@ WATCH_JS = (
     held.set(at, text(at));
     setTimeout(changed, 0, at);
   };
+  const done = (event) => {  // told twice, a text is one to remember, whatever is deleted from it next
+    const at = field(event);
+    if (!fields.has(at)) return;
+    if (event.key === 'Enter') say(at);
+    if (event.type === 'focusout') queueMicrotask(() => { if (at.isConnected) say(at); });  // not one drawn anew
+  };
   const options = {capture: true, signal: stop.signal};
   const listen = () => {
     window.addEventListener('input', typed, options);
     for (const kind of ['keydown', 'beforeinput']) window.addEventListener(kind, handled, options);
+    for (const kind of ['keydown', 'focusout']) window.addEventListener(kind, done, options);
   };
   listen();
   const written = new MutationObserver(listen);  // document.open() takes every listener off
