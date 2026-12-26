@@ -46,7 +46,7 @@ class Browser(Section):
     # The first one that the key's credential set holds, and its grant reaches, opens the session.
     vendors: tuple[BrowserVendor, ...] = Field(default=("steel", "browserbase", "hyperbrowser"), min_length=1)
     max_sessions: Cap = 10
-    # None: one team's keys may hold them all. Keys without a team count together.
+    # None: one team's keys may hold them all.
     max_sessions_per_team: Cap | None = None
     # Needed when, and only when, vendors names "workers".
     workers: Workers | None = None

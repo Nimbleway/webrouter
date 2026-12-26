@@ -1,1 +1,1 @@
-The self-hosted Gateway gains a browser worker image (`packages/webrouter-gateway/browser-worker/Dockerfile`) that serves one Chromium session per container, over HTTPS with client certificates and through a proxy. It refuses to start without Chromium's sandbox. The Gateway does not use it yet.
+The self-hosted Gateway gains a browser worker image (`packages/webrouter-gateway/browser-worker/Dockerfile`) that serves one Chromium session per container, over HTTPS with client certificates and through a proxy. It refuses to start without Chromium's sandbox.

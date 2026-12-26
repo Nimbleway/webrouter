@@ -1,4 +1,4 @@
-"""The ``browser_*`` tools: a key opens one cloud browser session, acts on it and closes it.
+"""The ``browser_*`` tools: a key opens one browser session, acts on it and closes it.
 
 The actions are the library's own, run on the one session the key holds. Each is free; the session is what is billed.
 """

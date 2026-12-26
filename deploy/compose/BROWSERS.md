@@ -1,7 +1,7 @@
 # Local browsers
 
 `compose.browser.yaml` adds browser workers to [this deployment](README.md), and a proxy that is their only
-way out. It is off unless you name it, and the Gateway does not send sessions to the workers yet.
+way out. It is off unless you name it.
 
 ## Run it
 
@@ -13,6 +13,21 @@ export COMPOSE_FILE=compose.yaml:compose.browser.yaml
 export WEB_ROUTER_BROWSER_HOST_ADDRESS=203.0.113.7  # this host's public IPv4 address
 docker compose up -d --wait
 ```
+
+Then have the Gateway use them: allow `browser` in `gateway.yaml` and name the workers, at a price per minute
+you choose. Restart it with `docker compose restart gateway`.
+
+```yaml
+policy:
+  default: { methods: [search, extract, answer, browser] }
+browser:
+  enabled: true
+  vendors: [workers]
+  workers: { addresses: [browser-worker-1, browser-worker-2], minute_usd: 0.002 }
+```
+
+[Your own browsers](../../packages/webrouter-gateway/README.md#your-own-browsers) describes these settings. A key opens
+sessions only when it has a credential set, so `gateway.yaml` must hold at least one vendor credential too.
 
 Set both variables in every shell that runs `docker compose`, or put them in the `.env` file.
 

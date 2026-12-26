@@ -19,7 +19,7 @@ from web_router_gateway.browser.constants import IDLE_SECONDS, MAX_PAGE_TEXT, SE
 BROWSER_DESCRIPTIONS = {
     **{name: MCP_TOOL_DESCRIPTIONS[name] for name in MCP_BROWSER_TOOLS},
     MCP_TOOL_BROWSER_OPEN: (
-        "Open a cloud browser and return its session_id, for a page that needs clicks, typing or JavaScript. For a "
+        "Open a browser and return its session_id, for a page that needs clicks, typing or JavaScript. For a "
         "page that only has to be read, use a cheaper tool. Billed to your key by the minute, rounded up, until it is "
         f"closed; it closes itself after {IDLE_SECONDS / 60:g} minutes without a call, or {SESSION_MINUTES} minutes "
         "after it opened. One at a time per key."

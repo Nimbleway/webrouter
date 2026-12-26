@@ -54,7 +54,8 @@ class Browsers:
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
         if (mine := self._sessions.get(principal.kid)) is not None:
             # Named, since a client that gave up on its open never learned the id it has to close.
-            raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id) if mine.id else MSG_BETWEEN)
+            usable = mine.id and len(mine.pages)  # not one whose page was lost, and which is still being settled
+            raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id) if usable else MSG_BETWEEN)
         if self._stopping or len(self._sessions) >= self._config.browser.max_sessions:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
         self._refuse_full_team(principal.team)

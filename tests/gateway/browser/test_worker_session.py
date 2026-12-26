@@ -127,6 +127,8 @@ async def test_a_page_action_on_a_lost_worker_ends_the_session(gateway: Client, 
         lost = await call(client, "browser_goto", {**session, "url": URL})
         assert lost["isError"] and "stopped answering" in lost["content"][0]["text"]
         assert FIRST not in str(lost)
+        early = await call(client, "browser_open", {})  # told to open another, it need not close the lost one first
+        assert "still opening or ending" in early["content"][0]["text"]
         await until(lambda: stand.holds() == [("settled", MINUTE)])
         fleet.workers[FIRST] = Worker()
         await opened(client)
