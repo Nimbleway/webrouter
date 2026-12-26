@@ -125,7 +125,8 @@ browser:
   fails. `workers` is never passed over, so nothing listed after it is used, except to solve CAPTCHAs.
   With none of them, the tools are still listed and an open is refused.
 - **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
-  `browser_press`, `browser_read`, `browser_screenshot`, `browser_status` and `browser_close`.
+  `browser_press`, `browser_read`, `browser_screenshot`, `browser_status` and `browser_close`, and
+  `browser_request_takeover` where [a person may take over](#letting-a-person-take-over).
   [Over REST](#browser-sessions-over-rest) each has a route. Profiles, proxies, stealth and vendor
   options are not offered. `browser_open` takes no arguments, and CAPTCHA solving is turned off at the vendor,
   unless you [offer it](#captcha-solving).
@@ -143,12 +144,13 @@ browser:
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
   its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
   `full_page`.
-- **`browser_status` is free too.** It tells whether a session is open or closing, the most seconds it has left and
-  its cost so far. It counts toward the rate limits, but does not keep an idle session open.
+- **`browser_status` is free too.** It tells whether a session is open or closing, who controls it, the most seconds it
+  has left and its cost so far. It counts toward the rate limits, but does not keep an idle session open.
 - **A page's text is cut at 160,000 characters**, so one large page cannot hold up other callers. The answer then
   says so, and over MCP `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
   while it is read.
-- **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
+- **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets, unless it
+  [may take the session over](#letting-a-person-take-over). No answer
   carries the vendor's session id or its connection and live-view URLs.
 - **Private addresses are refused** unless `policy.default.allow_private_networks` is `true`. `file:` URLs
   are always refused. Domain rules are not enforced yet, so `up` refuses to start when sessions are on and
@@ -180,8 +182,10 @@ The Gateway itself runs no Chromium. For a vendor's session it must reach the ve
 | Route | What it does |
 |---|---|
 | `POST /v1/browser/sessions` | Opens a session. Takes `Idempotency-Key`, and [`solve_captchas`](#captcha-solving) in an optional body. |
-| `GET /v1/browser/sessions/{session_id}` | Its `state`, `seconds_left` and `cost_usd`. |
+| `GET /v1/browser/sessions/{session_id}` | Its `state`, `control`, `seconds_left` and `cost_usd`. |
 | `POST /v1/browser/sessions/{session_id}/{action}` | One action: `goto`, `snapshot`, `click`, `type`, `press`, `read` or `screenshot`. |
+| `POST /v1/browser/sessions/{session_id}/request-takeover` | Asks for [a person to take over](#letting-a-person-take-over). |
+| `POST /v1/browser/sessions/{session_id}/control` | Gives control to a person or back to the agent: `{"to": "person"}` or `{"to": "agent"}`. |
 | `DELETE /v1/browser/sessions/{session_id}` | Ends the session and charges it. |
 
 - An action takes the arguments of its MCP tool as a JSON body, without the `session_id`, which is in the path. The
@@ -229,6 +233,36 @@ browser:
   worker's certificate must carry the host name in `addresses`. `up` exits with code 2 when it cannot use
   the folder.
 - **A key still needs a credential set**, even when `workers` is the only vendor.
+
+### Letting a person take over
+
+A session on your own workers is controlled by its agent, by a person or by nobody. This version passes control
+between them and pauses the agent. It has no view of the page yet through which a person could act.
+
+To allow it, list the ids of the keys that may pass control. A key's id is what `admin keys usage` prints. It is not
+secret, and rotating the key keeps it:
+
+```yaml
+browser:
+  takeover_keys: [abcdefghijkl]
+```
+
+- **The list is empty by default**, and then nobody can take a session over. A listed key may read and pass control of
+  the sessions of other keys in its team, never of one it opened itself. Give it to your backend, not to an agent. A
+  session of another team gets the answer an unknown id gets.
+- **The agent asks** with `browser_request_takeover`, and loses control at once. When no person has taken over after
+  5 minutes, it gets control back and the status says `"takeover": "nobody_came"`.
+- **A listed key gives control** with `POST .../control`, whether or not the agent asked. A person keeps it for 15
+  minutes at most. After that nobody has control until a listed key passes it on.
+- **While the agent is not in control, its calls are refused** with a 409 `person_in_control`, except to read the status
+  and to close. Nothing is queued. Once it has control again, it must take a new snapshot.
+- **An action still running gets 10 seconds to finish.** Then the page's loading and scripts are stopped, which can
+  leave the page half-working. The agent's last action may still take effect just before the person gets control.
+- **A page that does not stop is not handed over.** The call gets a 400 `invalid_request` and nobody has control. Try
+  again, give control back to the agent, or close the session. If the page still does not stop, the agent gets an
+  empty page.
+- **The session costs the same** whoever controls it, and still ends after `max_minutes`. The 5 minutes without an
+  action do not run while a person is waited for or in control. When nobody is in control they do.
 
 ### CAPTCHA solving
 

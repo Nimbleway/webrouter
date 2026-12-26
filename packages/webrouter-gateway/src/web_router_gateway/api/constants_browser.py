@@ -16,11 +16,14 @@ ACTIONS = {
     for name in MCP_BROWSER_TOOLS
     if name not in (MCP_TOOL_BROWSER_OPEN, MCP_TOOL_BROWSER_CLOSE)
 }
+REQUEST_TAKEOVER_PATH = SESSION_PATH + "/request-takeover"
+CONTROL_PATH = SESSION_PATH + "/control"
 """The tool behind each action a session's path can end in."""
 
 REST_NAMES = {
     MCP_TOOL_BROWSER_OPEN: f"POST {SESSIONS_PATH}",
     MCP_TOOL_BROWSER_CLOSE: f"DELETE {SESSION_PATH}",
+    "browser_status": f"GET {SESSION_PATH}",
     **{tool: action for action, tool in ACTIONS.items()},
 }
 """What a REST caller calls each tool that a message or a note names."""
@@ -30,6 +33,8 @@ DOCUMENT, NOTE, PNG, TREE = "document", "note", "png", "tree"
 
 STATE, SECONDS_LEFT, COST_USD = "state", "seconds_left", "cost_usd"
 """Where a session stands, the most it may still live, and what it would be charged if it ended now."""
+CONTROL, TAKEOVER = "control", "takeover"
+"""Who controls the page, and what became of the agent's last request for a person."""
 OPEN, CLOSING, CLOSED = "open", "closing", "closed"
 """The states a session is told in: ``closed`` only by the close itself."""
 

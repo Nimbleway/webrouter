@@ -12,19 +12,18 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Callable, Iterator
-from functools import partial
 
 from sqlalchemy import Engine
 
 from web_router import AsyncWebRouter
 from web_router.exceptions import WebRouterError
-from web_router.mcp.browsers import BrowserSessions
 from web_router.mcp.masking import masking_too
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.routing.settlement import never_started
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
-from web_router_gateway.browser.choices import policy_for, price_of, vendor_for
+from web_router_gateway.browser.choices import not_opened, pages_for, price_of, vendor_for
+from web_router_gateway.browser.control import Control
 from web_router_gateway.browser.meter import Meter
 from web_router_gateway.browser.term import Term
 from web_router_gateway.browser.worker_session import WorkerSession
@@ -56,15 +55,11 @@ class Session:
         captcha: Captcha | None,
         workers: WorkerPool | None,
     ) -> None:
-        self.kid, self.claim = principal.kid, claim
+        self.kid, self.team, self.claim = principal.kid, principal.team, claim
         self.id: str | None = None
-        self.team = principal.team
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all that is held is charged."""
-        policy = partial(policy_for, config, captcha)
-        self.pages = BrowserSessions(
-            idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=policy, max_text=c.MAX_PAGE_TEXT
-        )
+        self.pages = pages_for(config, captcha, lambda: self.control.idle_clock() if self.control else clock())
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
         self._captcha, self._workers = captcha, workers
@@ -97,6 +92,11 @@ class Session:
     def closing(self) -> bool:
         """Whether the end of an opened session has begun: it was asked for, or the page was ended as idle or lost."""
         return self._ending.is_set() or not len(self.pages)
+
+    @property
+    def control(self) -> Control | None:
+        """Who may act on the page; ``None`` on a vendor's, which is always the agent's."""
+        return self._handle.control if isinstance(self._handle, WorkerSession) else None
 
     async def close(self) -> None:
         """End the session and wait until it is settled."""
@@ -156,15 +156,15 @@ class Session:
     async def _open(self, router: AsyncWebRouter, meter: Meter) -> None:
         if self._ending.is_set():  # cancelled, or the Gateway is stopping, before the vendor was asked
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
-        vendor = meter.vendor
-        seconds = meter.longest * c.SECONDS_PER_MINUTE
+        vendor, seconds = meter.vendor, meter.longest * c.SECONDS_PER_MINUTE
 
         async def opener() -> AsyncBrowserHandle:
             if self._workers and vendor == WORKERS:
                 self._handle = await self._workers.open(self._ending, seconds)
             else:
-                solve = self._captcha is not None
-                self._handle = await router.open_browser(vendor, timeout=seconds, solve_captchas=solve)
+                self._handle = await router.open_browser(
+                    vendor, timeout=seconds, solve_captchas=self._captcha is not None
+                )
             return self._handle
 
         self.asked = True
@@ -176,9 +176,7 @@ class Session:
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
             log.warning("%s did not open a browser session: %s", vendor, type(error).__name__)
             self.asked = not (isinstance(error, WebRouterError) and never_started(error))
-            failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)
-            failed.message = c.MSG_OPEN_FAILED if self.asked else c.MSG_OPEN_REFUSED
-            raise failed from None
+            raise not_opened(self.asked) from None
         self._opened.set_result(None)
 
     async def _until_ended(self) -> None:

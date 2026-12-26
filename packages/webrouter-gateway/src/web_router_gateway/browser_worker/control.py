@@ -1,0 +1,107 @@
+"""Who drives the page: the agent, a person or nobody, and never two of them."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Coroutine
+from typing import Any, Literal, TypeVar
+
+from web_router_gateway.browser_worker.constants import (
+    FINISH_SECONDS,
+    HAND_BACK_SECONDS,
+    REST_SECONDS,
+    TAKEOVER_SECONDS,
+)
+from web_router_gateway.browser_worker.link import Link
+from web_router_gateway.browser_worker.quiet import idle
+
+_T = TypeVar("_T")
+
+
+class AgentNotInControl(Exception):
+    """A person, or nobody, has the page. The agent's action did not run, or was cut short."""
+
+
+class TakeoverRefused(Exception):
+    """The page did not come to rest, so nobody has it."""
+
+
+class Control:
+    """Runs the agent's actions one at a time, and passes the page between the agent and a person."""
+
+    def __init__(self, link: Link) -> None:
+        self._link = link
+        self._holder: Literal["agent", "person"] | None = "agent"
+        self._acting = asyncio.Lock()
+        self._changing = asyncio.Lock()
+        self._work: asyncio.Task[Any] | None = None
+
+    async def act(self, action: Callable[[Link], Coroutine[Any, Any, _T]]) -> _T:
+        """Run ``action`` after any before it, if the agent still has the page then."""
+        self._agents_turn()
+        async with self._acting:
+            self._agents_turn()
+            self._work = work = asyncio.create_task(action(self._link))
+            try:
+                return await work
+            except asyncio.CancelledError:
+                self._agents_turn()
+                raise
+
+    async def take_over(self) -> None:
+        """Give the page to a person, once nothing the agent began can still reach it.
+
+        Raises:
+            TakeoverRefused: if a part of the page never answers. Nobody has it then, until the next
+                :meth:`take_over` or :meth:`hand_back`.
+        """
+        async with self._changing:
+            if self._holder == "person":
+                return
+            self._holder = None
+            if not await self._rests(FINISH_SECONDS):
+                raise TakeoverRefused
+            try:
+                async with asyncio.timeout(TAKEOVER_SECONDS):
+                    await idle(await self._link.to_person())
+            except Exception as exc:
+                raise TakeoverRefused from exc
+            self._holder = "person"
+
+    async def hand_back(self) -> None:
+        """Give the page to the agent. One that never comes to rest is emptied."""
+        async with self._changing:
+            if self._holder == "agent":
+                return
+            self._holder = None
+            if not await self._rests(HAND_BACK_SECONDS):
+                await self._link.empty()
+            await self._link.to_agent()
+            self._holder = "agent"
+
+    async def release(self) -> None:
+        """End the browser, whoever has the page."""
+        await self._link.release()
+
+    def _agents_turn(self) -> None:
+        if self._holder != "agent":
+            raise AgentNotInControl
+
+    async def _rests(self, seconds: float) -> bool:
+        """Whether the agent's action, and the page after it, are done. After ``seconds`` they are stopped."""
+        if await self._done(seconds):
+            return True
+        if self._work is not None:
+            self._work.cancel()
+            await asyncio.wait([self._work])
+        await self._link.stop()
+        return await self._done(REST_SECONDS)
+
+    async def _done(self, seconds: float) -> bool:
+        try:
+            async with asyncio.timeout(seconds), self._acting:
+                if self._link.page is not None:
+                    await idle(self._link.page)
+        except Exception:
+            return False
+        return True

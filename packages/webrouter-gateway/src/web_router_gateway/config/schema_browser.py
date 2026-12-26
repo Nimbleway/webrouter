@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
+from web_router_gateway.auth.keys import KID_CHARS
 from web_router_gateway.browser_worker.constants import TLS_DIR
 from web_router_gateway.config.base import NotBool, Section, Usd
 from web_router_gateway.config.schema_limits import Cap
@@ -26,6 +27,9 @@ class Captcha(Section):
     # Charged once a session opens, whether or not a CAPTCHA appears: the Gateway does not read what was solved.
     session_usd: Usd
 
+
+KeyId = Annotated[str, StringConstraints(pattern=rf"^[a-z2-7]{{{KID_CHARS}}}$")]
+"""The part of a key after ``wrk_``, which is no secret and which a rotation keeps."""
 
 HostName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$")]
 
@@ -51,6 +55,8 @@ class Browser(Section):
     max_minutes: Annotated[int, NotBool, Field(ge=1, le=60)] = 10
     # None: one team's keys may hold them all.
     max_sessions_per_team: Cap | None = None
+    # The keys whose holder may take a session of another key of their team over from its agent.
+    takeover_keys: tuple[KeyId, ...] = ()
     # Needed when, and only when, vendors names "workers".
     workers: Workers | None = None
     # None: no session solves CAPTCHAs, and agents are not offered it.

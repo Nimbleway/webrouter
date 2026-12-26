@@ -11,6 +11,7 @@ import pytest
 from tests.gateway.browser_worker.conftest import HERE, Worker
 from web_router import AsyncWebRouter
 from web_router.exceptions import BrowserActionError
+from web_router.mcp.navigation import NavigationGuard
 from web_router.types_page import PageState, Viewport
 from web_router_gateway.browser_worker import session as session_module
 from web_router_gateway.browser_worker.actions import OpenSession
@@ -19,7 +20,7 @@ from web_router_gateway.browser_worker.browser import browser_opener
 
 def fake_page() -> MagicMock:
     page = MagicMock()
-    page.context.route = page.context.route_web_socket = AsyncMock()
+    page.context.route = page.context.route_web_socket = page.context.new_cdp_session = AsyncMock()
     return page
 
 
@@ -51,7 +52,7 @@ async def test_a_page_is_guarded_from_the_start_and_its_loss_ends_the_session(wo
     page = fake_page()
     assert worker.handle.connected is not None
     await worker.handle.connected(page)
-    assert page.context.route.await_count == 2, "requests and web sockets"
+    assert page.context.route.await_count == 3, "requests, web sockets and what stops the page"
     worker.handle.gate, worker.handle.raises = asyncio.Event(), BrowserActionError("local", "s", "click", "it is gone")
     acting = asyncio.create_task(worker.post(f"{HERE}/click", {"ref": "e1"}))
     while not worker.handle.calls:
@@ -69,16 +70,16 @@ async def test_a_browser_that_cannot_be_driven_never_opens_and_says_why(
 ) -> None:
     page = fake_page()
 
-    async def snapshot() -> None:
+    async def read() -> None:
         assert worker.handle.connected is not None
         await worker.handle.connected(page)
-        raise BrowserActionError("local", "session", "snapshot", "could not connect")
+        raise BrowserActionError("local", "session", "read", "could not connect")
 
     async def release() -> None:
         worker.handle.released += 1
         fire(page, "close")  # as Chromium does when the worker itself closes it
 
-    monkeypatch.setattr(worker.handle, "snapshot", snapshot, raising=False)
+    monkeypatch.setattr(worker.handle, "read", read, raising=False)
     monkeypatch.setattr(worker.handle, "release", release)
 
     answer = await worker.post(HERE, {"timeout": 60})
@@ -123,7 +124,7 @@ async def test_an_action_that_never_ends_on_a_refused_address_says_so(
         return "not there"
 
     monkeypatch.setattr(session_module, "ACTION_GRACE_SECONDS", 0.05)
-    monkeypatch.setattr(session_module.NavigationGuard, "settle", settle)
+    monkeypatch.setattr(NavigationGuard, "settle", settle)
     await worker.start()
     worker.handle.gate = asyncio.Event()
 
@@ -139,7 +140,7 @@ async def test_a_page_that_cannot_be_checked_in_time_ends_the_session(
         await asyncio.Event().wait()
 
     monkeypatch.setattr(session_module, "SETTLE_SECONDS", 0.05)
-    monkeypatch.setattr(session_module.NavigationGuard, "settle", settle)
+    monkeypatch.setattr(NavigationGuard, "settle", settle)
     await worker.start()
 
     answer = await asyncio.wait_for(worker.post(f"{HERE}/read"), 5)

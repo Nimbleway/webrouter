@@ -8,6 +8,7 @@ import pytest
 
 from tests.gateway.browser_worker.conftest import HERE, Worker
 from web_router.exceptions import NavigationError, PageClosedError
+from web_router.mcp.navigation import NavigationGuard
 from web_router_gateway.browser_worker import session as session_module
 
 
@@ -132,7 +133,7 @@ async def test_an_action_that_led_to_a_refused_address_is_refused(
     async def settle(_guard: object) -> str:
         return "not there"
 
-    monkeypatch.setattr(session_module.NavigationGuard, "settle", settle)
+    monkeypatch.setattr(NavigationGuard, "settle", settle)
     await worker.start()
     if failed:
         worker.handle.raises = NavigationError("local", "session", "click", "aborted")

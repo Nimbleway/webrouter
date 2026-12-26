@@ -997,6 +997,7 @@
                   "no_backend_configured",
                   "not_ready",
                   "outcome_uncertain",
+                  "person_in_control",
                   "private_address_denied",
                   "provider_error",
                   "rate_limited",
@@ -2653,7 +2654,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, person_in_control, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2863,7 +2864,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, person_in_control, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3065,6 +3066,15 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "control": {
+                      "description": "Who controls the page. The agent's actions are refused while it is not the agent.",
+                      "enum": [
+                        "agent",
+                        "person",
+                        "nobody"
+                      ],
+                      "type": "string"
+                    },
                     "cost_usd": {
                       "description": "What it would be charged if it ended now, in US dollars.",
                       "type": "string"
@@ -3086,9 +3096,18 @@
                         "closing"
                       ],
                       "type": "string"
+                    },
+                    "takeover": {
+                      "description": "What became of the agent's last request for a person; absent when none is open.",
+                      "enum": [
+                        "waiting",
+                        "nobody_came"
+                      ],
+                      "type": "string"
                     }
                   },
                   "required": [
+                    "control",
                     "cost_usd",
                     "seconds_left",
                     "session_id",
@@ -3309,6 +3328,16 @@
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -3357,6 +3386,184 @@
           }
         },
         "summary": "Click an element, named by ref or selector"
+      }
+    },
+    "/v1/browser/sessions/{session_id}/control": {
+      "post": {
+        "description": "Only for a key that browser.takeover_keys lists, on a session of another key of its team.",
+        "operationId": "browser_control",
+        "parameters": [
+          {
+            "description": "The session_id the open returned.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "to": {
+                    "description": "Who gets control of the page.",
+                    "enum": [
+                      "person",
+                      "agent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "control": {
+                      "description": "Who controls the page. The agent's actions are refused while it is not the agent.",
+                      "enum": [
+                        "agent",
+                        "person",
+                        "nobody"
+                      ],
+                      "type": "string"
+                    },
+                    "cost_usd": {
+                      "description": "What it would be charged if it ended now, in US dollars.",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "What the caller should know of this answer; absent when nothing.",
+                      "type": "string"
+                    },
+                    "seconds_left": {
+                      "description": "The most it may still live; an idle one is closed sooner.",
+                      "type": "integer"
+                    },
+                    "session_id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "open",
+                        "closing"
+                      ],
+                      "type": "string"
+                    },
+                    "takeover": {
+                      "description": "What became of the agent's last request for a person; absent when none is open.",
+                      "enum": [
+                        "waiting",
+                        "nobody_came"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "cost_usd",
+                    "seconds_left",
+                    "session_id",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Control has passed."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: credentials_unavailable, gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Give a session to a person, or back to its agent"
       }
     },
     "/v1/browser/sessions/{session_id}/goto": {
@@ -3483,6 +3690,16 @@
               }
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
           },
           "429": {
             "content": {
@@ -3643,6 +3860,16 @@
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -3798,6 +4025,16 @@
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -3846,6 +4083,169 @@
           }
         },
         "summary": "The page's text or HTML as it is now"
+      }
+    },
+    "/v1/browser/sessions/{session_id}/request-takeover": {
+      "post": {
+        "operationId": "browser_request_takeover",
+        "parameters": [
+          {
+            "description": "The session_id the open returned.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "control": {
+                      "description": "Who controls the page. The agent's actions are refused while it is not the agent.",
+                      "enum": [
+                        "agent",
+                        "person",
+                        "nobody"
+                      ],
+                      "type": "string"
+                    },
+                    "cost_usd": {
+                      "description": "What it would be charged if it ended now, in US dollars.",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "What the caller should know of this answer; absent when nothing.",
+                      "type": "string"
+                    },
+                    "seconds_left": {
+                      "description": "The most it may still live; an idle one is closed sooner.",
+                      "type": "integer"
+                    },
+                    "session_id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "open",
+                        "closing"
+                      ],
+                      "type": "string"
+                    },
+                    "takeover": {
+                      "description": "What became of the agent's last request for a person; absent when none is open.",
+                      "enum": [
+                        "waiting",
+                        "nobody_came"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "cost_usd",
+                    "seconds_left",
+                    "session_id",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The session waits for a person."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: invalid_key, key_disabled, key_expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: concurrency_limited, rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: internal_error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: credentials_unavailable, gateway_stopping, not_ready.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask for a person to take the session over from its agent"
       }
     },
     "/v1/browser/sessions/{session_id}/screenshot": {
@@ -3962,6 +4362,16 @@
               }
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
           },
           "429": {
             "content": {
@@ -4128,6 +4538,16 @@
               }
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
           },
           "429": {
             "content": {
@@ -4318,6 +4738,16 @@
             },
             "description": "Codes: ip_not_allowed, key_not_allowed, method_not_allowed."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Codes: person_in_control."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -4493,7 +4923,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, person_in_control, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -4698,7 +5128,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, person_in_control, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -4937,7 +5367,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, person_in_control, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -5131,7 +5561,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, person_in_control, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -5497,7 +5927,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, person_in_control, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",

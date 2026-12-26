@@ -14,34 +14,19 @@ import httpx
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from web_router import BrowserSession
-from web_router.exceptions import (
-    BrowserActionError,
-    BrowserActionTimeoutError,
-    ElementNotFoundError,
-    NavigationError,
-    PageClosedError,
-    StaleElementError,
-    WebRouterError,
-)
+from web_router.exceptions import BrowserActionError, PageClosedError
 from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
 from web_router_gateway.browser import constants as c
+from web_router_gateway.browser.control import Control
+from web_router_gateway.browser.worker_errors import failure, said
 from web_router_gateway.browser_worker.actions import ACTIONS
-from web_router_gateway.browser_worker.constants import ERROR_BAD_REQUEST, ERROR_REFUSED, WORKER_PORT
+from web_router_gateway.browser_worker.constants import WORKER_PORT
 from web_router_gateway.config.schema_browser import WORKERS
 
 log = logging.getLogger(__name__)
 
 _Result = TypeVar("_Result", bound=BaseModel)
-_KINDS = (
-    BrowserActionError,
-    BrowserActionTimeoutError,
-    ElementNotFoundError,
-    NavigationError,
-    PageClosedError,
-    StaleElementError,
-)
-_FAILURES: dict[str, type[BrowserActionError]] = {kind.__name__: kind for kind in _KINDS}
 
 
 class NotTaken(Exception):
@@ -69,6 +54,7 @@ class WorkerSession:
         """Whether it is over. A lost worker counts: no vendor bills for it, and its session ends by itself."""
         self._address, self._clock = address, clock
         self.began = self._answered = clock()
+        self.control = Control(address, self._pass_control, clock)
         self._closing: asyncio.Task[None] | None = None
         self._url, self._client = f"{self.cdp_url}/session/{self.session_id}", _client(tls)
 
@@ -96,7 +82,7 @@ class WorkerSession:
             raise NotTaken(f"did not answer ({type(exc).__name__}: {str(exc)[: c.MAX_WORKER_ERROR]})") from exc
         if status != 201:
             await self._client.aclose()
-            raise NotTaken(f"refused ({_error(answer)[1] or status})")
+            raise NotTaken(f"refused ({said(answer)[1] or status})")
 
     async def goto(self, url: str, **options: Any) -> PageState:
         return await self._act("goto", PageState.model_validate_json, url=url, **options)
@@ -143,24 +129,32 @@ class WorkerSession:
 
     async def _act(self, name: str, parse: Callable[[bytes], _Result], **arguments: Any) -> _Result:
         asked = ACTIONS[name].model_construct(**arguments)  # not checked: the worker says what is wrong with it
-        seconds = max(asked.seconds(), 0) + c.WORKER_GRACE_SECONDS
+        self.control.check()  # again, for one that waited behind another action
         try:
-            status, answer = await self._ask("POST", f"/{name}", arguments, seconds)
-            if status == 200:
-                return parse(answer)
+            return parse(await self._told(name, arguments, max(asked.seconds(), 0) + c.WORKER_GRACE_SECONDS))
         except _TooLarge:
             raise BrowserActionError(WORKERS, self.session_id, name, c.MSG_LARGE_ANSWER) from None
-        except (httpx.HTTPError, TimeoutError, ValidationError) as exc:
-            log.warning(c.LOG_WORKER_LOST, self._address, type(exc).__name__)
-            raise PageClosedError(WORKERS, self.session_id, name, c.MSG_WORKER_LOST) from None
-        error, detail = _error(answer)
-        if error == ERROR_REFUSED:
-            raise WebRouterError(c.MSG_ADDRESS_REFUSED.format(tool=f"browser_{name}", reason=detail))
-        if error == ERROR_BAD_REQUEST:
-            raise ValueError(detail)
-        if error in _FAILURES:
-            raise _FAILURES[error](WORKERS, self.session_id, name, detail)
-        raise PageClosedError(WORKERS, self.session_id, name, c.MSG_WORKER_LOST)  # it restarted, or is no worker
+        except ValidationError as exc:
+            raise self._lost(name, exc) from None
+        finally:
+            self.control.acted()
+
+    async def _pass_control(self, change: str) -> None:
+        await self._told(change, None, c.WORKER_CONTROL_SECONDS)
+
+    async def _told(self, name: str, body: Any, seconds: float) -> bytes:
+        """The worker's answer once it did ``name``."""
+        try:
+            status, answer = await self._ask("POST", f"/{name}", body, seconds)
+        except (httpx.HTTPError, TimeoutError) as exc:
+            raise self._lost(name, exc) from None
+        if status not in (200, 204):
+            raise failure(answer, self.session_id, name)
+        return answer
+
+    def _lost(self, name: str, exc: Exception) -> PageClosedError:
+        log.warning(c.LOG_WORKER_LOST, self._address, type(exc).__name__)
+        return PageClosedError(WORKERS, self.session_id, name, c.MSG_WORKER_LOST)
 
     async def _ask(self, method: str, path: str, body: Any, seconds: float) -> tuple[int, bytes]:
         """The worker's answer within ``seconds``, read only so far: a page may have taken the worker over."""
@@ -182,14 +176,3 @@ class WorkerSession:
 def _client(tls: ssl.SSLContext) -> httpx.AsyncClient:
     # Not through the Gateway's outbound proxy, which leads away from the workers.
     return httpx.AsyncClient(verify=tls, trust_env=False, limits=httpx.Limits(keepalive_expiry=c.WORKER_IDLE_SECONDS))
-
-
-def _error(answer: bytes) -> tuple[str, str]:
-    """The type and detail of a worker's error; blank when it is not one."""
-    if len(answer) > c.MAX_WORKER_ERROR_ANSWER:
-        return "", ""
-    try:
-        error = json.loads(answer)["error"]
-        return str(error["type"]), str(error["detail"])[: c.MAX_WORKER_ERROR]
-    except (ValueError, KeyError, TypeError, RecursionError):
-        return "", ""

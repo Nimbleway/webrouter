@@ -14,11 +14,14 @@ from web_router.constants import (
     MCP_TOOL_DESCRIPTIONS,
 )
 from web_router.constants_mcp_env import ENV_MCP_PRIVATE_URLS, MCP_MSG_BROWSER_REFUSED_PRIVATE
-from web_router_gateway.browser.constants import IDLE_SECONDS, MAX_PAGE_TEXT
+from web_router_gateway.browser.constants import IDLE_SECONDS, MAX_PAGE_TEXT, WAITING_SECONDS
 
 TOOL_BROWSER_STATUS = "browser_status"
-BROWSER_TOOLS = (*MCP_BROWSER_TOOLS, TOOL_BROWSER_STATUS)
-"""The library's tools, and the Gateway's own read of a session."""
+TOOL_REQUEST_TAKEOVER = "browser_request_takeover"
+BROWSER_TOOLS = (*MCP_BROWSER_TOOLS, TOOL_BROWSER_STATUS, TOOL_REQUEST_TAKEOVER)
+"""The library's tools, and the Gateway's own: a read of a session, and the request that a person take it over."""
+BROWSER_CONTROL = "browser_control"
+"""What passes control, over REST only: it is for the caller's own backend, never for the agent."""
 
 BROWSER_DESCRIPTIONS = {
     **{name: MCP_TOOL_DESCRIPTIONS[name] for name in MCP_BROWSER_TOOLS},
@@ -43,8 +46,15 @@ BROWSER_DESCRIPTIONS = {
         f"it has cost so far. Free, and not an action: a session left without one for {IDLE_SECONDS / 60:g} minutes "
         "still closes."
     ),
+    TOOL_REQUEST_TAKEOVER: (
+        "Ask for a person to take over your browser session, for a step only they can do. You lose control at once: "
+        "until browser_status says that control is back with the agent, every other call but browser_close is "
+        "refused. Then take a new browser_snapshot, since the page may have changed. Control also comes back when "
+        f"nobody came within {WAITING_SECONDS / 60:g} minutes. The session's minutes are billed meanwhile."
+    ),
 }
 
+ARG_TO = "to"
 ARG_SOLVE_CAPTCHAS = "solve_captchas"
 SOLVE_DESCRIPTION = (
     "Have the vendor solve the CAPTCHAs the session meets. Set it only when a page needs it: it adds ${usd:g} to the "
@@ -56,6 +66,8 @@ MSG_OPENED = (
     f"Billed by the minute until browser_close ends it. It closes itself after {IDLE_SECONDS / 60:g} minutes without "
     f"an action, or {{minutes}} minutes after it opened."
 )
+MSG_ASKED = "Waiting for a person to take over. browser_status tells when control is back with the agent."
+MSG_BAD_HOLDER = "'to' must be person or agent"
 MSG_UNCONFIRMED = "The vendor did not confirm the end of the session, so all that was held for it is charged."
 MAX_SCREENSHOT_BYTES = 8 << 20
 """The largest image an answer carries: a page made for it can draw one of 60 MB, copied several times on its way."""

@@ -13,9 +13,9 @@ from tests.gateway.execution.conftest import SET, TEAM
 from tests.gateway.mcp.conftest import listed
 from tests.gateway.storage.conftest import sqlite_target
 
+from web_router.constants import MCP_BROWSER_TOOLS
 from web_router_gateway.auth import KeyCache, create_virtual_key
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.mcp.constants_browser import BROWSER_TOOLS
 from web_router_gateway.providers import LoopCloser
 from web_router_gateway.requests import RequestDigester
 from web_router_gateway.server.data import DataPlane, open_data_plane
@@ -54,7 +54,7 @@ async def test_the_app_up_serves_offers_the_sessions_it_opened(stand: Stand) -> 
     headers = {"Authorization": f"Bearer {create_virtual_key(engine, team=TEAM).token}"}
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://gateway", headers=headers) as client:
-        assert await listed(client) == [*BROWSER_TOOLS, "fetch_raw"]
+        assert await listed(client) == [*MCP_BROWSER_TOOLS, "browser_status", "fetch_raw"]
 
 
 @pytest.mark.parametrize("rule", ["deny", "allow"])

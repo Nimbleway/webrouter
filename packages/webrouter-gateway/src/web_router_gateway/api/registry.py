@@ -44,6 +44,7 @@ class ApiCode(StrEnum):
     INVALID_REQUEST = "invalid_request"
     UNSUPPORTED_PARAMETER = "unsupported_parameter"
     PRIVATE_ADDRESS_DENIED = "private_address_denied"
+    PERSON_IN_CONTROL = "person_in_control"
     NO_BACKEND_CONFIGURED = "no_backend_configured"
     ROUTE_NOT_FOUND = "route_not_found"
     HTTP_METHOD_NOT_SUPPORTED = "http_method_not_supported"
@@ -55,6 +56,7 @@ API_STATUS = {
     ApiCode.INVALID_REQUEST: 400,
     ApiCode.UNSUPPORTED_PARAMETER: 400,
     ApiCode.PRIVATE_ADDRESS_DENIED: 403,
+    ApiCode.PERSON_IN_CONTROL: 409,
     ApiCode.NO_BACKEND_CONFIGURED: 422,
     ApiCode.ROUTE_NOT_FOUND: 404,
     ApiCode.HTTP_METHOD_NOT_SUPPORTED: 405,
