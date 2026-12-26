@@ -13,11 +13,14 @@ from web_router.mcp.shaping_fit import _fit, compact, vendor_fields
 from web_router.types import ExtractResponse
 
 
-def shape_extract(response: ExtractResponse, handle: str, *, budget: int, text_pages: bool = False) -> dict[str, Any]:
+def shape_extract(
+    response: ExtractResponse, handle: str, *, budget: int, note: str = "", text_pages: bool = False
+) -> dict[str, Any]:
     """An extract response, cut to fit. Failures are kept whole -- they are short and they matter.
 
-    With ``text_pages``, a cut result's note says how ``fetch_raw(text=true)`` reads on; the Gateway's ``fetch_raw``
-    has no ``text``, so it keeps the plain note.
+    ``note`` is said of the read itself, cut or not, and counts against the budget. With ``text_pages``, a cut
+    result's note says how ``fetch_raw(text=true)`` reads on; the Gateway's ``fetch_raw`` has no ``text``, so it keeps
+    the plain note.
     """
     documents = [
         compact(
@@ -50,9 +53,8 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int, text_p
         shown = documents[0].get("content", "").removesuffix(MCP_TRUNCATION_MARKER)
         return MCP_MSG_RAW_HINT_CONTINUE_TEXT.format(offset=len(shown))
 
-    return _fit(
-        payload, documents, ("content",), handle=handle, budget=budget, raw_hint=text_hint if text_pages else None
-    )
+    hint = text_hint if text_pages else None
+    return _fit(payload, documents, ("content",), handle=handle, budget=budget, extra_note=note, raw_hint=hint)
 
 
 def document_text(response: ExtractResponse) -> str:

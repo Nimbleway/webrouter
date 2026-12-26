@@ -44,3 +44,6 @@ MCP_MSG_TEXT_MOVED = (
     "the text before it is unchanged."
 )
 """The refusal of an offset counted before a credential loaded since was masked out of the text ahead of it."""
+
+MCP_MSG_NO_ADDRESSES = " Link and image addresses are left out."
+"""The note on a long page shown without them; where they are is said by the hint that follows it."""
