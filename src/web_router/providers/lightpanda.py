@@ -56,8 +56,8 @@ class LightpandaBrowserProvider(LocalBrowserProvider):
     name: ClassVar[str] = PROVIDER_LIGHTPANDA
     supported_parameters: ClassVar[frozenset[str]] = frozenset({"headless", "timeout"})
 
-    def _open(self, request: BrowserRequest) -> BrowserSession:
-        closes = self._closes
+    def _open(self, request: BrowserRequest, closes: int | None = None) -> BrowserSession:
+        closes = self._closes if closes is None else closes
         if request.headless is False:
             raise UnsupportedParameterError(
                 self.name, {"headless"}, values={"headless": False}, detail=MSG_LIGHTPANDA_HEADED
