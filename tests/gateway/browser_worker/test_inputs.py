@@ -8,17 +8,20 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from web_router_gateway.browser_worker.inputs import INPUT
+from web_router_gateway.browser_worker.inputs import read
 
 MOUSE = {"type": "mouse", "event": "mouseMoved", "x": 1, "y": 2}
 WHEEL = {"type": "wheel", "x": 1, "y": 2, "dx": 0, "dy": 3}
 KEY = {"type": "key", "down": True, "key": "a", "code": "KeyA", "number": 65}
 PASTE = {"type": "paste", "text": "a"}
+ANSWER = {"type": "answer", "accept": True}
 
 
-@pytest.mark.parametrize("given", [MOUSE, WHEEL, KEY, PASTE, {**PASTE, "text": "a" * 100_000}])
+@pytest.mark.parametrize(
+    "given", [MOUSE, WHEEL, KEY, PASTE, {**PASTE, "text": "a" * 100_000}, ANSWER, {"type": "close_tab"}]
+)
 def test_what_a_person_can_do_is_taken(given: dict[str, Any]) -> None:
-    INPUT.validate_json(json.dumps(given))
+    read(json.dumps(given))
 
 
 @pytest.mark.parametrize(
@@ -37,9 +40,10 @@ def test_what_a_person_can_do_is_taken(given: dict[str, Any]) -> None:
         {**KEY, "text": "a" * 9},
         {**KEY, "commands": ["paste"]},
         {**PASTE, "text": "a" * 100_001},
+        {**ANSWER, "text": "a" * 100_001},
         {"type": "drag"},
     ],
 )
 def test_what_a_person_could_not_do_is_refused(given: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
-        INPUT.validate_json(json.dumps(given))
+        read(json.dumps(given))

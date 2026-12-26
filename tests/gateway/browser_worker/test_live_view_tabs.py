@@ -58,10 +58,11 @@ async def test_a_person_can_close_a_tab_the_page_opened_but_not_the_page() -> No
             await told(seen, url="http://shop.example.com/ad", tabs=2)
             await seen.do(type="close_tab")
             await told(seen, url="http://shop.example.com/", tabs=1)
-            await seen.do(type="close_tab")
-            await page.evaluate("document.body.append('changed')")
             await seen.next(bytes)
-            assert not page.is_closed()
+            assert await page.evaluate("document.hasFocus()")
+            await seen.do(type="close_tab")
+            await seen.do(type="paste", text="still here")
+            await until(page, "user.value === 'still here'")
 
 
 async def test_a_tab_that_hangs_can_be_closed() -> None:
@@ -89,9 +90,11 @@ async def test_a_person_answers_the_pages_question(answer: dict[str, Any], resul
             await seen.next(bytes)
             await click(seen, 300, 300)
             await told(seen, dialog={"kind": "prompt", "message": "Colour?", "text": "red"})
-            await seen.do(type="paste", text="unseen")  # the person sees only the question
+            for _ in range(8):  # which the page takes none of, and which must not hold up the answer
+                await seen.do(type="paste", text="unseen")
             await seen.do(type="answer", **answer)
-            await told(seen, dialog=None)
+            async with asyncio.timeout(4):
+                await told(seen, dialog=None)
             await until(page, f"document.title === '{result}'")
             assert await page.input_value("#user") == ""
 

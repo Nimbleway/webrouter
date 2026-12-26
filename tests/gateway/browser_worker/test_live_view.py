@@ -134,10 +134,12 @@ async def test_a_view_ends_when_the_person_loses_the_page_and_none_starts_before
 
 
 async def test_what_a_person_sent_before_they_left_is_done_before_the_agent_has_the_page() -> None:
-    async with serving() as (session, address):
+    changing = "<p id=now style='margin-top: 100px'></p><script>setInterval(() => now.append('.'), 10)</script>"
+    async with serving(PAGE + changing) as (session, address):
         page = await page_of(session)
         async with connect(address) as socket:
             await page.focus("#user")
+            await Seen(socket).next(bytes)
             for number in range(40):
                 await Seen(socket).do(type="paste", text=str(number % 10))
         await (await session.control(ID)).hand_back()
