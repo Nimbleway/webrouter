@@ -36,6 +36,7 @@ async def test_a_field_drawn_anew_at_every_key_is_one_field() -> None:
         await page.keyboard.type("a-long-message-" * 4)
         for _ in range(10):
             await page.keyboard.press("Backspace")
+        await page.keyboard.insert_text("er")
 
     async def agent(act: Act, link: Any) -> None:
         assert [len(texts) for texts in link.typed.texts._fields.values()] == [1, 2]  # not one for each key
@@ -72,11 +73,27 @@ async def test_a_field_in_place_of_another_does_not_make_its_text_forgotten() ->
         await page.evaluate("user.remove(); mine.focus()")
         await page.keyboard.press("Enter")  # what stood there already is not the person's
         await page.focus("#again")
-        await page.keyboard.insert_text("joeann@example.com")
+        await page.keyboard.insert_text("joeann.k")
 
     async def agent(act: Act, link: Any) -> None:
-        assert link.typed.texts.hide("joeann joeann@example.com") == "(hidden) (hidden)"
+        assert link.typed.texts.hide("joeann joeann.k") == "(hidden) (hidden)"
         assert not link.typed.texts.holds("agents")
+
+    await in_control(FIELDS, person, agent)
+
+
+async def test_an_empty_field_in_place_of_one_that_was_emptied_is_not_the_persons() -> None:
+    async def person(page: Any) -> None:
+        await page.evaluate("mine.value = ''")
+        await page.focus("#user")
+        await page.keyboard.type("red shoes")
+        await page.evaluate("user.value = ''; user.remove(); mine.focus()")
+        await page.keyboard.press("Enter")
+        await page.focus("#again")
+
+    async def agent(act: Act, link: Any) -> None:
+        await link.page.evaluate("mine.value = 'SAVE10'")
+        assert "SAVE10" in (await act("snapshot", Snapshot())).tree
 
     await in_control(FIELDS, person, agent)
 
