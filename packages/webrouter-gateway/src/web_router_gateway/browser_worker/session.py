@@ -92,7 +92,7 @@ class OnlySession:
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
         """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
         control = await self._opened(session_id)
-        return await control.act(lambda link: self._run(link, session_id, name, action))
+        return await control.act(lambda link: link.typed.hiding(self._run(link, session_id, name, action)))
 
     async def take_over(self, session_id: str) -> None:
         """Give the page to a person, as :meth:`Control.take_over` does."""
@@ -112,7 +112,7 @@ class OnlySession:
             async with asyncio.timeout(seconds):
                 if link.cut:  # the agent could not connect when it got the page back
                     await link.connect()
-                result: BaseModel = await getattr(link.handle, name)(**dict(action))
+                result = await link.run(name, action)
         except TimeoutError as exc:
             stuck = MSG_STUCK.format(seconds=seconds)
             if link.cut:

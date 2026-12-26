@@ -7,9 +7,12 @@ import contextlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from pydantic import BaseModel
+
 from web_router.exceptions import BrowserActionError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
+from web_router_gateway.browser_worker.actions import Action, Snapshot, TakeScreenshot
 from web_router_gateway.browser_worker.constants import (
     BLANK_PAGE,
     CDP_TARGET,
@@ -20,6 +23,7 @@ from web_router_gateway.browser_worker.constants import (
 from web_router_gateway.browser_worker.person import PersonGuard
 from web_router_gateway.browser_worker.quiet import Brake, close_if_stuck
 from web_router_gateway.browser_worker.refusals import hide_refusals
+from web_router_gateway.browser_worker.typed import Typed
 
 if TYPE_CHECKING:
     from playwright.async_api import Page, Playwright
@@ -35,6 +39,7 @@ class Link:
             lost: Called when the page crashes or closes, as when the browser itself dies.
         """
         self.handle = handle
+        self.typed = Typed()
         self.page: Page | None = None
         self._target: str | None = None
         self._brake: Brake | None = None
@@ -68,6 +73,8 @@ class Link:
     async def to_agent(self) -> None:
         """Connect the agent in place of whoever is connected. Its refs from before are gone."""
         await self._close_stuck()
+        if self.typed.watched and self.page is not None:
+            await self.typed.unwatch(self.page)
         await self._swap()
         with contextlib.suppress(BrowserActionError, TimeoutError):  # its next action connects, or says why it cannot
             async with asyncio.timeout(TAKEOVER_SECONDS):
@@ -85,11 +92,29 @@ class Link:
             brake = await self._joined(page)
             guard = PersonGuard(NavigationGuard(NavigationPolicy(allow_private=False)))
             await guard.install(page)
+            await self.typed.watch(page)
         except BaseException:
             await playwright.stop()
             raise
         await self._swap(page, brake, (playwright, guard))
         return page
+
+    async def run(self, name: str, action: Action) -> BaseModel:
+        """Run the agent's action ``name``. One that shows the page's fields shows none a person typed in."""
+        page = self.page
+
+        async def act() -> BaseModel:
+            result: BaseModel = await getattr(self.handle, name)(**dict(action))
+            return result
+
+        async def picture() -> BaseModel:
+            assert page is not None
+            async with self.typed.covered(page):
+                return await act()
+
+        if page is None or not self.typed.watched or not isinstance(action, Snapshot | TakeScreenshot):
+            return await act()
+        return await self.typed.showing(page, picture if isinstance(action, TakeScreenshot) else act)
 
     async def stop(self) -> None:
         """Stop what the page is loading and running."""
