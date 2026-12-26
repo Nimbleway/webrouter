@@ -33,6 +33,7 @@ from web_router_gateway.browser_worker.constants import (
     SETTLE_SECONDS,
     WORKER_PROG,
 )
+from web_router_gateway.browser_worker.usage import used
 
 if TYPE_CHECKING:
     from playwright.async_api import Page
@@ -175,7 +176,7 @@ class OnlySession:
             if reason != END_NOT_OPENED:
                 _LOG.warning(LOG_NOT_RELEASED, type(exc).__name__)
         finally:
-            _LOG.info(LOG_ENDED, reason)
+            _LOG.info(LOG_ENDED, reason, used())
             self._finished()
 
 

@@ -14,8 +14,9 @@ from sqlalchemy import Engine
 
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser.constants import MSG_BETWEEN, MSG_NOT_OPEN, MSG_ONE_SESSION, STOP_SECONDS
+from web_router_gateway.browser.constants import MSG_BETWEEN, MSG_NOT_OPEN, MSG_ONE_SESSION, MSG_TEAM_FULL, STOP_SECONDS
 from web_router_gateway.browser.session import Session
+from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
@@ -33,6 +34,7 @@ class Browsers:
         self, config: GatewayConfig, executor: Executor, engine: Engine, *, clock: Callable[[], float] = time.monotonic
     ) -> None:
         self._config, self._executor, self._engine, self._clock = config, executor, engine, clock
+        self._workers = WorkerPool(config.browser.workers, clock=clock) if config.browser.workers else None
         self._sessions: dict[str, Session] = {}
         self._stopping = False
 
@@ -55,14 +57,30 @@ class Browsers:
             raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id) if mine.id else MSG_BETWEEN)
         if self._stopping or len(self._sessions) >= self._config.browser.max_sessions:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
+        self._refuse_full_team(principal.team)
         captcha = self.captcha if solve_captchas else None
         session = Session(
-            self._config, self._executor, self._engine, principal, grant, request_id, self._clock, captcha
+            self._config,
+            self._executor,
+            self._engine,
+            principal,
+            grant,
+            request_id,
+            self._clock,
+            captcha,
+            self._workers,
         )
         self._sessions[principal.kid] = session
         session.task.add_done_callback(lambda _: self._sessions.pop(principal.kid))
         await session.opened()
         return session
+
+    def _refuse_full_team(self, team: str | None) -> None:
+        cap = self._config.browser.max_sessions_per_team
+        if cap is not None and sum(one.team == team for one in self._sessions.values()) >= cap:
+            full = ExecutionError(ExecutionCode.GATEWAY_BUSY)
+            full.message = MSG_TEAM_FULL
+            raise full
 
     def find(self, principal: Principal, session_id: str) -> Session:
         """``principal``'s open session ``session_id``: one refusal for an unknown, a settled or another key's id."""

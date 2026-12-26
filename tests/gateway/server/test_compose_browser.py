@@ -72,6 +72,10 @@ def test_a_worker_gets_its_certificates_and_no_other_secret(overlay: dict[str, A
         assert not {"env_file", "secrets", "ports"} & worker.keys()
 
 
+def test_the_gateway_gets_its_own_certificates_and_no_other_secret(overlay: dict[str, Any]) -> None:
+    assert overlay["services"]["gateway"]["volumes"] == ["./secrets/gateway:/run/webrouter-tls:ro"]
+
+
 def test_the_overlay_repeats_the_host_of_gateway_yaml(overlay: dict[str, Any]) -> None:
     # The Gateway refuses to start when this variable and gateway.yaml disagree.
     host = yaml.safe_load((COMPOSE_DIR / "gateway.yaml").read_text())["server"]["data"]["host"]

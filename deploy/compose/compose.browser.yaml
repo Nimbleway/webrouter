@@ -75,6 +75,7 @@ services:
     environment:
       # Repeats gateway.yaml: a file that listens anywhere else would let workers in, and stops the Gateway here.
       WEB_ROUTER_GATEWAY_HOST: gateway-edge
+    volumes: [./secrets/gateway:/run/webrouter-tls:ro]
     sysctls: *worker-neighbour
     networks: { browser-1: {}, browser-2: {} }
 

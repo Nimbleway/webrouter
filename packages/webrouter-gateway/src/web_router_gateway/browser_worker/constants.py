@@ -81,7 +81,10 @@ REFUSALS = {
 }
 """The library's refusals that name a setting this worker does not have, and what is said instead."""
 LOG_OPENED = "session opened, for at most %g seconds"
-LOG_ENDED = "session ended: %s"
+LOG_ENDED = "session ended: %s; %s"
+CGROUP = Path("/sys/fs/cgroup")
+MSG_USED = "this container used at most {mib:.0f} MiB of memory and {seconds:.1f} s of processor time"
+MSG_USED_UNKNOWN = "what it used is not known"
 LOG_NOT_RELEASED = "the browser did not close cleanly (%s); it ends with this container"
 END_CLOSED, END_EXPIRED, END_LOST, END_NOT_OPENED = "closed", "its time ran out", "the page was lost", "not opened"
 END_UNCHECKED = "its page could not be checked"
