@@ -186,3 +186,12 @@ def test_every_documented_refusal_of_a_session_call_has_its_code() -> None:
     assert "method_not_allowed" in json.dumps(paths[ONE + "/goto"]["post"]["responses"]["403"])
     assert "429" in paths[ONE]["get"]["responses"] and "429" not in paths[ONE]["delete"]["responses"]
     assert "session_id" not in json.dumps(paths[ONE + "/goto"]["post"]["requestBody"])
+
+
+def test_the_documented_body_of_a_click_names_one_target_in_rests_words() -> None:
+    body = openapi_document()["paths"][ONE + "/click"]["post"]["requestBody"]
+    schema = body["content"]["application/json"]["schema"]
+    takes = jsonschema.Draft202012Validator(schema).is_valid
+    ref, selector = {"ref": "e1"}, {"selector": "a"}
+    assert body["required"] and takes(ref) and takes(selector) and not takes({}) and not takes(ref | selector)
+    assert "latest `snapshot`" in schema["properties"]["ref"]["description"]

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from typing import Any
 
-from web_router.constants import MCP_ARG_SESSION_ID, MCP_TOOL_PROPERTIES, MCP_TOOL_REQUIRED
+from web_router.constants import (
+    MCP_ARG_REF,
+    MCP_ARG_SELECTOR,
+    MCP_ARG_SESSION_ID,
+    MCP_TOOL_PROPERTIES,
+    MCP_TOOL_REQUIRED,
+)
 from web_router_gateway.api import constants_browser as b
 from web_router_gateway.api.openapi_me import ME_CODES
 from web_router_gateway.api.registry import ApiCode
@@ -126,8 +131,17 @@ def _state(state: str) -> dict[str, Any]:
 def _request_body(tool: str) -> dict[str, Any]:
     """The body ``tool`` takes: its arguments but the session, which the path names."""
     required = [name for name in MCP_TOOL_REQUIRED[tool] if name != MCP_ARG_SESSION_ID]
-    fields = {name: field for name, field in MCP_TOOL_PROPERTIES[tool].items() if name != MCP_ARG_SESSION_ID}
-    return _json_body(json.loads(b.reworded(json.dumps(fields))), required)
+    fields = {
+        name: {**field, "description": b.reworded(field["description"])}
+        for name, field in MCP_TOOL_PROPERTIES[tool].items()
+        if name != MCP_ARG_SESSION_ID
+    }
+    body = _json_body(fields, required)
+    if MCP_ARG_REF in fields:
+        targets = [{"required": [MCP_ARG_REF]}, {"required": [MCP_ARG_SELECTOR]}]
+        body["content"]["application/json"]["schema"]["oneOf"] = targets
+        body["required"] = True
+    return body
 
 
 def _json_body(fields: dict[str, Any], required: list[str]) -> dict[str, Any]:

@@ -3195,9 +3195,21 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "ref"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "selector"
+                    ]
+                  }
+                ],
                 "properties": {
                   "ref": {
-                    "description": "A ref from the latest `browser_snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
+                    "description": "A ref from the latest `snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
                     "type": "string"
                   },
                   "selector": {
@@ -3216,7 +3228,7 @@
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
@@ -4182,9 +4194,21 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "ref"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "selector"
+                    ]
+                  }
+                ],
                 "properties": {
                   "ref": {
-                    "description": "A ref from the latest `browser_snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
+                    "description": "A ref from the latest `snapshot`: for `[ref=e14]`, 'e14'. This or `selector`.",
                     "type": "string"
                   },
                   "selector": {
