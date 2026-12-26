@@ -98,6 +98,8 @@ ORDINARY = [
     "<div><template shadowrootmode=open><input value=ann></template></div>",
     "<input type=password id='a\"b'><input value=ann>",
     "<input value='ann&#xfeff; &#xfeff;x'>",
+    "<input value=ann><svg><input /></svg>",
+    "<input value=ann><form role=textbox><input name=title value=ann></form>",
 ]
 
 

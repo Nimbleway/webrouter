@@ -23,6 +23,7 @@ from web_router.constants_snapshot import (
     BROWSER_FIELDS_JS,
     BROWSER_FRAME_SECONDS,
     BROWSER_HIDDEN_VALUE,
+    BROWSER_LEAST_SECONDS,
     BROWSER_LINE_PATTERN,
     BROWSER_PLACEHOLDER_PREFIX,
     BROWSER_SHORT_PASSWORD_CHARS,
@@ -51,7 +52,7 @@ def deadline(seconds: float) -> float:
 def hide_passwords(page: Page, tree: str, until: float) -> str:
     """``tree``, just read from ``page``, without what its password fields hold.
 
-    The page and the frames in it have until ``until``, a :func:`deadline`, to answer.
+    The page and the frames in it have until ``until``, a :func:`deadline`, to answer, and always a moment.
     """
     fields: Fields = []
     for selector, seconds in _to_ask(tree):
@@ -74,8 +75,8 @@ async def ahide_passwords(page: AsyncPage, tree: str, until: float) -> str:
 
 
 def _left(seconds: float, until: float) -> float:
-    """At most ``seconds`` of the time to ``until``, in milliseconds; never 0, which would be no limit."""
-    return max(1, min(seconds, until - time.monotonic()) * MS_PER_SECOND)
+    """At most ``seconds`` of the time to ``until``, in milliseconds, but enough for a page that is not stuck."""
+    return max(BROWSER_LEAST_SECONDS, min(seconds, until - time.monotonic())) * MS_PER_SECOND
 
 
 @contextlib.contextmanager

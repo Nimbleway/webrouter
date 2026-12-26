@@ -23,6 +23,9 @@ BROWSER_SHORT_PASSWORD_CHARS = 4
 BROWSER_FRAME_SECONDS = 1.0
 """How long a snapshot waits for one frame to say what its fields hold: a frame that reloads never does."""
 
+BROWSER_LEAST_SECONDS = 0.25
+"""What the page and each frame get all the same, once a frame that hangs has used up the whole snapshot's time."""
+
 LOG_SNAPSHOT_FRAME_SILENT = "a snapshot hides fields it could not check: %s"
 """Logged with the error's type only: its text can quote the page."""
 
@@ -63,15 +66,16 @@ BROWSER_FIELDS_JS = r"""() => {
       const typed = at.matches('input, textarea');
       const text = typed ? at.value : at.textContent;
       const drawn = typed ? text + css(at, '::before') + css(at, '::after') : words(at);
-      const repeated = text.length > 3 && [at.ariaLabel, at.title].some((name) => name?.includes(text));
-      found.push([text, drawn, !!at[seen], !!at[seen] && (repeated || labelled(at))]);
+      const repeated = () => text.length > 3 && [at.ariaLabel, at.title].some((name) => name?.includes(text));
+      found.push([text, drawn, !!at[seen], !!at[seen] && (repeated() || labelled(at))]);
     }
   };
   read(document);
   return found;
 }"""
 """What each field in a frame holds: alone, with what CSS draws around it (printed after it), and whether it is a
-password inside an element that is named by its contents, that names another, or whose own label repeats it.
+password inside an element that is named by its contents, that names another, or whose own ``aria-label`` or ``title``
+repeats it.
 
 A password field is marked, empty or not, so it is still known once the page's
 "show password" turns it into a text field. One that asks the browser to fill

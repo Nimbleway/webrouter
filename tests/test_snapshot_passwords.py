@@ -146,15 +146,25 @@ def test_a_password_is_hidden_wherever_the_page_repeats_it_and_an_empty_one_chan
     assert _tree(page) == tree.format("(hidden)")
 
 
-def test_the_page_and_its_frames_share_the_calls_time(monkeypatch: pytest.MonkeyPatch) -> None:
-    clock = iter([100.0, 103.0, 104.5, 106.0])
+@both
+def test_the_tree_the_page_and_its_frames_share_the_calls_time(
+    kind: type[_Page], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = iter([100.0, 102.0, 103.0, 104.5, 106.0])
+    read = kind.aria_snapshot
+
+    def takes_time(page: _Page, mode: str, timeout: float) -> str:
+        next(clock)
+        return read(page, mode, timeout)
+
+    monkeypatch.setattr(kind, "aria_snapshot", takes_time)
     monkeypatch.setattr("web_router.providers._snapshot_passwords.time", SimpleNamespace(monotonic=lambda: next(clock)))
     tree = "- main [ref=e1]\n- textbox [ref=f1e1]\n- textbox [ref=f2e1]"
-    page = _Page(tree, [], {"aria-ref=f1e1": [], "aria-ref=f2e1": []})
+    page = kind(tree, [], {"aria-ref=f1e1": [], "aria-ref=f2e1": []})
 
     _tree(page)
 
-    assert [timeout for _, timeout in page.asked] == [2000, 500, 1]
+    assert [timeout for _, timeout in page.asked] == [2000, 500, 250]
 
 
 @both
