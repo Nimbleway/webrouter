@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from web_router.exceptions import BrowserActionError, BrowserActionTimeoutError, PageClosedError, ProviderError
-from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession
+from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession, TakeScreenshot
 from web_router_gateway.browser_worker.browser import OpenBrowser
 from web_router_gateway.browser_worker.constants import (
     ACTION_GRACE_SECONDS,
@@ -92,7 +92,7 @@ class OnlySession:
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
         """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
         control = await self._opened(session_id)
-        return await control.act(lambda link: self._run(link, session_id, name, action))
+        return await control.act(lambda link: link.typed.hiding(self._run(link, session_id, name, action)))
 
     async def take_over(self, session_id: str) -> None:
         """Give the page to a person, as :meth:`Control.take_over` does."""
@@ -108,8 +108,9 @@ class OnlySession:
             with contextlib.suppress(AddressRefused):  # of the page this one replaces
                 await self._settle(link, session_id, name)
         seconds = action.seconds() + ACTION_GRACE_SECONDS
+        covered = link.covered() if isinstance(action, TakeScreenshot) else contextlib.nullcontext()
         try:
-            async with asyncio.timeout(seconds):
+            async with asyncio.timeout(seconds), covered:
                 result: BaseModel = await getattr(link.handle, name)(**dict(action))
         except TimeoutError as exc:
             await self._settle(link, session_id, name)

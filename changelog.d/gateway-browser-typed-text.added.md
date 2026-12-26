@@ -1,0 +1,1 @@
+When a person hands a browser session on the self-hosted Gateway's own workers back to its agent, the fields they typed in are masked in snapshots and screenshots, and typed lines of 6 characters or more read `(hidden)` in page text, HTML, titles, addresses and errors.

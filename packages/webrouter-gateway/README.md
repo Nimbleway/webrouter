@@ -264,6 +264,11 @@ browser:
   empty page.
 - **Control stays on the tab the session opened with**, also when the page has opened others. Another tab that does
   not answer within 2 seconds is closed when control passes.
+- **What a person types is masked for the agent** once it has control again. Fields the person typed in read `(hidden)` in
+  snapshots and are drawn empty in screenshots. Typed lines of 6 characters or more are replaced with `(hidden)`
+  in page text, HTML, titles, addresses and errors too, until the session ends. The same words read `(hidden)`
+  where the page wrote them itself. The worker keeps what was typed in memory only and never logs it. The agent goes on in
+  the page as the person left it, signed in or not.
 - **The session costs the same** whoever controls it, and still ends after `max_minutes`. The 5 minutes without an
   action do not run while a person is waited for or in control. When nobody is in control they do.
 
