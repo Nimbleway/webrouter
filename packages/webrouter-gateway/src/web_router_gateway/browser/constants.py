@@ -34,6 +34,8 @@ WORKER_GRACE_SECONDS = ACTION_GRACE_SECONDS + SETTLE_SECONDS + RELEASE_SECONDS +
 """What a worker may take beyond an action's own timeout: it checks where the page went, or closes a stuck browser."""
 MAX_WORKER_ANSWER = 64 << 20
 """The largest answer read from a worker, in bytes: past every page or image an agent is given."""
+MAX_WORKER_ERROR_ANSWER = 4 << 20
+"""The largest error read as one, in bytes. A worker's may quote a call's URL twice, and a call holds 1 MB at most."""
 MAX_WORKER_ERROR = 500
 """The most characters of a worker's error that reach an answer or the log."""
 
@@ -56,6 +58,8 @@ MSG_WORKER_LOST = "the browser stopped answering."
 MSG_LARGE_ANSWER = f"the page is too large: its answer passes {MAX_WORKER_ANSWER >> 20} MB"
 MSG_ADDRESS_REFUSED = "{tool} refused: {reason}. Nothing from that address was read."
 MSG_BAD_CERTIFICATES = "browser.workers.certificates: cannot use {folder} ({reason}). It must hold {names}."
+LOG_NO_END = "the browser worker %s did not confirm a session's end: %s"
+LOG_WORKER_LOST = "lost a session on the browser worker %s: %s"
 LOG_NO_WORKER = "no browser worker took a session within %g s: %r"
 MSG_OPEN_REFUSED = "the vendor refused to open a browser session"
 MSG_OPEN_FAILED = "the vendor did not open a browser session; the full price of one is charged, since it may have"

@@ -10,7 +10,7 @@ import pytest
 import uvicorn
 from tests.gateway.browser.fleet import FIRST, SECOND, Fleet, fleet, until
 
-from web_router.exceptions import BrowserActionError
+from web_router.exceptions import BrowserActionError, PageClosedError
 from web_router_gateway.browser import constants, worker_session
 from web_router_gateway.browser.worker_session import NotTaken, WorkerSession
 from web_router_gateway.browser.workers import WorkerPool
@@ -60,6 +60,19 @@ async def test_an_address_no_url_can_hold_is_passed_over(fleet: Fleet, caplog: p
     assert session.released and not caplog.records
 
 
+async def test_an_open_that_is_given_up_ends_the_session_it_started(fleet: Fleet) -> None:
+    gate = asyncio.Event()
+    fleet.one.opening = gate.wait
+    session = session_on(FIRST)
+    opening = asyncio.create_task(session.open())
+    await until(lambda: fleet.one.opened)
+    opening.cancel()
+    gate.set()
+    with pytest.raises(asyncio.CancelledError):
+        await opening
+    assert session.released and fleet.one.finished.is_set()
+
+
 async def test_a_refusal_cannot_flood_an_answer_or_forge_a_log_line(
     fleet: Fleet, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -76,6 +89,29 @@ async def test_a_refusal_cannot_flood_an_answer_or_forge_a_log_line(
     with pytest.raises(ExecutionError):
         await pool_of(fleet).open(asyncio.Event())
     assert "no\\nno" in caplog.messages[-1] and "\n" not in caplog.messages[-1]
+
+
+async def test_what_a_worker_that_speaks_no_http_said_is_cut_short(fleet: Fleet) -> None:
+    async def answering(_request: httpx.Request) -> httpx.Response:
+        raise httpx.RemoteProtocolError("spam" * 50_000)
+
+    fleet.answering = answering
+    with pytest.raises(NotTaken, match="RemoteProtocolError: spam") as caught:
+        await session_on(FIRST).open()
+    assert len(str(caught.value)) < 1000
+
+
+async def test_an_error_too_long_to_be_one_is_not_read(fleet: Fleet, monkeypatch: pytest.MonkeyPatch) -> None:
+    session = session_on(FIRST)
+    await session.open()
+
+    async def answering(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(422, json={"error": {"type": "BrowserActionError", "detail": "no"}})
+
+    fleet.answering = answering
+    monkeypatch.setattr(constants, "MAX_WORKER_ERROR_ANSWER", 20)
+    with pytest.raises(PageClosedError):
+        await session.press("Enter")
 
 
 async def test_a_session_is_closed_once_even_when_its_closer_gives_up(
@@ -101,7 +137,8 @@ async def test_a_session_is_closed_once_even_when_its_closer_gives_up(
     assert "did not confirm a session's end: ReadError" in caplog.text
 
 
-async def test_the_workers_are_asked_in_no_fixed_order(fleet: Fleet) -> None:
+async def test_the_workers_are_asked_in_no_fixed_order(fleet: Fleet, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(constants, "WORKER_WAIT_SECONDS", 0)
     fleet.workers.clear()
     first: set[str] = set()
     for _ in range(40):

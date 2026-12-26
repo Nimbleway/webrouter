@@ -20,7 +20,10 @@ def test_a_container_reports_its_most_memory_and_its_processor_time(
     assert usage.used() == "this container used at most 500 MiB of memory and 2.5 s of processor time"
 
 
-async def test_the_log_says_what_each_session_used(worker: Worker, caplog: pytest.LogCaptureFixture) -> None:
+async def test_the_log_says_what_each_session_used(
+    worker: Worker, caplog: pytest.LogCaptureFixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(usage, "CGROUP", tmp_path)  # where nothing changes between the log and the check
     caplog.set_level("INFO")
     await worker.post(HERE, {"timeout": 60})
     await worker.client.delete(HERE)

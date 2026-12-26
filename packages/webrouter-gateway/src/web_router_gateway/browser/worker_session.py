@@ -94,7 +94,7 @@ class WorkerSession:
             raise
         except Exception as exc:  # also an address no URL can hold
             await self.release()
-            raise NotTaken(f"did not answer ({type(exc).__name__}: {exc})") from exc
+            raise NotTaken(f"did not answer ({type(exc).__name__}: {str(exc)[: c.MAX_WORKER_ERROR]})") from exc
         if status != 201:
             await self._client.aclose()
             raise NotTaken(f"refused ({_error(answer)[1] or status})")
@@ -134,9 +134,8 @@ class WorkerSession:
         try:
             await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
         except Exception as exc:
-            if self._open:  # else the refusal says enough
-                reason = type(exc).__name__
-                log.warning("the browser worker %s did not confirm a session's end: %s", self._address, reason)
+            if self._open:  # else the refusal says enough, or the caller left before there was a session
+                log.warning(c.LOG_NO_END, self._address, type(exc).__name__)
         finally:
             self.released = True
             await self._client.aclose()
@@ -151,7 +150,7 @@ class WorkerSession:
         except _TooLarge:
             raise BrowserActionError(WORKERS, self.session_id, name, c.MSG_LARGE_ANSWER) from None
         except (httpx.HTTPError, TimeoutError, ValidationError) as exc:
-            log.warning("lost a session on the browser worker %s: %s", self._address, type(exc).__name__)
+            log.warning(c.LOG_WORKER_LOST, self._address, type(exc).__name__)
             raise PageClosedError(WORKERS, self.session_id, name, c.MSG_WORKER_LOST) from None
         error, detail = _error(answer)
         if error == ERROR_REFUSED:
@@ -186,6 +185,8 @@ def _client(tls: ssl.SSLContext) -> httpx.AsyncClient:
 
 def _error(answer: bytes) -> tuple[str, str]:
     """The type and detail of a worker's error; blank when it is not one."""
+    if len(answer) > c.MAX_WORKER_ERROR_ANSWER:
+        return "", ""
     try:
         error = json.loads(answer)["error"]
         return str(error["type"]), str(error["detail"])[: c.MAX_WORKER_ERROR]

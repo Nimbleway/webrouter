@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import gzip
 import ssl
+import threading
 from pathlib import Path
 
 import httpx
@@ -26,6 +27,7 @@ from web_router.exceptions import (
     WebRouterError,
 )
 from web_router_gateway.browser import constants, worker_session
+from web_router_gateway.browser.meter import Meter
 from web_router_gateway.browser.worker_session import NotTaken, WorkerSession
 from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema_browser import Workers
@@ -125,7 +127,11 @@ async def test_a_huge_answer_is_dropped_and_the_session_goes_on(
     assert (await session.press("Enter")).title == "press"
 
 
-async def test_a_page_action_on_a_lost_worker_ends_the_session(gateway: Client, stand: Stand, fleet: Fleet) -> None:
+async def test_a_page_action_on_a_lost_worker_ends_the_session(
+    gateway: Client, stand: Stand, fleet: Fleet, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read, settle = threading.Event(), Meter.settle
+    monkeypatch.setattr(Meter, "settle", lambda *args, **more: read.wait(5) and settle(*args, **more))
     async with gateway(browser=fleet.section()) as client:
         session = {"session_id": await opened(client)}
         fleet.workers.clear()
@@ -134,6 +140,7 @@ async def test_a_page_action_on_a_lost_worker_ends_the_session(gateway: Client, 
         assert FIRST not in str(lost)
         early = await call(client, "browser_open", {})  # told to open another, it need not close the lost one first
         assert "still opening or ending" in early["content"][0]["text"]
+        read.set()
         await until(lambda: stand.holds() == [("settled", MINUTE)])
         fleet.workers[FIRST] = Worker()
         await opened(client)
@@ -156,19 +163,6 @@ async def test_a_worker_that_answers_too_late_is_told_to_close(
     methods = [method for method, _ in fleet.asked]
     assert methods.count("DELETE") == methods.count("POST") > 0
     assert stand.holds() == [("settled", 0)]
-
-
-async def test_an_open_that_is_given_up_ends_the_session_it_started(fleet: Fleet) -> None:
-    gate = asyncio.Event()
-    fleet.one.opening = gate.wait
-    session = WorkerSession(FIRST, ssl.create_default_context(), lambda: 0.0)
-    opening = asyncio.create_task(session.open())
-    await until(lambda: fleet.one.opened)
-    opening.cancel()
-    gate.set()
-    with pytest.raises(asyncio.CancelledError):
-        await opening
-    assert session.released and fleet.one.finished.is_set()
 
 
 async def test_only_the_worker_the_address_names_is_trusted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
