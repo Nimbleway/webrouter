@@ -29,7 +29,8 @@ browser:
 ```
 
 [Your own browsers](../../packages/webrouter-gateway/README.md#your-own-browsers) describes these settings. A key opens
-sessions only when it has a credential set, so `gateway.yaml` must hold at least one vendor credential too.
+sessions only when it has a credential set, even when `workers` is the only vendor. So `gateway.yaml` must hold at
+least one vendor credential too.
 
 It needs Linux containers with the kernel's `macvlan` module, which rootless Docker does not offer. The
 workers' networks exist only inside the host, so nothing changes on your own network.

@@ -7,7 +7,8 @@ from web_router_gateway.browser_worker.constants import ACTION_GRACE_SECONDS, RE
 
 SESSION_MINUTES = 10
 """The longest a session lives, counted from just before its hold is taken. The vendor is sent it as its own limit."""
-SESSION_SECONDS = SESSION_MINUTES * 60
+SECONDS_PER_MINUTE = 60
+SESSION_SECONDS = SESSION_MINUTES * SECONDS_PER_MINUTE
 IDLE_SECONDS = 300.0
 """How long a session may go without an action before it is closed."""
 CHECK_SECONDS = 1.0

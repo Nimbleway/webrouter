@@ -73,6 +73,18 @@ async def test_an_open_that_is_given_up_ends_the_session_it_started(fleet: Fleet
     assert session.released and fleet.one.finished.is_set()
 
 
+async def test_a_session_that_may_still_run_after_a_failed_open_is_logged(
+    fleet: Fleet, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def answering(_request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadError("it went away")
+
+    fleet.answering = answering
+    with pytest.raises(NotTaken):
+        await session_on(FIRST).open()
+    assert f"{FIRST} did not confirm a session's end: ReadError" in caplog.text
+
+
 async def test_a_refusal_cannot_flood_an_answer_or_forge_a_log_line(
     fleet: Fleet, caplog: pytest.LogCaptureFixture
 ) -> None:

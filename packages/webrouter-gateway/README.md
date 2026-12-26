@@ -121,7 +121,7 @@ browser:
   given or refused them. Each key's and team's budgets still limit what its sessions may cost.
 - **The first usable vendor opens the session.** Only the three vendors above and `workers` are accepted. The
   Gateway takes the first one in `vendors` that the key's credential set holds, and tries no other when that open
-  fails. `workers` needs no credential, so nothing listed after it is used, except to solve CAPTCHAs.
+  fails. `workers` is never passed over, so nothing listed after it is used, except to solve CAPTCHAs.
   With none of them, the tools are still listed and an open is refused.
 - **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
   `browser_press`, `browser_read`, `browser_screenshot`, `browser_status` and `browser_close`.
@@ -207,8 +207,9 @@ browser:
   there are at most as many sessions as addresses. Several replicas may share the same workers.
 - **Each address must lead to one worker**, not to a load balancer: every call of a session goes to its address.
 - **When none is free**, an open looks for one for 10 seconds, then is refused with `gateway_busy` and costs
-  nothing. It can take longer when a worker accepts the call but its browser is slow to start. The Gateway's log
-  says why each worker it asked did not take the session.
+  nothing. It can take a few seconds longer when a worker cannot be reached, and longer still when one accepts
+  the call but its browser is slow to start. The Gateway's log says why each worker it asked did not take the
+  session.
 - **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
   minute, when a container ran for less than 10 seconds.
 - **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.
