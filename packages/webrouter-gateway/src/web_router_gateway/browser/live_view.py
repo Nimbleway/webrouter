@@ -70,6 +70,7 @@ class LiveView:
         self._turn: int | None = None
         """The agent's turn the token is for, known once its person first asks for the page."""
         self._viewer: Viewer | None = None
+        """The person who had the page last."""
 
     def link(self) -> str:
         """The code of a new link. One made before and not opened stops working."""
@@ -118,11 +119,10 @@ class LiveView:
             log.warning(c.LOG_WORKER_LOST, self._name, type(exc).__name__)
             end = End.OVER
         finally:
-            if self._viewer is viewer:  # else the person connected again, and has the page there
-                self._viewer = None
+            if self._viewer is viewer:  # else the page is in a newer view
                 self._control.leave()
-        if end is End.HANDED_BACK:
-            await self._control.to_agent()
+        if end is End.HANDED_BACK and not await self._control.to_agent(lambda: self._viewer is viewer):
+            return End.OVER
         return end
 
     async def _relay(self, viewer: Viewer, worker: Worker) -> End:
