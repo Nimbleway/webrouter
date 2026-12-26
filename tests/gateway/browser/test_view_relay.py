@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import ssl
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +66,24 @@ async def test_what_a_person_did_just_before_they_left_still_counts(
         end = await live.show(person, live.start(live.link()) or "")
     assert (end, control.state()[0]) == ((End.HANDED_BACK, "agent") if handed_back else (End.LEFT, "nobody"))
     assert view.did == ["a paste"]
+
+
+async def test_a_hand_back_counts_though_the_worker_ends_the_view_at_the_same_moment() -> None:
+    class Gone(FakeView):
+        async def __aiter__(self) -> AsyncIterator[str | bytes]:
+            for nothing in ():
+                yield nothing
+
+    class HandsBack(Person):
+        async def receive(self) -> dict[str, Any]:
+            return {"type": "websocket.receive", "text": '{"type": "hand_back"}'}
+
+    async def tell(_change: str) -> None: ...
+
+    control = Control("worker", tell, time.monotonic)
+    live = LiveView("worker", control, Gone().connected, time.monotonic)
+    assert await live.show(HandsBack(), live.start(live.link()) or "") is End.HANDED_BACK
+    assert control.state()[0] == "agent"
 
 
 async def test_a_token_ends_with_the_hand_back_under_way_and_a_new_link_does_not() -> None:
