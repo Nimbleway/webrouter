@@ -148,8 +148,8 @@ class LocalBrowserProvider(BrowserProvider):
         # gracefully this way rather than by its lifeline closing, so one left open is stopped at exit.
         self._finalizer = weakref.finalize(self, _stop_all, self._sessions, self._lock)
 
-    def _open(self, request: BrowserRequest) -> BrowserSession:
-        closes = self._closes
+    def _open(self, request: BrowserRequest, closes: int | None = None) -> BrowserSession:
+        closes = self._closes if closes is None else closes
         name = saved_profile_name(request.profile, request.persist_profile)
         if request.solve_captchas:
             refuse_unsupported(name)
@@ -207,7 +207,7 @@ class LocalBrowserProvider(BrowserProvider):
             self._sessions[session_id] = launched
             overtaken = closes not in (None, self._closes)
         if overtaken:
-            # A close() since this open began (``closes`` then) could not see its browser, so the open ends it.
+            # A close() since this open started (``closes`` then) could not see its browser, so the open ends it.
             self._end_session(session_id, "failed")
             raise ProviderError(self.name, MSG_LOCAL_CLOSED_WHILE_OPENING)
         if launched.timer is not None:
@@ -223,7 +223,7 @@ class LocalBrowserProvider(BrowserProvider):
             _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
     async def _aopen(self, request: BrowserRequest) -> BrowserSession:
-        return await asyncio.to_thread(self._open, request)
+        return await asyncio.to_thread(self._open, request, self._closes)
 
     def _release(self, session_id: str) -> None:
         if self._end_session(session_id, "released"):

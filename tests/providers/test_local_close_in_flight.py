@@ -26,6 +26,7 @@ from tests.providers.local_browser_helpers import (
     BROWSER_GUID,
     PORT,
     FakeProcess,
+    SlowToStart,
     eventually,
     gone,
     needs_browser,
@@ -80,6 +81,22 @@ async def test_an_open_cancelled_before_close_leaves_no_browser_behind(silent_st
     assert process.terminated and process.returncode is not None
     assert not profile_dir(process).parent.exists()
     assert provider._sessions == {}
+
+
+async def test_an_open_whose_thread_starts_only_after_the_close_stops_its_browser_too(launch: Any) -> None:
+    pool = SlowToStart()
+    asyncio.get_running_loop().set_default_executor(pool)
+    provider = LocalBrowserProvider()
+    opening = asyncio.create_task(provider.aopen(BrowserRequest()))
+    while not pool.picked_up.is_set() and not opening.done():
+        await asyncio.sleep(0.01)
+    opening.cancel()
+    await provider.aclose()
+    pool.released.set()
+    await _open_threads_finished()
+
+    (process,) = FakeProcess.instances
+    assert process.terminated and provider._sessions == {}
 
 
 def test_an_open_that_close_overtakes_fails_and_stops_its_browser(silent_start: None) -> None:
@@ -150,6 +167,13 @@ def test_a_closed_provider_opens_again(launch: Any) -> None:
     provider.close()
     with provider.open(BrowserRequest()) as browser:
         assert browser.status() == "running"
+        assert list(provider._sessions) == [browser.session_id]
+
+
+async def test_a_closed_provider_opens_again_from_async_code(launch: Any) -> None:
+    provider = LocalBrowserProvider()
+    await provider.aclose()
+    async with await provider.aopen(BrowserRequest()) as browser:
         assert list(provider._sessions) == [browser.session_id]
 
 
