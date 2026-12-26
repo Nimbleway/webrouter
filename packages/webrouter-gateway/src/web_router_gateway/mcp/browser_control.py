@@ -73,8 +73,6 @@ async def all_sessions(browsers: Browsers, principal: Principal, _: Mapping[str,
 async def make_link(browsers: Browsers, principal: Principal, given: Mapping[str, Any]) -> dict[str, Any]:
     """The code of a new link to the session's live view, on behalf of a key that may take it over."""
     session = browsers.find_to_take_over(principal, given[MCP_ARG_SESSION_ID])
-    if session.closing():
-        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_NOT_FOR_TAKEOVER)
     if session.worker is None:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_NO_TAKEOVER)
     code = session.worker.live_view.link()

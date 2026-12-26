@@ -13,7 +13,7 @@ from tests.gateway.api.conftest import TEAM
 from tests.gateway.browser.conftest import Stand, app_of
 from tests.gateway.browser.desk import SESSIONS, client_of
 from tests.gateway.browser.fleet import gateway_certificates
-from tests.gateway.browser.test_live_view import closed, serving
+from tests.gateway.browser.viewing import closed, serving
 from tests.gateway.browser_worker.test_live import proxy
 from tests.test_browser_actions import needs_chrome
 from websockets.asyncio.client import connect
