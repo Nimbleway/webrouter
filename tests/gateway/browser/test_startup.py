@@ -13,9 +13,9 @@ from tests.gateway.execution.conftest import SET, TEAM
 from tests.gateway.mcp.conftest import listed
 from tests.gateway.storage.conftest import sqlite_target
 
+from web_router.constants import MCP_BROWSER_TOOLS
 from web_router_gateway.auth import KeyCache, create_virtual_key
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.mcp.constants_browser import BROWSER_TOOLS
 from web_router_gateway.providers import LoopCloser
 from web_router_gateway.requests import RequestDigester
 from web_router_gateway.server.data import DataPlane, open_data_plane
@@ -54,7 +54,7 @@ async def test_the_app_up_serves_offers_the_sessions_it_opened(stand: Stand) -> 
     headers = {"Authorization": f"Bearer {create_virtual_key(engine, team=TEAM).token}"}
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://gateway", headers=headers) as client:
-        assert await listed(client) == [*BROWSER_TOOLS, "fetch_raw"]
+        assert await listed(client) == [*MCP_BROWSER_TOOLS, "browser_status", "fetch_raw"]
 
 
 @pytest.mark.parametrize("rule", ["deny", "allow"])
@@ -68,3 +68,10 @@ def test_a_domain_rule_no_session_would_follow_is_refused(rule: str) -> None:
 def test_a_browser_on_the_gateways_own_machine_cannot_be_named() -> None:
     with pytest.raises(ValidationError):
         GatewayConfig.model_validate({"browser": {"vendors": ["steel", "local"]}})
+
+
+@pytest.mark.parametrize("named", ["wrk_abcdefghijkl", "abcdefghijk", "ABCDEFGHIJKL"])
+def test_a_takeover_key_is_named_by_its_id(named: str) -> None:
+    GatewayConfig.model_validate({"browser": {"takeover_keys": ["abcdefghijkl"]}})
+    with pytest.raises(ValidationError, match="takeover_keys"):
+        GatewayConfig.model_validate({"browser": {"takeover_keys": [named]}})

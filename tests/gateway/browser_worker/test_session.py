@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import PropertyMock
 
 import pytest
 
 from tests.gateway.browser_worker.conftest import HERE, Worker
-from web_router.exceptions import NavigationError, PageClosedError
+from web_router.exceptions import BrowserActionError, NavigationError, PageClosedError
+from web_router.mcp.navigation import NavigationGuard
 from web_router_gateway.browser_worker import session as session_module
+from web_router_gateway.browser_worker.link import Link
 
 
 async def test_a_closed_session_releases_its_browser_and_ends_the_worker(worker: Worker) -> None:
@@ -35,6 +38,21 @@ async def test_a_lost_page_ends_the_session(worker: Worker) -> None:
     answer = await worker.post(f"{HERE}/snapshot")
 
     assert (answer.status_code, answer.json()["error"]["type"]) == (422, "PageClosedError")
+    assert (worker.handle.released, worker.finished.is_set()) == (1, True)
+
+
+@pytest.mark.parametrize("raises", [BrowserActionError("local", "session", "read", "no answer"), TimeoutError()])
+async def test_a_page_the_agent_cannot_connect_to_again_ends_the_session(
+    worker: Worker, monkeypatch: pytest.MonkeyPatch, raises: Exception
+) -> None:
+    await worker.start()
+    monkeypatch.setattr(Link, "cut", PropertyMock(return_value=True))
+    worker.handle.raises = raises
+
+    answer = await worker.post(f"{HERE}/click", {"ref": "e1"})
+
+    assert (answer.status_code, answer.json()["error"]["type"]) == (422, "PageClosedError")
+    assert [name for name, _ in worker.handle.calls] == ["read"], "it connects before it acts"
     assert (worker.handle.released, worker.finished.is_set()) == (1, True)
 
 
@@ -132,7 +150,7 @@ async def test_an_action_that_led_to_a_refused_address_is_refused(
     async def settle(_guard: object) -> str:
         return "not there"
 
-    monkeypatch.setattr(session_module.NavigationGuard, "settle", settle)
+    monkeypatch.setattr(NavigationGuard, "settle", settle)
     await worker.start()
     if failed:
         worker.handle.raises = NavigationError("local", "session", "click", "aborted")

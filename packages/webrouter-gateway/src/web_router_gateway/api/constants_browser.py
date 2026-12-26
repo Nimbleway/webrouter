@@ -6,10 +6,13 @@ import re
 
 from web_router.constants import MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
 from web_router_gateway.api.constants import API_PREFIX
+from web_router_gateway.mcp.constants_browser import BROWSER_CONTROL, TOOL_BROWSER_STATUS, TOOL_REQUEST_TAKEOVER
 
 SESSIONS_PATH = API_PREFIX + "/browser/sessions"
 SESSION_PATH = SESSIONS_PATH + "/{session_id}"
 ACTION_PATH = SESSION_PATH + "/{action}"
+REQUEST_TAKEOVER_PATH = SESSION_PATH + "/request-takeover"
+CONTROL_PATH = SESSION_PATH + "/control"
 
 ACTIONS = {
     name.removeprefix("browser_"): name
@@ -21,6 +24,9 @@ ACTIONS = {
 REST_NAMES = {
     MCP_TOOL_BROWSER_OPEN: f"POST {SESSIONS_PATH}",
     MCP_TOOL_BROWSER_CLOSE: f"DELETE {SESSION_PATH}",
+    TOOL_BROWSER_STATUS: f"GET {SESSION_PATH}",
+    TOOL_REQUEST_TAKEOVER: f"POST {REQUEST_TAKEOVER_PATH}",
+    BROWSER_CONTROL: f"POST {CONTROL_PATH}",
     **{tool: action for action, tool in ACTIONS.items()},
 }
 """What a REST caller calls each tool that a message or a note names."""
@@ -30,6 +36,8 @@ DOCUMENT, NOTE, PNG, TREE = "document", "note", "png", "tree"
 
 STATE, SECONDS_LEFT, COST_USD = "state", "seconds_left", "cost_usd"
 """Where a session stands, the most it may still live, and what it would be charged if it ended now."""
+CONTROL, TAKEOVER = "control", "takeover"
+"""Who controls the page, and what became of the agent's last request for a person."""
 OPEN, CLOSING, CLOSED = "open", "closing", "closed"
 """The states a session is told in: ``closed`` only by the close itself."""
 

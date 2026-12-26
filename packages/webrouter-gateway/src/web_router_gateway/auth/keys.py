@@ -18,6 +18,8 @@ import zlib
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from web_router_gateway.constants import KID_CHARS
+
 
 class Plane(StrEnum):
     """Which listener a key opens: each plane's keys live in their own table."""
@@ -26,7 +28,6 @@ class Plane(StrEnum):
     ADMIN = "wra"
 
 
-KID_CHARS = 12
 SECRET_BYTES = 32
 SECRET_CHARS = 52  # 32 bytes in unpadded base32
 CRC_CHARS = 6

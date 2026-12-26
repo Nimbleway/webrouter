@@ -30,6 +30,7 @@ DESIGN_STATUS = {
     "method_not_allowed": 403,
     "vendor_not_allowed": 403,
     "private_address_denied": 403,
+    "person_in_control": 409,
     "request_in_progress": 409,
     "already_completed": 409,
     "outcome_uncertain": 409,

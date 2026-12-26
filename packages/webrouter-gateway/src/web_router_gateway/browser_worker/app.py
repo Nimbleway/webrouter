@@ -7,6 +7,8 @@ of the library's exception, so the Gateway can raise the same one.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
+from typing import Any
 
 from pydantic import ValidationError
 from starlette.applications import Starlette
@@ -23,12 +25,17 @@ from web_router_gateway.browser_worker.constants import (
     ERROR_BUSY,
     ERROR_NO_ROUTE,
     ERROR_NO_SESSION,
+    ERROR_NOT_IN_CONTROL,
     ERROR_NOT_OPENED,
     ERROR_REFUSED,
+    ERROR_TAKEOVER_REFUSED,
     MSG_BUSY,
     MSG_NO_SESSION,
+    MSG_NOT_IN_CONTROL,
+    MSG_TAKEOVER_REFUSED,
     SESSION_ID_PATTERN,
 )
+from web_router_gateway.browser_worker.control import AgentNotInControl, TakeoverRefused
 from web_router_gateway.browser_worker.session import AddressRefused, NoSuchSession, OnlySession, WorkerBusy
 
 
@@ -56,6 +63,14 @@ def build_app(session: OnlySession) -> Starlette:
         texts = {name: readable(value) for name, value in result if isinstance(value, str)}
         return Response(result.model_copy(update=texts).model_dump_json(), media_type="application/json")
 
+    async def take_over(request: Request) -> Response:
+        await session.take_over(request.path_params["session_id"])
+        return Response(status_code=204)
+
+    async def hand_back(request: Request) -> Response:
+        await session.hand_back(request.path_params["session_id"])
+        return Response(status_code=204)
+
     async def close_session(request: Request) -> Response:
         await session.close(request.path_params["session_id"])
         return Response(status_code=204, headers={"Connection": "close"})  # an open one would delay the exit
@@ -65,21 +80,30 @@ def build_app(session: OnlySession) -> Starlette:
             Route("/healthz", health, methods=["GET"]),
             Route("/session/{session_id}", open_session, methods=["POST"]),
             Route("/session/{session_id}", close_session, methods=["DELETE"]),
+            Route("/session/{session_id}/takeover", take_over, methods=["POST"]),
+            Route("/session/{session_id}/handback", hand_back, methods=["POST"]),
             Route("/session/{session_id}/{action}", act, methods=["POST"]),
         ],
-        exception_handlers={
-            HTTPException: _no_route,
-            ValidationError: _malformed,
-            ValueError: lambda _request, exc: _error(400, ERROR_BAD_REQUEST, str(exc)),
-            WorkerBusy: lambda _request, _exc: _error(409, ERROR_BUSY, MSG_BUSY),
-            NoSuchSession: lambda _request, _exc: _error(404, ERROR_NO_SESSION, MSG_NO_SESSION),
-            AddressRefused: lambda _request, exc: _error(403, ERROR_REFUSED, str(exc)),
-            BrowserActionError: _action_failed,
-            WebRouterError: lambda _request, exc: _error(503, ERROR_NOT_OPENED, str(exc)),
-        },
+        exception_handlers=_refusals(),
     )
     app.router.redirect_slashes = False  # a path is one of these or it is not found
     return app
+
+
+def _refusals() -> dict[Any, Callable[[Request, Exception], Response]]:
+    """What answers each exception a route raises."""
+    return {
+        HTTPException: _no_route,
+        ValidationError: _malformed,
+        ValueError: lambda _request, exc: _error(400, ERROR_BAD_REQUEST, str(exc)),
+        WorkerBusy: lambda _request, _exc: _error(409, ERROR_BUSY, MSG_BUSY),
+        NoSuchSession: lambda _request, _exc: _error(404, ERROR_NO_SESSION, MSG_NO_SESSION),
+        AgentNotInControl: lambda _request, _exc: _error(409, ERROR_NOT_IN_CONTROL, MSG_NOT_IN_CONTROL),
+        TakeoverRefused: lambda _request, _exc: _error(409, ERROR_TAKEOVER_REFUSED, MSG_TAKEOVER_REFUSED),
+        AddressRefused: lambda _request, exc: _error(403, ERROR_REFUSED, str(exc)),
+        BrowserActionError: _action_failed,
+        WebRouterError: lambda _request, exc: _error(503, ERROR_NOT_OPENED, str(exc)),
+    }
 
 
 def _no_route(_request: Request, exc: Exception) -> Response:

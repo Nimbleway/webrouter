@@ -6,13 +6,10 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Callable
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 from web_router.exceptions import BrowserActionError, BrowserActionTimeoutError, PageClosedError, ProviderError
-from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
-from web_router.providers.base import AsyncBrowserHandle
 from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession
 from web_router_gateway.browser_worker.browser import OpenBrowser
 from web_router_gateway.browser_worker.constants import (
@@ -34,11 +31,9 @@ from web_router_gateway.browser_worker.constants import (
     SETTLE_SECONDS,
     WORKER_PROG,
 )
-from web_router_gateway.browser_worker.refusals import hide_refusals
+from web_router_gateway.browser_worker.control import Control
+from web_router_gateway.browser_worker.link import Link
 from web_router_gateway.browser_worker.usage import used
-
-if TYPE_CHECKING:
-    from playwright.async_api import Page
 
 _LOG = logging.getLogger(WORKER_PROG)
 
@@ -71,9 +66,8 @@ class OnlySession:
         self._open_browser = open_browser
         self._finished = finished
         self._id: str | None = None
-        self._opening: asyncio.Task[tuple[AsyncBrowserHandle, NavigationGuard]] | None = None
+        self._opening: asyncio.Task[Control] | None = None
         self._ending: asyncio.Task[None] | None = None
-        self._acting = asyncio.Lock()
 
     @property
     def free(self) -> bool:
@@ -97,38 +91,49 @@ class OnlySession:
 
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
         """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
-        opening = self._current(session_id)
-        await asyncio.wait([opening])
-        if opening.cancelled():
-            raise ProviderError(PROVIDER_LOCAL, MSG_ENDED_OPENING)
-        handle, guard = opening.result()
-        async with self._acting:
-            if isinstance(action, Goto):
-                _raise_refusal(guard.policy.refusal(action.url))
-                with contextlib.suppress(AddressRefused):  # of the page this one replaces
-                    await self._settle(guard, session_id, name)
-            seconds = action.seconds() + ACTION_GRACE_SECONDS
-            try:
-                async with asyncio.timeout(seconds):
-                    result: BaseModel = await getattr(handle, name)(**dict(action))
-            except TimeoutError as exc:
-                await self._settle(guard, session_id, name)
-                detail = MSG_STUCK.format(seconds=seconds)
-                raise BrowserActionTimeoutError(PROVIDER_LOCAL, session_id, name, detail) from exc
-            except BrowserActionError as exc:
-                if isinstance(exc, PageClosedError) or self._ending is not None:
-                    await asyncio.shield(self._end(END_LOST))
-                    raise PageClosedError(exc.provider, exc.session_id, exc.action, exc.detail) from exc
-                await self._settle(guard, session_id, name)  # a navigation the guard stopped fails as one
-                raise
-            await self._settle(guard, session_id, name)
-            return result
+        control = await self._opened(session_id)
+        return await control.act(lambda link: self._run(link, session_id, name, action))
 
-    async def _settle(self, guard: NavigationGuard, session_id: str, name: str) -> None:
+    async def take_over(self, session_id: str) -> None:
+        """Give the page to a person, as :meth:`Control.take_over` does."""
+        await (await self._opened(session_id)).take_over()
+
+    async def hand_back(self, session_id: str) -> None:
+        """Give the page to the agent again."""
+        await (await self._opened(session_id)).hand_back()
+
+    async def _run(self, link: Link, session_id: str, name: str, action: Action) -> BaseModel:
+        if isinstance(action, Goto):
+            _raise_refusal(link.guard.policy.refusal(action.url))
+            with contextlib.suppress(AddressRefused):  # of the page this one replaces
+                await self._settle(link, session_id, name)
+        seconds = action.seconds() + ACTION_GRACE_SECONDS
+        try:
+            async with asyncio.timeout(seconds):
+                if link.cut:  # the agent could not connect when it got the page back
+                    await link.connect()
+                result: BaseModel = await getattr(link.handle, name)(**dict(action))
+        except TimeoutError as exc:
+            stuck = MSG_STUCK.format(seconds=seconds)
+            if link.cut:
+                await asyncio.shield(self._end(END_LOST))
+                raise PageClosedError(PROVIDER_LOCAL, session_id, name, stuck) from exc
+            await self._settle(link, session_id, name)
+            raise BrowserActionTimeoutError(PROVIDER_LOCAL, session_id, name, stuck) from exc
+        except BrowserActionError as exc:
+            if isinstance(exc, PageClosedError) or self._ending is not None or link.cut:
+                await asyncio.shield(self._end(END_LOST))
+                raise PageClosedError(exc.provider, exc.session_id, exc.action, exc.detail) from exc
+            await self._settle(link, session_id, name)  # a navigation the guard stopped fails as one
+            raise
+        await self._settle(link, session_id, name)
+        return result
+
+    async def _settle(self, link: Link, session_id: str, name: str) -> None:
         """Refuse a page that is where it may not be. One that cannot be checked in time ends the session."""
         try:
             async with asyncio.timeout(SETTLE_SECONDS):
-                reason = await guard.settle()
+                reason = await link.guard.settle()
         except TimeoutError as exc:
             await asyncio.shield(self._end(END_UNCHECKED))
             raise PageClosedError(PROVIDER_LOCAL, session_id, name, MSG_UNCHECKED) from exc
@@ -139,30 +144,29 @@ class OnlySession:
         self._current(session_id)
         await asyncio.shield(self._end(END_CLOSED))
 
-    async def _start(self, request: OpenSession) -> tuple[AsyncBrowserHandle, NavigationGuard]:
+    async def _start(self, request: OpenSession) -> Control:
         handle = await self._open_browser(request)
-        guard = NavigationGuard(NavigationPolicy(allow_private=False))
-
-        async def connected(page: Page) -> None:
-            page.on("crash", self._lost)
-            page.on("close", self._lost)  # as when the browser itself dies
-            hide_refusals(page, guard)
-            await guard.install(page)
-
-        handle.on_connect(connected)
+        link = Link(handle, self._lost)
         try:
-            await handle.snapshot()  # connects, so a browser that cannot be driven never counts as open
+            await link.connect()  # so a browser that cannot be driven never counts as open
         except BrowserActionError as exc:
             await handle.release()
             raise ProviderError(PROVIDER_LOCAL, exc.detail) from exc
-        return handle, guard
+        return Control(link)
 
-    def _current(self, session_id: str) -> asyncio.Task[tuple[AsyncBrowserHandle, NavigationGuard]]:
+    async def _opened(self, session_id: str) -> Control:
+        opening = self._current(session_id)
+        await asyncio.wait([opening])
+        if opening.cancelled():
+            raise ProviderError(PROVIDER_LOCAL, MSG_ENDED_OPENING)
+        return opening.result()
+
+    def _current(self, session_id: str) -> asyncio.Task[Control]:
         if self._opening is None or session_id != self._id:
             raise NoSuchSession
         return self._opening
 
-    def _lost(self, _page: Page) -> None:
+    def _lost(self) -> None:
         if self._opening is not None and self._opening.done():  # before that, the start fails with the real reason
             self._end(END_LOST)
 
@@ -175,8 +179,8 @@ class OnlySession:
         assert self._opening is not None  # only a session that began ends
         try:
             async with asyncio.timeout(RELEASE_SECONDS):
-                handle, _ = await self._opening
-                await handle.release()
+                control = await self._opening
+                await control.release()
         except Exception as exc:
             if reason != END_NOT_OPENED:
                 _LOG.warning(LOG_NOT_RELEASED, type(exc).__name__)

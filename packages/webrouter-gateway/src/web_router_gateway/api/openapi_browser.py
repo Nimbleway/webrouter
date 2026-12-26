@@ -15,9 +15,10 @@ from web_router.constants import (
 from web_router_gateway.api import constants_browser as b
 from web_router_gateway.api.openapi_me import ME_CODES
 from web_router_gateway.api.registry import ApiCode
+from web_router_gateway.browser.control import Holder, Takeover
 from web_router_gateway.execution.errors import ExecutionCode
 from web_router_gateway.limits import LimitCode
-from web_router_gateway.mcp.constants_browser import ARG_SOLVE_CAPTCHAS
+from web_router_gateway.mcp.constants_browser import ARG_SOLVE_CAPTCHAS, ARG_TO
 
 SESSION_CODES = ME_CODES | {ApiCode.INVALID_REQUEST.value, ExecutionCode.METHOD_NOT_ALLOWED.value}
 """The refusals a call on an open session can meet: those of any read, a session id or field that is wrong, an action
@@ -64,8 +65,25 @@ _SUMMARIES = {
 _STATUS = {
     **_SESSION,
     b.STATE: {"type": "string", "enum": [b.OPEN, b.CLOSING]},
+    b.CONTROL: {
+        "type": "string",
+        "enum": [one.value for one in Holder],
+        "description": "Who controls the page. The agent's actions are refused while it is not the agent.",
+    },
     b.SECONDS_LEFT: {"type": "integer", "description": "The most it may still live; an idle one is closed sooner."},
     b.COST_USD: {"type": "string", "description": "What it would be charged if it ended now, in US dollars."},
+}
+_TAKEOVER = {
+    b.TAKEOVER: {
+        "type": "string",
+        "enum": [one.value for one in Takeover],
+        "description": "What became of the agent's last request for a person; absent when none is open.",
+    }
+}
+_TO = {
+    "type": "string",
+    "enum": [Holder.PERSON.value, Holder.AGENT.value],
+    "description": "Who gets control of the page.",
 }
 _SOLVE = {
     "type": "boolean",
@@ -83,6 +101,7 @@ _SESSION_PARAMETER = {
 def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, Any]) -> dict[str, Any]:
     """The path entries; ``errors`` lists the refusals of the codes it is given, and ``retry_key`` is the header."""
     refusals = errors(SESSION_CODES)
+    acting = errors(SESSION_CODES | {ApiCode.PERSON_IN_CONTROL.value})
     closing = errors(SESSION_CODES - {LimitCode.RATE_LIMITED.value, LimitCode.CONCURRENCY_LIMITED.value})
     opened = _state(b.OPEN)
     paths: dict[str, Any] = {
@@ -101,7 +120,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
                 "summary": "Where an open session stands",
                 "parameters": [_SESSION_PARAMETER],
                 "responses": {
-                    "200": _ok("Free, and not an action that keeps the session open.", _STATUS, _NOTE),
+                    "200": _ok("Free, and not an action that keeps the session open.", _STATUS, {**_TAKEOVER, **_NOTE}),
                     **refusals,
                 },
             },
@@ -113,6 +132,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
             },
         },
     }
+    paths |= _control_paths(acting, refusals)
     for action, tool in b.ACTIONS.items():
         answer = _ok("Free: the session is what is billed.", _ANSWERS[action], _NOTE)
         paths[b.ACTION_PATH.replace("{action}", action)] = {
@@ -121,10 +141,33 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
                 "summary": _SUMMARIES[action],
                 "parameters": [_SESSION_PARAMETER],
                 "requestBody": _request_body(tool),
-                "responses": {"200": answer, **refusals},
+                "responses": {"200": answer, **acting},
             }
         }
     return paths
+
+
+def _control_paths(acting: dict[str, Any], refusals: dict[str, Any]) -> dict[str, Any]:
+    changed = {**_TAKEOVER, **_NOTE}
+    asking = {
+        "post": {
+            "operationId": "browser_request_takeover",
+            "summary": "Ask for a person to take the session over from its agent",
+            "parameters": [_SESSION_PARAMETER],
+            "responses": {"200": _ok("The session waits for a person.", _STATUS, changed), **acting},
+        }
+    }
+    passing = {
+        "post": {
+            "operationId": "browser_control",
+            "summary": "Give a session to a person, or back to its agent",
+            "description": "Only for a key that browser.takeover_keys lists, on a session of another key of its team.",
+            "parameters": [_SESSION_PARAMETER],
+            "requestBody": _json_body({ARG_TO: _TO}, [ARG_TO]),
+            "responses": {"200": _ok("Control has passed.", _STATUS, changed), **refusals},
+        }
+    }
+    return {b.REQUEST_TAKEOVER_PATH: asking, b.CONTROL_PATH: passing}
 
 
 def _state(state: str) -> dict[str, Any]:

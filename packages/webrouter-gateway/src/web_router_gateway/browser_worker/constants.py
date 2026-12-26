@@ -49,6 +49,23 @@ SETTLE_SECONDS = 10.0
 RELEASE_SECONDS = 30.0
 """How long a session's end may take before the worker exits all the same, browser and all."""
 
+FINISH_SECONDS = 10.0
+"""How long a takeover lets the agent's action, and the page after it, finish before it stops them."""
+STOP_SECONDS = 2.0
+REST_SECONDS = 3.0
+"""How long the page has to come to rest once it was stopped."""
+HAND_BACK_SECONDS = 5.0
+"""The same as :data:`FINISH_SECONDS`, for the page a person gives back."""
+EMPTY_SECONDS = 5.0
+TAKEOVER_SECONDS = 8.0
+"""How long the page has to answer a new connection: a person's, or the agent's when it gets the page back."""
+BLANKING_SECONDS = 2.0
+BLANK_PAGE = "about:blank"
+IDLE_ROUNDS, IDLE_SECONDS = 3, 0.2
+"""How often a process that draws the page is asked whether it is free, and how long it gets after each answer."""
+CDP_EVALUATE, CDP_TARGET = "Runtime.evaluate", "Target.getTargetInfo"
+CDP_STOP_LOADING, CDP_STOP_SCRIPTS = "Page.stopLoading", "Runtime.terminateExecution"
+
 SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{16,128}$"
 
 ERROR_BAD_REQUEST = "BadRequest"
@@ -57,6 +74,8 @@ ERROR_NO_ROUTE = "NoSuchRoute"
 ERROR_NO_SESSION = "NoSuchSession"
 ERROR_NOT_OPENED = "BrowserNotOpened"
 ERROR_REFUSED = "AddressRefused"
+ERROR_NOT_IN_CONTROL = "AgentNotInControl"
+ERROR_TAKEOVER_REFUSED = "TakeoverRefused"
 
 MSG_NO_PROXY = f"{ENV_PROXY} is not set. A worker's browser reaches the web only through a proxy."
 MSG_BAD_PROXY = f"{ENV_PROXY} must look like http://host:port, with no user, password or path."
@@ -76,6 +95,9 @@ MSG_NO_CHROMIUM = (
 MSG_READY = "ready on port {port}"
 MSG_BUSY = "This worker already has a session."
 MSG_NO_SESSION = "This worker has no session with that id."
+MSG_NOT_IN_CONTROL = "The agent does not have the page now."
+MSG_TAKEOVER_REFUSED = "A part of the page does not answer, so nobody has the page."
+MSG_PAGE_GONE = "the page the session drives is no longer open"
 MSG_ENDED_OPENING = "the session ended while its browser was starting"
 MSG_UNCHECKED = "the worker could not check in time where the page had been, so it closed the session"
 MSG_PROXY_REFUSED = "the proxy did not open it: the address is private, does not exist or did not answer"
@@ -90,6 +112,8 @@ LOG_ENDED = "session ended: %s; %s"
 CGROUP = Path("/sys/fs/cgroup")
 MSG_USED = "this container used at most {mib:.0f} MiB of memory and {seconds:.1f} s of processor time"
 MSG_USED_UNKNOWN = "what it used is not known"
+LOG_NOT_AT_REST = "the page could not be checked, so it counts as not at rest: %s\n%s"
+LOG_NOT_PASSED = "the page could not be passed to a person: %s\n%s"
 LOG_NOT_RELEASED = "the browser did not close cleanly (%s); it ends with this container"
 END_CLOSED, END_EXPIRED, END_LOST, END_NOT_OPENED = "closed", "its time ran out", "the page was lost", "not opened"
 END_UNCHECKED = "its page could not be checked"

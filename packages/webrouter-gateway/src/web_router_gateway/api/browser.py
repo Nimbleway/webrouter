@@ -1,7 +1,8 @@
-"""The browser session routes: open, read and close a session, and one ``POST`` per action on its page.
+"""The browser session routes: open, read, pass control of and close a session, and one ``POST`` per action.
 
-Each runs the MCP tool of the same name (:func:`~web_router_gateway.mcp.browser.run_browser_tool`), so a session
-opened through one transport works in the other, under the same grant, limits, masking and charge. The answer is the
+Each but ``control`` runs the MCP tool of the same name
+(:func:`~web_router_gateway.mcp.browser.run_browser_tool`), so a session opened through one transport works in the
+other, under the same grant, limits, masking and charge. The answer is the
 tool's as one JSON object: a snapshot's ``tree`` and a screenshot's base64 ``png`` are fields of it, and a read carries
 the ``document`` without the cut MCP makes to fit a model.
 """
@@ -41,7 +42,7 @@ from web_router_gateway.browser import Browsers
 from web_router_gateway.execution import Grants
 from web_router_gateway.limits import Limiter
 from web_router_gateway.mcp.browser import run_browser_tool
-from web_router_gateway.mcp.constants_browser import TOOL_BROWSER_STATUS
+from web_router_gateway.mcp.constants_browser import BROWSER_CONTROL, TOOL_BROWSER_STATUS, TOOL_REQUEST_TAKEOVER
 from web_router_gateway.mcp.results import FETCH_RAW_TAIL
 
 
@@ -55,6 +56,8 @@ def browser_routes(browsers: Browsers | None, grants: Grants, limiter: Limiter) 
         route(b.SESSIONS_PATH, MCP_TOOL_BROWSER_OPEN, "POST"),
         route(b.SESSION_PATH, TOOL_BROWSER_STATUS, "GET"),
         route(b.SESSION_PATH, MCP_TOOL_BROWSER_CLOSE, "DELETE"),
+        route(b.REQUEST_TAKEOVER_PATH, TOOL_REQUEST_TAKEOVER, "POST"),
+        route(b.CONTROL_PATH, BROWSER_CONTROL, "POST"),
         *(route(b.ACTION_PATH.replace("{action}", action), tool, "POST") for action, tool in b.ACTIONS.items()),
     ]
 

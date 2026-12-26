@@ -5,6 +5,9 @@ from __future__ import annotations
 DISTRIBUTION = "webrouter-gateway"
 PROG = "webrouter-gateway"
 
+KID_CHARS = 12
+"""The length of the public part of a key, which names it."""
+
 ENV_PREFIX = "WEB_ROUTER_GATEWAY_"
 ENV_CONFIG = f"{ENV_PREFIX}CONFIG"
 

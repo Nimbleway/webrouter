@@ -58,6 +58,8 @@ async def test_an_error_keeps_the_callers_own_words(gateway: Client) -> None:
         ("at http://a/browser_open?x=browser_click browser_goto", "at http://a/browser_open?x=browser_click goto"),
         (r"""no 'a\'s "b" browser_open' here: browser_goto""", r"""no 'a\'s "b" browser_open' here: goto"""),
         ("cut off in 'browser_open\\", "cut off in 'browser_open\\"),
+        ("browser_request_takeover first", "POST /v1/browser/sessions/{session_id}/request-takeover first"),
+        ("not browser_control", "not POST /v1/browser/sessions/{session_id}/control"),
     ],
 )
 def test_only_the_tools_a_message_itself_names_are_reworded(text: str, says: str) -> None:

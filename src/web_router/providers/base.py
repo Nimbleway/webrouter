@@ -1590,9 +1590,8 @@ class BrowserHandle(_Handle):
     def goto(self, url: str, *, wait_until: PageLoadState | None = None, timeout: float | None = None) -> PageState:
         """Load ``url`` in the session's page.
 
-        ``wait_until`` is how far the page must get before this returns;
-        unset, Playwright waits for ``load``. The result's ``status_code`` is
-        ``None`` when the navigation produced no response.
+        ``wait_until`` is how far the page must get before this returns; unset, Playwright waits for ``load``. The
+        result's ``status_code`` is ``None`` when the navigation produced no response.
 
         Raises:
             NavigationError: if the page could not be loaded.
@@ -1602,10 +1601,9 @@ class BrowserHandle(_Handle):
     def snapshot(self, *, max_chars: int | None = None, timeout: float | None = None) -> PageSnapshot:
         """The page's accessibility tree, each element tagged with a ref to act on.
 
-        The refs replace any this handle gave out before, and a navigation
-        clears them. ``max_chars`` caps the tree: past it, the tree is cut at a
-        line boundary and ``truncated`` is set, and the refs beyond the cut are
-        not offered. Unset, there is no cap.
+        The refs replace any this handle gave out before, and a navigation clears them. ``max_chars`` caps the tree:
+        past it, the tree is cut at a line boundary and ``truncated`` is set, and the refs beyond the cut are not
+        offered. Unset, there is no cap.
         """
         return self._actions().snapshot(max_chars=max_chars, timeout=timeout)
 
@@ -1650,10 +1648,9 @@ class BrowserHandle(_Handle):
     def read(self, *, format: PageFormat = "text", timeout: float | None = None) -> ExtractedDocument:
         """The page as it is now, in the document shape :meth:`WebRouter.extract` returns.
 
-        ``text`` is the rendered text of the body; ``html`` the live DOM,
-        scripts' changes included. Any other format raises ``ValueError``.
-        :class:`~web_router.ExtractedDocument` has no provider field: the
-        backend that served it is this handle's :attr:`provider`.
+        ``text`` is the rendered text of the body; ``html`` the live DOM, scripts' changes included. Any other format
+        raises ``ValueError``. :class:`~web_router.ExtractedDocument` has no provider field: the backend that served it
+        is this handle's :attr:`provider`.
         """
         return self._actions().read(format=format, timeout=timeout)
 
@@ -1685,13 +1682,11 @@ class BrowserHandle(_Handle):
     def control_url(self) -> str | None:
         """A page where a person can see and drive this session -- to log in to a site, say -- or ``None``.
 
-        Hand it to the person who will use it, and to nobody else: whoever
-        opens it controls the browser, and on some backends no account login
-        stands in the way. Do not log it. A backend that returns the page on
-        open answers from memory; Browserbase hands it out only on request, so
-        the first call asks once and later calls reuse the answer. ``None``
-        when the backend offers no such page, and on a released handle that
-        never asked: the session has no page left to drive.
+        Hand it to the person who will use it, and to nobody else: whoever opens it controls the browser, and on some
+        backends no account login stands in the way. Do not log it. A backend that returns the page on open answers from
+        memory; Browserbase hands it out only on request, so the first call asks once and later calls reuse the answer.
+        ``None`` when the backend offers no such page, and on a released handle that never asked: the session has no
+        page left to drive.
 
         A login typed there is kept for a later session only when the session
         was opened with ``profile=`` and ``persist_profile=True``, and saved
@@ -1725,17 +1720,14 @@ class BrowserHandle(_Handle):
 class AsyncBrowserHandle(_Handle):
     """The async counterpart of :class:`BrowserHandle`, returned by :meth:`AsyncWebRouter.open_browser`.
 
-    A separate class rather than one with both sets of methods, because what a
-    caller does with the session differs as sharply: Playwright's sync API
-    refuses to run inside an event loop, so a handle is for one world or the
-    other::
+    A separate class rather than one with both sets of methods, because what a caller does with the session differs as
+    sharply: Playwright's sync API refuses to run inside an event loop, so a handle is for one world or the other::
 
         async with await router.open_browser() as browser:
             await browser.goto("https://example.com")
             page = await browser.snapshot()
 
-    Its page actions are :class:`BrowserHandle`'s, awaited, over Playwright's
-    async API, and follow the same rules.
+    Its page actions are :class:`BrowserHandle`'s, awaited, over Playwright's async API, and follow the same rules.
     """
 
     def __init__(self, provider: BrowserProvider, session: BrowserSession) -> None:
@@ -1782,17 +1774,25 @@ class AsyncBrowserHandle(_Handle):
         """The page's text or HTML, as :meth:`BrowserHandle.read` returns it."""
         return await self._actions().read(format=format, timeout=timeout)
 
-    def on_connect(self, hook: Callable[[AsyncPlaywrightPage], Awaitable[None]]) -> None:
-        """Run ``hook`` on the session's Playwright page when the first action connects to it.
+    def on_connect(self, hook: Callable[[AsyncPlaywrightPage], Awaitable[AsyncPlaywrightPage | None]]) -> None:
+        """Run ``hook`` on the session's Playwright page when the first action connects to it, and drive any it returns.
 
-        The one way in to that page before any action runs -- to install a
-        request route, say, as the MCP server does to keep a model away from the
-        session's own debugging endpoint. Call it before the first action.
+        The one way in to that page before any action runs -- to install a request route, say, as the MCP server does to
+        keep a model away from the session's own debugging endpoint. Call it before the first action.
 
         Raises:
             RuntimeError: if an action has already connected.
         """
         self._actions().set_connect_hook(hook)
+
+    async def disconnect(self) -> None:
+        """Close the page connection and keep the session: the next action connects again, with no refs and no hook.
+
+        Some backends end a session whose client disconnects. The ``local`` browser stays open.
+        """
+        if self._page is not None:
+            page, self._page = self._page, None
+            await page.close()
 
     async def release(self) -> None:
         """Close the page connection, then end the session. A no-op if this handle already has."""

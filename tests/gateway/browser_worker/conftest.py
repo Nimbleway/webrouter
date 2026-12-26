@@ -36,6 +36,7 @@ class FakeHandle:
     gate: asyncio.Event | None = None
     answers: dict[str, Any] = field(default_factory=dict)
     released: int = 0
+    disconnected: int = 0
     connected: Callable[..., Any] | None = None
 
     def on_connect(self, callback: Callable[..., Any]) -> None:
@@ -43,6 +44,9 @@ class FakeHandle:
 
     async def release(self) -> None:
         self.released += 1
+
+    async def disconnect(self) -> None:
+        self.disconnected += 1
 
     def __getattr__(self, name: str) -> Any:
         async def act(**arguments: Any) -> PageState:

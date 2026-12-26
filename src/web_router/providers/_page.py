@@ -540,13 +540,13 @@ class AsyncPage(_PageCore):
         self._playwright: AsyncPlaywright | None = None
         self._browser: AsyncBrowser | None = None
         self._page: AsyncPlaywrightPage | None = None
-        self._connect_hook: Callable[[AsyncPlaywrightPage], Awaitable[None]] | None = None
+        self._connect_hook: Callable[[AsyncPlaywrightPage], Awaitable[AsyncPlaywrightPage | None]] | None = None
         # Two actions awaited together on a fresh handle would otherwise
         # connect twice, and the loser's connection would leak.
         self._connecting = asyncio.Lock()
 
-    def set_connect_hook(self, hook: Callable[[AsyncPlaywrightPage], Awaitable[None]]) -> None:
-        """Run ``hook`` on the Playwright page once it connects, before the first action uses it.
+    def set_connect_hook(self, hook: Callable[[AsyncPlaywrightPage], Awaitable[AsyncPlaywrightPage | None]]) -> None:
+        """Run ``hook`` on the Playwright page once it connects. The first action uses the page it returns, if any.
 
         Raises:
             RuntimeError: if the page has already connected, since the hook would not run.
@@ -673,7 +673,7 @@ class AsyncPage(_PageCore):
             context = contexts[0] if contexts else await browser.new_context()
             page = adopted_page(self._provider, context.pages) or await context.new_page()
             if self._connect_hook is not None:
-                await self._connect_hook(page)
+                page = await self._connect_hook(page) or page
         except BaseException as exc:
             # A cancellation too: nothing else holds this Playwright yet, so
             # skipping the cleanup would leave it running for good.
