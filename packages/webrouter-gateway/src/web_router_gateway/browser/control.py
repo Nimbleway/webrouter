@@ -90,13 +90,16 @@ class Control:
         if self.state()[0] is Holder.PERSON:
             self._pass_to(Holder.NOBODY)
 
-    async def to_agent(self) -> None:
-        """Give the page back to the agent."""
+    async def to_agent(self, still: Callable[[], bool] = lambda: True) -> bool:
+        """Give the page back to the agent. ``False``, and no change, when ``still`` says no, as for a person."""
         async with self._changing:
+            if not still():
+                return False
             if self.state()[0] is not Holder.AGENT:
                 self._pass_to(Holder.NOBODY)
                 await self._tell("handback")
                 self._pass_to(Holder.AGENT)
+        return True
 
     def acted(self) -> None:
         """Note the end of one of the agent's actions, from which its idle time counts."""

@@ -123,6 +123,52 @@ async def test_a_token_ends_with_the_hand_back_under_way_and_a_new_link_does_not
         last.cancel()
 
 
+@pytest.mark.parametrize("time_over", [False, True])
+async def test_a_hand_back_leaves_the_page_to_who_opened_a_newer_link(time_over: bool) -> None:
+    now, leaves, closes, going, taken = 0.0, *(asyncio.Event() for _ in range(4))
+    taken.set()
+
+    class SlowToClose(FakeView):
+        @contextlib.asynccontextmanager
+        async def connected(self) -> AsyncIterator[FakeView]:
+            async with super().connected() as view:
+                yield view
+                await closes.wait()
+
+    class HandsBack(Person):
+        async def receive(self) -> dict[str, Any]:
+            await leaves.wait()
+            return {"type": "websocket.receive", "text": '{"type": "hand_back"}'}
+
+    async def tell(_change: str) -> None:
+        going.set()
+        await taken.wait()
+
+    control = Control("worker", tell, lambda: now)
+    live = LiveView("worker", control, SlowToClose().connected, lambda: now)
+    first = asyncio.create_task(live.show(before := HandsBack(), live.start(live.link()) or ""))
+    async with asyncio.timeout(5):
+        await before.saw.wait()
+        if time_over:  # the page is on its way to the second person as the first one hands it back
+            now += c.PERSON_SECONDS
+            going.clear()
+            taken.clear()
+        else:  # the second person has it before the first one's view has closed
+            leaves.set()
+            await asyncio.sleep(0.01)
+        second = asyncio.create_task(live.show(after := Person(), live.start(live.link()) or ""))
+        if time_over:
+            await going.wait()
+            leaves.set()
+            closes.set()
+            await asyncio.sleep(0.01)
+            taken.set()
+        await after.saw.wait()
+        closes.set()
+        assert await first is End.OVER and control.state()[0] == "person"
+        second.cancel()
+
+
 async def test_a_worker_gets_all_that_was_sent_before_the_end_of_its_view(tmp_path: Path) -> None:
     got: list[str | bytes] = []
     done = asyncio.Event()

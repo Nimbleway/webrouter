@@ -331,7 +331,7 @@ To build a page of your own instead, open a WebSocket at the same path. Browsers
   | `paste` | `text`, up to 100,000 characters |
   | `answer` | The dialog's `id`, `accept`, and the `text` for a prompt, up to 10,000 characters. Until then the view drops all but `close_tab` and `hand_back`. |
   | `close_tab` | None but `tab`. Closes the tab in front, unless it is the agent's own. |
-  | `hand_back` | None. The agent has control again. |
+  | `hand_back` | None. The agent has control again, unless someone has opened a newer link by then. |
 
   `modifiers` adds up 1 for Alt, 2 for Ctrl, 4 for Meta and 8 for Shift.
 - **When the connection drops, nobody has control.** The same `token` opens the page again, as `{"token": "..."}`,
