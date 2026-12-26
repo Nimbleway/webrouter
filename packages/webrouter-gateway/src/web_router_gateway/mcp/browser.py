@@ -27,6 +27,7 @@ from web_router.mcp.browsers import BrowserToolError
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import mask_configured, mask_configured_text
 from web_router.mcp.shaping import ToolOutput
+from web_router_gateway.api import constants_browser as f
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import usd
 from web_router_gateway.auth import Principal
@@ -109,14 +110,14 @@ async def _run(
     if name == MCP_TOOL_BROWSER_OPEN:
         solve = given.get(b.ARG_SOLVE_CAPTCHAS, False)
         opened = await browsers.open(principal, grant, request_id, retry_key, solve_captchas=solve)
-        return result(name, {MCP_ARG_SESSION_ID: opened.id, "state": "open", "note": b.MSG_OPENED}, request_id)
+        return result(name, {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: b.MSG_OPENED}, request_id)
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == b.TOOL_BROWSER_STATUS:
         return result(name, _status(session), request_id)
     if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
         await session.close()
-        note = {} if session.released else {"note": b.MSG_UNCONFIRMED}
-        return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **note}, request_id)
+        note = {} if session.released else {f.NOTE: b.MSG_UNCONFIRMED}
+        return result(name, {MCP_ARG_SESSION_ID: session.id, f.STATE: f.CLOSED, **note}, request_id)
 
     def keep_masked(tool: str, raw: Any) -> Record:
         return keep(tool, mask_configured(raw))
@@ -135,9 +136,9 @@ async def _run(
 def _status(session: Session) -> dict[str, Any]:
     return {
         MCP_ARG_SESSION_ID: session.id,
-        "state": "closing" if session.closing() else "open",
-        "seconds_left": session.seconds_left(),
-        "cost_usd": usd(session.cost_micros()),
+        f.STATE: f.CLOSING if session.closing() else f.OPEN,
+        f.SECONDS_LEFT: session.seconds_left(),
+        f.COST_USD: usd(session.cost_micros()),
     }
 
 

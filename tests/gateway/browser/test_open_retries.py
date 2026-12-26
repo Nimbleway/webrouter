@@ -137,6 +137,23 @@ async def test_an_open_stopped_before_its_vendor_was_asked_frees_the_key(
     assert len(stand.steel.opens) == 1
 
 
+async def test_an_open_stopped_once_its_vendor_was_asked_keeps_the_key(gateway: Client, stand: Stand) -> None:
+    stand.steel.gate = asyncio.Event()
+    async with gateway() as client:
+        opening = asyncio.create_task(client.post(SESSIONS, headers=RETRY))
+        async with asyncio.timeout(5):
+            while not stand.steel.opens:
+                await asyncio.sleep(0.01)
+        opening.cancel()
+        await asyncio.wait({opening})
+        stand.steel.gate.set()
+        async with asyncio.timeout(5):
+            while stand.holds()[0][0] != "settled":
+                await asyncio.sleep(0.01)
+        refusal(await client.post(SESSIONS, headers=RETRY), 409, "outcome_uncertain")
+    assert len(stand.steel.opens) == 1
+
+
 async def test_an_open_whose_outcome_was_lost_is_not_tried_again(gateway: Client, stand: Stand) -> None:
     stand.steel.open_error = httpx.ReadTimeout
     async with gateway() as client:
