@@ -427,10 +427,13 @@ each session a new process. It needs:
 | Network | One that leads out only through the proxy. The proxy must refuse private addresses: the worker refuses those written in a URL, but cannot look up a name there. |
 | Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |
 
-The worker exits with code 2, and says why, when the proxy address or a certificate is missing or wrong, when
-it can open 1.1.1.1, 8.8.8.8 or 2606:4700:4700::1111 on port 443 without the proxy, or when Chromium does not
-start with its sandbox on. It never turns the sandbox off, and it does not check the other settings above. Do
-not publish its port: only the Gateway should call it.
+The worker exits with code 2, and says why, when:
+
+- the proxy address or a certificate is missing or wrong;
+- it can open 1.1.1.1, 8.8.8.8 or 2606:4700:4700::1111 on port 443 without the proxy;
+- Chromium does not start with its sandbox on. The worker never turns the sandbox off.
+
+It does not check the other settings above. Do not publish its port: only the Gateway should call it.
 
 ## Reuse boundary
 

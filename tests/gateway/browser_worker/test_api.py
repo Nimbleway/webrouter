@@ -91,6 +91,13 @@ async def test_a_malformed_body_is_not_quoted_back(worker: Worker) -> None:
     assert answer.json()["error"]["detail"] == "text: Input should be a valid string"
 
 
+async def test_a_wrong_method_says_which_are_right(worker: Worker) -> None:
+    answer = await worker.client.put(HERE)
+
+    assert (answer.status_code, answer.json()["error"]["type"]) == (405, "NoSuchRoute")
+    assert set(answer.headers["allow"].split(", ")) == {"POST"}
+
+
 @pytest.mark.parametrize("number", ["Infinity", "NaN"])
 async def test_a_time_that_is_no_real_number_is_refused(worker: Worker, number: str) -> None:
     answer = await worker.client.post(HERE, content=f'{{"timeout": {number}}}')
@@ -99,7 +106,8 @@ async def test_a_time_that_is_no_real_number_is_refused(worker: Worker, number: 
 
 
 @pytest.mark.parametrize(
-    ("path", "kind"), [("/session/short", "NoSuchSession"), (f"{HERE}/evaluate", "NoSuchRoute"), ("/", "NoSuchRoute")]
+    ("path", "kind"),
+    [("/session/short", "NoSuchSession"), (f"{HERE}/evaluate", "NoSuchRoute"), ("/healthz/", "NoSuchRoute")],
 )
 async def test_a_path_that_names_no_session_or_action_is_not_found(worker: Worker, path: str, kind: str) -> None:
     if path == f"{HERE}/evaluate":

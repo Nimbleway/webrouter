@@ -12,6 +12,7 @@ from pathlib import Path
 import uvicorn
 
 from web_router_gateway.browser_worker.app import build_app
+from web_router_gateway.browser_worker.browser import browser_opener
 from web_router_gateway.browser_worker.checks import (
     WorkerRefused,
     proxy_address,
@@ -32,7 +33,7 @@ from web_router_gateway.browser_worker.constants import (
     WORKER_PORT,
     WORKER_PROG,
 )
-from web_router_gateway.browser_worker.session import OnlySession, browser_opener
+from web_router_gateway.browser_worker.session import OnlySession
 
 
 def main() -> int:

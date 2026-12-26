@@ -14,6 +14,18 @@ from web_router.exceptions import BrowserActionError
 from web_router.types_page import PageState, Viewport
 from web_router_gateway.browser_worker import session as session_module
 from web_router_gateway.browser_worker.actions import OpenSession
+from web_router_gateway.browser_worker.browser import browser_opener
+
+
+def fake_page() -> MagicMock:
+    page = MagicMock()
+    page.context.route = page.context.route_web_socket = AsyncMock()
+    return page
+
+
+def fire(page: MagicMock, event: str) -> None:
+    [listener] = [call.args[1] for call in page.on.call_args_list if call.args[0] == event]
+    listener(page)
 
 
 async def test_every_browser_starts_behind_the_proxy_with_no_way_around_it(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -21,7 +33,7 @@ async def test_every_browser_starts_behind_the_proxy_with_no_way_around_it(monke
     monkeypatch.setattr(AsyncWebRouter, "open_browser", started)
     viewport = Viewport(width=800, height=600)
 
-    await session_module.browser_opener("http://egress:4750")(OpenSession(timeout=60, viewport=viewport))
+    await browser_opener("http://egress:4750")(OpenSession(timeout=60, viewport=viewport))
 
     [call] = started.await_args_list
     switches = call.kwargs.pop("provider_options")
@@ -36,8 +48,7 @@ async def test_every_browser_starts_behind_the_proxy_with_no_way_around_it(monke
 @pytest.mark.parametrize("event", ["crash", "close"])
 async def test_a_page_is_guarded_from_the_start_and_its_loss_ends_the_session(worker: Worker, event: str) -> None:
     await worker.start()
-    page = MagicMock()
-    page.context.route = page.context.route_web_socket = AsyncMock()
+    page = fake_page()
     assert worker.handle.connected is not None
     await worker.handle.connected(page)
     assert page.context.route.await_count == 2, "requests and web sockets"
@@ -46,23 +57,36 @@ async def test_a_page_is_guarded_from_the_start_and_its_loss_ends_the_session(wo
     while not worker.handle.calls:
         await asyncio.sleep(0)
 
-    [lost] = [call.args[1] for call in page.on.call_args_list if call.args[0] == event]
-    lost(page)
+    fire(page, event)
     worker.handle.gate.set()
 
     assert (await acting).json()["error"] == {"type": "PageClosedError", "detail": "it is gone"}
     assert (worker.handle.released, worker.finished.is_set()) == (1, True)
 
 
-async def test_a_browser_that_cannot_be_driven_never_opens(worker: Worker) -> None:
-    worker.handle.raises = BrowserActionError("local", "session", "snapshot", "could not connect")
+async def test_a_browser_that_cannot_be_driven_never_opens_and_says_why(
+    worker: Worker, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    page = fake_page()
+
+    async def snapshot() -> None:
+        assert worker.handle.connected is not None
+        await worker.handle.connected(page)
+        raise BrowserActionError("local", "session", "snapshot", "could not connect")
+
+    async def release() -> None:
+        worker.handle.released += 1
+        fire(page, "close")  # as Chromium does when the worker itself closes it
+
+    monkeypatch.setattr(worker.handle, "snapshot", snapshot, raising=False)
+    monkeypatch.setattr(worker.handle, "release", release)
 
     answer = await worker.post(HERE, {"timeout": 60})
 
-    assert answer.status_code == 503
-    assert answer.json()["error"]["type"] == "BrowserNotOpened"
+    assert (answer.status_code, answer.json()["error"]["type"]) == (503, "BrowserNotOpened")
     assert "could not connect" in answer.json()["error"]["detail"]
     assert (worker.handle.released, worker.finished.is_set()) == (1, True)
+    assert "did not close cleanly" not in caplog.text
 
 
 async def test_a_page_that_never_answers_fails_the_action_and_frees_the_next(

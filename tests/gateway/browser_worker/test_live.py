@@ -11,7 +11,7 @@ import pytest
 from tests.gateway.browser_worker.conftest import HERE, Worker
 from tests.test_browser_actions import needs_chrome
 from web_router_gateway.browser_worker.actions import OpenSession
-from web_router_gateway.browser_worker.session import browser_opener
+from web_router_gateway.browser_worker.browser import browser_opener
 
 SHOP = "<title>Shop</title><a href='http://shop.example.com/out'>out</a>"
 

@@ -59,9 +59,12 @@ async def test_a_browser_that_never_starts_ends_with_its_time(worker: Worker, mo
     monkeypatch.setattr(session_module, "RELEASE_SECONDS", 0.05)
     worker.opening = asyncio.Event().wait
 
-    answer = await asyncio.wait_for(worker.post(HERE, {"timeout": 0.05}), 5)
+    opened = asyncio.create_task(worker.post(HERE, {"timeout": 0.05}))
+    while not worker.opened:
+        await asyncio.sleep(0)
+    answers = await asyncio.wait_for(asyncio.gather(opened, worker.post(f"{HERE}/read")), 5)
 
-    assert (answer.status_code, answer.json()["error"]["type"]) == (503, "BrowserNotOpened")
+    assert [(a.status_code, a.json()["error"]["type"]) for a in answers] == [(503, "BrowserNotOpened")] * 2
     assert worker.finished.is_set()
 
 

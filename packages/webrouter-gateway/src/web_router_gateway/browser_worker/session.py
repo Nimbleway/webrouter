@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from web_router import AsyncWebRouter
 from web_router.exceptions import BrowserActionError, BrowserActionTimeoutError, PageClosedError, ProviderError
 from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router_gateway.browser_worker.actions import Action, Goto, OpenSession
+from web_router_gateway.browser_worker.browser import OpenBrowser
 from web_router_gateway.browser_worker.constants import (
     ACTION_GRACE_SECONDS,
     END_CLOSED,
@@ -21,7 +21,6 @@ from web_router_gateway.browser_worker.constants import (
     END_LOST,
     END_NOT_OPENED,
     END_UNCHECKED,
-    FIXED_SWITCHES,
     LOG_ENDED,
     LOG_NOT_RELEASED,
     LOG_OPENED,
@@ -32,14 +31,12 @@ from web_router_gateway.browser_worker.constants import (
     REFUSALS,
     RELEASE_SECONDS,
     SETTLE_SECONDS,
-    SWITCH_PROXY,
     WORKER_PROG,
 )
 
 if TYPE_CHECKING:
     from playwright.async_api import Page
 
-OpenBrowser = Callable[[OpenSession], Awaitable[AsyncBrowserHandle]]
 _LOG = logging.getLogger(WORKER_PROG)
 
 
@@ -53,19 +50,6 @@ class NoSuchSession(Exception):
 
 class AddressRefused(Exception):
     """The page may not go there, or went there and was sent back."""
-
-
-def browser_opener(proxy: str) -> OpenBrowser:
-    """Starts this machine's Chromium, with every connection of its pages sent through ``proxy``."""
-    router = AsyncWebRouter()
-    switches = {SWITCH_PROXY: proxy, **FIXED_SWITCHES}
-
-    async def open_browser(request: OpenSession) -> AsyncBrowserHandle:
-        return await router.open_browser(
-            PROVIDER_LOCAL, timeout=request.timeout, viewport=request.viewport, provider_options=switches
-        )
-
-    return open_browser
 
 
 class OnlySession:
@@ -111,7 +95,10 @@ class OnlySession:
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
         """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
         opening = self._current(session_id)
-        handle, guard = await asyncio.shield(opening)
+        await asyncio.wait([opening])
+        if opening.cancelled():
+            raise ProviderError(PROVIDER_LOCAL, MSG_ENDED_OPENING)
+        handle, guard = opening.result()
         async with self._acting:
             if isinstance(action, Goto):
                 _raise_refusal(guard.policy.refusal(action.url))
@@ -152,8 +139,8 @@ class OnlySession:
         guard = NavigationGuard(NavigationPolicy(allow_private=False))
 
         async def connected(page: Page) -> None:
-            page.on("crash", lambda _page: self._end(END_LOST))
-            page.on("close", lambda _page: self._end(END_LOST))  # as when the browser itself dies
+            page.on("crash", self._lost)
+            page.on("close", self._lost)  # as when the browser itself dies
             await guard.install(page)
 
         handle.on_connect(connected)
@@ -168,6 +155,10 @@ class OnlySession:
         if self._opening is None or session_id != self._id:
             raise NoSuchSession
         return self._opening
+
+    def _lost(self, _page: Page) -> None:
+        if self._opening is not None and self._opening.done():  # before that, the start fails with the real reason
+            self._end(END_LOST)
 
     def _end(self, reason: str) -> asyncio.Task[None]:
         if self._ending is None:

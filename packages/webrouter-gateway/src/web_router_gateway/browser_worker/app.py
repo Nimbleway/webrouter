@@ -59,7 +59,7 @@ def build_app(session: OnlySession) -> Starlette:
         await session.close(request.path_params["session_id"])
         return Response(status_code=204)
 
-    return Starlette(
+    app = Starlette(
         routes=[
             Route("/healthz", health, methods=["GET"]),
             Route("/session/{session_id}", open_session, methods=["POST"]),
@@ -77,11 +77,15 @@ def build_app(session: OnlySession) -> Starlette:
             WebRouterError: lambda _request, exc: _error(503, ERROR_NOT_OPENED, str(exc)),
         },
     )
+    app.router.redirect_slashes = False  # a path is one of these or it is not found
+    return app
 
 
 def _no_route(_request: Request, exc: Exception) -> Response:
     assert isinstance(exc, HTTPException)
-    return _error(exc.status_code, ERROR_NO_ROUTE, exc.detail)
+    response = _error(exc.status_code, ERROR_NO_ROUTE, exc.detail)
+    response.headers.update(exc.headers or {})
+    return response
 
 
 def _malformed(_request: Request, exc: Exception) -> Response:

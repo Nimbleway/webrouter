@@ -14,7 +14,7 @@ Seconds = Annotated[float, Field(gt=0, le=LONGEST_SECONDS)]
 
 
 class OpenSession(BaseModel):
-    """Starts the browser. ``timeout`` is how long the session may live, and always set: nothing else ends it."""
+    """Starts the browser. ``timeout`` is how long the session may live: always set, so one nobody closes ends."""
 
     model_config = ConfigDict(extra="forbid")
 

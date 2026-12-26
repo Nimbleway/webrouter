@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -12,8 +12,8 @@ from cryptography import x509
 from cryptography.x509.oid import ExtendedKeyUsageOID
 
 from web_router.exceptions import WebRouterError
-from web_router.providers.base import AsyncBrowserHandle
 from web_router_gateway.browser_worker.actions import OpenSession
+from web_router_gateway.browser_worker.browser import OpenBrowser
 from web_router_gateway.browser_worker.constants import (
     CHECK_LIFETIME_SECONDS,
     ENV_PROXY,
@@ -72,7 +72,7 @@ async def _answers(host: str, port: int) -> bool:
     return False
 
 
-async def require_chromium(open_browser: Callable[[OpenSession], Awaitable[AsyncBrowserHandle]]) -> None:
+async def require_chromium(open_browser: OpenBrowser) -> None:
     """Start and stop a browser: Chromium exits at once where its sandbox cannot work."""
     try:
         handle = await open_browser(OpenSession(timeout=CHECK_LIFETIME_SECONDS))
