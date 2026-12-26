@@ -17,7 +17,7 @@ import pytest
 
 from web_router import WebRouter
 from web_router._environment import environment
-from web_router.constants_lightpanda import ENV_LIGHTPANDA_PATH
+from web_router.constants_lightpanda import ENV_LIGHTPANDA_DISABLE_TELEMETRY, ENV_LIGHTPANDA_PATH
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
 from web_router.providers import local
 from web_router.providers.lightpanda import LightpandaBrowserProvider, find_lightpanda, lightpanda_installed
@@ -28,7 +28,8 @@ FAKE = """\
 import json, os, sys, time
 here = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(here, "calls.jsonl"), "a") as log:
-    log.write(json.dumps({"argv": sys.argv[1:], "pid": os.getpid()}) + "\\n")
+    telemetry = os.environ.get("LIGHTPANDA_DISABLE_TELEMETRY")
+    log.write(json.dumps({"argv": sys.argv[1:], "pid": os.getpid(), "telemetry_switch": telemetry}) + "\\n")
 mode = os.environ.get("FAKE_LIGHTPANDA", "serve")
 if mode == "exit":
     print("error: address already in use", flush=True)
@@ -112,6 +113,23 @@ def test_what_lightpanda_cannot_do_is_refused_before_anything_starts(fake: Path,
     with pytest.raises(UnsupportedParameterError):
         LightpandaBrowserProvider().open(request_)
     assert _calls(fake) == []
+
+
+def test_telemetry_is_off_in_the_server_and_this_process_is_left_alone(
+    fake: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(ENV_LIGHTPANDA_DISABLE_TELEMETRY, raising=False)
+    with LightpandaBrowserProvider().open(BrowserRequest()):
+        [call] = _calls(fake)
+        assert call["telemetry_switch"] == "true"
+        assert ENV_LIGHTPANDA_DISABLE_TELEMETRY not in os.environ
+
+
+def test_a_telemetry_value_the_caller_set_is_kept(fake: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_LIGHTPANDA_DISABLE_TELEMETRY, "mine")
+    with LightpandaBrowserProvider().open(BrowserRequest()):
+        [call] = _calls(fake)
+        assert call["telemetry_switch"] == "mine"
 
 
 def test_a_server_that_exits_before_listening_is_reported_with_its_output(

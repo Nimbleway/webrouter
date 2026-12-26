@@ -515,6 +515,10 @@ on `close()` and when your Python process exits, as `local`'s browsers are.
   that turns automated browsers away will see one.
 - **Its first page.** The browser starts with a placeholder page that answers no
   navigation, so the handle opens a page of its own on connect.
+- **Usage telemetry.** The Lightpanda binary sends usage telemetry to its maker
+  by default, so WebRouter starts it with `LIGHTPANDA_DISABLE_TELEMETRY=true`.
+  A value you set yourself is kept, and Lightpanda reads any value, even
+  `false`, as off.
 - **One client per browser.** `lightpanda serve` gives each CDP connection a
   browser of its own. Another client on `browser.cdp_url` gets a separate, empty
   browser, not the handle's page, so drive a session through one client.

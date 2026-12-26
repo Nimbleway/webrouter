@@ -15,6 +15,10 @@ PROVIDER_LIGHTPANDA: Final = Provider.LIGHTPANDA.value
 ENV_LIGHTPANDA_PATH: Final = "LIGHTPANDA_PATH"
 """Where the ``lightpanda`` binary is, when it is not on ``PATH``. A path, not a secret."""
 
+ENV_LIGHTPANDA_DISABLE_TELEMETRY: Final = "LIGHTPANDA_DISABLE_TELEMETRY"
+"""Lightpanda's own switch: the binary sends usage telemetry unless this is set, to any value (``false`` included)."""
+LIGHTPANDA_TELEMETRY_DISABLED: Final = "true"
+
 LIGHTPANDA_COMMAND: Final = "lightpanda"
 """The executable looked up on ``PATH`` when neither ``executable_path`` nor ``LIGHTPANDA_PATH`` names one."""
 

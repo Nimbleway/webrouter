@@ -1,0 +1,1 @@
+The `lightpanda` browser backend now starts the Lightpanda binary with its usage telemetry off, by setting `LIGHTPANDA_DISABLE_TELEMETRY=true` for that process only. Lightpanda sends usage telemetry by default. A value you set yourself is kept; Lightpanda reads any value, even `false`, as off.
