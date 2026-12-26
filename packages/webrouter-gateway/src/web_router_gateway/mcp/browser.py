@@ -114,7 +114,8 @@ async def _run(
         solve = given.get(b.ARG_SOLVE_CAPTCHAS, False)
         opened = await browsers.open(principal, grant, request_id, retry_key, solve_captchas=solve)
         note = b.MSG_OPENED.format(minutes=browsers.settings.max_minutes)
-        return result(name, {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: note}, request_id)
+        answer = {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: note}
+        return result(name, _warned(answer, opened), request_id)  # a retry may find a session about to end
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == b.TOOL_BROWSER_STATUS:
         return result(name, _warned(_status(session), session), request_id)

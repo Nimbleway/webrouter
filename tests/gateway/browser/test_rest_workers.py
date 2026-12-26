@@ -86,11 +86,14 @@ async def test_every_answer_warns_of_a_session_that_ends_for_want_of_budget(
 ) -> None:
     capped = Grant(SET, methods=MAY_BROWSE.methods, max_cost_micros=5 * MINUTE)
     async with gateway(app_of(stand, capped, browser=fleet.section())) as client:
-        path = f"{SESSIONS}/{(await client.post(SESSIONS)).json()['session_id']}"
+        opened = (await client.post(SESSIONS, headers=RETRY)).json()
+        path = f"{SESSIONS}/{opened['session_id']}"
         assert "note" not in (await client.get(path)).json()
         stand.clock.now += 200
         await asyncio.sleep(0.05)
         warning = MSG_NOT_EXTENDED.format(seconds=100)
         assert (await client.get(path)).json()["note"] == warning
         assert (await client.post(f"{path}/press", json={"key": "Enter"})).json()["note"] == warning
+        again = (await client.post(SESSIONS, headers=RETRY)).json()
+        assert again == {**opened, "note": f"{opened['note']} {warning}"}
         await client.delete(path)

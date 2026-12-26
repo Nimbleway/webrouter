@@ -156,8 +156,9 @@ browser:
 - **A session lives in the process that opened it.** With several replicas, route each key to one replica
   (sticky routing). Another replica answers as for an unknown id. After a crash, the vendor's or the worker's
   limit ends the session and the Gateway charges all that was held for it. A worker whose Gateway crashed can stay
-  busy for up to `max_minutes`, longer than what was held, so keep that low when you have few workers. A normal stop closes every session and
-  charges the minutes used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
+  busy for up to `max_minutes`, longer than what was held, so keep that low when you have few workers. A normal stop
+  closes every session and charges the minutes used. It waits 10 seconds for the vendors; a session still open then is
+  charged as after a crash.
 - **The session limits are per process too.** `max_sessions_per_key` is how many sessions one key may have at a time,
   1 by default. `max_sessions` caps all keys together, and holds even when it is the lower of the two. A key whose
   calls reach several replicas can have that many sessions on each.
@@ -217,8 +218,8 @@ browser:
   minute, when a container ran for less than 10 seconds.
 - **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.
 - **Minutes are held 5 at a time.** The next 5 are held 2 minutes before those held run out, up to `max_minutes`. When
-  the budgets or the key's per-call cap refuse them, the session ends with the minutes it has. Until then every
-  answer, and `browser_status`, carries a note with the seconds left, and the Gateway asks again every 15 seconds.
+  the budgets or the key's per-call cap refuse them, or the database does not answer, the session ends with the minutes
+  it has. Until then every successful answer carries a note with the seconds left, and the Gateway keeps trying.
   Each block of up to 5 minutes counts as one charge in the usage report. Their spend events share one request id.
 - **A lost worker loses its session.** Nothing is replayed. The minutes until its last answer are charged.
 - **Private addresses are always refused**: `allow_private_networks` does not change what a worker opens.
