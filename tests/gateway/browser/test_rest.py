@@ -19,6 +19,7 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api import openapi_document
 from web_router_gateway.browser import Session
 from web_router_gateway.browser.constants import MAX_PAGE_TEXT
+from web_router_gateway.browser.term import Term
 from web_router_gateway.execution import Grant
 
 SESSIONS = "/v1/browser/sessions"
@@ -161,7 +162,7 @@ async def test_a_close_is_never_held_back_and_says_when_the_end_was_not_confirme
         refusal(await client.get(session), 429, "rate_limited")
         stand.steel.release_status = 500
         closed = documented(await client.delete(session), "delete", ONE)
-    assert "full price is charged" in closed["note"] and stand.holds() == [("settled", FULL_MICROS)]
+    assert "all that was held for it is charged" in closed["note"] and stand.holds() == [("settled", FULL_MICROS)]
 
 
 @pytest.mark.parametrize(("method", "says"), [("GET", c.MSG_STOPPING_READ), ("DELETE", c.MSG_STOPPING)])
@@ -174,7 +175,7 @@ async def test_a_call_a_stop_cuts_off_answers_503(
     async with gateway() as client:
         session = await rest_opened(client)
         with monkeypatch.context() as patched:
-            patched.setattr(Session, "seconds_left", cut)
+            patched.setattr(Term, "seconds_left", cut)
             patched.setattr(Session, "close", cut)
             assert refusal(await client.request(method, session), 503, "gateway_stopping")["message"] == says
         await client.delete(session)

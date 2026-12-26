@@ -3069,6 +3069,10 @@
                       "description": "What it would be charged if it ended now, in US dollars.",
                       "type": "string"
                     },
+                    "note": {
+                      "description": "What the caller should know of this answer; absent when nothing.",
+                      "type": "string"
+                    },
                     "seconds_left": {
                       "description": "The most it may still live; an idle one is closed sooner.",
                       "type": "integer"

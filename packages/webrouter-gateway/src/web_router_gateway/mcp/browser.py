@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -26,13 +27,13 @@ from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.browsers import BrowserToolError
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import mask_configured, mask_configured_text
-from web_router.mcp.shaping import ToolOutput
+from web_router.mcp.untrusted import tool_output
 from web_router_gateway.api import constants_browser as f
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import usd
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers, Session
-from web_router_gateway.config.schema_browser import Captcha
+from web_router_gateway.config.schema_browser import Browser, Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution import Grant, Grants
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -56,14 +57,16 @@ def properties(tool: str, captcha: Captcha | None) -> dict[str, Any]:
     return {b.ARG_SOLVE_CAPTCHAS: {"type": "boolean", "description": text}}
 
 
-def browser_tools(captcha: Captcha | None) -> list[Tool]:
+def browser_tools(settings: Browser) -> list[Tool]:
+    opening = b.BROWSER_DESCRIPTIONS[MCP_TOOL_BROWSER_OPEN].format(minutes=settings.max_minutes)
+    descriptions = {**b.BROWSER_DESCRIPTIONS, MCP_TOOL_BROWSER_OPEN: opening}
     return [
         Tool(
             name=name,
-            description=b.BROWSER_DESCRIPTIONS[name],
+            description=descriptions[name],
             input_schema={
                 "type": "object",
-                "properties": properties(name, captcha),
+                "properties": properties(name, settings.captcha),
                 "required": list(REQUIRED[name]),
                 "additionalProperties": False,
             },
@@ -106,18 +109,20 @@ async def _run(
     retry_key: str | None,
     keep: Callable[..., Record],
 ) -> CallToolResult:
-    given = _checked(name, arguments, properties(name, browsers.captcha))
+    given = _checked(name, arguments, properties(name, browsers.settings.captcha))
     if name == MCP_TOOL_BROWSER_OPEN:
         solve = given.get(b.ARG_SOLVE_CAPTCHAS, False)
         opened = await browsers.open(principal, grant, request_id, retry_key, solve_captchas=solve)
-        return result(name, {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: b.MSG_OPENED}, request_id)
+        note = b.MSG_OPENED.format(minutes=browsers.settings.max_minutes)
+        answer = {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: note}
+        return result(name, _warned(answer, opened), request_id)  # a retry may find a session about to end
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == b.TOOL_BROWSER_STATUS:
-        return result(name, _status(session), request_id)
+        return result(name, _warned(_status(session), session), request_id)
     if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
         await session.close()
-        note = {} if session.released else {f.NOTE: b.MSG_UNCONFIRMED}
-        return result(name, {MCP_ARG_SESSION_ID: session.id, f.STATE: f.CLOSED, **note}, request_id)
+        unconfirmed = {} if session.released else {f.NOTE: b.MSG_UNCONFIRMED}
+        return result(name, {MCP_ARG_SESSION_ID: session.id, f.STATE: f.CLOSED, **unconfirmed}, request_id)
 
     def keep_masked(tool: str, raw: Any) -> Record:
         return keep(tool, mask_configured(raw))
@@ -125,9 +130,10 @@ async def _run(
     with session.masking():
         actions = BrowserActions(session.pages, keep_masked, lambda _, checked: dict(checked)).handlers()
         try:
-            output = await actions[name](given)
-            if isinstance(output, ToolOutput) and len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
+            output = tool_output(name, await actions[name](given))
+            if len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
                 raise ValueError(b.MSG_LARGE_SCREENSHOT)
+            output = dataclasses.replace(output, payload=_warned(output.payload, session))
             return await asyncio.to_thread(result, name, output, request_id)
         except (BrowserToolError, ValueError) as error:  # the library's words for the agent, already scrubbed
             raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None
@@ -137,9 +143,15 @@ def _status(session: Session) -> dict[str, Any]:
     return {
         MCP_ARG_SESSION_ID: session.id,
         f.STATE: f.CLOSING if session.closing() else f.OPEN,
-        f.SECONDS_LEFT: session.seconds_left(),
+        f.SECONDS_LEFT: session.term.seconds_left(),
         f.COST_USD: usd(session.cost_micros()),
     }
+
+
+def _warned(payload: dict[str, Any], session: Session) -> dict[str, Any]:
+    """``payload``, its note ending with the warning of a session that ends early for want of budget."""
+    warning = session.term.warning()
+    return {**payload, f.NOTE: f"{payload.get(f.NOTE) or ''} {warning}".strip()} if warning else payload
 
 
 def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) -> dict[str, Any]:

@@ -44,7 +44,7 @@ PAGE = b'{"url": "https://example.com/", "title": "", "content": "", "format": "
 @pytest.fixture
 async def session(fleet: Fleet) -> WorkerSession:
     session = WorkerSession(FIRST, ssl.create_default_context(), lambda: 0.0)
-    await session.open()
+    await session.open(600)
     return session
 
 
@@ -176,10 +176,10 @@ async def test_only_the_worker_the_address_names_is_trusted(tmp_path: Path, monk
             session = WorkerSession("localhost", pool._tls, lambda: 0.0)
             if not trusted:
                 with pytest.raises(NotTaken, match="certificate"):
-                    await session.open()
+                    await session.open(600)
                 assert not worker.opened
                 continue
-            await session.open()
+            await session.open(600)
             assert (await session.goto(URL)).title == "goto"
             await session.release()
             assert worker.handle.released == 1

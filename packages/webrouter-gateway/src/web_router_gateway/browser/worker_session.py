@@ -77,14 +77,14 @@ class WorkerSession:
         """Seconds from the open to the worker's last answer, so none after it was lost."""
         return self._answered - self.began
 
-    async def open(self) -> None:
-        """Start the browser.
+    async def open(self, longest: float) -> None:
+        """Start the browser, which the worker closes by itself after ``longest`` seconds.
 
         Raises:
             NotTaken: it did not start. Were it to start after all, it was told to close, and ends by itself.
         """
         try:
-            status, answer = await self._ask("POST", "", {"timeout": c.SESSION_SECONDS}, c.WORKER_OPEN_SECONDS)
+            status, answer = await self._ask("POST", "", {"timeout": longest}, c.WORKER_OPEN_SECONDS)
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             await self._client.aclose()
             raise NotTaken(f"cannot be reached ({str(exc) or type(exc).__name__})") from exc

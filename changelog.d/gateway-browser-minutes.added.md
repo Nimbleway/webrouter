@@ -1,0 +1,1 @@
+`browser.max_minutes` sets how long a browser session of the self-hosted Gateway may last: 10 minutes by default, 60 at most. A session on your own workers holds its budget 5 minutes at a time, and its agent is warned before it ends early because no more could be held.

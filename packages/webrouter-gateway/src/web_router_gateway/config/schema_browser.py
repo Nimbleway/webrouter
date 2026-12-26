@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints, model_validator
 
 from web_router_gateway.browser_worker.constants import TLS_DIR
-from web_router_gateway.config.base import Section, Usd
+from web_router_gateway.config.base import NotBool, Section, Usd
 from web_router_gateway.config.schema_limits import Cap
 from web_router_gateway.constants import MSG_BROWSER_WORKERS
 
@@ -47,6 +47,8 @@ class Browser(Section):
     vendors: tuple[BrowserVendor, ...] = Field(default=("steel", "browserbase", "hyperbrowser"), min_length=1)
     max_sessions: Cap = 10
     max_sessions_per_key: Cap = 1  # and never past max_sessions, which counts every key's
+    # The longest a session may live. An idle one is closed sooner.
+    max_minutes: Annotated[int, NotBool, Field(ge=1, le=60)] = 10
     # None: one team's keys may hold them all.
     max_sessions_per_team: Cap | None = None
     # Needed when, and only when, vendors names "workers".

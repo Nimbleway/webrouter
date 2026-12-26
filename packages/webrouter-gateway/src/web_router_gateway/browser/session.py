@@ -2,8 +2,8 @@
 
 The task holds the budget, leases the router whose credentials opened the session, opens it, waits for its end,
 releases it and settles, in that order. So no request, finished or cancelled, can leave a session open or unpaid. It
-ends when the caller closes it, after :data:`IDLE_SECONDS` without an action, :data:`SESSION_MINUTES` after its open
-began, when its page is lost, when its hold is gone, or when the Gateway stops.
+ends when the caller closes it, after :data:`IDLE_SECONDS` without an action, when the minutes held run out
+(:mod:`.term`), when its page is lost, when a hold is gone, or when the Gateway stops.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
 from web_router_gateway.browser.choices import policy_for, price_of, vendor_for
 from web_router_gateway.browser.meter import Meter
+from web_router_gateway.browser.term import Term
 from web_router_gateway.browser.worker_session import WorkerSession
 from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema import GatewayConfig
@@ -59,7 +60,7 @@ class Session:
         self.id: str | None = None
         self.team = principal.team
         self.released = False
-        """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
+        """Whether the vendor confirmed the session's end; when it did not, all that is held is charged."""
         policy = partial(policy_for, config, captcha)
         self.pages = BrowserSessions(
             idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=policy, max_text=c.MAX_PAGE_TEXT
@@ -67,10 +68,11 @@ class Session:
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
         self._captcha, self._workers = captcha, workers
-        self._clock, self._started, self._deadline = clock, 0.0, 0.0
+        self._clock, self._started = clock, 0.0
         self._handle: AsyncBrowserHandle | None = None
-        self._router: AsyncWebRouter  # this and the meter are set before the session opens, so before one can find it
+        self._router: AsyncWebRouter  # these three are set before the session opens, so before one can find it
         self._meter: Meter
+        self.term: Term
         self._ending, self.asked = asyncio.Event(), False
         """``asked``: whether the vendor may have opened a session, so not before it is asked nor once it refused."""
         self._opened: asyncio.Future[None] = asyncio.get_running_loop().create_future()
@@ -101,10 +103,6 @@ class Session:
         self.end()
         await asyncio.shield(self.task)
 
-    def seconds_left(self) -> int:
-        """How long the session may still live at most: an idle one is closed sooner."""
-        return max(int(self._deadline - self._clock()), 0)
-
     def cost_micros(self) -> int:
         """What the session would be charged if it ended now and its vendor confirmed it."""
         began = self._handle.began if isinstance(self._handle, WorkerSession) else self._started
@@ -121,11 +119,9 @@ class Session:
             async with self._executor.lease(self._grant) as router:
                 self._router, vendor = router, vendor_for(self._config, self._grant, router, self._captcha)
                 minute, fee = price_of(self._config, vendor, self._captcha)
-                self._meter = meter = Meter(
-                    self._engine, self._config, self._principal, self._request_id, vendor, minute, fee
-                )
-                # Counted from before the hold is taken, so the session ends before a hold no renewal reached expires.
-                self._deadline = self._clock() + c.SESSION_SECONDS
+                hold = (self._engine, self._config, self._principal, self._request_id)
+                self._meter = meter = Meter(*hold, vendor, minute, fee)
+                self.term = Term(meter, self._grant, self._clock)
                 await asyncio.to_thread(meter.reserve, self._grant)
                 await self._serve(router, meter)
         except Exception as error:
@@ -139,33 +135,36 @@ class Session:
         self._started = self._clock()
         renewing = asyncio.create_task(self._keep_held(meter))
         try:
-            await self._open(router, meter.vendor)
+            await self._open(router, meter)
             await self._until_ended()
         finally:
             self.released = await self._release()
             if self._handle is not None and not self.released:
-                log.warning("%s did not confirm the end of a browser session; its full hold is charged", meter.vendor)
+                log.warning("%s did not confirm the end of a browser session; all held is charged", meter.vendor)
             seconds = self._handle.lasted if isinstance(self._handle, WorkerSession) else self._clock() - self._started
             renewing.cancel()
+            await self.term.stopped()
             await asyncio.to_thread(
                 meter.settle, seconds, opened=self.id is not None, refused=not self.asked, released=self.released
             )
 
     async def _keep_held(self, meter: Meter) -> None:
-        """Renew the hold, trying again after a store error; end the session once the hold is gone."""
+        """Renew the holds, trying again after a store error; end the session once one is gone."""
         await every(HOLD_RENEW_SECONDS, meter.renew, what="renew a browser session's hold")
         self.end()
 
-    async def _open(self, router: AsyncWebRouter, vendor: str) -> None:
+    async def _open(self, router: AsyncWebRouter, meter: Meter) -> None:
         if self._ending.is_set():  # cancelled, or the Gateway is stopping, before the vendor was asked
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
+        vendor = meter.vendor
+        seconds = meter.longest * c.SECONDS_PER_MINUTE
 
         async def opener() -> AsyncBrowserHandle:
             if self._workers and vendor == WORKERS:
-                self._handle = await self._workers.open(self._ending)
+                self._handle = await self._workers.open(self._ending, seconds)
             else:
                 solve = self._captcha is not None
-                self._handle = await router.open_browser(vendor, timeout=c.SESSION_SECONDS, solve_captchas=solve)
+                self._handle = await router.open_browser(vendor, timeout=seconds, solve_captchas=solve)
             return self._handle
 
         self.asked = True
@@ -183,7 +182,8 @@ class Session:
         self._opened.set_result(None)
 
     async def _until_ended(self) -> None:
-        while not self.closing() and (left := self._deadline - self._clock()) > 0:
+        while not self.closing() and (left := self.term.left()) > 0:
+            self.term.extend()
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._ending.wait(), min(left, c.CHECK_SECONDS))
             await self.pages.reap()

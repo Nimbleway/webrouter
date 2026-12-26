@@ -39,7 +39,7 @@ async def test_only_an_open_and_a_close_give_up_on_a_slow_connection(fleet: Flee
 
     fleet.answering = answering
     session = session_on(FIRST)
-    await session.open()
+    await session.open(600)
     await session.press("Enter")
     await session.release()
     assert limits == [constants.WORKER_CONNECT_SECONDS, None, constants.WORKER_CONNECT_SECONDS]
@@ -56,7 +56,7 @@ async def test_no_action_uses_a_connection_the_worker_is_about_to_close() -> Non
 async def test_an_address_no_url_can_hold_is_passed_over(fleet: Fleet, caplog: pytest.LogCaptureFixture) -> None:
     session = session_on("10.0.0.300")
     with pytest.raises(NotTaken, match=r"InvalidURL: .*10\.0\.0\.300"):
-        await session.open()
+        await session.open(600)
     assert session.released and not caplog.records
 
 
@@ -64,7 +64,7 @@ async def test_an_open_that_is_given_up_ends_the_session_it_started(fleet: Fleet
     gate = asyncio.Event()
     fleet.one.opening = gate.wait
     session = session_on(FIRST)
-    opening = asyncio.create_task(session.open())
+    opening = asyncio.create_task(session.open(600))
     await until(lambda: fleet.one.opened)
     opening.cancel()
     gate.set()
@@ -81,7 +81,7 @@ async def test_a_session_that_may_still_run_after_a_failed_open_is_logged(
 
     fleet.answering = answering
     with pytest.raises(NotTaken):
-        await session_on(FIRST).open()
+        await session_on(FIRST).open(600)
     assert f"{FIRST} did not confirm a session's end: ReadError" in caplog.text
 
 
@@ -90,7 +90,7 @@ async def test_a_close_the_worker_answers_with_an_error_is_logged(
     fleet: Fleet, caplog: pytest.LogCaptureFixture, status: int, logged: bool
 ) -> None:
     session = session_on(FIRST)
-    await session.open()
+    await session.open(600)
 
     async def answering(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(status)
@@ -104,7 +104,7 @@ async def test_a_refusal_cannot_flood_an_answer_or_forge_a_log_line(
     fleet: Fleet, caplog: pytest.LogCaptureFixture
 ) -> None:
     session = session_on(FIRST)
-    await session.open()
+    await session.open(600)
 
     async def answering(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(422, json={"error": {"type": "BrowserActionError", "detail": "no\n" * 100_000}})
@@ -114,7 +114,7 @@ async def test_a_refusal_cannot_flood_an_answer_or_forge_a_log_line(
         await session.click(ref="e1")
     assert len(str(caught.value)) < 1000
     with pytest.raises(ExecutionError):
-        await pool_of(fleet).open(asyncio.Event())
+        await pool_of(fleet).open(asyncio.Event(), 600)
     assert "no\\nno" in caplog.messages[-1] and "\n" not in caplog.messages[-1]
 
 
@@ -124,13 +124,13 @@ async def test_what_a_worker_that_speaks_no_http_said_is_cut_short(fleet: Fleet)
 
     fleet.answering = answering
     with pytest.raises(NotTaken, match="RemoteProtocolError: spam") as caught:
-        await session_on(FIRST).open()
+        await session_on(FIRST).open(600)
     assert len(str(caught.value)) < 1000
 
 
 async def test_an_error_too_long_to_be_one_is_not_read(fleet: Fleet, monkeypatch: pytest.MonkeyPatch) -> None:
     session = session_on(FIRST)
-    await session.open()
+    await session.open(600)
 
     async def answering(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(422, json={"error": {"type": "BrowserActionError", "detail": "no"}})
@@ -145,7 +145,7 @@ async def test_a_session_is_closed_once_even_when_its_closer_gives_up(
     fleet: Fleet, caplog: pytest.LogCaptureFixture
 ) -> None:
     session = session_on(FIRST)
-    await session.open()
+    await session.open(600)
     gate = asyncio.Event()
 
     async def answering(_request: httpx.Request) -> httpx.Response:
@@ -171,7 +171,7 @@ async def test_the_workers_are_asked_in_no_fixed_order(fleet: Fleet, monkeypatch
     for _ in range(40):
         fleet.asked.clear()
         with pytest.raises(ExecutionError):
-            await pool_of(fleet).open(asyncio.Event())
+            await pool_of(fleet).open(asyncio.Event(), 600)
         first.add(fleet.asked[0][1])
     assert first == {FIRST, SECOND}
 
@@ -185,5 +185,5 @@ async def test_a_stop_asks_no_further_worker(fleet: Fleet) -> None:
 
     fleet.answering = answering
     with pytest.raises(ExecutionError):
-        await pool_of(fleet).open(ending)
+        await pool_of(fleet).open(ending, 600)
     assert len(fleet.asked) == 1

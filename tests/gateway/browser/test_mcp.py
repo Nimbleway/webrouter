@@ -66,7 +66,7 @@ async def test_a_close_the_vendor_does_not_confirm_says_what_it_cost(gateway: Cl
         session = {"session_id": await opened(client)}
         stand.steel.release_status = 500
         closed = await call(client, "browser_close", session)
-    assert "full price is charged" in closed["structuredContent"]["note"]
+    assert "all that was held for it is charged" in closed["structuredContent"]["note"]
     assert stand.holds() == [("settled", FULL_MICROS)]
 
 
