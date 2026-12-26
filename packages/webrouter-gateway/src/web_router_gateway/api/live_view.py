@@ -1,8 +1,8 @@
 """The WebSocket a person's live view connects to. It takes no Gateway key: a link's code, or its token, opens it.
 
 The first message holds one of them, ``{"code": ...}`` or ``{"token": ...}``, so neither is ever in an address. The
-answer is ``{"token", "seconds_left"}``. Then come the page's pictures, as JPEG images, each new address or size of it
-as JSON, and the other way what the person does. How it ended is told by the close code.
+answer is ``{"token", "seconds_left"}``. Then come the page's pictures, as JPEG images, each change of its address,
+size, tabs or dialog as JSON, and the other way what the person does. How it ended is told by the close code.
 """
 
 from __future__ import annotations
