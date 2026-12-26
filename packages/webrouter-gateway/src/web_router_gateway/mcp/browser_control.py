@@ -55,10 +55,13 @@ async def pass_control(browsers: Browsers, principal: Principal, given: Mapping[
         raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_HOLDER)
     try:
         await (control.to_person() if to == Holder.PERSON else control.to_agent())
-    except PageClosedError:
-        why = c.MSG_NOT_FOR_TAKEOVER if session.closing() else c.MSG_WORKER_LOST
+    except (PageClosedError, ApiError) as exc:
+        if session.closing():
+            raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_NOT_FOR_TAKEOVER) from None
+        if isinstance(exc, ApiError):
+            raise
         session.end()
-        raise ApiError(ApiCode.INVALID_REQUEST, why) from None
+        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_WORKER_LOST) from None
     return status(session)
 
 

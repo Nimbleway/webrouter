@@ -18,7 +18,7 @@ from web_router_gateway.browser_worker.constants import (
     TAKEOVER_SECONDS,
 )
 from web_router_gateway.browser_worker.person import PersonGuard
-from web_router_gateway.browser_worker.quiet import Brake
+from web_router_gateway.browser_worker.quiet import Brake, close_if_stuck
 from web_router_gateway.browser_worker.refusals import hide_refusals
 
 if TYPE_CHECKING:
@@ -62,6 +62,7 @@ class Link:
 
     async def to_agent(self) -> None:
         """Connect the agent in place of whoever is connected. Its refs from before are gone."""
+        await self._close_stuck()
         await self._swap()
         with contextlib.suppress(BrowserActionError, TimeoutError):  # its next action connects, or says why it cannot
             async with asyncio.timeout(TAKEOVER_SECONDS):
@@ -71,6 +72,7 @@ class Link:
         """Connect a person in place of whoever is connected, who stays when that one cannot connect."""
         from playwright.async_api import async_playwright
 
+        await self._close_stuck()
         playwright = await async_playwright().start()
         try:
             browser = await playwright.chromium.connect_over_cdp(self.handle.cdp_url)
@@ -117,6 +119,11 @@ class Link:
             await playwright.stop()
         await self.handle.disconnect()
 
+    async def _close_stuck(self) -> None:
+        """Close every other page that does not answer: a new connection would wait for it."""
+        if self.page is not None:
+            await asyncio.gather(*(close_if_stuck(page) for page in self.page.context.pages if page is not self.page))
+
     async def _driven(self, first: Page) -> Page:
         """The page the session drives: the one it began on, which a new connection need not list first."""
         if self._target is None:
@@ -125,6 +132,7 @@ class Link:
         for page in first.context.pages:
             if await _target_of(page) == self._target:
                 return page
+        self._lost()
         raise LookupError(MSG_PAGE_GONE)
 
     async def _joined(self, page: Page) -> Brake:

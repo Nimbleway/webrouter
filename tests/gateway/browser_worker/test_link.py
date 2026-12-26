@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from tests.gateway.browser_worker.conftest import FakeHandle
+from web_router_gateway.browser_worker import link as link_module
 from web_router_gateway.browser_worker.link import Link
 from web_router_gateway.browser_worker.quiet import Brake
 
@@ -31,7 +32,8 @@ def connection(*tabs: Any) -> Any:
 
 
 async def test_every_connection_drives_the_page_the_session_began_on() -> None:
-    link = Link(FakeHandle(), lambda: None)  # type: ignore[arg-type]
+    lost: list[str] = []
+    link = Link(FakeHandle(), lambda: lost.append("lost"))  # type: ignore[arg-type]
     began = connection(tab("shop"))
     assert await link._driven(began) is began
 
@@ -39,6 +41,17 @@ async def test_every_connection_drives_the_page_the_session_began_on() -> None:
     assert await link._driven(connection(tab("popup"), shop)) is shop
     with pytest.raises(LookupError):
         await link._driven(connection(tab("popup")))
+    assert lost == ["lost"]
+
+
+async def test_only_the_other_tabs_are_closed_for_not_answering(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[Any] = []
+    monkeypatch.setattr(link_module, "close_if_stuck", AsyncMock(side_effect=asked.append))
+    link = Link(FakeHandle(), lambda: None)  # type: ignore[arg-type]
+    popup = tab("popup")
+    link.page = connection(tab("shop"), popup)
+    await link._close_stuck()
+    assert asked == [popup]
 
 
 @pytest.mark.parametrize("gone", [False, True])

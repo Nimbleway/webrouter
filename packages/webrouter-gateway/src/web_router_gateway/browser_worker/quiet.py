@@ -32,6 +32,20 @@ async def _answers(page: Page, target: Page | Frame) -> None:
     for _ in range(IDLE_ROUNDS):  # input held back while a script ran is queued only once that script is over
         await session.send(CDP_EVALUATE, {"expression": "0"})
         await asyncio.sleep(IDLE_SECONDS)
+    await session.detach()
+
+
+async def close_if_stuck(page: Page) -> None:
+    """Close a page that does not answer in time."""
+    from playwright.async_api import Error
+
+    with contextlib.suppress(Error, TimeoutError):  # it is gone, or cannot be closed either
+        try:
+            async with asyncio.timeout(STOP_SECONDS):
+                await idle(page)
+        except TimeoutError:
+            async with asyncio.timeout(STOP_SECONDS):
+                await page.close()
 
 
 async def _frame_answers(page: Page, frame: Frame) -> None:

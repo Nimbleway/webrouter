@@ -249,8 +249,8 @@ browser:
 
 - **The list is empty by default**, and then nobody can take a session over. A listed key may read and pass control of
   the sessions of other keys in its team, never of one it opened itself. Give it to your backend, not to an agent. A
-  session of another team gets the answer an unknown id gets. Keys made with `admin keys create` share the team
-  `default` unless you name another.
+  session of another team gets the answer an unknown id gets. Keys made with `admin keys create` all belong to
+  one team.
 - **The agent asks** with `browser_request_takeover`, and loses control at once. When no person has taken over after
   5 minutes, it gets control back and the status says `"takeover": "nobody_came"`.
 - **A listed key gives control** with `POST .../control`, whether or not the agent asked. A person keeps it for 15
@@ -262,7 +262,8 @@ browser:
 - **A page that does not stop is not handed over.** The call gets a 400 `invalid_request` and nobody has control. Try
   again, give control back to the agent, or close the session. If the page still does not stop, the agent gets an
   empty page.
-- **Control stays on the tab the session opened with**, also when the page has opened others.
+- **Control stays on the tab the session opened with**, also when the page has opened others. Another tab that does
+  not answer within 2 seconds is closed when control passes.
 - **The session costs the same** whoever controls it, and still ends after `max_minutes`. The 5 minutes without an
   action do not run while a person is waited for or in control. When nobody is in control they do.
 

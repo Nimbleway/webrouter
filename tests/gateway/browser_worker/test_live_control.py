@@ -126,3 +126,21 @@ async def test_control_stays_on_its_own_page_when_that_has_opened_others() -> No
             assert (persons, state.url, state.title) == (SITE, SITE, "Shop")
 
     assert lost == []
+
+
+@pytest.mark.parametrize("script", ["setTimeout(() => busy(1e9), 200)", "busy(1e9)"], ids=["later", "as it loads"])
+async def test_another_tab_that_never_answers_does_not_keep_the_page_from_anyone(script: str) -> None:
+    opener = f"""<title>Shop</title><button id=b onclick="window.open('http://pop.example.org/popup')">x</button>
+        <script>{BUSY} if (location.pathname === '/popup') {{ {script} }}</script>"""
+    async with driven(opener) as (control, link, lost):
+        for change in (control.take_over, control.hand_back):
+            assert link.page is not None
+            if change == control.take_over:
+                await control.act(lambda link: link.handle.click(selector="#b"))
+            else:
+                await link.page.click("#b")
+            await asyncio.sleep(1)
+            await change()
+        state = await control.act(lambda link: link.handle.read())
+
+    assert (state.title, lost) == ("Shop", [])

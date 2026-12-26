@@ -119,7 +119,7 @@ async def test_a_worker_lost_during_a_takeover_ends_the_session(desk: Desk, flee
     refusal(await desk.agent.get(desk.path), 400, "invalid_request")
 
 
-@pytest.mark.parametrize("when", ["before", "during"])
+@pytest.mark.parametrize("when", ["before", "during", "refused"])
 async def test_a_session_that_is_ending_is_like_one_that_has_ended(desk: Desk, fleet: Fleet, when: str) -> None:
     closing, ended = asyncio.Event(), asyncio.Event()
 
@@ -129,10 +129,12 @@ async def test_a_session_that_is_ending_is_like_one_that_has_ended(desk: Desk, f
             await ended.wait()
             return None
         await closing.wait()
+        if when == "refused":
+            return httpx.Response(409, json={"error": {"type": w.ERROR_TAKEOVER_REFUSED, "detail": ""}})
         raise httpx.ReadError("the worker went away")
 
     fleet.answering = slow
-    passing = [asyncio.create_task(desk.give("person"))] if when == "during" else []
+    passing = [asyncio.create_task(desk.give("person"))] if when != "before" else []
     await asyncio.sleep(0.02)
     close = asyncio.create_task(desk.agent.delete(desk.path))
     await closing.wait()

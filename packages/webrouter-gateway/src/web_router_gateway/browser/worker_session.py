@@ -19,7 +19,7 @@ from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
 from web_router_gateway.browser import constants as c
 from web_router_gateway.browser.control import Control
-from web_router_gateway.browser.worker_errors import failure, said
+from web_router_gateway.browser.worker_errors import fail, said
 from web_router_gateway.browser_worker.actions import ACTIONS
 from web_router_gateway.browser_worker.constants import WORKER_PORT
 from web_router_gateway.config.schema_browser import WORKERS
@@ -151,7 +151,7 @@ class WorkerSession:
         except (httpx.HTTPError, TimeoutError) as exc:
             raise self._lost(name, exc) from None
         if status not in (200, 204):
-            raise failure(answer, self.session_id, name)
+            fail(answer, self.session_id, name)
         return answer
 
     def _lost(self, name: str, exc: Exception) -> PageClosedError:

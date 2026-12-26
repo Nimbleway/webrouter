@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import NoReturn
 
 from web_router.exceptions import (
     BrowserActionError,
@@ -45,17 +46,17 @@ def said(answer: bytes) -> tuple[str, str]:
         return "", ""
 
 
-def failure(answer: bytes, session_id: str, action: str) -> Exception:
-    """What to raise for ``answer``, the error ``action`` met."""
+def fail(answer: bytes, session_id: str, action: str) -> NoReturn:
+    """Raise what ``answer``, the error ``action`` met, means."""
     error, detail = said(answer)
     if error == ERROR_NOT_IN_CONTROL:
-        return ApiError(ApiCode.PERSON_IN_CONTROL, c.MSG_NOT_IN_CONTROL)
+        raise ApiError(ApiCode.PERSON_IN_CONTROL, c.MSG_NOT_IN_CONTROL)
     if error == ERROR_TAKEOVER_REFUSED:
-        return ApiError(ApiCode.INVALID_REQUEST, c.MSG_TAKEOVER_REFUSED)
+        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_TAKEOVER_REFUSED)
     if error == ERROR_REFUSED:
-        return WebRouterError(c.MSG_ADDRESS_REFUSED.format(tool=f"browser_{action}", reason=detail))
+        raise WebRouterError(c.MSG_ADDRESS_REFUSED.format(tool=f"browser_{action}", reason=detail))
     if error == ERROR_BAD_REQUEST:
-        return ValueError(detail)
+        raise ValueError(detail)
     if error in _FAILURES:
-        return _FAILURES[error](WORKERS, session_id, action, detail)
-    return PageClosedError(WORKERS, session_id, action, c.MSG_WORKER_LOST)  # it restarted, or is no worker
+        raise _FAILURES[error](WORKERS, session_id, action, detail)
+    raise PageClosedError(WORKERS, session_id, action, c.MSG_WORKER_LOST)  # it restarted, or is no worker
