@@ -108,6 +108,10 @@ def test_text_with_many_spaces_or_many_fields_is_looked_for_in_no_time() -> None
     assert time.monotonic() - started < 5
 
 
+def test_an_accent_typed_as_a_character_of_its_own_is_known_as_one_with_its_letter() -> None:
+    assert knowing(unicodedata.normalize("NFD", "Söhne-1")).texts.hide("Söhne-1") == "(hidden)"
+
+
 async def test_it_is_kept_out_of_results_and_errors() -> None:
     typed = knowing("joe@example.com")
 

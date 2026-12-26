@@ -19,7 +19,7 @@ pytestmark = [pytest.mark.browser, needs_chrome]
 SITE = "http://shop.example.com/"
 ID = "a" * 20
 FORM = """<title>Form</title><style>
-      input { border: 0; outline: 0; transition: -webkit-text-fill-color 2s; text-shadow: 0 0 red }
+      input { border: 0; outline: 0; transition: opacity 2s }
     </style>
     <input id=user aria-label=user style='color: green'><input id=code aria-label=code><input id=mine aria-label=mine>
     <div id=note contenteditable role=textbox aria-label=note></div><div id=host></div><p id=out></p>
@@ -105,12 +105,12 @@ async def test_a_screenshot_shows_neither_what_was_typed_nor_how_long_it_is() ->
             return bytes((await act("screenshot", TakeScreenshot())).png)
 
         before = await shot()
-        style = await link.page.evaluate("user.getAttribute('style') + host.getAttribute('style')")
+        styles = await link.page.evaluate("[user.getAttribute('style'), host.getAttribute('style') || '']")
         await link.page.evaluate("user.value = 'someone else'; inner.value = 'x'")
         after = await shot()
         await link.page.evaluate("mine.value = 'changed'")
         assert (before == after, before == await shot()) == (True, False)
-        assert "green" in style and "transparent" not in style
+        assert styles == ["color: green", ""]
 
     await in_control(FORM, person, agent)
 

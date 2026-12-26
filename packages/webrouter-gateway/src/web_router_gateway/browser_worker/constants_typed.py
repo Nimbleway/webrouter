@@ -56,10 +56,9 @@ WATCH_JS = (
   };
   const options = {capture: true, signal: stop.signal};
   window.addEventListener('input', typed, options);
-  for (const kind of ['keydown', 'beforeinput', 'paste']) window.addEventListener(kind, handled, options);
+  for (const kind of ['keydown', 'beforeinput']) window.addEventListener(kind, handled, options);
   window[watch] = () => {
     stop.abort();
-    for (const at of held.keys()) changed(at);
     delete window[watch];
     return [...fields].map(([at, id]) => [id, text(at)]);
   };

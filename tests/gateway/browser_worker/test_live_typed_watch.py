@@ -19,7 +19,8 @@ from web_router_gateway.browser_worker.typed import Typed
 pytestmark = [pytest.mark.browser, needs_chrome]
 
 KEYS = """<style>* { border: 0; outline: 0 } ::selection { color: red; background: none }</style>
-    <input id=user><input id=mine aria-label=mine><input id=again aria-label=again><textarea id=chat></textarea>
+    <input id=user><input id=code>
+    <input id=mine aria-label=mine><input id=again aria-label=again><textarea id=chat></textarea>
     <div style="height: 9000px"></div><iframe loading=lazy src="http://frame.example.org/"></iframe>
     <script>
       const take = (event, text) => { event.preventDefault(); event.target.value += text; };
@@ -27,8 +28,7 @@ KEYS = """<style>* { border: 0; outline: 0 } ::selection { color: red; backgroun
         if (event.key === 'Enter') take(event, user.value = '');
         if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) take(event, event.key);
       });
-      user.addEventListener('paste', (event) => take(event, 'from-a-paste'));
-      user.addEventListener('beforeinput', (event) => take(event, event.data));
+      code.addEventListener('beforeinput', (event) => take(event, event.data));
       chat.addEventListener('keydown', (event) => { if (event.key === 'Enter') take(event, chat.value = ''); });
     </script>"""
 
@@ -38,17 +38,16 @@ async def test_text_a_page_puts_in_its_field_itself_is_known_and_a_frame_yet_to_
         await page.focus("#user")
         await page.keyboard.type("key-by-key")
         await page.keyboard.press("Enter")
+        await page.focus("#code")
         await page.keyboard.insert_text("all-at-once")
-        await page.keyboard.press("Enter")
-        await page.keyboard.press("ControlOrMeta+V")
         await page.focus("#chat")
         for text in ("first-message", "second-message"):
             await page.keyboard.type(text)
             await page.keyboard.press("Enter")
 
     async def agent(act: Act, link: Any) -> None:
-        said = "key-by-key all-at-once from-a-paste first-message second-message"
-        assert link.typed.texts.hide(said) == " ".join(["(hidden)"] * 5)
+        said = "key-by-key all-at-once first-message second-message"
+        assert link.typed.texts.hide(said) == " ".join(["(hidden)"] * 4)
         assert (await act("screenshot", TakeScreenshot())).png
 
     await in_control(KEYS, person, agent)
@@ -75,6 +74,7 @@ async def test_what_a_page_made_of_the_text_and_what_was_typed_in_another_tab_is
     async def person(page: Any) -> None:
         await page.focus("#again")
         await page.keyboard.type("4711")
+        await page.wait_for_timeout(200)
         await page.evaluate("again.value = '4711-0815'")
         async with page.expect_popup() as opened:
             await page.evaluate("void open('/other')")
@@ -88,7 +88,10 @@ async def test_what_a_page_made_of_the_text_and_what_was_typed_in_another_tab_is
     await in_control(KEYS, person, agent)
 
 
-async def test_the_agent_is_not_watched_after_a_takeover_that_failed(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("again", [False, True])
+async def test_the_agent_is_not_watched_after_a_takeover_that_failed(
+    monkeypatch: pytest.MonkeyPatch, again: bool
+) -> None:
     watch = Typed.watch
 
     async def fails(self: Typed, page: Any) -> None:
@@ -103,8 +106,11 @@ async def test_the_agent_is_not_watched_after_a_takeover_that_failed(monkeypatch
             await session.act(ID, "goto", Goto(url=SITE))
             with pytest.raises(TakeoverRefused):
                 await session.take_over(ID)
+            if again:
+                monkeypatch.setattr(Typed, "watch", watch)
+                await session.take_over(ID)
             await session.hand_back(ID)
-            for key in ("Tab", "Tab", *"agent"):
+            for key in ("Tab", "Tab", "Tab", *"agent"):
                 await session.act(ID, "press", Press(key=key))
             tree = (await session.act(ID, "snapshot", Snapshot())).tree  # type: ignore[attr-defined]
         finally:
