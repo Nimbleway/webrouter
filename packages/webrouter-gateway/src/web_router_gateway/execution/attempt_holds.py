@@ -4,6 +4,7 @@ The first attempt uses the hold the call reserved before its retry claim, grown 
 dearer backend first than the estimate listed; each later one reserves its own, as
 ``<request id>:<n>``. The library asks :meth:`AttemptHolds.before` before every attempt of an ``auto`` chain and
 before a named backend. That hook is synchronous, so a fallback's hold is a short blocking write to the ledger.
+A priced network router's decision is held apart, as ``<request id>:decision:<n>``, just before it is asked.
 """
 
 from __future__ import annotations
@@ -11,12 +12,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
+from functools import partial
+from itertools import count
+from threading import Lock
 
 from sqlalchemy import Engine
 
 from web_router.routing import Attempt, AttemptResult
-from web_router_gateway.budgets import renew
-from web_router_gateway.execution.constants import HOLD_SECONDS
+from web_router_gateway.budgets import estimate_micros, renew
+from web_router_gateway.execution.constants import DECIDED, DECISION_HOLD, FALLBACK_HOLD, HOLD_SECONDS
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.hold import Hold
 
@@ -37,12 +42,52 @@ class AttemptHolds:
     """The holds of one call: the first, taken before the claim, and one per fallback taken as it starts."""
 
     def __init__(
-        self, hold: Hold, request_id: str, reserve: Reserve, granted: Callable[[Attempt], bool], grow: Reserve
+        self,
+        hold: Hold,
+        request_id: str,
+        reserve: Reserve,
+        granted: Callable[[Attempt], bool],
+        release: Callable[[str], None],
+        grow: Reserve,
     ) -> None:
         self.hold = hold
         self.taken = [Taken(request_id, hold.micros)]
+        self.decisions: list[Taken] = []
         self.refused: ExecutionError | None = None
-        self._reserve, self._granted, self._grow = reserve, granted, grow
+        self._reserve, self._granted, self._release, self._grow = reserve, granted, release, grow
+        self._lock, self._closed, self._numbers = Lock(), False, count()  # numbers: one per decision, even in flight
+
+    def decide(self, price_usd: float) -> Callable[[], None] | None:
+        """Hold one decision of a priced router before it is asked, leaving the cheapest backend room under the cap.
+
+        Returns what marks it asked, so it is charged; ``None`` when the cap or the ledger refuses it, or the call
+        settled while the hold was being taken, which then gives it back.
+        """
+        micros = estimate_micros(Decimal(str(price_usd)))
+        cheapest = min(self.hold.prices.values(), default=0)
+        if self.hold.cap_micros is not None and self.spent() + micros + cheapest > self.hold.cap_micros:
+            return None
+        taken = Taken(DECISION_HOLD.format(request_id=self.taken[0].id, n=next(self._numbers)), micros)
+        try:
+            self._reserve(taken.id, micros, datetime.now(UTC))
+        except ExecutionError:
+            return None
+        with self._lock:
+            if not self._closed:
+                self.decisions.append(taken)
+                return partial(setattr, taken, "attempt", DECIDED)
+        self._release(taken.id)
+        return None
+
+    def close(self) -> list[Taken]:
+        """Take no more decisions: the call is settling them. Returns those held."""
+        with self._lock:
+            self._closed = True
+            return list(self.decisions)
+
+    def spent(self) -> int:
+        """What the call's sent attempts and asked decisions hold, counted against the per-call cap."""
+        return sum(one.micros for one in [*self.taken, *self.decisions] if one.attempt is not None)
 
     def could_run(self, attempt: Attempt) -> bool:
         """The route's ``could_run``, which holds nothing: whether the key's grant and the hold let ``attempt`` run.
@@ -50,8 +95,7 @@ class AttemptHolds:
         A backend with only refused ones after it is the last, so it keeps the time left. The per-call cap counts what
         the call's earlier attempts hold, so fallbacks together stay within it. Once one is refused, all are.
         """
-        spent = sum(one.micros for one in self.taken if one.attempt is not None)
-        return self.refused is None and self._granted(attempt) and not self.hold.skips(attempt.id, spent)
+        return self.refused is None and self._granted(attempt) and not self.hold.skips(attempt.id, self.spent())
 
     def before(self, attempt: Attempt) -> bool:
         """The route's ``before_attempt``: hold ``attempt``, unless :meth:`could_run` or the ledger refuses it."""
@@ -60,14 +104,22 @@ class AttemptHolds:
         micros = self.hold.attempt_micros(attempt.id)
         if self.taken[0].attempt is None:
             return self._first(attempt.id, micros)
-        taken = Taken(f"{self.taken[0].id}:{len(self.taken)}", micros, attempt.id)
+        taken = Taken(FALLBACK_HOLD.format(request_id=self.taken[0].id, n=len(self.taken)), micros, attempt.id)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError as error:
-            self.refused = error.after_sending() if any(one.attempt for one in self.taken) else error
-            return False
+            return self._stop(error)
         self.taken.append(taken)
         return True
+
+    def _stop(self, error: ExecutionError) -> bool:
+        """Refuse this attempt and every later one, saying what the call already sent or had decided."""
+        if any(one.attempt for one in self.taken):
+            error = error.after_sending()
+        elif any(one.attempt for one in self.decisions):
+            error = error.after_sending("its routing decision was billed, no attempt was sent")
+        self.refused = error
+        return False
 
     def _first(self, attempt_id: str, micros: int) -> bool:
         """Cover the first attempt with the first hold, grown to its price when the route sent a dearer one first.
@@ -79,8 +131,7 @@ class AttemptHolds:
             try:
                 self._grow(first.id, micros, datetime.now(UTC))
             except ExecutionError as error:
-                self.refused = error
-                return False
+                return self._stop(error)
             first.micros = micros
         first.attempt = attempt_id
         return True
@@ -106,5 +157,5 @@ def renew_holds(engine: Engine, holds: AttemptHolds) -> None:
     """
     expires_at = int(datetime.now(UTC).timestamp()) + HOLD_SECONDS
     with engine.connect() as connection:
-        for one in list(holds.taken):
+        for one in [*holds.taken, *holds.decisions]:
             renew(connection, one.id, expires_at)

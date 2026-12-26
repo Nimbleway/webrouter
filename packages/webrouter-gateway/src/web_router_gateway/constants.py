@@ -47,9 +47,10 @@ MSG_PROFILE_NO_SECRET = "routing profile {id}: its decider needs a key; give the
 MSG_PROFILE_NESTED = "routing profile {id}: a member of its fallback is itself a fallback; list its members instead"
 MSG_PROFILE_TWO_KEYED = "routing profile {id}: two of its members take a key; give each its own profile"
 MSG_PROFILE_UNPRICED = (
-    "routing profile {id}: the Gateway does not count a decider's cost, so each network router in it needs "
-    "decision_cost_usd: 0 in its options"
+    "routing profile {id}: each network router in it needs decision_cost_usd in its options: what one decision "
+    "costs in US dollars, 0 or more"
 )
+MSG_DECISION_NOT_HELD = "the decider was not asked: no call held the price of its decision"
 MSG_BAD_ENV_NAME = "env: must name an environment variable (letters, digits and underscores)"
 MSG_BAD_FILE_PATH = "file: must give an absolute path"
 MSG_ENV_UNSET = "{name} is not set or is empty"

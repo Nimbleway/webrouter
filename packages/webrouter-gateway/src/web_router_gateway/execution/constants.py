@@ -41,11 +41,18 @@ LEDGER_LIMIT_MICROS = 0
 TEAM_BUDGET = "team:{team}:{period}"
 """A team's hard budget window, one per configured period."""
 
+FALLBACK_HOLD = "{request_id}:{n}"
+"""The hold of a call's ``n``-th attempt after the first, which holds under the request id itself."""
+DECISION_HOLD = "{request_id}:decision:{n}"
+"""The hold of a priced router's ``n``-th decision in a call, apart from its attempts' holds."""
+
 UNPRICED_DENY = "deny"
 UNPRICED_FLAT = "flat:"
 
 ANSWERED = "answered"
 FAILED = "failed"
+DECIDED = "decided"
+"""A spend event's outcome for a network router's decision, held and settled apart from the vendor attempts."""
 MS_PER_SECOND = 1000
 
 UNSUPPORTED_ERRORS = (UnsupportedParameterError, UnsupportedFormatError, MissingParameterError)

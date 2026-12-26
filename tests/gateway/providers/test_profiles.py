@@ -125,7 +125,8 @@ def test_a_key_in_options_is_refused_when_gateway_yaml_loads(options: dict[str, 
     "profile",
     [
         REMOTE,
-        {"router": "acme-plugin", "options": {"decision_cost_usd": 0.001}},
+        {"router": "acme-plugin", "options": {"decision_cost_usd": -0.001}},
+        {"router": "acme-plugin", "options": {"decision_cost_usd": 10**400}},  # too large for a float
         {"router": "acme-plugin", "options": {"decision_cost_usd": "0"}},
         {"router": "acme-plugin", "options": {"decision_cost_usd": False}},
         {"router": "acme-plugin", "options": {"decision_cost_usd": float("nan")}},
@@ -134,8 +135,8 @@ def test_a_key_in_options_is_refused_when_gateway_yaml_loads(options: dict[str, 
         {"router": "fallback", "options": {"routers": "acme-plugin", **FREE}},
     ],
 )
-def test_with_the_switch_on_a_network_decider_must_be_declared_free(profile: dict[str, Any]) -> None:
-    with pytest.raises(ValidationError, match="decision_cost_usd: 0"):
+def test_with_the_switch_on_a_network_decider_must_declare_its_price(profile: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError, match="decision_cost_usd in its options"):
         _config(profile, external=True)
     with contextlib.suppress(ValidationError):  # off, the price is never read
         assert profile_refusal(_config(profile), "p") == MSG_DECIDERS_OFF

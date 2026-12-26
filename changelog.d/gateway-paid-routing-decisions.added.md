@@ -1,0 +1,1 @@
+Gateway: a network router in a routing profile can now cost money, declared as decision_cost_usd (0 or more). A priced decision is held on the call's budgets and per-call cap before the decider is asked, then charged and reported in the call's cost, even when no vendor is sent. When it cannot be held, the decider is not asked and the call runs on the auto order.
