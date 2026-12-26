@@ -6,10 +6,11 @@ import asyncio
 import contextlib
 import ssl
 import time
-from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import pytest
+from starlette.websockets import WebSocket
 from tests.gateway.browser.fleet import gateway_certificates
 from tests.gateway.browser.viewing import FakeView
 from websockets.asyncio.server import ServerConnection, serve
@@ -23,32 +24,47 @@ from web_router_gateway.browser.workers import _tls
 
 
 class Person:
-    """One who does nothing, and whose connection takes no picture when ``stuck``."""
+    """One who does nothing."""
 
-    def __init__(self, *, stuck: bool = False) -> None:
-        self.stuck, self.saw = stuck, asyncio.Event()
+    def __init__(self) -> None:
+        self.saw = asyncio.Event()
 
-    async def send_text(self, data: str) -> None:
-        if self.stuck:
-            await asyncio.Event().wait()
+    async def send_text(self, data: str) -> None: ...
 
     async def send_bytes(self, data: bytes) -> None:
         self.saw.set()
 
-    async def iter_text(self) -> AsyncIterator[str]:
-        await asyncio.Event().wait()
-        yield ""
+    async def receive(self) -> dict[str, Any]:
+        return await asyncio.Future()
 
 
-async def test_a_person_whose_connection_takes_no_picture_loses_the_page(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("handed_back", [True, False])
+async def test_what_a_person_did_just_before_they_left_still_counts(
+    monkeypatch: pytest.MonkeyPatch, handed_back: bool
+) -> None:
+    did = ["a paste", *(['{"type": "hand_back"}'] if handed_back else [])]
+    came = [{"type": "websocket.receive", "text": text} for text in did]
+    came = [{"type": "websocket.connect"}, *came, *([{"type": "websocket.disconnect"}] if handed_back else [])]
+
+    async def receive() -> dict[str, Any]:
+        await asyncio.sleep(0.01)  # so the picture that cannot be sent comes first
+        return came.pop(0) if came else await asyncio.Future()
+
+    async def send(message: dict[str, Any]) -> None:
+        if message["type"] == "websocket.send":
+            raise OSError("they left")
+
     async def tell(_change: str) -> None: ...
 
-    monkeypatch.setattr(c, "VIEWER_SECONDS", 0.05)
-    control = Control("worker", tell, time.monotonic)
-    live = LiveView("worker", control, FakeView().connected, time.monotonic)
-    async with asyncio.timeout(5):
-        assert await live.show(Person(stuck=True), live.start(live.link()) or "") is End.LEFT
-    assert control.state()[0] == "nobody"
+    control, view = Control("worker", tell, time.monotonic), FakeView()
+    live = LiveView("worker", control, view.connected, time.monotonic)
+    person = WebSocket({"type": "websocket"}, receive, send)
+    await person.accept()
+    monkeypatch.setattr(c, "VIEWER_SECONDS", 5 if handed_back else 0.1)  # one whose leaving is never told is not kept
+    async with asyncio.timeout(3):
+        end = await live.show(person, live.start(live.link()) or "")
+    assert (end, control.state()[0]) == ((End.HANDED_BACK, "agent") if handed_back else (End.LEFT, "nobody"))
+    assert view.did == ["a paste"]
 
 
 async def test_a_token_ends_with_the_hand_back_under_way_and_a_new_link_does_not() -> None:

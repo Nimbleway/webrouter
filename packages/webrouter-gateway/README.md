@@ -305,7 +305,8 @@ sends what the person does.
 
   `modifiers` adds up 1 for Alt, 2 for Ctrl, 4 for Meta and 8 for Shift.
 - **When the connection drops, nobody has control.** The same `token` opens the page again, as `{"token": "..."}`,
-  until the 15 minutes are over or the agent has control again. Opened a second time, it ends the first view.
+  until the 15 minutes are over, the agent has control again, or the session ends, which it does after 5 minutes with
+  nobody in control and no action. Opened a second time, it ends the first view.
 - **The close code says why a view ended**: 1000 the person handed the page back, 1003 they sent what is not text, 1008
   the code or token does not work, 1013 their connection took no picture for 20 seconds, 4001 the person no longer has
   the page, and 4002 the page did not stop for them. After 1013 and 4002 they can try again with the `token`. A message

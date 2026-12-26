@@ -62,6 +62,7 @@ async def test_a_link_to_a_session_that_is_ending_is_refused(
     close = asyncio.create_task(desk.agent.delete(desk.path))
     await closing.wait()
     assert await refused(socket_url, json.dumps({"code": code})) and not view.shown
+    refusal(await desk.backend.post(f"{desk.path}/live-view"), 400, "invalid_request")
     ended.set()
     assert (await close).json()["state"] == "closed"
 

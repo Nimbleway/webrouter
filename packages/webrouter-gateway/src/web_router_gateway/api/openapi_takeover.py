@@ -80,7 +80,10 @@ def control_paths(acting: dict[str, Any], refusals: dict[str, Any]) -> dict[str,
             "summary": "The sessions this key may take over, and which of them wait for a person",
             "description": _FOR_BACKENDS,
             "responses": {
-                "200": ok("Every open session of another key of the team.", {b.SESSIONS: _SESSIONS}),
+                "200": ok(
+                    "The sessions on your own browser workers that other keys of the team opened.",
+                    {b.SESSIONS: _SESSIONS},
+                ),
                 **refusals,
             },
         }
