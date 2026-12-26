@@ -78,6 +78,7 @@ async def test_with_no_worker_free_the_open_is_refused_free_of_charge(
     assert caught.value.code is ExecutionCode.GATEWAY_BUSY and "charged" not in caught.value.message
     assert f"{FIRST} refused (This worker already has a session.)" in caplog.text
     assert f"{SECOND} cannot be reached" in caplog.text
+    assert ("DELETE", SECOND) not in fleet.asked
     await session.close()
     assert sorted(stand.holds()) == [("settled", 0), ("settled", MINUTE)]
 
@@ -98,6 +99,7 @@ async def test_an_open_waits_for_a_worker_and_the_wait_is_not_charged(
 
 async def test_a_stop_ends_the_wait_for_a_worker(stand: Stand, fleet: Fleet, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(constants, "WORKER_WAIT_SECONDS", 60)
+    monkeypatch.setattr(constants, "WORKER_RETRY_SECONDS", 60)
     fleet.workers.clear()
     table, open_session = stand.browsers(browser=fleet.section())
     opening = asyncio.create_task(open_session())

@@ -69,6 +69,7 @@ class WorkerSession:
         """Whether it is over. A lost worker counts: no vendor bills for it, and its session ends by itself."""
         self._address, self._clock = address, clock
         self._began = self._answered = clock()
+        self._open = False
         self._closing: asyncio.Task[None] | None = None
         self._url, self._client = f"{self.cdp_url}/session/{self.session_id}", _client(tls)
 
@@ -91,12 +92,13 @@ class WorkerSession:
         except asyncio.CancelledError:
             await self.release()
             raise
-        except (httpx.HTTPError, TimeoutError, _TooLarge) as exc:
+        except Exception as exc:  # also an address no URL can hold
             await self.release()
-            raise NotTaken(f"did not answer ({type(exc).__name__})") from exc
+            raise NotTaken(f"did not answer ({type(exc).__name__}: {exc})") from exc
         if status != 201:
             await self._client.aclose()
             raise NotTaken(f"refused ({_error(answer)[1] or status})")
+        self._open = True
 
     async def goto(self, url: str, **options: Any) -> PageState:
         return await self._act("goto", PageState.model_validate_json, url=url, **options)
@@ -131,17 +133,19 @@ class WorkerSession:
     async def _close(self) -> None:
         try:
             await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
-        except (httpx.HTTPError, TimeoutError, _TooLarge) as exc:
-            log.warning("the browser worker %s did not confirm a session's end: %s", self._address, type(exc).__name__)
+        except Exception as exc:
+            if self._open:  # else the refusal says enough
+                reason = type(exc).__name__
+                log.warning("the browser worker %s did not confirm a session's end: %s", self._address, reason)
         finally:
             self.released = True
             await self._client.aclose()
 
     async def _act(self, name: str, parse: Callable[[bytes], _Result], **arguments: Any) -> _Result:
-        given = {key: value for key, value in arguments.items() if value is not None}
-        timeout = given.get("timeout", BROWSER_ACTION_TIMEOUT) * (2 if given.get("submit") else 1)
+        timeout = (arguments.get("timeout") or BROWSER_ACTION_TIMEOUT) * (2 if arguments.get("submit") else 1)
+        seconds = max(timeout, 0) + c.WORKER_GRACE_SECONDS  # the worker says what is wrong with a negative one
         try:
-            status, answer = await self._ask("POST", f"/{name}", given, timeout + c.WORKER_GRACE_SECONDS)
+            status, answer = await self._ask("POST", f"/{name}", arguments, seconds)
             if status == 200:
                 return parse(answer)
         except _TooLarge:
@@ -161,9 +165,12 @@ class WorkerSession:
     async def _ask(self, method: str, path: str, body: Any, seconds: float) -> tuple[int, bytes]:
         """The worker's answer within ``seconds``, read only so far: a page may have taken the worker over."""
         content = None if body is None else json.dumps(body)
-        async with asyncio.timeout(seconds), self._client.stream(method, self._url + path, content=content) as response:
+        # Only an open or a close, which have no path, may give up on a worker that is slow to connect.
+        limits = httpx.Timeout(None, connect=None if path else c.WORKER_CONNECT_SECONDS)
+        asking = self._client.stream(method, self._url + path, content=content, timeout=limits)
+        async with asyncio.timeout(seconds), asking as response:
             answer = bytearray()
-            async for chunk in response.aiter_bytes():
+            async for chunk in response.aiter_raw():  # not unpacked, since a small answer could unpack huge
                 answer += chunk
                 if len(answer) > c.MAX_WORKER_ANSWER:
                     raise _TooLarge
@@ -173,15 +180,14 @@ class WorkerSession:
 
 
 def _client(tls: ssl.SSLContext) -> httpx.AsyncClient:
-    connecting = httpx.Timeout(None, connect=c.WORKER_CONNECT_SECONDS)  # WorkerSession._ask limits the rest
     # Not through the Gateway's outbound proxy, which leads away from the workers.
-    return httpx.AsyncClient(verify=tls, trust_env=False, timeout=connecting)
+    return httpx.AsyncClient(verify=tls, trust_env=False, limits=httpx.Limits(keepalive_expiry=c.WORKER_IDLE_SECONDS))
 
 
 def _error(answer: bytes) -> tuple[str, str]:
     """The type and detail of a worker's error; blank when it is not one."""
     try:
         error = json.loads(answer)["error"]
-        return str(error["type"]), str(error["detail"])
-    except (ValueError, KeyError, TypeError):
+        return str(error["type"]), str(error["detail"])[: c.MAX_WORKER_ERROR]
+    except (ValueError, KeyError, TypeError, RecursionError):
         return "", ""

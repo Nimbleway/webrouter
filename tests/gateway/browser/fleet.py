@@ -57,7 +57,7 @@ class Fleet:
         self.asked.append((request.method, request.url.host))
         if self.answering is not None:
             answer: httpx.Response = await self.answering(request)
-            return answer
+            return httpx.Response(answer.status_code, headers=answer.headers, stream=answer.stream)  # not read yet
         if request.url.host not in self.workers:
             raise httpx.ConnectError("no such host", request=request)
         return await httpx.ASGITransport(self.workers[request.url.host].app).handle_async_request(request)

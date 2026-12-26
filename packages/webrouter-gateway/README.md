@@ -97,8 +97,8 @@ The admin listener serves no MCP.
 
 ## Browser sessions
 
-An agent can open a browser over MCP, at a vendor or [on your own hosts](#your-own-browsers), act on a page and close it. Sessions are off by default. To
-offer them, turn them on and name `browser` among the allowed methods:
+An agent can open a browser over MCP, at a vendor or [on your own hosts](#your-own-browsers), act on a page and
+close it. Sessions are off by default. To offer them, turn them on and name `browser` among the allowed methods:
 
 ```yaml
 credentials:
@@ -126,13 +126,14 @@ browser:
   unless you [offer it](#captcha-solving).
 - **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
   is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost.
-- **A session is billed by the minute**, rounded up, at the vendor's list price. `browser_open` holds the price of
-  all 10 minutes against the key's and the team's budgets, and is refused when they cannot cover it. The end of the
-  session charges the minutes used and frees the rest.
-- **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
-  lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
-  vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
-  If the store fails while a session is being settled, the whole hold is charged later.
+- **A session is billed by the minute**, rounded up, at the vendor's list price, or at [your
+  own](#your-own-browsers) for a worker. `browser_open` holds the price of all 10 minutes against the key's and
+  the team's budgets, and is refused when they cannot cover it. The end of the session charges the minutes used
+  and frees the rest.
+- **A failed open or close at a vendor can cost all 10 minutes.** That is the charge when an open times out or
+  its answer is lost. So is it when the vendor does not confirm the end, since it may bill for them. The log
+  then names the vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is
+  charged nothing. If the store fails while a session is being settled, the whole hold is charged later.
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
   its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
   `full_page`.
@@ -175,8 +176,12 @@ browser:
 
 - **Each worker takes one session**, then exits, and serves again once your container runtime restarts it. So
   there are at most as many sessions as addresses. Several replicas may share the same workers.
-- **When none is free**, `browser_open` waits up to 10 seconds, then is refused with `gateway_busy` and costs
-  nothing. The Gateway's log says why each worker did not take it.
+- **Each address must lead to one worker**, not to a load balancer: every call of a session goes to its address.
+- **When none is free**, `browser_open` looks for one for 10 seconds, then is refused with `gateway_busy` and costs
+  nothing. It can take longer when a worker accepts the call but its browser is slow to start. The Gateway's log
+  says why each worker it asked did not take the session.
+- **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
+  minute, when a container ran for less than 10 seconds.
 - **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.
 - **A lost worker loses its session.** Nothing is replayed. The minutes until its last answer are charged.
 - **Private addresses are always refused**: `allow_private_networks` does not change what a worker opens.

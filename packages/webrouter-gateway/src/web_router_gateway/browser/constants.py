@@ -22,16 +22,20 @@ Gateway has a few keys.
 """
 
 WORKER_WAIT_SECONDS = 10.0
-"""How long an open waits for a worker to be free. With an open and a release it stays under the library's 90 s."""
+"""How long an open looks for a free worker. With one last open and its release it stays under the library's 90 s."""
 WORKER_RETRY_SECONDS = 0.5
 """How long to leave the workers alone when none was free."""
 WORKER_CONNECT_SECONDS = 2.0
+WORKER_IDLE_SECONDS = 2.0
+"""How long an idle connection is used again: less than the 5 s a worker keeps it, so no action meets its end."""
 WORKER_OPEN_SECONDS = 30.0
 WORKER_CLOSE_SECONDS = RELEASE_SECONDS + 5
 WORKER_GRACE_SECONDS = ACTION_GRACE_SECONDS + SETTLE_SECONDS + RELEASE_SECONDS + 5
 """What a worker may take beyond an action's own timeout: it checks where the page went, or closes a stuck browser."""
 MAX_WORKER_ANSWER = 64 << 20
 """The largest answer read from a worker, in bytes: past every page or image an agent is given."""
+MAX_WORKER_ERROR = 500
+"""The most characters of a worker's error that reach an answer or the log."""
 
 PRICED_METHOD = "open_browser"
 """What the price list calls one minute of a session."""
@@ -52,6 +56,6 @@ MSG_WORKER_LOST = "the browser stopped answering."
 MSG_LARGE_ANSWER = f"the page is too large: its answer passes {MAX_WORKER_ANSWER >> 20} MB"
 MSG_ADDRESS_REFUSED = "{tool} refused: {reason}. Nothing from that address was read."
 MSG_BAD_CERTIFICATES = "browser.workers.certificates: cannot use {folder} ({reason}). It must hold {names}."
-LOG_NO_WORKER = "no browser worker took a session within %g s: %s"
+LOG_NO_WORKER = "no browser worker took a session within %g s: %r"
 MSG_OPEN_REFUSED = "the vendor refused to open a browser session"
 MSG_OPEN_FAILED = "the vendor did not open a browser session; the full price of one is charged, since it may have"

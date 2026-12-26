@@ -47,6 +47,8 @@ class WorkerPool:
         refusals: dict[str, NotTaken] = {}
         while not ending.is_set():
             for address in random.sample(self._addresses, len(self._addresses)):  # so one that is down delays few
+                if ending.is_set():
+                    break
                 session = WorkerSession(address, self._tls, self._clock)
                 try:
                     await session.open()

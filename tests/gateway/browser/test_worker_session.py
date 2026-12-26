@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import ssl
 from pathlib import Path
 
@@ -35,6 +36,7 @@ __all__ = ["fleet"]
 
 URL = "https://example.com/"
 PRIVATE = "http://127.0.0.1/"
+PAGE = b'{"url": "https://example.com/", "title": "", "content": "", "format": "text"}'
 
 
 @pytest.fixture
@@ -65,7 +67,7 @@ async def test_an_address_the_worker_refuses_is_refused_without_ending_the_sessi
 
 async def test_arguments_the_worker_refuses_are_the_callers_to_fix(session: WorkerSession) -> None:
     with pytest.raises(ValueError, match="timeout"):
-        await session.goto(URL, timeout=-1)
+        await session.goto(URL, timeout=-1000)
 
 
 @pytest.mark.parametrize(
@@ -73,6 +75,8 @@ async def test_arguments_the_worker_refuses_are_the_callers_to_fix(session: Work
     [
         httpx.Response(200, text="<html>"),
         httpx.Response(500, text="oops"),
+        httpx.Response(500, text="[" * 200_000),
+        httpx.Response(200, content=gzip.compress(PAGE), headers={"content-encoding": "gzip"}),
         httpx.Response(422, json={"error": {"type": "Unheard", "detail": "?"}}),
         httpx.Response(404, json=[]),
     ],
@@ -118,6 +122,7 @@ async def test_a_huge_answer_is_dropped_and_the_session_goes_on(
         await session.read()
     assert type(caught.value) is BrowserActionError
     monkeypatch.undo()
+    assert (await session.press("Enter")).title == "press"
 
 
 async def test_a_page_action_on_a_lost_worker_ends_the_session(gateway: Client, stand: Stand, fleet: Fleet) -> None:
@@ -168,6 +173,7 @@ async def test_an_open_that_is_given_up_ends_the_session_it_started(fleet: Fleet
 
 async def test_only_the_worker_the_address_names_is_trusted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     own, worker = gateway_certificates(tmp_path), Worker()
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")  # which leads nowhere
     write_certificates(tmp_path / "stranger", ExtendedKeyUsageOID.SERVER_AUTH)
     pool = WorkerPool(Workers(addresses=("localhost",), certificates=str(own), minute_usd=0.001))
     for folder, trusted in (("stranger", False), ("worker", True)):
