@@ -1794,6 +1794,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLES: tuple[str, ...] = (
     "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
     "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
     "chrome-linux64/chrome",
+    "chrome-linux-arm64/chrome",
     "chrome-linux/chrome",
     "chrome-win64/chrome.exe",
     "chrome-win/chrome.exe",
@@ -1813,9 +1814,8 @@ LOCAL_BROWSER_ARGS: tuple[str, ...] = (
 
 Port 0 lets the browser pick a free port and write it to
 :data:`LOCAL_DEVTOOLS_PORT_FILE`, so two sessions never race for one. The
-address is pinned rather than left to the browser's default, because anyone who
-can reach the port drives the browser with no credential at all. The first-run
-flags keep a fresh profile from opening dialogs over the page.
+address is pinned rather than left to the browser's default, because anyone who can reach the port drives the browser
+with no credential at all. The first-run flags keep a fresh profile from opening dialogs over the page.
 """
 
 LOCAL_BROWSER_USER_DATA_ARG = "--user-data-dir={path}"
