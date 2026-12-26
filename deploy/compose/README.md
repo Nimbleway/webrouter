@@ -13,7 +13,7 @@ internet ──443──▶ caddy ──edge──▶ gateway :4000 (data)      
 | --- | --- |
 | `caddy` | Terminates HTTPS and proxies the data routes (`/v1`, `/mcp`, `/healthz`, `/readyz`) to the Gateway. The only service with published ports. Every other path gets a 404. |
 | `migrate` | Runs `webrouter-gateway migrate` and exits. The Gateway starts only after it succeeds. |
-| `gateway` | Runs `webrouter-gateway up`. The data listener takes plain HTTP from Caddy alone. The admin listener binds the container's own loopback, so no network reaches it. |
+| `gateway` | Runs `webrouter-gateway up`. The data listener takes plain HTTP from Caddy alone, and listens on the `edge` network only. The admin listener binds the container's own loopback, so no network reaches it. |
 | `postgres` | PostgreSQL 17 on an internal network with no route out. Compose uses PostgreSQL even on one host, so capacity can be added later without moving data. |
 
 ## Run it
@@ -119,6 +119,10 @@ returns page text, not markdown, and without either the call gets a 422 `no_back
 - The Gateway trusts forwarded client addresses from Caddy's fixed address (`172.31.240.2` on the `edge`
   network) and nowhere else, and Caddy replaces any `X-Forwarded-For` a client sends. If that subnet clashes
   with one of yours, change it in `compose.yaml` and `gateway.yaml` together.
+
+## Local browsers
+
+Browser workers are an optional second file: see [BROWSERS.md](BROWSERS.md).
 
 ## Back up and restore
 

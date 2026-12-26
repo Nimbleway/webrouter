@@ -50,10 +50,12 @@ services:
       # `up`, `set-credential` and `check-credentials` read it. It comes from the operator's environment, never a file here, and Compose
       # stops with this message when it is unset.
       WEB_ROUTER_GATEWAY_MASTER_KEY: "${WEB_ROUTER_GATEWAY_MASTER_KEY:?set WEB_ROUTER_GATEWAY_MASTER_KEY to 32 random bytes in base64, as openssl rand -base64 32 prints}"
-    networks: [db, edge]
+    networks:
+      db: {}
+      edge: { aliases: [gateway-edge] }  # the name gateway.yaml listens on
     depends_on: { migrate: { condition: service_completed_successfully } }
     healthcheck:
-      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:4000/readyz', timeout=2)"]
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://gateway-edge:4000/readyz', timeout=2)"]
       interval: 5s
       timeout: 3s
       retries: 30
