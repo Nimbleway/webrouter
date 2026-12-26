@@ -16,6 +16,8 @@ from web_router_gateway.browser_worker.constants_typed import (
     LONGEST_FIELD_ID,
     MARK_JS,
     MARK_SECONDS,
+    OWN_TEXTS_JS,
+    SHOWN_JS,
     TEXTS_JS,
     TOLD,
     UNCOVER_JS,
@@ -72,9 +74,9 @@ class Typed:
 
     @contextlib.asynccontextmanager
     async def covered(self, page: Page) -> AsyncIterator[None]:
-        """Leave the fields a person typed in out of the picture."""
+        """Leave the fields a person typed in, and what repeats their text, out of the picture."""
         try:
-            await _in_every_frame([page], COVER_JS)
+            await asyncio.gather(*(self._cover(frame) for frame in _loaded([page])))
             yield
         finally:
             with contextlib.suppress(TimeoutError):
@@ -102,6 +104,15 @@ class Typed:
                     await fields.evaluate(MARK_JS, known)
                 await fields.dispose()  # the page would keep every field it has since removed
         return bool(known)
+
+    async def _cover(self, frame: Frame) -> None:
+        from playwright.async_api import Error
+
+        with contextlib.suppress(Error):  # it is gone
+            shown = await frame.evaluate_handle(SHOWN_JS)
+            texts = await shown.evaluate(OWN_TEXTS_JS)
+            await shown.evaluate(COVER_JS, [at for at, text in enumerate(texts) if self.texts.hide(text) != text])
+            await shown.dispose()
 
     def _note(self, fields: Iterable[Any]) -> None:
         """Remember each ``[field, text]`` a page told. A page can call the worker too, with anything."""

@@ -159,3 +159,23 @@ async def test_a_page_too_busy_to_say_what_its_fields_hold_shows_none_a_person_t
 
     frame = "<iframe srcdoc='<style>input { border: 0 }</style><input id=user aria-label=user>'></iframe>"
     await in_control(FIELDS + (frame if name == "frame" else ""), person, agent)
+
+
+async def test_a_picture_leaves_out_what_repeats_a_typed_number_and_shows_the_rest() -> None:
+    async def person(page: Any) -> None:
+        await page.focus("#user")
+        await page.keyboard.type("40001234")
+
+    async def agent(act: Act, link: Any) -> None:
+        async def shot(script: str) -> bytes:
+            await link.page.evaluate(script)
+            return bytes((await act("screenshot", TakeScreenshot())).png)
+
+        await link.page.evaluate("document.body.innerHTML += '<p id=told></p><textarea id=area></textarea>'")
+        for name in ("told.textContent", "area.value"):
+            typed = await shot(f"{name} = 'card 4000 1234'")
+            assert typed == await shot(f"{name} = 'card 4000-1234'")
+            assert await shot(f"{name} = 'card 9000 1234'") != await shot(f"{name} = 'card 9000 4321'")
+        assert not await link.page.evaluate("told.getAttribute('style')")
+
+    await in_control(FIELDS, person, agent)

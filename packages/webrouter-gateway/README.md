@@ -267,8 +267,8 @@ browser:
 - **What a person types is masked for the agent** once it has control again. Fields the person typed in read
   `(hidden)` in snapshots and are left out of screenshots, whatever they hold later. So are other fields that hold the
   same text. Lines of 6 characters or more, and numbers of 3 digits or more however they are grouped, are also
-  replaced with `(hidden)` in page text, HTML, titles, addresses and errors until the session ends, even where the page
-  itself wrote the same. The worker remembers the last 500 fields and up to 20,000 characters, in memory only, and
+  replaced with `(hidden)` in page text, HTML, titles, addresses and errors until the session ends, and what shows them
+  is left out of screenshots, even where the page itself wrote the same. The worker remembers the last 500 fields and up to 20,000 characters, in memory only, and
   never logs them. The agent goes on in the page as the person left it, signed in or not.
 - **The session costs the same** whoever controls it, and still ends after `max_minutes`. The 5 minutes without an
   action do not run while a person is waited for or in control. When nobody is in control they do.

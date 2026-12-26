@@ -114,13 +114,27 @@ UNMARKED_JS = (
 TEXTS_JS = "(fields) => {" + _FIELDS + "return fields.map(text); }"
 MARK_JS = "(fields, known) => { for (const at of known) fields[at][Symbol.for('seen')] = true; }"
 
-COVER_JS = (
+_OWN = r"""
+  const own = (at) => at.matches('script, style') ? '' : at.matches('input, textarea') ? at.value
+    : [...at.childNodes].map((one) => one.nodeType === Node.TEXT_NODE ? one.data : ' ').join('');
+"""
+SHOWN_JS = (
     "() => {"
+    + _FIELDS
+    + _OWN
+    + "const shown = []; each(document, (at) => { if (own(at).trim()) shown.push(at); }); return shown; }"
+)
+"""What shows a text of its own."""
+OWN_TEXTS_JS = "(shown) => {" + _OWN + "return shown.map(own); }"
+
+COVER_JS = (
+    "(shown, repeats) => {"
     + _FIELDS
     + r"""
   const covered = [];
+  const also = new Set(repeats.map((at) => shown[at]));
   each(document, (at) => {
-    if (!at[seen]) return;
+    if (!at[seen] && !also.has(at)) return;
     covered.push([at, at.getAttribute('style')]);
     at.style.setProperty('transition', 'none', 'important');
     at.style.setProperty('opacity', '0', 'important');
@@ -130,6 +144,6 @@ COVER_JS = (
   };
 }"""
 )
-"""Leaves marked fields out of the picture. Their place stays empty."""
+"""Leaves marked fields, and what repeats a typed text, out of the picture. Their place stays empty."""
 
 UNCOVER_JS = "() => window[Symbol.for('webrouter.uncover')]?.()"
