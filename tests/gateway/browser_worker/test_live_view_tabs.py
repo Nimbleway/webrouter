@@ -1,0 +1,138 @@
+"""What a login may put in a person's way, on real Chromium: tabs it opens, dialogs, dropdown lists and frames."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import pytest
+from websockets.asyncio.client import connect
+
+from tests.gateway.browser_worker.test_live_view import ID, Seen, page_of, serving, until
+from tests.test_browser_actions import needs_chrome
+
+pytestmark = [pytest.mark.browser, needs_chrome]
+
+OPENER = """<title>Shop</title><body style='margin: 0'><input id=user autofocus>
+    <button style='position: absolute; left: 0; top: 100px; width: 200px; height: 40px'
+      onclick="if (location.pathname === '/') window.open('/login'); else window.close()">Log in</button>"""
+
+
+async def click(seen: Seen, x: int, y: int) -> None:
+    for event, buttons in (("mousePressed", 1), ("mouseReleased", 0)):
+        await seen.do(type="mouse", event=event, x=x, y=y, button="left", buttons=buttons, clicks=1)
+
+
+async def told(seen: Seen, **expected: Any) -> dict[str, Any]:
+    """The next state that is as ``expected``."""
+    while True:
+        state: dict[str, Any] = await seen.next(str)
+        if expected.items() <= state.items():
+            return state
+
+
+async def test_a_person_sees_and_drives_the_tab_a_page_opens_and_then_the_page_again() -> None:
+    async with serving(OPENER) as (session, address), connect(address) as socket:
+        seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
+        await click(seen, 50, 120)
+        await told(seen, url="http://shop.example.com/login", tabs=2)
+        assert (await seen.next(bytes))[:3] == b"\xff\xd8\xff"
+        await seen.do(type="paste", text="samantha")
+        await until(page.context.pages[1], "user.value === 'samantha'")
+        await click(seen, 50, 120)  # the login closes itself
+        await told(seen, url="http://shop.example.com/", tabs=1)
+        await seen.next(bytes)
+        await page.focus("#user")
+        await seen.do(type="paste", text="back")
+        await until(page, "user.value === 'back'")
+        assert (await session.control(ID))._link.typed.texts.holds("samantha")
+
+
+async def test_a_person_can_close_a_tab_the_page_opened_but_not_the_page() -> None:
+    async with serving(OPENER) as (session, address):
+        page = await page_of(session)
+        await page.evaluate("void open('/ad')")  # before anyone looks
+        async with connect(address) as socket:
+            seen = Seen(socket)
+            await told(seen, url="http://shop.example.com/ad", tabs=2)
+            await seen.do(type="close_tab")
+            await told(seen, url="http://shop.example.com/", tabs=1)
+            await seen.do(type="close_tab")
+            await page.evaluate("document.body.append('changed')")
+            await seen.next(bytes)
+            assert not page.is_closed()
+
+
+async def test_a_tab_that_hangs_can_be_closed() -> None:
+    async with serving(OPENER) as (session, address), connect(address) as socket:
+        seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
+        await click(seen, 50, 120)
+        await told(seen, url="http://shop.example.com/login")
+        await seen.next(bytes)
+        await page.context.pages[1].evaluate("void setTimeout(() => { for (;;); }, 0)")
+        await click(seen, 50, 120)
+        await seen.do(type="close_tab")
+        await told(seen, url="http://shop.example.com/", tabs=1)
+
+
+@pytest.mark.parametrize(
+    ("answer", "result"), [({"accept": True, "text": "blue"}, "blue"), ({"accept": False}, "null")]
+)
+async def test_a_person_answers_the_pages_question(answer: dict[str, Any], result: str) -> None:
+    asks = "document.title = String(prompt('Colour?', 'red'))"
+    async with serving(f'<body onmousedown="{asks}"><input id=user autofocus>') as (session, address):
+        page = await page_of(session)
+        async with connect(address) as socket:
+            seen = Seen(socket)
+            await seen.next(bytes)
+            await click(seen, 300, 300)
+            await told(seen, dialog={"kind": "prompt", "message": "Colour?", "text": "red"})
+            await seen.do(type="paste", text="unseen")  # the person sees only the question
+            await seen.do(type="answer", **answer)
+            await told(seen, dialog=None)
+            await until(page, f"document.title === '{result}'")
+            assert await page.input_value("#user") == ""
+
+
+async def test_a_question_nobody_is_left_to_answer_does_not_hold_the_page() -> None:
+    async with serving("<body onmousedown=\"document.title = String(confirm('Sure?'))\">") as (session, address):
+        async with connect(address) as socket:
+            seen = Seen(socket)
+            await seen.next(bytes)
+            await click(seen, 300, 300)
+            await told(seen, dialog={"kind": "confirm", "message": "Sure?", "text": ""})
+        await until(await page_of(session), "document.title === 'false'")
+
+
+async def test_a_dropdown_list_is_drawn_in_the_page_until_the_agent_has_it_again() -> None:
+    lists = "<body style='margin: 0'><select id=one style='width: 200px; height: 30px'><option>a<option>b</select>"
+    async with serving(lists) as (session, address), connect(address) as socket:
+        seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
+        await click(seen, 50, 15)
+        await until(page, "one.matches(':open')")
+        box = await page.locator("option").nth(1).bounding_box()
+        await click(seen, round(box["x"] + 20), round(box["y"] + box["height"] / 2))
+        await until(page, "one.value === 'b' && !one.matches(':open')")
+        await (await session.control(ID)).hand_back()
+        assert await (await page_of(session)).evaluate("getComputedStyle(one).appearance") != "base-select"
+
+
+async def test_a_person_types_into_a_frame_of_another_site() -> None:
+    shop = (
+        "<body style='margin: 0'><script>document.write(location.hostname === 'shop.example.com' ? "
+        "\"<iframe src='http://pay.example.org/' style='border: 0; width: 300px; height: 100px'></iframe>\" : "
+        "\"<input id=card style='position: absolute; left: 0; top: 0; width: 200px; height: 40px'>\")</script>"
+    )
+    async with serving(shop) as (session, address), connect(address) as socket:
+        seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
+        inner = page.frames[1]
+        await inner.wait_for_selector("#card")
+        async with asyncio.timeout(10):
+            while await inner.input_value("#card") != "4111":
+                await click(seen, 50, 20)
+                await seen.do(type="paste", text="4111")
+                await asyncio.sleep(0.5)

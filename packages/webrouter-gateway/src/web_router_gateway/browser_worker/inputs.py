@@ -1,13 +1,10 @@
-"""What a person does to the page through a live view: mouse, wheel, keys and pasted text."""
+"""What a person does through a live view: mouse, wheel, keys, pasted text, and what is theirs to say of its tabs."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
-
-if TYPE_CHECKING:
-    from playwright.async_api import CDPSession
 
 Position = Annotated[float, Field(ge=-100_000, le=100_000)]
 Modifiers = Annotated[int, Field(ge=0, le=15)]
@@ -73,15 +70,26 @@ class Paste(_Input):
         return "Input.insertText", {"text": self.text}
 
 
-INPUT: TypeAdapter[Mouse | Wheel | Key | Paste] = TypeAdapter(
-    Annotated[Mouse | Wheel | Key | Paste, Field(discriminator="type")]
-)
+class Answer(_Input):
+    """What the person says to the page's dialog."""
+
+    type: Literal["answer"]
+    accept: bool
+    text: str = Field("", max_length=10_000)
 
 
-async def perform(cdp: CDPSession, message: str) -> None:
-    """Do what ``message`` says.
+class CloseTab(_Input):
+    type: Literal["close_tab"]
+
+
+Input = Mouse | Wheel | Key | Paste | Answer | CloseTab
+_INPUT: TypeAdapter[Input] = TypeAdapter(Annotated[Input, Field(discriminator="type")])
+
+
+def read(message: str) -> Input:
+    """What ``message`` says.
 
     Raises:
         ValidationError: if it says nothing a person could do. Its text quotes the message, which can hold a password.
     """
-    await cdp.send(*INPUT.validate_json(message).call())
+    return _INPUT.validate_json(message)

@@ -84,12 +84,19 @@ WATCH_JS = (
     for (const kind of ['keydown', 'beforeinput']) window.addEventListener(kind, handled, options);
     for (const kind of ['keydown', 'focusout']) window.addEventListener(kind, done, options);
   };
-  listen();
-  const written = new MutationObserver(listen);  // document.open() takes every listener off
+  const lists = new CSSStyleSheet();
+  lists.replaceSync(`select:not([multiple]):not([size]), ::picker(select) { appearance: base-select !important; }`);
+  const draw = () => {
+    if (!document.adoptedStyleSheets.includes(lists)) document.adoptedStyleSheets.push(lists);
+  };
+  const begin = () => { listen(); draw(); };
+  begin();
+  const written = new MutationObserver(begin);  // document.open() takes every listener off
   written.observe(document, {childList: true});
   window[watch] = () => {
     stop.abort();
     written.disconnect();
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== lists);
     delete window[watch];
     return [...fields].map(([at, id]) => [id, text(at)]);
   };
@@ -97,7 +104,8 @@ WATCH_JS = (
 )
 """Marks each field a person types in, and tells what it holds after each change.
 
-A field the page keeps to itself, in a closed shadow root, is marked by the element around it.
+A field the page keeps to itself, in a closed shadow root, is marked by the element around it. Meanwhile the page draws
+its own dropdown lists: Chromium leaves the ones it draws out of a live view's picture.
 """
 
 UNWATCH_JS = "() => window[Symbol.for('webrouter.watch')]?.() ?? []"

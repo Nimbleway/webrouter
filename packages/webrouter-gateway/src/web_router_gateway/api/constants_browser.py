@@ -21,6 +21,13 @@ REQUEST_TAKEOVER_PATH = SESSION_PATH + "/request-takeover"
 CONTROL_PATH = SESSION_PATH + "/control"
 LIVE_VIEW_PATH = SESSION_PATH + "/live-view"
 LIVE_VIEW_SOCKET_PATH = API_PREFIX + "/browser/live-view"
+VIEWER_FILES = {
+    LIVE_VIEW_SOCKET_PATH: ("index.html", "text/html"),
+    f"{LIVE_VIEW_SOCKET_PATH}/viewer.css": ("viewer.css", "text/css"),
+    f"{LIVE_VIEW_SOCKET_PATH}/viewer.js": ("viewer.js", "text/javascript"),
+    f"{LIVE_VIEW_SOCKET_PATH}/inputs.js": ("inputs.js", "text/javascript"),
+}
+"""The page a person opens a link on, by the path of each of its files. The page is where its WebSocket is."""
 
 ACTIONS = {
     name.removeprefix("browser_"): name

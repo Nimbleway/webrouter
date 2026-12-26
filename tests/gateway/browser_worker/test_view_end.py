@@ -19,7 +19,7 @@ async def test_a_view_of_a_page_that_never_answers_ends(monkeypatch: pytest.Monk
 
     monkeypatch.setattr(view, "STOP_SECONDS", 0.01)
     async with asyncio.timeout(5):
-        await view._stop(SimpleNamespace(send=never), asyncio.create_task(never()))  # type: ignore[arg-type]
+        await view._end(SimpleNamespace(send=never))  # type: ignore[arg-type]
 
 
 async def test_a_view_whose_connection_is_ended_by_the_worker_shows_no_more() -> None:

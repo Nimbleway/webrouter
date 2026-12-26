@@ -1,4 +1,4 @@
-"""Keeps a page a person drives on addresses it may open, without taking a page they finished away from them."""
+"""Keeps the tabs a person drives on addresses it may open, without taking a page they finished away from them."""
 
 from __future__ import annotations
 
@@ -30,16 +30,21 @@ class PersonGuard:
         self._blanking: set[asyncio.Task[None]] = set()
 
     async def install(self, page: Page) -> None:
-        page.on("framenavigated", self._navigated)
-        page.on("response", self._answered)
+        page.context.on("page", self._watch)
         await self._guard.install(page)
-        for frame in page.frames:
-            self._navigated(frame)
+        for tab in page.context.pages:
+            self._watch(tab)
 
     async def finish(self) -> None:
         """Wait for the frames still being emptied."""
         if self._blanking:
             await asyncio.wait(self._blanking, timeout=BLANKING_SECONDS)
+
+    def _watch(self, tab: Page) -> None:
+        tab.on("framenavigated", self._navigated)
+        tab.on("response", self._answered)
+        for frame in tab.frames:
+            self._navigated(frame)
 
     def _navigated(self, frame: Frame) -> None:
         if self._guard.policy.refusal(frame.url, current=True, frame=frame.parent_frame is not None) is not None:

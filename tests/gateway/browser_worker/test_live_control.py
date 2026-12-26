@@ -94,6 +94,15 @@ async def test_a_person_does_not_stay_on_an_address_a_page_may_not_open() -> Non
     assert "10.0.0.1" not in state.url
 
 
+async def test_nor_does_a_tab_the_page_opens_for_them() -> None:
+    async with driven("<title>Shop</title>") as (control, link, _):
+        await control.take_over()
+        assert link.page is not None
+        async with link.page.context.expect_page() as opened:
+            await link.page.evaluate("void window.open('/out')")  # leads to a private address
+        await (await opened.value).wait_for_url("about:blank", timeout=5000)
+
+
 async def test_a_frame_that_never_answers_refuses_the_person_and_not_the_way_back(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -52,8 +52,9 @@ def build_data_app(
 ) -> App:
     """The data listener's app: each client resolved, then authenticated, then status reads and REST routes."""
     from web_router_gateway.api.browser import browser_routes
-    from web_router_gateway.api.constants_browser import LIVE_VIEW_SOCKET_PATH
+    from web_router_gateway.api.constants_browser import VIEWER_FILES
     from web_router_gateway.api.live_view import live_view_route
+    from web_router_gateway.api.viewer_page import viewer_routes
     from web_router_gateway.mcp import MCP_PATH, GatewayTools, McpApp
 
     base = grants or (lambda principal: grant_for(config, principal))
@@ -74,8 +75,8 @@ def build_data_app(
     routes += browser_routes(browsers, served, limiter)
     open_paths = OPEN_PATHS
     if browsers is not None and config.browser.takeover_keys:
-        routes.append(live_view_route(browsers))
-        open_paths |= {LIVE_VIEW_SOCKET_PATH}
+        routes += [live_view_route(browsers), *viewer_routes()]
+        open_paths |= VIEWER_FILES.keys()
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     checked = RequestStatusApp(claims, app)

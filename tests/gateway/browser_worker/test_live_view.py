@@ -80,7 +80,7 @@ async def test_a_person_sees_the_page_and_its_address() -> None:
     async with serving() as (session, address), connect(address) as socket:
         seen = Seen(socket)
         size = await (await page_of(session)).evaluate("({width: innerWidth, height: innerHeight})")
-        assert await seen.next(str) == {"url": "http://shop.example.com/", **size}
+        assert await seen.next(str) == {"url": "http://shop.example.com/", **size, "tabs": 1, "dialog": None}
         assert (await seen.next(bytes))[:3] == b"\xff\xd8\xff"
         await (await page_of(session)).evaluate("history.pushState(0, '', '/next')")
         assert (await seen.next(str))["url"] == "http://shop.example.com/next"
@@ -96,6 +96,7 @@ async def test_pictures_go_on_for_as_long_as_the_page_changes() -> None:
 async def test_the_mouse_the_keys_and_a_paste_reach_the_page() -> None:
     async with serving() as (session, address), connect(address) as socket:
         seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
         at = {"type": "mouse", "x": 100, "y": 20, "button": "left", "clicks": 1}
         await seen.do(**at, event="mousePressed", buttons=1)
         await seen.do(**at, event="mouseReleased")

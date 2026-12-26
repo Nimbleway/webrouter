@@ -40,6 +40,10 @@ CHECK_LIFETIME_SECONDS = 60.0
 """How long the browser started only to see whether Chromium runs here may live."""
 GRACEFUL_SHUTDOWN_SECONDS = 2
 """How long the exit may wait for connections still open and answers still on their way."""
+INPUT_SECONDS = 1.0
+"""How long the next thing a person does waits for the page to take the one before, which a dialog can hold up."""
+LONGEST_DIALOG = 2_000
+"""How much of a dialog's text a person is shown."""
 MAX_VIEWER_MESSAGE = 1 << 20
 """The largest message a live view may send, in bytes."""
 LONGEST_SECONDS = 7 * 24 * 3600.0
