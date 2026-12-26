@@ -492,6 +492,43 @@ traffic. It fails unless the key opens every `stored: true` credential.
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
 
+## The browser worker
+
+A second image runs Chromium for browser sessions on your own hosts. It is in development: the Gateway does
+not send sessions to it yet. Build it from the repository root:
+
+```bash
+docker build -f packages/webrouter-gateway/browser-worker/Dockerfile -t webrouter-browser-worker:local .
+```
+
+```bash
+docker run --restart always --network browser-1 \
+  --read-only --tmpfs /tmp:size=1g --shm-size 1g --memory 3g --pids-limit 1024 \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --security-opt seccomp=packages/webrouter-gateway/browser-worker/seccomp.json \
+  -v "$PWD/secrets/browser-worker-1:/run/webrouter-tls:ro" \
+  -e WEB_ROUTER_BROWSER_PROXY=http://browser-egress:4750 webrouter-browser-worker:local
+```
+
+A container serves one session over HTTPS on port 9443, then exits with code 0, so `--restart always` gives
+each session a new process. It needs:
+
+| Setting | Value |
+| --- | --- |
+| `WEB_ROUTER_BROWSER_PROXY` | `http://host:port` of the proxy every page goes through. No user or password. |
+| `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`, readable by user 10001, which the worker runs as. Any client certificate signed by that CA is served, so `tls.crt` must be for server use only (`serverAuth`), and the Gateway's for client use only (`clientAuth`). |
+| Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. |
+| Network | One that leads out only through the proxy. The proxy must refuse private addresses: the worker refuses those written in a URL, but cannot look up a name there. |
+| Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |
+
+The worker exits with code 2, and says why, when:
+
+- the proxy address or a certificate is missing or wrong;
+- it can open 1.1.1.1, 8.8.8.8 or 2606:4700:4700::1111 on port 443 without the proxy;
+- Chromium does not start with its sandbox on. The worker never turns the sandbox off.
+
+It does not check the other settings above. Do not publish its port: only the Gateway should call it.
+
 ## Reuse boundary
 
 The Gateway is a consumer of WebRouter, never a part of it:
