@@ -42,6 +42,8 @@ class PageSnapshot(BaseModel):
     back unchanged -- ``click(ref="e14")`` -- and treat it as opaque: its shape
     is not stable. A ref is good until the next snapshot or navigation, and one
     used after that raises :class:`~web_router.exceptions.StaleElementError`.
+    Password fields are masked: what one holds reads ``(hidden)``. Some
+    ordinary fields may too, such as one that changed while it was taken.
     """
 
     model_config = ConfigDict(extra="forbid")
