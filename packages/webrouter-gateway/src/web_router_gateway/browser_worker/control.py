@@ -6,7 +6,7 @@ import asyncio
 import logging
 import traceback
 from collections.abc import Callable, Coroutine
-from typing import Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
 from web_router_gateway.browser_worker.constants import (
     FINISH_SECONDS,
@@ -20,12 +20,19 @@ from web_router_gateway.browser_worker.constants import (
 from web_router_gateway.browser_worker.link import Link
 from web_router_gateway.browser_worker.quiet import idle
 
+if TYPE_CHECKING:
+    from playwright.async_api import Page
+
 _LOG = logging.getLogger(WORKER_PROG)
 _T = TypeVar("_T")
 
 
 class AgentNotInControl(Exception):
     """A person, or nobody, has the page. The agent's action did not run, or was cut short."""
+
+
+class PersonNotInControl(Exception):
+    """The agent, or nobody, has the page, so there is nothing for a person to see."""
 
 
 class TakeoverRefused(Exception):
@@ -41,6 +48,7 @@ class Control:
         self._acting = asyncio.Lock()
         self._changing = asyncio.Lock()
         self._work: asyncio.Task[Any] | None = None
+        self._view: asyncio.Task[None] | None = None
 
     async def act(self, action: Callable[[Link], Coroutine[Any, Any, _T]]) -> _T:
         """Run ``action`` after any before it, if the agent still has the page then."""
@@ -75,12 +83,27 @@ class Control:
                 raise TakeoverRefused from exc
             self._holder = "person"
 
+    async def view(self, show: Callable[[Page], Coroutine[Any, Any, None]]) -> None:
+        """Run ``show`` on the page a person has, until it ends or they lose the page. The next view ends this one."""
+        async with self._changing:
+            if self._holder != "person" or self._link.page is None:
+                raise PersonNotInControl
+            await self._end_view()
+            self._view = view = asyncio.create_task(show(self._link.page))
+        try:
+            await asyncio.wait([view])
+            if not view.cancelled():
+                view.result()
+        finally:
+            view.cancel()
+
     async def hand_back(self) -> None:
         """Give the page to the agent. One that never comes to rest is emptied."""
         async with self._changing:
             if self._holder == "agent":
                 return
             self._holder = None
+            await self._end_view()
             if not await self._rests(HAND_BACK_SECONDS):
                 await self._link.empty()
             await self._link.to_agent()
@@ -88,7 +111,14 @@ class Control:
 
     async def release(self) -> None:
         """End the browser, whoever has the page."""
+        self._holder = None
+        await self._end_view()
         await self._link.release()
+
+    async def _end_view(self) -> None:
+        if self._view is not None:
+            self._view.cancel()
+            await asyncio.wait([self._view])
 
     def _agents_turn(self) -> None:
         if self._holder != "agent":

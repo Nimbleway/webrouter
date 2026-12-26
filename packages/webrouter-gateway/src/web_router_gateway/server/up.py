@@ -26,6 +26,7 @@ from starlette.types import ASGIApp
 
 from web_router_gateway.admin.app import build_admin_app
 from web_router_gateway.auth import KeyCache
+from web_router_gateway.browser_worker.constants import MAX_VIEWER_MESSAGE
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.constants import PROG
 from web_router_gateway.observability import observability, with_metrics, with_probes
@@ -100,6 +101,8 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
         proxy_headers=False,
         log_level=config.logging.level.lower(),
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
+        ws_max_size=MAX_VIEWER_MESSAGE,
+        ws_per_message_deflate=False,
     )
     return _Listener(settings)
 

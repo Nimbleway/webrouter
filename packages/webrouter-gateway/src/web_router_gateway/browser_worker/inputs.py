@@ -1,0 +1,87 @@
+"""What a person does to the page through a live view: mouse, wheel, keys and pasted text."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+
+if TYPE_CHECKING:
+    from playwright.async_api import CDPSession
+
+Position = Annotated[float, Field(ge=-100_000, le=100_000)]
+Modifiers = Annotated[int, Field(ge=0, le=15)]
+"""Chromium's own sum: 1 Alt, 2 Ctrl, 4 Meta, 8 Shift."""
+
+
+class _Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+
+    modifiers: Modifiers = 0
+
+
+class Mouse(_Input):
+    type: Literal["mouse"]
+    event: Literal["mouseMoved", "mousePressed", "mouseReleased"]
+    x: Position
+    y: Position
+    button: Literal["none", "left", "middle", "right"] = "none"
+    buttons: int = Field(0, ge=0, le=7)
+    clicks: int = Field(0, ge=0, le=3)
+
+    def call(self) -> tuple[str, dict[str, Any]]:
+        given = self.model_dump(include={"x", "y", "button", "buttons", "modifiers"})
+        return "Input.dispatchMouseEvent", {**given, "type": self.event, "clickCount": self.clicks}
+
+
+class Wheel(_Input):
+    type: Literal["wheel"]
+    x: Position
+    y: Position
+    dx: Position
+    dy: Position
+
+    def call(self) -> tuple[str, dict[str, Any]]:
+        given = self.model_dump(include={"x", "y", "modifiers"})
+        return "Input.dispatchMouseEvent", {**given, "type": "mouseWheel", "deltaX": self.dx, "deltaY": self.dy}
+
+
+class Key(_Input):
+    type: Literal["key"]
+    down: bool
+    key: str = Field(max_length=32)
+    code: str = Field(max_length=32)
+    number: int = Field(ge=0, le=255)
+    """The key's Windows virtual key code, which is what a page reads as ``keyCode``."""
+    text: str = Field("", max_length=8)
+    """What the key types, if anything."""
+
+    def call(self) -> tuple[str, dict[str, Any]]:
+        given = {"key": self.key, "code": self.code, "windowsVirtualKeyCode": self.number, "modifiers": self.modifiers}
+        if not self.down:
+            return "Input.dispatchKeyEvent", {**given, "type": "keyUp"}
+        if not self.text:
+            return "Input.dispatchKeyEvent", {**given, "type": "rawKeyDown"}
+        return "Input.dispatchKeyEvent", {**given, "type": "keyDown", "text": self.text, "unmodifiedText": self.text}
+
+
+class Paste(_Input):
+    type: Literal["paste"]
+    text: str = Field(max_length=100_000)
+
+    def call(self) -> tuple[str, dict[str, Any]]:
+        return "Input.insertText", {"text": self.text}
+
+
+INPUT: TypeAdapter[Mouse | Wheel | Key | Paste] = TypeAdapter(
+    Annotated[Mouse | Wheel | Key | Paste, Field(discriminator="type")]
+)
+
+
+async def perform(cdp: CDPSession, message: str) -> None:
+    """Do what ``message`` says.
+
+    Raises:
+        ValidationError: if it says nothing a person could do. Its text quotes the message, which can hold a password.
+    """
+    await cdp.send(*INPUT.validate_json(message).call())

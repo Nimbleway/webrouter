@@ -40,6 +40,8 @@ CHECK_LIFETIME_SECONDS = 60.0
 """How long the browser started only to see whether Chromium runs here may live."""
 GRACEFUL_SHUTDOWN_SECONDS = 2
 """How long the exit may wait for connections still open and answers still on their way."""
+MAX_VIEWER_MESSAGE = 1 << 20
+"""The largest message a live view may send, in bytes: more than the longest text it may paste."""
 LONGEST_SECONDS = 7 * 24 * 3600.0
 """The largest time a request may give: past some size a timer cannot hold it."""
 ACTION_GRACE_SECONDS = 5.0
@@ -114,6 +116,8 @@ MSG_USED = "this container used at most {mib:.0f} MiB of memory and {seconds:.1f
 MSG_USED_UNKNOWN = "what it used is not known"
 LOG_NOT_AT_REST = "the page could not be checked, so it counts as not at rest: %s\n%s"
 LOG_NOT_PASSED = "the page could not be passed to a person: %s\n%s"
+LOG_BAD_INPUT = "a live view sent something no person could do, so it was closed"
+LOG_VIEW_FAILED = "a live view ended on an error: %s"
 LOG_NOT_RELEASED = "the browser did not close cleanly (%s); it ends with this container"
 END_CLOSED, END_EXPIRED, END_LOST, END_NOT_OPENED = "closed", "its time ran out", "the page was lost", "not opened"
 END_UNCHECKED = "its page could not be checked"

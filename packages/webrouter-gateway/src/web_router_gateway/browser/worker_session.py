@@ -12,6 +12,7 @@ from typing import Any, TypeVar
 
 import httpx
 from pydantic import BaseModel, SecretStr, ValidationError
+from websockets.asyncio.client import connect
 
 from web_router import BrowserSession
 from web_router.exceptions import BrowserActionError, PageClosedError
@@ -19,6 +20,7 @@ from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
 from web_router_gateway.browser import constants as c
 from web_router_gateway.browser.control import Control
+from web_router_gateway.browser.live_view import LiveView
 from web_router_gateway.browser.worker_errors import fail, said
 from web_router_gateway.browser_worker.actions import ACTIONS
 from web_router_gateway.browser_worker.constants import WORKER_PORT
@@ -57,6 +59,7 @@ class WorkerSession:
         self.control = Control(address, self._pass_control, clock)
         self._closing: asyncio.Task[None] | None = None
         self._url, self._client = f"{self.cdp_url}/session/{self.session_id}", _client(tls)
+        self.live_view = LiveView(address, self.control, lambda: _view(self._url, tls), clock)
 
     @property
     def lasted(self) -> float:
@@ -178,3 +181,16 @@ class WorkerSession:
 def _client(tls: ssl.SSLContext) -> httpx.AsyncClient:
     # Not through the Gateway's outbound proxy, which leads away from the workers.
     return httpx.AsyncClient(verify=tls, trust_env=False, limits=httpx.Limits(keepalive_expiry=c.WORKER_IDLE_SECONDS))
+
+
+def _view(url: str, tls: ssl.SSLContext) -> connect:
+    """The worker's live view of the session at ``url``."""
+    return connect(
+        "wss" + url.removeprefix("https") + "/view",
+        ssl=tls,
+        proxy=None,
+        compression=None,  # pictures are compressed already
+        max_size=c.MAX_PICTURE,
+        max_queue=2,  # so a slow viewer slows the worker down, and no old pictures pile up here
+        open_timeout=c.WORKER_VIEW_SECONDS,
+    )

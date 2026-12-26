@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 from web_router.constants import MCP_ARG_SESSION_ID
@@ -63,6 +63,30 @@ async def pass_control(browsers: Browsers, principal: Principal, given: Mapping[
         session.end()
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_WORKER_LOST) from None
     return status(session)
+
+
+async def all_sessions(browsers: Browsers, principal: Principal, _: Mapping[str, Any]) -> dict[str, Any]:
+    """Where each session stands that the key may take over."""
+    return {f.SESSIONS: [status(session) for session in browsers.all_to_take_over(principal)]}
+
+
+async def make_link(browsers: Browsers, principal: Principal, given: Mapping[str, Any]) -> dict[str, Any]:
+    """The code of a new link to the session's live view, on behalf of a key that may take it over."""
+    session = browsers.find_to_take_over(principal, given[MCP_ARG_SESSION_ID])
+    if session.closing():
+        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_NOT_FOR_TAKEOVER)
+    if session.worker is None:
+        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_NO_TAKEOVER)
+    code = session.worker.live_view.link()
+    return {MCP_ARG_SESSION_ID: session.id, f.CODE: code, f.SECONDS_LEFT: int(c.LINK_SECONDS)}
+
+
+FOR_BACKENDS: dict[str, Callable[[Browsers, Principal, Mapping[str, Any]], Awaitable[dict[str, Any]]]] = {
+    b.BROWSER_CONTROL: pass_control,
+    b.BROWSER_SESSIONS: all_sessions,
+    b.BROWSER_LIVE_VIEW: make_link,
+}
+"""What a key that ``browser.takeover_keys`` lists may do, by name."""
 
 
 def _control(session: Session) -> Control:

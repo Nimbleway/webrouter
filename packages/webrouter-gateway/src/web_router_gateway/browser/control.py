@@ -38,16 +38,22 @@ class Control:
         self._holder: Holder = Holder.AGENT
         self._takeover: Takeover | None = None
         self._changing = asyncio.Lock()
-        self._since = self._acted = clock()
+        self._since = self._acted = self._person_until = clock()
+        self._turn = 0
         self._behind = 0.0
         """How far :meth:`idle_clock` is behind the real one."""
+
+    def turn(self) -> int:
+        """A number that changes each time the agent gets the page back."""
+        self.state()
+        return self._turn
 
     def state(self) -> tuple[Holder, Takeover | None]:
         """Who has the page now, and what became of the agent's request."""
         passed = self._clock() - self._since
         if self._takeover is Takeover.WAITING and passed >= c.WAITING_SECONDS:
             self._pass_to(Holder.AGENT, Takeover.NOBODY_CAME)
-        elif self._holder is Holder.PERSON and passed >= c.PERSON_SECONDS:
+        elif self._holder is Holder.PERSON and self._clock() >= self._person_until:
             self._pass_to(Holder.NOBODY)
         return self._holder, self._takeover
 
@@ -61,13 +67,24 @@ class Control:
         self.check()
         self._pass_to(Holder.NOBODY, Takeover.WAITING)
 
-    async def to_person(self) -> None:
-        """Give the page to a person. When the worker refuses, nobody has it until the next change."""
+    async def to_person(self, until: float | None = None) -> None:
+        """Give the page to a person, until ``until`` on the clock, or for :data:`~c.PERSON_SECONDS`.
+
+        When the worker refuses, nobody has it until the next change.
+        """
         async with self._changing:
             if self.state()[0] is not Holder.PERSON:
                 self._pass_to(Holder.NOBODY)
                 await self._tell("takeover")
                 self._pass_to(Holder.PERSON)
+                self._person_until = self._since + c.PERSON_SECONDS
+            if until is not None:
+                self._person_until = until
+
+    def leave(self) -> None:
+        """Note that the person who had the page is gone, so nobody has it."""
+        if self.state()[0] is Holder.PERSON:
+            self._pass_to(Holder.NOBODY)
 
     async def to_agent(self) -> None:
         """Give the page back to the agent."""
@@ -90,5 +107,6 @@ class Control:
 
     def _pass_to(self, holder: Holder, takeover: Takeover | None = None) -> None:
         self._holder, self._takeover, self._since = holder, takeover, self._clock()
+        self._turn += holder is Holder.AGENT
         self._behind = self._since - self._acted
         log.info(c.LOG_CONTROL, self._name, takeover or holder)
