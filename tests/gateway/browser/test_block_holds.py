@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import threading
+import time
 from typing import Any
 
 import pytest
@@ -14,7 +15,10 @@ from tests.gateway.browser.fleet import Fleet, fleet, until
 
 from web_router_gateway.browser import constants, meter
 from web_router_gateway.browser import session as session_module
+from web_router_gateway.budgets import recover_orphans
 from web_router_gateway.execution import ExecutionCode, ExecutionError
+from web_router_gateway.execution.constants import HOLD_SECONDS
+from web_router_gateway.storage.events import record
 from web_router_gateway.storage.models import budget_reservations
 
 __all__ = ["fleet"]
@@ -56,14 +60,68 @@ async def test_a_store_that_hangs_does_not_keep_a_session_open(
 
     monkeypatch.setattr(meter, "reserve_hold", hangs)
     await goes_on(stand.clock, session, 200)
+    assert session.term.warning() is None and session.term.seconds_left() == 400
     await goes_on(stand.clock, session, constants.EXTEND_RETRY_SECONDS)
     assert len(asked) == 1
+    assert session.term.warning() == constants.MSG_NOT_EXTENDED.format(seconds=85)
     stand.clock.now += 85
     await until(lambda: fleet.one.handle.released)
     assert not session.task.done() and charges(stand) == [("held", None)]
     answers.set()
     await ended(session)
     assert [state for state, _ in charges(stand)] == ["settled", "released"]
+
+
+async def test_a_store_that_breaks_warns_as_a_refusal_does_and_is_logged_once(
+    stand: Stand, fleet: Fleet, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _, open_session = stand.browsers(browser=fleet.section())
+    session = await open_session()
+    asked = []
+
+    def breaks(*args: Any) -> None:
+        asked.append(args)
+        raise OSError
+
+    monkeypatch.setattr(meter, "reserve_hold", breaks)
+    for seconds in (200, 1, constants.EXTEND_RETRY_SECONDS):
+        await goes_on(stand.clock, session, seconds)
+        assert session.term.warning() is not None
+    assert len(asked) == 2
+    assert [record.args for record in caplog.records if record.msg == constants.LOG_NOT_EXTENDED] == [("OSError", 100)]
+    await session.close()
+
+
+async def test_a_hold_nobody_heard_of_leaves_no_charge_in_budget_or_usage(
+    stand: Stand, fleet: Fleet, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, open_session = stand.browsers(browser=fleet.section())
+    session = await open_session()
+    reserve = meter.reserve_hold
+
+    def loses_its_answer(*args: Any) -> None:
+        reserve(*args)
+        raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE)
+
+    monkeypatch.setattr(meter, "reserve_hold", loses_its_answer)
+    await goes_on(stand.clock, session, 200)
+    with stand.rig.engine.connect() as connection:
+        long_after = int(time.time()) + 10 * HOLD_SECONDS
+        assert len(recover_orphans(connection, long_after, sink=record)) == 2
+    await session.close()
+    charged = sum(micros or 0 for _, micros in charges(stand))
+    assert 0 < charged < BLOCK and sum(event.amount_micros for event in stand.events()) == charged
+
+
+async def test_minutes_that_round_to_nothing_are_still_held(stand: Stand, fleet: Fleet) -> None:
+    section = fleet.section()
+    section["workers"]["minute_usd"] = 0.00000001
+    _, open_session = stand.browsers(browser=section)
+    session = await open_session()
+    await goes_on(stand.clock, session, 200)
+    assert held(stand) == [1, 1]
+    await session.close()
+    assert sum(micros or 0 for _, micros in charges(stand)) == 1
 
 
 @pytest.mark.parametrize("again", [True, False], ids=["asked-again", "ended-first"])

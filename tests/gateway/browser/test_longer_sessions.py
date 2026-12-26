@@ -52,6 +52,7 @@ async def test_a_workers_minutes_are_held_five_at_a_time_and_charged_as_one_sess
     assert len({event.request_id for event in events}) == 1
     assert [event.selected_backend for event in events] == ["workers"] * 3
     assert sorted(event.answered_position is None for event in events) == [False, True, True]
+    assert sorted(event.total_ms is None for event in events) == [False, True, True]
 
 
 async def test_minutes_held_and_not_begun_are_given_back(stand: Stand, fleet: Fleet) -> None:

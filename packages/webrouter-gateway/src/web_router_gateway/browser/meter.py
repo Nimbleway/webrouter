@@ -27,7 +27,7 @@ from web_router_gateway.execution.constants import ANSWERED, FAILED, HOLD_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant
 from web_router_gateway.execution.hold import reserve_hold
-from web_router_gateway.storage.events import AttemptRecord, CallRecord, sink_for
+from web_router_gateway.storage.events import AttemptRecord, CallRecord, record, sink_for
 
 log = logging.getLogger(__name__)
 
@@ -102,7 +102,7 @@ class Meter:
                     else:
                         release(connection, self._hold_id(n), sink=sink)
                 # A block whose hold was taken but whose answer was lost, if there is one.
-                release(connection, self._hold_id(len(self._blocks)))
+                release(connection, self._hold_id(len(self._blocks)), sink=record)
         except SQLAlchemyError:
             log.warning("could not settle a browser session; orphan recovery charges what it held", exc_info=True)
 
@@ -110,10 +110,10 @@ class Meter:
         return f"{self.request_id}:{block}" if block else self.request_id
 
     def _record(self, seconds: float, opened: bool, block: int) -> CallRecord:
-        """The spend event of ``block``'s hold. Only the first lists the vendor's attempt, so it is counted once."""
+        """The spend event of ``block``'s hold. Only the first has the time and the attempt, so they count once."""
         outcome, held = ANSWERED if opened else FAILED, self._blocks[block]
         lasted = int(seconds * MS_PER_SECOND)
-        record = CallRecord(
+        first = CallRecord(
             request_id=self.request_id,
             key_id=self.principal.kid,
             team_id=self.principal.team,
@@ -125,7 +125,7 @@ class Meter:
             total_ms=lasted,
             attempts=(AttemptRecord(self.vendor, outcome, latency_ms=lasted, estimated_micros=held),),
         )
-        return replace(record, attempts=(), answered_position=None) if block else record
+        return replace(first, attempts=(), answered_position=None, total_ms=None) if block else first
 
 
 def minute_price(vendor: str) -> Decimal:
