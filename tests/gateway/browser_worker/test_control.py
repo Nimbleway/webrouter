@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from tests.gateway.browser_worker.conftest import HERE, OTHER, Worker
+from tests.gateway.browser_worker.conftest import HERE, OTHER, FakeHandle, Worker
+from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 from web_router_gateway.browser_worker import control as control_module
 from web_router_gateway.browser_worker.control import AgentNotInControl, Control, TakeoverRefused
+from web_router_gateway.browser_worker.link import Link
+from web_router_gateway.browser_worker.person import PersonGuard
 
 
 @dataclass
@@ -20,12 +24,14 @@ class FakeLink:
     page: Any = None
     asked: list[str] = field(default_factory=list)
     fails: Exception | None = None
+    given: object = None
+    """The page a person gets."""
 
     async def to_person(self) -> object:
         self.asked.append("person")
         if self.fails is not None:
             raise self.fails
-        return object()
+        return self.given
 
     def __getattr__(self, name: str) -> Any:
         async def ask() -> None:
@@ -41,7 +47,7 @@ def link(monkeypatch: pytest.MonkeyPatch) -> FakeLink:
             await asyncio.Event().wait()
 
     monkeypatch.setattr(control_module, "idle", idle)
-    for name in ("FINISH_SECONDS", "REST_SECONDS", "HAND_BACK_SECONDS"):
+    for name in ("FINISH_SECONDS", "REST_SECONDS", "HAND_BACK_SECONDS", "TAKEOVER_SECONDS"):
         monkeypatch.setattr(control_module, name, 0.05)
     return FakeLink()
 
@@ -127,6 +133,33 @@ async def test_after_a_refused_takeover_nobody_has_the_page_and_either_can_get_i
     await control.hand_back()
 
     assert await control.act(lambda _: asyncio.sleep(0, "done")) == "done"
+
+
+async def test_a_page_that_stops_answering_as_the_person_connects_is_not_given(
+    control: Control, link: FakeLink
+) -> None:
+    link.given = "stuck"
+    with pytest.raises(TakeoverRefused):
+        await control.take_over()
+
+
+async def test_a_frame_being_emptied_is_done_before_the_persons_connection_ends() -> None:
+    done: list[str] = []
+
+    async def goto(url: str) -> None:
+        await asyncio.sleep(0.02)
+        done.append(url)
+
+    async def stop() -> None:
+        done.append("disconnected")
+
+    guard = PersonGuard(NavigationGuard(NavigationPolicy(allow_private=False)))
+    guard._blank(SimpleNamespace(goto=goto))  # type: ignore[arg-type]
+    link = Link(FakeHandle(), lambda: None)  # type: ignore[arg-type]
+    link._person = (SimpleNamespace(stop=stop), guard)  # type: ignore[assignment]
+    await link.release()
+
+    assert done == ["about:blank", "disconnected"]
 
 
 async def test_a_page_that_never_rests_is_emptied_before_the_agent_gets_it(control: Control, link: FakeLink) -> None:

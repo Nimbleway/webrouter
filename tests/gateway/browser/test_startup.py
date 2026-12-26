@@ -68,3 +68,10 @@ def test_a_domain_rule_no_session_would_follow_is_refused(rule: str) -> None:
 def test_a_browser_on_the_gateways_own_machine_cannot_be_named() -> None:
     with pytest.raises(ValidationError):
         GatewayConfig.model_validate({"browser": {"vendors": ["steel", "local"]}})
+
+
+@pytest.mark.parametrize("named", ["wrk_abcdefghijkl", "abcdefghijk", "ABCDEFGHIJKL"])
+def test_a_takeover_key_is_named_by_its_id(named: str) -> None:
+    GatewayConfig.model_validate({"browser": {"takeover_keys": ["abcdefghijkl"]}})
+    with pytest.raises(ValidationError, match="takeover_keys"):
+        GatewayConfig.model_validate({"browser": {"takeover_keys": [named]}})
