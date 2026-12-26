@@ -1,1 +1,0 @@
-A router built with `use_environment=False` no longer reads `CHROME_PATH`, `OBSCURA_PATH` or `LIGHTPANDA_PATH` when it opens a browser or fetches a page: pass `executable_path` for `local`, `obscura` or `lightpanda` in `provider_config` instead.

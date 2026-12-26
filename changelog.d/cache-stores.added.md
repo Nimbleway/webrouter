@@ -1,1 +1,0 @@
-Response cache stores (experimental): `web_router.cache` adds `MemoryCacheStore`, `SqliteCacheStore` and `RedisCacheStore` (install `redis` beside it), each sync and async, behind the `CacheStore` interface any store implements. Memory and SQLite cap their own size. The routers do not use a cache yet.

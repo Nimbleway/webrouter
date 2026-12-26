@@ -1,1 +1,0 @@
-With a zero or negative timeout, `WebRouter.benchmark()` and `WebRouter.benchmark_extract()` now skip provider calls and report `BenchmarkTimeoutError`, matching the async methods. Providers that could not be loaded keep their original errors.

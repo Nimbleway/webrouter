@@ -1,1 +1,0 @@
-Gateway: a slow vendor is cut off and the next one tried. `timeouts` in `gateway.yaml` sets the seconds per vendor for `search`, `answer` and `extract` (15, 15 and 90) and for the whole call (300). The last vendor that can run gets the time left, up to its own request timeout. A vendor cut off is still charged for, and each REST response now has its `decision`.

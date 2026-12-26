@@ -1,1 +1,0 @@
-Async `benchmark()` and `benchmark_extract()` now report a custom provider’s own `TimeoutError` as a `ProviderError` with the original cause, just like the synchronous methods. A row still gets `BenchmarkTimeoutError` when the comparison deadline expires.
