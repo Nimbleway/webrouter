@@ -53,7 +53,11 @@ class Typed:
                 self._note(await _in_every_frame(page.context.pages, UNWATCH_JS))
 
     async def showing(self, page: Page, show: Callable[[], Awaitable[_Shown]]) -> _Shown:
-        """What ``show`` returns, once no field it may show lacks its mark: a slow page can answer it alone."""
+        """What ``show`` returns, once no field it may show lacks its mark.
+
+        They are marked before, as the page can be gone or busy after, and again after, as it can be busy before.
+        """
+        await self.mark(page)
         while True:
             shown = await show()
             if not await self.mark(page):

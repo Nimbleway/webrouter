@@ -44,10 +44,13 @@ async def test_a_field_drawn_anew_at_every_key_is_one_field() -> None:
     await in_control(FIELDS, person, agent)
 
 
+@pytest.mark.parametrize("anew", [False, True])
 @pytest.mark.parametrize("done", ["page.keyboard.press('Enter')", "page.evaluate('mine.blur(); mine.focus()')"])
-async def test_a_text_corrected_and_sent_is_known_after_it_is_deleted(done: str) -> None:
+async def test_a_text_corrected_and_sent_is_known_after_it_is_deleted(done: str, anew: bool) -> None:
     async def person(page: Any) -> None:
         await page.evaluate("mine.value = ''")
+        if anew:
+            await page.evaluate(DRAWN_ANEW.replace("again.", "mine."))
         await page.focus("#mine")
         await page.keyboard.type("searched-forXY")
         for _ in range(2):
@@ -58,6 +61,44 @@ async def test_a_text_corrected_and_sent_is_known_after_it_is_deleted(done: str)
 
     async def agent(act: Act, link: Any) -> None:
         assert link.typed.texts.holds("searched-for") and not link.typed.texts.holds("searched-fo")
+
+    await in_control(FIELDS, person, agent)
+
+
+async def test_a_field_in_place_of_another_does_not_make_its_text_forgotten() -> None:
+    async def person(page: Any) -> None:
+        await page.focus("#user")
+        await page.keyboard.type("joeann")
+        await page.evaluate("user.remove(); mine.focus()")
+        await page.keyboard.press("Enter")  # what stood there already is not the person's
+        await page.focus("#again")
+        await page.keyboard.insert_text("joeann@example.com")
+
+    async def agent(act: Act, link: Any) -> None:
+        assert link.typed.texts.hide("joeann joeann@example.com") == "(hidden) (hidden)"
+        assert not link.typed.texts.holds("agents")
+
+    await in_control(FIELDS, person, agent)
+
+
+async def test_a_page_left_right_after_its_picture_shows_nothing_a_person_typed() -> None:
+    async def person(page: Any) -> None:
+        await page.focus("#user")
+        await page.keyboard.type("4711")
+
+    async def agent(act: Act, link: Any) -> None:
+        snapshot = link.handle.snapshot
+
+        async def then_leaves(**given: Any) -> Any:
+            shown = await snapshot(**given)
+            await link.page.goto(SITE + "next")
+            return shown
+
+        await act("goto", Goto(url=SITE))
+        await link.page.evaluate("user.value = '4711'")
+        link.handle.snapshot = then_leaves
+        tree = (await act("snapshot", Snapshot())).tree
+        assert "user" in tree and "4711" not in tree
 
     await in_control(FIELDS, person, agent)
 

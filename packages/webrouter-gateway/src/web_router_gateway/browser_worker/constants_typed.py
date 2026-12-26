@@ -48,7 +48,7 @@ WATCH_JS = (
       if (old.isConnected) continue;
       if (text(old) !== held.get(old)) say(old);
       fields.delete(old);
-      id = its;  // the page drew it anew, as some do at every key
+      if (Math.abs(text(at).length - text(old).length) < 2) id = its;  // drawn anew, as some pages do at every key
     }
     if (!fields.has(at)) fields.set(at, id);
     say(at);
@@ -68,9 +68,10 @@ WATCH_JS = (
   };
   const done = (event) => {  // told twice, a text is one to remember, whatever is deleted from it next
     const at = field(event);
-    if (!fields.has(at)) return;
-    if (event.key === 'Enter') say(at);
-    if (event.type === 'focusout') queueMicrotask(() => { if (at.isConnected) say(at); });  // not one drawn anew
+    const drawn = at && [...fields.keys()].some((old) => !old.isConnected && text(old) === text(at));
+    if (!fields.has(at) && !drawn) return;
+    if (event.key === 'Enter') tell(at);
+    if (event.type === 'focusout') queueMicrotask(() => { if (at.isConnected) tell(at); });  // not one drawn anew
   };
   const options = {capture: true, signal: stop.signal};
   const listen = () => {
