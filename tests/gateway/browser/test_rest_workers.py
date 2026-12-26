@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
 from tests.gateway.api.test_refusals import refusal
 from tests.gateway.browser.conftest import Client, Stand, app_of
 from tests.gateway.browser.fleet import MINUTE, SECOND, Fleet, fleet
 from tests.gateway.browser_worker.conftest import Worker
+
+from web_router_gateway.browser_worker.constants import MSG_PROXY_REFUSED
+from web_router_gateway.browser_worker.session import AddressRefused
 
 __all__ = ["fleet"]
 
@@ -55,3 +60,18 @@ async def test_an_open_no_worker_took_is_free_and_frees_its_retry_key(
         assert opened.status_code == 200, opened.text
         await client.delete(f"{SESSIONS}/{opened.json()['session_id']}")
     assert stand.holds() == [("settled", 0), ("settled", MINUTE)]
+
+
+async def test_a_page_the_worker_refuses_is_a_refusal_and_leaves_the_session_open(
+    gateway: Client, fleet: Fleet
+) -> None:
+    async def refuses(**_: Any) -> None:
+        raise AddressRefused(MSG_PROXY_REFUSED)
+
+    fleet.one.handle.goto = refuses  # type: ignore[method-assign]
+    async with gateway(browser=fleet.section()) as client:
+        path = f"{SESSIONS}/{(await client.post(SESSIONS)).json()['session_id']}"
+        went = await client.post(f"{path}/goto", json={"url": "https://example.com/"})
+        assert f"goto refused: {MSG_PROXY_REFUSED}." in refusal(went, 400, "invalid_request")["message"]
+        assert (await client.get(path)).json()["state"] == "open"
+        await client.delete(path)
