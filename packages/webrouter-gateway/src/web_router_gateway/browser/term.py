@@ -58,8 +58,9 @@ class Term:
             self._refused = False
         except Exception as error:
             if not self._refused:
+                failure = error.__cause__ if isinstance(error, ExecutionError) else error  # none of a plain refusal
                 reason = error.code if isinstance(error, ExecutionError) else type(error).__name__
-                log.warning(c.LOG_NOT_EXTENDED, reason, self.left())
+                log.warning(c.LOG_NOT_EXTENDED, reason, self.left(), exc_info=failure)
             self._refused, self._ask_from = True, self._clock() + c.EXTEND_RETRY_SECONDS
 
     def _short(self) -> bool:

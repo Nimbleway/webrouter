@@ -72,23 +72,32 @@ async def test_a_store_that_hangs_does_not_keep_a_session_open(
     assert [state for state, _ in charges(stand)] == ["settled", "released"]
 
 
-async def test_a_store_that_breaks_warns_as_a_refusal_does_and_is_logged_once(
-    stand: Stand, fleet: Fleet, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+BROKEN = OSError("the disk is full")
+
+
+@pytest.mark.parametrize("code", [None, ExecutionCode.BUDGET_STORE_UNAVAILABLE, ExecutionCode.BUDGET_EXCEEDED])
+async def test_minutes_not_held_warn_and_are_logged_once_with_what_broke(
+    stand: Stand, fleet: Fleet, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, code: Any
 ) -> None:
+    broken = None if code is ExecutionCode.BUDGET_EXCEEDED else BROKEN
     _, open_session = stand.browsers(browser=fleet.section())
     session = await open_session()
     asked = []
 
     def breaks(*args: Any) -> None:
         asked.append(args)
-        raise OSError
+        if code is None:
+            raise BROKEN
+        raise ExecutionError(code) from broken
 
     monkeypatch.setattr(meter, "reserve_hold", breaks)
     for seconds in (200, 1, constants.EXTEND_RETRY_SECONDS):
         await goes_on(stand.clock, session, seconds)
         assert session.term.warning() is not None
     assert len(asked) == 2
-    assert [record.args for record in caplog.records if record.msg == constants.LOG_NOT_EXTENDED] == [("OSError", 100)]
+    (logged,) = [record for record in caplog.records if record.msg == constants.LOG_NOT_EXTENDED]
+    assert logged.args == (code or "OSError", 100)
+    assert (logged.exc_info and logged.exc_info[1]) is broken
     await session.close()
 
 
