@@ -53,7 +53,9 @@ sleep 1
 arrived="$(docker logs "$COMPOSE_PROJECT_NAME-host")"
 [[ $arrived == *from-gateway* ]] || { echo "FAIL: the listener on the host does not work" >&2; exit 1; }
 [[ $arrived != *from-worker* ]] || { echo "FAIL: a worker's datagram reached the host" >&2; exit 1; }
-echo "ok: a worker's datagram does not reach the host"
+[[ $(docker compose logs browser-check-site) != *from-worker* ]] \
+  || { echo "FAIL: the proxy passed a worker's datagram on" >&2; exit 1; }
+echo "ok: a worker's datagram reaches neither the host nor a site"
 
 docker compose exec -T gateway python - < browser-check/session.py
 decisions="$(docker compose logs --no-log-prefix browser-egress | grep '"allow":')"

@@ -54,6 +54,9 @@ def dns() -> None:
     server.bind(("0.0.0.0", 53))
     while True:
         query, peer = server.recvfrom(512)
+        if query == b"from-worker":  # past the proxy, which browser-check.sh looks for in this log
+            print("from-worker", flush=True)
+            continue
         end = query.index(b"\0", 12) + 5
         labels, name = query[12 : end - 5], []
         while labels:

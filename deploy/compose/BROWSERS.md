@@ -5,7 +5,7 @@ way out. It is off unless you name it, and the Gateway does not send sessions to
 
 ## Run it
 
-The first start builds the worker's image, about 1.8 GB.
+Do "Run it" in [the deployment's README](README.md) first. The first start builds the worker's image, about 1.8 GB.
 
 ```bash
 ./init-browser-certs.sh
@@ -33,13 +33,16 @@ workers' networks exist only inside the host, so nothing changes on your own net
 
 What it does not do:
 
-- A page can open any port of a public address, port 25 included. Block what you don't want on your firewall.
+- The proxy allows every port of a public address. Chromium itself blocks some, such as 25, but code that
+  takes over the browser is not held to that. Block what you don't want on your firewall.
+- A page can keep every processor of this host busy. To cap a worker, add `cpus` to it in
+  `compose.browser.yaml`.
 - A refusal names the address it refused, and the session shows it like any page. So whoever uses a session
   can learn addresses from your internal DNS.
 
 ## Logs and certificates
 
-The proxy logs each connection, with the host name and never the path: `docker compose logs browser-egress`.
+The proxy logs each connection, with the host name the worker asked for and never the path: `docker compose logs browser-egress`.
 
 `init-browser-certs.sh` writes the certificates into `secrets/`, keeps existing ones, and gives them ten
 years. The key that signs them, `secrets/browser-ca.key`, is mounted in no container.
@@ -51,4 +54,5 @@ WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) ./browser-check.sh
 ```
 
 It tries the ways out from inside a worker, and from a page in its browser, on a throwaway project. It needs
-internet access. Stop a running deployment on the same host first.
+internet access. Stop a running deployment on the same host first. Its two `:browser-check` images and
+`secrets/` stay behind.

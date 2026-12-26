@@ -55,10 +55,13 @@ def test_a_page_can_exhaust_neither_the_host_nor_its_privileges(overlay: dict[st
         assert service["cap_drop"] == ["ALL"]
         assert "no-new-privileges:true" in service["security_opt"]
         assert service["logging"]["options"] == {"max-size": "10m", "max-file": "3"}
+        assert service["mem_limit"] == service["memswap_limit"]
+        assert service["pids_limit"] > 0
     for name in WORKERS:
         worker = overlay["services"][name]
         assert worker["restart"] == "always"  # each session gets a new, empty container start
-        assert {"mem_limit", "pids_limit"} <= worker.keys()
+        (seccomp,) = (option for option in worker["security_opt"] if option.startswith("seccomp="))
+        assert (COMPOSE_DIR / seccomp.removeprefix("seccomp=")).is_file()
 
 
 def test_a_worker_gets_its_certificates_and_no_other_secret(overlay: dict[str, Any]) -> None:
@@ -123,6 +126,8 @@ def test_only_the_gateway_can_command_a_worker(tmp_path: Path) -> None:
     assert (first / "tls.crt").read_text() == before
     _handshake(gateway, secrets / "browser-worker-3", host="browser-worker-3")
     assert secrets.stat().st_mode & 0o777 == 0o700
+    # The containers' user is not the one that ran the script.
+    assert {file.stat().st_mode & 0o777 for file in first.iterdir()} == {0o644}
     assert not any((folder / "browser-ca.key").exists() for folder in (gateway, first, second))
 
     (secrets / "browser-ca.crt").unlink()

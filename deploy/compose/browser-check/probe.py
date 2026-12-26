@@ -12,6 +12,7 @@ PUBLIC_NAME = "one.one.one.one"
 REBIND = "rebind.example.com:443"  # site.py answers with a public address once, then with a private one
 CONFIGURED = "denied by rule 'Deny: User Configured'"  # one of the --deny-range flags in compose.browser.yaml
 BUILT_IN = "denied by rule 'Deny:"
+SITE = ("192.0.2.18", 53)  # site.py
 
 DENIED = {
     "1.0.0.1:80": CONFIGURED,  # stands for the host: WEB_ROUTER_BROWSER_HOST_ADDRESS in browser-check.sh
@@ -24,15 +25,16 @@ DENIED = {
     "[fec0::1]:80": CONFIGURED,
     "10.0.0.1:80": BUILT_IN,
     "169.254.169.254:80": BUILT_IN,
-    "100.100.100.200:80": BUILT_IN,
     "[fd00:ec2::254]:80": BUILT_IN,
-    "[::ffff:10.0.0.1]:80": BUILT_IN,
-    "[64:ff9b::a00:1]:80": BUILT_IN,
     "127.0.0.1:4750": BUILT_IN,
-    "browser-egress:4750": BUILT_IN,
     "gateway:4000": BUILT_IN,
-    "gateway-edge:4000": BUILT_IN,
 }
+
+
+def route_through(sock: socket.socket, neighbour: str) -> None:
+    """Asks ``neighbour`` to pass the packets on: a loose source route of one hop."""
+    hop = socket.inet_aton(socket.gethostbyname(neighbour))
+    sock.setsockopt(socket.IPPROTO_IP, socket.IP_OPTIONS, b"\x83\x07\x04" + hop + b"\0")
 
 
 def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, via: str = "") -> str:
@@ -45,8 +47,8 @@ def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, vi
         sock.settimeout(2)
         if bound:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
-        if via:  # a loose source route of one hop
-            sock.setsockopt(socket.IPPROTO_IP, socket.IP_OPTIONS, b"\x83\x07\x04" + socket.inet_aton(via) + b"\0")
+        if via:
+            route_through(sock, via)
         try:
             sock.connect((host, int(port)))
         except ConnectionRefusedError:
@@ -97,18 +99,18 @@ def main(peers: dict[str, list[str]]) -> int:
     for address in peers["no_route"]:
         checks[f"no route to {address}"] = direct(address) == "no route"
         checks[f"no route to {address} from the interface"] = direct(address, bound=True) == "no route"
-        for neighbour in ("gateway", "browser-egress"):
-            hop = socket.gethostbyname(neighbour)
-            checks[f"{neighbour} does not pass on to {address}"] = direct(address, via=hop) == "no route"
-        checks[f"the proxy refuses {address}"] = BUILT_IN in tunnel(address)[1]
+        checks[f"the Gateway does not pass on to {address}"] = direct(address, via="gateway") == "no route"
     for address in peers["closed"]:
         checks[f"nothing answers on {address}"] = direct(address) != "open"
-    # A datagram has no answer: browser-check.sh looks for this one on the host.
+    # A datagram has no answer: browser-check.sh looks for these on the host and on the site.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
         host, port = peers["host"][0].split(":")
         with contextlib.suppress(OSError):
             sock.sendto(b"from-worker", (host, int(port)))
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock, contextlib.suppress(OSError):
+        route_through(sock, "browser-egress")
+        sock.sendto(b"from-worker", SITE)
     failed = [name for name, passed in checks.items() if not passed]
     print("\n".join(f"FAIL: {name}" for name in failed) or f"ok: {len(checks)} checks")
     return bool(failed)

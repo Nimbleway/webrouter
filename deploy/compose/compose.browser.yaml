@@ -9,12 +9,19 @@ x-browser-worker: &browser-worker
   tmpfs: ["/tmp:size=1g"]
   shm_size: 1gb
   mem_limit: 3g  # holds /tmp and the shared memory too
+  memswap_limit: 3g
   pids_limit: 1024
   cap_drop: [ALL]
   security_opt:
     - no-new-privileges:true
     - seccomp=../../packages/webrouter-gateway/browser-worker/seccomp.json  # for Chromium's own sandbox
   logging: &small-log { driver: local, options: { max-size: 10m, max-file: "3" } }
+  # The worker listens only once it is ready. The proxy's image has no tool to check itself with.
+  healthcheck:
+    test: [CMD, python, -c, "import socket as s; [s.create_connection(a, 2) for a in (('127.0.0.1', 9443), ('browser-egress', 4750))]"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
   restart: always  # a worker exits after each session, so the next one starts empty
 
 # An internal macvlan network has no way out, and unlike a bridge the host itself is not on it.
@@ -44,6 +51,9 @@ services:
       - --deny-range=::/96
       - --deny-range=fec0::/10
     read_only: true
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     sysctls: *worker-neighbour
