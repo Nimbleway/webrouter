@@ -6,6 +6,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
+from web_router_gateway.browser_worker.constants import LONGEST_ANSWER
+
 Position = Annotated[float, Field(ge=-100_000, le=100_000)]
 Modifiers = Annotated[int, Field(ge=0, le=15)]
 """Chromium's own sum: 1 Alt, 2 Ctrl, 4 Meta, 8 Shift."""
@@ -14,10 +16,13 @@ Modifiers = Annotated[int, Field(ge=0, le=15)]
 class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    modifiers: Modifiers = 0
+
+class _ToTab(_Input):
+    tab: int
+    """The one the person saw as they did this, by the number the view told. It is not done to any other."""
 
 
-class Mouse(_Input):
+class Mouse(_ToTab):
     type: Literal["mouse"]
     event: Literal["mouseMoved", "mousePressed", "mouseReleased"]
     x: Position
@@ -25,25 +30,27 @@ class Mouse(_Input):
     button: Literal["none", "left", "middle", "right"] = "none"
     buttons: int = Field(0, ge=0, le=7)
     clicks: int = Field(0, ge=0, le=3)
+    modifiers: Modifiers = 0
 
     def call(self) -> tuple[str, dict[str, Any]]:
         given = self.model_dump(include={"x", "y", "button", "buttons", "modifiers"})
         return "Input.dispatchMouseEvent", {**given, "type": self.event, "clickCount": self.clicks}
 
 
-class Wheel(_Input):
+class Wheel(_ToTab):
     type: Literal["wheel"]
     x: Position
     y: Position
     dx: Position
     dy: Position
+    modifiers: Modifiers = 0
 
     def call(self) -> tuple[str, dict[str, Any]]:
         given = self.model_dump(include={"x", "y", "modifiers"})
         return "Input.dispatchMouseEvent", {**given, "type": "mouseWheel", "deltaX": self.dx, "deltaY": self.dy}
 
 
-class Key(_Input):
+class Key(_ToTab):
     type: Literal["key"]
     down: bool
     key: str = Field(max_length=32)
@@ -52,6 +59,7 @@ class Key(_Input):
     """The key's Windows virtual key code, which is what a page reads as ``keyCode``."""
     text: str = Field("", max_length=8)
     """What the key types, if anything."""
+    modifiers: Modifiers = 0
 
     def call(self) -> tuple[str, dict[str, Any]]:
         given = {"key": self.key, "code": self.code, "windowsVirtualKeyCode": self.number, "modifiers": self.modifiers}
@@ -62,7 +70,7 @@ class Key(_Input):
         return "Input.dispatchKeyEvent", {**given, "type": "keyDown", "text": self.text, "unmodifiedText": self.text}
 
 
-class Paste(_Input):
+class Paste(_ToTab):
     type: Literal["paste"]
     text: str = Field(max_length=100_000)
 
@@ -76,10 +84,10 @@ class Answer(_Input):
     type: Literal["answer"]
     id: int
     accept: bool
-    text: str = Field("", max_length=10_000)
+    text: str = Field("", max_length=LONGEST_ANSWER)
 
 
-class CloseTab(_Input):
+class CloseTab(_ToTab):
     type: Literal["close_tab"]
 
 

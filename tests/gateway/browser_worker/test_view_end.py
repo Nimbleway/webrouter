@@ -105,16 +105,16 @@ async def test_a_question_of_a_page_that_closed_is_gone() -> None:
     page, other = SimpleNamespace(url="a"), SimpleNamespace(url="b")
     dialogs = Dialogs(lambda _what=None: None)
     for of in (page, other):
-        dialogs.opened(SimpleNamespace(page=of, type="alert", message=str(of is page), default_value=""))  # type: ignore[arg-type]
+        dialogs.opened(SimpleNamespace(page=of, type="alert", message=str(of is page), default_value="a" * 10_001))  # type: ignore[arg-type]
     dialogs.forget(page)  # type: ignore[arg-type]
-    assert dialogs.first == {"id": 2, "url": "b", "kind": "alert", "message": "False", "text": ""}
+    assert dialogs.first == {"id": 2, "url": "b", "kind": "alert", "message": "False", "text": "a" * 10_000}
 
 
 @pytest.mark.parametrize(("size", "done"), [((0, 0), []), ((8, 6), ["Input.insertText"])])
 async def test_what_a_person_does_before_they_see_the_tab_is_not_done(size: tuple[int, int], done: list[str]) -> None:
     did: list[str] = []
     messages = [
-        {"type": "websocket.receive", "text": '{"type": "paste", "text": "a"}'},
+        {"type": "websocket.receive", "text": '{"type": "paste", "tab": 1, "text": "a"}'},
         {"type": "websocket.disconnect"},
     ]
 
@@ -125,6 +125,6 @@ async def test_what_a_person_does_before_they_see_the_tab_is_not_done(size: tupl
         did.append(method)
 
     shown = view._View(SimpleNamespace(), SimpleNamespace(receive=receive), Typed())  # type: ignore[arg-type]
-    shown._cdp, shown._size = SimpleNamespace(send=send), size  # type: ignore[assignment]
+    shown._cdp, shown._tab, shown._size = SimpleNamespace(send=send), 1, size  # type: ignore[assignment]
     await shown._do()
     assert did == done

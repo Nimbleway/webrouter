@@ -297,7 +297,8 @@ The person opens a link of yours, clicks **Start**, and has the agent's page in 
   were open before the person came, it can begin on any of them. The person can close any but the agent's own. The
   agent keeps its own page.
 - **Alerts and questions of a page appear in the viewer**, with the site of the tab that asks, which can be another than
-  the one shown. A frame inside that tab can be of another site still.
+  the one shown. A frame inside that tab can be of another site still. No question takes any keys until
+  the person clicks into it or presses Tab.
 - **Not everything works**: passkeys, file uploads and sound do not. Dropdown lists look plainer than usual, and those
   of some pages, such as in a shadow root, do not show when open: the arrow keys choose in them all the same. A paste is
   cut after 100,000 characters.
@@ -315,10 +316,12 @@ To build a page of your own instead, open a WebSocket at the same path. Browsers
 - **The first message** is `{"code": "..."}`, within 10 seconds. The answer holds a `token` and the `seconds_left` of
   the person's 15 minutes. When 100 connections have yet to send that message, a further one is refused.
 - **The page then arrives** as JPEG images of the tab in front. Before the first one, and whenever one of them changes,
-  a text tells `{"url", "width", "height", "tabs", "dialog"}`: how many tabs are open, and a page's alert or question
-  as `{"id", "url", "kind", "message", "text"}`, or `null`. The size is 0 until a tab's first picture, and what the
-  person does meanwhile is dropped, but for `answer`, `close_tab` and `hand_back`.
-- **The person acts** with JSON messages, with positions in the page's own pixels:
+  a text tells `{"url", "width", "height", "tabs", "tab", "dialog"}`: how many tabs are open, a number for the one
+  shown, which changes whenever another tab is, and a page's alert or question as `{"id", "url", "kind", "message",
+  "text"}`, or `null`. The size is 0 until a tab's first picture, and what the person does meanwhile is dropped, but
+  for `answer`, `close_tab` and `hand_back`.
+- **The person acts** with JSON messages, with positions in the page's own pixels. All but `answer` and
+  `hand_back` also name the `tab` the person saw, and are dropped when another is in front by then:
 
   | `type` | Its fields |
   |---|---|
@@ -327,7 +330,7 @@ To build a page of your own instead, open a WebSocket at the same path. Browsers
   | `key` | `down`, `key`, `code`, `number` (its `keyCode`), `text`, `modifiers` |
   | `paste` | `text`, up to 100,000 characters |
   | `answer` | The dialog's `id`, `accept`, and the `text` for a prompt, up to 10,000 characters. Until then the view drops all but `close_tab` and `hand_back`. |
-  | `close_tab` | None. Closes the tab in front, unless it is the agent's own. |
+  | `close_tab` | None but `tab`. Closes the tab in front, unless it is the agent's own. |
   | `hand_back` | None. The agent has control again. |
 
   `modifiers` adds up 1 for Alt, 2 for Ctrl, 4 for Meta and 8 for Shift.

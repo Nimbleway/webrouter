@@ -65,6 +65,20 @@ async def test_a_person_can_close_a_tab_the_page_opened_but_not_the_page() -> No
             await until(page, "user.value === 'still here'")
 
 
+async def test_what_was_meant_for_a_tab_is_not_done_in_the_one_that_opened_over_it() -> None:
+    async with serving(OPENER) as (session, address), connect(address) as socket:
+        seen, page = Seen(socket), await page_of(session)
+        await seen.next(bytes)
+        await click(seen, 50, 120)
+        state = await told(seen, url="http://shop.example.com/login")
+        await seen.next(bytes)
+        await seen.do(type="paste", tab=state["tab"] - 1, text="for the first ")
+        await seen.do(type="close_tab", tab=state["tab"] - 1)
+        await seen.do(type="paste", text="for this one")
+        await until(page.context.pages[1], "user.value === 'for this one'")
+        assert await page.input_value("#user") == ""
+
+
 async def test_a_tab_that_hangs_as_it_loads_is_told_of_and_can_be_closed() -> None:
     hangs = "<script>if (location.pathname === '/login') for (;;);</script>"
     async with serving(OPENER + hangs) as (_, address), connect(address) as socket:
@@ -114,7 +128,7 @@ async def test_a_tab_that_hangs_can_be_closed() -> None:
     [
         ({"accept": True, "text": "blue"}, "blue"),
         ({"accept": True, "text": "crimson"}, "crimson"),
-        ({"accept": False}, "null"),
+        ({"accept": False, "text": "blue"}, "null"),
     ],
 )
 async def test_a_person_answers_the_pages_question(answer: dict[str, Any], result: str) -> None:
@@ -126,8 +140,7 @@ async def test_a_person_answers_the_pages_question(answer: dict[str, Any], resul
             await seen.next(bytes)
             await click(seen, 300, 300)
             asked = {
-                "id": 1,
-                "url": "http://shop.example.com/",
+                **{"id": 1, "url": "http://shop.example.com/"},
                 "kind": "prompt",
                 "message": "Colour?",
                 "text": "crimson",
@@ -140,7 +153,8 @@ async def test_a_person_answers_the_pages_question(answer: dict[str, Any], resul
                 await told(seen, dialog=None)
             await until(page, f"document.title === '{result}'")
             assert await page.input_value("#user") == ""
-            assert not (await session.control(ID)).typed.texts.holds("crimson")  # the page's own word
+            typed = (await session.control(ID)).typed.texts
+            assert typed.holds("blue") == (result == "blue") and not typed.holds("crimson")  # the page's own word
 
 
 async def test_a_question_nobody_is_left_to_answer_does_not_hold_the_page() -> None:

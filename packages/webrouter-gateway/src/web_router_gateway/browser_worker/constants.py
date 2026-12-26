@@ -44,6 +44,8 @@ INPUT_SECONDS = 1.0
 """How long the next thing a person does waits for the page to take the one before, which a dialog can hold up."""
 LONGEST_DIALOG = 2_000
 """How much of a dialog's text a person is shown."""
+LONGEST_ANSWER = 10_000
+"""How long the text of a prompt may be, both what the page suggests and what the person answers."""
 MAX_VIEWER_MESSAGE = 1 << 20
 """The largest message a live view may send, in bytes."""
 LONGEST_SECONDS = 7 * 24 * 3600.0

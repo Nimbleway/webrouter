@@ -14,13 +14,15 @@ const ENDED = {
 
 let code = location.hash.slice(1);
 let token = null, socket = null, until = 0, over = false;
-let state = {url: "", width: 0, height: 0, tabs: 1, dialog: null};
+let state = {url: "", width: 0, height: 0, tabs: 1, tab: null, dialog: null};
 
 const send = (message) => {
   if (socket?.readyState === WebSocket.OPEN && token) socket.send(JSON.stringify(message));
 };
 // Nothing goes to a page the person does not see: its tab has no picture yet, or a question is in front of it.
-const act = (message) => { if (!screen.classList.contains("waiting") && !state.dialog) send(message); };
+const act = (message) => {
+  if (!screen.classList.contains("waiting") && !state.dialog) send({...message, tab: state.tab});
+};
 const parsed = (url) => URL.canParse(url) ? new URL(url) : null;
 
 function say(text, button = "") {
@@ -48,6 +50,7 @@ function told(message) {
     until = Date.now() + message.seconds_left * 1000;
     return;
   }
+  if (message.tab !== state.tab) screen.classList.add("waiting");  // until a picture of this tab is drawn
   state = message;
   show();
 }
@@ -60,7 +63,6 @@ function show() {
   document.querySelector("#address i").hidden = url?.protocol !== "http:";
   find("close-tab").hidden = state.tabs < 2;
   bar.hidden = false;
-  if (!state.width) screen.classList.add("waiting");  // until a picture of this tab is drawn
   ask(state.dialog);
 }
 
@@ -79,6 +81,7 @@ function ask(dialog) {
   find("no").hidden = dialog.kind === "alert";
   question.close();
   question.show();  // not as a modal one, which would keep the person from handing the page back
+  question.focus();  // and not its field, as the person may be typing into a page of another site
 }
 
 function answer(accept) {
@@ -89,30 +92,29 @@ function answer(accept) {
 
 let waiting = null, drawing = false;
 async function draw(picture) {
-  waiting = picture;
+  waiting = {picture, tab: state.tab};
   if (drawing) return;
   drawing = true;
   while (waiting) {  // only the latest, when they come faster than they are drawn
-    const next = waiting;
+    const {picture: next, tab} = waiting;
     waiting = null;
     const image = await createImageBitmap(next).catch(() => null);
-    if (!image) continue;
+    if (!image || tab !== state.tab) continue;  // another tab is shown by now
     [screen.width, screen.height] = [image.width, image.height];
     screen.getContext("2d").drawImage(image, 0, 0);
     image.close();
-    if (state.width) screen.classList.remove("waiting");
+    screen.classList.remove("waiting");
+    screen.hidden = false;
+    if (notice.hidden) continue;
+    say("");
+    if (!question.open) keys.focus();
   }
   drawing = false;
-  if (over || !token) return;
-  screen.hidden = false;
-  if (notice.hidden) return;
-  say("");
-  if (!question.open) keys.focus();
 }
 
 function ended(reason) {
   if (over) return;
-  state = {...state, width: 0, dialog: null};
+  state = {...state, tab: null, dialog: null};
   ask(null);
   screen.classList.add("waiting");
   if (reason in ENDED || reason === 1000) return finish(ENDED[reason] ?? "You handed the page back. You can close this window.");
@@ -140,7 +142,7 @@ start.addEventListener("click", () => {
   connect();
 });
 find("hand-back").addEventListener("click", () => send({type: "hand_back"}));
-find("close-tab").addEventListener("click", () => { send({type: "close_tab"}); keys.focus(); });
+find("close-tab").addEventListener("click", () => { send({type: "close_tab", tab: state.tab}); keys.focus(); });
 find("yes").addEventListener("click", () => answer(true));
 find("no").addEventListener("click", () => answer(false));
 find("answer").addEventListener("keydown", (event) => { if (event.key === "Enter") answer(true); });

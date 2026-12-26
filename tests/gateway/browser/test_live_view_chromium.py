@@ -61,7 +61,7 @@ async def test_a_person_types_into_the_agents_page_and_the_agent_goes_on(stand: 
             async with asyncio.timeout(20):
                 got = [await socket.recv() for _ in range(4)]  # the token, the tab, its size, its picture
             assert json.loads(got[2])["url"] == "http://shop.example.com/" and got[3][:3] == b"\xff\xd8\xff"
-            await socket.send(json.dumps({"type": "paste", "text": "sam@example.com"}))
+            await socket.send(json.dumps({"type": "paste", "tab": 1, "text": "sam@example.com"}))
             await socket.send(json.dumps({"type": "hand_back"}))
             assert await closed(socket) == 1000
         snapshot = await own.post(f"{path}/snapshot", json={})

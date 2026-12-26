@@ -10,12 +10,12 @@ from pydantic import ValidationError
 
 from web_router_gateway.browser_worker.inputs import read
 
-MOUSE = {"type": "mouse", "event": "mouseMoved", "x": 1, "y": 2}
-WHEEL = {"type": "wheel", "x": 1, "y": 2, "dx": 0, "dy": 3}
-KEY = {"type": "key", "down": True, "key": "a", "code": "KeyA", "number": 65}
-PASTE = {"type": "paste", "text": "a"}
+MOUSE = {"type": "mouse", "tab": 1, "event": "mouseMoved", "x": 1, "y": 2}
+WHEEL = {"type": "wheel", "tab": 1, "x": 1, "y": 2, "dx": 0, "dy": 3}
+KEY = {"type": "key", "tab": 1, "down": True, "key": "a", "code": "KeyA", "number": 65}
+PASTE = {"type": "paste", "tab": 1, "text": "a"}
 ANSWER = {"type": "answer", "id": 1, "accept": True}
-CLOSE = {"type": "close_tab"}
+CLOSE = {"type": "close_tab", "tab": 1}
 
 
 @pytest.mark.parametrize(
@@ -44,6 +44,8 @@ def test_what_a_person_can_do_is_taken(given: dict[str, Any]) -> None:
         {**PASTE, "text": "a" * 100_001},
         {**ANSWER, "text": "a" * 10_001},
         {"type": "drag"},
+        {"type": "close_tab"},
+        {"type": "paste", "text": "a"},
     ],
 )
 def test_what_a_person_could_not_do_is_refused(given: dict[str, Any]) -> None:

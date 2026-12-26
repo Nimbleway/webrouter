@@ -6,7 +6,7 @@ import contextlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from web_router_gateway.browser_worker.constants import LONGEST_DIALOG
+from web_router_gateway.browser_worker.constants import LONGEST_ANSWER, LONGEST_DIALOG
 
 if TYPE_CHECKING:
     from playwright.async_api import Dialog, Page
@@ -34,7 +34,7 @@ class Dialogs:
             "url": dialog.page.url if dialog.page else "",
             "kind": dialog.type,
             "message": dialog.message[:LONGEST_DIALOG],
-            "text": dialog.default_value[:LONGEST_DIALOG],
+            "text": dialog.default_value[:LONGEST_ANSWER],
         }
 
     def opened(self, dialog: Dialog) -> None:
