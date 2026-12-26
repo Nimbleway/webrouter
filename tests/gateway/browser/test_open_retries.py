@@ -120,7 +120,7 @@ async def test_an_open_stopped_before_its_vendor_was_asked_frees_the_key(
         goes_on.wait(5)
         reserve(*args)
 
-    async with gateway() as client:
+    async with gateway(**TWO_EACH) as client:
         with monkeypatch.context() as patched:
             patched.setattr(meter, "reserve_hold", slow)
             opening = asyncio.create_task(client.post(SESSIONS, headers=RETRY))
