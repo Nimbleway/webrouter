@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import ipaddress
 import ssl
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -12,6 +13,7 @@ from typing import Any
 import httpx
 import pytest
 import uvicorn
+from cryptography.x509.oid import ExtendedKeyUsageOID, ObjectIdentifier
 
 from tests.gateway.browser_worker.conftest import FakeHandle, Worker, write_certificates
 from web_router.exceptions import ProviderError
@@ -22,10 +24,11 @@ from web_router_gateway.browser_worker.checks import (
     refuse_direct_connection,
     require_chromium,
 )
-from web_router_gateway.browser_worker.constants import ENV_PROXY
+from web_router_gateway.browser_worker.constants import ENV_PROXY, OUTSIDE
 from web_router_gateway.browser_worker.session import OnlySession
 
 PROXY = "http://browser-egress:4750"
+SERVER = ExtendedKeyUsageOID.SERVER_AUTH
 
 
 def test_the_proxy_is_read_from_the_environment() -> None:
@@ -62,6 +65,10 @@ async def test_a_network_that_leads_out_by_itself_is_refused() -> None:
     await refuse_direct_connection([("127.0.0.1", port)])
 
 
+def test_both_kinds_of_address_are_tried() -> None:
+    assert {ipaddress.ip_address(host).version for host, _ in OUTSIDE} == {4, 6}
+
+
 async def test_an_address_that_never_answers_does_not_hold_the_start(monkeypatch: pytest.MonkeyPatch) -> None:
     async def silent(*_address: Any) -> None:
         await asyncio.Event().wait()
@@ -88,15 +95,33 @@ async def test_a_chromium_that_does_not_start_is_refused_and_one_that_does_is_st
 
 @pytest.mark.parametrize("missing", ["ca.crt", "tls.crt", "tls.key"])
 def test_a_worker_without_its_certificates_is_refused(worker: Worker, tmp_path: Path, missing: str) -> None:
-    write_certificates(tmp_path)
+    write_certificates(tmp_path, SERVER)
     (tmp_path / missing).unlink()
     with pytest.raises(WorkerRefused, match=str(tmp_path)):
         entry.server_config(OnlySession(worker._open, worker.finished.set), tmp_path)
 
 
+def test_a_certificate_only_openssl_reads_is_refused(worker: Worker, tmp_path: Path) -> None:
+    write_certificates(tmp_path, SERVER)
+    (tmp_path / "tls.crt").write_text((tmp_path / "tls.crt").read_text().replace("CERTIFICATE", "TRUSTED CERTIFICATE"))
+    with pytest.raises(WorkerRefused, match=str(tmp_path)):
+        entry.server_config(OnlySession(worker._open, worker.finished.set), tmp_path)
+
+
+@pytest.mark.parametrize(
+    "usages", [(), (SERVER, ExtendedKeyUsageOID.CLIENT_AUTH), (ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE,)]
+)
+def test_a_certificate_that_could_command_another_worker_is_refused(
+    worker: Worker, tmp_path: Path, usages: tuple[ObjectIdentifier, ...]
+) -> None:
+    write_certificates(tmp_path, *usages)
+    with pytest.raises(WorkerRefused, match="serverAuth"):
+        entry.server_config(OnlySession(worker._open, worker.finished.set), tmp_path)
+
+
 async def test_only_a_client_with_a_certificate_of_the_same_authority_is_served(worker: Worker, tmp_path: Path) -> None:
-    write_certificates(tmp_path)
-    write_certificates(tmp_path / "stranger")
+    write_certificates(tmp_path, SERVER)
+    write_certificates(tmp_path / "stranger", SERVER)
     async with listening(worker, tmp_path) as url:
         assert (await health(url, tmp_path, tmp_path)).status_code == 200
         for own in (None, tmp_path / "stranger"):
@@ -122,6 +147,6 @@ async def listening(worker: Worker, tls: Path) -> AsyncIterator[str]:
 async def health(url: str, authority: Path, own: Path | None) -> httpx.Response:
     context = ssl.create_default_context(cafile=str(authority / "ca.crt"))
     if own is not None:
-        context.load_cert_chain(own / "tls.crt", own / "tls.key")
+        context.load_cert_chain(own / "client.crt", own / "client.key")
     async with httpx.AsyncClient(verify=context) as client:
         return await client.get(f"{url}/healthz")

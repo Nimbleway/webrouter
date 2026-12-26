@@ -7,9 +7,8 @@ of the library's exception, so the Gateway can raise the same one.
 from __future__ import annotations
 
 import re
-from typing import TypeVar
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
@@ -21,6 +20,7 @@ from web_router_gateway.browser_worker.actions import ACTIONS, OpenSession
 from web_router_gateway.browser_worker.constants import (
     ERROR_BAD_REQUEST,
     ERROR_BUSY,
+    ERROR_NO_ROUTE,
     ERROR_NO_SESSION,
     ERROR_NOT_OPENED,
     ERROR_REFUSED,
@@ -29,8 +29,6 @@ from web_router_gateway.browser_worker.constants import (
     SESSION_ID_PATTERN,
 )
 from web_router_gateway.browser_worker.session import AddressRefused, NoSuchSession, OnlySession, WorkerBusy
-
-_Body = TypeVar("_Body", bound=BaseModel)
 
 
 def build_app(session: OnlySession) -> Starlette:
@@ -43,7 +41,7 @@ def build_app(session: OnlySession) -> Starlette:
         session_id = request.path_params["session_id"]
         if not re.fullmatch(SESSION_ID_PATTERN, session_id):
             return _error(404, ERROR_NO_SESSION, MSG_NO_SESSION)
-        await session.open(session_id, await _body(request, OpenSession))
+        await session.open(session_id, OpenSession.model_validate_json(await request.body()))
         return Response(status_code=201)
 
     async def act(request: Request) -> Response:
@@ -51,14 +49,17 @@ def build_app(session: OnlySession) -> Starlette:
         kind = ACTIONS.get(name)
         if kind is None:
             raise HTTPException(404)
-        result = await session.act(request.path_params["session_id"], name, await _body(request, kind))
-        return Response(result.model_dump_json(), media_type="application/json")
+        result = await session.act(
+            request.path_params["session_id"], name, kind.model_validate_json(await request.body())
+        )
+        readable = {name: _readable(value) for name, value in result if isinstance(value, str)}
+        return Response(result.model_copy(update=readable).model_dump_json(), media_type="application/json")
 
     async def close_session(request: Request) -> Response:
         await session.close(request.path_params["session_id"])
         return Response(status_code=204)
 
-    return Starlette(
+    app = Starlette(
         routes=[
             Route("/healthz", health, methods=["GET"]),
             Route("/session/{session_id}", open_session, methods=["POST"]),
@@ -66,6 +67,7 @@ def build_app(session: OnlySession) -> Starlette:
             Route("/session/{session_id}/{action}", act, methods=["POST"]),
         ],
         exception_handlers={
+            HTTPException: _no_route,
             ValidationError: _malformed,
             ValueError: lambda _request, exc: _error(400, ERROR_BAD_REQUEST, str(exc)),
             WorkerBusy: lambda _request, _exc: _error(409, ERROR_BUSY, MSG_BUSY),
@@ -75,10 +77,15 @@ def build_app(session: OnlySession) -> Starlette:
             WebRouterError: lambda _request, exc: _error(503, ERROR_NOT_OPENED, str(exc)),
         },
     )
+    app.router.redirect_slashes = False  # a path is one of these or it is not found
+    return app
 
 
-async def _body(request: Request, kind: type[_Body]) -> _Body:
-    return kind.model_validate_json(await request.body())
+def _no_route(_request: Request, exc: Exception) -> Response:
+    assert isinstance(exc, HTTPException)
+    response = _error(exc.status_code, ERROR_NO_ROUTE, exc.detail)
+    response.headers.update(exc.headers or {})
+    return response
 
 
 def _malformed(_request: Request, exc: Exception) -> Response:
@@ -95,4 +102,9 @@ def _action_failed(_request: Request, exc: Exception) -> Response:
 
 
 def _error(status: int, kind: str, detail: str) -> Response:
-    return JSONResponse({"error": {"type": kind, "detail": detail}}, status_code=status)
+    return JSONResponse({"error": {"type": kind, "detail": _readable(detail)}}, status_code=status)
+
+
+def _readable(text: str) -> str:
+    """``text`` without the halves of characters a page can put in its title, which no JSON can carry."""
+    return text.encode("utf-8", "replace").decode()

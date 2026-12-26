@@ -12,9 +12,11 @@ from pathlib import Path
 import uvicorn
 
 from web_router_gateway.browser_worker.app import build_app
+from web_router_gateway.browser_worker.browser import browser_opener
 from web_router_gateway.browser_worker.checks import (
     WorkerRefused,
     proxy_address,
+    refuse_client_certificate,
     refuse_direct_connection,
     require_chromium,
 )
@@ -31,7 +33,7 @@ from web_router_gateway.browser_worker.constants import (
     WORKER_PORT,
     WORKER_PROG,
 )
-from web_router_gateway.browser_worker.session import OnlySession, browser_opener
+from web_router_gateway.browser_worker.session import OnlySession
 
 
 def main() -> int:
@@ -68,9 +70,12 @@ def server_config(session: OnlySession, tls: Path) -> uvicorn.Config:
     )
     try:
         config.load()
-    except OSError as exc:
+        refuse_client_certificate(tls / TLS_CERT)
+    except (OSError, ValueError) as exc:
         names = ", ".join((TLS_CA, TLS_CERT, TLS_KEY))
-        raise WorkerRefused(MSG_BAD_TLS.format(folder=tls, reason=exc.strerror or exc, names=names)) from exc
+        raise WorkerRefused(
+            MSG_BAD_TLS.format(folder=tls, reason=getattr(exc, "strerror", None) or exc, names=names)
+        ) from exc
     return config
 
 

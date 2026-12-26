@@ -11,7 +11,7 @@ import pytest
 from tests.gateway.browser_worker.conftest import HERE, Worker
 from tests.test_browser_actions import needs_chrome
 from web_router_gateway.browser_worker.actions import OpenSession
-from web_router_gateway.browser_worker.session import browser_opener
+from web_router_gateway.browser_worker.browser import browser_opener
 
 SHOP = "<title>Shop</title><a href='http://shop.example.com/out'>out</a>"
 
@@ -86,7 +86,7 @@ class Receiver(asyncio.DatagramProtocol):
 async def test_a_session_opens_a_site_that_speaks_only_http_and_no_private_address_behind_it(worker: Worker) -> None:
     async with proxy() as (address, _):
         worker.handle = await browser_opener(address)(OpenSession(timeout=60))  # type: ignore[assignment]
-        await worker.start()
+        assert (await worker.post(HERE, {"timeout": 60})).status_code == 201
         opened = await worker.post(f"{HERE}/goto", {"url": "http://shop.example.com/"})
         clicked = await worker.post(f"{HERE}/click", {"selector": "a"})
         await worker.client.delete(HERE)

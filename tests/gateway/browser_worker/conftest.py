@@ -14,7 +14,7 @@ import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import NameOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 from web_router.types_page import PageState
 from web_router_gateway.browser_worker.actions import OpenSession
@@ -34,8 +34,10 @@ class FakeHandle:
     raises: Exception | None = None
     gate: asyncio.Event | None = None
     released: int = 0
+    connected: Callable[..., Any] | None = None
 
-    def on_connect(self, _callback: Callable[..., Any]) -> None: ...
+    def on_connect(self, callback: Callable[..., Any]) -> None:
+        self.connected = callback
 
     async def release(self) -> None:
         self.released += 1
@@ -77,6 +79,7 @@ class Worker:
 
     async def start(self, timeout: float = 60) -> None:
         assert (await self.post(HERE, {"timeout": timeout})).status_code == 201
+        self.handle.calls.clear()  # the first is the worker's own, to connect
 
 
 @pytest.fixture
@@ -86,24 +89,28 @@ async def worker() -> AsyncIterator[Worker]:
         yield worker
 
 
-def write_certificates(folder: Path) -> None:
-    """An authority of its own, and one certificate for ``localhost`` that it signed."""
+def write_certificates(folder: Path, *usages: x509.ObjectIdentifier) -> None:
+    """An authority of its own, a certificate it signed for ``localhost``, for ``usages``, and one for a client."""
     folder.mkdir(exist_ok=True)
-    authority, leaf = (ec.generate_private_key(ec.SECP256R1()) for _ in range(2))
-    names = {key: x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, key)]) for key in ("authority", "localhost")}
-    now = datetime.datetime.now(datetime.UTC)
-    for file, key, name, extension in (
-        ("ca.crt", authority, "authority", x509.BasicConstraints(ca=True, path_length=None)),
-        ("tls.crt", leaf, "localhost", x509.SubjectAlternativeName([x509.DNSName("localhost")])),
-    ):
-        builder = x509.CertificateBuilder(
-            names["authority"], names[name], key.public_key(), x509.random_serial_number()
+    keys = {file: ec.generate_private_key(ec.SECP256R1()) for file in ("ca", "tls", "client")}
+    issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "authority")])
+    now, hour = datetime.datetime.now(datetime.UTC), datetime.timedelta(hours=1)
+    extensions: dict[str, list[x509.ExtensionType]] = {
+        "ca": [x509.BasicConstraints(ca=True, path_length=None)],
+        "tls": [x509.SubjectAlternativeName([x509.DNSName("localhost")])]
+        + ([x509.ExtendedKeyUsage(usages)] if usages else []),
+        "client": [x509.ExtendedKeyUsage([ExtendedKeyUsageOID.CLIENT_AUTH])],
+    }
+    for file, key in keys.items():
+        name = issuer if file == "ca" else x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, file)])
+        builder = x509.CertificateBuilder(issuer, name, key.public_key(), x509.random_serial_number())
+        builder = builder.not_valid_before(now - hour).not_valid_after(now + hour)
+        for extension in extensions[file]:
+            builder = builder.add_extension(extension, critical=False)
+        certificate = builder.sign(keys["ca"], hashes.SHA256())
+        (folder / f"{file}.crt").write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+        (folder / f"{file}.key").write_bytes(
+            key.private_bytes(
+                serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+            )
         )
-        builder = builder.not_valid_before(now - datetime.timedelta(hours=1)).not_valid_after(
-            now + datetime.timedelta(hours=1)
-        )
-        certificate = builder.add_extension(extension, critical=False).sign(authority, hashes.SHA256())
-        (folder / file).write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
-    (folder / "tls.key").write_bytes(
-        leaf.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    )

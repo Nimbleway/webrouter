@@ -49,9 +49,23 @@ async def test_a_session_closed_while_it_opens_is_released_once_it_is_there(work
     assert not worker.finished.is_set()
 
     opening.set()
-    await asyncio.gather(opened, closed)
+    answer, _ = await asyncio.gather(opened, closed)
 
+    assert answer.status_code == 503, "it opened nothing the caller can use"
     assert (worker.handle.released, worker.finished.is_set()) == (1, True)
+
+
+async def test_a_browser_that_never_starts_ends_with_its_time(worker: Worker, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(session_module, "RELEASE_SECONDS", 0.05)
+    worker.opening = asyncio.Event().wait
+
+    opened = asyncio.create_task(worker.post(HERE, {"timeout": 0.05}))
+    while not worker.opened:
+        await asyncio.sleep(0)
+    answers = await asyncio.wait_for(asyncio.gather(opened, worker.post(f"{HERE}/read")), 5)
+
+    assert [(a.status_code, a.json()["error"]["type"]) for a in answers] == [(503, "BrowserNotOpened")] * 2
+    assert worker.finished.is_set()
 
 
 async def test_a_session_whose_open_was_given_up_on_can_still_be_closed(worker: Worker) -> None:
@@ -81,7 +95,7 @@ async def test_a_browser_that_will_not_close_still_ends_the_worker(
     monkeypatch.setattr(worker.handle, "release", release)
     await worker.start()
 
-    assert (await worker.client.delete(HERE)).status_code == 204
+    assert (await asyncio.wait_for(worker.client.delete(HERE), 5)).status_code == 204
     assert worker.finished.is_set()
 
 
@@ -107,6 +121,7 @@ async def test_a_refused_address_never_reaches_the_browser(worker: Worker, url: 
     answer = await worker.post(f"{HERE}/goto", {"url": url})
 
     assert (answer.status_code, answer.json()["error"]["type"]) == (403, "AddressRefused")
+    assert "WEB_ROUTER_" not in answer.json()["error"]["detail"], "a worker has no such setting"
     assert worker.handle.calls == []
 
 
