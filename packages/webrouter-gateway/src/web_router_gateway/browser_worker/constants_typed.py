@@ -36,11 +36,14 @@ WATCH_JS = (
   window[watch]?.();  // of a takeover that failed
   const fields = new Map();
   const stop = new AbortController();
+  const say = (at) => {
+    try { window[told]([fields.get(at), text(at)]).catch(() => 0); } catch { /* nobody listens any more */ }
+  };
   const tell = (at) => {
     at[seen] = true;
-    for (const old of fields.keys()) if (!old.isConnected) fields.delete(old);  // the page drew it anew
+    for (const old of fields.keys()) if (!old.isConnected) { say(old); fields.delete(old); }  // the page drew it anew
     if (!fields.has(at)) fields.set(at, Math.random().toString(36).slice(2));
-    try { window[told]([fields.get(at), text(at)]).catch(() => 0); } catch { /* nobody listens any more */ }
+    say(at);
   };
   const field = (event) => {
     const at = event.composedPath()[0];
