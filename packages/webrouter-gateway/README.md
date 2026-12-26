@@ -301,7 +301,7 @@ sends what the person does.
   | `wheel` | `x`, `y`, `dx`, `dy`, `modifiers` |
   | `key` | `down`, `key`, `code`, `number` (its `keyCode`), `text`, `modifiers` |
   | `paste` | `text`, up to 100,000 characters |
-  | `hand_back` | None. The agent has control again. |
+  | `hand_back` | None. The agent has control again, unless someone has opened a newer link by then. |
 
   `modifiers` adds up 1 for Alt, 2 for Ctrl, 4 for Meta and 8 for Shift.
 - **When the connection drops, nobody has control.** The same `token` opens the page again, as `{"token": "..."}`,
