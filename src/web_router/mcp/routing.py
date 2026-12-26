@@ -27,16 +27,17 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
+from web_router.constants_search_first import MCP_MSG_SEARCHED_FIRST
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.hooks import check_plan
 from web_router.mcp.identity import usable
 from web_router.mcp.page_read import shape_read
+from web_router.mcp.search_first import planned
 from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research, shape_search
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.shaping_extract import shape_extract
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget
-from web_router.routing.goal import goal_option
 from web_router.routing.plan_type import Plan
 from web_router.types import (
     BrowseResponse,
@@ -104,7 +105,7 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
         # Only served methods are offered to the router; a plan can still land on one the allowlist leaves out,
         # when no offered method fits and the merge rule falls back to search. That plan is shown, never run.
         served = frozenset(usable(tools.served))  # a caller allowed fewer tools gets no others run through web_run
-        plan = await tools.router.plan(prompt, budget=budget, allowed_tools=served, **goal_option(goal))
+        plan, note = await planned(tools, prompt, goal, budget, served)
         blocked = None
         if plan.tool not in served:
             blocked = MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS)
@@ -113,7 +114,18 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
         if blocked:
             raise ValueError(blocked)
         await check_plan(plan.tool, plan.params)
-        return await _ran(tools, plan, budget)
+        answer = await _ran(tools, plan, budget)
+        if not note:
+            return answer
+        earlier = answer.get("note")
+        if note == MCP_MSG_SEARCHED_FIRST:
+            return _note_last({**answer, "note": f"{earlier} {note}" if earlier else note})
+        return {**answer, "note": f"{note} {earlier}" if earlier else note}
+
+
+def _note_last(answer: dict[str, Any]) -> dict[str, Any]:
+    """``answer`` with its note as the last thing the agent reads of it."""
+    return {name: answer[name] for name in sorted(answer, key="note".__eq__)}
 
 
 async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:

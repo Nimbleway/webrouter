@@ -65,6 +65,7 @@ from web_router.constants_remote import (
     REMOTE_ROUTER_NAME,
 )
 from web_router.constants_routing import RULES_ROUTER_NAME
+from web_router.constants_search_first import ENV_MCP_SEARCH_FIRST, MCP_SEARCH_FIRST_ON
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.env_policy import switch
 from web_router.mcp.routing_named import display_name, hosts_in, imported, read_config
@@ -90,6 +91,8 @@ class McpRouting:
     full_decision: bool = field(default_factory=lambda: switch(ENV_MCP_DECISION) == MCP_DECISION_FULL)
     """Whether a ``web_run`` result carries the whole decision record (``WEB_ROUTER_MCP_DECISION``), read at
     startup so a value the switch does not take stops the server."""
+    search_first: bool = field(default_factory=lambda: switch(ENV_MCP_SEARCH_FIRST) == MCP_SEARCH_FIRST_ON)
+    """Whether ``web_run`` searches where its router picks research (``WEB_ROUTER_MCP_SEARCH_FIRST``)."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:
