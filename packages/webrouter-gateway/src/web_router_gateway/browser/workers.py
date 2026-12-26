@@ -34,8 +34,8 @@ class WorkerPool:
     def __init__(self, settings: Workers, *, clock: Callable[[], float] = time.monotonic) -> None:
         self._addresses, self._tls, self._clock = settings.addresses, _tls(Path(settings.certificates)), clock
 
-    async def open(self, ending: asyncio.Event) -> AsyncBrowserHandle:
-        """A session on a worker that was free, waiting up to :data:`~c.WORKER_WAIT_SECONDS` for one.
+    async def open(self, ending: asyncio.Event, longest: float) -> AsyncBrowserHandle:
+        """A session of ``longest`` seconds at most on a free worker, waiting :data:`~c.WORKER_WAIT_SECONDS` for one.
 
         Raises:
             ExecutionError: ``gateway_busy``, when none took it in time or ``ending`` was set meanwhile.
@@ -49,7 +49,7 @@ class WorkerPool:
                     break
                 session = WorkerSession(address, self._tls, self._clock)
                 try:
-                    await session.open()
+                    await session.open(longest)
                     return cast(AsyncBrowserHandle, session)  # which has the members the library uses
                 except NotTaken as refusal:
                     refusals[address] = refusal

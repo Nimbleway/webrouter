@@ -100,7 +100,10 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
                 "operationId": "browser_status",
                 "summary": "Where an open session stands",
                 "parameters": [_SESSION_PARAMETER],
-                "responses": {"200": _ok("Free, and not an action that keeps the session open.", _STATUS), **refusals},
+                "responses": {
+                    "200": _ok("Free, and not an action that keeps the session open.", _STATUS, _NOTE),
+                    **refusals,
+                },
             },
             "delete": {
                 "operationId": "browser_close",

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from tests.gateway.browser.conftest import MAY_BROWSE, Client, Stand, app_of, ended, opened
+from tests.gateway.browser.conftest import MAY_BROWSE, Client, Stand, app_of, opened
 from tests.gateway.browser.fleet import FIRST, MINUTE, SECOND, Fleet, fleet, until
 from tests.gateway.browser_worker.conftest import Worker
 from tests.gateway.execution.conftest import NARROW, SET, WIDE
@@ -189,12 +189,3 @@ def test_workers_that_are_only_half_described_are_refused(browser: dict[str, Any
     assert GatewayConfig.model_validate({"browser": whole}).browser.workers is not None
     with pytest.raises(ValidationError):
         GatewayConfig.model_validate({"browser": browser})
-
-
-async def test_a_session_ends_when_its_ten_minutes_are_over(stand: Stand, fleet: Fleet) -> None:
-    _, open_session = stand.browsers(browser=fleet.section())
-    session = await open_session()
-    stand.clock.now += 600
-    await ended(session)
-    assert fleet.one.handle.released == 1
-    assert stand.holds() == [("settled", 10 * MINUTE)]

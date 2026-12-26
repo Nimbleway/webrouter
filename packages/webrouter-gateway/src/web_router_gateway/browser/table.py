@@ -19,7 +19,7 @@ from web_router_gateway.browser.constants import MSG_BETWEEN, MSG_KEY_CAP, MSG_N
 from web_router_gateway.browser.session import Session
 from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.config.schema_browser import Captcha
+from web_router_gateway.config.schema_browser import Browser, Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution.dispatch import HTTP_OK
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -42,9 +42,9 @@ class Browsers:
         self._stopping = False
 
     @property
-    def captcha(self) -> Captcha | None:
-        """What a session that solves CAPTCHAs is held to; ``None`` when this Gateway opens none."""
-        return self._config.browser.captcha
+    def settings(self) -> Browser:
+        """What the operator allows of the sessions."""
+        return self._config.browser
 
     async def open(
         self,
@@ -57,7 +57,7 @@ class Browsers:
     ) -> Session:
         """A new session for ``principal``, once its vendor has opened it; ``request_id`` names its hold and its row.
 
-        With ``solve_captchas``, it is held to the sites of :attr:`captcha` and charged its fee.
+        With ``solve_captchas``, it is held to the sites of ``browser.captcha`` and charged its fee.
 
         A repeated ``retry_key`` opens nothing: it gets the session it opened while that one is open in this process,
         and a :class:`ClaimError` after, or when it asks for something else. The key is
@@ -65,7 +65,7 @@ class Browsers:
         """
         if not grant.allows_method(BROWSER_METHOD):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
-        captcha, body = self.captcha if solve_captchas else None, {"solve_captchas": solve_captchas}
+        captcha, body = self.settings.captcha if solve_captchas else None, {"solve_captchas": solve_captchas}
 
         async def opening(claim: str) -> tuple[Session, int]:
             session = None
@@ -146,7 +146,9 @@ class Browsers:
         if sessions:
             _, unfinished = await asyncio.wait([session.task for session in sessions], timeout=STOP_SECONDS)
             if unfinished:
-                log.warning("stopped with %d browser sessions unsettled; their full holds are charged", len(unfinished))
+                log.warning(
+                    "stopped with %d browser sessions unsettled; all that is held for them is charged", len(unfinished)
+                )
 
 
 def _usable(session: Session) -> bool:

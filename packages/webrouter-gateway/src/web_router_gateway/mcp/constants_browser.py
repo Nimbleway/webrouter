@@ -14,7 +14,7 @@ from web_router.constants import (
     MCP_TOOL_DESCRIPTIONS,
 )
 from web_router.constants_mcp_env import ENV_MCP_PRIVATE_URLS, MCP_MSG_BROWSER_REFUSED_PRIVATE
-from web_router_gateway.browser.constants import IDLE_SECONDS, MAX_PAGE_TEXT, SESSION_MINUTES
+from web_router_gateway.browser.constants import IDLE_SECONDS, MAX_PAGE_TEXT
 
 TOOL_BROWSER_STATUS = "browser_status"
 BROWSER_TOOLS = (*MCP_BROWSER_TOOLS, TOOL_BROWSER_STATUS)
@@ -25,7 +25,7 @@ BROWSER_DESCRIPTIONS = {
     MCP_TOOL_BROWSER_OPEN: (
         "Open a browser and return its session_id, for a page that needs clicks, typing or JavaScript. For a "
         "page that only has to be read, use a cheaper tool. Billed to your key by the minute, rounded up, until it is "
-        f"closed; it closes itself after {IDLE_SECONDS / 60:g} minutes without an action, or {SESSION_MINUTES} "
+        f"closed; it closes itself after {IDLE_SECONDS / 60:g} minutes without an action, or {{minutes}} "
         "minutes after it opened. A key holds one at a time unless the operator allows more."
     ),
     MCP_TOOL_BROWSER_SNAPSHOT: MCP_TOOL_DESCRIPTIONS[MCP_TOOL_BROWSER_SNAPSHOT].format(
@@ -54,9 +54,9 @@ SOLVE_DESCRIPTION = (
 
 MSG_OPENED = (
     f"Billed by the minute until browser_close ends it. It closes itself after {IDLE_SECONDS / 60:g} minutes without "
-    f"an action, or {SESSION_MINUTES} minutes after it opened."
+    f"an action, or {{minutes}} minutes after it opened."
 )
-MSG_UNCONFIRMED = "The vendor did not confirm the end of the session, so its full price is charged."
+MSG_UNCONFIRMED = "The vendor did not confirm the end of the session, so all that was held for it is charged."
 MAX_SCREENSHOT_BYTES = 8 << 20
 """The largest image an answer carries: a page made for it can draw one of 60 MB, copied several times on its way."""
 MSG_LARGE_SCREENSHOT = (

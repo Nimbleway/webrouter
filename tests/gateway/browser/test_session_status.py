@@ -20,7 +20,7 @@ async def test_the_time_left_and_the_cost_so_far_follow_the_clock_and_match_the_
     _, open_session = stand.browsers()
     session = await open_session()
     stand.clock.now += seconds
-    assert (session.seconds_left(), session.cost_micros()) == (left, micros)
+    assert (session.term.seconds_left(), session.cost_micros()) == (left, micros)
     await session.close()
     assert stand.holds() == [("settled", micros)]
 

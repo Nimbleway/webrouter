@@ -5,10 +5,13 @@ from __future__ import annotations
 from web_router.constants import MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT
 from web_router_gateway.browser_worker.constants import ACTION_GRACE_SECONDS, RELEASE_SECONDS, SETTLE_SECONDS
 
-SESSION_MINUTES = 10
-"""The longest a session lives, counted from just before its hold is taken. The vendor is sent it as its own limit."""
 SECONDS_PER_MINUTE = 60
-SESSION_SECONDS = SESSION_MINUTES * SECONDS_PER_MINUTE
+BLOCK_MINUTES = 5
+"""How many minutes of a worker's session are held at a time. A vendor's is held whole, since it may bill for it all."""
+EXTEND_SECONDS = 120.0
+"""How long before the minutes held run out the next ones are held, so a refusal leaves the agent time to finish."""
+EXTEND_RETRY_SECONDS = 15.0
+"""How long after a refusal the next minutes are asked for again: a budget may have been freed or raised."""
 IDLE_SECONDS = 300.0
 """How long a session may go without an action before it is closed."""
 CHECK_SECONDS = 1.0
@@ -59,6 +62,10 @@ MSG_WORKER_LOST = "the browser stopped answering."
 MSG_LARGE_ANSWER = f"the page is too large: its answer passes {MAX_WORKER_ANSWER >> 20} MB"
 MSG_ADDRESS_REFUSED = "{tool} refused: {reason}. Nothing from that address was read."
 MSG_BAD_CERTIFICATES = "browser.workers.certificates: cannot use {folder} ({reason}). It must hold {names}."
+MSG_NOT_EXTENDED = (
+    "No budget could be held for more of this session, so it ends in {seconds} seconds. Finish what you need now."
+)
+LOG_NOT_EXTENDED = "could not hold the next minutes of a browser session (%s); it ends in %d s unless they can be"
 LOG_NO_END = "the browser worker %s did not confirm a session's end: %s"
 LOG_WORKER_LOST = "lost a session on the browser worker %s: %s"
 LOG_NO_WORKER = "no browser worker took a session within %g s: %r"

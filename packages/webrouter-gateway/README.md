@@ -114,6 +114,7 @@ browser:
   vendors: [steel, browserbase, hyperbrowser]
   max_sessions: 10
   max_sessions_per_key: 1
+  max_minutes: 10
 ```
 
 - **Permission is explicit.** With no `policy.default.methods`, a key may call every method except
@@ -128,16 +129,17 @@ browser:
   [Over REST](#browser-sessions-over-rest) each has a route. Profiles, proxies, stealth and vendor
   options are not offered. `browser_open` takes no arguments, and CAPTCHA solving is turned off at the vendor,
   unless you [offer it](#captcha-solving).
-- **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
-  is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost.
+- **A session ends by itself** `max_minutes` after it opened, or after 5 minutes without an action. `max_minutes` is
+  10 by default and at most 60. The vendor is sent it as its own limit too, and may refuse a session longer than your
+  plan there allows. A session also ends if a budget hold of it is lost.
 - **A session is billed by the minute**, rounded up, at the vendor's list price, or at [your
-  own](#your-own-browsers) for a worker. `browser_open` holds the price of all 10 minutes against the key's and
-  the team's budgets, and is refused when they cannot cover it. The end of the session charges the minutes used
-  and frees the rest.
-- **A failed open or close at a vendor can cost all 10 minutes.** That is the charge when an open times out or
+  own](#your-own-browsers) for a worker. `browser_open` holds the price of all `max_minutes` against the key's and
+  the team's budgets, or of [the first 5](#your-own-browsers) on a worker, and is refused when they cannot cover it.
+  The end of the session charges the minutes used and frees the rest.
+- **A failed open or close at a vendor can cost all `max_minutes`.** That is the charge when an open times out or
   its answer is lost. So is it when the vendor does not confirm the end, since it may bill for them. The log
   then names the vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is
-  charged nothing. If the store fails while a session is being settled, the whole hold is charged later.
+  charged nothing. If the store fails while a session is being settled, all that was held for it is charged later.
 - **Actions are free** and count toward the key's rate limits. `browser_close` does not count, so a key over
   its limit can still end its session. A screenshot over 8 MB is refused, with a hint to take it without
   `full_page`.
@@ -152,9 +154,9 @@ browser:
   are always refused. Domain rules are not enforced yet, so `up` refuses to start when sessions are on and
   `policy.default.domains` has a rule.
 - **A session lives in the process that opened it.** With several replicas, route each key to one replica
-  (sticky routing). Another replica answers as for an unknown id. After a crash, the vendor's limit ends the
-  session and the Gateway charges the whole hold. A normal stop closes every session and charges the minutes
-  used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
+  (sticky routing). Another replica answers as for an unknown id. After a crash, the vendor's or the worker's
+  limit ends the session and the Gateway charges all that was held for it. A normal stop closes every session and
+  charges the minutes used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
 - **The session limits are per process too.** `max_sessions_per_key` is how many sessions one key may have at a time,
   1 by default. `max_sessions` caps all keys together, and holds even when it is the lower of the two. A key whose
   calls reach several replicas can have that many sessions on each.
@@ -213,6 +215,10 @@ browser:
 - **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
   minute, when a container ran for less than 10 seconds.
 - **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.
+- **Minutes are held 5 at a time.** The next 5 are held 2 minutes before those held run out, up to `max_minutes`. When
+  the budgets or the key's per-call cap refuse them, the session ends with the minutes it has. Until then every
+  answer, and `browser_status`, carries a note with the seconds left, and the Gateway asks again every 15 seconds.
+  Each 5 minutes is a charge of its own in the usage report, under one request id.
 - **A lost worker loses its session.** Nothing is replayed. The minutes until its last answer are charged.
 - **Private addresses are always refused**: `allow_private_networks` does not change what a worker opens.
 - **Workers solve no CAPTCHAs.** A session that asks for it goes to a vendor that does, if you list one.
