@@ -20,6 +20,7 @@ from typing import Any
 
 from mcp.types import CallToolResult, Tool
 
+from web_router.constants import MCP_TOOL_BROWSER_OPEN
 from web_router.mcp.masking import render_masked
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
 from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
@@ -102,6 +103,8 @@ class GatewayTools:
             if name == m.TOOL_FETCH_RAW and (self._browsers(principal) or self.methods(principal)):
                 async with self.limiter.admit(principal):  # free, but read no faster than the key's limits allow
                     return await asyncio.to_thread(result, name, await self._raw(principal, arguments), request_id)
+            if name in BROWSER_TOOLS and name != MCP_TOOL_BROWSER_OPEN:
+                retry_key = None  # only an open uses one, and a bad one must not keep a session from its close
             if retry_key is not None and not isinstance(retry_key, str):
                 raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_BAD_IDEMPOTENCY_KEY)
             if name in BROWSER_TOOLS:

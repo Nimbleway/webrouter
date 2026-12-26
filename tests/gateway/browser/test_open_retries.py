@@ -122,4 +122,13 @@ async def test_an_ambiguous_or_mistyped_key_opens_nothing(gateway: Client, stand
     async with gateway() as client:
         refusal(await client.post(SESSIONS, headers=headers), 400, "invalid_request")
         refused(await call(client, "browser_open", {}, idempotency_key=7), "invalid_request")
+        named = await client.post(SESSIONS, json={"session_id": "browser-1"})
+        assert "does not take session_id" in refusal(named, 400, "invalid_request")["message"]
     assert not stand.steel.opens
+
+
+async def test_a_mistyped_key_does_not_keep_a_session_from_its_close(gateway: Client, stand: Stand) -> None:
+    async with gateway() as client:
+        session = {"session_id": (await client.post(SESSIONS)).json()["session_id"]}
+        assert not (await call(client, "browser_close", session, idempotency_key=7)).get("isError")
+    assert stand.holds() == [("settled", MINUTE_MICROS)]

@@ -3,7 +3,7 @@
 Each runs the MCP tool of the same name (:func:`~web_router_gateway.mcp.browser.run_browser_tool`), so a session
 opened through one transport works in the other, under the same grant, limits, masking and charge. The answer is the
 tool's as one JSON object: a snapshot's ``tree`` and a screenshot's base64 ``png`` are fields of it, and a read carries
-its whole ``document``, which MCP cuts to fit a model.
+the ``document`` without the cut MCP makes to fit a model.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ def _handler(browsers: Browsers | None, grants: Grants, limiter: Limiter, tool: 
 async def _arguments(request: Request) -> dict[str, Any]:
     """The tool's arguments: the body's, when the route takes one, and the session the path names."""
     body = await body_of(request, optional=True) if request.method == "POST" else {}
-    if MCP_ARG_SESSION_ID in body:
+    if MCP_ARG_SESSION_ID in body and request.path_params:
         raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_SESSION_IN_PATH)
     return {**body, **request.path_params}
 

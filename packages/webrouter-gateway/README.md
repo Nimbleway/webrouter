@@ -183,7 +183,7 @@ The Gateway itself runs no Chromium. For a vendor's session it must reach the ve
 - An action takes the arguments of its MCP tool as a JSON body, without the `session_id`, which is in the path. The
   body may be empty when the action needs none. `GET /v1/openapi.json` lists the fields.
 - The answer is one JSON object. A snapshot's page is in `tree`, a screenshot's image is base64 in `png`, and a read
-  returns the whole `document`, which over MCP is cut to fit an agent's context.
+  returns up to 160,000 characters of the page in `document`, which over MCP is cut to fit an agent's context.
 - Only the open takes an `Idempotency-Key`. A repeated action runs again.
 - A key without the `browser` grant, or a Gateway with sessions off, gets a 403 `method_not_allowed`. An unknown or
   ended session, and another key's, get a 400 `invalid_request`.
@@ -236,7 +236,8 @@ browser:
 ```
 
 - **The agent asks per session**, with `solve_captchas: true` as an argument of `browser_open` or in the body of a
-  REST open. Without a `captcha` section it is refused, and `browser_open` does not list it. No other permission is needed: every key that may open a session may ask.
+  REST open. Without a `captcha` section it is refused, and `browser_open` does not list it. No other permission is
+  needed: every key that may open a session may ask.
 - **The fee is flat, and charged even when no CAPTCHA appears** or one is not solved. `session_usd` is added to
   the minutes of each such session: to the hold when it opens and to the charge when it ends. An open that the
   vendor clearly refuses still costs nothing. The Gateway does not read what a vendor solved, so it cannot
