@@ -1,4 +1,4 @@
-"""How a ``web_run`` search picks the passages it shows of results too long to show whole."""
+"""How a search picks the passages it shows of results too long to show whole."""
 
 from __future__ import annotations
 

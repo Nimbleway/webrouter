@@ -104,8 +104,8 @@ from web_router.mcp.shaping import (
     shape_extract,
     shape_pending,
     shape_research,
-    shape_search,
 )
+from web_router.mcp.shaping_search import shape_matching
 from web_router.mcp.urls import ascreen
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import (
@@ -285,9 +285,9 @@ class WebRouterTools:
             stack.push_async_callback(self.browsers.aclose)
 
     async def _search(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        response = await self.router.search(**self.arguments(MCP_TOOL_SEARCH, arguments))
+        response = await self.router.search(**(kwargs := self.arguments(MCP_TOOL_SEARCH, arguments)))
         record = self.store.keep(MCP_TOOL_SEARCH, response)
-        return shape_search(response, record.handle, budget=result_budget(MCP_TOOL_SEARCH))
+        return shape_matching(response, record.handle, kwargs["query"], budget=result_budget(MCP_TOOL_SEARCH))
 
     async def _extract(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         kwargs = self.arguments(MCP_TOOL_EXTRACT, arguments)

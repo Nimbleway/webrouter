@@ -1,4 +1,4 @@
-"""Which text of its results a ``web_run`` search shows when they are too long to show whole."""
+"""Which text of its results a search shows when they are too long to show whole."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from tests.mcp.conftest import data_driven, ok_on
-from web_router.constants import MCP_TOOL_FETCH_RAW, MCP_TRUNCATION_MARKER
+from web_router.constants import MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH, MCP_TRUNCATION_MARKER
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_search_passages import MCP_MSG_EXCERPTS, PASSAGE_CHARS
 from web_router.mcp.search_passages import picked_texts, scored_passages
@@ -124,8 +124,9 @@ def test_a_passage_that_repeats_a_picked_one_gives_way_to_a_new_one() -> None:
     assert _picked([("", FACT), ("", FACT), ("", other)], len(FACT) + len(other) + 2) == [FACT, "", other]
 
 
-async def test_web_run_shows_the_matching_passages_and_fetch_raw_keeps_everything(
-    monkeypatch: pytest.MonkeyPatch, members: list[str]
+@pytest.mark.parametrize(("tool", "asked"), [(MCP_TOOL_WEB_RUN, "prompt"), (MCP_TOOL_SEARCH, "query")])
+async def test_both_tools_show_the_matching_passages_and_fetch_raw_keeps_everything(
+    monkeypatch: pytest.MonkeyPatch, members: list[str], tool: str, asked: str
 ) -> None:
     async def search(*_: Any, **__: Any) -> SearchResponse:
         return _results(*([LONG] * 6), LONG + FACT + LONG, *([LONG] * 3))
@@ -133,7 +134,7 @@ async def test_web_run_shows_the_matching_passages_and_fetch_raw_keeps_everythin
     monkeypatch.setattr(get_provider_class("first"), "_asearch", search)
     tools = data_driven()
     try:
-        answer = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=QUESTION)
+        answer = await ok_on(tools, tool, **{asked: QUESTION})
         assert FACT in answer["results"][6]["content"] and answer["note"] == MCP_MSG_EXCERPTS
         assert "all ten" in render(await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=answer["handle"]))
     finally:
