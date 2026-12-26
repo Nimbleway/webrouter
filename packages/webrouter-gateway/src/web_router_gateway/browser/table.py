@@ -72,7 +72,7 @@ class Browsers:
             try:
                 session = self._start(principal, grant, request_id, claim, captcha)
                 await session.opened()
-            except Exception as error:
+            except (Exception, asyncio.CancelledError) as error:  # a cancelled open asks no vendor from then on
                 if session is None or not session.asked:
                     raise NotSent from error
                 raise

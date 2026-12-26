@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from typing import Any
 
 import httpx
@@ -12,6 +13,7 @@ from tests.gateway.browser.conftest import FULL_MICROS, GATE_SECONDS, MINUTE_MIC
 from tests.gateway.mcp.conftest import call, refused
 
 from web_router.mcp.browsers import BrowserSessions
+from web_router_gateway.browser import meter
 
 SESSIONS = "/v1/browser/sessions"
 TWO_EACH = {"browser": {"enabled": True, "max_sessions_per_key": 2}}
@@ -106,6 +108,33 @@ async def test_a_refused_open_frees_the_key(gateway: Client, stand: Stand) -> No
         await client.delete(f"{SESSIONS}/{again.json()['session_id']}")
         assert (await client.post(SESSIONS, headers={"Idempotency-Key": "open-2"})).status_code == 200
     assert len(stand.steel.opens) == 3 and stand.holds()[:2] == [("settled", 0), ("settled", MINUTE_MICROS)]
+
+
+async def test_an_open_stopped_before_its_vendor_was_asked_frees_the_key(
+    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    holding, goes_on, reserve = threading.Event(), threading.Event(), meter.reserve_hold
+
+    def slow(*args: Any) -> None:
+        holding.set()
+        goes_on.wait(5)
+        reserve(*args)
+
+    async with gateway() as client:
+        with monkeypatch.context() as patched:
+            patched.setattr(meter, "reserve_hold", slow)
+            opening = asyncio.create_task(client.post(SESSIONS, headers=RETRY))
+            assert await asyncio.to_thread(holding.wait, 5)
+            opening.cancel()
+            await asyncio.wait({opening})
+            goes_on.set()
+            async with asyncio.timeout(5):
+                while stand.holds() != [("settled", 0)]:
+                    await asyncio.sleep(0.01)
+        again = await client.post(SESSIONS, headers=RETRY)
+        assert again.status_code == 200, again.text
+        await client.delete(f"{SESSIONS}/{again.json()['session_id']}")
+    assert len(stand.steel.opens) == 1
 
 
 async def test_an_open_whose_outcome_was_lost_is_not_tried_again(gateway: Client, stand: Stand) -> None:
