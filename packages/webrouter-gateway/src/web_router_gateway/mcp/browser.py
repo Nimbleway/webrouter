@@ -28,6 +28,7 @@ from web_router.mcp.browsers import BrowserToolError
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import mask_configured, mask_configured_text
 from web_router.mcp.untrusted import tool_output
+from web_router_gateway.api import constants_browser as f
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import usd
 from web_router_gateway.auth import Principal
@@ -113,14 +114,14 @@ async def _run(
         solve = given.get(b.ARG_SOLVE_CAPTCHAS, False)
         opened = await browsers.open(principal, grant, request_id, retry_key, solve_captchas=solve)
         note = b.MSG_OPENED.format(minutes=browsers.settings.max_minutes)
-        return result(name, {MCP_ARG_SESSION_ID: opened.id, "state": "open", "note": note}, request_id)
+        return result(name, {MCP_ARG_SESSION_ID: opened.id, f.STATE: f.OPEN, f.NOTE: note}, request_id)
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == b.TOOL_BROWSER_STATUS:
         return result(name, _warned(_status(session), session), request_id)
     if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
         await session.close()
-        unconfirmed = {} if session.released else {"note": b.MSG_UNCONFIRMED}
-        return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **unconfirmed}, request_id)
+        unconfirmed = {} if session.released else {f.NOTE: b.MSG_UNCONFIRMED}
+        return result(name, {MCP_ARG_SESSION_ID: session.id, f.STATE: f.CLOSED, **unconfirmed}, request_id)
 
     def keep_masked(tool: str, raw: Any) -> Record:
         return keep(tool, mask_configured(raw))
@@ -140,16 +141,16 @@ async def _run(
 def _status(session: Session) -> dict[str, Any]:
     return {
         MCP_ARG_SESSION_ID: session.id,
-        "state": "closing" if session.closing() else "open",
-        "seconds_left": session.term.seconds_left(),
-        "cost_usd": usd(session.cost_micros()),
+        f.STATE: f.CLOSING if session.closing() else f.OPEN,
+        f.SECONDS_LEFT: session.term.seconds_left(),
+        f.COST_USD: usd(session.cost_micros()),
     }
 
 
 def _warned(payload: dict[str, Any], session: Session) -> dict[str, Any]:
     """``payload``, its note ending with the warning of a session that ends early for want of budget."""
     warning = session.term.warning()
-    return {**payload, "note": f"{payload.get('note') or ''} {warning}".strip()} if warning else payload
+    return {**payload, f.NOTE: f"{payload.get(f.NOTE) or ''} {warning}".strip()} if warning else payload
 
 
 def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) -> dict[str, Any]:

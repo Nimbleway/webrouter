@@ -63,9 +63,9 @@ _SUMMARIES = {
 }
 _STATUS = {
     **_SESSION,
-    "state": {"type": "string", "enum": ["open", "closing"]},
-    "seconds_left": {"type": "integer", "description": "The most it may still live; an idle one is closed sooner."},
-    "cost_usd": {"type": "string", "description": "What it would be charged if it ended now, in US dollars."},
+    b.STATE: {"type": "string", "enum": [b.OPEN, b.CLOSING]},
+    b.SECONDS_LEFT: {"type": "integer", "description": "The most it may still live; an idle one is closed sooner."},
+    b.COST_USD: {"type": "string", "description": "What it would be charged if it ended now, in US dollars."},
 }
 _SOLVE = {
     "type": "boolean",
@@ -84,7 +84,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
     """The path entries; ``errors`` lists the refusals of the codes it is given, and ``retry_key`` is the header."""
     refusals = errors(SESSION_CODES)
     closing = errors(SESSION_CODES - {LimitCode.RATE_LIMITED.value, LimitCode.CONCURRENCY_LIMITED.value})
-    opened = _state("open")
+    opened = _state(b.OPEN)
     paths: dict[str, Any] = {
         b.SESSIONS_PATH: {
             "post": {
@@ -109,7 +109,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
                 "operationId": "browser_close",
                 "summary": "End a session and charge it",
                 "parameters": [_SESSION_PARAMETER],
-                "responses": {"200": _ok("The session is ended and charged.", _state("closed"), _NOTE), **closing},
+                "responses": {"200": _ok("The session is ended and charged.", _state(b.CLOSED), _NOTE), **closing},
             },
         },
     }
@@ -128,7 +128,7 @@ def browser_paths(errors: Callable[..., dict[str, Any]], retry_key: dict[str, An
 
 
 def _state(state: str) -> dict[str, Any]:
-    return {**_SESSION, "state": {"type": "string", "const": state}}
+    return {**_SESSION, b.STATE: {"type": "string", "const": state}}
 
 
 def _request_body(tool: str) -> dict[str, Any]:

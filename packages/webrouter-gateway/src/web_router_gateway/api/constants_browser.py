@@ -28,6 +28,11 @@ REST_NAMES = {
 DOCUMENT, NOTE, PNG, TREE = "document", "note", "png", "tree"
 """The answer's own fields: the page read, what was done otherwise than asked, the screenshot, and the snapshot."""
 
+STATE, SECONDS_LEFT, COST_USD = "state", "seconds_left", "cost_usd"
+"""Where a session stands, the most it may still live, and what it would be charged if it ended now."""
+OPEN, CLOSING, CLOSED = "open", "closing", "closed"
+"""The states a session is told in: ``closed`` only by the close itself."""
+
 ALSO_FROM_FETCH_RAW = ", also from fetch_raw"
 """What the library's note on a page past the text limit says of a tool REST does not have."""
 
