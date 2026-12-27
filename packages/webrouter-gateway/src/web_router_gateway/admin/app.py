@@ -59,7 +59,7 @@ def build_admin_app(
         limits = [_spec(item) for item in as_list(body.get("budgets", []))]
         cidrs = [as_text(entry) for entry in as_list(body.get("allowed_cidrs", []))]
         query = request.query_params.get("team")
-        team = as_text(body.get("team", query or DEFAULT_TEAM))
+        team = as_text(body.get("team", DEFAULT_TEAM if query is None else query))
         if query is not None and team != query:
             raise AdminError(AdminCode.INVALID_REQUEST, MSG_TWO_TEAMS)
         token, view = await run_in_threadpool(
