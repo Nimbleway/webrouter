@@ -123,7 +123,7 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   and its name stays taken. A team with a live service account cannot be deleted.
 - Every admin key manages every team.
 
-Every change made with an admin key, the `admin` commands or `set-credential` adds a row to the database's
+Every change made with an admin key, the `admin` commands, `set-credential` or `rotate-master-key` adds a row to the database's
 `audit_event` table: when, who, the action, the team, the target, the new values and the outcome. A virtual
 key is named by its name and its key id.
 
@@ -132,7 +132,7 @@ key is named by its name and its key id.
   A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
 - What is refused before the change starts leaves no row: a request body or command line that cannot be read,
   command options that conflict, a bad budget amount or period for a new key, and a call with an invalid admin
-  key. Nor does a failed `set-credential`.
+  key. Nor does a failed `set-credential` or `rotate-master-key`.
 - Revoking a service account leaves one row, not one more for each key it disables.
 - No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
   member is recorded as typed.

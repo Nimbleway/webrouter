@@ -87,7 +87,7 @@ def run_rotate(args: argparse.Namespace) -> int:
     config = load_config(args.config).config
     with _opened(config) as store:
         vault = unlock(store.engine, config)
-        rotated = None if vault is None else vault.rotate()
+        rotated = None if vault is None else perform(store.engine, CLI, "master_key.rotate", vault.rotate)
     if vault is None:
         message = MSG_NOTHING_TO_ROTATE
     else:

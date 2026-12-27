@@ -76,24 +76,25 @@ class Vault:
             self._key_in_use(connection)  # refuses when a rotation left this process without the key
         raise SecretsError(MSG_DAMAGED)
 
-    def rotate(self) -> int | None:
+    def rotate(self, connection: Connection | None = None) -> int | None:
         """Rewrap every credential under the first key, all in one transaction, so a stop part way changes nothing.
 
-        Returns how many it rewrapped, or ``None`` when the database already uses that key.
+        Returns how many it rewrapped, or ``None`` when the database already uses that key. Given a connection,
+        it rotates in the caller's transaction.
         """
         new, table = self._keys[0], vendor_credential
-        with _database_errors(), self.engine.begin() as connection:
-            old = self._key_in_use(connection, rotating=True)
+        with _database_errors(), transaction(connection or self.engine) as current:
+            old = self._key_in_use(current, rotating=True)
             if old == new:
                 return None
-            rows = connection.execute(select(table.c.id, table.c.wrapped_key)).all()
+            rows = current.execute(select(table.c.id, table.c.wrapped_key)).all()
             for credential_id, wrapped in rows:
                 try:
                     rewrapped = envelope.rewrap(old, new, credential_id, wrapped)
                 except InvalidTag:
                     raise SecretsError(MSG_ROTATE_DAMAGED.format(id=credential_id)) from None
-                connection.execute(update(table).where(table.c.id == credential_id).values(wrapped_key=rewrapped))
-            connection.execute(update(master_key_check).values(sealed=envelope.seal_check(new)))
+                current.execute(update(table).where(table.c.id == credential_id).values(wrapped_key=rewrapped))
+            current.execute(update(master_key_check).values(sealed=envelope.seal_check(new)))
         return len(rows)
 
     def _key_in_use(self, connection: Connection, *, rotating: bool = False) -> bytes:

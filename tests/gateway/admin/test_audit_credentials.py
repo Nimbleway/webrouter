@@ -67,6 +67,27 @@ def test_a_credential_set_during_a_rotation_is_kept_under_the_new_key(
         assert [row["action"] for row in audit_rows(store.engine)] == ["credential.write"]
 
 
+def test_a_rotation_and_its_row_are_saved_together_or_not_at_all(stored: Cli, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert stored("set-credential", "exa-main", "api_key")[0] == 0
+    monkeypatch.setenv("GW_TEST_NEW", new_key())
+    old = "env:WEB_ROUTER_GATEWAY_MASTER_KEY"
+    stored.use_stored_credential("exa-main", master_key="env:GW_TEST_NEW", previous_master_key=old)
+    assert stored("rotate-master-key")[0] == 0
+    with stored.store() as store:
+        _, row = audit_rows(store.engine)
+        assert (row["actor_kind"], row["action"], row["target"], row["delta"]) == ("cli", "master_key.rotate", None, {})
+        with store.engine.begin() as connection:
+            connection.execute(text("DROP TABLE audit_event"))
+
+    monkeypatch.setenv("GW_TEST_NEWEST", new_key())
+    stored.use_stored_credential("exa-main", master_key="env:GW_TEST_NEWEST", previous_master_key="env:GW_TEST_NEW")
+    code, _, err = stored("rotate-master-key")
+    assert code != 0 and "saving the change and its audit row" in err
+    with stored.store() as store:
+        kept = unlock(store.engine, _keyed("GW_TEST_NEW"))
+        assert kept is not None and kept.read("exa-main") == {"api_key": SECRET}
+
+
 def _keyed(variable: str) -> GatewayConfig:
     return GatewayConfig.model_validate({"secrets": {"master_key": f"env:{variable}"}})
 
