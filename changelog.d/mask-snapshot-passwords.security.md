@@ -1,1 +1,1 @@
-Browser snapshots mask password fields: `snapshot()` and the MCP `browser_snapshot` tool show `(hidden)` in place of what one holds. Tested on Chromium. Some ordinary fields may read `(hidden)` too.
+Browser snapshots mask password fields: `snapshot()` and the MCP `browser_snapshot` tool show `(hidden)` in place of what one holds. A field is masked while the page has it as a password field: if the page shows the password as plain text, the snapshot can show it too. Tested on Chromium. Some ordinary fields may read `(hidden)` too.
