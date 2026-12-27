@@ -8,15 +8,18 @@ which this router carries, so ``route_tools``, ``measured_costs`` and the rest r
 
 A ``route()`` that raises, answers what is not plain JSON, or answers no decision of this schema is a router
 failure, as a router service's is: ``router_error``, or ``router_invalid`` for an answer that is no decision. The
-call runs on the static order, and ``fail_on_router_error=True`` raises :class:`~web_router.RouterError` instead.
+call runs on the static order, or by its own goal, and ``fail_on_router_error=True`` raises
+:class:`~web_router.RouterError` instead.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_router_plugins import (
     MSG_PLUGIN_BUILD,
     MSG_PLUGIN_DESCRIBE,
@@ -28,10 +31,13 @@ from web_router.constants_router_plugins import (
 )
 from web_router.exceptions import ConfigurationError, WebRouterError
 from web_router.routing._runner import InvalidAnswer
-from web_router.routing.contract import RouteDecision, RouteRequest
+from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest
+from web_router.routing.goal_names import goal_of
 from web_router.routing.plugin_describe import DescribeError, described
 from web_router.routing.registry import discard_router
+from web_router.routing.route_tools import asked_for, router_goal
 from web_router.routing.wire import WireError, WireVersionError, decision_from_wire, request_to_wire
+from web_router.types_decision import prefer_for_goal
 
 
 class RouterPluginError(WebRouterError):
@@ -49,18 +55,19 @@ class RouterPluginInvalid(RouterPluginError, InvalidAnswer):
 class PluginRouter:
     """A router plugin's object, adapted: wire JSON in and out of its ``route()``, its ``describe()`` as attributes."""
 
-    def __init__(self, name: str, plugin: object, *, dist: str = "") -> None:
+    def __init__(self, name: str, plugin: object, *, dist: str = "", optimize_for: OptimizeFor | None = None) -> None:
         """
         Args:
             name: The router's name, its entry point's.
             plugin: What the plugin's factory built: an object with ``route(request)`` and ``describe()``.
             dist: The package that registered it, for the messages.
+            optimize_for: The goal each request is sent with, unless the call has a goal of its own.
 
         Raises:
             ConfigurationError: for an object without both methods, or a ``describe()`` that raises or answers
                 what :func:`~.plugin_describe.described` refuses.
         """
-        self.name, self.plugin = name, plugin
+        self.name, self.plugin, self.optimize_for = name, plugin, optimize_for
         self._route = getattr(plugin, "route", None)
         describe = getattr(plugin, "describe", None)
         if not callable(self._route) or not callable(describe):
@@ -79,6 +86,11 @@ class PluginRouter:
     def __repr__(self) -> str:
         return f"PluginRouter({self.router_name!r})"
 
+    @property
+    def prefer(self) -> Prefer | None:
+        """The held goal by its older value."""
+        return prefer_for_goal(self.optimize_for)
+
     def route(self, req: RouteRequest) -> RouteDecision:
         """Ask the plugin: ``req`` as wire JSON in, its answer read as a router service's is.
 
@@ -87,11 +99,17 @@ class PluginRouter:
             RouterPluginInvalid: for an answer that is not plain JSON data or not a decision.
         """
         assert callable(self._route)  # checked when built
+        req = asked_for(req, self.optimize_for)
         try:
-            answer = self._route(request_to_wire(req, limit=None))  # in process: no transport to cap
+            # In process: no transport to cap.
+            answer = self._route(request_to_wire(req, limit=None))
         except Exception as exc:  # the plugin's own failure, named by its type: its message may quote the prompt
             raise RouterPluginError(self.name, PLUGIN_WHY_ROUTE_RAISED.format(kind=type(exc).__name__)) from exc
-        return self._decision(answer)
+        decision = self._decision(answer)
+        # A router ranking at balanced has no order of its own to name, so the request's goal is, as remote's is.
+        if req.optimize_for == "balanced" and goal_of(decision) is None:
+            return replace(decision, optimize_for="balanced")
+        return decision
 
     def _decision(self, answer: Any) -> RouteDecision:
         try:
@@ -113,11 +131,19 @@ class PluginRouter:
 def plugin_router(name: str, dist: str, factory: Any, config: Mapping[str, Any]) -> PluginRouter:
     """``factory(**config)``, adapted; a failure to build is a configuration error naming the plugin.
 
+    ``data-driven`` ranks by the goal it was built with before a request's, so its own is held here and sent
+    with each request instead: a call's goal then wins. Its factory is given neither ``optimize_for`` nor
+    ``prefer``. ``balanced`` is held too: it keeps the default order, and the record names it.
+
     Raises:
-        ConfigurationError: for a factory that raises, or builds what :class:`PluginRouter` refuses.
+        ConfigurationError: for an unknown goal of ``data-driven``, a factory that raises, or one that builds
+            what :class:`PluginRouter` refuses.
     """
+    options, goal = dict(config), None
+    if name == DATA_DRIVEN_ROUTER_NAME:
+        goal = router_goal(options.pop("prefer", None), options.pop("optimize_for", None))
     try:
-        built = factory(**config)
+        built = factory(**options)
     except Exception as exc:  # named by its type alone, unchained: its message may echo a router_config value
         raise ConfigurationError(MSG_PLUGIN_BUILD.format(name=name, dist=dist, kind=type(exc).__name__)) from None
-    return PluginRouter(name, built, dist=dist)
+    return PluginRouter(name, built, dist=dist, optimize_for=goal)

@@ -39,7 +39,7 @@ MCP_LOAD_ENV_PROPERTIES: dict[str, dict[str, Any]] = {
 
 MCP_DESC_LOAD_ENV = (
     "Load API keys from a .env file the user names. Ask where it is; "
-    "never ask for a key. Only provider credentials are read, an already-set variable wins, and only "
+    "never ask for a key. Only vendor credentials are read, an already-set variable wins, and only "
     "names are returned. Set `remember` (read it on every start) only when the user asks."
 )
 

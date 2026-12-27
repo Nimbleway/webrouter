@@ -38,6 +38,7 @@ from web_router.mcp.shaping_fit import _fit as _fit
 from web_router.mcp.shaping_fit import compact as compact
 from web_router.mcp.shaping_fit import render as render
 from web_router.mcp.shaping_fit import truncate as truncate
+from web_router.mcp.shaping_fit import vendor_fields as vendor_fields
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import (
     BrowseResponse,
@@ -105,7 +106,7 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     answer = _cut_answer(response.answer, budget)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "answer": answer,
             "index": response.index,
@@ -145,7 +146,7 @@ def shape_research(response: ResearchResponse, handle: str, *, budget: int) -> d
     citations = _citation_rows(response.citations)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "state": "completed",
             "outcome": response.outcome,
@@ -176,7 +177,7 @@ def shape_browse(response: BrowseResponse, handle: str, *, budget: int) -> dict[
     ]
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "task": response.task,
             "state": "completed",
             "outcome": response.outcome,
@@ -220,7 +221,7 @@ def shape_pending(job: ResearchJob | BrowseJob, handle: str, *, wait: float, not
     return {
         "handle": handle,
         "job_id": job.job_id,
-        "provider": job.provider,
+        **vendor_fields(job.provider),
         "state": job.state,
         "truncated": False,
         "note": note.format(wait=wait, handle=handle),

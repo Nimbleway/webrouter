@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from web_router.routing.contract import Budget, Prefer, ToolName
+from web_router.routing.contract import Budget, OptimizeFor, Prefer, ToolName
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -42,7 +42,11 @@ class DeciderQuestion:
     """Seconds the decider has to answer."""
 
     prefer: Prefer | None = None
-    """What the router prefers, ``cheap``, ``fast`` or ``accurate``; the instructions say so too. ``None`` for none."""
+    """The older value of ``optimize_for``: ``cheap``, ``fast`` or ``accurate``. ``None`` for none or ``balanced``."""
+
+    optimize_for: OptimizeFor | None = None
+    """What the call is optimized for, ``balanced``, ``cost``, ``speed`` or ``quality``; the instructions say so
+    too, but for ``balanced``, which asks for no order. ``None`` for none."""
 
 
 @dataclass(frozen=True, kw_only=True)

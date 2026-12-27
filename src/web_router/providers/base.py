@@ -96,6 +96,7 @@ from web_router.providers._page import AsyncPage, SyncPage
 from web_router.providers._reattach import _BrowseReattach, _ResearchReattach
 from web_router.providers._safe_search import REFUSALS, refused_safe_search
 from web_router.providers._safe_search_served import served
+from web_router.providers._states import translate_state
 from web_router.routing.metered import collected_cost
 from web_router.types import (
     BrowseRequest,
@@ -134,7 +135,6 @@ class _Unasked(enum.Enum):
 
 _UNASKED = _Unasked.UNASKED
 """A handle's control URL before the backend was asked for it: not the ``None`` of a backend that has none."""
-_StateT = TypeVar("_StateT", bound=str)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
 _ResponseT = TypeVar("_ResponseT")
 _ResponseT_co = TypeVar("_ResponseT_co", covariant=True)
@@ -729,7 +729,7 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
         A status the table does not list raises rather than being passed through: an unrecognized state is a backend
         that has changed under us, and treating it as "still running" would poll a finished job forever.
         """
-        return _translate_state(self.name, reported, states, MSG_JOB_UNKNOWN_STATE)
+        return translate_state(self.name, reported, states, MSG_JOB_UNKNOWN_STATE)
 
     def _begin(self, request: _RequestT) -> _ProgressT:
         """Validate the request and start the run, for :meth:`submit` to wrap in a job."""
@@ -808,6 +808,8 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
     def provider(self) -> str:
         """The backend running it."""
         return self._provider.name
+
+    vendor = provider
 
     @property
     def state(self) -> JobState:
@@ -1409,7 +1411,7 @@ class BrowserProvider(_BaseProvider):
         backend has changed under us, and guessing "running" would keep paying
         for a session that may be long gone.
         """
-        return _translate_state(self.name, reported, states, MSG_BROWSER_UNKNOWN_STATE)
+        return translate_state(self.name, reported, states, MSG_BROWSER_UNKNOWN_STATE)
 
     # -- Helpers -------------------------------------------------------------
 
@@ -1492,6 +1494,8 @@ class _Handle:
     def provider(self) -> str:
         """The backend serving it."""
         return self._provider.name
+
+    vendor = provider
 
     @property
     def session_id(self) -> str:
@@ -1839,13 +1843,6 @@ class AsyncBrowserHandle(_Handle):
             await self.release()
         except WebRouterError as error:
             self._warn_masked(error)
-
-
-def _translate_state(provider: str, reported: str, states: Mapping[str, _StateT], message: str) -> _StateT:
-    try:
-        return states[reported]
-    except KeyError as exc:
-        raise ProviderError(provider, message.format(state=reported)) from exc
 
 
 def _deadline_for(timeout: float | None) -> float | None:

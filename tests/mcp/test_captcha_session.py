@@ -203,7 +203,7 @@ def test_the_description_asks_for_consent_and_states_the_bill() -> None:
     assert opener.description is not None
     for said in (
         "BILLS FOR EVERY MINUTE",
-        "may open if `provider` is unset",
+        "may open if `vendor` is unset",
         "explicit consent",
         "third-party extension",
         "bills their CapSolver key",
