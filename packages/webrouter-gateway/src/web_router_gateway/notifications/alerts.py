@@ -37,10 +37,10 @@ def raise_alerts(engine: Engine, percents: Sequence[int], destinations: Sequence
     Only the highest of a period is left to send. A lifetime has no end, so it is always open.
     """
     current = or_(windows.c.ends_at.is_(None), windows.c.ends_at > now_ms() // 1000 - ENDED_SECONDS)
-    # A zero limit marks a window that only records spend. Ordered, so two replicas cannot deadlock.
+    # still_set also leaves out the windows that only record a key's spend. Ordered, so two replicas cannot deadlock.
     limited = (
         select(windows.c.id, windows.c.spent_micros, windows.c.limit_micros)
-        .where(current, windows.c.limit_micros > 0, still_set(windows.c.budget_id))
+        .where(current, still_set(windows.c.budget_id))
         .order_by(windows.c.id)
     )
     raised = select(alerts.c.window_id, alerts.c.percent, alerts.c.limit_micros, alerts.c.destination)

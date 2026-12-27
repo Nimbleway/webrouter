@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from tests.gateway.accounting.db import Store
-from tests.gateway.notifications.helpers import LIMIT, PERCENTS, alert_round, spend, states, webhook
+from tests.gateway.notifications.helpers import LIMIT, PERCENTS, alert_round, spend, webhook
 from tests.gateway.notifications.sink import Sink
 from web_router_gateway.admin.budgets import set_budget
 from web_router_gateway.admin.keys import create_key
@@ -32,12 +32,19 @@ def test_an_alert_waiting_when_its_budget_is_removed_is_held_until_it_is_set_aga
         assert len(sink.received) == requests
 
 
-def test_a_charge_settled_after_its_budget_was_removed_raises_no_alert(store: Store, sink: Sink) -> None:
-    kid, window = _budgeted_key(store)
+def test_a_charge_settled_after_a_budget_was_removed_alerts_only_for_the_keys_other_budget(
+    store: Store, sink: Sink
+) -> None:
+    kid, month = _budgeted_key(store)
+    set_budget(store.engine, kid, "lifetime", LIMIT)
+    with store.engine.connect() as connection:
+        windows = open_windows(connection, kid)
     set_budget(store.engine, kid, "month", None)
-    spend(store.db, window, LIMIT)
+    for window in windows:
+        spend(store.db, window, LIMIT)
     alert_round(store.db, webhook(sink.url))
-    assert states(store.db) == []
+    assert len(windows) == 2 and month in windows
+    assert [body["budget_id"] for body in sink.received] == [f"key:{kid}:lifetime"]
 
 
 def test_a_budget_removed_during_a_round_sends_nothing_more(store: Store, sink: Sink) -> None:
