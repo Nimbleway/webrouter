@@ -75,8 +75,13 @@
         },
         "timestamps": {
           "in": "body",
-          "type": "boolean",
-          "description": "Defaults to true. false returns the text without segments."
+          "type": "string",
+          "enum": [
+            "segment",
+            "word",
+            "none"
+          ],
+          "description": "Defaults to segment. word also gives each word a start time where one is available (YouTube auto-captions, and TikTok and Instagram in six languages); word_timestamps in the response says which you got. none returns the text without segments."
         },
         "markdown": {
           "in": "body",
