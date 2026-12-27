@@ -33,7 +33,8 @@ terminate TLS itself. Both ports are bound before either serves, so a taken port
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
 A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
-running (see below), which on PostgreSQL can wait on a locked row.
+running (see below), which on PostgreSQL can wait on a locked row, and up to 10 seconds for a
+[budget alert](#budget-alerts) being sent.
 Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
 `--stop-timeout` (or `stop_grace_period` in Compose) above 20.
 
@@ -308,6 +309,31 @@ and the slowest took 61 seconds.
 A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
 slow vendor before it has already been cut off, and the call fails.
 
+#### Proxies in front
+
+A call sends nothing until it answers. So every load balancer and proxy in front of the Gateway must let
+a request stay silent for longer than the call can last. That is `call_seconds`, plus
+`limits.wait_seconds` when calls can wait for a concurrency slot, plus a few seconds to price the call
+and send its answer. With the defaults, that is a little over 300 seconds.
+
+- **Raise the proxy's read or idle timeout.** nginx's `proxy_read_timeout` and an AWS Application Load
+  Balancer's idle timeout are both 60 seconds by default. A Google Cloud backend service's timeout is
+  30 seconds by default. All three are too short for the defaults here, so raise them, and again each
+  time you raise `call_seconds`.
+- **Close idle connections before the Gateway does.** The Gateway keeps an idle connection open for 620
+  seconds, so a proxy's idle timeout towards the Gateway must be shorter. Otherwise a request sent on a
+  connection the Gateway is closing fails with a 502. An AWS Application Load Balancer has one idle
+  timeout for its client and its Gateway connections alike, so it must outlast a call and stay under
+  620 seconds. Behind one, keep `call_seconds` plus `limits.wait_seconds` under 600.
+- **Clients that connect directly hold their sockets longer.** After a call, each quiet client keeps its
+  connection open for up to 620 seconds. Many of them can use up the Gateway's open-file limit, and new
+  clients then get no answer. If clients connect directly, raise that limit or keep a proxy in front.
+- **A proxy that gives up early does not stop the call.** The call still runs to its end and is charged
+  once, but the caller never gets the answer.
+- **`live_data` runs are not covered.** They keep their vendor's own time limit, which can be longer.
+- **The Compose deployment's Caddy needs no change.** It sets no read, write or response timeout, so it
+  waits as long as the Gateway does, and it closes an idle connection after 2 minutes.
+
 ### Client addresses
 
 A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403
@@ -438,16 +464,16 @@ notifications:
     - { id: billing, kind: webhook, url: env:BILLING_WEBHOOK_URL }
 ```
 
-- Each percentage is alerted once per budget, period and destination. When several are waiting, only the
+- Each percentage is alerted once per budget, period, limit and destination. When several are waiting, only the
   highest is sent. Every budget with a limit is covered.
 - A hard budget refuses a call that would pass its limit, so its spend can stop just below 100. Keep a lower
   percentage in the list to hear about it.
 - Alerts are sent about once a minute from committed spend, by a background task. No call waits for
   an alert to be sent.
-- A destination that cannot be reached, or answers with an error, is tried again every minute. An alert it
-  rejects, with a 4xx other than 429, does not hold up the others.
+- A destination that cannot be reached, answers with an error, or takes more than 10 seconds, is tried again
+  every minute. An alert it rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
-  repeat costs less than a missed alert. It is never sent again once the destination's acceptance is recorded.
+  repeat costs less than a missed alert. No new request is made once the destination's acceptance is recorded.
 - Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
   `NO_PROXY` by the rules of Python's `urllib`. Write its entries as host names without a scheme: each also
   covers its subdomains, and `*` counts only when it is the whole value.
@@ -460,8 +486,10 @@ notifications:
   catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
   if it had ended or was within about a day of its end, and a team budget's may be caught up for less than
   24 hours. A destination given a new `id` counts as new.
-- A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted,
-  or one skipped for a higher one. The same holds in any budget when a charge is later corrected down.
+- Changing the limit of a lifetime budget starts its percentages again. One that spend has already reached
+  under the new limit is alerted in the next check, and an alert still waiting for the old limit is not sent.
+- At the same limit, a percentage already alerted, or skipped for a higher one, is not alerted again, even when
+  a charge is later corrected down.
 
 ## Reuse boundary
 

@@ -10,16 +10,16 @@ from sqlalchemy import create_engine, event
 
 from tests.gateway.accounting.db import Store, sqlite_engine
 from tests.gateway.accounting.schema import ensure_window, fresh_store
-from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, alerting, spend, wait_for, webhook
-from tests.gateway.notifications.sink import Sink
+from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, alerting, spend, states, wait_for, webhook
+from tests.gateway.notifications.sink import DRIP, Sink
 from tests.gateway.server.test_up import running_up
-from web_router_gateway.notifications import send_alerts
+from web_router_gateway.notifications import destinations, send_alerts
 
 
 def test_the_worker_alerts_spend_made_while_it_runs(store: Store, sink: Sink) -> None:
     window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
-    with alerting(store.engine, webhook(sink.url)):
-        for micros, percents in ((5_000_000, [50]), (3_000_000, [50, 80])):
+    with alerting(store.engine, webhook(sink.url), webhook(sink.url, "second")):
+        for micros, percents in ((5_000_000, [50] * 2), (3_000_000, [50, 50, 80, 80])):
             spend(store.db, window, micros)
             wait_for(lambda expected=percents: sink.percents == expected)
 
@@ -50,6 +50,16 @@ def test_a_stop_during_a_send_sends_nothing_more(store: Store, sink: Sink) -> No
 
     asyncio.run(stop_during_the_first_send())
     assert len(sink.received) == 1
+
+
+def test_a_stop_ends_a_request_whose_answer_drips_in(store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(destinations, "DEADLINE_SECONDS", 0.5)
+    spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), 5_000_000)
+    sink.status = DRIP
+    with alerting(store.engine, webhook(sink.url), interval=60):
+        assert sink.arrived.wait(10)
+    assert states(store.db) == [(50, "ops", "pending")], "the stop waited for the round, and no longer"
+    assert sink.hung_up.wait(5), "the request itself ended"
 
 
 def test_a_failed_round_is_logged_and_the_next_one_runs(caplog: pytest.LogCaptureFixture) -> None:

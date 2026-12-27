@@ -1,0 +1,1 @@
+A cut MCP result no longer tells the agent to call `fetch_raw` when it cannot: when the server's tool list (`WEB_ROUTER_MCP_TOOLS`) or the caller's own leaves `fetch_raw` out, it says this server cannot return the rest. This covers `live_data_source`, `live_data_sources` and `call_data_api` too.

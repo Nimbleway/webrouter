@@ -1,4 +1,4 @@
-"""When an alert is raised: once per percentage, destination and period."""
+"""When an alert is raised: once per percentage, period, limit and destination."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from tests.gateway.notifications.helpers import (
     LIMIT,
     PERCENTS,
     alert_round,
+    change_limit,
     open_period,
     spend,
     states,
@@ -91,10 +92,39 @@ def test_a_round_covers_open_periods_and_those_that_ended_in_the_last_day(store:
 def test_lowering_a_limit_alerts_without_another_charge(store: Store, sink: Sink) -> None:
     spend(store.db, open_period(store.db, "lifetime", datetime.now(UTC)), 4_900_000)
     alert_round(store.db, webhook(sink.url))
-    store.db.execute("UPDATE budget_windows SET limit_micros = ?", (4_900_000,))  # as an admin lowers a lifetime limit
-    store.db.commit()
+    change_limit(store.db, 4_900_000)
     alert_round(store.db, webhook(sink.url))
     assert sink.percents == [100]
+
+
+@pytest.mark.parametrize("status", [200, 503])
+def test_a_raised_limit_starts_the_percentages_again(store: Store, sink: Sink, status: int) -> None:
+    window = open_period(store.db, "lifetime", datetime.now(UTC))
+    spend(store.db, window, LIMIT)
+    sink.status = status
+    alert_round(store.db, webhook(sink.url))
+    sink.status = 200
+    change_limit(store.db, 2 * LIMIT)
+    for micros in (1, 5_999_999, 4_000_000):
+        spend(store.db, window, micros)
+        for _ in range(2):
+            alert_round(store.db, webhook(sink.url))
+    change_limit(store.db, 3 * LIMIT)
+    change_limit(store.db, 2 * LIMIT)
+    alert_round(store.db, webhook(sink.url))
+    alerted = [(body["percent"], body["limit_usd"]) for body in sink.received]
+    assert alerted == [(100, 10.0), (50, 20.0), (80, 20.0), (100, 20.0)]
+    assert len({body["id"] for body in sink.received}) == 4
+
+
+def test_an_alert_waiting_for_an_earlier_limit_adds_no_request(store: Store, sink: Sink) -> None:
+    window = open_period(store.db, "lifetime", datetime.now(UTC))
+    sink.status = 400  # rejected, so both limits have a 100% alert waiting
+    for limit in (LIMIT, 2 * LIMIT):
+        change_limit(store.db, limit)
+        spend(store.db, window, LIMIT)
+        alert_round(store.db, webhook(sink.url))
+    assert [(body["percent"], body["limit_usd"]) for body in sink.received] == [(100, 10.0), (100, 20.0)]
 
 
 def test_alerts_are_inserted_together_and_only_once(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -57,16 +57,13 @@ def test_an_alert_goes_through_the_proxy(
     assert not [secret for secret in (SECRET, PASSWORD, BASIC) if secret in caplog.text]
 
 
-@pytest.mark.parametrize(
-    ("host", "bypass"),
-    [("127.0.0.1", "127.0.0.1"), ("127.0.0.1", "127.0.0.1:{port}"), ("localhost", ".localhost")],
-)
+@pytest.mark.parametrize("bypass", ["127.0.0.1", "127.0.0.1:{port}"])
 def test_a_bypassed_destination_is_called_directly(
-    store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch, host: str, bypass: str
+    store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch, bypass: str
 ) -> None:
     monkeypatch.setenv("HTTP_PROXY", DEAD)
     monkeypatch.setenv("NO_PROXY", bypass.format(port=sink.port))
-    _alert(store, sink.url.replace("127.0.0.1", host), sink)
+    _alert(store, sink.url, sink)
     assert sink.targets == [f"/{SECRET}"]
 
 

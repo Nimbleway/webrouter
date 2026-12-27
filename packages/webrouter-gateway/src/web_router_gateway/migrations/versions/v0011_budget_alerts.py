@@ -1,4 +1,4 @@
-"""Budget alerts: one row per window, percentage and destination, so each is raised once a period.
+"""Budget alerts: one row per window, percentage, limit and destination, so each is raised once.
 
 Revision ID: 0011
 Revises: 0010
@@ -27,6 +27,7 @@ def upgrade() -> None:
         "budget_alerts",
         sa.Column("window_id", _WINDOW_ID, nullable=False),
         sa.Column("percent", sa.Integer(), autoincrement=False, nullable=False),
+        sa.Column("limit_micros", sa.BigInteger(), autoincrement=False, nullable=False),
         sa.Column("destination", sa.String(length=63), nullable=False),
         sa.Column("state", sa.String(length=16), nullable=False),
         sa.Column("moved_at_ms", sa.BigInteger(), nullable=True),
@@ -36,7 +37,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["window_id"], ["budget_windows.id"], name=op.f("fk_budget_alerts_window_id_budget_windows")
         ),
-        sa.PrimaryKeyConstraint("window_id", "percent", "destination", name=op.f("pk_budget_alerts")),
+        sa.PrimaryKeyConstraint("window_id", "percent", "limit_micros", "destination", name=op.f("pk_budget_alerts")),
     )
     stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)
 

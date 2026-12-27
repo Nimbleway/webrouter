@@ -12,6 +12,9 @@ RECOVERY_INTERVAL_SECONDS = 60
 """How often ``up`` charges the budget holds a crashed call left behind, after its first pass at startup."""
 DORMANT_INTERVAL_SECONDS = 60
 """How often ``up`` writes down which keys were used, and warns about or disables the unused ones."""
+KEEP_ALIVE_SECONDS = 620
+"""How long an idle connection stays open. A proxy in front must drop its own sooner, or it may send a request
+on one the Gateway is closing and answer 502; 620 is above the 600 seconds of Google Cloud's load balancers."""
 
 UP_HELP = (
     "Serve the data and admin listeners. SQLite is migrated under its process lock first; "

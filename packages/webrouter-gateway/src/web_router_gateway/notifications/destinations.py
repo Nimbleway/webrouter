@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import html
 import logging
+import threading
 from collections.abc import Mapping
+from concurrent.futures import Future
 from dataclasses import dataclass
 from enum import Enum
 
@@ -23,8 +25,9 @@ from web_router_gateway.errors import GatewayConfigError
 
 log = logging.getLogger(__name__)
 
-# For each step: connecting, sending and waiting. An alert cut off by a stop is sent after ABANDONED_MS.
-TIMEOUT = httpx.Timeout(3.0)
+# For the whole request, and for each step so that its thread ends too. The steps' limit alone would let through a
+# slow name lookup, or an answer that arrives a byte at a time.
+DEADLINE_SECONDS = 10.0
 EVENT_THRESHOLD = "budget.threshold_reached"
 MSG_SLACK = "WebRouter Gateway: budget {budget_id} reached {percent}% of ${limit:.2f}{period} (${spent:.2f} spent)"
 MSG_PERIOD = " in the period that started {period_start}"
@@ -53,7 +56,7 @@ class Alert:
 
     @property
     def id(self) -> str:
-        return f"{self.window_id}-{self.percent}"
+        return f"{self.window_id}-{self.percent}-{self.limit_micros}"
 
 
 @dataclass(frozen=True)
@@ -83,11 +86,11 @@ def _is_http(address: str) -> bool:
 
 def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Alert) -> Delivery:
     body = _slack(alert) if destination.kind == "slack" else _webhook(alert)
-    extensions = {"timeout": TIMEOUT.as_dict()}
+    extensions = {"timeout": httpx.Timeout(DEADLINE_SECONDS).as_dict()}
     request = httpx.Request("POST", destination.url.get_secret_value(), json=body, extensions=extensions)
     try:
-        response = transport.handle_request(request)
-    except httpx.TransportError as exc:
+        response = _answer(transport, request)
+    except (httpx.TransportError, TimeoutError) as exc:
         log.warning(MSG_FAILED, destination.id, type(exc).__name__)
         return Delivery.UNAVAILABLE
     response.close()
@@ -96,6 +99,21 @@ def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Al
     log.warning(MSG_FAILED, destination.id, f"HTTP {response.status_code}")
     rejected = response.is_client_error and response.status_code != httpx.codes.TOO_MANY_REQUESTS
     return Delivery.REJECTED if rejected else Delivery.UNAVAILABLE
+
+
+def _answer(transport: httpx.BaseTransport, request: httpx.Request) -> httpx.Response:
+    """The response, or ``TimeoutError`` at the deadline. The request may go on for a while, on a
+    daemon thread because one still looking up a name must not keep the process from ending."""
+    answered: Future[httpx.Response] = Future()
+
+    def request_it() -> None:
+        try:
+            answered.set_result(transport.handle_request(request))
+        except Exception as exc:  # raised again in the round's own thread
+            answered.set_exception(exc)
+
+    threading.Thread(target=request_it, name="budget-alert", daemon=True).start()
+    return answered.result(DEADLINE_SECONDS)
 
 
 def _webhook(alert: Alert) -> dict[str, object]:

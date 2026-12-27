@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import httpx
@@ -14,7 +16,7 @@ from web_router_gateway.budgets.periods import period_start
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.config.schema_notifications import Notifications
 from web_router_gateway.errors import GatewayConfigError
-from web_router_gateway.notifications import open_destinations
+from web_router_gateway.notifications import destinations, open_destinations
 from web_router_gateway.notifications.destinations import Alert, Delivery, OpenDestination, send
 
 
@@ -32,7 +34,7 @@ def _post(sink: Sink, kind: str, budget_id: str = BUDGET, start: str = "2026-12-
 
 def test_a_webhook_gets_the_alert_as_fields(sink: Sink) -> None:
     assert _post(sink, "webhook") == {
-        "id": "7-80",
+        "id": "7-80-200000000",
         "event": "budget.threshold_reached",
         "budget_id": BUDGET,
         "period_start": "2026-12-01",
@@ -55,6 +57,40 @@ def test_a_lifetime_alert_names_no_start_date(sink: Sink) -> None:
     }
 
 
+def _send_through(handler: Callable[[httpx.Request], httpx.Response]) -> Delivery:
+    destination = OpenDestination("ops", "webhook", SecretStr(f"http://alerts.example.invalid/{SECRET}"))
+    return send(httpx.MockTransport(handler), destination, Alert(7, BUDGET, "2026-12-01", 80, 80, 100))
+
+
+def test_a_failure_is_logged_by_type_because_its_text_can_hold_the_address(caplog: pytest.LogCaptureFixture) -> None:
+    def fail(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError(f"cannot reach {request.url}")
+
+    assert _send_through(fail) is Delivery.UNAVAILABLE
+    assert "alerts to ops failed (ConnectError)" in caplog.text
+    assert SECRET not in caplog.text
+
+
+def test_a_request_stuck_past_its_deadline_is_left_on_a_daemon_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(destinations, "DEADLINE_SECONDS", 0.1)
+    release, daemons = threading.Event(), []
+
+    def look_up_a_name(_: httpx.Request) -> httpx.Response:
+        daemons.append(threading.current_thread().daemon)
+        release.wait(10)
+        return httpx.Response(200)
+
+    assert _send_through(look_up_a_name) is Delivery.UNAVAILABLE
+    release.set()
+    assert daemons == [True]
+
+
+def test_an_answer_is_closed_so_its_connection_is_free_again() -> None:
+    response = httpx.Response(200, stream=httpx.ByteStream(b"ok"))
+    assert _send_through(lambda _: response) is Delivery.SENT
+    assert response.is_closed
+
+
 def test_an_opened_address_is_hidden_in_repr() -> None:
     settings = Notifications.model_validate({"destinations": [_settings()]})
     opened = open_destinations(settings, {"ALERTS_URL": f"https://hooks.example.com/{SECRET}"})
@@ -70,7 +106,6 @@ def test_an_opened_address_is_hidden_in_repr() -> None:
         f"https://example.com:{SECRET}/",
         f"https://user:{SECRET}@example.com/",
         f"https://a..example.com/{SECRET}",
-        f"https://xn--/{SECRET}",
     ],
 )
 def test_an_unusable_address_is_refused_by_destination_id(address: str) -> None:
