@@ -160,12 +160,18 @@ To change the database password, put the new one in its secret. Then raise both 
   If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
 - **Upgrade with a full stop.** Some changes need every older Gateway stopped before `migrate` runs. The
   [Gateway's README](../../../../packages/webrouter-gateway/README.md#usage) says so for the one that added
-  lifetime budgets. Push the new tag, then set `desired_count = 0` in `service.tf` and apply. The old
-  task can still serve for about 6 minutes after that, so wait until ECS shows its last status as `STOPPED`.
-  Take the snapshot. Then set `desired_count` back to 1 together with the new tag, set `rollback = false` so
-  that ECS cannot restart the old one, and apply. Set `rollback` back to `true` once the new task is healthy.
-- **Backup.** RDS keeps seven days of backups. Restore them with the same master key. A restore creates a new
-  database instance, so the database URL secret must then hold that instance's address.
+  lifetime budgets.
+  1. Push the new tag. Save the old task's ARN with the `task=…` command from
+     [Make a first call](#make-a-first-call).
+  2. Set `desired_count = 0` in `service.tf` and apply. The old task can still serve for about 6 minutes.
+     Wait for it with `aws ecs wait tasks-stopped --cluster webrouter-gateway --tasks "$task"`.
+  3. Take the snapshot and wait until it is `available`.
+  4. Set `desired_count` back to 1 together with the new tag, set `rollback = false` so that ECS cannot
+     restart the old task, and apply. Set `rollback` back to `true` once the new task is healthy.
+- **Backup.** RDS keeps seven days of backups. A restore creates a new database instance. Give it this
+  example's subnet group and security group, put its address in the database URL secret, and start a new
+  task with the same master key. OpenTofu still manages the old instance, so raising
+  `secret_string_wo_version` would write the old address back.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
   It leaves a final snapshot, your own secrets and the ECR images, which still cost money. A
   second teardown fails while that snapshot has the same name: first delete the snapshot, or change

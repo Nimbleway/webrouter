@@ -42,6 +42,7 @@ def _task_env() -> dict[str, str]:
 def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (ENV_CONFIG, f"{ENV_PREFIX}DATA_DIR"):
         monkeypatch.delenv(name, raising=False)
+    assert 'join(",", [for subnet in data.aws_subnet.public : subnet.cidr_block])' in SERVICE
     environ = _task_env()
     config = load_config(AWS_DIR / "gateway.yaml", environ=environ).config
     check_binds(config)
@@ -54,16 +55,24 @@ def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest
     assert url.database == _only(r'db_name\s+= "(\w+)"', DATABASE)
     assert url.query == {"sslmode": "verify-full"}
     longest_call = config.timeouts.call_seconds + config.limits.wait_seconds
-    assert longest_call < _number(r"longest_call_seconds = (\d+)", NETWORK) < KEEP_ALIVE_SECONDS
+    assert longest_call < _number(r"longest_call_seconds\s+= (\d+)", NETWORK) < KEEP_ALIVE_SECONDS
     assert re.search(r"idle_timeout\s+= local\.longest_call_seconds\n", NETWORK)
 
 
 def test_the_load_balancer_reaches_the_gateway() -> None:
     data = load_config(AWS_DIR / "gateway.yaml", environ=_task_env()).config.server.data
-    ports = [int(port) for port in re.findall(r"port\s+= (\d+)", NETWORK + SERVICE, re.IGNORECASE)]
-    # Every other port is HTTPS, PostgreSQL or "any": the rest lead to the data listener.
-    assert {port for port in ports if port not in (0, 443, 5432)} == {data.port}
+    port = str(data.port)
+    # The load balancer's ingress and egress, then the Gateway's: from the load balancer, PostgreSQL and any egress.
+    rules = [("443", "443"), (port, port), (port, port), ("5432", "5432"), ("0", "0")]
+    assert re.findall(r"from_port\s+= (\d+)\s+to_port\s+= (\d+)", NETWORK) == rules
+    assert re.findall(r"^  port\s+= (\d+)", NETWORK, re.MULTILINE) == [port, "443"]  # the target group and the listener
+    assert re.findall(r"(?:containerPort|container_port)\s+= (\d+)", SERVICE) == [port, port]
     assert _only(r'\bpath\s+= "([^"]+)"', NETWORK) == READY_PATH
+
+
+def test_the_task_migrates_then_starts_with_its_secrets() -> None:
+    assert re.findall(r'command\s+= \["(\w+)"\]', SERVICE) == ["migrate", "up"]
+    assert re.findall(r"for name, arn in local\.(\w+)", SERVICE) == ["database_url", "secrets"]
 
 
 def test_the_task_sets_only_variables_the_gateway_reads() -> None:
