@@ -131,7 +131,7 @@ async def test_an_async_answer_returns_the_empty_answer_it_holds_at_the_deadline
     assert (response.provider, response.answer) == ("empty", "")
 
 
-async def test_an_async_extract_cut_off_after_a_blank_page_still_reports_the_deadline() -> None:
+async def test_an_async_extract_cut_off_after_a_blank_page_returns_that_page() -> None:
     class Blank(FakeExtractProvider):
         name = "blank"
 
@@ -149,10 +149,12 @@ async def test_an_async_extract_cut_off_after_a_blank_page_still_reports_the_dea
     for cls in (Blank, Never):
         register_extract_provider(cls.name, cls)
     try:
-        with call_deadline(TINY), pytest.raises(DeadlineExceededError):
-            await AutoExtractProvider(chain=(("blank", {}), ("never", {}))).aextract(
+        with call_deadline(TINY):
+            response = await AutoExtractProvider(chain=(("blank", {}), ("never", {}))).aextract(
                 ExtractRequest(urls=["https://a.test"])
             )
     finally:
         for cls in (Blank, Never):
             unregister_extract_provider(cls.name)
+
+    assert (response.provider, [page.content for page in response.documents], response.failures) == ("blank", [""], [])

@@ -949,7 +949,8 @@ another only ever tightens it. A one-call method — search, extract, a live dat
 run, answer — refuses to start past it. The base class mixes in `_bounded` and
 `_abounded` from `_deadline.py`; they raise `DeadlineExceededError` when the
 clamp cut a call off, and cancel an async call at the deadline. An extract keeps
-the documents that came back in time. A transport that sets its own timeout — the HTTP base's
+the documents that came back in time, so the deadline never cancels
+extract's `auto` and `max` from outside: each member they call stops at it itself. A transport that sets its own timeout — the HTTP base's
 `_clamped()`, Nimble's `_within_deadline()`, Tavily's per-call `timeout` — sends
 nothing new when no deadline is in force, and clamps through `call_budget`, whose
 floor is a millisecond rather than a job's half second, so it is never handed
@@ -1770,8 +1771,10 @@ a screenshot that section does not call for.
 
 ### Merging
 
-Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). If the current commit
-still needs Qodo review, request `/agentic_review` before handing the PR off for approval.
+Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). Push your fixes together. If
+Qodo has not started, finished or skipped a review of the latest commit after your last push, comment
+`/agentic_review` once, not after every push. Handle its findings before handing the PR off for approval.
+[Commits and pull requests in CONTRIBUTING.md](CONTRIBUTING.md#commits-and-pull-requests) says when to ask.
 
 A change users would notice adds a fragment, `changelog.d/<name>.<type>.md`, holding one entry of at
 most 400 characters (format in `changelog.d/README.md`); never edit `CHANGELOG.md`, which `make changelog`
