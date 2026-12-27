@@ -39,7 +39,7 @@ def proxy_address(environ: Mapping[str, str]) -> str:
         raise WorkerRefused(MSG_NO_PROXY)
     try:
         parts = urlsplit(value)
-        plain = value == f"{PROXY_SCHEME}://{parts.hostname}:{parts.port}" and bool(parts.port)
+        plain = value == f"{PROXY_SCHEME}://{parts.netloc}" and "@" not in value and bool(parts.hostname and parts.port)
     except ValueError:
         plain = False
     if not plain:
