@@ -133,7 +133,7 @@ def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
     if isinstance(response, ExtractResponse):
-        shaped = shape_read(tools.store, MCP_TOOL_WEB_RUN, response)
+        shaped = shape_read(tools.store.add, MCP_TOOL_WEB_RUN, response)
     else:
         shaped = shape(response, tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle, budget=result_budget(tool))
     return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}

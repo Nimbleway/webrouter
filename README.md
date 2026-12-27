@@ -5,7 +5,7 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.19.0).<br>
+One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.20.0).<br>
 Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ vendors as of December 2026, called with your own keys where needed.</p>
 
 <p align="center">
