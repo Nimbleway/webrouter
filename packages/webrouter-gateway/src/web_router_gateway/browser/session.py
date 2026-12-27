@@ -68,6 +68,11 @@ class Session:
         self._opened: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self.task = asyncio.create_task(self._run())
 
+    @property
+    def usable(self) -> bool:
+        """Whether the session is open: not still opening, nor ending while its release and settlement run."""
+        return self.id is not None and len(self.pages) > 0 and not self._ending.is_set()
+
     async def opened(self) -> None:
         """Wait for the open, or raise why it was refused.
 

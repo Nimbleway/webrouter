@@ -40,7 +40,7 @@ class Browsers:
         if not grant.allows_method(BROWSER_METHOD):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
         if (mine := self._sessions.get(principal.kid)) is not None:
-            if mine.id:  # named, since a client that gave up on its open never learned the id it has to close
+            if mine.usable:  # named, since a client that gave up on its open never learned the id it has to close
                 raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id))
             between = ExecutionError(ExecutionCode.GATEWAY_BUSY)
             between.message = MSG_BETWEEN

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from typing import Any
 
 import pytest
 from sqlalchemy import select
@@ -11,7 +12,9 @@ from sqlalchemy.exc import OperationalError
 from tests.gateway.browser.conftest import FIVE_MINUTES_MICROS, FULL_MICROS, MINUTE_MICROS, Stand, ended
 from tests.gateway.execution.conftest import NARROW, TEAM, WIDE
 
+from web_router_gateway.api.registry import ApiError
 from web_router_gateway.browser import session as session_module
+from web_router_gateway.browser.constants import IDLE_SECONDS, MSG_BETWEEN, MSG_ONE_SESSION
 from web_router_gateway.browser.meter import Meter
 from web_router_gateway.budgets import recover_orphans
 from web_router_gateway.budgets.events import discard
@@ -46,6 +49,36 @@ async def test_an_idle_session_ends_after_five_minutes(stand: Stand) -> None:
     await ended(session)
     assert not stand.steel.running
     assert stand.holds() == [("settled", FIVE_MINUTES_MICROS)]
+
+
+@pytest.mark.parametrize("idle", [False, True])
+async def test_a_key_is_told_to_retry_at_every_moment_its_session_opens_or_ends(stand: Stand, idle: bool) -> None:
+    _, open_session = stand.browsers()
+
+    async def refusals(until: asyncio.Task[Any]) -> set[str]:
+        """What each open is told, asked on every turn of the loop until the task ``until`` is done."""
+        told = set()
+        async with asyncio.timeout(5):
+            while not until.done():
+                with pytest.raises((ApiError, ExecutionError)) as refused:
+                    await open_session()
+                told.add(refused.value.message)
+                await asyncio.sleep(0)
+        return told
+
+    opening = asyncio.create_task(open_session())
+    await asyncio.sleep(0)
+    told = await refusals(opening)
+    session = await opening
+    assert told <= {MSG_BETWEEN, MSG_ONE_SESSION.format(id=session.id)}
+    if idle:
+        stand.clock.now += IDLE_SECONDS
+        while len(session.pages):
+            await asyncio.sleep(0)
+    else:
+        session.end()
+    assert await refusals(session.task) == {MSG_BETWEEN}
+    assert not stand.steel.running
 
 
 async def test_a_session_found_open_past_its_limit_is_charged_no_more_than_its_hold(stand: Stand) -> None:
