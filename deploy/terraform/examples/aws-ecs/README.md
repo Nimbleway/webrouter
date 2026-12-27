@@ -150,7 +150,8 @@ a new task.
 The [Gateway's README](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key) explains the
 change. On ECS:
 
-1. Create a secret for the new key as in [Run it](#run-it), under a new name. Keep the old secret.
+1. Create a secret for the new key with the master key lines from [Run it](#run-it), under a new name. Leave
+   out the lines for the database password. Keep the old secret.
 2. In `terraform.tfvars`, set `master_key_secret_arn` to the new ARN, add the old one to `vendor_secret_arns`
    as `OLD_MASTER_KEY`, and set `admin_shell = true`. Add this to `gateway.yaml`:
 
@@ -162,7 +163,8 @@ change. On ECS:
 3. Save the old task's ARN with the `task=…` command from [Make a first call](#make-a-first-call).
    `gateway.yaml` is in the image, so build and push a new tag, set `image` to it and apply. The old task has
    only the old key, so wait for it to stop:
-   `aws ecs wait tasks-stopped --cluster webrouter-gateway --tasks "$task"`.
+   `aws ecs wait tasks-stopped --cluster webrouter-gateway --tasks "$task"`. With more tasks, save and wait
+   for every ARN.
 4. Run the `task=…` command again to get the new task, then move the stored credentials to the new key:
 
    ```bash
@@ -170,12 +172,14 @@ change. On ECS:
      --command "/app/.venv/bin/webrouter-gateway rotate-master-key"
    ```
 
-5. Wait as long as the Gateway's README says, at least 24 hours. Then remove `OLD_MASTER_KEY` and the lines in
-   `gateway.yaml`, build and push another tag, and apply. Get the new task as in step 4, and run
-   `check-credentials` in place of `rotate-master-key`.
+5. Wait as long as the Gateway's README says, at least 24 hours. Then do step 4 again. Go on only if it says
+   that nothing was changed: with the old key gone, a task cannot start on credentials that still need it.
+6. Remove `OLD_MASTER_KEY` and the lines in `gateway.yaml`, build and push another tag, and apply. Get the new
+   task as in step 4, and run `check-credentials` in place of `rotate-master-key`. Then set
+   `admin_shell = false` and apply.
 
 Keep the old secret for as long as you keep a backup from before the change. The new key alone does not open
-such a backup: when you restore one, do steps 2 to 5 again with the same two keys.
+such a backup: when you restore one, do steps 2 to 6 again with the same two keys.
 
 ## Run it day to day
 
