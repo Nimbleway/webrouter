@@ -20,6 +20,7 @@ from web_router.constants_fetch_raw import (
     MCP_MSG_TEXT_PAGE,
     MCP_TEXT_PAGE_MAX_CHARS,
 )
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT_RAW
 from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
@@ -169,6 +170,7 @@ def without_raw_hints(payload: dict[str, Any]) -> None:
         if not isinstance(text := payload.get(key), str):
             continue
         kept = text.replace(MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle), "")
+        kept = kept.replace(MCP_MSG_BROWSER_READ_CUT_RAW, "") if key == "note" else kept
         rest = kept
         for hint in hints:
             # An offset is the one part that differs from note to note, so any number is taken there.
