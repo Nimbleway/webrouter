@@ -1,0 +1,77 @@
+---
+title: "Raycast"
+description: "Search the web and read pages as Markdown from Raycast on macOS, with no API key."
+---
+
+The [WebRouter extension for Raycast](https://www.raycast.com/yogev-nimble/webrouter) adds two
+commands: one searches the web and one reads a page as Markdown. It uses WebRouter's keyless
+backends only, so there is no key to add.
+
+Installing the extension, searching, and reading a search result were tested in Raycast on macOS, with the
+Store version that installs WebRouter 0.18.0.
+
+## Prerequisites
+
+- Raycast on macOS.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or later. The
+  extension never downloads Python for you.
+- No WebRouter account or provider key.
+
+With Homebrew, install both at once:
+
+```bash
+brew install uv python
+```
+
+## Install
+
+Open the [store page](https://www.raycast.com/yogev-nimble/webrouter) and choose **Install
+Extension**. The first command you run also installs WebRouter 0.18.0 into the extension's own
+folder, which takes a few seconds once.
+
+If your `uv` is not in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` or `~/.cargo/bin`, set its
+full path in the extension's **uv Path** preference.
+
+To check the setup, run **Search Web** with any query. You should see results, with the backend that
+answered next to the **Results** heading, such as `via nimble`.
+
+## Search the web
+
+Run **Search Web** and type a query. It shows up to 10 results. To search only some sites, fill in the
+**Domain** argument, with commas between sites, such as `docs.python.org, realpython.com`. From a
+result you can:
+
+- read the page inside Raycast;
+- open it in your browser;
+- copy its URL, or copy it as a Markdown link.
+
+## Read a page
+
+Run **Read Page** with a URL. Raycast shows the page as Markdown, and one action copies it for your
+notes or an AI chat.
+
+## When something does not work
+
+- `uv is not installed` or `uv was not found at` means the extension cannot find uv. Install it, or
+  correct the **uv Path** preference.
+- `WebRouter needs Python 3.11 or newer` means uv found no suitable Python. Run `brew install python`.
+- `Could not set up Python` means uv could not create the extension's Python environment. The reason
+  follows the message.
+- `Could not install WebRouter` means the packages did not install. The reason follows the message. If it is
+  about the network, check your connection or proxy, then choose **Retry**.
+- `No results found` can come from the **Domain** filter. Choose **Clear Domain Filter** and search again.
+- `Search failed` and `Could not read the page` show the reason under them. If it says that no backend is
+  reachable, check your connection, proxy or firewall. For a rate limit, wait and choose **Retry**. For a
+  single page that fails, check the address or open it in your browser.
+- `needs an API key` in the reason for a failed page is a reply from one of the free backends. You do not
+  need to add a key, because the extension does not use any. Check the address or open the page in your browser.
+
+## Credentials and data
+
+- Your query, or the URL you read, goes to the free backends that WebRouter tries, in order, until one
+  answers. See [Free web access](/free-web-access) for the list.
+- API keys in your shell or in a `.env` file never reach WebRouter, so nothing is billed.
+- WebRouter and its dependencies install from PyPI at fixed versions, and each file is checked
+  against a stored hash.
+
+[Back to Integrations](/integrations/overview).

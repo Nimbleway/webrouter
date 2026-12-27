@@ -1,1 +1,0 @@
-Data APIs: 9 more vendors, all read endpoints, written from each vendor's own documentation: Shutterstock, Flickr, Particle, MusicBrainz, ListenBrainz, TVmaze, Art Institute of Chicago, The Metropolitan Museum of Art Collection API, SteamSpy.

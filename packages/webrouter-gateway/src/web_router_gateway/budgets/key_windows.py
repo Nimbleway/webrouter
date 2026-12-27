@@ -9,13 +9,15 @@ from datetime import UTC, datetime
 
 from sqlalchemy import Connection, select
 
-from web_router_gateway.budgets.periods import period_start
-from web_router_gateway.budgets.windows import open_window
+from web_router_gateway.budgets.windows import use_window
+from web_router_gateway.budgets.zones import budget_timezone
 from web_router_gateway.storage.models import key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
 
 
-def open_windows(connection: Connection, kid: str, *, timezone: str = "UTC", now: datetime | None = None) -> list[int]:
+def open_windows(
+    connection: Connection, kid: str, *, timezone: str | None = None, now: datetime | None = None
+) -> list[int]:
     """The ids of the key's current windows, opened at each budget's limit if new: what a reservation draws on.
 
     ``connection`` must have no transaction open. The budget rows stay locked until the windows are open, so
@@ -25,13 +27,16 @@ def open_windows(connection: Connection, kid: str, *, timezone: str = "UTC", now
     query = select(key_budgets).where(key_budgets.c.kid == kid).with_for_update(read=True)
     with connection.begin():
         rows = connection.execute(query).mappings().all()
+        zone = budget_timezone(connection, timezone)
         return [
-            open_window(
+            use_window(
                 connection,
                 budget_id(kid, row["period"]),
-                period_start(row["period"], moment, timezone),
+                row["period"],
                 int(row["limit_micros"]),
                 hard=bool(row["hard"]),
+                now=moment,
+                zone=zone,
             )
             for row in rows
         ]
