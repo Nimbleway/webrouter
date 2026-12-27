@@ -464,8 +464,8 @@ each session a new process. It needs:
 | --- | --- |
 | `WEB_ROUTER_BROWSER_PROXY` | `http://host:port` of the proxy every page goes through. No user or password. |
 | `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`, readable by user 10001, which the worker runs as. Any client certificate signed by that CA is served, so `tls.crt` must be for server use only (`serverAuth`), and the Gateway's for client use only (`clientAuth`). |
-| Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. |
-| Network | One that leads out only through the proxy. The proxy must refuse private addresses: the worker refuses those written in a URL, but cannot look up a name there. |
+| Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. Written for this worker: it lists the system calls that Python and Chromium may make, and refuses the rest. It is wider than Docker's default profile in two ways: a process without capabilities may create user, process and network namespaces, and call `chroot`. |
+| Network | One that leads out only through the proxy. The proxy must refuse private addresses: a redirect reaches it before the worker can stop it, and the worker cannot look up a name there. The worker refuses to open a private address written in a URL, sends a page that ends at one to a blank page, and closes another tab that does. |
 | Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |
 
 The worker exits with code 2, and says why, when:

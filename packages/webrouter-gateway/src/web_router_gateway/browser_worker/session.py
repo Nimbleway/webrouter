@@ -33,6 +33,7 @@ from web_router_gateway.browser_worker.constants import (
     SETTLE_SECONDS,
     WORKER_PROG,
 )
+from web_router_gateway.browser_worker.tabs import close_refused_tabs
 
 if TYPE_CHECKING:
     from playwright.async_api import Page
@@ -142,6 +143,7 @@ class OnlySession:
             page.on("crash", self._lost)
             page.on("close", self._lost)  # as when the browser itself dies
             await guard.install(page)
+            close_refused_tabs(page, guard.policy)
 
         handle.on_connect(connected)
         try:

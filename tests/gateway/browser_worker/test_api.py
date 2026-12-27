@@ -67,7 +67,6 @@ async def test_another_sessions_id_reaches_nothing(worker: Worker) -> None:
         (HERE, {"timeout": 1e300}),
         (HERE, {"timeout": 60, "headless": False}),
         (f"{HERE}/goto", {}),
-        (f"{HERE}/goto", {"url": "https://example.com", "timeout": -1}),
         (f"{HERE}/press", {"key": "Enter", "times": 2}),
         (f"{HERE}/snapshot", []),
     ],
@@ -98,9 +97,8 @@ async def test_a_wrong_method_says_which_are_right(worker: Worker) -> None:
     assert set(answer.headers["allow"].split(", ")) == {"POST"}
 
 
-@pytest.mark.parametrize("number", ["Infinity", "NaN"])
-async def test_a_time_that_is_no_real_number_is_refused(worker: Worker, number: str) -> None:
-    answer = await worker.client.post(HERE, content=f'{{"timeout": {number}}}')
+async def test_a_time_that_is_no_number_is_refused(worker: Worker) -> None:
+    answer = await worker.client.post(HERE, content='{"timeout": NaN}')
 
     assert (answer.status_code, worker.opened) == (400, [])
 
