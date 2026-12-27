@@ -57,14 +57,23 @@ async def test_the_actions_run_on_the_callers_own_sessions() -> None:
     assert len(sessions) == 0
 
 
-async def test_the_callers_policy_replaces_the_environments(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(ENV_MCP_BROWSER_ALLOW_FILE_URLS, "1")
-    given: list[str] = []
+class _Policy:
+    def __init__(self, truth: bool) -> None:
+        self.truth = truth
+        self.given: list[str] = []
 
-    def policy(cdp_url: str) -> NavigationPolicy:
-        given.append(cdp_url)
+    def __bool__(self) -> bool:
+        return self.truth
+
+    def __call__(self, cdp_url: str) -> NavigationPolicy:
+        self.given.append(cdp_url)
         return NavigationPolicy(allow_files=False)
 
+
+@pytest.mark.parametrize("truth", [True, False])
+async def test_the_callers_policy_replaces_the_environments(monkeypatch: pytest.MonkeyPatch, truth: bool) -> None:
+    monkeypatch.setenv(ENV_MCP_BROWSER_ALLOW_FILE_URLS, "1")
+    policy = _Policy(truth)
     sessions = BrowserSessions(policy=policy)
     session_id, browser = await _open(sessions)
 
@@ -73,5 +82,5 @@ async def test_the_callers_policy_replaces_the_environments(monkeypatch: pytest.
             {"session_id": session_id, "url": "file:///etc/hosts"}
         )
 
-    assert given == [browser.cdp_url]
+    assert policy.given == [browser.cdp_url]
     assert browser.visited == []

@@ -383,6 +383,7 @@ src/web_router/
 ├── constants_merge.py  the options a router may set, and the merge's reasons and notes
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,
 │                       descriptions, environment variables and messages
+├── constants_mcp_browser.py what a browser tool says when its server limits a page's text
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
 ├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
 ├── _empty.py           empty_response() and its parts: the answer nobody could use, which a chain
