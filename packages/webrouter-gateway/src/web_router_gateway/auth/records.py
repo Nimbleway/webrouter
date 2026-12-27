@@ -119,20 +119,26 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
         statement = update(table).where(table.c.kid == kid).values(**values, grace_until=datetime.now(UTC) + grace)
         if not connection.execute(statement).rowcount:
             return None
-        _bump(connection)
+        bump(connection)
     return new
 
 
 def set_off(engine: Engine, plane: Plane, kid: str, off: bool) -> bool:
-    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key."""
+    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key.
+
+    Switching a key on, even one that is on already, starts its unused days over.
+    """
     if plane is Plane.ADMIN and not off:
         raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
+    now = datetime.now(UTC)
+    values: dict[str, datetime | None] = {OFF_COLUMN[plane]: now}
+    if not off:
+        values = {"disabled_at": None, "last_active_at": now, "idle_warned_at": None}
     with engine.begin() as connection:
-        values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
         changed = connection.execute(update(table).where(table.c.kid == kid).values(**values)).rowcount
         if changed:
-            _bump(connection)
+            bump(connection)
     return bool(changed)
 
 
@@ -162,8 +168,9 @@ def _create(
 
 def _insert(connection: Connection, plane: Plane, row: dict[str, object]) -> None:
     connection.execute(insert(TABLES[plane]).values(**row))
-    _bump(connection)  # caches remember unknown kids too; this tells them to look again
+    bump(connection)  # caches remember unknown kids too; this tells them to look again
 
 
-def _bump(connection: Connection) -> None:
+def bump(connection: Connection) -> None:
+    """Raise ``meta.config_version``: every key cache drops what it holds within about a second."""
     connection.execute(update(meta).where(meta.c.id == META_ROW).values(config_version=meta.c.config_version + 1))

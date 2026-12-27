@@ -67,6 +67,11 @@ class Authenticator:
         """Run the cache's version check if it is due. May read SQL, so it blocks: call it off the event loop."""
         self._cache.check_version()
 
+    def note_use(self, principal: Principal) -> None:
+        """Count an accepted call as a use of its key. Only virtual keys expire from disuse, never an admin key."""
+        if self.plane is Plane.DATA:
+            self._cache.note_uses((principal.kid,))
+
     def _parse(self, authorization: str | None) -> ParsedKey:
         key = _bearer_key(authorization)
         if key is None or key.plane is not self.plane:

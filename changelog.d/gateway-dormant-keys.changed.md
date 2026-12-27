@@ -1,0 +1,1 @@
+**Breaking:** the self-hosted Gateway disables a virtual key unused for 90 days, a week after a warning in its log. `webrouter-gateway admin keys enable NAME` brings it back, or keeps a rarely used one, for 90 more days. Existing keys start their 90 days at the upgrade. Admin keys are not affected. Run `webrouter-gateway migrate` before starting the new version.

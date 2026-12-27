@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from sqlalchemy import Engine
@@ -59,6 +59,7 @@ class KeyCache:
         self._version: int | None = None
         self._checked_at = float("-inf")
         self._generation = 0  # raised on every clear, so a read that raced a revocation is not kept
+        self._uses: set[str] = set()  # virtual keys accepted since the last take_uses
 
     def get(self, plane: Plane, kid: str) -> KeyRecord | None:
         """The key's row, or ``None`` if no such key; raises ``not_ready`` when SQL is needed and down."""
@@ -99,6 +100,16 @@ class KeyCache:
     def check_version(self) -> None:
         """Run the version check if it is due. Reads SQL, so it blocks: call it off the event loop."""
         self._watch_version(self._clock())
+
+    def note_uses(self, kids: Iterable[str]) -> None:
+        """Remember in memory that these virtual keys were used, until :meth:`take_uses` hands them over."""
+        with self._lock:
+            self._uses.update(kids)
+
+    def take_uses(self) -> set[str]:
+        with self._lock:
+            uses, self._uses = self._uses, set()
+        return uses
 
     def clear(self) -> None:
         with self._lock:

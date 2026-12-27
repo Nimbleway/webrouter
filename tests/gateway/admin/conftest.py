@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 import yaml
+from sqlalchemy import Engine
 from tests.gateway.auth.conftest import bearer, cache, clock, engine, postgres_database, target
 from tests.gateway.storage.conftest import Target
 
 from web_router_gateway.cli import main
 from web_router_gateway.storage import Store, open_store
+from web_router_gateway.storage.engine import create_store_engine
+from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 __all__ = ["bearer", "cache", "clock", "engine", "postgres_database", "target"]
 
@@ -50,3 +54,14 @@ def cli(target: Target, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys:
     run = Cli(target, tmp_path, monkeypatch, capsys)
     assert run("migrate")[0] == 0
     return run
+
+
+@pytest.fixture
+def bare(target: Target) -> Iterator[Engine]:
+    """An engine on the target's empty database, with no revision run yet."""
+    url = database_url(target.config, target.environ)
+    if is_sqlite(url):
+        sqlite_path(url).parent.mkdir(parents=True, exist_ok=True)
+    engine = create_store_engine(url)
+    yield engine
+    engine.dispose()

@@ -66,7 +66,9 @@ def configure(parser: argparse.ArgumentParser) -> None:
     )
     _budget_options(create, required=False)
     _named(verbs, "disable", "Stop a key working, within about a second.", _switch(enabled=False))
-    _named(verbs, "enable", "Let a disabled key work again.", _switch(enabled=True))
+    _named(
+        verbs, "enable", "Let a disabled key work again, or give a rarely used one 90 more days.", _switch(enabled=True)
+    )
     budget = _named(verbs, "budget", "Set or clear a key's budget for one period.", _budget)
     _budget_options(budget, required=True)
     budget.add_argument("--clear", action="store_true", help="remove the budget for --period")
