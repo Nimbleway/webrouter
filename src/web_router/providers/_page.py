@@ -575,7 +575,7 @@ class AsyncPage(_PageCore):
             until, taken = deadline(seconds), await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
             self._refs_turn = turn = self._refs_turn + 1
             url, title, taken = page.url, await page.title(), await ahide_passwords(page, taken, until)
-            tree, truncated = truncate_tree(await asyncio.to_thread(compact_snapshot, taken), max_chars)
+            tree, truncated = truncate_tree(compact_snapshot(taken), max_chars)
             if turn > self._refs_from:
                 self._refs, self._refs_from = refs_in(tree), turn
             return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
