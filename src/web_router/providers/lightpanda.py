@@ -9,6 +9,7 @@ user agent names it, so a site that turns automated browsers away sees one.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -21,10 +22,12 @@ from pydantic import SecretStr
 from web_router._environment import env_value
 from web_router.constants import LOCAL_BROWSER_LOG_FILE, LOCAL_BROWSER_PATH_OPTION, LOCAL_CDP_URL
 from web_router.constants_lightpanda import (
+    ENV_LIGHTPANDA_DISABLE_TELEMETRY,
     ENV_LIGHTPANDA_PATH,
     LIGHTPANDA_COMMAND,
     LIGHTPANDA_LISTENING,
     LIGHTPANDA_SERVE_ARGV,
+    LIGHTPANDA_TELEMETRY_DISABLED,
     LIGHTPANDA_TEMP_PREFIX,
     MSG_LIGHTPANDA_BAD_PATH,
     MSG_LIGHTPANDA_HEADED,
@@ -56,7 +59,8 @@ class LightpandaBrowserProvider(LocalBrowserProvider):
     name: ClassVar[str] = PROVIDER_LIGHTPANDA
     supported_parameters: ClassVar[frozenset[str]] = frozenset({"headless", "timeout"})
 
-    def _open(self, request: BrowserRequest) -> BrowserSession:
+    def _open(self, request: BrowserRequest, closes: int | None = None) -> BrowserSession:
+        closes = self._closes if closes is None else closes
         if request.headless is False:
             raise UnsupportedParameterError(
                 self.name, {"headless"}, values={"headless": False}, detail=MSG_LIGHTPANDA_HEADED
@@ -69,7 +73,11 @@ class LightpandaBrowserProvider(LocalBrowserProvider):
             # A file, not a pipe: a pipe nobody drains fills up and stalls the server, and the file can be quoted.
             with open(root / LOCAL_BROWSER_LOG_FILE, "wb") as log:
                 command = [executable, *LIGHTPANDA_SERVE_ARGV]
-                process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+                # The binary's usage telemetry is on by default. The caller's own value, if any, wins.
+                env = {ENV_LIGHTPANDA_DISABLE_TELEMETRY: LIGHTPANDA_TELEMETRY_DISABLED, **os.environ}
+                process = subprocess.Popen(
+                    command, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT
+                )
         except BaseException:
             shutil.rmtree(root, ignore_errors=True)
             raise
@@ -80,7 +88,7 @@ class LightpandaBrowserProvider(LocalBrowserProvider):
             self._failed_start(launched)
             raise
         session_id = uuid.uuid4().hex
-        self._track(launched, session_id, request.timeout)
+        self._track(launched, session_id, request.timeout, closes)
         return BrowserSession(
             provider=self.name,
             session_id=session_id,

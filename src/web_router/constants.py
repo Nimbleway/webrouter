@@ -3216,7 +3216,9 @@ the vendor's API. The id the MCP server mints for its own table is not one of
 these, and is never passed through the redactor.
 """
 
-MCP_REDACT_DEVTOOLS_PATTERN = r"(?:(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d+)?)?/devtools/[^\s\"'<>]*"
+MCP_REDACT_DEVTOOLS_PATTERN = (
+    r"(?:(?:(?<![A-Za-z0-9.-])[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d+)?)?/devtools/[^\s\"'<>]*"
+)
 """A DevTools endpoint written without a scheme -- ``ws=127.0.0.1:9222/devtools/page/<id>``, or a bare
 ``/devtools/browser/<id>`` path -- which the URL rules cannot see, since they only read what has a scheme."""
 
@@ -3226,9 +3228,7 @@ MCP_REDACT_URL_SCHEMES: frozenset[str] = frozenset({"ws", "wss"})
 MCP_REDACT_URL_SESSION_WORDS: frozenset[str] = frozenset({"devtools", "cdp", "live", "liveview", "debug", "debugger"})
 """Words in a URL's host or path that mark it as a way into a browser, wherever the URL appears.
 
-What catches ``http://127.0.0.1:9222/devtools/browser/...`` quoted in an
-agent's note, where there is no key to go by.
-"""
+What catches ``http://127.0.0.1:9222/devtools/browser/...`` quoted in an agent's note, with no key to go by."""
 
 MCP_REDACT_SECRET_KEY_SUFFIXES: tuple[str, ...] = (
     "token",
@@ -3676,20 +3676,19 @@ MCP_MSG_ENV_NOTHING_NEW = (
 
 MCP_MSG_ENV_REMEMBERED = "The path is recorded in {pointer}; the server reads that file every time it starts."
 
-MCP_MSG_TRUNCATED = "Cut to fit.{dropped} fetch_raw with this handle returns it all."
+MCP_MSG_TRUNCATED = "Cut to fit.{dropped}{rest}"
 
 MCP_MSG_DROPPED = " {dropped} of {total} items left out."
 
 MCP_MSG_OVERSIZED = (
     "{field} is {size} characters and cannot be cut without changing what it means, so it was left out "
-    "to fit a context window. Call fetch_raw with handle {handle!r} for the backend's untouched payload."
+    "to fit a context window.{rest}"
 )
 """A field that is never shortened -- a schema, a record -- did not fit even on its own."""
 
 MCP_MSG_SAMPLES_OMITTED = (
     "sample_inputs of {count} templates were too large for a listing row and were left out whole. "
-    "Call template for one template's samples, or fetch_raw with handle {handle!r} for the backend's "
-    "untouched payload."
+    "Call template for one template's samples{rest}."
 )
 """Sample inputs left out of a catalogue page, said once for the page so the note does not grow with its rows."""
 
