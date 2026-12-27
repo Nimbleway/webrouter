@@ -39,13 +39,16 @@ The load balancer, the task, the database and the secrets all cost money while t
 
    ```bash
    (
-     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM
-     openssl rand -base64 32 | tr -d '\n' > "$file"
-     aws secretsmanager create-secret --name webrouter-gateway-master-key \
-       --secret-string "file://$file" --query ARN --output text
-     openssl rand -hex 24 | tr -d '\n' > "$file"
-     aws secretsmanager create-secret --name webrouter-gateway-database-password \
-       --secret-string "file://$file" --query ARN --output text
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM &&
+       key=$(openssl rand -base64 32) && printf '%s' "$key" > "$file" &&
+       aws secretsmanager create-secret --name webrouter-gateway-master-key \
+         --secret-string "file://$file" --query ARN --output text
+   )
+   (
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM &&
+       password=$(openssl rand -hex 24) && printf '%s' "$password" > "$file" &&
+       aws secretsmanager create-secret --name webrouter-gateway-database-password \
+         --secret-string "file://$file" --query ARN --output text
    )
    ```
 
@@ -56,9 +59,10 @@ The load balancer, the task, the database and the secrets all cost money while t
 
    ```bash
    (
-     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM
-     read -rs key && printf '%s' "$key" > "$file"
-     aws secretsmanager create-secret --name exa-api-key --secret-string "file://$file" --query ARN --output text
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM &&
+       read -rs key && printf '%s' "$key" > "$file" &&
+       aws secretsmanager create-secret --name exa-api-key \
+         --secret-string "file://$file" --query ARN --output text
    )
    ```
 
@@ -150,8 +154,8 @@ a new task.
 The [Gateway's README](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key) explains the
 change. On ECS:
 
-1. Create a secret for the new key with the master key lines from [Run it](#run-it), under a new name. Leave
-   out the lines for the database password. Keep the old secret.
+1. Create a secret for the new key with the first `( … )` block from [Run it](#run-it), under a new name.
+   Keep the old secret.
 2. In `terraform.tfvars`, set `master_key_secret_arn` to the new ARN, add the old one to `vendor_secret_arns`
    as `OLD_MASTER_KEY`, and set `admin_shell = true`. Add this to `gateway.yaml`:
 
