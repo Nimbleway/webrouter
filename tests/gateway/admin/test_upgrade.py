@@ -43,7 +43,7 @@ def _migrate_to(engine: Engine, revision: str) -> None:
         command.upgrade(migrate.alembic_config(connection), revision)
 
 
-@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0009"])
+@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0009", "0010", "0011"])
 def test_an_earlier_schema_upgrades_with_its_keys_and_a_row_for_each_team(bare: Engine, revision: str) -> None:
     _migrate_to(bare, revision)
     named = [("default", "ci"), ("a", "ci"), ("a", "deploy")]
@@ -60,8 +60,8 @@ def test_an_earlier_schema_upgrades_with_its_keys_and_a_row_for_each_team(bare: 
 
 
 def test_the_previous_schema_is_refused(bare: Engine) -> None:
-    _migrate_to(bare, "0009")
-    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 9"):
+    _migrate_to(bare, "0011")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 11"):
         check(read_state(connection))
 
 

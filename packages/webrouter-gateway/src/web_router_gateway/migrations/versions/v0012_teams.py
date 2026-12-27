@@ -3,8 +3,8 @@
 Every team a key already names gets its row, and so does ``default``, where a key made without a team
 goes: each existing key's team exists after the upgrade.
 
-Revision ID: 0010
-Revises: 0009
+Revision ID: 0012
+Revises: 0011
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ from alembic import op
 
 from web_router_gateway.storage.compat import stamp
 
-revision = "0010"
-down_revision: str | None = "0009"
+revision = "0012"
+down_revision: str | None = "0011"
 branch_labels = None
 depends_on = None
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 12
 MIN_APP_VERSION = "0.1.0.dev0"
 DEFAULT_TEAM = "default"  # frozen here: admin/keys.py may rename its constant, this revision must not change
 
