@@ -20,17 +20,21 @@ from dataclasses import asdict
 from typing import Any
 
 from web_router.constants_decider import (
+    DECIDER_GOAL,
     SYSTEMONE_DEFAULT_PATH,
     SYSTEMONE_PRESETS,
     SYSTEMONE_QUESTION,
     SYSTEMONE_ROUTE_TOOLS,
     SYSTEMONE_ROUTER_NAME,
 )
+from web_router.constants_remote import OPTIMIZE_FOR_KEY, PREFER_KEY
 from web_router.routing.decider import DeciderQuestion, DeciderReply
 from web_router.routing.decider_http import choice_answer, post_json
 from web_router.routing.decider_reply import rank
 from web_router.routing.decider_router import DeciderRouter, decider_router, takes_config_of
+from web_router.routing.goal_names import goal_of
 from web_router.routing.http_decider import HttpDecider
+from web_router.types_decision import PREFER_OF
 
 
 class SystemOneDecider(HttpDecider):
@@ -42,14 +46,18 @@ class SystemOneDecider(HttpDecider):
     default_route_tools = SYSTEMONE_ROUTE_TOOLS
 
     def body(self, question: DeciderQuestion) -> dict[str, Any]:
-        """The System One request: the prompt, the budget and the router's ``prefer`` as the state, and one
-        ``choice`` question."""
+        """The System One request: the prompt, the budget and the goal as the state, and one ``choice`` question.
+
+        The goal goes as ``optimize_for`` and, under its older value, as ``prefer``, as in the router wire format;
+        ``balanced`` sends neither."""
         choice = {"type": "choice", "instructions": question.instructions, "criteria": dict(question.options)}
         state: dict[str, Any] = {"query": question.prompt}
         if question.budget is not None:
             state["budget"] = {k: v for k, v in asdict(question.budget).items() if v is not None}
-        if question.prefer is not None:
-            state["prefer"] = question.prefer
+        goal = goal_of(question)
+        if goal in DECIDER_GOAL:
+            state[OPTIMIZE_FOR_KEY] = goal
+            state[PREFER_KEY] = PREFER_OF[goal]
         return {"state": state, "model": self.model, "questions": {SYSTEMONE_QUESTION: choice}}
 
     async def adecide(self, question: DeciderQuestion) -> DeciderReply:
@@ -64,6 +72,6 @@ def systemone_router(**config: Any) -> DeciderRouter:
     """What ``router="systemone"`` builds from ``router_config``: a :class:`DeciderRouter` on a System One API.
 
     ``config`` is :class:`SystemOneDecider`'s keyword arguments, checked against its signature when built by name,
-    and the router's own ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
+    and the router's own ``optimize_for``, ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
     """
     return decider_router(SystemOneDecider, config)
