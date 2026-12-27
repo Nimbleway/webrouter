@@ -167,6 +167,12 @@ def test_the_tree_the_page_and_its_frames_share_the_calls_time(
     assert [timeout for _, timeout in page.asked] == [2000, 500, 250]
 
 
+def test_the_text_below_a_placeholder_is_hidden_when_the_page_lists_no_such_field() -> None:
+    tree = '- textbox "P" [ref=e1]:\n  - /placeholder: p\n  - text: {}'
+
+    assert _tree(_Page(tree.format("abcd"), [], {})) == tree.format("(hidden)")
+
+
 @both
 def test_what_a_silent_page_prints_in_a_field_is_hidden_in_names_too(kind: type[_Page]) -> None:
     tree = '- row "PW {0}" [ref=e1]:\n  - cell "{0}" [ref=e2]:\n    - textbox [disabled]: {0}\n- button "Go" [ref=e3]'
