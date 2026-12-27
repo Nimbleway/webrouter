@@ -30,7 +30,7 @@ from web_router.constants import (
     MCP_TOOL_BROWSER_TYPE,
     MCP_TOOL_EXTRACT,
 )
-from web_router.constants_mcp_env import (
+from web_router.constants_mcp_browser import (
     MCP_MSG_BROWSER_READ_ALL,
     MCP_MSG_BROWSER_READ_CUT,
     MCP_MSG_BROWSER_READ_MORE,

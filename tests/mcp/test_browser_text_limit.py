@@ -8,7 +8,7 @@ import pytest
 
 from tests.mcp.test_browser_secret_retention import _Handle
 from web_router.constants import MCP_TOOL_BROWSER_GOTO, MCP_TOOL_BROWSER_READ
-from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT, MCP_MSG_BROWSER_TEXT_CUT
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT, MCP_MSG_BROWSER_TEXT_CUT
 from web_router.exceptions import BrowserActionError
 from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.browsers import BrowserSessions, BrowserToolError

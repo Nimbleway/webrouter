@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.constants import MCP_REDACTED
-from web_router.constants_mcp_env import MCP_MSG_BROWSER_TEXT_CUT
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_TEXT_CUT
 
 _WORD_ENDS = " \t\r\n\"'<>"
 _LONGEST_WORD = 4096
