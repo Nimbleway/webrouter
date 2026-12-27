@@ -85,6 +85,20 @@ def test_a_request_stuck_past_its_deadline_is_left_on_a_daemon_thread(monkeypatc
     assert daemons == [True]
 
 
+def test_a_request_to_a_silent_destination_ends_before_its_transport_closes(
+    sink: Sink, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(destinations, "DEADLINE_SECONDS", 0.2)
+    sink.answer.clear()
+    with httpx.HTTPTransport() as transport:
+        alert = Alert(7, BUDGET, "2026-12-01", 80, 80, 100)
+        assert send(transport, OpenDestination("ops", "webhook", SecretStr(sink.url)), alert) is Delivery.UNAVAILABLE
+        requests = [thread for thread in threading.enumerate() if thread.name == "budget-alert"]
+        for thread in requests:
+            thread.join(5)
+        assert not any(thread.is_alive() for thread in requests)
+
+
 def test_an_answer_is_closed_so_its_connection_is_free_again() -> None:
     response = httpx.Response(200, stream=httpx.ByteStream(b"ok"))
     assert _send_through(lambda _: response) is Delivery.SENT

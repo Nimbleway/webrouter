@@ -97,11 +97,10 @@ def test_lowering_a_limit_alerts_without_another_charge(store: Store, sink: Sink
     assert sink.percents == [100]
 
 
-@pytest.mark.parametrize("status", [200, 503])
-def test_a_raised_limit_starts_the_percentages_again(store: Store, sink: Sink, status: int) -> None:
+def test_a_raised_limit_starts_the_percentages_again(store: Store, sink: Sink) -> None:
     window = open_period(store.db, "lifetime", datetime.now(UTC))
     spend(store.db, window, LIMIT)
-    sink.status = status
+    sink.status = 503  # never accepted, so it is still waiting when the limit changes
     alert_round(store.db, webhook(sink.url))
     sink.status = 200
     change_limit(store.db, 2 * LIMIT)

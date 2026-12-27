@@ -462,6 +462,9 @@ notifications:
   every minute. An alert it rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
   repeat costs less than a missed alert. No new request is made once the destination's acceptance is recorded.
+- An alert that was being sent when the Gateway crashed or was killed is sent again after 5 minutes.
+- An alert still waiting to be sent is held while a corrected charge puts spend below its percentage. It is
+  sent once spend reaches the percentage again.
 - Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
   `NO_PROXY` by the rules of Python's `urllib`. Write its entries as host names without a scheme: each also
   covers its subdomains, and `*` counts only when it is the whole value.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,7 +16,9 @@ SECRET = "T000-secret-path"
 HANG_UP = 0
 """As a status: take the request, then close the connection without an answer."""
 DRIP = 1
-"""As a status: send the response headers a byte at a time, until the sender hangs up."""
+"""As a status: send the response headers a byte at a time, until the sender hangs up or ``DRIP_SECONDS`` pass."""
+DRIP_SECONDS = 10
+"""So a sender with no deadline of its own fails its test instead of blocking the run."""
 
 
 class Sink:
@@ -65,8 +68,9 @@ def serving() -> Iterator[Sink]:
 
     def drip(connection: BufferedIOBase) -> None:
         connection.write(b"HTTP/1.1 200 OK\r\nX-Slow: ")
+        end = time.monotonic() + DRIP_SECONDS
         try:
-            while not closing.wait(0.02):
+            while time.monotonic() < end and not closing.wait(0.02):
                 connection.write(b"x")
         except OSError:
             sink.hung_up.set()
