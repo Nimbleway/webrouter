@@ -7,7 +7,8 @@ Field by field, over the layers that set the field (a field no layer sets stays 
 - ``providers``: denies join; allow lists keep the backends every one names, less any denied.
 - ``safe_search``: the strictest level. ``url_policy``: ``public_only`` when any layer sets it.
 - ``data_apis``: the vendors every list names; each vendor's endpoint lists meet, and it may write only
-  where every rule allows writes.
+  where every rule allows writes. A vendor whose endpoint lists share nothing is left out, so calls to it
+  are refused; the field conflicts only when no vendor is left.
 
 When allow lists share nothing, so no call could pass, the merge raises :class:`PolicyConflict`; it
 never falls back to a wider list. Merged at startup, that is a configuration error; where a layer is

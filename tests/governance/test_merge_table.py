@@ -59,6 +59,7 @@ TABLE: list[tuple[str, Any, Any, Any]] = [
     ("data_apis", (_WRITE,), (_READ,), (_READ,)),
     ("data_apis", (_WRITE,), (_ADS,), (DataApiRule(vendor="ads", endpoints=("list", "read")),)),
     ("data_apis", (DataApiRule(vendor="ads", endpoints=("list",)),), (_READ,), CONFLICT),
+    ("data_apis", (DataApiRule(vendor="ads", endpoints=("list",)), _CRM), (_READ, _CRM), (_CRM,)),
 ]
 
 
