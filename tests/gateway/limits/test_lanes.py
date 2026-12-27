@@ -1,8 +1,9 @@
-"""A lane's limits: one cap for every team on it, whatever its credential set's secrets, and none for other lanes."""
+"""A lane's limits: one cap for every team on it, whatever its credential sets and secrets, and none for other lanes."""
 
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -61,8 +62,16 @@ async def test_a_call_waits_for_a_lane_slot_as_long_as_the_config_says() -> None
     await asyncio.wait_for(waiting, 1)
 
 
-async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
-    gateway, environ = _config({"max_concurrency": 4}), {"VENDOR_A_KEY": "test-old-key"}
+async def test_more_sets_and_new_secrets_add_no_room_to_a_lane(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    accounts = [{"id": one, "vendor": "vendor-a", "values": {"api_key": f"env:{one.upper()}"}} for one in ("a", "b")]
+    gateway = config(
+        credentials=accounts,
+        credential_sets=[{"id": one["id"], "members": [one["id"]]} for one in accounts],
+        lanes=[{"id": "bulk", "sets": [{"set": "a"}, {"set": "b"}], "limits": {"max_concurrency": 4}}],
+        teams=[{"id": "research", "lane": "bulk"}],
+    )
+    old, new = {"A": "test-old-a", "B": "test-old-b"}, {"A": "test-new-a", "B": "test-new-b"}
+    environ = dict(old)
     sent: list[str | None] = []
     running: list[asyncio.Task[httpx.Response]] = []
     answer = asyncio.Event()
@@ -73,17 +82,20 @@ async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypa
         return SearchResponse(provider="vendor-a", query=request.query, cost_usd=0.001, cost_source="reported")
 
     async def send_two(client: httpx.AsyncClient) -> None:
-        running.extend(asyncio.create_task(client.post("/v1/search", json=SEARCH)) for _ in range(2))
-        async with asyncio.timeout(10):
-            while len(sent) < len(running):
-                await asyncio.sleep(0.01)
+        for _ in range(2):  # one at a time, so each call draws the set after the last one sent
+            running.append(asyncio.create_task(client.post("/v1/search", json=SEARCH)))
+            async with asyncio.timeout(10):
+                while len(sent) < len(running):
+                    await asyncio.sleep(0.01)
 
     monkeypatch.setattr(FakeSearch, "_asearch", held)
+    in_turn = SimpleNamespace(choices=lambda sets, weights: [sets[len(sent) % len(sets)]])
+    monkeypatch.setattr("web_router_gateway.execution.grants.random", in_turn)
     pool = gateway_pool(gateway, environ)
     try:
-        async with rig.client(rig.app(gateway, pool=pool)) as client:
+        async with rig.client(rig.app(gateway, pool=pool, grants=None)) as client:
             await send_two(client)
-            environ["VENDOR_A_KEY"] = "test-new-key"
+            environ.update(new)
             await send_two(client)
             async with asyncio.timeout(10):  # a fifth call let in would wait for an answer
                 fifth = await client.post("/v1/search", json=SEARCH)
@@ -94,7 +106,7 @@ async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypa
         answer.set()
         await asyncio.gather(*running, return_exceptions=True)
         pool.close()
-    assert sent == ["test-old-key"] * 2 + ["test-new-key"] * 2
+    assert sent == [*old.values(), *new.values()]
 
 
 async def test_reads_no_vendor_serves_run_on_a_full_lane(rig: Rig, vendor: FakeVendor) -> None:
