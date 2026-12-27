@@ -8,7 +8,7 @@ question into a cited report. It can search and read sources through a
 [WebRouter MCP server](/mcp-server) that you run next to it. The server works with no key, and you
 can add provider keys to it later. Your AI provider may need its own key and bill you.
 
-This guide was tested with DeepFolio 2.0.1 and WebRouter 0.19.0. The commands are for bash or zsh.
+This guide was tested with DeepFolio 2.0.1 and WebRouter 0.20.0. The commands are for bash or zsh.
 
 ## Prerequisites
 
@@ -22,7 +22,7 @@ This guide was tested with DeepFolio 2.0.1 and WebRouter 0.19.0. The commands ar
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
 export WEB_ROUTER_MCP_TOOLS=search,extract
-uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http
+uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http
 ```
 
 The server listens on `127.0.0.1:8000`. Keep it running while you use DeepFolio.
@@ -83,7 +83,7 @@ the spending limit from [Start WebRouter](#start-webrouter) first:
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
 export WEB_ROUTER_MCP_TOOLS=search,extract
-uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http --host 0.0.0.0
+uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp --transport http --host 0.0.0.0
 ```
 
 Then point DeepFolio at that address and give it the token you kept:
@@ -136,9 +136,8 @@ behind an HTTPS proxy, as [Serve over HTTP for a team](/mcp-server#serve-over-ht
 - There is no spending limit unless you export `WEB_ROUTER_MCP_MAX_COST_USD`. The limit works from estimated
   prices, so your bill can end higher. Everyone who can reach the server shares it, and the count starts
   again only when the server restarts.
-- With a limit, WebRouter skips each backend that would pass it, or whose price it does not know. For search,
-  that includes Exa, Perplexity, Parallel and some free backends. Near the limit, searches and page reads can
-  fail even though free backends exist.
+- With a limit, WebRouter skips each backend that would pass it, or whose price it does not know. That includes
+  some free backends. Near the limit, searches and page reads can fail even though free backends exist.
 - Anyone with the token can run searches and page reads on your keys.
 - Search queries and source URLs go to each backend that WebRouter tries, in order, until one returns a result.
 
