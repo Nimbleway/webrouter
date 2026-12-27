@@ -14,6 +14,8 @@ from web_router.providers._page import AsyncPage, SyncPage
 Field = tuple[str, str, bool, bool]
 """What a field holds alone and as drawn, whether it is a password, and whether a label names it."""
 
+_IN_FRAME = " >> internal:control=enter-frame >> :root"
+
 
 class _Page:
     """A page that prints ``tree``, holds ``fields``, and holds those of a frame under the ref of its iframe."""
@@ -29,7 +31,7 @@ class _Page:
         return self._tree
 
     def locator(self, selector: str) -> Any:
-        frame = "page" if selector == ":root" else selector.removeprefix("aria-ref=").split(" >> ")[0]
+        frame = "page" if selector == ":root" else selector.removeprefix("aria-ref=").removesuffix(_IN_FRAME)
         return SimpleNamespace(evaluate=lambda _, timeout: self._ask(frame, timeout))
 
     def _ask(self, frame: str, timeout: float) -> Any:
@@ -109,7 +111,7 @@ def test_each_frame_that_prints_anything_is_asked_once_and_a_silent_one_hides_on
     - searchbox [ref=f6e1]:
       - /placeholder: p
       - text: eve
-- iframe [ref=f3e4]:
+- iframe [ref=f3e4] [cursor=pointer]:
   - button: {0}
 - iframe [ref=f3e5]"""
     frames = {"f3e2": None, "f3e3": [], "f5e1": [_plain("eve")], "f3e4": [_password("bob")]}
