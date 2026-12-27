@@ -117,6 +117,16 @@ def test_a_raised_limit_starts_the_percentages_again(store: Store, sink: Sink, s
     assert len({body["id"] for body in sink.received}) == 4
 
 
+def test_an_alert_waiting_for_an_earlier_limit_adds_no_request(store: Store, sink: Sink) -> None:
+    window = open_period(store.db, "lifetime", datetime.now(UTC))
+    sink.status = 400  # rejected, so both limits have a 100% alert waiting
+    for limit in (LIMIT, 2 * LIMIT):
+        change_limit(store.db, limit)
+        spend(store.db, window, LIMIT)
+        alert_round(store.db, webhook(sink.url))
+    assert [(body["percent"], body["limit_usd"]) for body in sink.received] == [(100, 10.0), (100, 20.0)]
+
+
 def test_alerts_are_inserted_together_and_only_once(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     """A paid call waits while an alert for its budget is being inserted, so a round must be brief."""
     monkeypatch.setattr(alerts, "ROWS_PER_INSERT", 4)
