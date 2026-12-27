@@ -3748,6 +3748,33 @@
       "latency_n": null,
       "latency_runs": null,
       "latency_measured": null
+    },
+    {
+      "provider": "epochal",
+      "method": "search",
+      "mode": null,
+      "price_usd": 5.0,
+      "unit": "per_1k",
+      "note": "searches of up to 10 results; each result past 10 adds $1 per 1k; $10 of free credit every month",
+      "results_assumed": 10,
+      "source_url": "https://docs.epochal.com/docs/get-started/pricing",
+      "checked": "2026-12-27",
+      "setup": "`epochal`",
+      "setting": "default",
+      "does": "Titles, URLs, a snippet and a date per result; the page's text with `include_text`",
+      "kind": null,
+      "depth_assumed": null,
+      "same_price_depths": [
+        "lite",
+        "fast"
+      ],
+      "adds_usd": null,
+      "writes": null,
+      "latency_p50_s": null,
+      "latency_p90_s": null,
+      "latency_n": null,
+      "latency_runs": null,
+      "latency_measured": null
     }
   ]
 }

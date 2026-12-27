@@ -42,7 +42,8 @@
       "context",
       "jina",
       "oxylabs",
-      "diffbot"
+      "diffbot",
+      "epochal"
     ],
     "unmeasured": [
       "keenable",
@@ -61,7 +62,8 @@
       "context",
       "jina",
       "oxylabs",
-      "diffbot"
+      "diffbot",
+      "epochal"
     ],
     "too_few_questions": [],
     "no_row_served": [],

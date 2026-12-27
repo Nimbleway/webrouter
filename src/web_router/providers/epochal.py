@@ -1,0 +1,73 @@
+"""Epochal search provider, over the Live Search API.
+
+Talks to the REST endpoint directly. Install with the ``search`` extra. Reads
+``EPOCHAL_API_KEY`` unless a key is passed explicitly. Epochal answers requests
+from the United States only, for now; from anywhere else a search raises
+``ProviderError`` with Epochal's 403.
+
+Search maps ``max_results``, both domain lists, ``country``, ``locale``,
+``recency`` and ``search_depth``. ``categories``, ``published_before`` and the
+rest are reachable through ``provider_options``.
+"""
+
+from __future__ import annotations
+
+from typing import Any, ClassVar
+
+from web_router.constants import ENV_EPOCHAL_API_KEY, PROVIDER_EPOCHAL
+from web_router.constants_epochal import (
+    EPOCHAL_API_KEY_HEADER,
+    EPOCHAL_BASE_URL,
+    EPOCHAL_DATE_FORMAT,
+    EPOCHAL_DEPTH,
+    EPOCHAL_MAX_RESULTS,
+    EPOCHAL_SEARCH_NAMES,
+    EPOCHAL_SEARCH_PARAMETERS,
+    EPOCHAL_SEARCH_PATH,
+)
+from web_router.providers._clock import recency_start
+from web_router.providers._http import HttpSearchProvider
+from web_router.providers._search_text import named_result
+from web_router.providers._utils import build_payload, mapped
+from web_router.types import SearchRequest, SearchResponse
+
+
+class EpochalProvider(HttpSearchProvider):
+    """Routes searches to Epochal Live Search.
+
+    A result's content is the page's text when ``search_depth="deep"`` asked for
+    it, and Epochal's snippet otherwise. Epochal ranks its results but returns
+    no score.
+    """
+
+    name: ClassVar[str] = PROVIDER_EPOCHAL
+    supported_parameters: ClassVar[frozenset[str]] = EPOCHAL_SEARCH_PARAMETERS
+
+    base_url: ClassVar[str] = EPOCHAL_BASE_URL
+    search_path: ClassVar[str] = EPOCHAL_SEARCH_PATH
+    env_api_key: ClassVar[str] = ENV_EPOCHAL_API_KEY
+    api_key_header: ClassVar[str] = EPOCHAL_API_KEY_HEADER
+
+    def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
+        since = recency_start(request.recency)
+        return build_payload(
+            request,
+            EPOCHAL_SEARCH_NAMES,
+            query=request.query,
+            num_results=min(request.max_results, EPOCHAL_MAX_RESULTS) if request.max_results else None,
+            languages=[request.locale.replace("_", "-")] if request.locale else None,
+            published_after=since.strftime(EPOCHAL_DATE_FORMAT) if since else None,
+            **(mapped(EPOCHAL_DEPTH, request.search_depth) or {}),
+        )
+
+    def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
+        return SearchResponse(
+            provider=self.name,
+            query=request.query,
+            results=[
+                named_result(hit, request.search_depth, snippet="snippet", body="text", date="published_at")
+                for hit in payload["results"]
+            ],
+            request_id=payload.get("request_id"),
+            raw=payload,
+        )

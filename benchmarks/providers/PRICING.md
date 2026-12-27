@@ -356,6 +356,17 @@ Per query ([Web Search API](https://www.diffbot.com/docs/web-search/)): 1 credit
 | `diffbot` | default | Each search result includes relevance score, highlight chunks, and a publish date if found. | $1 per 1k; 1 credit per query. Credit pricing starts at $1/1k credits. Free plan includes 10k monthly credits. | [www.diffbot.com](https://www.diffbot.com/docs/web-search/) | 2026-12-11 |
 <!-- /prices -->
 
+### Epochal
+
+Per search ([pricing](https://docs.epochal.com/docs/get-started/pricing)): $5 per 1k searches of up to 10 results, and
+each result past 10 adds $1 per 1k, so 20 results are $15 per 1k. Failed searches are not billed.
+
+<!-- prices: method=search provider=epochal -->
+| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|
+| `epochal` | default | Titles, URLs, a snippet and a date per result; the page's text with `include_text` | $5 per 1k; the same at `lite` and `fast`; searches of up to 10 results; each result past 10 adds $1 per 1k; $10 of free credit every month | [docs.epochal.com](https://docs.epochal.com/docs/get-started/pricing) | 2026-12-27 |
+<!-- /prices -->
+
 ### AWS AgentCore Web Search
 
 Billed by AWS to the account that owns the gateway: per query, plus the
