@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.mcp.conftest import listed_by, size_of
+from tests.mcp.tool_size import listed_by, size_of
 from web_router.constants_cache import CACHE_ENV
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
