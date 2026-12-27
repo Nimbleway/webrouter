@@ -444,7 +444,8 @@ notifications:
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
   retry, so a receiver can drop a repeat.
 - Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
-  catches up. A destination given a new `id` counts as new.
+  catches up. The exception is a team budget's period in its last day when you run `migrate` for this
+  release: it may get no alert. A destination given a new `id` counts as new.
 - A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted,
   or one skipped for a higher one.
 
