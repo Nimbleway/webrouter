@@ -44,14 +44,17 @@ LITEPARSE_MIN_PARSE_SECONDS = 1.0
 LITEPARSE_OCR_FAILED = "OCR failed"
 """In the error LiteParse raises when OCR ends a parse; it has no error type of its own for that."""
 
-LITEPARSE_SPARSE_TEXT = "sparse-text"
-"""LiteParse's reason for a page with only a little text."""
-
-LITEPARSE_READABLE_REASONS = frozenset({LITEPARSE_SPARSE_TEXT, "embedded-images"})
+LITEPARSE_READABLE_REASONS = frozenset({"sparse-text", "embedded-images"})
 """The reasons LiteParse wants OCR on a page whose own text it can read. Any other may mean the text is missing."""
 
-LITEPARSE_SPARSE_IMAGE_COVERAGE = 0.1
-"""The share of a page with little text that images may cover: room for a logo, not for a scan beside a caption."""
+LITEPARSE_FULL_TEXT_COVERAGE = 0.15
+"""The share of a page its text covers from which LiteParse takes the page as full of text."""
+
+LITEPARSE_MAX_UNREAD_AREA = 0.1
+"""The share of a page with less text that images, or content beyond the text, may span: a logo, not a scan."""
+
+LITEPARSE_LINK = "link"
+"""The annotation with no words of its own. Those in another, such as a stamp, LiteParse may read only by OCR."""
 
 MSG_LITEPARSE_TOO_LARGE = "The file at {url} is larger than LiteParse reads ({limit} bytes)"
 MSG_LITEPARSE_REDIRECTS = "The file at {url} redirected more than {limit} times"

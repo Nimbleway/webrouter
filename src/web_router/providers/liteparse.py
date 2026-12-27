@@ -138,6 +138,8 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
             parse_timeout=timeout,
             ocr_enabled=ocr,
             include_complexity=not ocr,
+            extract_content_bounds=not ocr,
+            extract_annotations=not ocr,
         )
 
     def _parse(self, request: ExtractRequest, url: str, data: bytes) -> ParseResult:

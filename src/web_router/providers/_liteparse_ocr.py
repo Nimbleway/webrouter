@@ -13,10 +13,11 @@ from __future__ import annotations
 from liteparse import ParsedPage, ParseError, ParseResult
 
 from web_router.constants_liteparse import (
+    LITEPARSE_FULL_TEXT_COVERAGE,
+    LITEPARSE_LINK,
+    LITEPARSE_MAX_UNREAD_AREA,
     LITEPARSE_OCR_FAILED,
     LITEPARSE_READABLE_REASONS,
-    LITEPARSE_SPARSE_IMAGE_COVERAGE,
-    LITEPARSE_SPARSE_TEXT,
 )
 from web_router.exceptions import ProviderError
 
@@ -35,10 +36,21 @@ def readable(result: ParseResult) -> bool:
 
 
 def _has_its_text(page: ParsedPage) -> bool:
-    """A page full of text stands whatever its images, as when OCR works; one with little may be a scan's caption."""
+    """A page full of text stands whatever its images, as when OCR works; one with little may be a scan's caption.
+
+    `image_coverage` leaves out a scan drawn inside a form or in small pieces, so the text is also held
+    against the box around everything drawn on the page. Neither counts an annotation, such as a stamp or a
+    typed comment, whose words may need OCR; a link has none of its own.
+    """
     stats = page.complexity
     if stats is None or not LITEPARSE_READABLE_REASONS.issuperset(stats.reasons):
         return False
-    if LITEPARSE_SPARSE_TEXT not in stats.reasons:
+    if stats.text_coverage >= LITEPARSE_FULL_TEXT_COVERAGE:
         return True
-    return not stats.full_page_image and stats.image_coverage < LITEPARSE_SPARSE_IMAGE_COVERAGE
+    if page.content_bounds is None or stats.image_coverage >= LITEPARSE_MAX_UNREAD_AREA:
+        return False
+    if any(annotation.subtype != LITEPARSE_LINK for annotation in page.annotations or ()):
+        return False
+    _, _, width, height = page.content_bounds
+    unread = width * height - stats.text_coverage * stats.page_area
+    return bool(unread < LITEPARSE_MAX_UNREAD_AREA * stats.page_area)
