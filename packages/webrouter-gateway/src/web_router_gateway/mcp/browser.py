@@ -87,7 +87,7 @@ async def run_browser_tool(
             if isinstance(output, ToolOutput) and len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
                 raise ValueError(b.MSG_LARGE_SCREENSHOT)
             return await asyncio.to_thread(result, name, output, request_id)
-        except (BrowserToolError, ValueError) as error:  # the library's words for the agent, already scrubbed
+        except (BrowserToolError, ValueError) as error:  # the library's words for the agent
             raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None
 
 
