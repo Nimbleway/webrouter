@@ -16,8 +16,8 @@ This guide was tested with GPT Researcher 0.17.0, plugin 0.2.0 and WebRouter 0.1
 The plugin adds two retrievers:
 
 - `webrouter` searches the web. GPT Researcher then reads the result pages with its own scraper.
-- `webrouter_extract` also reads the result pages through WebRouter. GPT Researcher's scraper reads
-  any page WebRouter cannot.
+- `webrouter_extract` also reads the result pages through WebRouter. GPT Researcher's scraper tries
+  any page WebRouter cannot read.
 
 ## Prerequisites
 
@@ -128,30 +128,31 @@ The key applies to every search in that process, so on a shared server it pays f
 
 Page reading uses that key only when `WEBROUTER_EXTRACT_PROVIDER` names the same provider as
 `WEBROUTER_PROVIDER`.
-[Providers](/providers) lists the names you can use.
+[Providers](/providers) lists the names and what each provider can do. The plugin can pass only a key, so
+a provider that needs another setting, such as Oxylabs, does not work with it.
 
 ## When a search returns nothing
 
 A failed search does not stop the research. The plugin logs a message and returns no results, so check
 the log if a report has few sources, or says that no sources were found:
 
-- `WebRouter is misconfigured` means the provider you named needs a key, or `WEBROUTER_API_KEY` is set
-  without `WEBROUTER_PROVIDER`. If the message asks for a variable such as `TAVILY_API_KEY`, set
-  `WEBROUTER_API_KEY` instead, since the plugin ignores the others.
+- `WebRouter is misconfigured` means the provider you named needs a key or another setting, or
+  `WEBROUTER_API_KEY` is set without `WEBROUTER_PROVIDER`. If the message asks for an API key such as
+  `TAVILY_API_KEY`, set `WEBROUTER_API_KEY` instead, since the plugin ignores the others.
 - `WebRouter search failed` means the search itself failed. The rest of the line gives the reason, such
   as a misspelled provider, a rejected key or a timeout. A search waits up to 30 seconds.
 - `WebRouter extract failed` means `webrouter_extract` could not read the pages, for example because
   `WEBROUTER_EXTRACT_PROVIDER` is misspelled or has no key. Reading can take up to 60 seconds. GPT
-  Researcher's own scraper reads the pages instead.
+  Researcher's own scraper tries the pages instead.
 - `Error processing sub-query` comes from GPT Researcher, not WebRouter. Its own work on that question
-  failed, for example a call to its embedding model.
+  failed. The rest of the line gives the reason.
 - With none of these messages, the search may have returned no results, or GPT Researcher may not have been
   able to read or use the pages. An empty search can also hide failed providers, because the plugin does
   not log them when another one answers with an empty list. Try a broader question, or try again later.
 
 ## Credentials and data
 
-- Search queries go to each backend WebRouter tries, until one answers. See
+- Search queries go to each backend WebRouter tries, until one returns results. See
   [Free web access](/free-web-access) for the keyless ones.
 - With `webrouter_extract`, page URLs go to backends the same way, or to all available ones at
   once with `max`. The plugin first applies GPT Researcher's own URL safety check.
