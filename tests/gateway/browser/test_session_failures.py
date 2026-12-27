@@ -7,7 +7,7 @@ import asyncio
 import httpx
 import pytest
 from sqlalchemy.exc import OperationalError
-from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Stand, ended
+from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Stand, ended, until
 
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.browsers import BrowserSessions
@@ -35,9 +35,7 @@ async def test_a_caller_that_gives_up_on_the_close_leaves_it_to_finish(stand: St
     session = await open_session()
     stand.steel.gate = asyncio.Event()
     closing = asyncio.create_task(session.close())
-    async with asyncio.timeout(5):
-        while not stand.steel.releases:
-            await asyncio.sleep(0.01)
+    await until(lambda: stand.steel.releases)
     closing.cancel()
     with pytest.raises(asyncio.CancelledError):
         await closing
@@ -116,9 +114,7 @@ async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:
     table, open_session = stand.browsers()
     stand.steel.gate = asyncio.Event()
     opening = asyncio.create_task(open_session())
-    async with asyncio.timeout(5):
-        while not stand.steel.opens:
-            await asyncio.sleep(0.01)
+    await until(lambda: stand.steel.opens)
     opening.cancel()
     with pytest.raises(asyncio.CancelledError):
         await opening
@@ -138,9 +134,7 @@ async def test_a_stop_does_not_wait_for_a_vendor_that_hangs(
     table, open_session = stand.browsers()
     stand.steel.gate = asyncio.Event()
     opening = asyncio.create_task(open_session())
-    async with asyncio.timeout(5):
-        while not stand.steel.opens:
-            await asyncio.sleep(0.01)
+    await until(lambda: stand.steel.opens)
     await asyncio.wait_for(table.aclose(), 5)
     assert not opening.done() and "1 browser sessions unsettled" in caplog.text
     stand.steel.gate.set()

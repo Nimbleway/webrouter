@@ -8,7 +8,7 @@ import time
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
-from tests.gateway.browser.conftest import FIVE_MINUTES_MICROS, FULL_MICROS, MINUTE_MICROS, Stand, ended
+from tests.gateway.browser.conftest import FIVE_MINUTES_MICROS, FULL_MICROS, MINUTE_MICROS, Stand, ended, until
 from tests.gateway.execution.conftest import NARROW, TEAM, WIDE
 
 from web_router_gateway.browser import session as session_module
@@ -113,9 +113,7 @@ async def test_a_failed_renewal_is_tried_again_and_the_session_goes_on(
     expiry = select(budget_reservations.c.expires_at)
     with stand.rig.engine.begin() as connection:
         connection.execute(budget_reservations.update().values(expires_at=1))
-    async with asyncio.timeout(5):
-        while len(tries) < 3:
-            await asyncio.sleep(0.01)
+    await until(lambda: len(tries) >= 3)
     with stand.rig.engine.connect() as connection:
         assert connection.execute(expiry).scalar_one() > 1
     await session.close()
