@@ -35,30 +35,27 @@ def _config(bulk: dict[str, int], **limits: Any) -> GatewayConfig:
     return config(**HOLDS_A, lanes=lanes, teams=teams, limits=limits)
 
 
+async def _enter(gate: Limiter, kid: str, team: str | None) -> None:
+    async with gate.admit(principal(kid, team)):
+        pass
+
+
 async def test_a_full_lane_refuses_every_team_on_it_and_no_other_caller() -> None:
     gate = Limiter.from_config(_config({"max_concurrency": 1}, key={"max_concurrency": 1}))
     async with gate.admit(principal("kid000000001", "research")):
         for _ in range(2):  # the second try finds the key's own slot given back
             with pytest.raises(LimitError) as full:
-                async with gate.admit(principal("kid000000002", "crawler")):
-                    pass
+                await _enter(gate, "kid000000002", "crawler")
             assert (full.value.code, full.value.kind) == (LimitCode.LANE_SATURATED, "lane")
         for kid, team in (("kid000000003", "support"), ("kid000000004", "ops"), ("kid000000005", None)):
-            async with gate.admit(principal(kid, team)):
-                pass
-    async with gate.admit(principal("kid000000002", "crawler")):
-        pass
+            await _enter(gate, kid, team)
+    await _enter(gate, "kid000000002", "crawler")
 
 
 async def test_a_call_waits_for_a_lane_slot_as_long_as_the_config_says() -> None:
     gate = Limiter.from_config(_config({"max_concurrency": 1}, wait_seconds=5))
-
-    async def crawl() -> None:
-        async with gate.admit(principal("kid000000002", "crawler")):
-            pass
-
     async with gate.admit(principal("kid000000001", "research")):
-        waiting = asyncio.create_task(crawl())
+        waiting = asyncio.create_task(_enter(gate, "kid000000002", "crawler"))
         await asyncio.sleep(0.01)
         assert not waiting.done()
     await asyncio.wait_for(waiting, 1)
