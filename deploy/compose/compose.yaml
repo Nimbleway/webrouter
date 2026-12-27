@@ -55,7 +55,8 @@ services:
       edge: { aliases: [gateway-edge] }  # the name gateway.yaml listens on
     depends_on: { migrate: { condition: service_completed_successfully } }
     healthcheck:
-      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://gateway-edge:4000/readyz', timeout=2)"]
+      # An empty ProxyHandler, because gateway.env may set HTTP_PROXY.
+      test: [CMD, python, -c, "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://gateway-edge:4000/readyz', timeout=2)"]
       interval: 5s
       timeout: 3s
       retries: 30

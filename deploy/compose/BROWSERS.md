@@ -51,8 +51,9 @@ What it does not do:
 
 The proxy logs each connection, with the host name the worker asked for and never the path: `docker compose logs browser-egress`.
 
-`init-browser-certs.sh` writes the certificates into `secrets/`, keeps existing ones, and gives them ten
-years. The key that signs them, `secrets/browser-ca.key`, is mounted in no container.
+`init-browser-certs.sh` writes the certificates into `secrets/` and keeps existing ones. All of them, also
+those added later, expire ten years after the first run. The key that signs them, `secrets/browser-ca.key`,
+is mounted in no container.
 
 ## Check it
 

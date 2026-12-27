@@ -71,7 +71,7 @@ def test_the_healthcheck_asks_the_data_listener_if_it_is_ready(
 ) -> None:
     probe = compose["services"]["gateway"]["healthcheck"]["test"][-1]
     data = gateway_yaml["server"]["data"]
-    assert f"'http://{data['host']}:{data['port']}{READY_PATH}'" in probe
+    assert f"u.build_opener(u.ProxyHandler({{}})).open('http://{data['host']}:{data['port']}{READY_PATH}'" in probe
 
 
 def test_the_data_listener_binds_the_edge_network_alone(compose: dict[str, Any], gateway_yaml: dict[str, Any]) -> None:
