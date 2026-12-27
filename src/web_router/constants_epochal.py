@@ -43,6 +43,16 @@ EPOCHAL_SEARCH_NAMES = {
 EPOCHAL_MAX_RESULTS = 20
 """The most results one search returns; a larger ``max_results`` is sent as this, since Epochal refuses more."""
 
+EPOCHAL_MAX_DOMAINS = 200
+"""The most entries ``domains`` and ``exclude_domains`` take between them; more is a 400, so it is refused here."""
+
+MSG_EPOCHAL_DOMAINS = (
+    f"Epochal takes at most {EPOCHAL_MAX_DOMAINS} domains across both lists, and no domain in both of them."
+)
+
+MSG_EPOCHAL_NO_RESULTS = "Epochal answered without a results list (fields: {fields})"
+"""A 200 always carries the list, empty when nothing matched, so a body without one is a reply this cannot read."""
+
 EPOCHAL_DATE_FORMAT = "%Y-%m-%dT00:00:00Z"
 """``published_after`` is an RFC 3339 timestamp: the start of the window's first day, in UTC."""
 

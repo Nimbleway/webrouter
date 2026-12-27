@@ -22,15 +22,19 @@ from web_router.constants_epochal import (
     EPOCHAL_BASE_URL,
     EPOCHAL_DATE_FORMAT,
     EPOCHAL_DEPTH,
+    EPOCHAL_MAX_DOMAINS,
     EPOCHAL_MAX_RESULTS,
     EPOCHAL_REGION_REFUSAL,
     EPOCHAL_SEARCH_NAMES,
     EPOCHAL_SEARCH_PARAMETERS,
     EPOCHAL_SEARCH_PATH,
+    MSG_EPOCHAL_DOMAINS,
+    MSG_EPOCHAL_NO_RESULTS,
 )
+from web_router.exceptions import ProviderError
 from web_router.providers._clock import recency_start
 from web_router.providers._http import HttpSearchProvider
-from web_router.providers._search_text import named_result
+from web_router.providers._search_text import DOMAIN_LISTS, named_result
 from web_router.providers._utils import build_payload, mapped
 from web_router.types import SearchRequest, SearchResponse
 from web_router.types_errors import ERROR_KIND_BAD_REQUEST, ProviderErrorKind
@@ -46,11 +50,21 @@ class EpochalProvider(HttpSearchProvider):
 
     name: ClassVar[str] = PROVIDER_EPOCHAL
     supported_parameters: ClassVar[frozenset[str]] = EPOCHAL_SEARCH_PARAMETERS
+    refusal_reasons: ClassVar[dict[str, str]] = dict.fromkeys(DOMAIN_LISTS, MSG_EPOCHAL_DOMAINS)
 
     base_url: ClassVar[str] = EPOCHAL_BASE_URL
     search_path: ClassVar[str] = EPOCHAL_SEARCH_PATH
     env_api_key: ClassVar[str] = ENV_EPOCHAL_API_KEY
     api_key_header: ClassVar[str] = EPOCHAL_API_KEY_HEADER
+
+    @classmethod
+    def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
+        """Both domain lists when they hold more entries than Epochal takes, or share one."""
+        lists = {name: getattr(request, name) or [] for name in DOMAIN_LISTS}
+        include, exclude = lists.values()
+        if len(include) + len(exclude) <= EPOCHAL_MAX_DOMAINS and not set(include) & set(exclude):
+            return {}
+        return {name: domains for name, domains in lists.items() if domains}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         since = recency_start(request.recency)
@@ -65,12 +79,16 @@ class EpochalProvider(HttpSearchProvider):
         )
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
+        hits = payload.get("results")
+        if not isinstance(hits, list):
+            raise ProviderError(self.name, MSG_EPOCHAL_NO_RESULTS.format(fields=", ".join(sorted(payload)) or "none"))
         return SearchResponse(
             provider=self.name,
             query=request.query,
             results=[
                 named_result(hit, request.search_depth, snippet="snippet", body="text", date="published_at")
-                for hit in payload["results"]
+                for hit in hits
+                if isinstance(hit, dict) and hit.get("url")
             ],
             request_id=payload.get("request_id"),
             raw=payload,

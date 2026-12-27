@@ -19,6 +19,7 @@ from web_router.exceptions import ProviderError, UnsupportedParameterError
 from web_router.providers._clock import pinned_today
 from web_router.providers.epochal import EpochalProvider
 from web_router.types import SearchRequest
+from web_router.types_errors import CHAIN_STOPPING_KINDS
 
 DOCUMENTED = {
     "request_id": "5f0c1c9e-3f0e-4f6e-9a53-0d8f6b0f2b11",
@@ -120,6 +121,22 @@ def test_a_search_is_sent_with_its_key_and_read_back() -> None:
 def test_an_unmapped_option_is_refused_rather_than_dropped(provider: EpochalProvider) -> None:
     with pytest.raises(UnsupportedParameterError):
         provider.validate(SearchRequest(query="q", index="news"))
+
+
+def test_domain_lists_epochal_would_reject_are_refused_before_sending(provider: EpochalProvider) -> None:
+    """It takes both lists at once, but 200 domains between them, and no domain in both."""
+    sites = [f"site{n}.example" for n in range(201)]
+    provider.validate(SearchRequest(query="q", include_domains=sites[:100], exclude_domains=sites[100:200]))
+    with pytest.raises(UnsupportedParameterError):
+        provider.validate(SearchRequest(query="q", include_domains=sites[:100], exclude_domains=sites[100:]))
+    with pytest.raises(UnsupportedParameterError):
+        provider.validate(SearchRequest(query="q", include_domains=["a.example"], exclude_domains=["a.example"]))
+
+
+def test_a_reply_without_results_is_epochals_failure_so_auto_moves_on() -> None:
+    with pytest.raises(ProviderError, match="without a results list") as failed:
+        _answering(200, {"request_id": "r", "hits": []}).search(SearchRequest(query="q"))
+    assert failed.value.kind not in CHAIN_STOPPING_KINDS
 
 
 def test_a_refusal_outside_the_us_says_so_and_does_not_blame_the_key() -> None:
