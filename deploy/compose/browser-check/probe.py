@@ -73,7 +73,9 @@ def tunnel(target: str) -> tuple[socket.socket, str]:
 
 def https_through_the_proxy() -> bool:
     sock, _ = tunnel(f"{PUBLIC_NAME}:443")
-    with ssl.create_default_context().wrap_socket(sock, server_hostname=PUBLIC_NAME) as tls:
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    with context.wrap_socket(sock, server_hostname=PUBLIC_NAME) as tls:
         tls.sendall(f"HEAD / HTTP/1.1\r\nHost: {PUBLIC_NAME}\r\nConnection: close\r\n\r\n".encode())
         return tls.recv(100).startswith(b"HTTP/1.1 ")
 
