@@ -50,9 +50,7 @@ The load balancer, the task, the database and the secrets all cost money while t
    ```
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
-   other key: to change it, follow
-   [Rotate the master key](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key). Keep the
-   old key for as long as you keep a backup from before the change.
+   other key, unless you [change the master key](#change-the-master-key).
 2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This waits for you to paste
    the key and press Enter. It does not show the key, and your shell history does not keep it:
 
@@ -147,6 +145,38 @@ After a restore, raise neither number, because OpenTofu still manages the old in
 the restored instance itself, and replace only the password inside the database URL secret by hand. Then start
 a new task.
 
+## Change the master key
+
+The [Gateway's README](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key) explains the
+change. On ECS:
+
+1. Create a secret for the new key as in [Run it](#run-it), under a new name. Keep the old secret.
+2. In `terraform.tfvars`, set `master_key_secret_arn` to the new ARN, add the old one to `vendor_secret_arns`
+   as `OLD_MASTER_KEY`, and set `admin_shell = true`. Add this to `gateway.yaml`:
+
+   ```yaml
+   secrets:
+     previous_master_key: env:OLD_MASTER_KEY
+   ```
+
+3. Save the old task's ARN with the `task=…` command from [Make a first call](#make-a-first-call).
+   `gateway.yaml` is in the image, so build and push a new tag, set `image` to it and apply. The old task has
+   only the old key, so wait for it to stop:
+   `aws ecs wait tasks-stopped --cluster webrouter-gateway --tasks "$task"`.
+4. Run the `task=…` command again to get the new task, then move the stored credentials to the new key:
+
+   ```bash
+   aws ecs execute-command --cluster webrouter-gateway --task "$task" --container gateway --interactive \
+     --command "/app/.venv/bin/webrouter-gateway rotate-master-key"
+   ```
+
+5. Wait as long as the Gateway's README says, at least 24 hours. Then remove `OLD_MASTER_KEY` and the lines in
+   `gateway.yaml`, build and push another tag, and apply. Get the new task as in step 4, and run
+   `check-credentials` in place of `rotate-master-key`.
+
+Keep the old secret for as long as you keep a backup from before the change. The new key alone does not open
+such a backup: when you restore one, do steps 2 to 5 again with the same two keys.
+
 ## Run it day to day
 
 - **Background work.** The Gateway settles unfinished calls from a worker inside its own process. This
@@ -177,8 +207,9 @@ a new task.
      restart the old task, and apply. Once the new task is healthy, set `rollback` back to `true` and apply.
 - **Backup.** RDS keeps seven days of backups. A restore creates a new database instance. Give it this
   example's subnet group and security group, and the current database password. In the database URL secret,
-  replace only the address inside the URL. Then start a new task with the same master key. OpenTofu still
-  manages the old instance, so raising `secret_string_wo_version` would write the old address back.
+  replace only the address inside the URL. Then start a new task, with both keys if the backup is from before
+  you [changed the master key](#change-the-master-key). OpenTofu still manages the old instance, so raising
+  `secret_string_wo_version` would write the old address back.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
   It leaves a final snapshot, your own secrets and the ECR images, which still cost money. Before
   you destroy a second copy, delete that snapshot, or change `final_snapshot_identifier` in `database.tf`
