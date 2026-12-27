@@ -54,28 +54,6 @@ def build_admin_app(
     takes its team from the body's ``team`` or from ``?team=``.
     """
 
-    async def create(request: Request) -> JSONResponse:
-        body = only(await read_body(request), CREATE_FIELDS)
-        limits = [_spec(item) for item in as_list(body.get("budgets", []))]
-        cidrs = [as_text(entry) for entry in as_list(body.get("allowed_cidrs", []))]
-        query = request.query_params.get("team")
-        team = as_text(body.get("team", DEFAULT_TEAM if query is None else query))
-        if query is not None and team != query:
-            raise AdminError(AdminCode.INVALID_REQUEST, MSG_TWO_TEAMS)
-        token, view = await run_in_threadpool(
-            operations.create,
-            engine,
-            as_text(body.get("name")),
-            limits=limits,
-            allowed_cidrs=cidrs,
-            timezone=timezone,
-            team=team,
-            locked=locked_teams,
-            owner=maybe_text(body.get("owner")),
-        )
-        # The only response that ever carries the secret; it is not stored and cannot be read again.
-        return JSONResponse({"key": token, **view}, status_code=201)
-
     async def usage(request: Request) -> JSONResponse:
         name, team = request.path_params["name"], _team(request)
         return JSONResponse(await run_in_threadpool(operations.usage, engine, name, timezone=timezone, team=team))
@@ -103,7 +81,7 @@ def build_admin_app(
         return JSONResponse(view)
 
     routes = [
-        Route(KEYS, create, methods=["POST"]),
+        Route(KEYS, _create(engine, timezone, locked_teams), methods=["POST"]),
         Route(KEYS + "/{name}/usage", usage, methods=["GET"]),
         Route(KEYS + "/{name}/disable", switch(False), methods=["POST"]),
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
@@ -112,6 +90,37 @@ def build_admin_app(
     ]
     app = Starlette(routes=routes, exception_handlers={AdminError: refusal})
     return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
+
+
+def _create(engine: Engine, timezone: str | None, locked_teams: Collection[str]) -> Handler:
+    async def create(request: Request) -> JSONResponse:
+        body = only(await read_body(request), CREATE_FIELDS)
+        limits = [_spec(item) for item in as_list(body.get("budgets", []))]
+        cidrs = [as_text(entry) for entry in as_list(body.get("allowed_cidrs", []))]
+        token, view = await run_in_threadpool(
+            operations.create,
+            engine,
+            as_text(body.get("name")),
+            limits=limits,
+            allowed_cidrs=cidrs,
+            timezone=timezone,
+            team=_new_key_team(request, body),
+            locked=locked_teams,
+            owner=maybe_text(body.get("owner")),
+        )
+        # The only response that ever carries the secret; it is not stored and cannot be read again.
+        return JSONResponse({"key": token, **view}, status_code=201)
+
+    return create
+
+
+def _new_key_team(request: Request, body: dict[str, object]) -> str:
+    """The body's ``team``, else ``?team=`` (an empty one is a team id too), else the default team."""
+    query = request.query_params.get("team")
+    team = as_text(body.get("team", DEFAULT_TEAM if query is None else query))
+    if query is not None and team != query:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_TWO_TEAMS)
+    return team
 
 
 def _team(request: Request) -> str:

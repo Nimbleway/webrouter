@@ -96,6 +96,8 @@ def test_a_new_key_takes_its_team_from_the_query_and_refuses_two_different_teams
     assert admin.get(f"{KEYS}/ci/usage", params={"team": "growth"}).status_code == 200
     refused = admin.post(KEYS, params={"team": "growth"}, json={"name": "ops", "team": "default"})
     assert refused.status_code == 422 and admin.get(f"{KEYS}/ops/usage").status_code == 404
+    assert admin.post(KEYS + "?team=", json={"name": "x"}).json()["error"]["code"] == "team_not_found"
+    assert admin.post(KEYS + "?team=", json={"name": "x", "team": "default"}).status_code == 422
 
 
 def test_a_key_in_a_missing_or_deleted_team_is_refused(admin: TestClient) -> None:
