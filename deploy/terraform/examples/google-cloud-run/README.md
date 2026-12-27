@@ -142,12 +142,24 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
 - **More instances.** Rate and concurrency limits, and `fetch_raw` handles, are kept by each process. With
   more than one instance, a caller gets up to that many times each limit, and a handle works only on the
   instance that made it. Cloud Run can also briefly run a second one, such as during a deployment.
-- **Long calls.** Cloud Run waits 360 seconds for an answer. If you raise `timeouts.call_seconds`, raise
-  `timeout` in `service.tf` above it. A `live_data` run can last longer: the caller then gets a 504, and the
-  run is still charged.
+- **Long calls.** Cloud Run waits 360 seconds for an answer. If you raise `timeouts.call_seconds` or set
+  `limits.wait_seconds`, keep `timeout` in `service.tf` at least 10 seconds above their sum. A `live_data`
+  run can last longer: the caller then gets a 504, and the run is still charged.
 - **Configuration.** Edit `gateway.yaml` and apply. That starts a new revision.
 - **Upgrade.** Take a backup with `gcloud sql backups create --instance webrouter-gateway`, push a new tag,
-  set `image` to it and apply. The new instance updates the schema before it starts.
+  set `image` to it and apply. The new instance updates the schema before it starts, and the old one can
+  serve until then.
+- **Upgrade with a full stop.** Some releases say to stop older Gateways first. Push the new tag, stop the
+  service, and wait 6 minutes for open calls to finish:
+
+  ```bash
+  gcloud run services update webrouter-gateway --region <region> --scaling=0
+  ```
+
+  Take the backup as above. Run `tofu destroy -target=google_cloud_run_v2_service.this`, so that Cloud Run
+  cannot start the old version again. Then set `image` to the new tag and apply. The service
+  [keeps its URL](https://docs.cloud.google.com/run/docs/managing/services), and callers get errors until it
+  is back.
 - **Backup.** Cloud SQL makes a backup every day. Restore it with the same master key.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`. It
   leaves a final backup for 30 days, your own secrets and the images, which still cost money.

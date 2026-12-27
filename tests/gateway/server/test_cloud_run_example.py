@@ -26,7 +26,8 @@ def test_the_configuration_starts_with_the_services_environment(monkeypatch: pyt
     check_binds(config)
     assert database_url(config, environ).query == {"unix_sock": "/cloudsql/project:region:name/.s.PGSQL.5432"}
     (timeout,) = re.findall(r'timeout\s+= "(\d+)s"', SERVICE)
-    assert int(timeout) > config.timeouts.call_seconds
+    assert int(timeout) > config.timeouts.call_seconds + config.limits.wait_seconds
+    assert config.server.data.host == "0.0.0.0"  # Cloud Run reaches the instance from outside its loopback
     assert f"container_port = {config.server.data.port}\n" in SERVICE
     # No caller can choose its own address: Cloud Run's peer address is not trusted, whatever the header says.
     resolver = ClientIpResolver(config.server.client_ip)

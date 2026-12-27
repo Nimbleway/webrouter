@@ -17,11 +17,11 @@ variables {
 
 run "keeps_the_database_password_out_of_state" {
   assert {
-    condition     = google_sql_user.this.password == null && google_sql_user.this.password_wo == null
+    condition     = google_sql_user.this.password == null
     error_message = "the state holds the database password"
   }
   assert {
-    condition     = google_secret_manager_secret_version.database_url.secret_data_wo == null
+    condition     = google_secret_manager_secret_version.database_url.secret_data == null
     error_message = "the state holds the database URL"
   }
 }

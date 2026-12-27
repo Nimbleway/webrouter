@@ -52,7 +52,7 @@ resource "google_cloud_run_v2_service" "this" {
   }
   template {
     service_account = google_service_account.this.email
-    timeout         = "360s" # above timeouts.call_seconds
+    timeout         = "360s" # above timeouts.call_seconds plus limits.wait_seconds
     scaling {
       max_instance_count = 1 # each instance keeps its own rate limits
     }
