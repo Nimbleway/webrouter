@@ -2,7 +2,8 @@
 
 Experimental. The one path a routed call and :meth:`~web_router.WebRouter.plan`
 share: :func:`static_order` reads the candidate builder's order -- under a cost
-cap, ``auto``'s cost order for each method the router ranks no backend of --
+cap, ``auto``'s cost order for each method the router ranks no backend of,
+and by the call's own goal when it sets one --
 :func:`~web_router.routing.merge.merge` merges the router's decision into it,
 and :func:`decided` keeps the research effort the candidates were priced at,
 unless the router set one, and writes the decision record, stamped with a fresh
@@ -11,23 +12,26 @@ unless the router set one, and writes the decision record, stamped with a fresh
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, cast, get_args
+from typing import Any, cast
 
 from web_router._urls import shown
 from web_router.constants_merge import MSG_UNKNOWN_ID, ROUTER_TIMEOUT
 from web_router.constants_params import PARAMS_SOURCE_ROUTER
 from web_router.routing.candidates import CandidateSet
 from web_router.routing.composite import decides_nothing, members_of, none_answered
-from web_router.routing.contract import Prefer, RouteDecision, RouteRequest, ToolName
+from web_router.routing.contract import OptimizeFor, RouteDecision, RouteRequest, ToolName, candidate_id
+from web_router.routing.goal import goal_ranking
+from web_router.routing.goal_names import goal_of
 from web_router.routing.invoke import RouterOutcome
 from web_router.routing.merge import FallbackReason, UrlCheck, merge
 from web_router.routing.merge_attempts import ranks, reasoned
 from web_router.routing.merge_shape import well_formed
 from web_router.routing.merge_types import Merged
 from web_router.routing.record import stamp
-from web_router.types_decision import DecisionRecord
+from web_router.routing.request_modes import backends_only
+from web_router.types_decision import DecisionRecord, prefer_for_goal
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -53,22 +57,55 @@ def static_order(found: CandidateSet) -> dict[ToolName, list[str]]:
     return order
 
 
-def _base_order(found: CandidateSet, decision: object) -> dict[ToolName, list[str]]:
-    """The order the merge starts from: the static order, and the cost order of each method ``decision`` -- a
-    well-formed one, else ``None`` -- ranks no backend of. A router that ranks none leaves
-    a plan under a cost cap running cheapest first, as an unrouted call does; a router's own ranking is kept.
+def _goal_order(req: RouteRequest) -> Mapping[ToolName, Sequence[str]]:
+    """Each method's backends by the call's own goal; empty with none, or ``balanced``."""
+    router = goal_ranking(req.optimize_for)
+    return {} if router is None else router.route(backends_only(req)).providers or {}
+
+
+def _ranked(found: CandidateSet, decision: RouteDecision | None) -> set[ToolName]:
+    """The methods ``decision`` ranks: those the merge keeps one of its attempts or providers of.
+
+    Set, a decision's attempts replace its providers. A backend that was not offered, or that the decision
+    itself excludes, ranks nothing; nor does a vendor mode under ``providers``, which the merge does not run by name.
     """
-    order = static_order(found)
-    providers: Mapping[Any, Any] = getattr(decision, "providers", None) or {}
-    attempts = getattr(decision, "attempts", None)
-    # Set, a decision's attempts replace its providers: a method is ranked where the merge keeps one of them.
-    if attempts:
-        excluded = reasoned(found.candidates, getattr(decision, "exclude", None) or {})
-        ranked = {t for t in {c.tool for c in found.candidates} if ranks(found.candidates, t, attempts, excluded)}
-    else:
-        ranked = {t for t, n in providers.items() if n}
-    order.update({tool: list(names) for tool, names in found.cost_order.items() if tool not in ranked})
-    return order
+    if decision is None:
+        return set()
+    backends = {candidate.id for candidate in found.candidates if candidate.is_backend}
+    named = decision.attempts or [
+        cid
+        for tool, names in (decision.providers or {}).items()
+        for name in names
+        if (cid := candidate_id(tool, name)) in backends
+    ]
+    excluded = reasoned(found.candidates, decision.exclude)
+    return {t for t in {c.tool for c in found.candidates} if ranks(found.candidates, t, named, excluded)}
+
+
+def _base_order(
+    found: CandidateSet, ranked: Collection[ToolName], goal: Mapping[ToolName, Sequence[str]]
+) -> dict[ToolName, list[str]]:
+    """The order the merge starts from.
+
+    A method not in ``ranked``, the ones a router's decision ranks, runs in the ``goal`` order, else the cost order a
+    cost cap gives, as an unrouted call does; a router's own ranking is kept.
+    """
+    unranked = {tool: names for tool, names in {**found.cost_order, **goal}.items() if tool not in ranked}
+    return static_order(found) | {tool: list(names) for tool, names in unranked.items()}
+
+
+def _starting_order(
+    req: RouteRequest, found: CandidateSet, usable: RouteDecision | None
+) -> tuple[dict[ToolName, list[str]], set[ToolName]]:
+    """The order the merge starts from, and the methods in it that run by the call's own goal."""
+    ranked = _ranked(found, usable)
+    goal = _goal_order(req) if any(c.tool not in ranked for c in req.candidates) else {}
+    return _base_order(found, ranked, goal), set(goal) - ranked
+
+
+def _noted(found: CandidateSet, ignored: Mapping[str, str] | None) -> dict[str, str] | None:
+    """``ignored`` without the candidates the call's attempt hooks refused; ``None`` when nothing is left."""
+    return {cid: why for cid, why in (ignored or {}).items() if not _refused(found, cid, why)} or None
 
 
 def decided(
@@ -91,26 +128,22 @@ def decided(
     failure = None if outcome is None else cast("FallbackReason | None", outcome.failure)
     if failure is None and none_answered(decision) == ROUTER_TIMEOUT:
         failure = ROUTER_TIMEOUT  # a composite out of time: a timeout, its members still recorded
+    usable = None if failure is not None or not well_formed(decision) else decision
+    order, by_goal_tools = _starting_order(req, found, usable)
     merged = merge(
-        req,
-        decision,
-        _base_order(found, None if failure is not None or not well_formed(decision) else decision),
-        failure=failure,
-        caller_set=caller_set,
-        url_check=url_check,
-        requests=found.requests,
+        req, decision, order, failure=failure, caller_set=caller_set, url_check=url_check, requests=found.requests
     )
     params = dict(merged.params)
     fields = merged.record()
-    fields["ignored"] = {
-        cid: why for cid, why in (fields["ignored"] or {}).items() if not _refused(found, cid, why)
-    } or None
+    fields["ignored"] = _noted(found, fields["ignored"])
     _with_effort(found, merged, params, fields)
     if outcome is None:
         fields["reason"] = None  # no router: the static order is no router's empty answer
+    goal_met = req.optimize_for if merged.tool in by_goal_tools else _ranked_by(req, decision)
     out = DecisionRecord(
         router=router,
-        prefer=_ranked_by(decision),
+        prefer=prefer_for_goal(goal_met),
+        optimize_for=goal_met,
         offered=[candidate.id for candidate in req.candidates],
         dropped={**(refused or {}), **found.dropped} or None,
         unmeasured=list(found.unmeasured) or None,
@@ -122,11 +155,11 @@ def decided(
     return Decided(tool=merged.tool, providers=merged.providers, params=params, record=out)
 
 
-def _ranked_by(decision: object) -> Prefer | None:
-    """The preference a decision that decided something says it ranked by; ``None`` for none, or one unknown."""
-    if not well_formed(decision) or decides_nothing(decision) or decision.prefer not in get_args(Prefer):
-        return None
-    return decision.prefer
+def _ranked_by(req: RouteRequest, decision: object) -> OptimizeFor | None:
+    """The goal a decision that decided something says it ranked by, else a ``balanced`` the call asked for, which
+    any order that puts no goal first meets; ``None`` for none, or one unknown."""
+    named = None if not well_formed(decision) or decides_nothing(decision) else goal_of(decision)
+    return "balanced" if named is None and req.optimize_for == "balanced" else named
 
 
 def _with_effort(found: CandidateSet, merged: Merged, params: dict[str, Any], fields: dict[str, Any]) -> None:

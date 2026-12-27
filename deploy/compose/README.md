@@ -119,6 +119,9 @@ returns page text, not markdown, and without either the call gets a 422 `no_back
 - The Gateway trusts forwarded client addresses from Caddy's fixed address (`172.31.240.2` on the `edge`
   network) and nowhere else, and Caddy replaces any `X-Forwarded-For` a client sends. If that subnet clashes
   with one of yours, change it in `compose.yaml` and `gateway.yaml` together.
+- Caddy sets no read, write or response timeout, so it waits for a call as long as the Gateway does. A
+  load balancer or proxy in front of Caddy must wait longer than a call can last; see
+  [Proxies in front](../../packages/webrouter-gateway/README.md#proxies-in-front) in the Gateway's README.
 
 ## Back up and restore
 
