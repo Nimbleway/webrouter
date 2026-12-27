@@ -92,6 +92,7 @@ ORDINARY = [
     "<style>input::before{content:'a';display:none}</style><input value=ann>",
     "<style>button::before{content:'v'} button::after{content:'w'}</style><button role=combobox>ann</button>",
     "<button role=combobox>ann <b hidden>x</b></button>",
+    "<button role=combobox>ann<b style='font-size:0'>x</b></button>",
     "<div role=spinbutton>ann</div>",
     "<button role=combobox>ann <b aria-hidden=true>x</b><b style='visibility:hidden'>y</b><!-- z --></button>",
     '<iframe srcdoc="<input value=ann>"></iframe>',
@@ -119,6 +120,27 @@ def test_an_ordinary_field_of_a_real_page_keeps_its_text(tmp_path: Path) -> None
         for html in ORDINARY:
             tree = _snapshot(browser, tmp_path, html)
             assert "ann" in tree and "(hidden)" not in tree, html
+
+
+ICONS = [
+    "<svg aria-hidden=true><title>open</title></svg>",
+    "<b aria-hidden=true style='display:inline-block;width:0;height:0;overflow:hidden'>x</b>",
+    "<b aria-hidden=true>x</b>",
+    "<b aria-hidden=true style='display:contents'>x</b>",
+]
+
+
+@pytest.mark.browser
+@needs_chrome
+def test_a_dropdown_with_a_hidden_icon_stays_readable_and_so_do_the_names_that_repeat_it(tmp_path: Path) -> None:
+    with WebRouter("local") as router, router.open_browser() as browser:
+        for icon in ICONS:
+            html = f"<div role=combobox>Price{icon}</div><a href=x>Price drop</a>"
+            tree = _snapshot(browser, tmp_path, html)
+            assert "]: Price" in tree and '"Price drop"' in tree and "(hidden)" not in tree, icon
+
+            tree = _snapshot(browser, tmp_path, f"{html}<input type=password value=Pricey1>")
+            assert "]: Price" in tree and "Pricey1" not in tree and "]: (hidden)" in tree, icon
 
 
 @pytest.mark.browser

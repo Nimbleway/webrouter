@@ -44,10 +44,16 @@ BROWSER_FIELDS_JS = r"""() => {
     const texts = (spoken || drawn).matchAll(/"((?:[^"\\]|\\.)*)"/g);
     return [...texts].map((text) => text[1].replace(/\\(.)/g, '$1')).join('');
   };
+  // Inside aria-hidden, a snapshot prints only what has a size: an icon's <title> has none.
+  const printed = (at) => {
+    const { display, visibility } = getComputedStyle(at);
+    if (visibility !== 'visible') return false;
+    if (display === 'contents' || !at.closest('[aria-hidden=true i]')) return true;
+    const { width, height } = at.getBoundingClientRect();
+    return width > 0 && height > 0;
+  };
   const words = (at) => {
-    if (at.nodeType === Node.TEXT_NODE) {
-      return getComputedStyle(at.parentElement).visibility === 'visible' ? at.data : '';
-    }
+    if (at.nodeType === Node.TEXT_NODE) return printed(at.parentElement) ? at.data : '';
     if (at.nodeType !== Node.ELEMENT_NODE || getComputedStyle(at).display === 'none') return '';
     return css(at, '::before') + [...at.childNodes].map(words).join('') + css(at, '::after');
   };
