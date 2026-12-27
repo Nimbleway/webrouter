@@ -47,7 +47,7 @@ The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installat
         if results.urls:
             page = router.extract(results.urls[0], timeout=15)
 
-    print(results.provider, results.cost_usd)  # e.g. nimble 0.0
+    print(results.vendor, results.cost_usd)  # e.g. nimble 0.0
     ```
   </Tab>
   <Tab title="Your agent (MCP)">
@@ -70,11 +70,11 @@ The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installat
 
 ## How it works
 
-**`auto` picks for you.** `auto` is the default provider. With no keys set,
+**`auto` picks for you.** `auto` is the default. With no keys set,
 every `search` and `extract` goes to the free vendors in the order above. If
 one is rate-limited, down or returns nothing, the next one answers.
 
-**Every response says who answered and what it cost.** `response.provider`
+**Every response says who answered and what it cost.** `response.vendor`
 names the vendor that served the call, and a free call reports
 `cost_usd == 0.0`.
 

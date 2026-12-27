@@ -17,7 +17,7 @@ from web_router_gateway.budgets.recovery import ORPHAN_GRACE_SECONDS, recover_or
 from web_router_gateway.budgets.reserve import reserve
 from web_router_gateway.budgets.settle import post_verified, release, renew, settle
 from web_router_gateway.budgets.strategy import HoldStrategy, PerAttemptHold
-from web_router_gateway.budgets.windows import Window, ensure_window
+from web_router_gateway.budgets.windows import Window
 
 __all__ = [
     "ORPHAN_GRACE_SECONDS",
@@ -30,7 +30,6 @@ __all__ = [
     "SpendKind",
     "SpendSink",
     "Window",
-    "ensure_window",
     "estimate_micros",
     "post_verified",
     "recover_orphans",

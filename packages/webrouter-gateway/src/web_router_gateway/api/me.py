@@ -2,7 +2,7 @@
 
 The route reads only the key the caller authenticated with, found by its key id, so no request can name another key
 or team. It shows no credential set and no vendor credential, and no team's spend. Budgets are the admin's own
-usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in ``budgets.timezone``.
+usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in the budget time zone.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def me_route(
         try:
             principal = _principal(request)
             grant = grants(principal)
-            async with limiter.admit(principal):
+            async with limiter.admit(principal, lane=False):
                 own = await run_in_threadpool(_own, engine, config, principal)
             body = {**own, "capabilities": capabilities(grant, config.policy.default.unpriced)}
             return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})

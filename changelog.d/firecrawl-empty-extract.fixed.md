@@ -1,0 +1,1 @@
+Firecrawl extract reports a failed scrape when a successful answer holds no page object (`data` is missing, null or an empty list), instead of returning an empty document. A boolean `statusCode`, or one below 100, no longer becomes the document's `status_code`; it stays in `extra["metadata"]`.

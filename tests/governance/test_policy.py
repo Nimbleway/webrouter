@@ -169,7 +169,8 @@ def test_a_policy_file_loads_as_the_same_policy() -> None:
 def test_a_policy_survives_a_json_round_trip_unchanged() -> None:
     policy = Policy.model_validate(_FULL)
     again = Policy.model_validate_json(policy.model_dump_json())
-    assert again == policy and again.digest() == policy.digest()
+    assert again == policy
+    assert again.digest() == policy.digest()
     assert again.model_dump_json() == policy.model_dump_json()
 
 

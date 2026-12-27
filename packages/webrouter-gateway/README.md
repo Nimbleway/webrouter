@@ -41,10 +41,9 @@ Give the process more than 20 seconds to stop: `docker stop` kills it after 10 b
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
 exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
 each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
-Changing the master key makes retries of requests signed with the old one fail with a 503 until those
-records are gone. A completed call's record expires 24 hours after it; a call whose outcome is uncertain
-keeps its record. Once a credential is stored in the database, the key cannot change
-(see [The master key](#the-master-key)).
+Without the key that signed a request, its retry fails with a 503 until the record is gone. A completed
+call's record expires 24 hours after it; a call whose outcome is uncertain keeps its record. To change the
+key, see [Rotate the master key](#rotate-the-master-key).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
@@ -153,6 +152,20 @@ On SQLite, stop the Gateway first: one process owns the database. Charges with n
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
 
+A budget's period is a day, an ISO week (from Monday), a month or the key's whole lifetime. Periods start at
+local midnight in `budgets.timezone`. When `gateway.yaml` leaves it out, `webrouter-gateway admin timezone
+Europe/Berlin` sets the zone; the default is UTC. `team-usage` counts UTC days whatever the zone. After a change,
+a running period ends at its old end, or when the date moves on in the new zone, whichever is later. A period that
+was already running when you upgraded to this release may end sooner, so let it finish before you change the zone.
+
+Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
+lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
+Go back to it only if you use neither.
+
+A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
+starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
+period. A lifetime budget keeps its spend too: to give the key more room, raise the limit.
+
 ## Configuration
 
 Everything is optional. With no file, the Gateway uses its defaults and the `WEB_ROUTER_GATEWAY_*`
@@ -192,6 +205,8 @@ credential_sets:
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
 references, or every problem it found, by where it is and why: never by the offending value. A key
 or alias that does not read like a gateway.yaml key, such as a pasted secret, shows as `(hidden)`.
+It shows only what the file and the environment set, never what the database stores:
+`webrouter-gateway admin timezone` prints the budget time zone in use.
 
 | Variable | Sets |
 | --- | --- |
@@ -211,27 +226,43 @@ that setting, the file's reference is used and the variable is ignored.
 ### Limits
 
 The `limits` section caps how many calls each virtual key and each team may run at once
-(`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
-permits before it resolves a URL or calls a provider.
+(`max_concurrency`) and start per rolling minute (`rpm`). A lane can have `limits` of its own, shared by
+every call of the teams on it. Each call takes its key, team and lane permits before it resolves a URL or
+calls a provider, and holds them until it ends, fallbacks included.
 
 ```yaml
 limits:
   key:  { max_concurrency: 4, rpm: 60 }
   team: { max_concurrency: 16 }
   wait_seconds: 2
+lanes:
+  - { id: live, sets: [{ set: default }], limits: { max_concurrency: 32 } }
+  - { id: bulk, sets: [{ set: default }], limits: { max_concurrency: 4, rpm: 120 } }
 teams:
-  - { id: research, limits: { max_concurrency: 32, rpm: 600 } }
+  - { id: research, lane: live, limits: { max_concurrency: 32, rpm: 600 } }
+  - { id: crawler, lane: bulk }
 ```
 
 - **Each process counts alone.** Counts live in one Gateway process's memory, so N replicas allow up
   to N times each limit, and a restart clears every count.
 - **A team's own `limits` replace the whole team default.** A team that sets only `max_concurrency`
   has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
+- **Only a team's `lane` puts its keys on a lane.** A team that names no lane, or that `gateway.yaml` does
+  not list, has no lane limit. Its calls can use the same vendor accounts outside every lane's limits.
+- **A full lane leaves the others alone.** With `bulk` at its limit, `live` still has all its slots. New
+  secrets in a lane's credential set add none.
+- **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
+  live data catalogue count toward the lane too.
+- **`rpm` counts every call let in, whether or not a vendor is called.** A call counts toward each of its
+  key, team and lane limits. It still counts when it is refused afterwards, for a URL it names or for its
+  budget. So does a repeat of a retry key. One team's refused calls can use up a lane's minute for the other
+  teams on it. A call refused by a limit counts toward none.
 - **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
-  60, default 0) for its key and team slots together. A call already over a rate is refused at once,
+  60, default 0) for its key, team and lane slots together. A call already over a rate is refused at once,
   and one whose rate filled while it waited is refused when its slots come free.
-- **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
-  (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
+- **A refusal is a 429.** It carries the code `concurrency_limited`, `lane_saturated` (a lane at its
+  `max_concurrency`) or `rate_limited`. It also carries the scope (`key`, `team` or `lane`) and
+  `retry_after` in whole seconds, which the `Retry-After` header repeats.
 
 ### Timeouts
 
@@ -279,6 +310,31 @@ and the slowest took 61 seconds.
 
 A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
 slow vendor before it has already been cut off, and the call fails.
+
+#### Proxies in front
+
+A call sends nothing until it answers. So every load balancer and proxy in front of the Gateway must let
+a request stay silent for longer than the call can last. That is `call_seconds`, plus
+`limits.wait_seconds` when calls can wait for a concurrency slot, plus a few seconds to price the call
+and send its answer. With the defaults, that is a little over 300 seconds.
+
+- **Raise the proxy's read or idle timeout.** nginx's `proxy_read_timeout` and an AWS Application Load
+  Balancer's idle timeout are both 60 seconds by default. A Google Cloud backend service's timeout is
+  30 seconds by default. All three are too short for the defaults here, so raise them, and again each
+  time you raise `call_seconds`.
+- **Close idle connections before the Gateway does.** The Gateway keeps an idle connection open for 620
+  seconds, so a proxy's idle timeout towards the Gateway must be shorter. Otherwise a request sent on a
+  connection the Gateway is closing fails with a 502. An AWS Application Load Balancer has one idle
+  timeout for its client and its Gateway connections alike, so it must outlast a call and stay under
+  620 seconds. Behind one, keep `call_seconds` plus `limits.wait_seconds` under 600.
+- **Clients that connect directly hold their sockets longer.** After a call, each quiet client keeps its
+  connection open for up to 620 seconds. Many of them can use up the Gateway's open-file limit, and new
+  clients then get no answer. If clients connect directly, raise that limit or keep a proxy in front.
+- **A proxy that gives up early does not stop the call.** The call still runs to its end and is charged
+  once, but the caller never gets the answer.
+- **`live_data` runs are not covered.** They keep their vendor's own time limit, which can be longer.
+- **The Compose deployment's Caddy needs no change.** It sets no read, write or response timeout, so it
+  waits as long as the Gateway does, and it closes an idle connection after 2 minutes.
 
 ### Client addresses
 
@@ -393,10 +449,41 @@ separately from the database.
   `gateway.yaml`, if it is not the one that encrypted the database.
 
 To restore, put the database and the key on the new host and run `check-credentials` before sending
-traffic. It fails unless the key opens every `stored: true` credential.
+traffic. It fails unless a configured master key opens every `stored: true` credential.
 
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
+
+### Rotate the master key
+
+1. Set `secrets.master_key` to the new key and `secrets.previous_master_key` to the old one, both as
+   references, and restart every replica. Either key now opens stored credentials.
+
+   ```yaml
+   secrets:
+     master_key: file:/run/secrets/master-new
+     previous_master_key: file:/run/secrets/master-old
+   ```
+
+   If `WEB_ROUTER_GATEWAY_MASTER_KEY` holds the key, put the new key there and the old one in another variable,
+   such as `OLD_MASTER_KEY`, then add only `previous_master_key: env:OLD_MASTER_KEY` under `secrets`.
+
+2. Run `webrouter-gateway rotate-master-key`. It moves every stored credential to the new key in one
+   transaction: if it is interrupted, nothing has changed, so run it again. On SQLite, stop the Gateway first.
+3. Wait until the records signed with the old key are gone: 24 hours after the last replica that had only
+   the old key stopped. A call that was interrupted, or whose outcome is uncertain, can keep its record
+   longer. Then remove `previous_master_key`, run `check-credentials` to confirm that the new key alone
+   opens every credential, and restart every replica. On SQLite, stop the Gateway before the check.
+
+To go back, swap the two references, restart every replica and run the command again. Keep the old key as
+long as you keep a database backup from before the rotation: to restore one, set both keys as in step 1,
+then run the command again.
+
+- While replicas restart in step 1, a retry fails with a 503 if it reaches a replica without the key that
+  signed the first request.
+- After step 2, a replica that has only the old key answers calls that need a stored credential with a 503.
+- Rotation changes neither the vendor credentials nor the data keys that encrypt them. If the old master key
+  leaked together with a copy of the database, replace the vendor credentials too.
 
 ## Reuse boundary
 
