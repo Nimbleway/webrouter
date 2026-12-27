@@ -26,10 +26,6 @@ def _only(pattern: str, text: str) -> str:
     return str(value)
 
 
-def _number(pattern: str, text: str) -> int:
-    return int(_only(pattern, text))
-
-
 def _task_env() -> dict[str, str]:
     """What the .tf files set on the task, with sample values for the ones AWS fills in."""
     return {
@@ -55,7 +51,7 @@ def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest
     assert url.database == _only(r'db_name\s+= "(\w+)"', DATABASE)
     assert url.query == {"sslmode": "verify-full"}
     longest_call = config.timeouts.call_seconds + config.limits.wait_seconds
-    assert longest_call < _number(r"longest_call_seconds\s+= (\d+)", NETWORK) < KEEP_ALIVE_SECONDS
+    assert longest_call < int(_only(r"longest_call_seconds\s+= (\d+)", NETWORK)) < KEEP_ALIVE_SECONDS
     assert re.search(r"idle_timeout\s+= local\.longest_call_seconds\n", NETWORK)
 
 
@@ -82,7 +78,7 @@ def test_the_task_sets_only_variables_the_gateway_reads() -> None:
 
 
 def test_ecs_waits_for_the_gateway_to_stop() -> None:
-    assert _number(r"stopTimeout\s+= (\d+)", SERVICE) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
+    assert int(_only(r"stopTimeout\s+= (\d+)", SERVICE)) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
 
 
 def test_the_image_build_gets_only_what_the_dockerfile_copies() -> None:

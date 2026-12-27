@@ -50,7 +50,9 @@ The load balancer, the task, the database and the secrets all cost money while t
    ```
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
-   other key.
+   other key: to change it, follow
+   [Rotate the master key](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key). Keep the
+   old key for as long as you keep a backup from before the change.
 2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This waits for you to paste
    the key and press Enter. It does not show the key, and your shell history does not keep it:
 
@@ -140,6 +142,10 @@ aws ecs update-service --cluster webrouter-gateway --service gateway --force-new
 
 To change the database password, put the new one in its secret. Then raise both `_wo_version` numbers in
 `database.tf`, apply, and start a new task. New database connections fail in between.
+
+After a restore, raise neither number, because OpenTofu still manages the old instance. Change the password on
+the restored instance itself, and replace only the password inside the database URL secret by hand. Then start
+a new task.
 
 ## Run it day to day
 
