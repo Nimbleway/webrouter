@@ -654,6 +654,9 @@ field may be left out or `null`):
 }
 ```
 
+- **Whose goal wins.** The client's. The request's `optimize_for` is the call's goal, else the goal the client's
+  `remote` router was built with, and the service ranks by it. A goal set on the service applies only when the
+  request has none.
 - **What the service is sent.** What any router is shown: the prompt and the
   URLs in it, whole, query strings included, the budget and the candidates.
   Candidate ids (`search:tavily`) name the backends you have configured; that

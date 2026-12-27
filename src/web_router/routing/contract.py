@@ -149,7 +149,8 @@ class RouteRequest:
     preference. A router built with one sets it on the request it asks or sends; it orders, and ``budget`` caps."""
 
     optimize_for: OptimizeFor | None = None
-    """The goal the caller set on this call, which wins over the router's own; ``None`` when the call sets none.
+    """The goal to rank this request by: the call's own, else the one the client's router was built with. It wins
+    over the goal of the router that receives the request, which applies only when this is ``None``.
     Set, it decides ``prefer``: the same goal by its older value, and ``None`` for ``balanced``."""
 
     def __post_init__(self) -> None:
