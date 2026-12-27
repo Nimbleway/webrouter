@@ -178,6 +178,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#promoting-a-provider-option).
   `constants.py`, not chains of `if`.
 - **Private helpers are prefixed with `_`** and may skip docstrings when the
   name and signature already say it. Everything public gets one.
+- **Prefer the simplest change that works**, and reuse an existing helper
+  before writing one.
+- **Keep files and functions small.** Review aims for about 200 lines a file and
+  50 lines a function; explain an exception in the PR description. `make check`
+  enforces the outer limits on Python: a file in a folder the shape test covers
+  is at most 400 lines, a file already over that may not grow, and a function
+  has at most 50 statements and a cyclomatic complexity of 10. "Keep files and
+  functions small" in [AGENTS.md](AGENTS.md) has the details.
 
 ## Comments
 
@@ -214,7 +222,13 @@ A comment that will be wrong after the next refactor is worse than no comment.
   mapping is correct beats three that restate the implementation.
 - **Name the test after the guarantee**, not the function under test:
   `test_unsupported_parameter_is_rejected_not_dropped`, not `test_validate`.
-- **Every bug fix gets a regression test** that fails before the fix.
+- **Every bug fix gets a regression test.** Show that it fails before the fix
+  and passes after.
+- **For changed behavior, try a plausible wrong result** and confirm a test
+  rejects it. An assertion that a mock was called still passes when a header is
+  left out or a ranking is wrong.
+- **Before trimming a test, check that a remaining test fails for the same
+  defect.** Keep the tests for distinct boundary cases.
 
 ## Commits and PRs
 
@@ -238,6 +252,10 @@ A pull request should:
 
 Keep PRs small enough to review properly. If a change is large by nature, say so
 up front and suggest an order to read the files in.
+
+The [review checklist](CONTRIBUTING.md#review-checklist) in CONTRIBUTING.md has
+the workflow: what to check before opening a PR, when to ask for review and how
+findings are handled.
 
 ## When a rule is wrong
 
