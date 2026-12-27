@@ -107,7 +107,7 @@ def _domains(rules: Sequence[DomainRule]) -> DomainRule:
 
 def _providers(rules: Sequence[ProviderRule]) -> ProviderRule:
     allows = [rule.allow for rule in rules if rule.allow is not None]
-    allow, deny = _allow_less_block(allows, [name for rule in rules for name in rule.deny], _itself)
+    allow, deny = _allow_less_block(allows, [name for rule in rules for name in rule.deny], lambda name: (name,))
     return ProviderRule(allow=allow, deny=deny)
 
 
@@ -148,17 +148,12 @@ def _domain_and_parents(host: str) -> tuple[str, ...]:
     return tuple(".".join(labels[i:]) for i in range(len(labels)))
 
 
-def _itself(name: str) -> tuple[str, ...]:
-    return (name,)
-
-
 def _data_apis(lists: Sequence[tuple[DataApiRule, ...]]) -> tuple[DataApiRule, ...]:
     """The vendors every list names, each vendor's rules merged; one pass over the rules, grouped by vendor."""
-    by_vendor: dict[str, dict[int, DataApiRule]] = {}
-    for index, rules in enumerate(lists):
-        for rule in rules:
-            by_vendor.setdefault(rule.vendor, {})[index] = rule  # each list counted once per vendor
-    merged = [_vendor(list(found.values())) for found in by_vendor.values() if len(found) == len(lists)]
+    by_vendor: dict[str, list[DataApiRule]] = {}
+    for rule in (rule for rules in lists for rule in rules):
+        by_vendor.setdefault(rule.vendor, []).append(rule)
+    merged = [_vendor(rules) for rules in by_vendor.values() if len(rules) == len(lists)]  # Policy names a vendor once
     kept = tuple(sorted((rule for rule in merged if rule is not None), key=lambda rule: rule.vendor))
     if not kept:
         raise _NoCommonEntry

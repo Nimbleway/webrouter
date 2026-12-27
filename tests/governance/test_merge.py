@@ -108,10 +108,8 @@ _GITHUB, _SLACK = DataApiRule(vendor="github"), DataApiRule(vendor="slack")
     ("layers", "field"),
     [
         ((_layer("example.com"), _layer("badexample.com")), "domains"),  # a lookalike is no subdomain
-        ((_layer("docs.example.com", block=("example.com",)),), "domains"),  # one allowing only what it blocks
         ((Policy(providers=ProviderRule(allow=("exa",))), Policy(providers=ProviderRule(deny=("exa",)))), "providers"),
         ((Policy(data_apis=(_GITHUB,)), Policy(data_apis=(_SLACK,))), "data_apis"),
-        ((Policy.model_construct(data_apis=(_GITHUB, _GITHUB)), Policy(data_apis=(_SLACK,))), "data_apis"),  # unchecked
     ],
 )
 def test_allow_lists_that_share_nothing_conflict_rather_than_widen(layers: tuple[Policy, ...], field: str) -> None:

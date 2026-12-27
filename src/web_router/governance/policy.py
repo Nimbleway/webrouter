@@ -54,7 +54,7 @@ def _host(entry: str) -> str:
     if HOST_PUNCTUATION & set(entry) or any(char.isspace() for char in entry):
         raise ValueError(MSG_HOST_PATH)
     host = canonical_host(entry.removeprefix(WILDCARD))
-    if host is None or len(host) > MAX_HOST_LENGTH:  # ``<``, a joiner, a name DNS cannot hold: matches no site
+    if host is None or len(host) > MAX_HOST_LENGTH:  # ``<``, a joiner, too long: a name our rules cannot hold
         raise ValueError(MSG_HOST_INVALID)
     if _NUMERIC_LABEL.fullmatch(host.rpartition(".")[2]):
         raise ValueError(MSG_HOST_IP)

@@ -36,6 +36,7 @@ TABLE: list[tuple[str, Any, Any, Any]] = [
     # domains: allow lists meet by subtree, blocks join, a block wins
     ("domains", _allow(_EX), None, _allow(_EX)),
     ("domains", _allow(_EX), _allow(_DOCS), _allow(_DOCS)),
+    ("domains", _allow(_EX, _DOCS), None, _allow(_EX)),  # a subdomain of an allowed entry adds nothing
     ("domains", _allow(_EX), _allow(_ORG), CONFLICT),
     ("domains", _block(_DOCS), _block(_ORG), _block(_DOCS, _ORG)),
     ("domains", _block(_DOCS), _block(_EX), _block(_EX)),
