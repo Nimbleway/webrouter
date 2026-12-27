@@ -13,7 +13,7 @@ from web_router_gateway.config.schema_notifications import Notifications
 from web_router_gateway.config.schema_policy import BudgetSettings, Policy, Routing, Telemetry
 from web_router_gateway.config.schema_server import Database, Logging, Secrets, Server
 from web_router_gateway.config.schema_timeouts import Timeouts
-from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_DUPLICATE_PERIOD, MSG_UNKNOWN_ID
+from web_router_gateway.constants import MSG_DUPLICATE_ID, MSG_DUPLICATE_PERIOD, MSG_LANE_VENDORS, MSG_UNKNOWN_ID
 
 
 class GatewayConfig(Section):
@@ -48,8 +48,14 @@ class GatewayConfig(Section):
         _unique("notifications.destinations", (d.id for d in self.notifications.destinations))
         for credential_set in self.credential_sets:
             _known(f"credential_sets.{credential_set.id}.members", credential_set.members, "credentials", credentials)
+        vendor = {credential.id: credential.vendor for credential in self.credentials}
+        vendors = {one.id: frozenset(vendor[member] for member in one.members) for one in self.credential_sets}
         for lane in self.lanes:
-            _known(f"lanes.{lane.id}.sets", (entry.set for entry in lane.sets), "credential_sets", sets)
+            field = f"lanes.{lane.id}.sets"
+            _known(field, _unique(field, (entry.set for entry in lane.sets)), "credential_sets", sets)
+            first = lane.sets[0].set
+            if others := [entry.set for entry in lane.sets if vendors[entry.set] != vendors[first]]:
+                raise ValueError(MSG_LANE_VENDORS.format(field=field, first=first, others=", ".join(others)))
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
             _unique(f"teams.{team.id}.budgets", (budget.period for budget in team.budgets), MSG_DUPLICATE_PERIOD)
