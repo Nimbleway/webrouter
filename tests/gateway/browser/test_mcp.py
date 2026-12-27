@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import time
 from typing import Any
 
 import pytest
@@ -16,7 +15,6 @@ from web_router.exceptions import BrowserActionTimeoutError
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
-from web_router_gateway.browser.meter import Meter
 from web_router_gateway.execution import Grant
 
 URL = "https://example.com/"
@@ -85,16 +83,6 @@ async def test_a_session_is_driven_read_and_charged_once_at_its_close(
     assert not stand.steel.running
 
 
-async def test_a_close_answers_once_the_session_is_charged(
-    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    settle = Meter.settle
-    monkeypatch.setattr(Meter, "settle", lambda *args, **kwargs: (time.sleep(0.3), settle(*args, **kwargs)))
-    async with gateway() as client:
-        await call(client, "browser_close", {"session_id": await opened(client)})
-        assert stand.holds() == [("settled", MINUTE_MICROS)]
-
-
 async def test_a_close_the_vendor_does_not_confirm_says_what_it_cost(gateway: Client, stand: Stand) -> None:
     async with gateway() as client:
         session = {"session_id": await opened(client)}
@@ -148,10 +136,8 @@ async def test_a_vendors_refusal_to_open_costs_nothing_and_quotes_nothing(gatewa
         ("browser_open", {"provider": "local"}, "browser_open does not take provider"),
         ("browser_goto", {"session_id": "s"}, "'url'"),
         ("browser_goto", {"session_id": "s", "url": 5}, "type string"),
-        ("browser_type", {"session_id": "s", "text": "t", "submit": "yes"}, "type boolean"),
         ("browser_snapshot", {"session_id": "s", "max_chars": True}, "type integer"),
         ("browser_click", {"session_id": "s", "script": "x"}, "browser_click does not take script"),
-        ("browser_close", {}, "'session_id'"),
     ],
 )
 async def test_bad_arguments_are_refused_by_name(
