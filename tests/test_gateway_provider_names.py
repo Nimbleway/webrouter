@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import pytest
 
-from web_router import LiveDataSource, WebRouter
-from web_router.client_gateway_transport import GatewayTransport
+from web_router import AsyncWebRouter, LiveDataSource, WebRouter
+from web_router.client_gateway_transport import AsyncGatewayTransport, GatewayTransport
 from web_router.exceptions import ConfigurationError
 
 NEVER_SERVED = ["", "MAX", "exa:", ":fast", "exa:a:b", "max:deep", "{method}:", "{method}:max", "research:exa"]
@@ -21,7 +22,12 @@ PINNED = ["auto", "{method}:auto", "exa:new-mode", "{method}:exa", "{method}:exa
 def sent(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The provider of each call that reaches the transport."""
     seen: list[str] = []
+
+    async def acall(self: AsyncGatewayTransport, *call: Any) -> None:
+        seen.append(call[3])
+
     monkeypatch.setattr(GatewayTransport, "call", lambda self, *call: seen.append(call[3]))
+    monkeypatch.setattr(AsyncGatewayTransport, "call", acall)
     monkeypatch.setattr("web_router.client_requests.PreparedExtract.with_failures", lambda self, response: response)
     return seen
 
@@ -57,3 +63,30 @@ def test_the_routers_default_and_a_sources_vendor_are_checked_too(sent: list[str
     with pytest.raises(ConfigurationError, match="provider='auto'"):
         router.live_data(LiveDataSource(name="pdp", provider="auto"))
     assert sent == []
+
+
+@pytest.mark.parametrize(
+    ("default", "backend"),
+    [("auto:fast", "auto"), ("exa:exa-instant", "exa"), ("search:exa:exa-instant", "exa")],
+)
+def test_a_defaults_mode_is_for_search_only(sent: list[str], default: str, backend: str) -> None:
+    """As on a direct router, whose extract takes the default's backend and drops its mode."""
+    router = WebRouter(default, gateway_url="https://gateway.example.com", api_key="wr-key")
+    router.search("q")
+    router.extract("https://a.com")
+    router.answer("q")
+
+    async def use_the_async_twin() -> None:
+        twin = AsyncWebRouter(default, gateway_url="https://gateway.example.com", api_key="wr-key")
+        await twin.search("q")
+        await twin.extract("https://a.com")
+        await twin.answer("q")
+
+    asyncio.run(use_the_async_twin())
+    assert sent == [default, backend, backend] * 2
+
+
+@pytest.mark.parametrize("default", ["", "exa:", "exa:a:b", "search:exa:a:b"])
+def test_a_malformed_default_is_refused_as_the_router_is_built(default: str) -> None:
+    with pytest.raises(ConfigurationError, match="is not tool:provider"):
+        WebRouter(default, gateway_url="https://gateway.example.com", api_key="wr-key")

@@ -189,7 +189,7 @@ def test_printing_or_pickling_a_router_shows_no_key() -> None:
 async def test_a_local_browser_opens_here_and_closes_with_the_router(
     router: type, launch: Any, sent: list[Any]
 ) -> None:
-    gateway = router("local", **GATEWAY)
+    gateway = router("open_browser:local", **GATEWAY)
     opened = [gateway.open_browser(), gateway.open_browser("local", headless=False)]
     browsers = [await handle if isawaitable(handle) else handle for handle in opened]
     assert all(browser.cdp_url.startswith("ws://127.0.0.1:") for browser in browsers)

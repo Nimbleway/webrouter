@@ -13,7 +13,7 @@ from inspect import signature
 from typing import Any, TypeVar
 
 from web_router.client import AsyncWebRouter, WebRouter, _BaseRouter
-from web_router.client_gateway_provider import gateway_provider
+from web_router.client_gateway_provider import default_for, gateway_provider, well_formed
 from web_router.client_gateway_transport import AsyncGatewayTransport, GatewayTransport
 from web_router.client_live_data import _name_of_source
 from web_router.client_requests import PreparedExtract, build_extract_request, build_search_request
@@ -63,7 +63,7 @@ def enter_gateway_mode(router: _BaseRouter[Any], options: Mapping[str, Any]) -> 
     changed = [name for name, option in parameters.items() if options[name] is not option.default]
     refused = [f"{name}=" for name in changed if name not in GATEWAY_MODE_OPTIONS]
     _refuse(refused if isinstance(options["provider"], str) else [*refused, PROVIDER_OBJECT])
-    router.default_provider = provider_name(options["provider"])
+    router.default_provider = well_formed(provider_name(options["provider"]))
     router._config = {}  # WebRouter's own constructor still reads it
     router.__class__ = mode
     mode._connect(router, options["gateway_url"], options["api_key"])  # type: ignore[arg-type]
@@ -103,7 +103,7 @@ class _GatewayMode:
 
     def _provider(self, method: str, given: dict[str, Any]) -> str:
         named = given.pop("provider", None)
-        return gateway_provider(method, self.default_provider if named is None else named)
+        return gateway_provider(method, default_for(method, self.default_provider) if named is None else named)
 
     def _search_call(self, args: tuple[Any, ...], options: dict[str, Any]) -> _Call[SearchResponse]:
         given = self._given("search", args, options)

@@ -13,9 +13,26 @@ from web_router.constants_gateway import (
     MSG_GATEWAY_LOCAL_BROWSER,
     MSG_GATEWAY_PROVIDER_NAME,
 )
-from web_router.constants_modes import ID_SEP, TOOLS
+from web_router.constants_modes import ID_SEP, MSG_ID_SHAPE, TOOLS
 from web_router.exceptions import ConfigurationError
+from web_router.providers._pinning import backend_of
 from web_router.types import provider_name
+
+
+def default_for(method: str, default: str) -> str:
+    """The router's ``default`` for a ``method`` call naming no provider: its mode is for search only.
+
+    As on a direct router, except for ``answer``: that one looks at the keys it holds, which only the Gateway knows.
+    """
+    return default if method == "search" else backend_of(default)
+
+
+def well_formed(default: str) -> str:
+    """``default``, once it reads as ``[method:]backend[:mode]``; a direct router refuses another as it is built too."""
+    parts = default.split(ID_SEP)
+    if not all(parts) or len(parts) > (3 if parts[0] in TOOLS else 2):
+        raise ConfigurationError(MSG_ID_SHAPE.format(text=default))
+    return default
 
 
 def gateway_provider(method: str, provider: str) -> str:
