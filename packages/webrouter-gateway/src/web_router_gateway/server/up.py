@@ -23,6 +23,7 @@ from collections.abc import Iterator
 
 import uvicorn
 from starlette.types import ASGIApp
+from uvicorn.config import LOGGING_CONFIG
 
 from web_router_gateway.admin.app import build_admin_app
 from web_router_gateway.auth import KeyCache
@@ -34,6 +35,7 @@ from web_router_gateway.server.constants import (
     CUT_OFF_SETTLE_SECONDS,
     EXIT_LISTENER,
     GRACEFUL_SHUTDOWN_SECONDS,
+    KEEP_ALIVE_SECONDS,
     MSG_CANNOT_BIND,
     MSG_SERVING,
 )
@@ -45,6 +47,8 @@ from web_router_gateway.storage.store import Store, open_store
 from web_router_gateway.storage.url import database_url, is_sqlite
 
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM)
+PACKAGE_LOGGER = __name__.partition(".")[0]
+"""The logger every Gateway module logs under."""
 
 
 class ListenerBindError(Exception):
@@ -93,13 +97,18 @@ def _bind(field: str, host: str, port: int) -> socket.socket:
 
 
 def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
-    # Forwarded headers are the client-IP policy's to read, never uvicorn's.
+    # Forwarded headers are the client-IP policy's to read, never uvicorn's. uvicorn sets up only its own loggers:
+    # the Gateway's print through the same handler at the configured level. Applied again for the second listener,
+    # the same setup replaces the handler rather than adding one.
+    ours = {PACKAGE_LOGGER: {"handlers": ["default"], "level": config.logging.level}}
     settings = uvicorn.Config(
         app,
+        log_config={**LOGGING_CONFIG, "loggers": {**LOGGING_CONFIG["loggers"], **ours}},
         lifespan="off",
         proxy_headers=False,
         log_level=config.logging.level.lower(),
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
+        timeout_keep_alive=KEEP_ALIVE_SECONDS,
     )
     return _Listener(settings)
 

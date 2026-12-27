@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator, Iterator
 
 import httpx
 import pytest
+from liteparse import LiteParse
 
 from web_router import WebRouter
 from web_router.exceptions import ProviderError
@@ -17,13 +18,14 @@ from web_router.types_errors import ERROR_KIND_TARGET
 URL = "https://example.com/report.pdf"
 LIVE_PDF = "https://arxiv.org/pdf/1706.03762v7.pdf"
 TEXT = "Quarterly revenue grew"
+FILLER = "Every region sold more than it did a year ago"
 
 pytestmark = pytest.mark.usefixtures("public_dns")
 
 
 def _pdf(text: str) -> bytes:
-    """A one-page PDF showing ``text``, with a valid cross-reference table."""
-    stream = f"BT /F1 24 Tf 72 720 Td ({text}) Tj ET".encode()
+    """A one-page PDF opening with ``text``, too full for LiteParse to run OCR, whose language file is a download."""
+    stream = f"BT /F1 24 Tf 30 TL 72 720 Td ({text}) Tj {f'T* ({FILLER}) Tj ' * 11}ET".encode()
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -47,6 +49,10 @@ def _provider(status: int = 200, body: bytes = b"", content_type: str = "applica
         return httpx.Response(status, content=body, headers={"content-type": content_type})
 
     return LiteParseExtractProvider(transport=httpx.MockTransport(serve))
+
+
+def test_the_sample_pdf_is_full_enough_that_liteparse_skips_ocr() -> None:
+    assert [page.needs_ocr for page in LiteParse(quiet=True).is_complex(_pdf(TEXT))] == [False]
 
 
 @pytest.mark.parametrize("fmt", ["markdown", "text"])

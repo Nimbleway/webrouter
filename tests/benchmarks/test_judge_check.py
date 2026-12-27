@@ -73,7 +73,7 @@ async def test_one_failed_test_grade_is_retried_and_the_judge_kept(
 async def test_a_setup_failure_stops_at_once_with_no_test_grade(
     scan: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    judge = FlakyJudge(fails=0, setup_error=RuntimeError("No API key for provider 'openai'"))
+    judge = FlakyJudge(fails=0, setup_error=RuntimeError("No API key for vendor 'openai'"))
     _wire(scan, monkeypatch, judge)
     with pytest.raises(SystemExit, match="No API key"):
         await scan.checked_judge("openai")

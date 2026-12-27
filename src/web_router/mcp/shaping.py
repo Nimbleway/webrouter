@@ -66,6 +66,11 @@ def result_budget(tool: str) -> int:
     return max_response_chars() * MCP_BUDGET_FACTOR_BY_TOOL.get(tool, 1)
 
 
+def vendor_fields(name: str) -> dict[str, str]:
+    """The backend an answer names, under ``provider`` and under ``vendor``, the name to read in new code."""
+    return {"provider": name, "vendor": name}
+
+
 def compact(row: dict[str, Any], *, whole: tuple[str, ...] = ()) -> dict[str, Any]:
     """``row`` without the keys that say nothing -- ``None``, ``""`` and ``[]`` -- which every turn would pay for.
 
@@ -119,7 +124,7 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     answer = _cut_answer(response.answer, budget)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "answer": answer,
             "index": response.index,
@@ -151,7 +156,7 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dic
     ]
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "document_count": len(response.documents),
             "documents": documents,
             "failures": [{"url": failure.url, "error": failure.error} for failure in response.failures],
@@ -187,7 +192,7 @@ def shape_research(response: ResearchResponse, handle: str, *, budget: int) -> d
     citations = _citation_rows(response.citations)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "state": "completed",
             "outcome": response.outcome,
@@ -218,7 +223,7 @@ def shape_browse(response: BrowseResponse, handle: str, *, budget: int) -> dict[
     ]
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "task": response.task,
             "state": "completed",
             "outcome": response.outcome,
@@ -262,7 +267,7 @@ def shape_pending(job: ResearchJob | BrowseJob, handle: str, *, wait: float, not
     return {
         "handle": handle,
         "job_id": job.job_id,
-        "provider": job.provider,
+        **vendor_fields(job.provider),
         "state": job.state,
         "truncated": False,
         "note": note.format(wait=wait, handle=handle),

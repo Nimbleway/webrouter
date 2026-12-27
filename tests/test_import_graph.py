@@ -25,8 +25,9 @@ def test_types_imports_nothing_of_ours() -> None:
     """The import graph is types <- constants <- exceptions <- everything else; the rows live here to keep it so.
 
     The exceptions are the decision record, the page types, the option levels, citations, a call's cost, its
-    cache block and the data API match and provider names, each kept apart in a leaf that imports nothing of ours
-    either. A module-level ``__getattr__`` runs on attribute access, never at import time, so its import -- ``types``'s,
+    cache block, the data API match, and the provider and vendor names, each kept apart in a leaf that imports
+    nothing of ours either. A module-level ``__getattr__`` runs on attribute access, never at import time, so its
+    import -- ``types``'s,
     of the benchmark models' old path -- is no edge in that graph.
     """
     import web_router.snippet as snippet_module
@@ -42,6 +43,7 @@ def test_types_imports_nothing_of_ours() -> None:
     import web_router.types_options as options_module
     import web_router.types_page as page_module
     import web_router.types_provider as provider_module
+    import web_router.types_vendor as vendor_module
 
     leaves = {
         "web_router.types_decision",
@@ -52,6 +54,7 @@ def test_types_imports_nothing_of_ours() -> None:
         "web_router.types_cost",
         "web_router.types_data_api",
         "web_router.types_provider",
+        "web_router.types_vendor",
         "web_router.types_job",
         "web_router.types_cache_info",
     }
@@ -67,6 +70,7 @@ def test_types_imports_nothing_of_ours() -> None:
         cost_module,
         data_api_module,
         provider_module,
+        vendor_module,
         job_module,
         cache_info_module,
     )

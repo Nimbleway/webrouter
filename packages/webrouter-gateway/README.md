@@ -153,6 +153,20 @@ On SQLite, stop the Gateway first: one process owns the database. Charges with n
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
 
+A budget's period is a day, an ISO week (from Monday), a month or the key's whole lifetime. Periods start at
+local midnight in `budgets.timezone`. When `gateway.yaml` leaves it out, `webrouter-gateway admin timezone
+Europe/Berlin` sets the zone; the default is UTC. `team-usage` counts UTC days whatever the zone. After a change,
+a running period ends at its old end, or when the date moves on in the new zone, whichever is later. A period that
+was already running when you upgraded to this release may end sooner, so let it finish before you change the zone.
+
+Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
+lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
+Go back to it only if you use neither.
+
+A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
+starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
+period. A lifetime budget keeps its spend too: to give the key more room, raise the limit.
+
 ## Configuration
 
 Everything is optional. With no file, the Gateway uses its defaults and the `WEB_ROUTER_GATEWAY_*`
@@ -192,6 +206,8 @@ credential_sets:
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
 references, or every problem it found, by where it is and why: never by the offending value. A key
 or alias that does not read like a gateway.yaml key, such as a pasted secret, shows as `(hidden)`.
+It shows only what the file and the environment set, never what the database stores:
+`webrouter-gateway admin timezone` prints the budget time zone in use.
 
 | Variable | Sets |
 | --- | --- |
@@ -279,6 +295,31 @@ and the slowest took 61 seconds.
 
 A team or key budget that runs out is found only when the next vendor's turn comes. In that case the
 slow vendor before it has already been cut off, and the call fails.
+
+#### Proxies in front
+
+A call sends nothing until it answers. So every load balancer and proxy in front of the Gateway must let
+a request stay silent for longer than the call can last. That is `call_seconds`, plus
+`limits.wait_seconds` when calls can wait for a concurrency slot, plus a few seconds to price the call
+and send its answer. With the defaults, that is a little over 300 seconds.
+
+- **Raise the proxy's read or idle timeout.** nginx's `proxy_read_timeout` and an AWS Application Load
+  Balancer's idle timeout are both 60 seconds by default. A Google Cloud backend service's timeout is
+  30 seconds by default. All three are too short for the defaults here, so raise them, and again each
+  time you raise `call_seconds`.
+- **Close idle connections before the Gateway does.** The Gateway keeps an idle connection open for 620
+  seconds, so a proxy's idle timeout towards the Gateway must be shorter. Otherwise a request sent on a
+  connection the Gateway is closing fails with a 502. An AWS Application Load Balancer has one idle
+  timeout for its client and its Gateway connections alike, so it must outlast a call and stay under
+  620 seconds. Behind one, keep `call_seconds` plus `limits.wait_seconds` under 600.
+- **Clients that connect directly hold their sockets longer.** After a call, each quiet client keeps its
+  connection open for up to 620 seconds. Many of them can use up the Gateway's open-file limit, and new
+  clients then get no answer. If clients connect directly, raise that limit or keep a proxy in front.
+- **A proxy that gives up early does not stop the call.** The call still runs to its end and is charged
+  once, but the caller never gets the answer.
+- **`live_data` runs are not covered.** They keep their vendor's own time limit, which can be longer.
+- **The Compose deployment's Caddy needs no change.** It sets no read, write or response timeout, so it
+  waits as long as the Gateway does, and it closes an idle connection after 2 minutes.
 
 ### Client addresses
 

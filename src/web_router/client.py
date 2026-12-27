@@ -34,24 +34,24 @@ from contextlib import AsyncExitStack, ExitStack
 from types import TracebackType
 from typing import Any
 
+from typing_extensions import Unpack
+
 from web_router._benchmark import Stragglers
 from web_router._environment import environment
 from web_router.client_answer import AsyncAnswer, SyncAnswer
 from web_router.client_benchmark import AsyncBenchmark, SyncBenchmark
+from web_router.client_browser import AsyncBrowser, SyncBrowser
 from web_router.client_budget import AsyncBudget, SyncBudget
 from web_router.client_cache import FROM_ENVIRONMENT, CacheArg, RouterCache
 from web_router.client_config import config_for
 from web_router.client_core import AsyncCore, SyncCore
 from web_router.client_handles import _HandleT, _HandleTracking
 from web_router.client_live_data import AsyncLiveData, SyncLiveData
+from web_router.client_names import CallNames, call_names
 from web_router.client_plan import AsyncPlan, SyncPlan
 from web_router.client_reattach import AsyncReattach, SyncReattach
 from web_router.client_requests import JsonSchema as JsonSchema
-from web_router.client_requests import (
-    async_client_holders,
-    build_browse_request,
-    build_browser_request,
-)
+from web_router.client_requests import async_client_holders, build_browse_request
 from web_router.client_research import AsyncResearch, SyncResearch
 from web_router.client_search import AsyncSearch, SyncSearch
 from web_router.client_vendors import AsyncVendors, DataApiCredentials, SyncVendors, VendorCredentials, _VendorLookup
@@ -89,10 +89,9 @@ from web_router.routing.url_policy import UrlPolicy
 from web_router.types import (
     BrowseResponse,
     Provider,
-    StealthLevel,
-    Viewport,
     provider_name,
 )
+from web_router.types_vendor import VendorNames, vendor_names
 
 
 class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_HandleT]):
@@ -255,6 +254,7 @@ class WebRouter(
     _BaseRouter[BrowserHandle],
     SyncSearch,
     SyncCore,
+    SyncBrowser,
     SyncWarmup,
     SyncAnswer,
     SyncLiveData,
@@ -335,6 +335,7 @@ class WebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
+        **names: Unpack[CallNames[BrowseProvider]],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and wait.
 
@@ -352,6 +353,7 @@ class WebRouter(
                 Running out raises :class:`~web_router.BrowseTimeoutError` and
                 leaves the task going rather than cancelling it.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -361,7 +363,7 @@ class WebRouter(
             provider_options=provider_options,
         )
         chain = self.get_browse_provider(provider)
-        return self._routed(chain, request, budget, lambda r: chain.browse(r, timeout=timeout))
+        return self._routed(chain, request, budget, lambda r: chain.browse(r, timeout=timeout), goal)
 
     def submit_browse(
         self,
@@ -373,12 +375,14 @@ class WebRouter(
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without waiting for it.
 
         The same call as :meth:`browse` up to the point the backend accepts the task; the job polls with
         :meth:`~web_router.BrowseJob.status` and blocks with :meth:`~web_router.BrowseJob.result`.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -388,59 +392,6 @@ class WebRouter(
             provider_options=provider_options,
         )
         return submitted("browse", self.get_browse_provider(provider), request, self)
-
-    def open_browser(
-        self,
-        provider: str | Provider | BrowserProvider | None = None,
-        *,
-        proxy_country: str | None = None,
-        stealth: StealthLevel | None = None,
-        solve_captchas: bool | None = None,
-        profile: str | None = None,
-        persist_profile: bool | None = None,
-        timeout: float | None = None,
-        idle_timeout: float | None = None,
-        viewport: Viewport | None = None,
-        headless: bool | None = None,
-        provider_options: dict[str, Any] | None = None,
-    ) -> BrowserHandle:
-        """Open a browser session through ``provider`` (or the router's default).
-
-        Returns a handle rather than an answer: connect Playwright, browser-use
-        or Stagehand to :attr:`~web_router.BrowserHandle.cdp_url` and drive it.
-        Use the handle as a context manager so the session is released however
-        the block ends -- it is billed until it is::
-
-            with router.open_browser(timeout=300) as browser:
-                page = playwright.chromium.connect_over_cdp(browser.cdp_url)
-
-        Args:
-            stealth: How hard the backend hides the automation: ``"off"``,
-                ``"low"`` or ``"high"`` -- see :data:`~web_router.StealthLevel`.
-                Unset keeps the backend's own default. A backend without the
-                level raises :class:`~web_router.UnsupportedParameterError`
-                rather than serving another one, and one that serves it only
-                beside another option raises
-                :class:`~web_router.MissingParameterError` when that one is unset.
-            timeout: Seconds the session may live. Left unset, a backend that
-                maps a lifetime limit is sent
-                :data:`~web_router.constants.BROWSER_TIMEOUT` rather than its
-                own default, which on some is hours. The only way past that
-                default is to pass a larger ``timeout`` explicitly.
-        """
-        request = build_browser_request(
-            proxy_country=proxy_country,
-            stealth=stealth,
-            solve_captchas=solve_captchas,
-            profile=profile,
-            persist_profile=persist_profile,
-            timeout=timeout,
-            idle_timeout=idle_timeout,
-            viewport=viewport,
-            headless=headless,
-            provider_options=provider_options,
-        )
-        return self._track(self.get_browser_provider(provider).open(request))
 
     def close(self) -> None:
         """Release every browser session still open, then close every provider, and the router, built here.
@@ -486,6 +437,7 @@ class AsyncWebRouter(
     _BaseRouter[AsyncBrowserHandle],
     AsyncSearch,
     AsyncCore,
+    AsyncBrowser,
     AsyncWarmup,
     AsyncAnswer,
     AsyncLiveData,
@@ -515,11 +467,13 @@ class AsyncWebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
+        **names: Unpack[CallNames[BrowseProvider]],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and await it.
 
         As on the sync router, except that waiting gives the event loop back.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -529,7 +483,7 @@ class AsyncWebRouter(
             provider_options=provider_options,
         )
         chain = self.get_browse_provider(provider)
-        return await self._arouted(chain, request, budget, lambda r: chain.abrowse(r, timeout=timeout))
+        return await self._arouted(chain, request, budget, lambda r: chain.abrowse(r, timeout=timeout), goal)
 
     async def submit_browse(
         self,
@@ -541,11 +495,13 @@ class AsyncWebRouter(
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without awaiting it.
 
         Await :meth:`~web_router.BrowseJob.aresult` when you want the answer.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -555,47 +511,6 @@ class AsyncWebRouter(
             provider_options=provider_options,
         )
         return await asubmitted("browse", self.get_browse_provider(provider), request, self)
-
-    async def open_browser(
-        self,
-        provider: str | Provider | BrowserProvider | None = None,
-        *,
-        proxy_country: str | None = None,
-        stealth: StealthLevel | None = None,
-        solve_captchas: bool | None = None,
-        profile: str | None = None,
-        persist_profile: bool | None = None,
-        timeout: float | None = None,
-        idle_timeout: float | None = None,
-        viewport: Viewport | None = None,
-        headless: bool | None = None,
-        provider_options: dict[str, Any] | None = None,
-    ) -> AsyncBrowserHandle:
-        """Open a browser session through ``provider`` (or the router's default).
-
-        Awaited for the handle, like :meth:`submit_research` is for its job,
-        and the handle is then an async context manager::
-
-            async with await router.open_browser() as browser:
-                page = await playwright.chromium.connect_over_cdp(browser.cdp_url)
-
-        ``stealth`` takes the same levels, and ``timeout`` defaults, as on the
-        sync router; again the only way past that default is to pass a larger
-        one explicitly.
-        """
-        request = build_browser_request(
-            proxy_country=proxy_country,
-            stealth=stealth,
-            solve_captchas=solve_captchas,
-            profile=profile,
-            persist_profile=persist_profile,
-            timeout=timeout,
-            idle_timeout=idle_timeout,
-            viewport=viewport,
-            headless=headless,
-            provider_options=provider_options,
-        )
-        return self._track(await self.get_browser_provider(provider).aopen(request))
 
     async def aclose(self) -> None:
         """Release every browser session still open, then close every provider, and the router, built here.

@@ -122,7 +122,7 @@ def test_default_benchmarks_exclude_youtube_but_explicit_benchmarks_work(
     assert "youtube-captions" in configured_extract_providers()
     monkeypatch.setattr("web_router.client_benchmark.configured_extract_providers", lambda: ["youtube-captions"])
     with WebRouter(provider_config={"youtube-captions": {}}) as router:
-        with pytest.raises(ValueError, match="at least one provider"):
+        with pytest.raises(ValueError, match="at least one vendor"):
             router.benchmark_extract("https://example.com")
         report = router.benchmark_extract(VIDEO, providers=["youtube-captions"])
     assert [run.provider for run in report.runs] == ["youtube-captions"]

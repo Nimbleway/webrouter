@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, get_args
 
 from mcp_types import ToolAnnotations
@@ -16,6 +17,7 @@ from web_router.constants import (
     MCP_TOOL_SEARCH,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
+from web_router.constants_mcp_args import MCP_ARG_VENDOR, MCP_MSG_UNKNOWN_ARGUMENTS, MCP_NO_ARGUMENTS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.exceptions import ProviderNotFoundError, ProviderNotInstalledError
 from web_router.mcp.chains import CHAIN_OF
@@ -23,6 +25,7 @@ from web_router.mcp.methods import METHODS, keyed
 from web_router.mcp.web_run_text import declared
 from web_router.providers.base import BrowserProvider, LiveDataProvider, SearchProvider, _BaseProvider
 from web_router.types import ExtractFormat, SearchDepth, StealthLevel
+from web_router.types_vendor import MSG_BOTH_NAMES
 
 if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter
@@ -109,5 +112,32 @@ def tool_annotations(tool: str) -> ToolAnnotations:
 
 def argument_names(tool: str, *, cached: bool = False) -> list[str]:
     """Every argument ``tool`` declares, not only this install's schema: the library refuses what none here maps.
-    ``max_age`` is one only where the router has a cache."""
+    ``max_age`` is one only where the router has a cache.
+
+    Named as :func:`library_arguments` hands them on: a backend is ``provider``, whichever name it came under.
+    """
     return [*declared(tool, cached=cached), *([MCP_ARG_PROVIDER] if tool in METHODS else [])]
+
+
+def library_arguments(
+    tool: str, arguments: Mapping[str, Any], extra: tuple[str, ...] = (), *, cached: bool = False
+) -> dict[str, Any]:
+    """A call's arguments with the backend under one name, ``provider``, whether it came as that or as ``vendor``.
+
+    Only ``vendor`` is listed and named in errors; ``provider``, its older name, is taken without a word.
+
+    Raises:
+        ValueError: for both names at once, or an argument neither ``tool`` nor ``extra`` declares.
+    """
+    found = dict(arguments)
+    if tool in METHODS and (vendor := found.pop(MCP_ARG_VENDOR, None)) is not None:
+        if found.get(MCP_ARG_PROVIDER) is not None:
+            raise ValueError(MSG_BOTH_NAMES.format(new=MCP_ARG_VENDOR, old=MCP_ARG_PROVIDER))
+        found[MCP_ARG_PROVIDER] = vendor
+    allowed = [*argument_names(tool, cached=cached), *extra]
+    if unknown := sorted(set(found) - set(allowed)):
+        listed = ", ".join(MCP_ARG_VENDOR if name == MCP_ARG_PROVIDER else name for name in allowed)
+        raise ValueError(
+            MCP_MSG_UNKNOWN_ARGUMENTS.format(tool=tool, names=", ".join(unknown), allowed=listed or MCP_NO_ARGUMENTS)
+        )
+    return found
