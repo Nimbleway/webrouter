@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 import pytest
 from sqlalchemy import create_engine, event
+from sqlalchemy.exc import OperationalError
 
 from tests.gateway.accounting.db import Store, sqlite_engine
 from tests.gateway.accounting.schema import ensure_window, fresh_store
@@ -85,6 +86,18 @@ def test_an_unexpected_error_in_one_destination_leaves_the_next_its_alerts(
         assert sink.arrived.wait(10)
     assert "budget alerts to broken failed (RuntimeError)" in caplog.text
     assert SECRET not in caplog.text
+
+
+def test_a_store_that_fails_during_delivery_is_not_logged_as_a_failing_destination(
+    store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def store_down(*_: object) -> None:
+        raise OperationalError("SELECT", {}, Exception("store down"))
+
+    monkeypatch.setattr(worker, "deliver", store_down)
+    with alerting(store.engine, webhook(sink.url)):
+        wait_for(lambda: "budget alerts could not be processed (OperationalError)" in caplog.text)
+    assert "budget alerts to" not in caplog.text
 
 
 def test_without_a_destination_the_worker_ends() -> None:

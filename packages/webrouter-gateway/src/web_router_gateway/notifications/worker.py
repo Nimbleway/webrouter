@@ -14,6 +14,7 @@ from collections.abc import Callable
 from functools import partial
 
 from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from web_router_gateway.notifications.alerts import deliver, raise_alerts
 from web_router_gateway.notifications.destinations import MSG_FAILED, OpenDestination, send
@@ -61,5 +62,7 @@ def _deliver_all(engine: Engine, destinations: tuple[OpenDestination, ...], stop
         try:
             with transport_for(destination.url.get_secret_value()) as transport:
                 deliver(engine, destination, partial(send, transport), stopping)
+        except SQLAlchemyError:  # the store's failure, not this destination's: _round logs it
+            raise
         except Exception as exc:  # the other destinations still get theirs; by type only, as in _round
             log.warning(MSG_FAILED, destination.id, type(exc).__name__)
