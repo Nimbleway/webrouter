@@ -12,7 +12,8 @@ WebRouter maintainers support both packages.
 - [`llama-index-readers-webrouter`](https://pypi.org/project/llama-index-readers-webrouter/) loads web
   pages as LlamaIndex documents, for example to build an index.
 
-WebRouter runs in your process. It sends each call to one backend and tries the next if that one fails.
+WebRouter runs in your process. By default, it sends each call to one backend and tries the next if that
+one fails.
 If you pass a provider key, that provider may bill you for every call sent to it, even one that returns
 nothing.
 
