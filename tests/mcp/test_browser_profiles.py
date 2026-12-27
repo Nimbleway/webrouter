@@ -48,7 +48,7 @@ async def test_only_the_alias_is_public_and_it_opens_local_chromium(
         assert not opened.is_error
         result = opened.structured_content
         assert result is not None and result["provider"] == "local"
-        assert set(result) == {"session_id", "provider", "state", "note"}
+        assert set(result) == {"session_id", "provider", "vendor", "state", "note"}
         text = opened.content[0].model_dump_json()
         assert all(value not in text for value in ("private-profile", str(saved_profiles), "ws://", "devtools"))
         profile = saved_profiles / "private-profile"
@@ -72,6 +72,7 @@ async def test_only_the_alias_is_public_and_it_opens_local_chromium(
         {"profile_alias": ["pilot"]},
         {"profile_alias": None},
         {"profile_alias": "pilot", "provider": "auto"},
+        {"profile_alias": "pilot", "vendor": "auto"},
         {"profile_alias": "pilot", "profile": "not-allowed"},
         {"profile_alias": "pilot", "cdp_url": "ws://not-allowed"},
     ],

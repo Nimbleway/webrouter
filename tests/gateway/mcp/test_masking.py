@@ -17,7 +17,7 @@ from tests.fixtures.fake_provider.live_data import SOURCE, FakeLiveData
 from tests.fixtures.fake_provider.providers import FakeExtract
 from tests.gateway.api.conftest import Rig, config
 from tests.gateway.execution.conftest import SET
-from tests.gateway.isolation.accounts import CHAIN
+from tests.gateway.isolation.accounts import CHAIN, auto_tries_chain
 from tests.gateway.mcp.conftest import call
 from tests.gateway.secrets.helpers import KEY_VARIABLE, new_key
 from web_router.types import ExtractRequest, ExtractResponse, SearchResponse, SearchResult
@@ -34,7 +34,8 @@ MASTER = {KEY_VARIABLE: new_key()}
 
 
 @pytest.fixture
-def vendor() -> Iterator[FakeVendor]:
+def vendor(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeVendor]:
+    auto_tries_chain(monkeypatch.setattr)
     fake = FakeVendor({KEY: SET, NEXT: SET})
     with fake.installed(*CHAIN, methods=list(METHODS)):
         yield fake
@@ -82,7 +83,7 @@ async def _both(rig: Rig, app: Any) -> str:
     """What a caller sees of one extract over REST, raw included, and over MCP, ``fetch_raw`` included."""
     async with rig.client(app) as client:
         rest = await client.post("/v1/extract", json={"urls": URLS, "provider": CHAIN[0], "include_raw": True})
-        shaped = await call(client, "extract", {"urls": URLS, "provider": CHAIN[0]})
+        shaped = await call(client, "extract", {"urls": URLS})
         raw = await call(client, "fetch_raw", {"handle": shaped["structuredContent"]["handle"]})
     assert rest.status_code == 200 and not shaped["isError"] and not raw["isError"], rest.text
     return "\n".join((rest.text, json.dumps(shaped), json.dumps(raw)))

@@ -95,7 +95,7 @@ def test_both_domain_lists_together_are_refused_before_the_call(provider: Perple
     with pytest.raises(UnsupportedParameterError, match="one domain list") as caught:
         provider.answer(AnswerRequest(query=QUESTION, include_domains=["a.com"], exclude_domains=["b.com"]))
 
-    assert caught.value.parameters == ["exclude_domains", "include_domains"]
+    assert caught.value.values == {"include_domains": ["a.com"], "exclude_domains": ["b.com"]}
     assert api.calls == []
 
 

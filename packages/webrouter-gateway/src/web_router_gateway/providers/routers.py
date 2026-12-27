@@ -84,7 +84,8 @@ def check_key(config: GatewayConfig, key: Route) -> None:
 
 def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet) -> R:
     """A new ``cls`` holding ``resolved``'s credentials only."""
-    router = cls(**router_options(resolved, keyless=config.keyless))
+    hop_timeout = config.timeouts.vendor_seconds.model_dump()
+    router = cls(**router_options(resolved, keyless=config.keyless), hop_timeout=hop_timeout)
     if not config.keyless:
         for lookup in BACKEND_LOOKUPS:
             setattr(router, lookup, functools.partial(_held_only, getattr(router, lookup), resolved.held))

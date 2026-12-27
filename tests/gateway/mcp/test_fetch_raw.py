@@ -30,7 +30,7 @@ def long_raw(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def _handle(client: httpx.AsyncClient) -> str:
-    result = await call(client, "extract", {"urls": ["https://docs.example/a"], "provider": "vendor-a"})
+    result = await call(client, "extract", {"urls": ["https://docs.example/a"]})
     assert result["isError"] is False, result
     handle: str = result["structuredContent"]["handle"]
     return handle

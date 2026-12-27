@@ -230,7 +230,7 @@ def test_an_option_no_member_maps_is_rejected_before_any_member_is_tried(chain_m
     assert caught.value.parameters == ["country"], "the option no member maps at all is the one to drop"
     assert "first (does not map 'country', 'search_depth')" in message
     assert "second (does not map 'country')" in message
-    assert "provider_options" not in message, "auto has no provider_options to point at"
+    assert "vendor_options" not in message, "auto has no vendor_options to point at"
     assert chain_members.called == []
     assert provider._members == {}, "a member passed over is never even built"
 

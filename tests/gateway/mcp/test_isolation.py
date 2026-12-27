@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from tests.fixtures.fake_provider import FakeVendor
+from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import SET, TEAM, Rig, config, team_budget
 from tests.gateway.api.test_budgets_and_retries import held_elsewhere
 from tests.gateway.mcp.conftest import ACCEPT, call, listed, refused, rpc
@@ -28,11 +28,12 @@ async def test_a_key_sees_and_calls_only_the_methods_its_grant_allows(rig: Rig, 
     assert not vendor.ledger.calls
 
 
-async def test_a_backend_outside_the_grant_is_refused_before_it_is_called(rig: Rig, vendor: FakeVendor) -> None:
+async def test_a_backend_outside_the_grant_is_never_called_even_by_name(rig: Rig, vendor: FakeVendor) -> None:
     app = rig.app(grants=lambda _: Grant(SET, providers=frozenset({"vendor-a"})))
     async with rig.client(app) as client:
-        refused(await call(client, "search", {"query": "q", "provider": "vendor-b"}), "vendor_not_allowed")
-    assert not vendor.ledger.calls
+        vendor.script("vendor-a", "search", Step.fail(503))
+        refused(await call(client, "search", {"query": "q", "provider": "vendor-b"}), "provider_error")
+    assert [one.provider for one in vendor.ledger.calls] == ["vendor-a"]
 
 
 async def test_a_key_granted_no_method_is_shown_no_tool(rig: Rig) -> None:

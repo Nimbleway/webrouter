@@ -49,9 +49,9 @@ Every field a spec keys is always present, as `null` when the call left it unset
 
 ### Pinned ids
 
-A search, an answer and an extract leave `provider` out of the key without reading it. When an id pins a
-[vendor mode](/vendor-modes#the-id), as `exa:exa-instant` does, the caller resolves it before keying. Passed
-only as `provider`, it gets the key of a call with no mode, and could be served that call's response.
+A search, an answer and an extract leave `provider`, also named `vendor`, out of the key without reading it.
+When an id pins a [vendor mode](/vendor-modes#the-id), as `exa:exa-instant` does, the caller resolves it before
+keying. Passed only as `provider`, it gets the key of a call with no mode, and could be served that call's response.
 
 Pass the mode as `mode`, in its canonical order and with the call's depth in it, and pass that depth as the
 depth param too:

@@ -11,6 +11,8 @@ import dataclasses
 from typing import Any
 
 from web_router_gateway.api import constants as c
+from web_router_gateway.api.refusals import unserved
+from web_router_gateway.api.registry import UNSERVED
 from web_router_gateway.api.targets import check_urls, named_urls
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema_policy import PolicyRule
@@ -34,7 +36,10 @@ async def run_call(
         urls = named_urls(call.params)
         if urls:
             await asyncio.to_thread(check_urls, urls, rule)
-        executed = await executor.run(principal, call, request_id=request_id, retry_key=retry_key)
+        try:
+            executed = await executor.run(principal, call, request_id=request_id, retry_key=retry_key)
+        except UNSERVED as error:
+            raise unserved(error, call) from error
     if not has_failures(executed.response):
         return executed
     return dataclasses.replace(executed, response=_scrubbed(executed.response))

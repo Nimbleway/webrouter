@@ -138,6 +138,6 @@ def llm_router(**config: Any) -> DeciderRouter:
     """What ``router="llm"`` builds from ``router_config``: a :class:`DeciderRouter` on an :class:`LLMDecider`.
 
     ``config`` is :class:`LLMDecider`'s keyword arguments, checked against its signature when built by name, and the
-    router's own ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
+    router's own ``optimize_for``, ``prefer`` and ``accuracy`` (:class:`DeciderRouter`).
     """
     return decider_router(LLMDecider, config)

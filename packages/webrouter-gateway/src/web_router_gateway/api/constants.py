@@ -26,6 +26,7 @@ PROVIDER_FIELD = "provider"
 INCLUDE_RAW_FIELD = "include_raw"
 RAW_FIELD = "raw"
 URLS_FIELD = "urls"
+FORMAT_FIELD = "format"
 INPUTS_FIELD = "inputs"
 FETCHABLE_SCHEMES = ("http:", "https:", "ftp:", "file:", "ws:", "wss:", "gopher:")
 """A live data input that starts with one of these is a URL the call names, and is checked as one: the check
@@ -70,8 +71,10 @@ MSG_PART_UNANSWERED = "this part of the backend did not answer"
 MAX_SOURCES_PAGE = 100
 """The most sources one catalogue page may ask for."""
 MSG_BAD_FIELDS = "the request body does not match this route's schema; see details.errors"
-MSG_UNSUPPORTED = "the request sets a field the Gateway does not support; see details.fields"
-MSG_BACKEND_UNSUPPORTED = "the backend chosen for this call does not support a field the request sets"
+MSG_UNSUPPORTED = "the Gateway does not take {fields}; leave it out"
+MSG_BACKEND_UNSUPPORTED = (
+    "the backend chosen for this call does not take a field the request sets, or needs one the request leaves out"
+)
 MSG_IDEMPOTENCY_TWICE = "send at most one Idempotency-Key header"
 MSG_TOO_MANY_URLS = f"a call may name at most {MAX_URLS} URLs"
 MSG_URL_AMBIGUOUS = "a URL in this request has a host that browsers and servers may read differently"
@@ -82,6 +85,27 @@ MSG_LIVE_DATA_BACKEND = (
 )
 MSG_UNKNOWN_SOURCE = "the backend holds no source by this name"
 MSG_NO_BACKEND = "no backend this key may use is configured for this call"
+MSG_NO_VENDOR_TAKES = (
+    "no vendor this key may use takes this call with {fields} set as it is; leave out or change one or more of them"
+)
+MSG_VENDOR_TAKES_NOT = "{vendor} does not take this call with {fields} set as it is; leave it out or change it"
+REASON_UNKNOWN_VENDOR = "unknown_vendor"
+REASON_METHOD_NOT_SERVED = "method_not_served"
+REASON_NOT_INSTALLED = "not_installed"
+REASON_NO_KEY = "no_key"
+REASON_NEVER_RUN_HERE = "never_run_here"
+"""``details.reason`` of a named vendor that cannot run: codes callers match on."""
+MSG_UNKNOWN_VENDOR = "provider names no vendor WebRouter knows; check its spelling"
+MSG_METHOD_NOT_SERVED = "{vendor} does not serve {method}"
+MSG_NOT_INSTALLED = "this Gateway is missing the package {vendor} needs; ask its admin to install it"
+MSG_NO_KEY = "this Gateway holds no key for {vendor}; ask its admin to add one"
+MSG_LOCAL_FETCH = "this Gateway never runs {vendor}, which would fetch pages from the Gateway's own host"
+MSG_NAME_ANOTHER = ". Name another vendor"
+MSG_OR_NAME_NONE = ", or leave provider out so the Gateway picks one"
+MSG_NO_VENDOR = (
+    "no vendor this key may use serves {method}; ask the Gateway's admin to add a key for a vendor that does, or to "
+    "allow this key to use one"
+)
 MSG_ROUTE_NOT_FOUND = "no route at this path; see /v1/openapi.json"
 MSG_HTTP_METHOD = "this route does not take that HTTP method; see /v1/openapi.json"
 MSG_INTERNAL = "the Gateway failed to serve this request"

@@ -66,7 +66,11 @@ def parse(method: str, body: dict[str, Any]) -> Parsed:
     """The call ``body`` asks for, checked against ``method``'s body model."""
     unsupported = sorted(c.UNSUPPORTED_FIELDS.intersection(body))
     if unsupported:
-        raise ApiError(ApiCode.UNSUPPORTED_PARAMETER, c.MSG_UNSUPPORTED, {"fields": unsupported})
+        raise ApiError(
+            ApiCode.UNSUPPORTED_PARAMETER,
+            c.MSG_UNSUPPORTED.format(fields=", ".join(unsupported)),
+            {"fields": unsupported},
+        )
     try:
         checked = body_model(method).model_validate(body)
     except ValidationError as error:

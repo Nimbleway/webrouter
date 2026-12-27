@@ -7,16 +7,25 @@ assertion names the account an attempt carried without a key ever being stored. 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from tests.fixtures.fake_provider import Ledger
 from tests.gateway.isolation.pool import Grant, Keys, RouterPool
 from web_router import AllProvidersFailedError, AsyncWebRouter, WebRouter
+from web_router.providers.auto import AutoExtractProvider, AutoProvider
+from web_router.providers.auto_answer import AutoAnswerProvider
 from web_router.routing import AttemptResult, attempt_hooks
 
 CHAIN = ("vendor-a", "vendor-b")
 """The two backends ``auto`` tries, in order; the fake vendor serves both."""
+
+
+def auto_tries_chain(patch: Callable[[Any, str, Any], None]) -> None:
+    """Make ``auto``'s own order :data:`CHAIN`, for a production pool: it knows no made-up backend otherwise."""
+    for auto in (AutoProvider, AutoExtractProvider, AutoAnswerProvider):
+        patch(auto, "default_chain", staticmethod(lambda: tuple((name, {}) for name in CHAIN)))
 
 
 def keys(credential_set: str, version: int) -> dict[str, str]:

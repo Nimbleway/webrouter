@@ -53,7 +53,8 @@ async def test_the_same_call_over_rest_and_mcp_sends_once_and_charges_alike_each
     charged = [row for row in spends(rig) if row[1] != "reserve"]
     assert len(charged) == 2 and charged[0] == charged[1] and charged[0][0] == method, spends(rig)
     assert attempts(rig) == 2
-    assert mcp["structuredContent"]["provider"] == "vendor-a" and mcp["structuredContent"]["origin"] == "web page"
+    assert mcp["_meta"]["webrouter/provider"] == "vendor-a" and "provider" not in mcp["structuredContent"]
+    assert mcp["structuredContent"]["origin"] == "web page"
 
 
 async def test_one_retry_key_in_the_call_metadata_runs_the_call_once(rig: Rig, vendor: FakeVendor) -> None:
@@ -93,7 +94,6 @@ async def test_the_list_names_each_method_and_fetch_raw_with_no_raw_switch(rig: 
         assert await listed(client) == ["search", "extract", "answer", "fetch_raw"]
         tools = (await rpc(client, "tools/list"))["tools"]
     assert all("include_raw" not in tool["inputSchema"]["properties"] for tool in tools)
-    assert {"query", "provider"} <= set(tools[0]["inputSchema"]["properties"])
 
 
 async def test_a_failed_urls_backend_text_and_raw_payload_never_reach_the_client(
@@ -108,9 +108,7 @@ async def test_a_failed_urls_backend_text_and_raw_payload_never_reach_the_client
 
     monkeypatch.setattr(FakeExtract, "_aextract", one_failed)
     async with rig.client(rig.app()) as client:
-        result = await call(
-            client, "extract", {"urls": ["https://docs.example/a", failure.url], "provider": "vendor-a"}
-        )
+        result = await call(client, "extract", {"urls": ["https://docs.example/a", failure.url]})
         raw = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
     assert result["isError"] is False and BACKEND_TEXT not in json.dumps(result)
     assert MSG_FAILURE.format(kind="upstream") in json.dumps(result["structuredContent"])
