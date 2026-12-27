@@ -254,6 +254,10 @@ teams:
   secrets in a lane's credential set add none.
 - **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
   live data catalogue count toward the lane too.
+- **`rpm` counts every call let in, whether or not a vendor is called.** A call counts toward each of its
+  key, team and lane limits. It still counts when it is refused afterwards, for a URL it names or for its
+  budget. So does a repeat of a retry key. One team's refused calls can use up a lane's minute for the other
+  teams on it. A call refused by a limit counts toward none.
 - **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
   60, default 0) for its key, team and lane slots together. A call already over a rate is refused at once,
   and one whose rate filled while it waited is refused when its slots come free.

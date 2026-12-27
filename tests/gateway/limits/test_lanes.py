@@ -67,6 +67,7 @@ async def test_a_call_waits_for_a_lane_slot_as_long_as_the_config_says() -> None
 async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
     gateway, environ = _config({"max_concurrency": 4}), {"VENDOR_A_KEY": "test-old-key"}
     sent: list[str | None] = []
+    running: list[asyncio.Task[httpx.Response]] = []
     answer = asyncio.Event()
 
     async def held(self: FakeSearch, request: SearchRequest) -> SearchResponse:
@@ -74,26 +75,27 @@ async def test_new_secrets_in_the_set_add_no_room_to_its_lane(rig: Rig, monkeypa
         await answer.wait()
         return SearchResponse(provider="vendor-a", query=request.query, cost_usd=0.001, cost_source="reported")
 
-    async def send_two(client: httpx.AsyncClient) -> list[asyncio.Task[httpx.Response]]:
-        already = len(sent)
-        tasks = [asyncio.create_task(client.post("/v1/search", json=SEARCH)) for _ in range(2)]
+    async def send_two(client: httpx.AsyncClient) -> None:
+        running.extend(asyncio.create_task(client.post("/v1/search", json=SEARCH)) for _ in range(2))
         async with asyncio.timeout(10):
-            while len(sent) < already + 2:
+            while len(sent) < len(running):
                 await asyncio.sleep(0.01)
-        return tasks
 
     monkeypatch.setattr(FakeSearch, "_asearch", held)
     pool = gateway_pool(gateway, environ)
     try:
         async with rig.client(rig.app(gateway, pool=pool)) as client:
-            running = await send_two(client)
+            await send_two(client)
             environ["VENDOR_A_KEY"] = "test-new-key"
-            running += await send_two(client)
-            body = refusal(await client.post("/v1/search", json=SEARCH), 429, "lane_saturated")
-            assert body["details"]["scope"] == "lane"
+            await send_two(client)
+            async with asyncio.timeout(10):  # a fifth call let in would wait for an answer
+                fifth = await client.post("/v1/search", json=SEARCH)
+            assert refusal(fifth, 429, "lane_saturated")["details"]["scope"] == "lane"
             answer.set()
             assert [response.status_code for response in await asyncio.gather(*running)] == [200] * 4
     finally:
+        answer.set()
+        await asyncio.gather(*running, return_exceptions=True)
         pool.close()
     assert sent == ["test-old-key"] * 2 + ["test-new-key"] * 2
 
