@@ -1,0 +1,11 @@
+# Review priorities
+
+For changed behavior, trace one reachable input to the result a caller gets.
+Show the affected line and why the result is wrong. Say when you inferred it.
+
+Flag a missing assertion only if you can name a wrong result the tests would
+still accept. Before suggesting a test removal, identify the remaining test
+that catches the same failure. Keep distinct boundary cases.
+
+Group findings with the same cause. Skip formatting already checked by CI.
+On another pass, check the fixes and any new regressions first.
