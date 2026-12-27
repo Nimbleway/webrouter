@@ -19,6 +19,7 @@ from web_router_gateway.storage.events.writer import now_ms
 from web_router_gateway.storage.models import budget_alerts as alerts
 from web_router_gateway.storage.models import budget_windows as windows
 from web_router_gateway.storage.models.alerts import COVERED, PENDING, SENDING, SENT
+from web_router_gateway.storage.models.key_budgets import still_set
 
 Send = Callable[[OpenDestination, Alert], Delivery]
 # Far longer than a send normally takes: an alert still marked as sending after this was left by a stopped process.
@@ -39,7 +40,7 @@ def raise_alerts(engine: Engine, percents: Sequence[int], destinations: Sequence
     # A zero limit marks a window that only records spend. Ordered, so two replicas cannot deadlock.
     limited = (
         select(windows.c.id, windows.c.spent_micros, windows.c.limit_micros)
-        .where(current, windows.c.limit_micros > 0)
+        .where(current, windows.c.limit_micros > 0, still_set(windows.c.budget_id))
         .order_by(windows.c.id)
     )
     raised = select(alerts.c.window_id, alerts.c.percent, alerts.c.limit_micros, alerts.c.destination)
@@ -85,7 +86,7 @@ def deliver(engine: Engine, destination: OpenDestination, send: Send, stopping: 
         if stopping():
             return
         if not _move(engine, alert, destination.id, PENDING, SENDING):
-            continue  # another replica took it, or the limit has changed since
+            continue  # another replica took it, or its budget was removed or got another limit
         delivery = send(destination, alert)
         _move(engine, alert, destination.id, SENDING, SENT if delivery is Delivery.SENT else PENDING)
         if delivery is Delivery.UNAVAILABLE:
@@ -118,6 +119,6 @@ def _move(engine: Engine, alert: Alert, destination: str, before: str, after: st
     guarded: Update = update(alerts).where(*row, alerts.c.state == before)
     if after == SENDING:
         unchanged = (windows.c.id == alert.window_id, windows.c.limit_micros == alert.limit_micros)
-        guarded = guarded.where(exists().where(*unchanged))
+        guarded = guarded.where(exists().where(*unchanged, still_set(windows.c.budget_id)))
     with engine.begin() as connection:
         return claimed(connection, guarded.values(state=after, moved_at_ms=now_ms()))

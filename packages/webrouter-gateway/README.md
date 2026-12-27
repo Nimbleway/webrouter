@@ -478,6 +478,7 @@ notifications:
 - Changing the limit of a lifetime budget starts its percentages again. One that spend has already reached
   under the new limit is alerted in the next check. An alert still waiting for the old limit is held, and goes
   out if that limit is set back.
+- Removing a key's budget stops its alerts, those still waiting too. They go on if you set the budget again.
 - At the same limit, a percentage already alerted, or skipped for a higher one, is not alerted again, even when
   a charge is later corrected down.
 
