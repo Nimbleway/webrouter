@@ -21,6 +21,7 @@ from web_router.mcp.browsers import BrowserSessions
 from web_router.mcp.navigation import NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.routing.settlement import never_started
+from web_router.types_errors import TARGET_GONE_STATUSES
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
@@ -137,7 +138,9 @@ class Session:
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
             log.warning("%s gave no browser session to use: %s", vendor, type(error).__name__)
             unopened = self._handle is None  # otherwise the vendor runs a session, whatever failed after it
-            self._refused = unopened and isinstance(error, WebRouterError) and never_started(error)
+            # never_started leaves 404 and 410 out, as a vendor may bill a page it found gone. Here no session exists.
+            gone = getattr(error, "status_code", None) in TARGET_GONE_STATUSES
+            self._refused = unopened and isinstance(error, WebRouterError) and (gone or never_started(error))
             failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)
             failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED if unopened else c.MSG_UNUSABLE
             raise failed from None

@@ -66,6 +66,7 @@ async def test_a_release_that_failed_once_is_asked_for_again(stand: Stand, monke
     ("status", "error", "charged"),
     [
         (401, None, 0),
+        (404, None, 0),
         (200, httpx.ConnectError, 0),
         (500, None, FULL_MICROS),
         (200, httpx.ReadTimeout, FULL_MICROS),
