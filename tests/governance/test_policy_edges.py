@@ -10,24 +10,26 @@ from web_router.governance import DomainRule, Policy
 
 def test_an_unknown_field_is_hidden_and_a_known_one_still_named() -> None:
     with pytest.raises(ValidationError) as refused:
-        Policy.model_validate({"domains": {"allow": [""], "https://u:pw9@h/": 1}})
+        Policy.model_validate({"domains": {"allow": [""], "https://u:pw9@h/": "pw8"}})
     locs = sorted(error["loc"] for error in refused.value.errors())
     assert locs == [("domains", "<unknown field>"), ("domains", "allow", 0)]
-    assert "pw9" not in str(refused.value) + refused.value.json() + repr(refused.value.errors())
+    shown = str(refused.value) + refused.value.json() + repr(refused.value.errors())
+    assert "pw9" not in shown and "pw8" not in shown  # neither the key nor its value
 
 
 @pytest.mark.parametrize(
     ("data", "fields"),
     [
-        ({"domians": {}}, "data_apis, domains, mode, name, providers, safe_search, url_policy"),
-        ({"domains": {"alow": ["example.com"]}}, "allow, block"),  # the rule it sits in, not the policy
+        ({"domians": "pw8"}, "data_apis, domains, mode, name, providers, safe_search, url_policy"),
+        ({"domains": {"alow": "pw8"}}, "allow, block"),  # the rule it sits in, not the policy
     ],
 )
 def test_an_unknown_field_error_names_the_fields_its_rule_takes(data: dict[str, object], fields: str) -> None:
     with pytest.raises(ValidationError) as refused:
         Policy.model_validate(data)
     assert f"this rule takes {fields}" in str(refused.value)
-    assert "domians" not in str(refused.value) and "alow" not in str(refused.value)
+    shown = str(refused.value) + refused.value.json() + repr(refused.value.errors())
+    assert "domians" not in shown and "alow" not in shown and "pw8" not in shown  # neither the key nor its value
 
 
 def _host(length: int) -> str:
