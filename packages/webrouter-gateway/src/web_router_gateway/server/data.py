@@ -52,7 +52,7 @@ def open_data_plane(config: GatewayConfig, engine: Engine, digester: RequestDige
 
 
 def request_digester(config: GatewayConfig) -> RequestDigester:
-    return RequestDigester((master_key.read(config),))
+    return RequestDigester(master_key.held(config))
 
 
 def warn_unset_variables(config: GatewayConfig) -> None:
