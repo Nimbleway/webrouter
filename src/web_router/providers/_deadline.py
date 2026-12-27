@@ -7,7 +7,6 @@ without importing the provider classes.
 
 from __future__ import annotations
 
-import asyncio
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
@@ -24,6 +23,7 @@ from web_router.constants import (
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.providers._deadline_slots import aslotted, slotted
 from web_router.providers._in_flight import InFlight, members_deadline_error
+from web_router.providers._within import _DeadlineReached, _within
 
 if TYPE_CHECKING:
     from web_router.types import ExtractRequest, ExtractResponse
@@ -77,7 +77,8 @@ def call_deadline(seconds: float | None) -> Iterator[None]:
     template run or answer raises
     :class:`~web_router.exceptions.DeadlineExceededError`; an extract keeps
     the documents that came back in time and reports the URLs that did not as
-    failures. ``auto`` tries a next member only while time is left. Research
+    failures. ``auto`` tries a next member only while time is left, and a search
+    or answer that holds an empty answer returns it instead. Research
     and browse wait no longer than the deadline and raise their own timeout
     error, which carries the job id; the call that submits a billed run is
     clamped as any other, and nothing is cut short to leave time for another
@@ -172,31 +173,6 @@ def _job_window(deadline: float | None, timeout: float | None) -> Iterator[tuple
             yield deadline, timeout
         else:
             yield current.at, current.seconds
-
-
-class _DeadlineReached(Exception):
-    """:func:`_within`'s own signal that the deadline cut a call off, apart from any timeout the call raised itself."""
-
-
-async def _within(deadline: Deadline, awaitable: Awaitable[_ResultT]) -> _ResultT:
-    """Await ``awaitable``, cancelling it when ``deadline`` arrives.
-
-    The transports clamp every request to the time left as well, but a call
-    can make several requests, or sleep between them; this is what holds an
-    async call to the deadline whatever it does inside.
-
-    Raises:
-        _DeadlineReached: the deadline arrived first, with the cancellation's
-            ``TimeoutError`` as its cause.
-    """
-    try:
-        return await asyncio.wait_for(awaitable, timeout=max(0.0, deadline.left()))
-    except TimeoutError as exc:
-        # wait_for's own timeout and one the call raised itself are
-        # the same class; only the clock tells them apart.
-        if deadline.left() > 0:
-            raise
-        raise _DeadlineReached from exc
 
 
 def _is_timeout(error: ProviderError) -> bool:
