@@ -19,18 +19,23 @@ This guide was tested with DeepFolio 2.0.1 and WebRouter 0.19.0. The commands ar
 
 ## Start WebRouter
 
-If provider keys are set in this terminal or in WebRouter's `.env` file, first set a spending limit and
-turn off the tools DeepFolio does not use. See [Credentials and data](#credentials-and-data).
-
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
+export WEB_ROUTER_MCP_TOOLS=search,extract
+export WEB_ROUTER_MCP_MAX_COST_USD=1
 uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http
 ```
 
 The server listens on `127.0.0.1:8000`. Keep it running while you use DeepFolio.
 
-The first line matters. Without it, the server cuts each page to about 8,000 characters, and DeepFolio
-writes its report from the cut page without telling you.
+Set all three in the terminal, as shown. WebRouter's `.env` file does not set them:
+
+- `WEB_ROUTER_MCP_MAX_CHARS` lets DeepFolio read long pages. Without it, the server cuts each page to about
+  8,000 characters, and DeepFolio writes its report from the cut page without telling you.
+- `WEB_ROUTER_MCP_TOOLS` leaves on only the two tools DeepFolio needs, and turns off the others, such as
+  research.
+- `WEB_ROUTER_MCP_MAX_COST_USD` limits what your provider keys can spend, in US dollars. Change `1` to your
+  own limit. See [Credentials and data](#credentials-and-data).
 
 ## Connect DeepFolio
 
@@ -69,6 +74,8 @@ Start WebRouter in the same terminal, on an address DeepFolio can reach:
 
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
+export WEB_ROUTER_MCP_TOOLS=search,extract
+export WEB_ROUTER_MCP_MAX_COST_USD=1
 uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http --host 0.0.0.0
 ```
 
@@ -105,8 +112,7 @@ behind an HTTPS proxy, as [Serve over HTTP for a team](/mcp-server#serve-over-ht
   that the address is not `127.0.0.1` when DeepFolio is in a container.
 - **Search timed out** and **Search rate limit reached** mean you should wait a moment and try again.
 - `The search provider request failed` covers the other errors. Check that `NUXT_WEB_SEARCH_API_BASE` is an
-  `http` or `https` address. WebRouter may also have refused the call, for example at your spending limit,
-  or every backend may have failed.
+  `http` or `https` address. Every backend that WebRouter tried may also have failed.
 - `Refusing to listen on 0.0.0.0 without a token` comes from WebRouter. Set `WEB_ROUTER_MCP_TOKEN` in the
   same terminal first.
 - `address already in use` also comes from WebRouter. Another server holds port 8000, so stop it first.
@@ -119,13 +125,11 @@ behind an HTTPS proxy, as [Serve over HTTP for a team](/mcp-server#serve-over-ht
   [a `.env` file you set up for WebRouter](/mcp-server#then-add-whichever-keys-you-have). Each provider
   may bill you for every call sent to it, even one that returns nothing. WebRouter tries some keyed
   providers before the free backends and others after them. See [the auto order](/providers#the-auto-order).
-- There is no spending limit unless you set one. Before you start a server that has keys, set
-  `WEB_ROUTER_MCP_MAX_COST_USD` to a limit in US dollars. It works from estimated prices, so your bill can
-  end higher. Everyone who has the token shares that limit, and the count starts again only when the server
-  restarts.
-- DeepFolio needs only two tools. Before you start the server, set `WEB_ROUTER_MCP_TOOLS=search,extract` to
-  turn off the others, such as research. Anyone with the token can still run searches and page reads on your
-  keys.
-- Search queries and source URLs go to each backend that WebRouter tries, in order, until one answers.
+- There is no spending limit unless you export `WEB_ROUTER_MCP_MAX_COST_USD`. It works from estimated
+  prices, so your bill can end higher. When a call would pass the limit, WebRouter skips that provider and
+  tries the free backends. Everyone who can reach the server shares the limit, and the count starts again
+  only when the server restarts.
+- Anyone with the token can run searches and page reads on your keys.
+- Search queries and source URLs go to each backend that WebRouter tries, in order, until one returns a result.
 
 [Back to Integrations](/integrations/overview).
