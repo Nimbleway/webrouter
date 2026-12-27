@@ -1,20 +1,28 @@
-"""What a failing destination does: nothing to settlement, and a retry until the alert is accepted."""
+"""What a failing destination does: its alert is tried again until it is accepted."""
 
 from __future__ import annotations
 
 import contextlib
 import logging
 
-import httpx
 import pytest
 
 from tests.gateway.accounting.db import Store
 from tests.gateway.accounting.schema import ensure_window
-from tests.gateway.notifications.helpers import BUDGET, LIMIT, alert_round, spend, states, webhook
+from tests.gateway.notifications.helpers import (
+    BUDGET,
+    LIMIT,
+    PERCENTS,
+    alert_round,
+    change_limit,
+    spend,
+    states,
+    webhook,
+)
 from tests.gateway.notifications.sink import HANG_UP, SECRET, Sink
 from web_router_gateway.notifications import destinations
-from web_router_gateway.notifications.alerts import deliver
-from web_router_gateway.notifications.destinations import Delivery
+from web_router_gateway.notifications.alerts import deliver, raise_alerts
+from web_router_gateway.notifications.destinations import Alert, Delivery
 
 OTHER = "team:sales:month"
 
@@ -115,6 +123,21 @@ def test_a_rejected_alert_does_not_hold_up_another_budget(store: Store, sink: Si
     ]
 
 
+def test_a_limit_changed_during_a_round_stops_the_alerts_still_waiting(store: Store, sink: Sink) -> None:
+    _two_half_spent(store)
+    raise_alerts(store.engine, PERCENTS, ["ops"])
+    sent: list[str] = []
+
+    def send(_: object, alert: Alert) -> Delivery:
+        sent.append(alert.budget_id)
+        change_limit(store.db, 2 * LIMIT)
+        return Delivery.SENT
+
+    deliver(store.engine, webhook(sink.url), send, lambda: False)
+    assert sent == [BUDGET]
+    assert sorted(state for _, _, state in states(store.db)) == ["pending", "sent"]
+
+
 @pytest.mark.parametrize(("minutes", "sent"), [(4, []), (6, [50])])
 def test_an_alert_left_by_a_stopped_process_is_sent_later(
     store: Store, sink: Sink, minutes: int, sent: list[int]
@@ -137,7 +160,7 @@ def test_an_alert_answered_too_slowly_is_sent_again_until_it_is_accepted(
     store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _two_half_spent(store)
-    monkeypatch.setattr(destinations, "TIMEOUT", httpx.Timeout(0.2))
+    monkeypatch.setattr(destinations, "DEADLINE_SECONDS", 0.2)
     sink.answer.clear()
     alert_round(store.db, webhook(sink.url))
     assert [body["budget_id"] for body in sink.received] == [BUDGET], "one request a round"

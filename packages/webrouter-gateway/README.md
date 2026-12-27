@@ -33,7 +33,8 @@ terminate TLS itself. Both ports are bound before either serves, so a taken port
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
 A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
-running (see below), which on PostgreSQL can wait on a locked row.
+running (see below), which on PostgreSQL can wait on a locked row, and up to 10 seconds for a
+[budget alert](#budget-alerts) being sent.
 Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
 `--stop-timeout` (or `stop_grace_period` in Compose) above 20.
 
@@ -435,7 +436,7 @@ notifications:
 - A destination that cannot be reached, answers with an error, or takes more than 10 seconds, is tried again
   every minute. An alert it rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
-  repeat costs less than a missed alert. It is never sent again once the destination's acceptance is recorded.
+  repeat costs less than a missed alert. No new request is made once the destination's acceptance is recorded.
 - Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
   `NO_PROXY` by the rules of Python's `urllib`. Write its entries as host names without a scheme: each also
   covers its subdomains, and `*` counts only when it is the whole value.

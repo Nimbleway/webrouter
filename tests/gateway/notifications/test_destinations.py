@@ -71,7 +71,7 @@ def test_a_failure_is_logged_by_type_because_its_text_can_hold_the_address(caplo
     assert SECRET not in caplog.text
 
 
-def test_a_request_stuck_past_its_deadline_cannot_keep_the_process_alive(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_request_stuck_past_its_deadline_is_left_on_a_daemon_thread(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(destinations, "DEADLINE_SECONDS", 0.1)
     release, daemons = threading.Event(), []
 

@@ -85,7 +85,7 @@ def deliver(engine: Engine, destination: OpenDestination, send: Send, stopping: 
         if stopping():
             return
         if not _move(engine, alert, destination.id, PENDING, SENDING):
-            continue  # another replica took it
+            continue  # another replica took it, or the limit has changed since
         delivery = send(destination, alert)
         _move(engine, alert, destination.id, SENDING, SENT if delivery is Delivery.SENT else PENDING)
         if delivery is Delivery.UNAVAILABLE:
@@ -116,5 +116,8 @@ def _move(engine: Engine, alert: Alert, destination: str, before: str, after: st
     judged = (alerts.c.percent == alert.percent, alerts.c.limit_micros == alert.limit_micros)
     row = (alerts.c.window_id == alert.window_id, *judged, alerts.c.destination == destination)
     guarded: Update = update(alerts).where(*row, alerts.c.state == before)
+    if after == SENDING:
+        unchanged = (windows.c.id == alert.window_id, windows.c.limit_micros == alert.limit_micros)
+        guarded = guarded.where(exists().where(*unchanged))
     with engine.begin() as connection:
         return claimed(connection, guarded.values(state=after, moved_at_ms=now_ms()))

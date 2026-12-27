@@ -25,9 +25,8 @@ from web_router_gateway.errors import GatewayConfigError
 
 log = logging.getLogger(__name__)
 
-# For each step: connecting, sending and waiting. An alert cut off by a stop is sent after ABANDONED_MS.
-TIMEOUT = httpx.Timeout(3.0)
-# For the whole request: a slow name lookup, or an answer that arrives a byte at a time, passes every step's limit.
+# For the whole request, and for each step so that its thread ends too. The steps' limit alone would let through a
+# slow name lookup, or an answer that arrives a byte at a time.
 DEADLINE_SECONDS = 10.0
 EVENT_THRESHOLD = "budget.threshold_reached"
 MSG_SLACK = "WebRouter Gateway: budget {budget_id} reached {percent}% of ${limit:.2f}{period} (${spent:.2f} spent)"
@@ -87,7 +86,7 @@ def _is_http(address: str) -> bool:
 
 def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Alert) -> Delivery:
     body = _slack(alert) if destination.kind == "slack" else _webhook(alert)
-    extensions = {"timeout": TIMEOUT.as_dict()}
+    extensions = {"timeout": httpx.Timeout(DEADLINE_SECONDS).as_dict()}
     request = httpx.Request("POST", destination.url.get_secret_value(), json=body, extensions=extensions)
     try:
         response = _answer(transport, request)
@@ -103,8 +102,8 @@ def send(transport: httpx.BaseTransport, destination: OpenDestination, alert: Al
 
 
 def _answer(transport: httpx.BaseTransport, request: httpx.Request) -> httpx.Response:
-    """The response, or ``TimeoutError`` at the deadline. The request may go on until the caller closes the
-    transport, on a daemon thread because one still looking up a name must not keep the process from ending."""
+    """The response, or ``TimeoutError`` at the deadline. The request may go on for a while, on a
+    daemon thread because one still looking up a name must not keep the process from ending."""
     answered: Future[httpx.Response] = Future()
 
     def request_it() -> None:

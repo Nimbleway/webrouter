@@ -18,8 +18,8 @@ from web_router_gateway.notifications import destinations, send_alerts
 
 def test_the_worker_alerts_spend_made_while_it_runs(store: Store, sink: Sink) -> None:
     window = ensure_window(store.db, BUDGET, "2026-12-01", LIMIT)
-    with alerting(store.engine, webhook(sink.url)):
-        for micros, percents in ((5_000_000, [50]), (3_000_000, [50, 80])):
+    with alerting(store.engine, webhook(sink.url), webhook(sink.url, "second")):
+        for micros, percents in ((5_000_000, [50] * 2), (3_000_000, [50, 50, 80, 80])):
             spend(store.db, window, micros)
             wait_for(lambda expected=percents: sink.percents == expected)
 

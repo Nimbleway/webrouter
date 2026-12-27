@@ -1,4 +1,4 @@
-"""When an alert is raised: once per percentage, destination and period."""
+"""When an alert is raised: once per percentage, period, limit and destination."""
 
 from __future__ import annotations
 
