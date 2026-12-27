@@ -45,6 +45,7 @@ def test_each_worker_is_alone_on_a_network_the_host_is_not_on(overlay: dict[str,
 def test_the_proxy_joins_no_network_of_the_base_stack(overlay: dict[str, Any]) -> None:
     proxy = overlay["services"]["browser-egress"]
     assert proxy["networks"] == ["browser-1", "browser-2", "browser-out"]
+    assert overlay["networks"]["browser-out"] == {"enable_ipv6": False}
     assert re.search(r"@sha256:[0-9a-f]{64}$", proxy["image"])
     assert not any("allow" in flag for flag in proxy["command"])
     assert any(flag.startswith("--deny-range=${WEB_ROUTER_BROWSER_HOST_ADDRESS:?") for flag in proxy["command"])

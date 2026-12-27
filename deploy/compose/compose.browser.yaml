@@ -81,4 +81,4 @@ services:
 networks:
   browser-1: *worker-network
   browser-2: *worker-network
-  browser-out: {}
+  browser-out: { enable_ipv6: false }

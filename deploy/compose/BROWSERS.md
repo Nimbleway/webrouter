@@ -23,8 +23,8 @@ and no page loads, but `up --wait` may still succeed.
 To turn the browsers off, set `COMPOSE_FILE` back to `compose.yaml` and run
 `docker compose up -d --wait --remove-orphans`.
 
-It needs Linux containers with the kernel's `macvlan` module, which rootless Docker does not offer. The
-workers' networks exist only inside the host, so nothing changes on your own network.
+It needs Docker Engine 26.0 or newer, and Linux containers with the kernel's `macvlan` module, which rootless
+Docker does not offer. The workers' networks exist only inside the host, so nothing changes on your own network.
 
 ## What keeps a page in
 
