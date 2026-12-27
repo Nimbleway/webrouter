@@ -60,7 +60,7 @@ class Meter:
 
         An open that was ``refused``, by the vendor or before it was asked, costs nothing, as a refused paid call does.
 
-        A store that fails here leaves the hold to orphan recovery, which charges all of it.
+        A store that fails here leaves the hold to orphan recovery, which charges all of it, even of a refused open.
         """
         begun = min(max(math.ceil(seconds / SECONDS_PER_MINUTE), 1), SESSION_MINUTES)
         charged = 0 if refused else self.micros(begun if released else SESSION_MINUTES)
