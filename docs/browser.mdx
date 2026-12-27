@@ -477,7 +477,8 @@ which. Every mapping was checked live on 2026-10-20.
 <Accordion title="local">
 **`local`** starts a browser process per session with its DevTools port pinned
 to `127.0.0.1`. It stops the browser on release, when its `timeout` runs out,
-or when your Python process exits. It deletes temporary profiles at shutdown and
+on `close()` or when your Python process exits. An open still starting when
+`close()` runs stops its own browser once it is up and raises. It deletes temporary profiles at shutdown and
 keeps explicitly named profiles for future opens. It looks for `executable_path` in `provider_config`, then
 `CHROME_PATH`, then the usual Chrome and Chromium install locations, then
 Playwright's downloaded Chromium, and raises `ConfigurationError` naming
