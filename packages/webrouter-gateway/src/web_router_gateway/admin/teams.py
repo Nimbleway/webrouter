@@ -77,7 +77,11 @@ def list_teams(engine: Engine, locked: Locked) -> list[dict[str, Any]]:
     with engine.connect() as connection:
         stored = connection.execute(select(team.c.id).where(team.c.deleted_at.is_(None))).scalars()
         ids = sorted(set(stored) | set(locked))
-        return [_view(connection, team_id, locked) for team_id in ids]
+        members: dict[str, list[str]] = {team_id: [] for team_id in ids}
+        rows = select(team_member.c.team, team_member.c.member).where(team_member.c.team.in_(ids))
+        for team_id, member in connection.execute(rows.order_by(team_member.c.member)):
+            members[team_id].append(member)
+        return [{"id": team_id, "locked": team_id in locked, "members": members[team_id]} for team_id in ids]
 
 
 def read_team(engine: Engine, team_id: str, locked: Locked) -> dict[str, Any]:
@@ -121,7 +125,7 @@ def remove_member(engine: Engine, team_id: str, member: str, locked: Locked) -> 
         live_team(connection, team_id, locked)
         gone = delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member)
         if not connection.execute(gone).rowcount:
-            raise AdminError(AdminCode.INVALID_REQUEST, MSG_NO_MEMBER)
+            raise AdminError(AdminCode.MEMBER_NOT_FOUND, MSG_NO_MEMBER)
         return _view(connection, team_id, locked)
 
 

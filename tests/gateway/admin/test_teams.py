@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, event, select
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
@@ -66,7 +66,8 @@ def test_members_are_added_once_and_removed(admin: TestClient) -> None:
     for _ in range(2):
         assert admin.post(f"{TEAMS}/growth/members", json={"member": "ana"}).json()["members"] == ["ana"]
     assert admin.delete(f"{TEAMS}/growth/members/ana").json()["members"] == []
-    assert admin.delete(f"{TEAMS}/growth/members/ana").status_code == 422
+    gone = admin.delete(f"{TEAMS}/growth/members/ana")
+    assert gone.status_code == 404 and gone.json()["error"]["code"] == "member_not_found"
     for member in ("", "x" * (MAX_OWNER + 1)):  # an empty name, and one longer than the column holds
         assert admin.post(f"{TEAMS}/growth/members", json={"member": member}).status_code == 422
 
@@ -148,3 +149,17 @@ def test_a_budget_route_changes_only_the_key_in_its_team(admin: TestClient) -> N
     admin.put(f"{KEYS}/ci/budgets/month", params={"team": "growth"}, json={"limit_usd": "5"})
     assert admin.get(f"{KEYS}/ci/usage", params={"team": "growth"}).json()["budgets"]
     assert not admin.get(f"{KEYS}/ci/usage").json()["budgets"]
+
+
+def test_listing_teams_reads_all_their_members_in_one_query(engine: Engine) -> None:
+    for team_id in ("a", "b", "gone"):
+        teams.create_team(engine, team_id, ())
+        teams.add_member(engine, team_id, f"{team_id}-ana", ())
+    teams.delete_team(engine, "gone", ())
+    statements: list[str] = []
+    listen = (engine, "before_cursor_execute", lambda *args: statements.append(args[2]))
+    event.listen(*listen)
+    listed = teams.list_teams(engine, {"search"})
+    event.remove(*listen)
+    assert sum(s.startswith("SELECT") for s in statements) == 2  # the live teams, then all their members
+    assert listed == [teams.read_team(engine, team_id, {"search"}) for team_id in ("a", "b", "default", "search")]
