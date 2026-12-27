@@ -1,1 +1,0 @@
-Gateway refusals name the option or vendor at fault in `details.fields` and say what to do next, over REST and MCP. An unknown vendor, one with no key and one that does not serve the method each get their own `details.reason`.

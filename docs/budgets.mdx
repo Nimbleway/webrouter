@@ -79,7 +79,7 @@ a router, `response.decision` lists each with its estimate and seconds, and
 | `answer` | none | `perplexity`, about $0.0012 (measured) | Then Brave ($0.004 plus tokens, a floor a cap skips), Exa and You.com ($0.005) |
 | `research` | `diffbot` | `parallel`, $0.005 a run at `effort="low"` | Nimble at its default and at `max`, and You.com, have no known price; Perplexity is billed by tokens |
 | `browse` | none | `browser-use`, $0.01 a task plus steps | A direct call with the data-driven router sees only the list-price floor, unless its `route_tools` includes `browse`. A data-driven plan can use the [measured cost per run](#cheapest-first-under-a-cost-cap) |
-| `open_browser` | `local` (your own Chromium), `lightpanda` | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`; Anchor's $0.05 is a floor ($0.01 a browser on top), so a cost cap skips it |
+| `open_browser` | `local` (your own Chromium; CapSolver bills you for `solve_captchas=True`), `lightpanda` | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`; Anchor's $0.05 is a floor ($0.01 a browser on top), so a cost cap skips it |
 | `live_data` | `merchant` (a store's own agent interface) | `nimble`, $0.003 a run | Never routed or capped by a budget |
 
 `answer` and `browse` have no free tier: every backend bills each call. So
@@ -132,8 +132,8 @@ its estimate and when a refused attempt counts nothing.
   from the effort table first, then the price list.
 - **A p90 that does not fit.** Under a time cap, a backend whose measured p90 is
   more than the time left is skipped.
-- **Time cap.** Search, extract and answer stop at it and raise
-  `DeadlineExceededError`. Research and browse are capped on the wait, not the
+- **Time cap.** Search, extract and answer stop at it. With nothing to return,
+  they raise `DeadlineExceededError`. Research and browse are capped on the wait, not the
   job: they wait at most `min(timeout, time left)`, then raise
   `ResearchTimeoutError` or `BrowseTimeoutError` with the job id, the job
   still running.
