@@ -33,8 +33,9 @@ take longer than DeepChat waits. If the card goes back to **Stopped**, turn the 
 shows **Error**, turn the switch off and on again. If that does not help, see
 [When something does not work](#when-something-does-not-work).
 
-If you chose which servers an agent may use, turn WebRouter on for that agent too. Select the agent, go
-back to **Plugins** and the **MCP Settings** tab, and turn on the WebRouter card there.
+If you chose which servers an agent may use, turn WebRouter on for that agent too. Choose **New Chat**
+and select the agent in the menu under the message box. Then go back to **Plugins** and the **MCP Settings**
+tab, and turn on the WebRouter card there.
 
 ## Try it
 
@@ -66,9 +67,10 @@ returns nothing. WebRouter tries some keyed providers before the free backends a
 those calls is billed too, and research costs far more than a search. The
 [configuration guide](/configuration) lists the variable for each provider.
 
-`WEB_ROUTER_MCP_MAX_COST_USD` makes the server refuse a call that would take its spending past that many
-US dollars. It works from estimated prices, so your bill can end higher. The count restarts with the
-server, and there is no limit unless you set one.
+`WEB_ROUTER_MCP_MAX_COST_USD` stops the server from making a paid call that would take its spending past
+that many US dollars. Free backends can still answer. DeepChat runs a separate server for each chat, so
+the limit applies to each chat, not to all of them together. It works from estimated prices, so your bill
+can end higher. The count restarts with the server, and there is no limit unless you set one.
 
 ## When something does not work
 
@@ -92,8 +94,9 @@ server, and there is no limit unless you set one.
 
 - The server runs on your computer. Queries and page URLs go to each backend that WebRouter
   tries, in order, until one returns a result.
-- DeepChat gives the server the keys you set on its entry, and none from your shell. The server can
-  also read keys from a `.env` file you set up for WebRouter. See
+- DeepChat gives the server the keys you set on its entry. In a chat, the server can also use provider keys
+  from the environment DeepChat was started in, and from a `.env` file in the chat's project folder.
+- The server also reads a `.env` file you set up for WebRouter. See
   [MCP server](/mcp-server#then-add-whichever-keys-you-have).
 
 [Back to Integrations](/integrations/overview).
