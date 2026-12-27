@@ -106,7 +106,7 @@ async def test_an_async_deadline_names_the_member_in_flight_and_those_before_it(
             await router.search("q", timeout=0.2)
     message = str(caught.value)
     assert "broken: [broken] upstream 503" in message
-    assert "hangs: Provider 'hangs' had not answered" in message
+    assert "hangs: Vendor 'hangs' had not answered" in message
 
 
 async def test_a_member_cut_off_by_the_async_deadline_is_logged(caplog: pytest.LogCaptureFixture) -> None:
