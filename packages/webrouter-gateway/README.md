@@ -454,7 +454,8 @@ notifications:
 - `up` does not start when an address is missing, is not http or https, or holds a user name or password.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
-  retry, so a receiver can drop a repeat.
+  retry, so a receiver can drop a repeat. Ids are unique only within one Gateway's database: give
+  each Gateway its own webhook address, and clear the ids a receiver has stored when you replace the database.
 - Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
   catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
   if it had ended or was within about a day of its end, and a team budget's may be caught up for less than

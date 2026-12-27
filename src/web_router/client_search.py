@@ -66,7 +66,7 @@ class SyncSearch(SearchPlan, SyncCaching):
         https://docs.webrouter.net/search#vertical-indexes.
 
         ``timeout`` caps the seconds the call waits, as ``Budget(time_limit_s=...)``
-        does; running out raises :class:`~web_router.DeadlineExceededError`.
+        does; running out with no answer, not even an empty one, raises :class:`~web_router.DeadlineExceededError`.
 
         ``max_age`` is the oldest cached response this call accepts, in seconds, on a router built with
         ``cache=``; ``0`` goes live and still stores the response. A hit calls no vendor and costs nothing.
