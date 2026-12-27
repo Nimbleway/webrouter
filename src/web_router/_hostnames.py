@@ -48,7 +48,7 @@ def browser_name(host: str) -> str | None:
             return None
         name = ".".join(map(_browser_label, labels))
         _keep_bidi_rule(labels)
-    except ValueError:  # idna.IDNAError, and idna's lookup of a character newer than Python's tables
+    except ValueError:  # idna.IDNAError, and idna's lookup of a character with no name before a joiner
         return None
     return None if _FORBIDDEN.intersection(name) else name
 
@@ -77,7 +77,7 @@ def canonical_host(entry: str) -> str | None:
         labels = idna.uts46_remap(entry, std3_rules=False).removesuffix(".").split(".")
         name = ".".join(map(_strict_label, labels))
         _keep_bidi_rule(labels)
-    except ValueError:  # idna.IDNAError, and idna's lookup of a character newer than Python's tables
+    except ValueError:  # idna.IDNAError, and idna's lookup of a character with no name before a joiner
         return None
     return name
 

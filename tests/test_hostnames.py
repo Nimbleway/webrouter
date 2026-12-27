@@ -100,6 +100,7 @@ def unknown_e(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_host_with_a_joiner_after_an_unknown_character_is_refused() -> None:
     assert browser_host(_UNKNOWN_BEFORE_JOINER) is None
     assert canonical_host(_UNKNOWN_BEFORE_JOINER) is None
+    assert browser_host("\x01\u200da.com") is None  # a control character has no name either
 
 
 @pytest.mark.usefixtures("unknown_e")
