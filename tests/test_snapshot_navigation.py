@@ -58,7 +58,7 @@ async def _late(page: AsyncPage, browser: _Browser, meanwhile: Callable[[], Awai
     return await late
 
 
-def _usable(page: AsyncPage, *refs: str) -> None:
+def _usable(page: AsyncPage | SyncPage, *refs: str) -> None:
     for ref in ("e5", "e6"):
         with contextlib.nullcontext() if ref in refs else pytest.raises(StaleElementError):
             page._in_snapshot("click", ref)
@@ -80,11 +80,12 @@ async def test_a_snapshot_the_page_left_keeps_its_address_and_title_and_loses_it
     _usable(page, *["e6"] * snapshot_after)
 
 
-def test_a_sync_snapshot_the_page_left_keeps_its_address_and_title() -> None:
+def test_a_sync_snapshot_the_page_left_keeps_its_address_and_title_and_loses_its_refs() -> None:
     page, browser = SyncPage("steel", "s", "ws://x"), SimpleNamespace(url="https://old.example/")
 
     def navigate(*_: Any, **__: Any) -> list[Any]:
         browser.url = "https://new.example/"
+        page._on_navigated(SimpleNamespace(parent_frame=None))  # type: ignore[arg-type]
         return []
 
     browser.title, browser.aria_snapshot = lambda: browser.url, lambda **_: FIRST
@@ -95,6 +96,11 @@ def test_a_sync_snapshot_the_page_left_keeps_its_address_and_title() -> None:
 
     assert browser.url == "https://new.example/"
     assert taken.url == taken.title == "https://old.example/" and "e5" in taken.tree
+    _usable(page)
+
+    browser.locator = lambda _: SimpleNamespace(evaluate=lambda *_, **__: [])  # the page stays from here on
+    page.snapshot(max_chars=None, timeout=5)
+    _usable(page, "e5")
 
 
 async def test_a_snapshot_that_finishes_after_a_newer_one_leaves_the_newer_refs() -> None:

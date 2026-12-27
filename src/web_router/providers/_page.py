@@ -229,7 +229,7 @@ class _PageCore:
         self._provider, self._session_id = provider, session_id
         self._cdp_url = cdp_url
         self._refs: frozenset[str] = frozenset()
-        self._refs_turn = self._refs_from = 0  # the async half's trees read, and the last that set or dropped the refs
+        self._refs_turn = self._refs_from = 0  # the trees read, and the last that set or dropped the refs
         self._closed = closed
 
     def _on_navigated(self, frame: Frame | AsyncFrame) -> None:
@@ -351,17 +351,18 @@ class SyncPage(_PageCore):
 
         def take() -> PageSnapshot:
             until, taken = deadline(seconds), page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
+            self._refs_turn = turn = self._refs_turn + 1
             url, title, taken = page.url, page.title(), hide_passwords(page, taken, until)
             tree, truncated = truncate_tree(compact_snapshot(taken), max_chars)
-            self._refs = refs_in(tree)
+            if turn > self._refs_from:
+                self._refs, self._refs_from = refs_in(tree), turn
             return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return self._run("snapshot", seconds, take)
 
     def click(self, *, ref: str | None, selector: str | None, timeout: float | None) -> PageState:
         check_target(ref, selector)
-        seconds = seconds_for(timeout)
-        page = self._ready("click")
+        seconds, page = seconds_for(timeout), self._ready("click")
 
         def act(locator: Locator) -> None:
             locator.click(timeout=_ms(seconds))
@@ -568,8 +569,7 @@ class AsyncPage(_PageCore):
 
     async def snapshot(self, *, max_chars: int | None, timeout: float | None) -> PageSnapshot:
         truncate_tree("", max_chars)
-        seconds = seconds_for(timeout)
-        page = await self._ready("snapshot")
+        seconds, page = seconds_for(timeout), await self._ready("snapshot")
 
         async def take() -> PageSnapshot:
             until, taken = deadline(seconds), await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
