@@ -22,20 +22,27 @@ This guide was tested with DeepFolio 2.0.1 and WebRouter 0.19.0. The commands ar
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
 export WEB_ROUTER_MCP_TOOLS=search,extract
-export WEB_ROUTER_MCP_MAX_COST_USD=1
 uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http
 ```
 
 The server listens on `127.0.0.1:8000`. Keep it running while you use DeepFolio.
 
-Set all three in the terminal, as shown. WebRouter's `.env` file does not set them:
+Set both in the terminal, as shown. WebRouter's `.env` file does not set them:
 
 - `WEB_ROUTER_MCP_MAX_CHARS` lets DeepFolio read long pages. Without it, the server cuts each page to about
   8,000 characters, and DeepFolio writes its report from the cut page without telling you.
 - `WEB_ROUTER_MCP_TOOLS` leaves on only the two tools DeepFolio needs, and turns off the others, such as
   research.
-- `WEB_ROUTER_MCP_MAX_COST_USD` limits what your provider keys can spend, in US dollars. Change `1` to your
-  own limit. See [Credentials and data](#credentials-and-data).
+
+If you add provider keys, also set a spending limit before the start command, with your own amount in US
+dollars. The `.env` file does not set this either:
+
+```bash
+export WEB_ROUTER_MCP_MAX_COST_USD=1
+```
+
+Leave it out when you have no keys, because WebRouter tries fewer free backends when there is a limit. See
+[Credentials and data](#credentials-and-data).
 
 ## Connect DeepFolio
 
@@ -70,12 +77,12 @@ export WEB_ROUTER_MCP_TOKEN=$(openssl rand -hex 32)
 echo "$WEB_ROUTER_MCP_TOKEN"
 ```
 
-Start WebRouter in the same terminal, on an address DeepFolio can reach:
+Start WebRouter in the same terminal, on an address DeepFolio can reach. If you use provider keys, export
+the spending limit from [Start WebRouter](#start-webrouter) first:
 
 ```bash
 export WEB_ROUTER_MCP_MAX_CHARS=200000
 export WEB_ROUTER_MCP_TOOLS=search,extract
-export WEB_ROUTER_MCP_MAX_COST_USD=1
 uvx --python ">=3.11" --from "webrouter[mcp]==0.19.0" web-router-mcp --transport http --host 0.0.0.0
 ```
 
@@ -110,9 +117,10 @@ behind an HTTPS proxy, as [Serve over HTTP for a team](/mcp-server#serve-over-ht
 - **Search access denied** means the token is missing or different on one side.
 - **Connection failed** means DeepFolio cannot reach the WebRouter server. Check that it is running, and
   that the address is not `127.0.0.1` when DeepFolio is in a container.
-- **Search timed out** and **Search rate limit reached** mean you should wait a moment and try again.
+- **Search timed out** means you should wait a moment and try again.
 - `The search provider request failed` covers the other errors. Check that `NUXT_WEB_SEARCH_API_BASE` is an
-  `http` or `https` address. Every backend that WebRouter tried may also have failed.
+  `http` or `https` address. Every backend that WebRouter tried may also have failed: the free
+  ones may be rate limited, or your spending limit may leave none to try.
 - `Refusing to listen on 0.0.0.0 without a token` comes from WebRouter. Set `WEB_ROUTER_MCP_TOKEN` in the
   same terminal first.
 - `address already in use` also comes from WebRouter. Another server holds port 8000, so stop it first.
@@ -125,10 +133,12 @@ behind an HTTPS proxy, as [Serve over HTTP for a team](/mcp-server#serve-over-ht
   [a `.env` file you set up for WebRouter](/mcp-server#then-add-whichever-keys-you-have). Each provider
   may bill you for every call sent to it, even one that returns nothing. WebRouter tries some keyed
   providers before the free backends and others after them. See [the auto order](/providers#the-auto-order).
-- There is no spending limit unless you export `WEB_ROUTER_MCP_MAX_COST_USD`. It works from estimated
-  prices, so your bill can end higher. When a call would pass the limit, WebRouter skips that provider and
-  tries the free backends. Everyone who can reach the server shares the limit, and the count starts again
-  only when the server restarts.
+- There is no spending limit unless you export `WEB_ROUTER_MCP_MAX_COST_USD`. The limit works from estimated
+  prices, so your bill can end higher. Everyone who can reach the server shares it, and the count starts
+  again only when the server restarts.
+- With a limit, WebRouter skips each backend that would pass it, or whose price it does not know. For search,
+  that includes Exa, Perplexity, Parallel and some free backends. Near the limit, searches and page reads can
+  fail even though free backends exist.
 - Anyone with the token can run searches and page reads on your keys.
 - Search queries and source URLs go to each backend that WebRouter tries, in order, until one returns a result.
 
