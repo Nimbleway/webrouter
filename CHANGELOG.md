@@ -6,7 +6,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ## [Unreleased]
 
-## [0.20.0] - 2026-12-24
+## [0.20.0] - 2026-12-27
 
 ### Added
 
