@@ -34,8 +34,9 @@ exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls t
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
 A second signal does not shorten these waits. Once open calls have finished or been cut off, a stop also
 waits up to 12 seconds for a budget-hold recovery pass (see below) or a [budget alert](#budget-alerts) check
-that is already running. On PostgreSQL either can wait longer than that on a locked row. The stop then logs a
-warning and leaves it: the database undoes the write that was cut off, and the next start does the work again.
+that is already running. Either can wait longer than that on a database lock. The stop then logs a warning and
+leaves it: the database undoes the write that was cut off, and a later pass does the work again. An alert that
+was being sent goes out again after 5 minutes.
 Give the process 30 seconds to stop: `docker stop` kills it after 10 by default, so set
 `--stop-timeout` (or `stop_grace_period` in Compose) to 30.
 
