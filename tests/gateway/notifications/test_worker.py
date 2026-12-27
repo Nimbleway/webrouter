@@ -6,7 +6,7 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 
 from tests.gateway.accounting.db import Store, sqlite_engine
 from tests.gateway.accounting.schema import ensure_window, fresh_store
@@ -22,6 +22,18 @@ def test_the_worker_alerts_spend_made_while_it_runs(store: Store, sink: Sink) ->
         for micros, percents in ((5_000_000, [50]), (3_000_000, [50, 80])):
             spend(store.db, window, micros)
             wait_for(lambda expected=percents: sink.percents == expected)
+
+
+def test_no_database_connection_is_held_during_a_send(store: Store, sink: Sink) -> None:
+    spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), 5_000_000)
+    held: list[int] = []
+    event.listen(store.engine, "checkout", lambda *_: held.append(1))
+    event.listen(store.engine, "checkin", lambda *_: held.append(-1))
+    sink.answer.clear()
+    with alerting(store.engine, webhook(sink.url)):
+        assert sink.arrived.wait(10)
+        assert sum(held) == 0
+        sink.answer.set()
 
 
 def test_a_stop_during_a_send_sends_nothing_more(store: Store, sink: Sink) -> None:

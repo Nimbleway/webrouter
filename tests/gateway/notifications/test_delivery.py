@@ -81,7 +81,7 @@ def test_a_lower_alert_that_comes_back_after_a_higher_one_is_not_sent(store: Sto
             alert_round(other, webhook(sink.url))
         return Delivery.UNAVAILABLE
 
-    deliver(store.db.connection, webhook(sink.url), another_replica_sends_the_higher_one, lambda: False)
+    deliver(store.db.connection.engine, webhook(sink.url), another_replica_sends_the_higher_one, lambda: False)
     alert_round(store.db, webhook(sink.url))
     assert sink.percents == [80]
 
@@ -133,7 +133,7 @@ def test_an_alert_left_by_a_stopped_process_is_sent_later(
 
     alert_round(store.db, webhook(sink.url), stopping=lambda: True)
     with pytest.raises(RuntimeError):
-        deliver(store.db.connection, webhook(sink.url), crash, lambda: False)
+        deliver(store.db.connection.engine, webhook(sink.url), crash, lambda: False)
     store.db.execute(f"UPDATE budget_alerts SET moved_at_ms = moved_at_ms - {minutes * 60_000}")
     store.db.commit()
     alert_round(store.db, webhook(sink.url))

@@ -12,7 +12,7 @@ import threading
 from collections.abc import Callable
 from functools import partial
 
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Engine
 
 from web_router_gateway.notifications.alerts import deliver, raise_alerts
 from web_router_gateway.notifications.destinations import OpenDestination, send
@@ -50,16 +50,13 @@ def _round(
     stopping: Callable[[], bool],
 ) -> None:
     try:
-        with engine.connect() as connection:
-            raise_alerts(connection, percents, [destination.id for destination in destinations])
-            _deliver_all(connection, destinations, stopping)
+        raise_alerts(engine, percents, [destination.id for destination in destinations])
+        _deliver_all(engine, destinations, stopping)
     except Exception as exc:  # logged here, by type only: the text could quote a row or an address
         log.warning(MSG_ROUND_FAILED, type(exc).__name__)
 
 
-def _deliver_all(
-    connection: Connection, destinations: tuple[OpenDestination, ...], stopping: Callable[[], bool]
-) -> None:
+def _deliver_all(engine: Engine, destinations: tuple[OpenDestination, ...], stopping: Callable[[], bool]) -> None:
     for destination in destinations:
         with transport_for(destination.url.get_secret_value()) as transport:
-            deliver(connection, destination, partial(send, transport), stopping)
+            deliver(engine, destination, partial(send, transport), stopping)

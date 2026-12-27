@@ -50,10 +50,10 @@ def alert_round(
     *destinations: OpenDestination,
     stopping: Callable[[], bool] = lambda: False,
 ) -> None:
-    raise_alerts(db.connection, PERCENTS, [d.id for d in destinations])
+    raise_alerts(db.connection.engine, PERCENTS, [d.id for d in destinations])
     with httpx.HTTPTransport() as transport:
         for destination in destinations:
-            deliver(db.connection, destination, partial(send, transport), stopping)
+            deliver(db.connection.engine, destination, partial(send, transport), stopping)
 
 
 @contextlib.contextmanager

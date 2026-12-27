@@ -448,7 +448,7 @@ notifications:
   if it had ended or was within about a day of its end, and a team budget's may be caught up for less than
   24 hours. A destination given a new `id` counts as new.
 - A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted,
-  or one skipped for a higher one.
+  or one skipped for a higher one. The same holds in any budget when a charge is later corrected down.
 
 ## Reuse boundary
 
