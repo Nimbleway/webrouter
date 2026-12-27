@@ -2,7 +2,8 @@
 
 The tree is read first and the page asked afterwards what its fields hold. A
 field shows its text only when the page gave that text for a field that is no
-password, so whatever changed or could not be asked in between is hidden.
+password, so whatever changed in between is hidden. Where the page or a frame
+does not answer, nothing is known about its fields, so all its text is hidden.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ _LINE = re.compile(BROWSER_LINE_PATTERN)
 _FRAME = re.compile(rf"\s*- iframe .*{BROWSER_REF_PATTERN}.*:")
 _ESCAPE = re.compile(r"\\x([0-9a-f]{2})|\\.")
 _DROPPED = re.compile(r"[\u200b\u00ad]")  # Playwright prints a name without these
+_UNNAMED = re.compile(r"^(\s*- (?:/[a-z]+: )?).+")
 _BLANK = re.compile(r"[\s\u200b\u00ad\ufeff]+")
 
 
@@ -56,23 +58,25 @@ def hide_passwords(page: Page, tree: str, until: float) -> str:
     The page and the frames in it have until ``until``, a :func:`deadline`, to answer, and always a moment.
     """
     fields: Fields = []
+    silent: set[str] = set()
     for selector, seconds in _to_ask(tree):
-        with _hidden_if_silent():
+        with _hidden_if_silent(selector, silent):
             fields += page.locator(selector).evaluate(BROWSER_FIELDS_JS, timeout=_left(seconds, until))
-    return _hide(tree, fields)
+    return _hide_silent(_hide(tree, fields), silent)
 
 
 async def ahide_passwords(page: AsyncPage, tree: str, until: float) -> str:
     """:func:`hide_passwords` over Playwright's async API, asking the page and its frames together."""
     fields: Fields = []
+    silent: set[str] = set()
 
     async def ask(selector: str, seconds: float) -> None:
-        with _hidden_if_silent():
+        with _hidden_if_silent(selector, silent):
             left = _left(seconds, until)
             fields.extend(await page.locator(selector).evaluate(BROWSER_FIELDS_JS, timeout=left))
 
     await asyncio.gather(*(ask(*asked) for asked in _to_ask(tree)))
-    return await asyncio.to_thread(_hide, tree, fields)
+    return _hide_silent(await asyncio.to_thread(_hide, tree, fields), silent)
 
 
 def _left(seconds: float, until: float) -> float:
@@ -81,12 +85,13 @@ def _left(seconds: float, until: float) -> float:
 
 
 @contextlib.contextmanager
-def _hidden_if_silent() -> Iterator[None]:
-    """Let the page or a frame fail to answer: a field nothing is known about is hidden."""
+def _hidden_if_silent(selector: str, silent: set[str]) -> Iterator[None]:
+    """Let the page or a frame fail to answer, and add it to ``silent``: all its text is then hidden."""
     try:
         yield
     except Exception as error:
         _LOG.debug(LOG_SNAPSHOT_FRAME_SILENT, type(error).__name__)
+        silent.add(selector)
 
 
 def _to_ask(tree: str) -> list[tuple[str, float]]:
@@ -116,6 +121,30 @@ def _hide(tree: str, fields: Fields) -> str:
     # The longest first: a password can begin with another one.
     names = [_in_a_name(text) for text in sorted(in_names, key=len, reverse=True) if text]
     return "\n".join(_hide_in_name(line, names) for line in lines) if names else "\n".join(lines)
+
+
+def _hide_silent(tree: str, silent: set[str]) -> str:
+    """``tree`` without any name or text of the page, or of the frames, that did not answer."""
+    lines, inside = [], -1 if BROWSER_HTML_SELECTOR in silent else None  # the indent of the iframe that is silent
+    for line in tree.split("\n"):
+        indent = len(line) - len(line.lstrip())
+        if inside is not None and indent <= inside:
+            inside = None
+        lines.append(line if inside is None else _wordless(line))
+        frame = _FRAME.match(line)
+        if inside is None and frame and BROWSER_FRAME_SELECTOR.format(ref=frame[1]) in silent:
+            inside = indent
+    return "\n".join(lines)
+
+
+def _wordless(line: str) -> str:
+    """``line`` with its role, ref and states only."""
+    found = _LINE.match(line)
+    if not found:
+        return _UNNAMED.sub(rf"\1{BROWSER_HIDDEN_VALUE}", line)
+    name = f'"{BROWSER_HIDDEN_VALUE}"' if found["name"] else ""
+    text = f" {BROWSER_HIDDEN_VALUE}" if found["text"] else ""
+    return f"{found['start']}{name}{found['attributes']}{text}"
 
 
 def _hide_in_name(line: str, passwords: list[re.Pattern[str]]) -> str:

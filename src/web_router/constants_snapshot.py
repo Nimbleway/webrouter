@@ -29,7 +29,7 @@ BROWSER_FRAME_SECONDS = 1.0
 BROWSER_LEAST_SECONDS = 0.25
 """What the page and each frame get all the same, once a frame that hangs has used up the whole snapshot's time."""
 
-LOG_SNAPSHOT_FRAME_SILENT = "a snapshot hides fields it could not check: %s"
+LOG_SNAPSHOT_FRAME_SILENT = "a snapshot hides the text of a page or frame it could not check: %s"
 """Logged with the error's type only: its text can quote the page."""
 
 BROWSER_FIELDS_JS = r"""() => {

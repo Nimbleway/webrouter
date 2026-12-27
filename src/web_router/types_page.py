@@ -46,6 +46,7 @@ class PageSnapshot(BaseModel):
     masked while the page has it as a password field: if the page shows the
     password as plain text, the snapshot can show it too. Some ordinary
     fields may read ``(hidden)``, such as one that changed while it was taken.
+    So does every name and text of a page or an iframe that does not answer.
     """
 
     model_config = ConfigDict(extra="forbid")

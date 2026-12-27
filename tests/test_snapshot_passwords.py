@@ -75,24 +75,31 @@ def _tree(page: _Page, seconds: float = 5) -> str:
 
 
 both = pytest.mark.parametrize("kind", [_Page, _AsyncPage])
-LOGIN = '- textbox "User" [ref=e1]: {}\n- textbox "Pass" [ref=e2]: {}\n- paragraph [ref=e3]: hi'
 
 
 @both
 @pytest.mark.parametrize("role", ["textbox", "searchbox", "combobox", "spinbutton"])
 def test_a_field_shows_only_what_the_page_says_an_ordinary_field_holds(kind: type[_Page], role: str) -> None:
-    login = LOGIN.replace("textbox", role)
+    login = f'- {role} "User" [ref=e1]: {{}}\n- {role} "Pass" [ref=e2]: {{}}\n- paragraph [ref=e3]: hi'
     page = kind(login.format("ann", "hunter2"), [_plain("ann"), _password("hunter22")], {})  # typed into meanwhile
 
     assert _tree(page) == login.format("ann", "(hidden)")
 
 
 @both
-def test_a_page_that_does_not_answer_has_every_field_hidden(
+def test_a_page_that_does_not_answer_shows_its_elements_and_none_of_their_text(
     kind: type[_Page], caplog: pytest.LogCaptureFixture
 ) -> None:
+    tree = """- button: {0}
+- textbox "{0}" [ref=e2]:
+  - /placeholder: {0}
+  - text: {0}
+- iframe [ref=e3]:
+  - link "{0}" [ref=f1e1]"""
+    page = kind(tree.format("hunter22"), None, {"e3": [_plain("hunter22")]})
+
     with caplog.at_level("DEBUG", logger="web_router"):
-        assert _tree(kind(LOGIN.format("ann", "hunter22"), None, {})) == LOGIN.format("(hidden)", "(hidden)")
+        assert _tree(page) == tree.format("(hidden)")
 
     assert "TimeoutError" in caplog.text and "hunter22" not in caplog.text
 
@@ -104,22 +111,25 @@ def test_each_frame_that_prints_anything_is_asked_once_and_a_silent_one_hides_on
 ) -> None:
     tree = """- textbox "User" [ref=f3e1]: ann
 - iframe [active] [ref=f3e2]:
-  - textbox "a: b" [active] [ref=f4e2]: {0}
-  - textbox [ref=f4e3]: {0}
+  - textbox "{0}" [active] [ref=f4e2]: {0}
+  - iframe [ref=f4e3]:
+    - button: {0}
+  - button: {0}
 - iframe [ref=f3e3]:
+  - button "Go": now
   - iframe [ref=f5e1]:
     - searchbox [ref=f6e1]:
       - /placeholder: p
       - text: eve
 - iframe [ref=f3e4] [cursor=pointer]:
-  - button: {0}
+  - button: {1}
 - iframe [ref=f3e5]"""
-    frames = {"f3e2": None, "f3e3": [], "f5e1": [_plain("eve")], "f3e4": [_password("bob")]}
-    page = kind(tree.format("bob"), [_plain("ann")], frames)
+    frames = {"f3e2": None, "f4e3": None, "f3e3": [], "f5e1": [_plain("eve")], "f3e4": [_password("kim")]}
+    page = kind(tree.format("bob", "kim"), [_plain("ann")], frames)
 
-    assert _tree(page, seconds) == tree.format("(hidden)")
+    assert _tree(page, seconds) == tree.format("(hidden)", "(hidden)")
     assert [frame for frame, _ in page.asked] == ["page", *frames]
-    assert [waited for _, waited in page.asked] == approx([seconds * 1000, *[wait] * 4], rel=0.1)
+    assert [waited for _, waited in page.asked] == approx([seconds * 1000, *[wait] * 5], rel=0.1)
 
 
 @pytest.mark.parametrize(
@@ -177,10 +187,10 @@ def test_the_text_below_a_placeholder_is_hidden_when_the_page_lists_no_such_fiel
 
 
 @both
-def test_what_a_silent_page_prints_in_a_field_is_hidden_in_names_too(kind: type[_Page]) -> None:
-    tree = '- row "PW {0}" [ref=e1]:\n  - cell "{0}" [ref=e2]:\n    - textbox [disabled]: {0}\n- button "Go" [ref=e3]'
+def test_what_a_silent_frame_prints_in_a_field_is_hidden_in_the_pages_names_too(kind: type[_Page]) -> None:
+    tree = '- row "PW {0}" [ref=e1]:\n  - iframe [ref=e2]:\n    - textbox [disabled]: {0}\n- button "Go" [ref=e3]'
 
-    assert _tree(kind(tree.format("hunter22"), None, {})) == tree.format("(hidden)")
+    assert _tree(kind(tree.format("hunter22"), [], {"e2": None})) == tree.format("(hidden)")
 
 
 def test_a_password_that_starts_with_another_is_hidden_whole() -> None:

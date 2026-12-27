@@ -931,7 +931,9 @@ A cut tree says so in `truncated` and `note`. Password fields are masked: what
 one holds reads `(hidden)`. A field is masked while the page has it as a password
 field: if the page shows the password as plain text, the snapshot can show it too.
 Some ordinary fields may read `(hidden)` too, such as one that changed while the
-snapshot was taken, and so may a name that repeats one.
+snapshot was taken, and so may a name that repeats one. A page or an iframe that
+does not answer keeps its elements and refs, with every name and text in it
+`(hidden)`: take another snapshot once it has loaded.
 
 A ref is good until the next snapshot or navigation. `browser_click` and
 `browser_type` check before touching the page that exactly one of `ref` and
