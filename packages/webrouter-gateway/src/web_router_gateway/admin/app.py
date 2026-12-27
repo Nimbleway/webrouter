@@ -42,7 +42,7 @@ Handler = Callable[[Request], Awaitable[JSONResponse]]
 
 
 def build_admin_app(
-    engine: Engine, cache: KeyCache, *, timezone: str = "UTC", locked_teams: Collection[str] = ()
+    engine: Engine, cache: KeyCache, *, timezone: str | None = None, locked_teams: Collection[str] = ()
 ) -> KeyAuthMiddleware:
     """The admin routes over ``engine``, behind the admin plane's key check at their own boundary.
 

@@ -56,7 +56,9 @@ def read_state(connection: Connection) -> SchemaState | None:
     """The ``meta`` row, or ``None`` on a database no migration has touched."""
     if not inspect(connection).has_table(meta.name):
         return None
-    row = connection.execute(select(meta).where(meta.c.id == META_ROW)).one_or_none()
+    # Only the columns every schema has: this must also read a database older than this binary's tables.
+    stamped = select(_STAMPED.c.schema_version, _STAMPED.c.min_app_version).where(_STAMPED.c.id == META_ROW)
+    row = connection.execute(stamped).one_or_none()
     if row is None:  # every migration writes the row in the transaction that creates the table
         raise GatewayStoreError(MSG_BAD_ROW)
     return SchemaState(row.schema_version, row.min_app_version)

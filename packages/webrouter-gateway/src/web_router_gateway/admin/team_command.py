@@ -38,7 +38,7 @@ def _args(parser: argparse.ArgumentParser, *names: str) -> None:
 
 
 def _run(work: Work) -> Callable[[Engine, argparse.Namespace, str], int]:
-    def action(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
+    def action(engine: Engine, args: argparse.Namespace, _timezone: str | None) -> int:
         values = [getattr(args, name) for name in getattr(args, "positionals", ())]
         shown = work(engine, *values, args.locked_teams)
         if shown is not None:

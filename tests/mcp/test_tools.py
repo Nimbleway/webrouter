@@ -179,12 +179,12 @@ def test_browser_open_offers_only_the_options_and_levels_its_members_serve(
     no_keys: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Browser `auto` declares every option, since it routes each request to a member that serves it, so it is
-    # read as the chain it would try: keyless, that is `local` alone, with no stealth, proxy or CAPTCHA solving.
+    # read as the chain it would try: keyless, that is `local` alone, with no stealth or proxy.
     tools = WebRouterTools(AsyncWebRouter(), research_wait=0.0, browse_wait=0.0)
     offered = set(_tool(tools, MCP_TOOL_BROWSER_OPEN).input_schema["properties"])
 
-    assert {"stealth", "proxy_country", "solve_captchas", "idle_timeout"}.isdisjoint(offered)
-    assert {"headless", "timeout", "viewport"} <= offered
+    assert {"stealth", "proxy_country", "idle_timeout"}.isdisjoint(offered)
+    assert {"headless", "timeout", "viewport", "solve_captchas"} <= offered
 
     # A vendor with two levels brings `stealth` back with those two, and not the third.
     hyperbrowser = get_browser_provider_class(PROVIDER_HYPERBROWSER)
