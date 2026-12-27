@@ -1,4 +1,4 @@
-"""The Terraform examples agree with the Gateway they run. `tofu test`, run by hand, checks the HCL itself."""
+"""The AWS ECS example agrees with the Gateway it runs. `tofu test`, run by hand, checks the HCL itself."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ TASK_ENV = {
 }
 
 
-def _seconds(pattern: str, text: str) -> int:
+def _number(pattern: str, text: str) -> int:
     (value,) = re.findall(pattern, text)
     return int(value)
 
@@ -33,10 +33,13 @@ def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest
         monkeypatch.delenv(name, raising=False)
     config = load_config(AWS_DIR / "gateway.yaml", environ=TASK_ENV).config
     check_binds(config)
+    # The load balancer reaches the task from outside its loopback.
+    assert (config.server.data.host, config.server.data.port) == ("0.0.0.0", _number(r"containerPort = (\d+)", SERVICE))
     assert "sslmode=verify-full" in (AWS_DIR / "database.tf").read_text()
     assert len(config.server.client_ip.trusted_proxies) == 2
     longest_call = config.timeouts.call_seconds + config.limits.wait_seconds
-    assert longest_call < _seconds(r"longest_call_seconds = (\d+)", NETWORK) < KEEP_ALIVE_SECONDS
+    assert longest_call < _number(r"longest_call_seconds = (\d+)", NETWORK) < KEEP_ALIVE_SECONDS
+    assert re.search(r"idle_timeout\s+= local\.longest_call_seconds\n", NETWORK)
 
 
 def test_the_task_sets_only_variables_the_gateway_reads() -> None:
@@ -46,7 +49,7 @@ def test_the_task_sets_only_variables_the_gateway_reads() -> None:
 
 
 def test_ecs_waits_for_the_gateway_to_stop() -> None:
-    assert _seconds(r"stopTimeout\s+= (\d+)", SERVICE) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
+    assert _number(r"stopTimeout\s+= (\d+)", SERVICE) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
 
 
 def test_the_image_build_gets_only_what_the_dockerfile_copies() -> None:

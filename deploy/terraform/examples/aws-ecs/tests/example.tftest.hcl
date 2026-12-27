@@ -34,11 +34,11 @@ variables {
 
 run "keeps_the_database_password_out_of_state" {
   assert {
-    condition     = aws_db_instance.this.password == null && aws_db_instance.this.password_wo == null
+    condition     = aws_db_instance.this.password == null
     error_message = "the state holds the database password"
   }
   assert {
-    condition     = aws_secretsmanager_secret_version.database_url.secret_string_wo == null
+    condition     = aws_secretsmanager_secret_version.database_url.secret_string == null
     error_message = "the state holds the database URL"
   }
 }
