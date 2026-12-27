@@ -11,7 +11,10 @@ from web_router.client_gateway_transport import GatewayTransport
 from web_router.exceptions import ConfigurationError
 
 NEVER_SERVED = ["", "MAX", "exa:", ":fast", "exa:a:b", "max:deep", "{method}:", "{method}:max", "research:exa"]
-PINNED = ["auto", "exa:new-mode", "{method}:exa", "{method}:exa:new-mode"]
+NEVER_SERVED += ["local"]  # this machine's browser, which no Gateway can reach
+AUTO_AT_A_LEVEL = ["auto:deep", "{method}:auto:deep"]
+"""Served by search only: the other methods have no depth or effort for the level to set."""
+PINNED = ["auto", "{method}:auto", "exa:new-mode", "{method}:exa", "{method}:exa:new-mode"]
 
 
 @pytest.fixture
@@ -26,9 +29,9 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 @pytest.mark.parametrize(
     ("method", "argument", "refused", "served"),
     [
-        ("search", "q", NEVER_SERVED, PINNED),
-        ("extract", ["https://a.com"], NEVER_SERVED, PINNED),
-        ("answer", "q", NEVER_SERVED, PINNED),
+        ("search", "q", NEVER_SERVED, PINNED + AUTO_AT_A_LEVEL),
+        ("extract", ["https://a.com"], NEVER_SERVED + AUTO_AT_A_LEVEL, PINNED),
+        ("answer", "q", NEVER_SERVED + AUTO_AT_A_LEVEL, PINNED),
         ("live_data", "pdp", NEVER_SERVED + PINNED, []),
     ],
 )
