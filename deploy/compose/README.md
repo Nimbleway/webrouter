@@ -40,7 +40,8 @@ Export it in every shell that runs `docker compose`. Compose also reads it from 
 folder, and with neither, it stops and names the variable. With a malformed key, `up` exits with code 2
 before it opens the database, so the Gateway never becomes healthy and Docker keeps restarting it, and
 `docker compose logs gateway` names the problem. The Gateway never creates or replaces the key. Once
-it encrypts credentials, the Gateway refuses any other key.
+it encrypts credentials, the Gateway refuses any other key: to change it, follow the rotation steps under
+[Configure it](#configure-it).
 
 These steps run the project `webrouter-gateway` with the image tag `webrouter-gateway:local`. Compose
 builds that tag when it is missing, and `--build` replaces it. Set `COMPOSE_PROJECT_NAME` and

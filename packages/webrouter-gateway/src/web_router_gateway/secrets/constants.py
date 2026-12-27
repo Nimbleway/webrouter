@@ -18,7 +18,8 @@ MSG_KEY_LOST = (
 )
 MSG_KEY_WRONG = (
     "the master key is not the one this database was encrypted with; restore that key from its backup, "
-    "or, to change keys, give it as secrets.previous_master_key"
+    "or, to change keys, give it as secrets.previous_master_key. "
+    "If the key was already rotated, set secrets.master_key to the new one"
 )
 MSG_KEYS_WRONG = (
     "neither secrets.master_key nor secrets.previous_master_key is the key this database was encrypted with; "

@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import event, update
+from sqlalchemy import event, make_url, text, update
 
+from tests.gateway import postgres
 from tests.gateway.secrets.helpers import SECRET, configured, new_key, open_target, with_key
-from tests.gateway.storage.conftest import Target
+from tests.gateway.storage.conftest import DATABASE_VARIABLE, Target
 from web_router_gateway.cli import main
 from web_router_gateway.config import load_config
 from web_router_gateway.secrets import SecretsError, bootstrap, unlock
@@ -73,7 +74,7 @@ def test_a_refusal_names_the_key_settings_that_are_set(target: Target) -> None:
         _seed(store, target)
         with pytest.raises(SecretsError, match=neither):
             _unlocked(store, _holding(target, new_key(), new_key()))
-        with pytest.raises(SecretsError, match=r"not the one .* give it as secrets\.previous_master_key$"):
+        with pytest.raises(SecretsError, match=r"not the one .* as secrets\.previous_master_key\. .* the new one$"):
             _unlocked(store, with_key(target, new_key()))
 
 
@@ -147,24 +148,50 @@ def test_a_process_left_with_the_old_key_is_told_so_and_writes_nothing(target: T
         _assert_opens_only_with(store, target, NEW)
 
 
-@pytest.mark.parametrize("target", ["postgres"], indirect=True)  # SQLite has one writer at a time
-def test_a_write_during_a_rotation_waits_and_uses_the_new_key(target: Target) -> None:
+def _run_meanwhile(store: Store, statement: str, work: threading.Thread) -> list[bool]:
+    """Start ``work`` just before the store's first ``statement``; the list then says whether it had to wait."""
     waited: list[bool] = []
 
+    def start(*args: Any) -> None:
+        if args[2].startswith(statement) and not waited:
+            work.start()
+            work.join(0.5)
+            waited.append(work.is_alive())
+
+    event.listen(store.engine, "before_cursor_execute", start)
+    return waited
+
+
+@pytest.mark.parametrize("target", ["postgres"], indirect=True)  # SQLite has one writer at a time
+def test_a_write_during_a_rotation_waits_and_uses_the_new_key(target: Target) -> None:
     with open_target(target) as store:
         _seed(store, target)
         both = _unlocked(store, _holding(target, NEW, OLD))
         writer = threading.Thread(target=both.write, args=("exa-new", {"api_key": SECRET}))
-
-        def write_meanwhile(*args: Any) -> None:
-            if args[2].startswith("UPDATE") and not waited:
-                writer.start()
-                writer.join(0.5)
-                waited.append(writer.is_alive())
-
-        event.listen(store.engine, "before_cursor_execute", write_meanwhile)
+        waited = _run_meanwhile(store, "UPDATE", writer)
         both.rotate()
         writer.join(10)
+
+        assert waited == [True]
+        _assert_opens_only_with(store, target, NEW, (*IDS, "exa-new"))
+
+
+@pytest.mark.parametrize("target", ["postgres"], indirect=True)
+def test_a_rotation_moves_a_credential_stored_while_it_waited_at_repeatable_read(target: Target) -> None:
+    url = make_url(target.environ[DATABASE_VARIABLE])
+    server = postgres.engine(url.render_as_string(hide_password=False))
+    with server.begin() as connection:
+        level = "default_transaction_isolation = 'repeatable read'"
+        connection.execute(text(f'ALTER DATABASE "{url.database}" SET {level}'))
+    server.dispose()
+
+    with open_target(target) as store:
+        _seed(store, target)
+        both = _unlocked(store, _holding(target, NEW, OLD))
+        rotation = threading.Thread(target=both.rotate)
+        waited = _run_meanwhile(store, "INSERT INTO vendor_credential", rotation)
+        both.write("exa-new", {"api_key": SECRET})
+        rotation.join(10)
 
         assert waited == [True]
         _assert_opens_only_with(store, target, NEW, (*IDS, "exa-new"))
