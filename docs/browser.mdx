@@ -359,8 +359,8 @@ whatever now sits there. A real page's tree runs to tens of thousands of
 characters; `snapshot(max_chars=...)` cuts it at a line boundary and sets
 `truncated`, and the refs past the cut are not offered. Password fields are
 masked: what one holds reads `(hidden)`. A field is masked while the page has it
-as a password field: if the page shows the password as plain text, the snapshot
-can show it too. Some ordinary fields may read `(hidden)` too, such as one that
+as a password field, and this is not a guarantee that a snapshot holds no
+password. Some ordinary fields may read `(hidden)` too, such as one that
 changed while the snapshot was taken, and so may a name that repeats one. A page
 or an iframe that does not answer keeps its elements and refs, with every name and
 text in it `(hidden)`: take another snapshot once it has loaded. A `Screenshot`

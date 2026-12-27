@@ -43,9 +43,9 @@ class PageSnapshot(BaseModel):
     is not stable. A ref is good until the next snapshot or navigation, and one
     used after that raises :class:`~web_router.exceptions.StaleElementError`.
     Password fields are masked: what one holds reads ``(hidden)``. A field is
-    masked while the page has it as a password field: if the page shows the
-    password as plain text, the snapshot can show it too. Some ordinary
-    fields may read ``(hidden)``, such as one that changed while it was taken.
+    masked while the page has it as a password field, and this is not a
+    guarantee that a snapshot holds no password. Some ordinary fields
+    may read ``(hidden)``, such as one that changed while it was taken.
     So does every name and text of a page or an iframe that does not answer.
     """
 
