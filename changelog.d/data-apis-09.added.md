@@ -1,1 +1,0 @@
-Data APIs: 16 more vendors, all read endpoints, written from each vendor's own documentation: Dealroom, CB Insights, Beauhurst, Compabase, gBizINFO, HitHorizons, ARES (Czech business register), Vainu, Firmable, KRS (Polish National Court Register), Polish VAT white list, Zefix (Swiss commercial register), Corporations Canada, ICIJ Offshore Leaks Database, VIES, OpenIBAN.
