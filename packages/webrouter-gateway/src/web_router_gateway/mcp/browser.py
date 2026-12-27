@@ -6,6 +6,7 @@ The actions are the library's own, run on the one session the key holds. Each is
 from __future__ import annotations
 
 import asyncio
+import sys
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -104,7 +105,8 @@ def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
             raise ApiError(ApiCode.INVALID_REQUEST, MCP_MSG_MISSING_ARGUMENT.format(tool=tool, name=name))
     for name, value in given.items():
         kind = takes[name]["type"]
-        if not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean"):
+        wrong = not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean")
+        if wrong or (kind == "number" and not abs(value) <= sys.float_info.max):  # JSON may hold NaN and 1e999
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_TYPE.format(tool=tool, name=name, kind=kind))
     return given
 

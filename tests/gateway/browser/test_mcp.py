@@ -19,6 +19,7 @@ from web_router_gateway.execution import Grant
 
 URL = "https://example.com/"
 CDP_URL = f"wss://connect.steel.dev?apiKey={SECRET}&sessionId=steel-session-1"
+ODD_NUMBERS = (float("nan"), float("inf"), 10**400)
 LEAK = f"at {CDP_URL} of steel-session-1 with {SECRET}"
 """Text a page or an error could echo, with every value of the session that must stay inside."""
 
@@ -137,6 +138,7 @@ async def test_a_vendors_refusal_to_open_costs_nothing_and_quotes_nothing(gatewa
         ("browser_goto", {"session_id": "s"}, "'url'"),
         ("browser_goto", {"session_id": "s", "url": 5}, "type string"),
         ("browser_snapshot", {"session_id": "s", "max_chars": True}, "type integer"),
+        *(("browser_goto", {"session_id": "s", "url": URL, "timeout": odd}, "type number") for odd in ODD_NUMBERS),
         ("browser_click", {"session_id": "s", "script": "x"}, "browser_click does not take script"),
     ],
 )
