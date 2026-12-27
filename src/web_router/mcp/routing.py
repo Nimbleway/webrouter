@@ -7,9 +7,10 @@ budget tools are :mod:`web_router.mcp.budget`'s.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from typing import TYPE_CHECKING, Any
 
+from web_router._urls import urls_in
 from web_router.constants import (
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_RESEARCH_PENDING,
@@ -19,7 +20,8 @@ from web_router.constants import (
     MCP_TOOL_RESEARCH,
     MCP_TOOL_SEARCH,
 )
-from web_router.constants_budget import SKIP_NO_TIME
+from web_router.constants_budget import SKIP_PRICE_DENIED, SKIP_PRICE_UNKNOWN, SKIP_ROUTE_REFUSED
+from web_router.constants_candidates import MSG_DROPPED_DENIED, MSG_DROPPED_UNKNOWN_COST
 from web_router.constants_mcp import (
     MCP_ROUTER_OPERATOR,
     MCP_TOOL_BUDGET_START,
@@ -30,6 +32,7 @@ from web_router.constants_mcp_context import (
     ENV_MCP_TOOLS,
     MCP_MSG_NOTHING_FITS,
     MCP_MSG_PLAN_NOT_SERVED,
+    MCP_MSG_PRICE_UNKNOWN,
     MCP_MSG_READ_OVER_BUDGET,
 )
 from web_router.exceptions_budget import BudgetExceededError
@@ -45,9 +48,10 @@ from web_router.mcp.shaping import (
     shape_search,
 )
 from web_router.mcp.shaping_answer import shape_answer
-from web_router.providers._deadline import call_deadline
-from web_router.routing.contract import Budget
+from web_router.providers._deadline import call_deadline, current_deadline
+from web_router.routing.contract import Budget, candidate_id
 from web_router.routing.eligible import budget_dropped
+from web_router.routing.merge_shape import TOOLS
 from web_router.routing.plan_type import Plan
 from web_router.types import (
     BrowseResponse,
@@ -79,6 +83,10 @@ _JOBS: dict[str, str] = {MCP_TOOL_RESEARCH: MCP_MSG_RESEARCH_PENDING, MCP_TOOL_B
 tools do, then hands back a handle."""
 
 
+_UNPRICED = (SKIP_PRICE_UNKNOWN, SKIP_PRICE_DENIED, MSG_DROPPED_DENIED, MSG_DROPPED_UNKNOWN_COST.partition("{")[0])
+"""How each reason to leave a backend out for its unknown price starts, at planning and at the call."""
+
+
 def _shown(tools: WebRouterTools, record: DecisionRecord | None) -> dict[str, Any] | None:
     """``record`` as the client gets it: an operator's router named ``operator``, as capabilities name it."""
     if record is None:
@@ -98,10 +106,36 @@ def _plan_payload(tools: WebRouterTools, plan: Plan) -> dict[str, Any]:
     }
 
 
-def _read_over_budget(plan: Plan) -> bool:
-    """Whether ``plan`` searches only because the budget fits no backend to read the page the router chose to read."""
-    set_aside = MCP_TOOL_EXTRACT in (plan.decision.ignored or {})
-    return plan.tool == MCP_TOOL_SEARCH and set_aside and bool(budget_dropped(plan, MCP_TOOL_EXTRACT))
+def _refusal(reasons: Collection[str], over_budget: str = MCP_MSG_NOTHING_FITS) -> str:
+    """``over_budget``, unless ``reasons`` are all a price nobody knows, which no larger budget helps."""
+    return MCP_MSG_PRICE_UNKNOWN if reasons and all(why.startswith(_UNPRICED) for why in reasons) else over_budget
+
+
+def _unread(plan: Plan) -> dict[str, str]:
+    """The readers the budget left out, each with why, when the router's first choice was to read a page the prompt
+    names and none is left; empty otherwise, as for an extract set aside for having no URL."""
+    first = next((name for name in plan.decision.ignored or () if name in TOOLS), None)
+    readers = candidate_id(MCP_TOOL_EXTRACT, "")
+    left = any(cid.startswith(readers) for cid in plan.decision.offered or ())
+    return (
+        budget_dropped(plan, MCP_TOOL_EXTRACT)
+        if first == MCP_TOOL_EXTRACT and urls_in(plan.prompt) and not left
+        else {}
+    )
+
+
+def _blocked(plan: Plan, served: Collection[str]) -> str | None:
+    """Why ``plan`` is shown and never run, or ``None`` when it runs."""
+    deadline = current_deadline()
+    if deadline is not None and deadline.left() <= 0:  # the planning used it up
+        return MCP_MSG_NOTHING_FITS
+    if unread := _unread(plan):
+        return _refusal(unread.values(), MCP_MSG_READ_OVER_BUDGET)
+    if not plan.providers.get(plan.tool):
+        methods = [plan.tool] if plan.decision.offered else served  # with nothing offered, no method was affordable
+        if dropped := [why for tool in methods for why in budget_dropped(plan, tool).values()]:
+            return _refusal(dropped)
+    return None if plan.tool in served else MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS)
 
 
 async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -109,9 +143,9 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
     try:
         return await _planned(tools, arguments)
     except BudgetExceededError as exc:
-        if SKIP_NO_TIME not in exc.skipped.values():
+        if SKIP_ROUTE_REFUSED in exc.skipped.values():  # the operator's rule, not the budget
             raise
-        raise ValueError(MCP_MSG_NOTHING_FITS) from exc
+        raise ValueError(_refusal(exc.skipped.values())) from exc
 
 
 async def _planned(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -124,13 +158,7 @@ async def _planned(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[
         # when no offered method fits and the merge rule falls back to search. That plan is shown, never run.
         served = frozenset(usable(tools.served))  # a caller allowed fewer tools gets no others run through web_run
         plan = await tools.router.plan(prompt, budget=budget, allowed_tools=served)
-        blocked = None
-        if plan.tool not in served:
-            blocked = MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS)
-        elif not plan.decision.offered and budget_dropped(plan):
-            blocked = MCP_MSG_NOTHING_FITS
-        elif _read_over_budget(plan):
-            blocked = MCP_MSG_READ_OVER_BUDGET
+        blocked = _blocked(plan, served)
         if kwargs.get("dry_run"):
             return {"dry_run": True, **_plan_payload(tools, plan), **({"not_served": blocked} if blocked else {})}
         if blocked:

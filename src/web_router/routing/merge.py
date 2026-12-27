@@ -14,6 +14,7 @@ exactly as a routed call would run it. The rules:
    when set, replace ``tools`` and ``providers``: the method is the first
    attempt's, and its attempts, vendor modes included, rank it; a backend they
    name only in its modes is not appended at its default mode (:mod:`.merge_attempts`).
+   A method ``tools`` names ahead of that one with no candidate left is noted all the same.
 3. **Exclusions.** Only ``decision.exclude`` removes a candidate, each with
    its reason; one with an empty reason is set aside and noted. Exclusions
    that would leave the method no backend are ignored.
@@ -110,10 +111,14 @@ def _tool(request: RouteRequest, decision: RouteDecision, excluded: Collection[s
     """Rule 1: the pinned method; else the router's first with a candidate left; else ``search``."""
     if request.pinned_tool is not None:
         return request.pinned_tool
-    if decision.attempts:
-        return first_tool(request, decision, excluded) or LAST_RESORT_TOOL
     left = {c.tool for c in request.candidates if c.is_backend and c.id not in excluded}  # a backend to run
-    for tool in decision.tools or ():
+    tools = decision.tools or ()
+    if decision.attempts:
+        attempted = first_tool(request, decision, excluded) or LAST_RESORT_TOOL
+        ahead = tools[: tools.index(attempted)] if attempted in tools else ()
+        ignored.update({t: MSG_TOOL_NO_CANDIDATE.format(tool=t) for t in ahead if t in TOOLS and t not in left})
+        return attempted
+    for tool in tools:
         if tool not in TOOLS:
             ignored[tool] = MSG_UNKNOWN_TOOL.format(tool=tool)
         elif tool in left:
