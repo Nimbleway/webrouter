@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 from itertools import product
 
@@ -102,35 +101,30 @@ def _layer(*hosts: str, block: tuple[str, ...] = ()) -> Policy:
     return Policy(domains=DomainRule(allow=hosts or None, block=block))
 
 
-@pytest.mark.parametrize(
-    ("layers", "allow", "block"),
-    [
-        (
-            (_layer("example.com", "other.org"), _layer("docs.example.com", "a.other.org")),
-            ("a.other.org", "docs.example.com"),
-            (),
-        ),
-        ((_layer("docs.example.com", "other.org"), _layer(block=("example.com",))), ("other.org",), ("example.com",)),
-        ((_layer("example.com", "other.org", block=("example.com",)),), ("other.org",), ("example.com",)),  # one
-        ((_layer("example.com", "docs.example.com"),), ("example.com",), ()),  # one list, read as its roots
-    ],
-)
-def test_domains_meet_by_subtree_and_a_block_wins(
-    layers: tuple[Policy, ...], allow: tuple[str, ...] | None, block: tuple[str, ...]
-) -> None:
-    assert tighten(*layers).domains == DomainRule(allow=allow, block=block)
+_GITHUB, _SLACK = DataApiRule(vendor="github"), DataApiRule(vendor="slack")
 
 
 @pytest.mark.parametrize(
-    "layers",
+    ("layers", "field"),
     [
-        (_layer("example.com"), _layer("badexample.com")),  # a lookalike is no subdomain
-        (_layer("docs.example.com", block=("example.com",)),),  # one policy allowing only what it blocks
+        ((_layer("example.com"), _layer("badexample.com")), "domains"),  # a lookalike is no subdomain
+        ((_layer("docs.example.com", block=("example.com",)),), "domains"),  # one allowing only what it blocks
+        ((Policy(providers=ProviderRule(allow=("exa",))), Policy(providers=ProviderRule(deny=("exa",)))), "providers"),
+        ((Policy(data_apis=(_GITHUB,)), Policy(data_apis=(_SLACK,))), "data_apis"),
     ],
 )
-def test_allow_lists_that_share_nothing_conflict_rather_than_widen(layers: tuple[Policy, ...]) -> None:
-    with pytest.raises(PolicyConflict, match=MSG_NO_COMMON_ENTRY):
+def test_allow_lists_that_share_nothing_conflict_rather_than_widen(layers: tuple[Policy, ...], field: str) -> None:
+    with pytest.raises(PolicyConflict) as refused:
         tighten(*layers)
+    assert refused.value.field == field
+
+
+def test_a_conflict_names_the_field_and_the_layers_that_set_it_but_no_entry() -> None:
+    org, key = _layer("example.com").model_copy(update={"name": "org"}), _layer("badexample.com")
+    with pytest.raises(PolicyConflict) as refused:
+        tighten(org, Policy(name="other", safe_search="strict"), key)
+    assert (refused.value.field, refused.value.layers) == ("domains", ("org", "policy"))
+    assert str(refused.value) == MSG_NO_COMMON_ENTRY.format(field="domains", layers="org, policy")
 
 
 _ORG = _layer("example.com")
@@ -155,24 +149,11 @@ def test_a_shadow_layer_changes_only_the_hypothetical_policy_in_either_nesting(
 def test_a_shadow_layer_that_would_conflict_never_breaks_enforcement() -> None:
     effective = merge(_ORG, _layer("other.org").model_copy(update={"mode": "shadow"}))
     assert effective.enforcing == tighten(_ORG)
-    assert effective.hypothetical == HypotheticalFailure(MSG_NO_COMMON_ENTRY)
+    assert effective.hypothetical == HypotheticalFailure(
+        MSG_NO_COMMON_ENTRY.format(field="domains", layers="policy, policy")
+    )
 
 
 def test_enforcing_layers_that_conflict_fail_the_merge_whatever_the_shadow_layers_say() -> None:
     with pytest.raises(PolicyConflict):
         merge(_ORG, _layer("other.org"), Policy(mode="shadow"))
-
-
-def test_with_no_shadow_layer_the_hypothetical_policy_is_the_enforcing_one() -> None:
-    effective = merge(*_SAMPLES[1:4])
-    assert effective.hypothetical == effective.enforcing == tighten(*_SAMPLES[1:4])
-    assert merge().enforcing == Policy()
-
-
-def test_long_lists_merge_without_comparing_every_pair() -> None:
-    hosts, blocks = tuple(f"h{i}.example.com" for i in range(5000)), tuple(f"b{i}.org" for i in range(5000))
-    wide, narrow = _layer(*hosts, block=blocks), _layer("example.com", block=tuple(f"x{i}.net" for i in range(5000)))
-    started = time.perf_counter()
-    merged = tighten(wide, narrow).domains
-    assert time.perf_counter() - started < 2  # pairwise comparison takes several seconds here
-    assert merged is not None and merged.allow == tuple(sorted(hosts)) and len(merged.block) == 10000

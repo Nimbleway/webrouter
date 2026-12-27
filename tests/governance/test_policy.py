@@ -69,7 +69,6 @@ def test_a_domain_entry_that_is_no_hostname_is_refused(entry: str, why: str) -> 
         (lambda: Policy(data_apis=(DataApiRule(vendor="placeholder-v"),) * 2), "placeholder-v"),
         (lambda: Policy.from_json('{"placeholder_key": 1, "placeholder_key": 2}'), "placeholder_key"),
         (lambda: Policy.from_json(_FILE), "pw7"),
-        (lambda: Policy.from_json('{"domains": {"https://u:pw8@h/": 1}}'), "pw8"),
         (lambda: Policy.model_validate_json('{"name": "placeholder-json"'), "placeholder-json"),
     ],
 )

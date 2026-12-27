@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import reduce
+from typing import Any
 
 from web_router.constants_governance import MSG_NO_COMMON_ENTRY
 from web_router.governance.policy import DataApiRule, DomainRule, Policy, ProviderRule
@@ -30,7 +31,17 @@ keep each merge linear in the entries, however long the lists."""
 
 
 class PolicyConflict(ValueError):
-    """The layers' allow lists share no entry, so the merged policy could let no call through."""
+    """One field's allow lists share no entry, so the merged policy could let no call through. Names the
+    field and the layers that set it, never an entry."""
+
+    def __init__(self, field: str, layers: tuple[str, ...]) -> None:
+        super().__init__(MSG_NO_COMMON_ENTRY.format(field=field, layers=", ".join(layers)))
+        self.field = field
+        self.layers = layers
+
+
+class _NoCommonEntry(Exception):
+    """Raised by a field's merge; :func:`tighten` turns it into a :class:`PolicyConflict` naming the field."""
 
 
 @dataclass(frozen=True)
@@ -66,16 +77,25 @@ def merge(*policies: Policy) -> EffectivePolicy:
 def tighten(*policies: Policy) -> Policy:
     """``policies`` as one enforcing policy that refuses whatever any of them refuses, whatever their mode.
     The order does not matter, and merging a policy with itself gives what merging it alone gives."""
-    domains = [policy.domains for policy in policies if policy.domains is not None]
-    providers = [policy.providers for policy in policies if policy.providers is not None]
     levels = [LEVELS.index(policy.safe_search) for policy in policies if policy.safe_search is not None]
     return Policy(
-        domains=_domains(domains) if domains else None,
-        providers=_providers(providers) if providers else None,
+        domains=_field(policies, "domains", _domains),
+        providers=_field(policies, "providers", _providers),
         safe_search=LEVELS[max(levels)] if levels else None,
-        data_apis=_data_apis([policy.data_apis for policy in policies if policy.data_apis is not None]),
+        data_apis=_field(policies, "data_apis", _data_apis),
         url_policy="public_only" if any(policy.url_policy for policy in policies) else None,
     )
+
+
+def _field(policies: Sequence[Policy], field: str, merge_rules: Callable[[list[Any]], Any]) -> Any:
+    """``field`` merged over the layers that set it, or ``None`` when none does."""
+    layers = [policy for policy in policies if getattr(policy, field) is not None]
+    if not layers:
+        return None
+    try:
+        return merge_rules([getattr(policy, field) for policy in layers])
+    except _NoCommonEntry:
+        raise PolicyConflict(field, tuple(policy.name for policy in layers)) from None
 
 
 def _domains(rules: Sequence[DomainRule]) -> DomainRule:
@@ -101,7 +121,7 @@ def _allow_less_block(
     blocked = set(block)
     allow = tuple(entry for entry in met if not _covered(entry, blocked, lineage))
     if not allow:
-        raise PolicyConflict(MSG_NO_COMMON_ENTRY)
+        raise _NoCommonEntry
     return allow, block
 
 
@@ -131,14 +151,15 @@ def _itself(name: str) -> tuple[str, ...]:
     return (name,)
 
 
-def _data_apis(lists: Sequence[tuple[DataApiRule, ...]]) -> tuple[DataApiRule, ...] | None:
-    if not lists:
-        return None
-    vendors = set.intersection(*({rule.vendor for rule in rules} for rules in lists))
-    merged = [_vendor([rule for rules in lists for rule in rules if rule.vendor == vendor]) for vendor in vendors]
+def _data_apis(lists: Sequence[tuple[DataApiRule, ...]]) -> tuple[DataApiRule, ...]:
+    """The vendors every list names, each vendor's rules merged; one pass over the rules, grouped by vendor."""
+    by_vendor: dict[str, list[DataApiRule]] = {}
+    for rule in (rule for rules in lists for rule in rules):
+        by_vendor.setdefault(rule.vendor, []).append(rule)
+    merged = [_vendor(rules) for rules in by_vendor.values() if len(rules) == len(lists)]  # a vendor once a list
     kept = tuple(sorted((rule for rule in merged if rule is not None), key=lambda rule: rule.vendor))
     if not kept:
-        raise PolicyConflict(MSG_NO_COMMON_ENTRY)
+        raise _NoCommonEntry
     return kept
 
 
