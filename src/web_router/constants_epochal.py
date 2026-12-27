@@ -18,6 +18,9 @@ EPOCHAL_BASE_URL = "https://api.epochal.com"
 EPOCHAL_SEARCH_PATH = "/v1/search"
 EPOCHAL_API_KEY_HEADER = "x-api-key"
 
+EPOCHAL_REGION_REFUSAL = "url_not_allowed"
+"""The error ``type`` of the 403 sent to a caller outside the United States, whatever key the call carried."""
+
 EPOCHAL_SEARCH_PARAMETERS = frozenset(
     {"max_results", "include_domains", "exclude_domains", "country", "locale", "recency", "search_depth"}
 )

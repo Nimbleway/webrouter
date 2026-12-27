@@ -122,9 +122,16 @@ def test_an_unmapped_option_is_refused_rather_than_dropped(provider: EpochalProv
         provider.validate(SearchRequest(query="q", index="news"))
 
 
-def test_a_refusal_outside_the_us_says_so() -> None:
-    with pytest.raises(ProviderError, match="only available in the United States"):
+def test_a_refusal_outside_the_us_says_so_and_does_not_blame_the_key() -> None:
+    with pytest.raises(ProviderError, match="only available in the United States") as refused:
         _answering(403, REFUSED_OUTSIDE_US).search(SearchRequest(query="q"))
+    assert refused.value.kind == "bad_request"
+
+
+def test_a_403_that_is_not_the_region_block_is_a_refused_key() -> None:
+    with pytest.raises(ProviderError) as refused:
+        _answering(403, {"error": {"type": "forbidden", "message": "No."}}).search(SearchRequest(query="q"))
+    assert refused.value.kind == "auth"
 
 
 @pytest.mark.integration

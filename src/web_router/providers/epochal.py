@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+import httpx
+
 from web_router.constants import ENV_EPOCHAL_API_KEY, PROVIDER_EPOCHAL
 from web_router.constants_epochal import (
     EPOCHAL_API_KEY_HEADER,
@@ -21,6 +23,7 @@ from web_router.constants_epochal import (
     EPOCHAL_DATE_FORMAT,
     EPOCHAL_DEPTH,
     EPOCHAL_MAX_RESULTS,
+    EPOCHAL_REGION_REFUSAL,
     EPOCHAL_SEARCH_NAMES,
     EPOCHAL_SEARCH_PARAMETERS,
     EPOCHAL_SEARCH_PATH,
@@ -30,6 +33,7 @@ from web_router.providers._http import HttpSearchProvider
 from web_router.providers._search_text import named_result
 from web_router.providers._utils import build_payload, mapped
 from web_router.types import SearchRequest, SearchResponse
+from web_router.types_errors import ERROR_KIND_BAD_REQUEST, ProviderErrorKind
 
 
 class EpochalProvider(HttpSearchProvider):
@@ -71,3 +75,7 @@ class EpochalProvider(HttpSearchProvider):
             request_id=payload.get("request_id"),
             raw=payload,
         )
+
+    def _error_kind(self, exc: httpx.HTTPStatusError) -> ProviderErrorKind | None:
+        """``bad_request`` for a caller outside the United States, whose key is not at fault; others by status."""
+        return ERROR_KIND_BAD_REQUEST if EPOCHAL_REGION_REFUSAL in exc.response.text else None

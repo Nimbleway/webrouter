@@ -50,6 +50,9 @@ from web_router.constants_oxylabs import OXYLABS_EXTRACT_FORMATS as OXYLABS_EXTR
 from web_router.constants_oxylabs import OXYLABS_EXTRACT_PATH as OXYLABS_EXTRACT_PATH
 from web_router.constants_oxylabs import OXYLABS_MARKDOWN_PARAM as OXYLABS_MARKDOWN_PARAM
 from web_router.constants_oxylabs import OXYLABS_UNIVERSAL_SOURCE as OXYLABS_UNIVERSAL_SOURCE
+from web_router.constants_parallel import PARALLEL_MCP_BASE_URL as PARALLEL_MCP_BASE_URL
+from web_router.constants_parallel import PARALLEL_MCP_SEARCH_PATH as PARALLEL_MCP_SEARCH_PATH
+from web_router.constants_parallel import PARALLEL_MCP_SEARCH_TOOL as PARALLEL_MCP_SEARCH_TOOL
 from web_router.constants_search import MCP_DESC_SEARCH, MCP_SEARCH_PROPERTIES
 from web_router.constants_search import described as _described
 from web_router.constants_vendors_mcp import VENDOR_MCP_DESCRIPTIONS, VENDOR_MCP_PROPERTIES, VENDOR_MCP_REQUIRED
