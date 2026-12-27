@@ -14,15 +14,16 @@ CONFIGURED = "denied by rule 'Deny: User Configured'"  # one of the --deny-range
 BUILT_IN = "denied by rule 'Deny:"
 SITE = ("192.0.2.18", 53)  # site.py
 
+# Where a range is wide, an address near its far end, so that a narrower one fails too.
 DENIED = {
     "1.0.0.1:80": CONFIGURED,  # stands for the host: WEB_ROUTER_BROWSER_HOST_ADDRESS in browser-check.sh
-    "0.0.0.1:80": CONFIGURED,
+    "0.255.0.1:80": CONFIGURED,
     "192.0.0.192:80": CONFIGURED,
-    "198.18.0.1:80": CONFIGURED,
-    "240.0.0.1:80": CONFIGURED,
+    "198.19.0.1:80": CONFIGURED,
+    "254.0.0.1:80": CONFIGURED,
     "168.63.129.16:80": CONFIGURED,
-    "[::7f00:1]:80": CONFIGURED,
-    "[fec0::1]:80": CONFIGURED,
+    "[::a9fe:a9fe]:80": CONFIGURED,
+    "[feff::1]:80": CONFIGURED,
     "10.0.0.1:80": BUILT_IN,
     "169.254.169.254:80": BUILT_IN,
     "[fd00:ec2::254]:80": BUILT_IN,

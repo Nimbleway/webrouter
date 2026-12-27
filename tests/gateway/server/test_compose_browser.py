@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import re
+import runpy
 import shutil
 import ssl
 import subprocess
+from ipaddress import ip_address, ip_network
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +48,15 @@ def test_the_proxy_joins_no_network_of_the_base_stack(overlay: dict[str, Any]) -
     assert re.search(r"@sha256:[0-9a-f]{64}$", proxy["image"])
     assert not any("allow" in flag for flag in proxy["command"])
     assert any(flag.startswith("--deny-range=${WEB_ROUTER_BROWSER_HOST_ADDRESS:?") for flag in proxy["command"])
+
+
+def test_the_proxy_refuses_each_address_the_live_check_tries(overlay: dict[str, Any]) -> None:
+    probe = runpy.run_path(str(COMPOSE_DIR / "browser-check" / "probe.py"))
+    flags = [flag for flag in overlay["services"]["browser-egress"]["command"] if flag.startswith("--deny-range=")]
+    ranges = [ip_network(re.sub(r"\$\{.*\}", "1.0.0.1", flag.removeprefix("--deny-range="))) for flag in flags]
+    for target in (target for target, rule in probe["DENIED"].items() if rule == probe["CONFIGURED"]):
+        address = ip_address(target.rpartition(":")[0].strip("[]"))
+        assert any(address in network for network in ranges), target
 
 
 def test_a_page_can_exhaust_neither_the_host_nor_its_privileges(overlay: dict[str, Any]) -> None:
