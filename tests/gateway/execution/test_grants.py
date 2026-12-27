@@ -49,7 +49,10 @@ def test_a_teams_lane_splits_its_calls_across_its_credential_sets_by_weight() ->
 @pytest.mark.parametrize(
     ("sets", "reason"),
     [
-        ([{"set": "exa"}, {"set": "brave"}], "lanes.fast.sets: every set of a lane must hold the same vendors"),
+        (
+            [{"set": "exa"}, {"set": "twin"}, {"set": "brave"}, {"set": "first"}],
+            "lanes.fast.sets: every set of a lane must hold the same vendors, .* differ from exa: brave, first",
+        ),
         ([{"set": "first"}, {"set": "first", "weight": 3}], "lanes.fast.sets: duplicate id 'first'"),
         ([{"set": "first", "weight": 0}], "greater than or equal to 1"),
         ([{"set": "first", "weight": True}], "must be a number, not true or false"),
@@ -60,6 +63,7 @@ def test_a_lane_that_cannot_split_its_calls_is_refused_as_it_loads(sets: list[di
     more = [{"id": one, "vendor": one, "values": {"api_key": "env:TEST_ONLY_KEY"}} for one in ("exa", "brave")]
     credentials = [*SETS["credentials"], *more]
     known = [*SETS["credential_sets"], *({"id": one["id"], "members": ["c1", one["id"]]} for one in more)]
+    known.append({"id": "twin", "members": ["exa", "c1"]})
     with pytest.raises(ValidationError, match=reason):
         gateway(credentials=credentials, credential_sets=known, lanes=[{"id": "fast", "sets": sets}])
 

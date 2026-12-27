@@ -50,8 +50,9 @@ class GatewayConfig(Section):
         for lane in self.lanes:
             field = f"lanes.{lane.id}.sets"
             _known(field, _unique(field, (entry.set for entry in lane.sets)), "credential_sets", sets)
-            if len({vendors[entry.set] for entry in lane.sets}) > 1:
-                raise ValueError(MSG_LANE_VENDORS.format(field=field))
+            first = lane.sets[0].set
+            if others := [entry.set for entry in lane.sets if vendors[entry.set] != vendors[first]]:
+                raise ValueError(MSG_LANE_VENDORS.format(field=field, first=first, others=", ".join(others)))
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
             _unique(f"teams.{team.id}.budgets", (budget.period for budget in team.budgets), MSG_DUPLICATE_PERIOD)
