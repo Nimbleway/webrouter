@@ -1,1 +1,1 @@
-Epochal Live Search as a search backend, `provider="epochal"`, with `EPOCHAL_API_KEY`. Maps `max_results`, both domain lists, `country`, `locale`, `recency` and `search_depth`. Epochal answers requests from the United States only, for now.
+Epochal Live Search as a search backend, `vendor="epochal"`, with `EPOCHAL_API_KEY`. Maps `max_results`, both domain lists, `country`, `locale`, `recency` and `search_depth`. Epochal answers requests from the United States only, for now.

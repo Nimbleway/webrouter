@@ -78,5 +78,5 @@ domain, so other callers on the same key can still draw a 429.
 MSG_DEEPSEEK_QUERY_TOO_LONG = (
     "DeepSeek Search takes a query of at most {limit} characters, and this one would be {length}; "
     "include_domains, exclude_domains, locale and recency are sent inside the query and count toward it. "
-    "Shorten the query, drop a filter, or use another provider."
+    "Shorten the query, drop a filter, or use another vendor."
 )

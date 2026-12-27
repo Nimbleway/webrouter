@@ -36,5 +36,5 @@ MCP_MSG_PRINCIPAL_ENVIRONMENT = (
 
 MCP_MSG_PRINCIPAL_CLOSED = "The server is shutting down and serves no new caller."
 
-MCP_MSG_CALLER_BACKENDS = " It runs on backends that need no key and on any your keys reach: name one in `provider`."
+MCP_MSG_CALLER_BACKENDS = " It runs on backends that need no key and on any your keys reach: name one in `vendor`."
 """Ends a caller's description of a tool that takes a backend; the server cannot list the caller's keys."""
