@@ -8,7 +8,7 @@ import pytest
 
 from tests.mcp.test_browser_secret_retention import _Handle
 from web_router.constants import MCP_TOOL_BROWSER_GOTO, MCP_TOOL_BROWSER_READ
-from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT, MCP_MSG_BROWSER_TEXT_CUT
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT, MCP_MSG_BROWSER_TEXT_CUT
 from web_router.exceptions import BrowserActionError
 from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.browsers import BrowserSessions, BrowserToolError
@@ -42,18 +42,28 @@ async def _on(page: _Page, limit: int | None = LIMIT) -> tuple[dict[str, Any], H
     return handlers, store, await sessions.open(opener)
 
 
-@pytest.mark.parametrize(("limit", "cut"), [(LIMIT, True), (None, False)])
-async def test_a_read_keeps_the_limit_and_says_what_it_left_out(limit: int | None, cut: bool) -> None:
+async def test_a_read_keeps_the_limit_and_says_what_it_left_out() -> None:
     page = _Page(0)
     page.content = "word " * LIMIT
-    handlers, store, session_id = await _on(page, limit)
+    handlers, store, session_id = await _on(page)
 
     answer = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
 
     kept = store.get(answer["handle"]).raw["content"]
-    assert (MCP_MSG_BROWSER_READ_CUT in answer.get("note", "")) is cut
-    assert kept.endswith(MCP_MSG_BROWSER_TEXT_CUT) is cut
-    assert len(kept) == (LIMIT - len(URL) + len(MCP_MSG_BROWSER_TEXT_CUT) if cut else len(page.content))
+    assert MCP_MSG_BROWSER_READ_CUT in answer["note"]
+    assert kept.endswith(MCP_MSG_BROWSER_TEXT_CUT)
+    assert len(kept) == LIMIT - len(URL) + len(MCP_MSG_BROWSER_TEXT_CUT)
+
+
+@pytest.mark.parametrize("content", ["word" + MCP_MSG_BROWSER_TEXT_CUT, "see wss://host.example/ here"])
+async def test_a_page_read_whole_is_not_said_to_be_cut(content: str) -> None:
+    page = _Page(0)
+    page.content = content
+    handlers, _, session_id = await _on(page)
+
+    answer = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
+
+    assert MCP_MSG_BROWSER_READ_CUT not in answer.get("note", "")
 
 
 async def test_a_long_page_is_not_said_to_be_whole_in_fetch_raw() -> None:
@@ -100,7 +110,7 @@ async def test_a_cut_leaves_only_what_the_redactor_leaves_of_the_whole_text() ->
             assert whole.scrub(text)[0].startswith(limited.scrub(text)[0].removesuffix(MCP_MSG_BROWSER_TEXT_CUT))
 
 
-@pytest.mark.parametrize("quote", [" ", "\n", '"', "<"])
+@pytest.mark.parametrize("quote", [" ", "\n\n", '"', "<", "\u3000"])
 def test_only_the_word_the_cut_falls_in_is_dropped(quote: str) -> None:
     text, _ = BrowserSessions(max_text=LIMIT).scrub(f"see {URL}{quote}" + "x" * LIMIT)
 

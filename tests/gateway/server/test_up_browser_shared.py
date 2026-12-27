@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from tests.gateway.server.test_up_browser import Up, pytestmark, up
-from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT
 
 __all__ = ["pytestmark", "up"]
 

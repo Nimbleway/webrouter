@@ -8,7 +8,7 @@ import pytest
 from tests.gateway.browser.conftest import Client, opened
 from tests.gateway.mcp.conftest import call, refused
 
-from web_router.constants_mcp_env import MCP_MSG_BROWSER_READ_CUT
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
 from web_router.types_page import Screenshot
