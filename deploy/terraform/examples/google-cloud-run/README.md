@@ -148,15 +148,17 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
 - **Configuration.** Edit `gateway.yaml` and apply. That starts a new revision.
 - **Upgrade.** Take a backup with `gcloud sql backups create --instance webrouter-gateway`, push a new tag,
   set `image` to it and apply. The new instance updates the schema before it starts, and the old one can
-  serve until then.
-- **Upgrade with a full stop.** Some releases say to stop older Gateways first. Push the new tag, stop the
-  service, and wait 6 minutes for open calls to finish:
+  still serve during that and for a short time after.
+- **Upgrade with a full stop.** Some releases say to stop older Gateways first. Push the new tag, then stop
+  the service:
 
   ```bash
   gcloud run services update webrouter-gateway --region <region> --scaling=0
   ```
 
-  Take the backup as above. Run `tofu destroy -target=google_cloud_run_v2_service.this`, so that Cloud Run
+  Open calls can run for as long as `timeout` in `service.tf`, and the instance can stay up after them. Wait
+  until the service's Metrics tab in the Google Cloud console shows no container instances. Then take the
+  backup as above. Run `tofu destroy -target=google_cloud_run_v2_service.this`, so that Cloud Run
   cannot start the old version again. Then set `image` to the new tag and apply. The service
   [keeps its URL](https://docs.cloud.google.com/run/docs/managing/services), and callers get errors until it
   is back.
