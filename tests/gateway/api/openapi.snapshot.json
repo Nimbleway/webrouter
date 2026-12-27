@@ -1012,6 +1012,7 @@
                   "key_disabled",
                   "key_expired",
                   "key_not_allowed",
+                  "lane_saturated",
                   "method_not_allowed",
                   "no_backend_configured",
                   "not_ready",
@@ -2700,7 +2701,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2905,7 +2906,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3110,7 +3111,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3349,7 +3350,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3543,7 +3544,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3909,7 +3910,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
