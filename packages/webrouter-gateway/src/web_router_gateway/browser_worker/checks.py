@@ -39,10 +39,10 @@ def proxy_address(environ: Mapping[str, str]) -> str:
         raise WorkerRefused(MSG_NO_PROXY)
     try:
         parts = urlsplit(value)
-        plain = value == f"{PROXY_SCHEME}://{parts.netloc}" and "@" not in value and bool(parts.hostname and parts.port)
+        plain = value == f"{PROXY_SCHEME}://{parts.netloc}" and bool(parts.hostname and parts.port)
     except ValueError:
         plain = False
-    if not plain:
+    if not plain or set(value) & set("@=;,"):  # a user, or what Chromium reads as a list of proxies
         raise WorkerRefused(MSG_BAD_PROXY)  # without the value: it may hold a password
     return value
 

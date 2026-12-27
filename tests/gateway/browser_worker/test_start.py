@@ -50,6 +50,9 @@ def test_the_proxy_is_read_from_the_environment(value: str) -> None:
         "http://user:hunter22@browser-egress:4750",
         "http://browser-egress:4750/path",
         "http://browser-egress:4750?query",
+        "http://browser=egress:4750",
+        "http://browser;egress:4750",
+        "http://browser,egress:4750",
     ],
 )
 def test_a_proxy_that_is_missing_or_not_a_plain_address_is_refused(value: str | None) -> None:
