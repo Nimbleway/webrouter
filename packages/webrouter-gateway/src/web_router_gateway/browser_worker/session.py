@@ -147,7 +147,10 @@ class OnlySession:
         try:
             await handle.snapshot()  # connects, so a browser that cannot be driven never counts as open
         except BrowserActionError as exc:
-            await handle.release()
+            try:
+                await handle.release()
+            except ProviderError as left:
+                _LOG.warning(LOG_NOT_RELEASED, type(left).__name__, exc_info=True)
             raise ProviderError(PROVIDER_LOCAL, exc.detail) from exc
         return handle, guard
 
@@ -173,7 +176,7 @@ class OnlySession:
                 await handle.release()
         except Exception as exc:
             if reason != END_NOT_OPENED:
-                _LOG.warning(LOG_NOT_RELEASED, type(exc).__name__)
+                _LOG.warning(LOG_NOT_RELEASED, type(exc).__name__, exc_info=True)
         finally:
             _LOG.info(LOG_ENDED, reason)
             self._finished()
