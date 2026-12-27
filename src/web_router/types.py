@@ -56,11 +56,8 @@ from web_router.types_page import PageState as PageState
 from web_router.types_page import Screenshot as Screenshot
 from web_router.types_page import Viewport as Viewport
 from web_router.types_provider import Provider as Provider
-
-
-def provider_name(provider: str | Provider) -> str:
-    """Normalize a provider argument to the plain lowercase name used for lookup."""
-    return str(provider).lower()
+from web_router.types_provider import provider_name as provider_name
+from web_router.types_vendor import NamesVendor
 
 
 class NormalizedRequest(BaseModel):
@@ -185,7 +182,7 @@ class SearchResult(BaseModel):
     )
 
 
-class SearchResponse(BaseModel):
+class SearchResponse(NamesVendor, BaseModel):
     """The result of one search, tagged with the provider that served it."""
 
     # Unknown keys are a provider bug: the untouched payload belongs in `raw`.
@@ -248,7 +245,7 @@ class ExtractedDocument(BaseModel):
     cache: CacheInfoField = None
 
 
-class ExtractResponse(BaseModel):
+class ExtractResponse(NamesVendor, BaseModel):
     """The result of one extract call, tagged with the provider that served it.
 
     Extracting several URLs can partly succeed: what came back is in :attr:`documents`, and every URL that
@@ -332,7 +329,7 @@ RESEARCH_PARAMETERS: frozenset[str] = ResearchRequest.normalized_parameters()
 """Every optional parameter a research provider may declare support for."""
 
 
-class ResearchResponse(BaseModel):
+class ResearchResponse(NamesVendor, BaseModel):
     """The result of one research run, tagged with the provider that served it.
 
     A run answers in prose, in structure, or in both: :attr:`answer` holds the
@@ -504,7 +501,7 @@ BrowserFieldRow = FieldPath | Mapping[Any, Mapping[FieldPath, Any]] | BrowserFie
 """One option's row in a browser provider's field table: a path, a lookup, or a :class:`BrowserField`."""
 
 
-class BrowserSession(BaseModel):
+class BrowserSession(NamesVendor, BaseModel):
     """One open browser session, as the backend described it.
 
     :attr:`cdp_url` is a credential -- whoever holds it drives the browser, and
@@ -616,7 +613,7 @@ class BrowseStep(BaseModel):
     )
 
 
-class BrowseResponse(BaseModel):
+class BrowseResponse(NamesVendor, BaseModel):
     """The result of one browse task, tagged with the provider that served it.
 
     Like a research run, a task answers in prose, in structure, or both:

@@ -13,7 +13,7 @@ from inspect import signature
 from typing import Any, TypeVar
 
 from web_router.client import AsyncWebRouter, WebRouter, _BaseRouter
-from web_router.client_gateway_provider import default_for, gateway_provider, well_formed
+from web_router.client_gateway_provider import both_names, default_for, gateway_provider, well_formed
 from web_router.client_gateway_transport import AsyncGatewayTransport, GatewayTransport
 from web_router.client_live_data import _name_of_source
 from web_router.client_requests import PreparedExtract, build_extract_request, build_search_request
@@ -87,19 +87,20 @@ class _GatewayMode:
     def _given(self, method: str, args: tuple[Any, ...], options: dict[str, Any]) -> dict[str, Any]:
         """One call's arguments by name, bound as the direct method binds them; one the Gateway cannot honour raises."""
         direct = signature(getattr(WebRouter, method))
-        given = direct.bind(self, *args, **options).arguments
-        del given["self"]
+        given, read = both_names(direct.bind(self, *args, **options).arguments)
         accepted = GATEWAY_ACCEPTS[method]
         # A refused argument at its own default asks for nothing; ``is`` tells 0 from False. No data APIs are listed.
         harmless = {name: option.default for name, option in direct.parameters.items()} | {"data_apis": False}
-        refused = [f"{method}({name}=)" for name in given if name not in accepted and given[name] is not harmless[name]]
-        if not isinstance(given.get("provider"), str | None):
+        refused = [
+            f"{method}({name}=)" for name in given if name not in accepted and given[name] is not harmless.get(name)
+        ]
+        if not isinstance(read["provider"], str | None):
             refused.append(PROVIDER_OBJECT)
         if method != "open_browser":  # it runs here, where both blocks hold as on a direct router
             blocks = {SHARED_BUDGET_BLOCK: current_pool(self) is not None, ATTEMPT_HOOKS_BLOCK: hooked()}
             refused += [name for name, in_force in blocks.items() if in_force]
         _refuse(refused)
-        return {name: given[name] for name in given if name in accepted}
+        return {name: read[name] for name in read if name in accepted}
 
     def _provider(self, method: str, given: dict[str, Any]) -> str:
         named = given.pop("provider", None)

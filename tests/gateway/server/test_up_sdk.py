@@ -20,7 +20,7 @@ async def test_a_denied_key_and_a_stopped_gateway_never_become_a_direct_call(ser
     ):
         assert remote.search("remote").provider == "vendor-a"
         async with AsyncWebRouter("vendor-a", gateway_url=url, api_key=serving.token) as aremote:
-            assert (await aremote.search("remote")).provider == "vendor-a"
+            assert (await aremote.search("remote", vendor="vendor-a")).vendor == "vendor-a"
         with pytest.raises(GatewayError) as denied:
             restricted.search("remote")
         assert denied.value.code == "ip_not_allowed" and denied.value.request_id

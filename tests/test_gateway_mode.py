@@ -14,6 +14,7 @@ import pytest
 
 from tests.providers import local_browser_helpers
 from web_router import AsyncWebRouter, LiveDataSource, Provider, WebRouter
+from web_router.client_names import CallNames
 from web_router.constants_gateway import GATEWAY_ACCEPTS, GATEWAY_MODE_NAMES
 from web_router.exceptions import ConfigurationError
 
@@ -36,12 +37,13 @@ REFUSED_NAMES = """benchmark benchmark_extract browse budget cache call_data_api
     live_data_sources log_spend plan reattach_browse reattach_research research run run_template submit_browse
     submit_research template templates vendor vendor_credential_source vendor_endpoint vendor_request vendors
     warmup"""
+OPTIONS = {"provider_options", "vendor_options", "optimize_for"}
 REFUSED_ARGUMENTS = {
-    "search": {"provider_options", "budget", "data_apis", "data_apis_only", "configured_only", "max_age"},
-    "extract": {"profile", "provider_options", "budget", "data_apis", "configured_only", "max_age"},
-    "answer": {"provider_options", "budget", "max_age"},
-    "live_data": {"provider_options"},
-    "open_browser": {"solve_captchas"},
+    "search": {*OPTIONS, "budget", "data_apis", "data_apis_only", "configured_only", "max_age"},
+    "extract": {*OPTIONS, "profile", "budget", "data_apis", "configured_only", "max_age"},
+    "answer": {*OPTIONS, "budget", "max_age"},
+    "live_data": OPTIONS,
+    "open_browser": {"solve_captchas", "optimize_for"},
 }
 REFUSED_OPTIONS: dict[str, Any] = {
     "provider_config": {"exa": {"api_key": "k"}},
@@ -155,7 +157,8 @@ def test_every_public_name_and_argument_is_decided(router: type) -> None:
             getattr(gateway, name)
         assert not hasattr(gateway, name)
     for method, accepted in GATEWAY_ACCEPTS.items():
-        assert set(signature(getattr(router, method)).parameters) - {"self"} - accepted == REFUSED_ARGUMENTS[method]
+        arguments = {*signature(getattr(router, method)).parameters, *CallNames.__annotations__} - {"self", "names"}
+        assert arguments - accepted == REFUSED_ARGUMENTS[method]
 
 
 @pytest.mark.parametrize("router", ROUTERS)
@@ -186,11 +189,9 @@ def test_printing_or_pickling_a_router_shows_no_key() -> None:
 
 
 @pytest.mark.parametrize("router", ROUTERS)
-async def test_a_local_browser_opens_here_and_closes_with_the_router(
-    router: type, launch: Any, sent: list[Any]
-) -> None:
+async def test_a_local_browser_opens_and_closes_with_the_router(router: type, launch: Any, sent: list[Any]) -> None:
     gateway = router("open_browser:local", **GATEWAY)
-    opened = [gateway.open_browser(), gateway.open_browser("local", headless=False)]
+    opened = [gateway.open_browser(), gateway.open_browser(vendor="local", headless=False)]
     browsers = [await handle if isawaitable(handle) else handle for handle in opened]
     assert all(browser.cdp_url.startswith("ws://127.0.0.1:") for browser in browsers)
     gateway.close() if router is WebRouter else await gateway.aclose()

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import shlex
 import sys
+import warnings
 from collections.abc import Sequence
 
 from web_router.constants import EXTRA_MCP
@@ -30,6 +31,7 @@ from web_router.constants_mcp_http import (
     MCP_TRANSPORT_STDIO,
     MCP_TRANSPORTS,
 )
+from web_router.constants_prefer import RENAMED_ROUTER_MESSAGES
 from web_router.constants_providers import MCP_UVX_COMMAND, MSG_MCP_EXTRA_MISSING
 from web_router.exceptions import ConfigurationError
 
@@ -77,6 +79,8 @@ def serve(argv: Sequence[str] | None = None, prog: str = _PROG) -> None:
     ``prog`` is the command name its usage line and argument errors show.
     """
     args = _arguments(argv, prog)
+    if not sys.warnoptions:  # Python hides these unless told; the operator who set an old name reads only stderr
+        warnings.filterwarnings("default", RENAMED_ROUTER_MESSAGES, DeprecationWarning)
     try:
         if args.transport == MCP_TRANSPORT_HTTP:
             from web_router.mcp.http_transport import main as serve_http

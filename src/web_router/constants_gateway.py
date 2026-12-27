@@ -43,11 +43,12 @@ MSG_GATEWAY_UNREADABLE: Final = (
 _WEB_OPTIONS = {"include_domains", "exclude_domains", "country", "locale", "recency", "safe_search"}
 _SESSION_OPTIONS = {"proxy_country", "stealth", "profile", "persist_profile", "idle_timeout", "viewport", "headless"}
 GATEWAY_ACCEPTS: Final[dict[str, set[str]]] = {
-    "search": {"query", "provider", "timeout", "max_results", "search_depth", "effort", "index"} | _WEB_OPTIONS,
-    "extract": {"urls", "provider", "timeout", "format"},
-    "answer": {"query", "provider", "timeout"} | _WEB_OPTIONS,
-    "live_data": {"source", "inputs", "provider", "format"},
-    "open_browser": {"provider", "timeout", "provider_options"} | _SESSION_OPTIONS,
+    "search": {"query", "provider", "vendor", "timeout", "max_results", "search_depth", "effort", "index"}
+    | _WEB_OPTIONS,
+    "extract": {"urls", "provider", "vendor", "timeout", "format"},
+    "answer": {"query", "provider", "vendor", "timeout"} | _WEB_OPTIONS,
+    "live_data": {"source", "inputs", "provider", "vendor", "format"},
+    "open_browser": {"provider", "vendor", "timeout", "provider_options", "vendor_options"} | _SESSION_OPTIONS,
 }
 """The router methods Gateway mode serves, with the arguments each may set. Every other one is refused."""
 GATEWAY_MODE_NAMES: Final = {*GATEWAY_ACCEPTS} | {"default_provider", "close", "aclose"}
@@ -65,12 +66,12 @@ MSG_GATEWAY_SUBCLASS: Final = (
 )
 MSG_GATEWAY_REFUSED: Final = "Gateway mode does not support {names}; use a router without gateway_url for that."
 MSG_GATEWAY_LOCAL_BROWSER: Final = (
-    "In Gateway mode open_browser() opens a browser on this machine only: pass provider='local', not {provider!r}."
+    "In Gateway mode open_browser() opens a browser on this machine only: pass vendor='local', not {provider!r}."
 )
 MSG_GATEWAY_PROVIDER_NAME: Final = (
-    "A Gateway cannot serve {method}() with provider={provider!r}: name one vendor, alone or as vendor:mode, or 'auto'."
+    "A Gateway cannot serve {method}() with vendor={provider!r}: name one vendor, alone or as vendor:mode, or 'auto'."
 )
 MSG_GATEWAY_LIVE_DATA_NAME: Final = (
-    "A Gateway cannot serve live_data() with provider={provider!r}: name the source's vendor, without a mode."
+    "A Gateway cannot serve live_data() with vendor={provider!r}: name the source's vendor, without a mode."
 )
-MSG_GATEWAY_LIVE_DATA_PROVIDER: Final = "Name the vendor whose source {source!r} is, with provider=."
+MSG_GATEWAY_LIVE_DATA_PROVIDER: Final = "Name the vendor whose source {source!r} is, with vendor=."

@@ -56,11 +56,52 @@ def test_only_a_name_some_gateway_serves_is_sent(
     assert sent == names
 
 
+def call_both(method: str, *args: Any, **options: Any) -> None:
+    """Call ``method`` on the sync router in Gateway mode and on the async one."""
+    gateway: dict[str, Any] = {"gateway_url": "https://gateway.example.com", "api_key": "wr-key"}
+    getattr(WebRouter(**gateway), method)(*args, **options)
+    asyncio.run(getattr(AsyncWebRouter(**gateway), method)(*args, **options))
+
+
+@pytest.mark.parametrize(
+    ("method", "argument"), [("search", "q"), ("extract", "https://a.com"), ("answer", "q"), ("live_data", "pdp")]
+)
+def test_vendor_is_read_as_provider(sent: list[str], method: str, argument: str) -> None:
+    call_both(method, argument, vendor="EXA", vendor_options=None)
+    assert sent == ["exa", "exa"]
+
+
+@pytest.mark.parametrize(
+    ("method", "options", "error", "message"),
+    [
+        ("search", {"vendor": "local"}, ConfigurationError, "vendor='local'"),
+        ("search", {"vendor": object()}, ConfigurationError, "a provider object"),
+        ("answer", {"vendor_options": {"a": 1}}, ConfigurationError, r"answer\(vendor_options=\)"),
+        ("extract", {"optimize_for": "cost"}, ConfigurationError, r"extract\(optimize_for=\)"),
+        ("open_browser", {"vendor": "steel"}, ConfigurationError, "not 'steel'"),
+        ("search", {"vendor": "exa", "provider": "exa"}, TypeError, "not both"),
+        ("search", {"vendr": "exa"}, TypeError, "vendr"),
+    ],
+)
+def test_a_vendor_name_no_gateway_can_honour_is_refused_unsent(
+    sent: list[str], method: str, options: dict[str, Any], error: type[Exception], message: str
+) -> None:
+    """Under the name the caller wrote; both names of one option, or an unknown one, fail as on a direct router."""
+    args = () if method == "open_browser" else ("https://a.com",)
+    for router in (WebRouter, AsyncWebRouter):
+        gateway = router(gateway_url="https://gateway.example.com", api_key="wr-key")
+        with pytest.raises(error, match=message):
+            result = getattr(gateway, method)(*args, **options)
+            if router is AsyncWebRouter:
+                asyncio.run(result)
+    assert sent == []
+
+
 def test_the_routers_default_and_a_sources_vendor_are_checked_too(sent: list[str]) -> None:
     router = WebRouter("max", gateway_url="https://gateway.example.com", api_key="wr-key")
-    with pytest.raises(ConfigurationError, match="provider='max'"):
+    with pytest.raises(ConfigurationError, match="vendor='max'"):
         router.search("q")
-    with pytest.raises(ConfigurationError, match="provider='auto'"):
+    with pytest.raises(ConfigurationError, match="vendor='auto'"):
         router.live_data(LiveDataSource(name="pdp", provider="auto"))
     assert sent == []
 
@@ -88,5 +129,5 @@ def test_a_defaults_mode_is_for_search_only(sent: list[str], default: str, backe
 
 @pytest.mark.parametrize("default", ["", "exa:", "exa:a:b", "search:exa:a:b"])
 def test_a_malformed_default_is_refused_as_the_router_is_built(default: str) -> None:
-    with pytest.raises(ConfigurationError, match="is not tool:provider"):
+    with pytest.raises(ConfigurationError, match="is not tool:vendor"):
         WebRouter(default, gateway_url="https://gateway.example.com", api_key="wr-key")

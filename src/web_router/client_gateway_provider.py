@@ -7,6 +7,8 @@ Gateway mode needs no vendor's extra installed.
 
 from __future__ import annotations
 
+from typing import Any
+
 from web_router.constants import DELEGATING_PROVIDERS, PROVIDER_AUTO, PROVIDER_LOCAL, PROVIDER_MAX
 from web_router.constants_gateway import (
     MSG_GATEWAY_LIVE_DATA_NAME,
@@ -17,6 +19,20 @@ from web_router.constants_modes import ID_SEP, MSG_ID_SHAPE, TOOLS
 from web_router.exceptions import ConfigurationError
 from web_router.providers._pinning import backend_of
 from web_router.types import provider_name
+from web_router.types_vendor import vendor_names
+
+
+def both_names(bound: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A call's bound arguments as the caller named them, and with the vendor names read as the ``provider`` ones.
+
+    Raises:
+        TypeError: for both names of one option, or a keyword no method takes.
+    """
+    given = {name: value for name, value in bound.items() if name not in {"self", "names"}}
+    names = bound.get("names", {})
+    vendor: Any = {name: value for name, value in names.items() if name != "optimize_for"}
+    provider, options = vendor_names(given.get("provider"), given.get("provider_options"), vendor)
+    return given | names, given | {"provider": provider, "provider_options": options}
 
 
 def default_for(method: str, default: str) -> str:
