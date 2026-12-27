@@ -59,9 +59,7 @@ The instance and the database run all the time, so they cost money with no traff
    ```
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
-   other key: to change it, follow
-   [Rotate the master key](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key). Keep the
-   old key for as long as you keep a backup from before the change.
+   other key, unless you [change the master key](#change-the-master-key).
 2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This command waits for you to
    paste the key and press Enter. It does not show the key, and your shell history does not keep it:
 
@@ -135,6 +133,49 @@ An instance reads its secrets when it starts. To change a vendor key, add a vers
 `version` for it in `vendor_secrets` and apply. To change the database password, add a version to its secret,
 raise both `_wo_version` numbers in `database.tf` and apply. New database connections fail in between.
 
+## Change the master key
+
+The [Gateway's README](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key) explains the
+change. On Cloud Run:
+
+1. Create a secret for the new key, and one that holds a copy of the old key:
+
+   ```bash
+   openssl rand -base64 32 | tr -d '\n' | gcloud secrets create webrouter-gateway-master-key-2 --data-file=-
+   gcloud secrets versions access 1 --secret webrouter-gateway-master-key | tr -d '\n' |
+     gcloud secrets create webrouter-gateway-old-master-key --data-file=-
+   ```
+
+   A new version of the first secret changes nothing, because `service.tf` reads version 1. The copy is needed
+   too: if the first secret moved to `vendor_secrets`, the same `apply` could remove the service's access to it.
+2. In `terraform.tfvars`, set `master_key_secret = "webrouter-gateway-master-key-2"`, and add
+   `OLD_MASTER_KEY = { secret = "webrouter-gateway-old-master-key" }` to `vendor_secrets`. Add this to
+   `gateway.yaml`, then apply. It needs no new image:
+
+   ```yaml
+   secrets:
+     previous_master_key: env:OLD_MASTER_KEY
+   ```
+
+3. The old instance has only the old key, and its open calls can run for as long as `timeout` in `service.tf`.
+   Wait that long. Then start the Auth Proxy as in [Make a first call](#make-a-first-call), and move the stored
+   credentials to the new key from the root of this repository:
+
+   ```bash
+   password=$(gcloud secrets versions access latest --secret webrouter-gateway-database-password)
+   WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gateway:$password@127.0.0.1:5433/gateway" \
+     WEB_ROUTER_GATEWAY_MASTER_KEY=$(gcloud secrets versions access 1 --secret webrouter-gateway-master-key-2) \
+     OLD_MASTER_KEY=$(gcloud secrets versions access 1 --secret webrouter-gateway-old-master-key) \
+     uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml rotate-master-key
+   ```
+
+4. Wait as long as the Gateway's README says, at least 24 hours. Then remove `OLD_MASTER_KEY` and the lines in
+   `gateway.yaml`. Run the same command without its `OLD_MASTER_KEY` line, and with `check-credentials` in
+   place of `rotate-master-key`. If it succeeds, apply.
+
+Keep the copy of the old key for as long as you keep a backup from before the change. The new key alone does
+not open such a backup: when you restore one, do steps 2 to 4 again with the same two keys.
+
 ## Run it day to day
 
 - **Background work.** The Gateway settles unfinished calls from a worker inside its own process. One
@@ -168,9 +209,10 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
   [keeps its URL](https://docs.cloud.google.com/run/docs/managing/services), and callers get errors until it
   is back.
 - **Backup.** Cloud SQL makes a backup every day. A restore replaces the whole database. First follow the
-  full stop above, up to and including `tofu destroy -target`. Then restore the backup, and apply with the
-  same master key: the new instance updates the schema before it starts. If the database password has changed
-  since that backup, set the current one on the database user before you apply.
+  full stop above, up to and including `tofu destroy -target`. Then restore the backup and apply, with both
+  keys if the backup is from before you [changed the master key](#change-the-master-key). The new instance
+  updates the schema before it starts. If the database password has changed since that backup, set the current
+  one on the database user before you apply.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`. It
   deletes the daily backups and the ones you took, too. It leaves a final backup for 30 days, your own secrets
   and the images, which still cost money.
