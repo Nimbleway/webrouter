@@ -462,9 +462,7 @@ notifications:
   every minute. An alert it rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
   repeat costs less than a missed alert. No new request is made once the destination's acceptance is recorded.
-- An alert that was being sent when the Gateway crashed or was killed is sent again after 5 minutes.
-- An alert still waiting to be sent is held while a corrected charge puts spend below its percentage. It is
-  sent once spend reaches the percentage again.
+- An alert interrupted while being sent, by a crash for example, is sent again after 5 minutes with the same `id`.
 - Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
   `NO_PROXY` by the rules of Python's `urllib`. Write its entries as host names without a scheme: each also
   covers its subdomains, and `*` counts only when it is the whole value.
@@ -478,7 +476,8 @@ notifications:
   if it had ended or was within about a day of its end, and a team budget's may be caught up for less than
   24 hours. A destination given a new `id` counts as new.
 - Changing the limit of a lifetime budget starts its percentages again. One that spend has already reached
-  under the new limit is alerted in the next check, and an alert still waiting for the old limit is not sent.
+  under the new limit is alerted in the next check. An alert still waiting for the old limit is held, and goes
+  out if that limit is set back.
 - At the same limit, a percentage already alerted, or skipped for a higher one, is not alerted again, even when
   a charge is later corrected down.
 

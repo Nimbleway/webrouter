@@ -108,15 +108,15 @@ def test_a_raised_limit_starts_the_percentages_again(store: Store, sink: Sink) -
         spend(store.db, window, micros)
         for _ in range(2):
             alert_round(store.db, webhook(sink.url))
-    change_limit(store.db, 3 * LIMIT)
-    change_limit(store.db, 2 * LIMIT)
-    alert_round(store.db, webhook(sink.url))
+    for limit in (3 * LIMIT, 2 * LIMIT):
+        change_limit(store.db, limit)
+        alert_round(store.db, webhook(sink.url))
     alerted = [(body["percent"], body["limit_usd"]) for body in sink.received]
-    assert alerted == [(100, 10.0), (50, 20.0), (80, 20.0), (100, 20.0)]
-    assert len({body["id"] for body in sink.received}) == 4
+    assert alerted == [(100, 10.0), (50, 20.0), (80, 20.0), (100, 20.0), (50, 30.0)]
+    assert len({body["id"] for body in sink.received}) == 5
 
 
-def test_an_alert_waiting_for_an_earlier_limit_adds_no_request(store: Store, sink: Sink) -> None:
+def test_an_alert_waiting_for_an_earlier_limit_is_held_until_that_limit_is_set_back(store: Store, sink: Sink) -> None:
     window = open_period(store.db, "lifetime", datetime.now(UTC))
     sink.status = 400  # rejected, so both limits have a 100% alert waiting
     for limit in (LIMIT, 2 * LIMIT):
@@ -124,6 +124,9 @@ def test_an_alert_waiting_for_an_earlier_limit_adds_no_request(store: Store, sin
         spend(store.db, window, LIMIT)
         alert_round(store.db, webhook(sink.url))
     assert [(body["percent"], body["limit_usd"]) for body in sink.received] == [(100, 10.0), (100, 20.0)]
+    change_limit(store.db, LIMIT)
+    alert_round(store.db, webhook(sink.url))
+    assert sink.received[2] == {**sink.received[0], "spent_usd": 20.0}
 
 
 def test_alerts_are_inserted_together_and_only_once(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
