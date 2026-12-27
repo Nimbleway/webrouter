@@ -26,7 +26,7 @@ installed executable and the dedicated empty home, then restart LibreChat.
 Keep the MCP child's home empty. The example clears the inherited environment,
 skips working-directory and remembered credential files, and disables the
 `load_env` tool. WebRouter can then use keyless search and extraction without
-using the LibreChat service's provider keys.
+using the LibreChat service's vendor keys.
 
 Tool discovery and calls through LibreChat's stdio connection were verified
 with LibreChat 0.8.9 and WebRouter 0.17.0 on macOS arm64 and in the stock
@@ -39,7 +39,7 @@ Playwright dependency from source. Allow source builds when installing there.
 2. In **Tools**, select **Add**, filter to **MCP servers**, and add `search` and `extract` from `webrouter`.
 3. Save the agent and ask it to find the official Python `asyncio` documentation, read the introduction, and cite the page it used.
 
-The WebRouter calls need no provider keys. Chat still uses the model configured
+The WebRouter calls need no vendor keys. Chat still uses the model configured
 for your LibreChat agent. If the server does not appear, check the operator YAML,
 MCP permissions, and executable path on the machine running LibreChat.
 

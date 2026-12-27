@@ -170,6 +170,25 @@
       "default": null,
       "description": "The preference the router ranked by, for the decision record; ``None`` for none. Sent only when set.",
       "title": "Prefer"
+    },
+    "optimize_for": {
+      "anyOf": [
+        {
+          "enum": [
+            "balanced",
+            "cost",
+            "speed",
+            "quality"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The goal the router ranked by, by the name to use in new code; ``None`` when it says none. Set, it decides\n``prefer``, as a request's does. Sent only when set.",
+      "title": "Optimize For"
     }
   },
   "title": "web-router RouteDecision, wire schema v1",
